@@ -239,6 +239,21 @@ export default defineConfig([
   },
   {
     /**
+     * No font size written in a component (ADR-095): a size is the theme's,
+     * a variant or rem(TYPE.…) from src/theme/tokens.ts, so a number, or a
+     * px, rem or em value, in fontSize is refused outside src/theme/, where
+     * the type scale is made. A test draws nothing a person sees. The cases
+     * there were when the rule came are recorded in eslint-suppressions.json,
+     * which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/theme/**', '**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-written-font-size': 'error',
+    },
+  },
+  {
+    /**
      * LISTS, in the app's own code. A file left out joins no list a person
      * reads, each with why; a line that does, in a file that may, says why
      * in its own eslint-disable comment.

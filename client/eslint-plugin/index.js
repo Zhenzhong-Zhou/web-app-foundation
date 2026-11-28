@@ -1,5 +1,6 @@
 import noEffectInComponent from './no-effect-in-component.js';
 import noNumericCorner from './no-numeric-corner.js';
+import noWrittenFontSize from './no-written-font-size.js';
 
 /**
  * The repository's own lint rules (ADR-095, A4), wired in eslint.config.js.
@@ -13,5 +14,6 @@ export default {
   rules: {
     'no-effect-in-component': noEffectInComponent,
     'no-numeric-corner': noNumericCorner,
+    'no-written-font-size': noWrittenFontSize,
   },
 };

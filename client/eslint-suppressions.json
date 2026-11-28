@@ -29,6 +29,11 @@
       "count": 1
     }
   },
+  "src/auth/organization-invitation.tsx": {
+    "foundation/no-written-font-size": {
+      "count": 1
+    }
+  },
   "src/auth/register-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -104,6 +109,11 @@
       "count": 3
     }
   },
+  "src/help/learn-more.tsx": {
+    "foundation/no-written-font-size": {
+      "count": 1
+    }
+  },
   "src/home/customise-home.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
@@ -136,6 +146,9 @@
   },
   "src/home/welcome-card.tsx": {
     "foundation/no-numeric-corner": {
+      "count": 1
+    },
+    "foundation/no-written-font-size": {
       "count": 1
     }
   },
@@ -308,6 +321,9 @@
     },
     "foundation/no-numeric-corner": {
       "count": 4
+    },
+    "foundation/no-written-font-size": {
+      "count": 1
     }
   },
   "src/products/products-page.tsx": {
