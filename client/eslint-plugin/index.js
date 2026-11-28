@@ -1,3 +1,4 @@
+import noBlindWait from './no-blind-wait.js';
 import noEffectInComponent from './no-effect-in-component.js';
 import noNumericCorner from './no-numeric-corner.js';
 import noWrittenFontSize from './no-written-font-size.js';
@@ -12,6 +13,7 @@ import noWrittenFontSize from './no-written-font-size.js';
 export default {
   meta: { name: 'foundation' },
   rules: {
+    'no-blind-wait': noBlindWait,
     'no-effect-in-component': noEffectInComponent,
     'no-numeric-corner': noNumericCorner,
     'no-written-font-size': noWrittenFontSize,

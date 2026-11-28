@@ -1,4 +1,39 @@
 {
+  "e2e/accessibility.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
+  "e2e/cut-text.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
+  "e2e/home.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
+  "e2e/product-images.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
+  "e2e/roles.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
+  "e2e/text-size.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 3
+    }
+  },
+  "e2e/welcome.spec.ts": {
+    "foundation/no-blind-wait": {
+      "count": 1
+    }
+  },
   "src/account/deletion-banner.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1

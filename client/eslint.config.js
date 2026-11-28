@@ -336,6 +336,19 @@ export default defineConfig([
     },
   },
   {
+    /**
+     * Browser tests wait for what they check (ADR-095): no waitForTimeout,
+     * too short on a slow runner and wasted on a fast one, and no
+     * networkidle, which can come before the screen asks for its lists
+     * (#445). The cases there were when the rule came are recorded in
+     * eslint-suppressions.json, which only shrinks.
+     */
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'foundation/no-blind-wait': 'error',
+    },
+  },
+  {
     // Playwright specs run in Node, not the browser, and the React plugins
     // above misread the test API. Listed last so it overrides the block above.
     files: ['e2e/**/*.ts', 'playwright.config.ts'],
