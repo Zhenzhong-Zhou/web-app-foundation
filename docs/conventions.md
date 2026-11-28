@@ -860,6 +860,70 @@ already covers; the simple create dialogs, which fill fields and POST; and
 
 ---
 
+## The repository's own lint rules (ADR-095)
+
+Seven rules turn what reviews kept finding into lint. Each has an id, a lint
+test of its own, and the cases that were there when it came, if any,
+recorded, not fixed. The client's own rules are in `client/eslint-plugin/`, wired in
+`client/eslint.config.js`.
+
+| Requirement | Rule id | Refuses | Its lint test |
+| --- | --- | --- | --- |
+| R16 | `foundation/no-effect-in-component` | `useEffect` and `useLayoutEffect` in a component (`src/**/*.tsx`); a hook file (`use-*.ts`) and `src/lib/` keep them. A read goes to `useResource` or `useKeysetList`, anything else to a hook of its own (#720). | `client/src/effect-lint.test.ts` |
+| R17 | `--max-warnings 0`, in `lint:ci` on both sides | A warning (#720). | `scripts/lint-ci.test.mjs` |
+| R18 | `@typescript-eslint/no-explicit-any`, on the server | An explicit `any`. | `server/src/any-lint.spec.ts` |
+| R19 | `foundation/no-numeric-corner` | A number in `borderRadius`, which multiplies the theme's corner; `0` and `999` stay. A corner is `RADIUS` in `client/src/theme/tokens.ts`, in pixels (#505). | `client/src/theme/corner-lint.test.ts` |
+| R20 | `foundation/no-written-font-size` | A number, or a px, rem or em value, in `fontSize` outside `client/src/theme/`. A size is a variant or `rem(TYPE.…)`. | `client/src/theme/font-size-lint.test.ts` |
+| R21 | `foundation/no-blind-wait` | In `client/e2e/`, `waitForTimeout` and `networkidle`. A test waits on an expect that retries or on a request it names; a time that is itself the check moves with `page.clock` (#445). | `client/src/e2e-wait-lint.test.ts` |
+| R22 | `foundation/no-subtitle2` | The name `subtitle2` written as a string in the app's code. A type size is h5, h6, body1, body2 or caption (#593). | `client/src/theme/subtitle2-lint.test.ts` |
+
+A new rule of this kind keeps to three things:
+
+- **An id of its own,** never a selector under `no-restricted-syntax`. The
+  suppressions file counts a file's cases by rule id, so two rules under
+  one id could trade a case fixed for a new one.
+- **A lint test beside the others,** run through the real config, which
+  fails on a planted case and passes on a clean one.
+- **It turns on with no change to application code.** A rule whose cases
+  need a decision or a fix waits until they are made.
+
+### Suppressions, which only shrink
+
+- **`client/eslint-suppressions.json`** is ESLint's own file, counting each
+  file's cases by rule. `npm run lint:ci` applies it: a recorded case
+  passes, and any other fails like any error. The server has none, since
+  R17 and R18 found no case; if a server rule needs one, it takes a file
+  of its own in `server/`, the same way.
+- **It only shrinks.** An entry that counts more cases than its file still
+  has fails lint (exit 2, "There are suppressions left that do not occur
+  anymore"). Fixing a case lowers the count in the same commit. A count is
+  never raised by hand, and a new case of a recorded rule is fixed, never
+  recorded.
+- **Two commands,** run in `client/` or `server/`:
+  - record, in the commit that adds a rule:
+    `npx eslint . --suppress-rule <rule id>`;
+  - prune, after fixing cases: `npx eslint . --prune-suppressions`.
+- **An entry for a file deleted or renamed** is not seen by ESLint, which
+  reads only the files it lints, and a new file at that path would inherit
+  it. `client/src/lint-suppressions.test.ts` fails on one, and
+  `--prune-suppressions` takes it out.
+- **Only an error is recorded.** A rule at `warn` with a case that cannot
+  be fixed yet is raised to `error` first, then recorded, as the server's
+  `no-floating-promises` and `no-unsafe-argument` were. Four client rules
+  from plugin presets are at `warn` with no case today
+  (`react-hooks/exhaustive-deps`, `react-hooks/incompatible-library`,
+  `react-hooks/unsupported-syntax` and, in tests,
+  `testing-library/no-debugging-utils`). An unused `eslint-disable` is
+  also a warning in ESLint 10, so it fails lint too.
+- **ESLint writes the file with no newline at its end,** so
+  `client/.prettierignore` leaves it alone; Prettier would add one back
+  after every record or prune.
+- **An editor may mark the recorded cases as errors.** ESLint's Node API
+  does not apply the suppressions file, only its command line does, so
+  `npm run lint:ci` is the verdict.
+
+---
+
 ## Seeds
 
 Two seeds grow with the app, and every feature adds what it needs to both
