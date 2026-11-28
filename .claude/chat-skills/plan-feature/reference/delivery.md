@@ -46,6 +46,8 @@ Their home is `docs/engineering.md`, "How code is delivered" and
   applies. Bob, from the repository's root: `unzip ~/Downloads/<zip> &&
   rm ~/Downloads/<zip>`; `unzip` asks before overwriting a file.
 - The repository is at `~/WebstormProjects/web-app-foundation`.
+- A zip Bob packs for the chat keeps its folders, never `zip -j`: two
+  files of one name in two folders refuse it.
 
 ## Commits
 
