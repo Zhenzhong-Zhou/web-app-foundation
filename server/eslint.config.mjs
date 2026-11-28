@@ -261,7 +261,9 @@ export default tseslint.config(
   {
     files: ['**/*.ts'],
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
+      // An explicit any is refused (ADR-095, R18): a type is written, or
+      // unknown is narrowed.
+      '@typescript-eslint/no-explicit-any': 'error',
       // Errors, not warnings, as lint:ci fails on a warning (ADR-095, R17)
       // and ESLint's suppressions record an error alone: a case that cannot
       // be fixed yet is recorded, never left at "warn".
