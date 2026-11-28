@@ -254,6 +254,21 @@ export default defineConfig([
   },
   {
     /**
+     * No subtitle2 (#593, ADR-095): text takes one of the five type sizes,
+     * h5, h6, body1, body2 and caption, which the theme sets; subtitle2 it
+     * does not. Refused written as a string anywhere in the app's code, a
+     * prop passed on to a variant and a type that offers it among them. A
+     * test draws nothing a person sees. The cases there were when the rule
+     * came are recorded in eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-subtitle2': 'error',
+    },
+  },
+  {
+    /**
      * LISTS, in the app's own code. A file left out joins no list a person
      * reads, each with why; a line that does, in a file that may, says why
      * in its own eslint-disable comment.

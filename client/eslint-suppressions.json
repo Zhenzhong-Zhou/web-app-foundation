@@ -124,6 +124,11 @@
       "count": 1
     }
   },
+  "src/components/who-and-when.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 1
+    }
+  },
   "src/costs/stock-value-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -242,6 +247,11 @@
       "count": 3
     }
   },
+  "src/layout/app-layout.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 1
+    }
+  },
   "src/layout/idle-guard.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -255,6 +265,11 @@
   "src/layout/logo.ts": {
     "foundation/no-numeric-corner": {
       "count": 2
+    }
+  },
+  "src/layout/notification-bell.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 1
     }
   },
   "src/layout/plate.tsx": {
@@ -313,11 +328,22 @@
   "src/orders/returns-list.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    },
+    "foundation/no-subtitle2": {
+      "count": 1
     }
   },
   "src/orders/shipments-list.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    },
+    "foundation/no-subtitle2": {
+      "count": 1
+    }
+  },
+  "src/partners/partner-detail-page.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 2
     }
   },
   "src/price-lists/price-list-picker.tsx": {
@@ -338,11 +364,19 @@
   "src/production/release-run-dialog.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
+    },
+    "foundation/no-subtitle2": {
+      "count": 1
     }
   },
   "src/products/categories-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    }
+  },
+  "src/products/edit-variant-dialog.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 2
     }
   },
   "src/products/product-detail-page.tsx": {
@@ -369,6 +403,11 @@
   "src/products/several-at-once.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    }
+  },
+  "src/products/translations-dialog.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 2
     }
   },
   "src/products/where-it-stands.tsx": {
@@ -434,6 +473,11 @@
       "count": 1
     }
   },
+  "src/settings/idle-sign-out-form.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 1
+    }
+  },
   "src/settings/item-names-confirmation.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
@@ -452,6 +496,11 @@
   "src/settings/organization-deletion-banner.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
+    }
+  },
+  "src/settings/tax-code-dialog.tsx": {
+    "foundation/no-subtitle2": {
+      "count": 1
     }
   },
   "src/settings/time-zone-form.tsx": {
