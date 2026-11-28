@@ -49,6 +49,16 @@
       "count": 1
     }
   },
+  "src/brand/powered-by.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
+  "src/components/chosen-card.ts": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
   "src/components/error-boundary.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -69,6 +79,11 @@
       "count": 1
     }
   },
+  "src/components/product-cover.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
   "src/costs/stock-value-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -77,6 +92,11 @@
   "src/errors/offline-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    }
+  },
+  "src/help/guide-view.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 2
     }
   },
   "src/help/help-panel.tsx": {
@@ -94,6 +114,11 @@
       "count": 1
     }
   },
+  "src/home/getting-started.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
   "src/home/home-page.tsx": {
     "foundation/no-effect-in-component": {
       "count": 4
@@ -107,6 +132,11 @@
   "src/home/recent-card.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
+    }
+  },
+  "src/home/welcome-card.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
     }
   },
   "src/i18n/language-provider.tsx": {
@@ -136,6 +166,11 @@
   },
   "src/inventory/receive-stock-dialog.tsx": {
     "foundation/no-effect-in-component": {
+      "count": 1
+    }
+  },
+  "src/inventory/reorder-point-detail.tsx": {
+    "foundation/no-numeric-corner": {
       "count": 1
     }
   },
@@ -169,8 +204,31 @@
       "count": 3
     }
   },
+  "src/layout/logo.ts": {
+    "foundation/no-numeric-corner": {
+      "count": 2
+    }
+  },
+  "src/layout/plate.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
   "src/layout/rail-top.tsx": {
     "foundation/no-effect-in-component": {
+      "count": 1
+    },
+    "foundation/no-numeric-corner": {
+      "count": 2
+    }
+  },
+  "src/layout/side-nav.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 1
+    }
+  },
+  "src/layout/skip-link.tsx": {
+    "foundation/no-numeric-corner": {
       "count": 1
     }
   },
@@ -247,6 +305,9 @@
   "src/products/product-gallery.tsx": {
     "foundation/no-effect-in-component": {
       "count": 4
+    },
+    "foundation/no-numeric-corner": {
+      "count": 4
     }
   },
   "src/products/products-page.tsx": {
@@ -261,6 +322,9 @@
   },
   "src/products/where-it-stands.tsx": {
     "foundation/no-effect-in-component": {
+      "count": 1
+    },
+    "foundation/no-numeric-corner": {
       "count": 1
     }
   },
@@ -299,6 +363,11 @@
       "count": 2
     }
   },
+  "src/settings/branding-form.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 5
+    }
+  },
   "src/settings/close-organization-dialog.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -324,6 +393,11 @@
       "count": 1
     }
   },
+  "src/settings/numbering-section.tsx": {
+    "foundation/no-numeric-corner": {
+      "count": 3
+    }
+  },
   "src/settings/organization-deletion-banner.tsx": {
     "foundation/no-effect-in-component": {
       "count": 2
@@ -332,6 +406,9 @@
   "src/settings/time-zone-form.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
+    },
+    "foundation/no-numeric-corner": {
+      "count": 2
     }
   }
 }

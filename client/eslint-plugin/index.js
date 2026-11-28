@@ -1,4 +1,5 @@
 import noEffectInComponent from './no-effect-in-component.js';
+import noNumericCorner from './no-numeric-corner.js';
 
 /**
  * The repository's own lint rules (ADR-095, A4), wired in eslint.config.js.
@@ -11,5 +12,6 @@ export default {
   meta: { name: 'foundation' },
   rules: {
     'no-effect-in-component': noEffectInComponent,
+    'no-numeric-corner': noNumericCorner,
   },
 };

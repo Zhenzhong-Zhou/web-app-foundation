@@ -225,6 +225,20 @@ export default defineConfig([
   },
   {
     /**
+     * No numeric corner (#505's 51, ADR-095): in sx a number in
+     * borderRadius multiplies the theme's corner, so a corner is one of
+     * RADIUS (src/theme/tokens.ts), in pixels; 0 and 999 stay. A test
+     * draws nothing a person sees. The cases there were when the rule came
+     * are recorded in eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-numeric-corner': 'error',
+    },
+  },
+  {
+    /**
      * LISTS, in the app's own code. A file left out joins no list a person
      * reads, each with why; a line that does, in a file that may, says why
      * in its own eslint-disable comment.
