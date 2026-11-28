@@ -22,7 +22,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint . --fix",
-    "lint:ci": "eslint .",
+    "lint:ci": "eslint . --max-warnings 0",
     "migrate": "drizzle-kit migrate",
     "migrate:test": "node ../scripts/one-at-a-time.mjs migrate-test -- sh -c 'node ../scripts/database-ahead.mjs test && MIGRATE_TARGET=test exec drizzle-kit migrate'",
     "migrate:e2e": "node ../scripts/one-at-a-time.mjs migrate-e2e -- sh -c 'node ../scripts/database-ahead.mjs e2e && MIGRATE_TARGET=e2e exec drizzle-kit migrate'",

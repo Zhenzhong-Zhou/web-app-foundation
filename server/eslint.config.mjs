@@ -262,8 +262,11 @@ export default tseslint.config(
     files: ['**/*.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-floating-promises': 'warn',
-      '@typescript-eslint/no-unsafe-argument': 'warn',
+      // Errors, not warnings, as lint:ci fails on a warning (ADR-095, R17)
+      // and ESLint's suppressions record an error alone: a case that cannot
+      // be fixed yet is recorded, never left at "warn".
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
 
       // The underscore prefix is already used for deliberately-unused
       // parameters (@Audited's extractors take a response they ignore).
