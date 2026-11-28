@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-01
 areas: [database, ops]
 amends: [ADR-071]
-amended-by: [ADR-081, ADR-082, ADR-091, ADR-092, ADR-093]
+amended-by: [ADR-081, ADR-082, ADR-091, ADR-092, ADR-093, ADR-095]
 ---
 
 # ADR-051 — Performance: a volume seed, response-time budgets, plan checks
@@ -1160,3 +1160,22 @@ the first.
   restarting in a loop, and its controls said so. A timed step now
   carries two controls, reads the branch never touches
   ([engineering.md](../engineering.md)).
+
+## Amendment (November 2026) — the counts kept ready, decided (ADR-095)
+
+The remedy the Watch names for Inventory's by-code counts, for the Lot
+view's counts and for Home with the data is decided in
+[ADR-095](0095-the-counts-kept-ready.md): facts for each code and a
+flag for each lot at a place, written in the save's own transaction,
+each count still counted at every read.
+
+- **What done is:** Stock's counts, the Lot view's counts, Home and
+  Home for a newcomer each under 200 ms at large, p95, the median of
+  three rounds at ten connections, with two controls; the page as it
+  opens, each quick filter alone and Include empty.
+- **Its "before" is timed again first,** on a quiet machine: of the
+  four, only the Lot view's counts has such a figure, 321 ms on 25
+  November.
+- **Its figures, the closed Watch lines and the line that replaces
+  them,** the counts past 240 ms at large in two runs, come with its
+  as-built.

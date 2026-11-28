@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-14
 areas: [products, stock, ui]
 amends: [ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091, ADR-092]
-amended-by: [ADR-094]
+amended-by: [ADR-094, ADR-095]
 ---
 
 # ADR-093 — Inventory and Movements: one row per code, where it stands on the item's page, and a stock card (amends ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091 and ADR-092)
@@ -1431,3 +1431,13 @@ above:
   on every render and written from the address as it stands, so a
   receipt into a code already listed opens its row, and a quick second
   click keeps the first.
+
+## Amendment (November 2026) — the counts read kept facts (ADR-095)
+
+- **Each filter's count is still the rows it shows** (R3), with the
+  other filters on and its own off. It is counted over the facts
+  [ADR-095](0095-the-counts-kept-ready.md) keeps for each code and
+  each lot at a place, where it read the organization's stock whole.
+- **The one read for a code's figures stays the one rule** (R20): a
+  kept row is written from it, by one function, and a list still adds
+  up nothing of its own.
