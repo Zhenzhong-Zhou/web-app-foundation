@@ -1,0 +1,15 @@
+import noEffectInComponent from './no-effect-in-component.js';
+
+/**
+ * The repository's own lint rules (ADR-095, A4), wired in eslint.config.js.
+ * Each has an id of its own, never a selector under no-restricted-syntax:
+ * ESLint's suppressions file, eslint-suppressions.json, counts a file's
+ * cases by rule, so two rules under one id could trade a case fixed for a
+ * new one.
+ */
+export default {
+  meta: { name: 'foundation' },
+  rules: {
+    'no-effect-in-component': noEffectInComponent,
+  },
+};

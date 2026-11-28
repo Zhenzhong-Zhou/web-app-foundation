@@ -10,6 +10,8 @@ import formatjs from 'eslint-plugin-formatjs';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import testingLibrary from 'eslint-plugin-testing-library';
 
+import foundation from './eslint-plugin/index.js';
+
 /**
  * The browser floor (conventions.md, "Supported browsers", ADR-081): Vite's
  * build target, its default, which vite.config.ts does not set, and the two
@@ -152,6 +154,8 @@ export default defineConfig([
     plugins: {
       'simple-import-sort': simpleImportSort,
       formatjs,
+      // The repository's own rules (eslint-plugin/), each switched on below.
+      foundation,
     },
     rules: {
       /**
@@ -203,6 +207,20 @@ export default defineConfig([
           },
         },
       ],
+    },
+  },
+  {
+    /**
+     * Effects only in hook files (#720, ADR-095): a component refuses
+     * useEffect and useLayoutEffect, while a hook file (use-*.ts) and
+     * src/lib/ keep them. A test's made-up component is left alone. The
+     * cases there were when the rule came are recorded in
+     * eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.tsx'],
+    ignores: ['src/lib/**', '**/*.test.tsx', 'src/test/**'],
+    rules: {
+      'foundation/no-effect-in-component': 'error',
     },
   },
   {

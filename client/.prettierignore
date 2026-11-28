@@ -1,0 +1,4 @@
+# ESLint's suppressions file, as eslint --suppress-rule and
+# --prune-suppressions write it, with no newline at its end: Prettier would
+# add one, and ESLint takes it out again at its next write.
+eslint-suppressions.json
