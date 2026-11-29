@@ -43,6 +43,15 @@ export function getTenantContext(): TenantContext | undefined {
 }
 
 /**
+ * Runs `fn` with no tenant context, as a timer runs: for work a request
+ * starts but that outlives it, so it reads the organization's row as it
+ * stands then, never the request's copy (ADR-095, E13).
+ */
+export function outsideTenantContext<T>(fn: () => T): T {
+  return storage.exit(fn);
+}
+
+/**
  * The request's organization's time zone (ADR-072), for what a request
  * decides with no transaction at hand: a CSV's file name. UTC outside a
  * request; inside a transaction, `timeZoneOf` reads the row when there is

@@ -2463,7 +2463,7 @@ export type LookupResult = {
   detail: string | null;
   status: string | null;
   direction: 'sale' | 'purchase' | null;
-  fulfillment: 'none' | 'all' | 'part' | null;
+  fulfillment: 'part' | 'none' | 'all' | null;
   expiresAt: string | null;
   supplierLot: string | null;
   isAssigned: boolean | null;
@@ -3160,7 +3160,7 @@ export type OrderSummary = {
   lineCount: number;
   quantityOrdered: string;
   quantityFulfilled: string;
-  fulfillment: 'none' | 'all' | 'part' | null;
+  fulfillment: 'part' | 'none' | 'all' | null;
 };
 
 export type OrderPage = {
@@ -3283,7 +3283,7 @@ export type OrderDetail = {
   direction: 'sale' | 'purchase';
   isSample: boolean;
   fullyFulfilled: boolean;
-  fulfillment: 'none' | 'all' | 'part' | null;
+  fulfillment: 'part' | 'none' | 'all' | null;
   duplicatedFromId: string | null;
   status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
   reference: string | null;

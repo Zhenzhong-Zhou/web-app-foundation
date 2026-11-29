@@ -34,13 +34,13 @@ updated with the rule it states (ADR-087).
   `usableByLocation`, `usableByItem`, `onHandByUse` or `usableInLot`,
   never a copy (ADR-045, ADR-085, ADR-093).
 - **A code's figures are one read,** `codeFigures` (`code-figures.ts`);
-  every screen reads it, never a sum of its own (ADR-093). Its parts are
-  unioned and grouped by item, never joined, stock summed per place
-  before the place is joined; held is `least(usable, still needed)`, an
-  order's lines and the guard read `holdsSql`.
+  never a screen's own sum (ADR-093). Its parts are unioned and grouped
+  by item, never joined, stock summed per place before the place is
+  joined; held is `least(usable, still needed)`, an order's lines and
+  the guard read `holdsSql`.
 - **Kept facts are `keepCodeFacts`' alone** (`code-facts.ts`, ADR-095),
-  a save's last statement, `lockCodes` its first; the rest is
-  `workedOutFacts`, the same rule.
+  a save's or a fill's (`code-facts-upkeep.ts`) last statement,
+  `lockCodes` its first; the rest is `workedOutFacts`, the same rule.
 - **Inventory's grouped read is `stock-grouped.service.ts`:** a row per
   code from `codeFigures`, a figure sort `sortedFigure` unioned with
   the codes, never joined; the Lot view from `stockRowsOf`'s rows;
@@ -54,10 +54,10 @@ updated with the rule it states (ADR-087).
   `orderId` 403 without `orders.view`.
 - **The lines behind a code's figures are `code-lines.ts`:** Coming's
   documents, Held's sales and the usable lots without places, each read
-  by the rule its figure is, so they add up; Where it stands reads them,
+  by its figure's rule, so they add up; Where it stands reads them,
   each part gated by its permission (ADR-080).
-- **A movement keeps its SKU as text,** its reference the server's to
-  set, never the client's; an adjustment needs a note, and every
-  movement its actor (ADR-023, ADR-042).
+- **A movement keeps its SKU as text,** its reference the server's,
+  never the client's; an adjustment needs a note, and every movement
+  its actor (ADR-023, ADR-042).
 - **Lot allocation is worked out in SQL,** earliest expiry first by
   default (ADR-039).

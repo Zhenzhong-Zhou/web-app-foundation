@@ -15,6 +15,16 @@ export interface FaultContext {
   route?: string;
   /** The request's id, the reference a person can quote. */
   reference?: string;
+  /** The organization by id, for a job with no request acting on each one. */
+  organization?: string;
+  /**
+   * A code by id, which of its kept facts differed from the worked-out one,
+   * and the two figures (ADR-095, R8): never a name.
+   */
+  code?: string;
+  part?: string;
+  kept?: string;
+  worked_out?: string;
 }
 
 /** How long reports still pending may hold up an exit, a deploy's included. */

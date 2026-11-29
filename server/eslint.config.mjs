@@ -176,6 +176,9 @@ export default tseslint.config(
       'src/modules/product-licences/licence-reminders.service.ts',
       // Every organization's reorder points, hourly, the same way (ADR-085).
       'src/modules/stock/low-stock-notices.service.ts',
+      // Every organization's kept facts, filled and compared hourly, the
+      // same way (ADR-095).
+      'src/modules/stock/code-facts-upkeep.service.ts',
       // An invitation read and accepted by its link, before any
       // organization is known; and every organization's ended ones, swept
       // hourly (ADR-077). The rest of core/invitations goes through TenantDb.

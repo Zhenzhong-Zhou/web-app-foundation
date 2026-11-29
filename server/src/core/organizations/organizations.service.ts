@@ -29,6 +29,7 @@ import type { OrganizationProfile } from './dto/organization-response.dto';
 import type { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { lastExportOf } from './last-export';
 import { registeredAddress } from './registered-address';
+import { TimeZoneChanges } from './time-zone-changes';
 
 /**
  * The organization's settings, as `get` returns them and `update` reads them
@@ -78,6 +79,7 @@ export class OrganizationsService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly files: FilesService,
+    private readonly timeZoneChanges: TimeZoneChanges,
   ) {}
 
   /**
@@ -130,6 +132,8 @@ export class OrganizationsService {
   }
 
   async update(input: UpdateOrganizationDto) {
+    // The organization whose time zone changed, told once the change commits.
+    let zoneChanged: string | undefined;
     await this.tenantDb.transaction(async (tx, organizationId) => {
       const [existing] = await tx
         .select(SETTINGS_COLUMNS)
@@ -360,19 +364,23 @@ export class OrganizationsService {
        * Another time zone moves the organization's today, back as well as
        * on, and with it what of each code has expired (ADR-095, S11a): the
        * fill is set back, so every count works each code out until it is
-       * filled again, which starts once this commits (E13). Each save's
-       * kept facts read today at their own statement.
+       * filled again, which starts once this commits (E13). Its start moves
+       * too, so a fill already under way, its batches read on the old
+       * zone's today, never marks it filled (code-facts-upkeep.ts). Each
+       * save's kept facts read today at their own statement.
        */
       if (
         input.timeZone !== undefined &&
         input.timeZone !== existing.timeZone
       ) {
+        zoneChanged = organizationId;
         await tx
           .update(codeFactFills)
-          .set({ filledAt: null })
+          .set({ startedAt: sql`now()`, filledAt: null })
           .where(eq(codeFactFills.organizationId, organizationId));
       }
     });
+    if (zoneChanged) this.timeZoneChanges.changed(zoneChanged);
   }
 
   /**

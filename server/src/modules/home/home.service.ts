@@ -22,7 +22,8 @@ import {
   expiredLicence,
   expiringLicence,
 } from '../product-licences/product-licences.service';
-import { waitingPoolsOf } from '../stock/code-facts';
+import { factsFallingBack, waitingPoolsOf } from '../stock/code-facts';
+import { reportFallback } from '../stock/code-facts-upkeep';
 import { lowStockTotals } from '../stock/reorder-points-reads.service';
 import { expiredLot, stockRowsOf } from '../stock/stock-reads.service';
 import {
@@ -123,6 +124,9 @@ export class HomeService {
         // The organization's own warning days (ADR-060), for Expiring
         // soon, its today, its What we do (ADR-091) and Getting started.
         const organization = await organizationOf(tx, organizationId);
+        // Its counts worked out whole, with no fill to explain it (ADR-095,
+        // E3): seen here, in a statement Home runs anyway.
+        if (organization.factsFallingBack) reportFallback(organizationId);
         return {
           timeZone: organization.timeZone,
           whatWeDo: organization.whatWeDo,
@@ -231,6 +235,9 @@ export class HomeService {
  * lot counts as expiring here (ADR-060), 90 days by default, its time
  * zone (ADR-072), its What we do (ADR-091), and Getting started.
  *
+ * Whether its counts fall back with no fill begun (ADR-095, E3), a column
+ * here so that seeing it adds no statement.
+ *
  * Getting started (ADR-058): each step ticked by what the organization
  * holds, read in one query, never stored; only Skip (the team step) and
  * Dismiss (the card) are, on the organization. `complete` once steps 1
@@ -251,6 +258,7 @@ async function organizationOf(
   days: number;
   timeZone: string;
   whatWeDo: string | null;
+  factsFallingBack: boolean;
   gettingStarted: GettingStarted;
 }> {
   const result = await tx.execute(sql`
@@ -258,6 +266,7 @@ async function organizationOf(
       o.expiry_warning_days as days,
       o.time_zone as "timeZone",
       o.what_we_do as "whatWeDo",
+      ${factsFallingBack(organizationId)} as "factsFallingBack",
       (o.tax_registration_number is not null
         and o.base_currency is not null
         and exists (select 1 from addresses a
@@ -292,7 +301,12 @@ async function organizationOf(
   const row = result.rows[0] as Record<
     GettingStartedStep | 'teamSkipped' | 'dismissed',
     boolean
-  > & { days: number; timeZone: string; whatWeDo: string | null };
+  > & {
+    days: number;
+    timeZone: string;
+    whatWeDo: string | null;
+    factsFallingBack: boolean;
+  };
   const steps = Object.fromEntries(
     GETTING_STARTED_STEPS.map((step) => [step, row[step]]),
   ) as Record<GettingStartedStep, boolean>;
@@ -304,6 +318,7 @@ async function organizationOf(
     days: row.days,
     timeZone: row.timeZone,
     whatWeDo: row.whatWeDo,
+    factsFallingBack: row.factsFallingBack,
     gettingStarted: {
       steps,
       teamSkipped: row.teamSkipped,

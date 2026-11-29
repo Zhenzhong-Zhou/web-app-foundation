@@ -11,6 +11,7 @@ import { OrganizationDeletionTimer } from './core/auth/organization-deletion.tim
 import { FilesPurgeTimer } from './core/files/files-purge.timer';
 import { InvitationsSweepTimer } from './core/invitations/invitations-sweep.timer';
 import { LicenceRemindersTimer } from './modules/product-licences/licence-reminders.timer';
+import { CodeFactsTimer } from './modules/stock/code-facts.timer';
 import { LowStockNoticesTimer } from './modules/stock/low-stock-notices.timer';
 import { MailBrand } from './shared/mail/mail-brand';
 
@@ -33,6 +34,11 @@ async function bootstrap() {
 
   const config = app.get<ConfigService<Env, true>>(ConfigService);
   await app.listen(config.get('PORT', { infer: true }));
+
+  // The codes' kept facts filled at once (ADR-095, E7): an organization not
+  // filled is worked out at every count until then. It sends no email, so
+  // it does not wait for the mark below.
+  app.get(CodeFactsTimer).start();
 
   // Whether the static site serves the emails' mark yet (ADR-082), asked
   // before the timers start, since their first run is at once and its

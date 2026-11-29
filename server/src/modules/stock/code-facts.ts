@@ -284,6 +284,20 @@ export function factsKept(organizationId: string): SQL {
 }
 
 /**
+ * Whether this organization's counts fall back with no fill to explain it
+ * (E3): its kept rows not read (factsKept), and no fill begun in the last
+ * hour. A column of a statement Home runs anyway, so the fallback is seen
+ * with no statement of its own, and reported (reportFallback).
+ */
+export function factsFallingBack(organizationId: string): SQL {
+  return sql`(not ${factsKept(organizationId)} and not exists (
+    select 1 from code_fact_fills ff
+    where ff.organization_id = ${organizationId}::uuid
+      and ff.started_at > now() - interval '1 hour'
+  ))`;
+}
+
+/**
  * Whether the code_facts row `k` is read rather than worked out: its
  * organization's kept rows are, it is of this version and, when a day is
  * given, today is not past its last.

@@ -3,9 +3,12 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../../core/audit/audit.module';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { NotificationsModule } from '../../core/notifications/notifications.module';
+import { OrganizationsModule } from '../../core/organizations/organizations.module';
 import { AdjustmentGuard } from './adjustment.guard';
 import { AvailabilityController } from './availability.controller';
 import { AvailabilityService } from './availability.service';
+import { CodeFactsTimer } from './code-facts.timer';
+import { CodeFactsUpkeepService } from './code-facts-upkeep.service';
 import { LotChangesService } from './lot-changes.service';
 import { LotTraceController } from './lot-trace.controller';
 import { LotTraceService } from './lot-trace.service';
@@ -37,8 +40,14 @@ import { WhereItStandsService } from './where-it-stands.service';
   // The global PermissionGuard needs no import here — it is instantiated
   // inside AuthorizationModule and registered in AppModule. The bell, for
   // an item fallen low (ADR-085); and the audit log, for a lot's code
-  // marked as made here, its own entry (ADR-094).
-  imports: [AuthorizationModule, NotificationsModule, AuditModule],
+  // marked as made here, its own entry (ADR-094); and a change of time
+  // zone, after which the kept facts are filled again (ADR-095, E13).
+  imports: [
+    AuthorizationModule,
+    NotificationsModule,
+    AuditModule,
+    OrganizationsModule,
+  ],
   controllers: [
     StockController,
     StockGroupedController,
@@ -63,6 +72,8 @@ import { WhereItStandsService } from './where-it-stands.service';
     ReorderPointsReadsService,
     LowStockNoticesService,
     LowStockNoticesTimer,
+    CodeFactsUpkeepService,
+    CodeFactsTimer,
   ],
   exports: [StockService],
 })
