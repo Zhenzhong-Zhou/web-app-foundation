@@ -34,8 +34,11 @@ import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
 import {
   codeFactsOf,
+  codesListed,
   codesWaiting,
   codesWithAPoint,
+  factsRead,
+  factsReadOf,
   lotsOnHand,
   waitingPoolsOf,
 } from './code-facts';
@@ -114,17 +117,18 @@ function factIs(condition: SQL): SQL {
  * The codes a row per code lists before its quick filters (A2): every
  * code with stock on hand, held or wanted by a confirmed sale, coming on a
  * confirmed purchase or a released run, or watched by a reorder point, so
- * Out lists a code at 0, its fact `listed` (ADR-095, S6a); all of them
- * with Include empty. At one place, what is there, its emptied rows with
- * Include empty (20a). The outer query names `product_variants` by its
- * table.
+ * Out lists a code at 0, its fact `listed` (ADR-095, S6a), or worked out
+ * when the kept facts are not read (E15); all of them with Include empty.
+ * At one place, what is there, its emptied rows with Include empty (20a).
+ * The outer query names `product_variants` by its table.
  */
 function presentOf(
   query: StockFiltersDto,
   organizationId: string,
+  kept: boolean,
 ): SQL | undefined {
   const org = sql`${organizationId}::uuid`;
-  const kept = sql`and ${keptPiles(query.includeEmpty === 'true', {
+  const piles = sql`and ${keptPiles(query.includeEmpty === 'true', {
     quantity: sql`sl.quantity`,
     lotId: sql`sl.lot_id`,
     tracksLots: sql`exists (
@@ -140,12 +144,14 @@ function presentOf(
       select sl.variant_id from stock_levels sl
       where sl.organization_id = ${org}
         and sl.location_id = ${query.locationId}::uuid
-        ${kept}
+        ${piles}
     )`;
   }
   if (query.includeEmpty === 'true') return undefined;
 
-  return factIs(sql`f.listed`);
+  return kept
+    ? factIs(sql`f.listed`)
+    : sql`${productVariants.id} in (${codesListed(organizationId)})`;
 }
 
 /**
@@ -156,13 +162,17 @@ function presentOf(
  * code (amended, R10), at the place chosen when one is: the list keeps
  * what is there (20a). Every join names the organization (ADR-003).
  */
-function codesWhere(query: StockFiltersDto, organizationId: string): SQL {
+function codesWhere(
+  query: StockFiltersDto,
+  organizationId: string,
+  kept: boolean,
+): SQL {
   const org = sql`${organizationId}::uuid`;
   const terms = query.search ? searchTerms(query.search) : null;
 
   return and(
     sql`${productVariants.organizationId} = ${org}`,
-    presentOf(query, organizationId),
+    presentOf(query, organizationId, kept),
     query.productId
       ? sql`${products.id} = ${query.productId}::uuid`
       : undefined,
@@ -225,15 +235,54 @@ function codesFrom(organizationId: string): SQL {
  * place changes; Expiring soon, Expired and Waiting for a cost worked out
  * from the stock there, in the same statement, since a code's facts are
  * of every place.
+ *
+ * When the kept facts are not read (`kept` false, factsRead; E15), the
+ * statement the counts ran before ADR-095, the worked-out read: `facts`
+ * the figures of the codes with a point (codeFigures), for their status;
+ * Expiring soon and Expired from the lots on hand (holdingLots); Waiting
+ * for a cost from the stock rows (codesWaiting).
  */
 function rowFilters(
   query: StockFiltersDto,
   organizationId: string,
   today: string,
   days: number | undefined,
+  kept: boolean,
 ) {
   const here = query.locationId;
   const expiringBy = sql`${today}::date + ${days ?? 0}::int`;
+  const status = {
+    low: factIs(sql`f.status in ('low', 'out')`),
+    out: factIs(sql`f.status = 'out'`),
+  };
+
+  if (!kept) {
+    return {
+      with: sql`facts as materialized (${codeFigures(
+        organizationId,
+        today,
+        codesWithAPoint(organizationId),
+        { expiresFirst: false },
+      )})`,
+      ...status,
+      expiring:
+        days === undefined
+          ? sql`false`
+          : holdingLots(
+              organizationId,
+              sql`lt.expires_at <= ${expiringBy}`,
+              here,
+            ),
+      expired: holdingLots(
+        organizationId,
+        sql`lt.expires_at < ${today}::date`,
+        here,
+      ),
+      needsCost: sql`${productVariants.id} in (
+        ${codesWaiting(organizationId, today, { locationId: here })}
+      )`,
+    };
+  }
   // At one place, the codes ever stocked there alone: the list holds no
   // other (presentOf), and their facts are read, not every code's.
   const codes = here
@@ -246,8 +295,7 @@ function rowFilters(
 
   return {
     with: sql`facts as materialized (${codeFactsOf(organizationId, today, codes)})`,
-    low: factIs(sql`f.status in ('low', 'out')`),
-    out: factIs(sql`f.status = 'out'`),
+    ...status,
     expiring:
       days === undefined
         ? sql`false`
@@ -272,17 +320,17 @@ function rowFilters(
 }
 
 /**
- * The codes holding a lot on hand at one place whose expiry is in `range`,
- * read from the lots first (lotsOnHand). A code's Expiring soon and
- * Expired there as a stock row's (stockRowsOf's quick filters), so a
- * count is the codes its filter shows; walked from every stock row
- * instead, each read 19,000 rows at the large volume to keep a few
- * hundred.
+ * The codes holding a lot on hand whose expiry is in `range`, read from
+ * the lots first (lotsOnHand), at the place chosen if one is. A code's
+ * Expiring soon and Expired as a stock row's (stockRowsOf's quick
+ * filters), so a count is the codes its filter shows; walked from every
+ * stock row instead, each read 19,000 rows at the large volume to keep a
+ * few hundred.
  */
 function holdingLots(
   organizationId: string,
   range: SQL,
-  locationId: string,
+  locationId: string | undefined,
 ): SQL {
   return sql`${productVariants.id} in (
     select sl.variant_id
@@ -488,12 +536,14 @@ export class StockGroupedService {
         query.locationId && (sort === 'onHand' || sort === 'expires')
           ? query.locationId
           : undefined;
+      const kept = await factsReadOf(tx, organizationId, today);
 
       const rows = rowFilters(
         query,
         organizationId,
         today,
         query.expiringWithin,
+        kept,
       );
       const name: KeyPart = {
         value: sql`(${
@@ -552,7 +602,7 @@ export class StockGroupedService {
           select ${productVariants.id} as variant_id
           from ${codesFrom(organizationId)}
           where ${and(
-            codesWhere(query, organizationId),
+            codesWhere(query, organizationId, kept),
             query.low === 'true' ? rows.low : undefined,
             query.out === 'true' ? rows.out : undefined,
             query.expiringWithin !== undefined ? rows.expiring : undefined,
@@ -720,14 +770,14 @@ export class StockGroupedService {
    * days unless asked otherwise (ADR-060), the expired among it, as Home's
    * late is among its tile (ADR-091); Low stock the out among it. Each by
    * the condition its list's rows read (rowFilters), from the codes'
-   * facts (ADR-095).
+   * facts (ADR-095), or worked out when they are not read (E15).
    */
   counts(query: StockFiltersDto): Promise<StockCodeCounts> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const { today } = await openingOf(tx, organizationId, query);
-      const days =
-        query.expiringWithin ?? (await warningDays(tx, organizationId));
-      const rows = rowFilters(query, organizationId, today, days);
+      const opened = await countsOpening(tx, organizationId, today);
+      const days = query.expiringWithin ?? opened.days;
+      const rows = rowFilters(query, organizationId, today, days, opened.kept);
 
       const facets: Record<
         Exclude<keyof StockCodeCounts, 'total'>,
@@ -759,7 +809,7 @@ export class StockGroupedService {
             ${rows.expired} as expired,
             ${rows.needsCost} as needs_cost
           from ${codesFrom(organizationId)}
-          where ${codesWhere(query, organizationId)}
+          where ${codesWhere(query, organizationId, opened.kept)}
         )
         select ${facetCounts(facets)}
         from codes c
@@ -863,7 +913,13 @@ export class StockGroupedService {
         rows: from,
         facets,
         asked,
-      } = lotFilters(query, organizationId, today, query.expiringWithin);
+      } = lotFilters(
+        query,
+        organizationId,
+        today,
+        query.expiringWithin,
+        await factsReadOf(tx, organizationId, today),
+      );
 
       // The page's piles found by their keys first, then their columns
       // (names, the cover) worked out for those alone (review 44): built
@@ -942,14 +998,19 @@ export class StockGroupedService {
   lotCounts(query: StockLotFiltersDto): Promise<StockLotCounts> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const { today } = await openingOf(tx, organizationId, query);
-      const days =
-        query.expiringWithin ?? (await warningDays(tx, organizationId));
+      const opened = await countsOpening(tx, organizationId, today);
       const {
         with: facts,
         rows: from,
         facets,
         asked,
-      } = lotFilters(query, organizationId, today, days);
+      } = lotFilters(
+        query,
+        organizationId,
+        today,
+        query.expiringWithin ?? opened.days,
+        opened.kept,
+      );
 
       const {
         rows: [counts],
@@ -1085,13 +1146,18 @@ const DETAILS_TO_ADD = sql`(
  * place, since neither reads one: `with`, first in the WITH of the
  * statement that reads them, the CTEs `facts`, of the codes with a point
  * (codeFactsOf), and `pools`, every pool that waits (waitingPoolsOf). A
- * CTE no condition reads is not read.
+ * CTE no condition reads is not read. When the kept facts are not read
+ * (`kept` false, factsRead; E15), the statement the counts ran before
+ * ADR-095, the worked-out read: `facts` the figures of the codes with a
+ * point (codeFigures), and Waiting for a cost a stock row's own
+ * (quickFiltersOf).
  */
 function lotFilters(
   query: StockLotFiltersDto,
   organizationId: string,
   today: string,
   days: number | undefined,
+  kept: boolean,
 ): {
   with: SQL;
   rows: SQL;
@@ -1102,14 +1168,13 @@ function lotFilters(
   const statusIn = (statuses: SQL) => sql`${stockLevels.variantId} in (
     select f.variant_id from facts f where f.status in (${statuses})
   )`;
+  const pointed = codesWithAPoint(organizationId);
 
   return {
-    with: sql`facts as materialized (${codeFactsOf(
-      organizationId,
-      today,
-      codesWithAPoint(organizationId),
-    )}),
-    pools as materialized (${waitingPoolsOf(organizationId)})`,
+    with: kept
+      ? sql`facts as materialized (${codeFactsOf(organizationId, today, pointed)}),
+        pools as materialized (${waitingPoolsOf(organizationId)})`
+      : sql`facts as materialized (${codeFigures(organizationId, today, pointed)})`,
     rows: sql`${stockRowsOf(
       {
         locationId: query.locationId,
@@ -1134,14 +1199,16 @@ function lotFilters(
       expired: quick.expired,
       // The pile's pool, as a waiting cost row's (quickFiltersOf): its code
       // and lot, the nil uuid for none, so a hash can match it.
-      needsCost: sql`(
-        ${stockLevels.variantId},
-        coalesce(${stockLevels.lotId}, '00000000-0000-0000-0000-000000000000'::uuid)
-      ) in (
-        select p.variant_id,
-          coalesce(p.lot_id, '00000000-0000-0000-0000-000000000000'::uuid)
-        from pools p
-      )`,
+      needsCost: kept
+        ? sql`(
+            ${stockLevels.variantId},
+            coalesce(${stockLevels.lotId}, '00000000-0000-0000-0000-000000000000'::uuid)
+          ) in (
+            select p.variant_id,
+              coalesce(p.lot_id, '00000000-0000-0000-0000-000000000000'::uuid)
+            from pools p
+          )`
+        : quick.needsCost,
       detailsToAdd: DETAILS_TO_ADD,
     },
     asked: {
@@ -1242,16 +1309,24 @@ export async function placesOf(
   return placed;
 }
 
-/** The organization's warning days, Expiring soon's (ADR-060). */
-async function warningDays(
+/**
+ * What the counts read first, in one statement: the organization's warning
+ * days, Expiring soon's (ADR-060), and whether its kept facts are read
+ * (ADR-095, factsRead; E15).
+ */
+async function countsOpening(
   tx: Transaction,
   organizationId: string,
-): Promise<number> {
+  today: string,
+): Promise<{ days: number; kept: boolean }> {
   const [organization] = await tx
-    .select({ days: organizations.expiryWarningDays })
+    .select({
+      days: organizations.expiryWarningDays,
+      kept: sql<boolean>`${factsRead(organizationId, today)}`,
+    })
     .from(organizations)
     .where(eq(organizations.id, organizationId));
-  return organization.days;
+  return organization;
 }
 
 /**

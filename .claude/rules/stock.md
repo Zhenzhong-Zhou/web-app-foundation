@@ -23,7 +23,7 @@ updated with the rule it states (ADR-087).
   makes it if missing; `CHECK (quantity >= 0)` is the backstop, not the
   check (ADR-025).
 - **Quantities are `numeric(18, 4)`,** worked out in Postgres; the
-  client formats with `displayQuantity` and adds nothing up (ADR-025).
+  client formats with `displayQuantity`, adding nothing up (ADR-025).
 - **Rules across tables live in the service,** asserted in e2e, never in
   a trigger: a lot exactly when the variant tracks lots, and a movement's
   locations leaves (ADR-023 to ADR-025, ADR-094).
@@ -39,12 +39,12 @@ updated with the rule it states (ADR-087).
   joined; held is `least(usable, still needed)`, an order's lines and
   the guard read `holdsSql`.
 - **Kept facts are `keepCodeFacts`' alone** (`code-facts.ts`, ADR-095),
-  a save's or a fill's (`code-facts-upkeep.ts`) last statement,
-  `lockCodes` its first; the rest is `workedOutFacts`, the same rule.
+  a save's or fill's (`code-facts-upkeep.ts`) last statement,
+  `lockCodes` its first; the rest `workedOutFacts`, the same rule.
 - **Inventory's grouped read is `stock-grouped.service.ts`:** a row per
   code from `codeFigures`, a figure sort `sortedFigure` unioned with
-  the codes, never joined; the Lot view from `stockRowsOf`'s rows;
-  filters by `codeFactsOf`.
+  the codes, never joined; the Lot view of `stockRowsOf`'s rows;
+  filters by `codeFactsOf` if `factsRead`, else as before.
 - **A place's name, code and path only with `locations.view`,** its
   id always (96a): Stock, a lot's trace, Movements; the path by
   `place-paths.ts`.
@@ -53,11 +53,11 @@ updated with the rule it states (ADR-087).
   `onHandByItem` give In, Out, `change`, balance and period;
   `orderId` 403 without `orders.view`.
 - **The lines behind a code's figures are `code-lines.ts`:** Coming's
-  documents, Held's sales and the usable lots without places, each read
-  by its figure's rule, so they add up; Where it stands reads them,
-  each part gated by its permission (ADR-080).
+  documents, Held's sales and the usable lots without places, each by
+  its figure's rule; Where it stands reads them, each part gated by its
+  permission (ADR-080).
 - **A movement keeps its SKU as text,** its reference the server's,
-  never the client's; an adjustment needs a note, and every movement
-  its actor (ADR-023, ADR-042).
+  never the client's; an adjustment needs a note, every movement its
+  actor (ADR-023, ADR-042).
 - **Lot allocation is worked out in SQL,** earliest expiry first by
   default (ADR-039).

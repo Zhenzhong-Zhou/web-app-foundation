@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import type { Pool } from 'pg';
 
 import { AppModule } from '../src/app.module';
+import { todayIn } from '../src/common/today';
 import {
   ALL_PERMISSIONS,
   PERMISSIONS,
@@ -32,6 +33,7 @@ import {
 } from '../src/modules/recent/recent.service';
 import { ReturnAuthorizationsService } from '../src/modules/return-authorizations/return-authorizations.service';
 import { LookupService } from '../src/modules/search/lookup.service';
+import { MOST_PAST_SHARE } from '../src/modules/stock/code-facts';
 import { LotTraceService } from '../src/modules/stock/lot-trace.service';
 import { ReorderPointsReadsService } from '../src/modules/stock/reorder-points-reads.service';
 import { StockGroupedService } from '../src/modules/stock/stock-grouped.service';
@@ -245,6 +247,73 @@ async function main(): Promise<number> {
 }
 
 /**
+ * A read made while the organization's kept facts are not read (ADR-095,
+ * E15): its fill set back, or just past MOST_PAST_SHARE of its code rows
+ * set past their day, for the read alone, then put back as they were. An
+ * organization not filled reads so either way. The statements it sends do
+ * not read the kept rows, so the plan check explains them as they ran.
+ * Its own statements are updates, which the capture leaves out; `today`
+ * is the organization's, found before the capture.
+ */
+async function whileNotKept<T>(
+  pool: Pool,
+  { organizationId, today }: { organizationId: string; today: string },
+  state: 'not filled' | 'rows past their day',
+  read: () => Promise<T>,
+): Promise<T> {
+  if (state === 'not filled') {
+    const { rows } = await pool.query<{ filled_at: Date | null }>(
+      `update code_fact_fills f set filled_at = null
+       from code_fact_fills was
+       where f.organization_id = $1 and was.organization_id = f.organization_id
+       returning was.filled_at`,
+      [organizationId],
+    );
+    try {
+      return await read();
+    } finally {
+      await pool.query(
+        'update code_fact_fills set filled_at = $2 where organization_id = $1',
+        [organizationId, rows[0]?.filled_at ?? null],
+      );
+    }
+  }
+
+  const { rows: moved } = await pool.query<{
+    variant_id: string;
+    true_through: string | null;
+  }>(
+    `update code_facts k
+     set true_through = $3::date - 1
+     from (
+       select p.variant_id from code_facts p
+       where p.organization_id = $1
+       order by p.variant_id
+       limit (select floor(count(*) * $2::numeric)::int + 1
+              from code_facts where organization_id = $1)
+     ) past, code_facts was
+     where k.organization_id = $1 and k.variant_id = past.variant_id
+       and was.organization_id = $1 and was.variant_id = k.variant_id
+     returning k.variant_id, was.true_through::text`,
+    [organizationId, MOST_PAST_SHARE, today],
+  );
+  try {
+    return await read();
+  } finally {
+    await pool.query(
+      `update code_facts k set true_through = v.true_through::date
+       from unnest($2::uuid[], $3::text[]) as v(variant_id, true_through)
+       where k.organization_id = $1 and k.variant_id = v.variant_id`,
+      [
+        organizationId,
+        moved.map((row) => row.variant_id),
+        moved.map((row) => row.true_through),
+      ],
+    );
+  }
+}
+
+/**
  * What the list screens and the ledger ask, in the first seeded
  * organization. Inputs (an order, a shelf, a cursor) are found first and
  * outside the capture, so only the query under test is explained.
@@ -342,6 +411,19 @@ async function buildProbes(
     (await grouped.byCode({ low: 'true', limit: 1 }, 'en')).entries[0] ??
     (await grouped.byCode({ limit: 1 }, 'en')).entries[0]
   ).productId;
+  // The organization's today in its own zone (ADR-072), as its reads take
+  // it, for the counts' probes of a fill not read.
+  const pool = app.get<Pool>(PG_POOL);
+  const {
+    rows: [{ time_zone: timeZone }],
+  } = await pool.query<{ time_zone: string }>(
+    'select time_zone from organizations where id = $1',
+    [org.organizationId],
+  );
+  const ours = {
+    organizationId: org.organizationId,
+    today: todayIn(timeZone),
+  };
 
   const probes: Probe[] = [
     { name: 'orders: open', run: () => orders.list({}) },
@@ -581,6 +663,19 @@ async function buildProbes(
       name: 'home',
       run: () => home.home(org, EVERY_PERMISSION, 'en'),
     },
+    // The counts of an organization whose kept facts are not read (ADR-095,
+    // E15, E16): not filled, or its rows past their day past MOST_PAST_SHARE.
+    // Each runs the statements the counts ran before the facts were kept,
+    // which must stay as fast as they were.
+    ...(['not filled', 'rows past their day'] as const).map((state) => ({
+      name: `the counts: ${state}`,
+      run: () =>
+        whileNotKept(pool, ours, state, async () => [
+          await grouped.counts({}),
+          await grouped.lotCounts({}),
+          await home.home(org, EVERY_PERMISSION, 'en'),
+        ]),
+    })),
     // Recently opened (ADR-058): a person's history, newest first, named.
     {
       name: 'recently opened',

@@ -284,6 +284,49 @@ export function factsKept(organizationId: string): SQL {
 }
 
 /**
+ * The share of an organization's kept rows past their last true day above
+ * which a count reads it as not filled (ADR-095, E15). Below it, codeFactsOf
+ * works out the rows past their day alone. At the large volume, Stock's
+ * counts that way took 186 ms at 1 % of the codes against 172 for the
+ * worked-out statement, and 782 at 20 %: each part of the rule reads the
+ * organization's stock whole for however few codes, and the soonest
+ * expiry's once more for each of them.
+ */
+export const MOST_PAST_SHARE = 0.01;
+
+/**
+ * Whether a count reads this organization's kept facts (E15): its kept
+ * rows read (factsKept), and no more than MOST_PAST_SHARE of them past
+ * their day at `today`. Otherwise the count runs the statement it ran
+ * before ADR-095, the worked-out read (4a), never the reader with every
+ * row worked out: Stock's counts took 2.4 s that way at the large volume,
+ * 176 ms by the statement. A column of a statement the read runs anyway
+ * where it has one (Home's, the counts' warning days), or factsReadOf's.
+ */
+export function factsRead(organizationId: string, today: string): SQL {
+  return sql`(${factsKept(organizationId)} and (
+    select count(*) filter (where k.true_through < ${today}::date)
+      <= ${MOST_PAST_SHARE}::numeric * count(*)
+    from code_facts k
+    where k.organization_id = ${organizationId}::uuid
+  ))`;
+}
+
+/** factsRead, for a read with no statement of its own to carry it. */
+export async function factsReadOf(
+  tx: Tx,
+  organizationId: string,
+  today: string,
+): Promise<boolean> {
+  const {
+    rows: [row],
+  } = await tx.execute<{ kept: boolean }>(
+    sql`select ${factsRead(organizationId, today)} as kept`,
+  );
+  return row.kept;
+}
+
+/**
  * Whether this organization's counts fall back with no fill to explain it
  * (E3): its kept rows not read (factsKept), and no fill begun in the last
  * hour. A column of a statement Home runs anyway, so the fallback is seen

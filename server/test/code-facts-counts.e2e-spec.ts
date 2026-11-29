@@ -25,6 +25,7 @@ import {
 } from './utils/fixtures';
 import { order, partner, point, receive, site } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
+import { captureStatements } from './utils/statements';
 import { KIRITIMATI, PAGO_PAGO } from './utils/time-zones';
 import { buy, cad } from './utils/valuation';
 
@@ -477,6 +478,68 @@ describe('The counts kept ready read as today’s (e2e)', () => {
       .set({ filledAt: null })
       .where(eq(codeFactFills.organizationId, alpha.organizationId));
     expect(await notices.check()).toBeGreaterThan(0);
+  });
+
+  it('reads an organization not filled, or with its rows past their day past the share, by the statements the counts ran before (E15)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    const w = await world(alpha);
+    await expectFactsKept(db, alpha.organizationId);
+    const org = sql`${alpha.organizationId}::uuid`;
+    const today = await db.transaction((tx) =>
+      todayOf(tx, alpha.organizationId),
+    );
+
+    // Wrong on purpose, as no save writes them: the codes low kept as
+    // enough, and each waiting pool kept with one value row more.
+    await db.execute(sql`
+      update code_facts set status = 'enough'
+      where organization_id = ${org} and status in ('low', 'out')
+    `);
+    await db.execute(sql`
+      update waiting_pools set waiting = waiting + 1
+      where organization_id = ${org}
+    `);
+
+    /**
+     * The counts of Stock, the Lot view, Home's two tiles and Reorder, and
+     * whether any of their statements read a kept row or pool: the
+     * decision reads only the fill and how many rows are past their day.
+     */
+    const reads = async () => {
+      const { result, statements } = await captureStatements(async () => ({
+        stock: await got(agent, '/v1/stock/by-code/counts'),
+        lots: await got(agent, '/v1/stock/by-lot/counts'),
+        lowStock: await tile(agent, 'lowStock'),
+        costsWaiting: await tile(agent, 'costsWaiting'),
+        reorder: await got(agent, '/v1/stock/reorder-points/counts'),
+      }));
+      return {
+        ...result,
+        readsKept: statements.some(({ text }) =>
+          /\b(k|wp)\.rule_version\b/.test(text),
+        ),
+      };
+    };
+
+    // Filled, no row past its day: the kept facts are read, the planted
+    // ones shown; with the fill set back, the statements of before.
+    const filled = await bothWays(db, alpha.organizationId, reads);
+    expect(filled.kept.readsKept).toBe(true);
+    expect(filled.workedOut.readsKept).toBe(false);
+    expect(filled.kept.stock).not.toEqual(filled.workedOut.stock);
+    expect(filled.kept.costsWaiting).not.toEqual(filled.workedOut.costsWaiting);
+
+    // One row of four past its day, past MOST_PAST_SHARE: the organization
+    // read as not filled, the planted facts with it.
+    await db.execute(sql`
+      update code_facts set true_through = ${today}::date - 1
+      where organization_id = ${org} and variant_id = ${w.idle}::uuid
+    `);
+    const past = await bothWays(db, alpha.organizationId, reads);
+    expect(past.kept.readsKept).toBe(false);
+    expect(past.kept).toEqual(past.workedOut);
+    expect(past.kept).toEqual(filled.workedOut);
   });
 
   it('counts an item once in Items’ Low stock however many of its codes are low, where a kept row is a code’s (16a, E9)', async () => {

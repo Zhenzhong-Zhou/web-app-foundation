@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
-import { todayIn } from '../../common/today';
 import type { RequestContext } from '../../core/auth/request-context';
 import type { Permission } from '../../core/authorization/permissions';
+import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
   type HomeLayout,
@@ -17,12 +17,17 @@ import {
   returnAuthorizations,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
+import { openNeedsCost } from '../costs/open-needs-cost';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
   expiredLicence,
   expiringLicence,
 } from '../product-licences/product-licences.service';
-import { factsFallingBack, waitingPoolsOf } from '../stock/code-facts';
+import {
+  factsFallingBack,
+  factsRead,
+  waitingPoolsOf,
+} from '../stock/code-facts';
 import { reportFallback } from '../stock/code-facts-upkeep';
 import { lowStockTotals } from '../stock/reorder-points-reads.service';
 import { expiredLot, stockRowsOf } from '../stock/stock-reads.service';
@@ -121,9 +126,11 @@ export class HomeService {
     const kinds = kindsSeenWith(held);
     const { timeZone, whatWeDo, totals, gettingStarted, membership } =
       await this.tenantDb.transaction(async (tx, organizationId) => {
-        // The organization's own warning days (ADR-060), for Expiring
-        // soon, its today, its What we do (ADR-091) and Getting started.
-        const organization = await organizationOf(tx, organizationId);
+        // Its today, in the zone the request read with the membership
+        // (ADR-072), then its own warning days (ADR-060), for Expiring
+        // soon, its What we do (ADR-091) and Getting started.
+        const today = await todayOf(tx, organizationId);
+        const organization = await organizationOf(tx, organizationId, today);
         // Its counts worked out whole, with no fill to explain it (ADR-095,
         // E3): seen here, in a statement Home runs anyway.
         if (organization.factsFallingBack) reportFallback(organizationId);
@@ -134,8 +141,9 @@ export class HomeService {
             tx,
             organizationId,
             kinds,
-            todayIn(organization.timeZone),
+            today,
             organization.days,
+            organization.factsRead,
           ),
           gettingStarted: organization.gettingStarted,
           membership: await this.welcome.membership(
@@ -235,8 +243,9 @@ export class HomeService {
  * lot counts as expiring here (ADR-060), 90 days by default, its time
  * zone (ADR-072), its What we do (ADR-091), and Getting started.
  *
- * Whether its counts fall back with no fill begun (ADR-095, E3), a column
- * here so that seeing it adds no statement.
+ * Whether its counts fall back with no fill begun (ADR-095, E3), and
+ * whether they read its kept facts at `today` (factsRead, E15), columns
+ * here so that neither adds a statement.
  *
  * Getting started (ADR-058): each step ticked by what the organization
  * holds, read in one query, never stored; only Skip (the team step) and
@@ -254,11 +263,13 @@ export class HomeService {
 async function organizationOf(
   tx: Transaction,
   organizationId: string,
+  today: string,
 ): Promise<{
   days: number;
   timeZone: string;
   whatWeDo: string | null;
   factsFallingBack: boolean;
+  factsRead: boolean;
   gettingStarted: GettingStarted;
 }> {
   const result = await tx.execute(sql`
@@ -267,6 +278,7 @@ async function organizationOf(
       o.time_zone as "timeZone",
       o.what_we_do as "whatWeDo",
       ${factsFallingBack(organizationId)} as "factsFallingBack",
+      ${factsRead(organizationId, today)} as "factsRead",
       (o.tax_registration_number is not null
         and o.base_currency is not null
         and exists (select 1 from addresses a
@@ -306,6 +318,7 @@ async function organizationOf(
     timeZone: string;
     whatWeDo: string | null;
     factsFallingBack: boolean;
+    factsRead: boolean;
   };
   const steps = Object.fromEntries(
     GETTING_STARTED_STEPS.map((step) => [step, row[step]]),
@@ -319,6 +332,7 @@ async function organizationOf(
     timeZone: row.timeZone,
     whatWeDo: row.whatWeDo,
     factsFallingBack: row.factsFallingBack,
+    factsRead: row.factsRead,
     gettingStarted: {
       steps,
       teamSkipped: row.teamSkipped,
@@ -345,6 +359,9 @@ async function organizationOf(
  * point's status (lowStockTotals): as a branch, it made the planner run
  * the orders' branch on parallel workers, and the statement took 225 ms
  * at large on the Mac where the two take 112 apart (ADR-091's build).
+ *
+ * Waiting for a cost and Low stock read the kept facts while `kept`
+ * (factsRead), else the statements they ran before ADR-095 (E15).
  */
 async function totalsOf(
   tx: Transaction,
@@ -352,6 +369,7 @@ async function totalsOf(
   kinds: HomeKind[],
   today: string,
   expiringWithin: number,
+  kept: boolean,
 ): Promise<Map<HomeKind, Totals>> {
   const totals = new Map<HomeKind, Totals>();
   const counted = async (statement: SQL) => {
@@ -369,12 +387,12 @@ async function totalsOf(
     ...kinds.flatMap((kind) =>
       isOrderKind(kind) || kind === 'lowStock'
         ? []
-        : [totalOf(kind, organizationId, today, expiringWithin)],
+        : [totalOf(kind, organizationId, today, expiringWithin, kept)],
     ),
   ].map((branch) => sql`(${branch})`);
   if (branches.length > 0) await counted(sql.join(branches, sql` union all `));
   if (kinds.includes('lowStock')) {
-    await counted(lowStockTotals(organizationId, today));
+    await counted(lowStockTotals(organizationId, today, kept));
   }
   return totals;
 }
@@ -432,6 +450,7 @@ function totalOf(
   organizationId: string,
   today: string,
   expiringWithin: number,
+  kept: boolean,
 ): SQL {
   const counted = (rows: SQL, late?: SQL) => {
     const lateCount = late ? sql`count(*) filter (where ${late})::int` : sql`0`;
@@ -453,8 +472,11 @@ function totalOf(
 
     // Stock value's Waiting for a cost (ADR-048; ADR-091): a row for each
     // receipt or run output still waiting, as that list shows them, the
-    // sum of each waiting pool's count of them, kept ready (ADR-095, S3a).
+    // sum of each waiting pool's count of them, kept ready (ADR-095, S3a),
+    // or the rows themselves when the kept facts are not read (E15).
     case 'costsWaiting':
+      if (!kept)
+        return counted(sql`(${openNeedsCost(organizationId)}) waiting`);
       return sql`
         select ${kind}::text as kind,
           coalesce(sum(wp.waiting), 0)::int as count, 0 as late

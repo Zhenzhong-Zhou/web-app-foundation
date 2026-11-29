@@ -20,7 +20,7 @@ import { t } from '../../i18n/translate';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
 import { openSaleLines } from './availability';
-import { codeFactsOf, codesWithAPoint } from './code-facts';
+import { codeFactsOf, codesWithAPoint, factsReadOf } from './code-facts';
 import { quantity } from './code-figures';
 import { comingLinesOf } from './code-lines';
 import type { ListReorderPointsDto } from './dto/list-reorder-points.dto';
@@ -152,8 +152,17 @@ const IS_OUT = sql`p.status = 'out'`;
  * status while it is true, the others worked out by the rule positionsOf
  * reads, in the same statement. A row per point, as positionsOf has
  * them, without the suggestion and the drafts, which no count reads.
+ * When the kept facts are not read (`kept` false, factsRead; E15), the
+ * positions themselves, the statement the counts ran before ADR-095.
  */
-function pointStatuses(organizationId: string, today: string): SQL {
+function pointStatuses(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
+  if (!kept)
+    return sql`p as materialized (${positionsOf(organizationId, today)})`;
+
   return sql`p as materialized (
     select f.variant_id, f.status
     from (${codeFactsOf(
@@ -171,9 +180,13 @@ function pointStatuses(organizationId: string, today: string): SQL {
  * whether any item has a point at all, so nothing low is told from
  * nothing watched.
  */
-export function lowStockTotals(organizationId: string, today: string): SQL {
+export function lowStockTotals(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
   return sql`
-    with ${pointStatuses(organizationId, today)}
+    with ${pointStatuses(organizationId, today, kept)}
     select
       'lowStock'::text as kind,
       c."low" as count,
@@ -404,13 +417,14 @@ export class ReorderPointsReadsService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const today = await todayOf(tx, organizationId);
       const search = searched(query, organizationId);
+      const kept = await factsReadOf(tx, organizationId, today);
 
       const { rows } = await tx.execute<{
         all: number;
         low: number;
         out: number;
       }>(sql`
-        with ${pointStatuses(organizationId, today)}
+        with ${pointStatuses(organizationId, today, kept)}
         ${countsOver(
           search.length > 0 ? namedPositions(organizationId) : sql`p`,
           search,
