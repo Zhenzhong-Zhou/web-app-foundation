@@ -38,6 +38,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { languageName, t } from '../../i18n/translate';
+import { keepCodeFacts, lockCodes, lockEveryCode } from '../stock/code-facts';
 import { namesIn, productNameOrder } from '../stock/item-name';
 import { itemFigures, type ItemStockStatus } from '../stock/item-stock';
 import {
@@ -670,6 +671,9 @@ export class ProductsService {
             namePinyin: namePinyin(input.variant.name),
           })
           .returning();
+        // A new code's kept facts, every one empty (ADR-095).
+        await lockCodes(tx, organizationId, [variant.id]);
+        await keepCodeFacts(tx, organizationId, [variant.id]);
 
         this.logger.log(
           `Product ${product.id} created with variant ${variant.sku}`,
@@ -690,47 +694,85 @@ export class ProductsService {
     }
   }
 
+  /**
+   * One transaction (ADR-095): an item's type to or from equipment changes
+   * what of every code waits for a cost, a wide write that takes the
+   * organization's lock alone, exclusive (S10a); Discontinue changes its
+   * codes' status, under their locks. Either before any row is locked, and
+   * the codes' kept facts last.
+   */
   async update(productId: string, input: UpdateProductDto) {
-    const [existing] = await this.tenantDb.select(
-      products,
-      eq(products.id, productId),
-    );
-
-    if (!existing)
-      throw new NotFoundException(
-        t({ id: 'products.suchProduct', defaultMessage: 'No such item' }),
-      );
-
-    if (
-      input.categoryId !== undefined &&
-      input.categoryId !== existing.categoryId
-    ) {
-      const categoryId = input.categoryId;
-      if (categoryId) {
-        await this.tenantDb.transaction((tx, organizationId) =>
-          assertCategoryIn(tx, organizationId, categoryId, UNKNOWN_CATEGORY),
-        );
-      }
-      // From and to, by name (ADR-076). Only when it moves: a previous
-      // equal to the new would mark the whole save unchanged, a rename
-      // sent beside it included, and write no entry.
-      recordPrevious({ categoryId: existing.categoryId });
-    }
-    // Its type and Discontinue, from and to, likewise only when they
-    // change (ADR-092): the item moves tab, or leaves the list.
-    if (input.type !== undefined && input.type !== existing.type) {
-      recordPrevious({ type: existing.type });
-    }
-    if (input.isActive !== undefined && input.isActive !== existing.isActive) {
-      recordPrevious({ isActive: existing.isActive });
-    }
-
     try {
-      await this.tenantDb.update(
-        products,
-        { ...input, ...pinyinOf(input.name) },
-        eq(products.id, productId),
-      );
+      await this.tenantDb.transaction(async (tx, organizationId) => {
+        const [existing] = await tx
+          .select()
+          .from(products)
+          .where(
+            and(
+              eq(products.organizationId, organizationId),
+              eq(products.id, productId),
+            ),
+          );
+
+        if (!existing)
+          throw new NotFoundException(
+            t({ id: 'products.suchProduct', defaultMessage: 'No such item' }),
+          );
+
+        const retyped =
+          input.type !== undefined && input.type !== existing.type;
+        const turns =
+          input.isActive !== undefined && input.isActive !== existing.isActive;
+        const codes =
+          retyped || turns
+            ? (
+                await tx
+                  .select({ id: productVariants.id })
+                  .from(productVariants)
+                  .where(
+                    and(
+                      eq(productVariants.organizationId, organizationId),
+                      eq(productVariants.productId, productId),
+                    ),
+                  )
+              ).map((variant) => variant.id)
+            : [];
+        if (retyped) await lockEveryCode(tx, organizationId);
+        else if (turns) await lockCodes(tx, organizationId, codes);
+
+        if (
+          input.categoryId !== undefined &&
+          input.categoryId !== existing.categoryId
+        ) {
+          if (input.categoryId) {
+            await assertCategoryIn(
+              tx,
+              organizationId,
+              input.categoryId,
+              UNKNOWN_CATEGORY,
+            );
+          }
+          // From and to, by name (ADR-076). Only when it moves: a previous
+          // equal to the new would mark the whole save unchanged, a rename
+          // sent beside it included, and write no entry.
+          recordPrevious({ categoryId: existing.categoryId });
+        }
+        // Its type and Discontinue, from and to, likewise only when they
+        // change (ADR-092): the item moves tab, or leaves the list.
+        if (retyped) recordPrevious({ type: existing.type });
+        if (turns) recordPrevious({ isActive: existing.isActive });
+
+        await tx
+          .update(products)
+          .set({ ...input, ...pinyinOf(input.name) })
+          .where(
+            and(
+              eq(products.organizationId, organizationId),
+              eq(products.id, productId),
+            ),
+          );
+        await keepCodeFacts(tx, organizationId, codes);
+      });
     } catch (error) {
       if (isForeignKeyViolation(error, CATEGORY_KEY)) {
         throw new BadRequestException(UNKNOWN_CATEGORY);
@@ -808,6 +850,15 @@ export class ProductsService {
   ): Promise<ProductChange[]> {
     try {
       return await this.tenantDb.transaction(async (tx, organizationId) => {
+        /**
+         * In use or not changes the status of every code of up to 500 items
+         * (ADR-095): a wide write, the organization's lock alone, exclusive,
+         * before the items are locked, and every code's kept facts in one
+         * statement last (S10a). A category changes none.
+         */
+        const turning = changes.some((change) => change.isActive !== undefined);
+        if (turning) await lockEveryCode(tx, organizationId);
+
         const ids = changes.map((change) => change.id);
         const rows = await tx
           .select({
@@ -932,6 +983,26 @@ export class ProductsService {
           );
         }
 
+        const turned = moved
+          .filter(({ turns }) => turns)
+          .map(({ change }) => change.id);
+        if (turned.length > 0) {
+          const codes = await tx
+            .select({ id: productVariants.id })
+            .from(productVariants)
+            .where(
+              and(
+                eq(productVariants.organizationId, organizationId),
+                inArray(productVariants.productId, turned),
+              ),
+            );
+          await keepCodeFacts(
+            tx,
+            organizationId,
+            codes.map((code) => code.id),
+          );
+        }
+
         this.logger.log(`${moved.length} of ${changes.length} items changed`);
         return changes.map((change) => {
           const before = row.get(change.id)!;
@@ -973,15 +1044,24 @@ export class ProductsService {
       );
 
     try {
-      // organizationId comes from tenant context inside insert() — its
-      // parameter type omits the column for exactly that reason.
-      const [variant] = await this.tenantDb
-        .insert(productVariants, {
-          productId,
-          ...input,
-          namePinyin: namePinyin(input.name),
-        })
-        .returning();
+      // One transaction, the new code's kept facts with it (ADR-095).
+      const variant = await this.tenantDb.transaction(
+        async (tx, organizationId) => {
+          const [added] = await tx
+            .insert(productVariants)
+            .values({
+              organizationId,
+              productId,
+              ...input,
+              namePinyin: namePinyin(input.name),
+            })
+            .returning();
+          await lockCodes(tx, organizationId, [added.id]);
+          await keepCodeFacts(tx, organizationId, [added.id]);
+
+          return added;
+        },
+      );
 
       this.logger.log(`Variant ${variant.sku} added to product ${productId}`);
       return variant;
@@ -1003,30 +1083,42 @@ export class ProductsService {
     variantId: string,
     input: UpdateVariantDto,
   ) {
-    // Both ids checked, and the variant must belong to this product: without
-    // the second condition a caller could edit any variant in their
-    // organization through any product's URL.
-    const [variant] = await this.tenantDb.select(
-      productVariants,
-      and(
-        eq(productVariants.id, variantId),
-        eq(productVariants.productId, productId),
-      ),
-    );
-
-    if (!variant)
-      throw new NotFoundException(
-        t({ id: 'products.suchVariant', defaultMessage: 'No such variant' }),
-      );
-
     try {
-      await this.tenantDb.update(
-        productVariants,
-        { ...input, ...pinyinOf(input.name) },
-        eq(productVariants.id, variantId),
-      );
+      /**
+       * One transaction (ADR-095): in use or not is the code's status, so
+       * with it asked, the code's lock first and its kept facts last. A
+       * code's name, SKU and the rest change none.
+       */
+      await this.tenantDb.transaction(async (tx, organizationId) => {
+        const turns = input.isActive !== undefined;
+        if (turns) await lockCodes(tx, organizationId, [variantId]);
 
-      recordPrevious({ sku: variant.sku });
+        // Both ids checked, and the variant must belong to this product:
+        // without the second condition a caller could edit any variant in
+        // their organization through any product's URL.
+        const here = and(
+          eq(productVariants.organizationId, organizationId),
+          eq(productVariants.id, variantId),
+          eq(productVariants.productId, productId),
+        );
+        const [variant] = await tx.select().from(productVariants).where(here);
+
+        if (!variant)
+          throw new NotFoundException(
+            t({
+              id: 'products.suchVariant',
+              defaultMessage: 'No such variant',
+            }),
+          );
+
+        await tx
+          .update(productVariants)
+          .set({ ...input, ...pinyinOf(input.name) })
+          .where(here);
+        if (turns) await keepCodeFacts(tx, organizationId, [variantId]);
+
+        recordPrevious({ sku: variant.sku });
+      });
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw await this.codeInUse(input.sku);
