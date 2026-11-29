@@ -1,8 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import type { Transaction } from '../../database/database.module';
 import {
+  CODE_FACTS_VERSION,
+  codeFactFills,
   DEFAULT_NUMBERING,
   DOCUMENT_TYPES,
   documentNumbering,
@@ -25,7 +27,8 @@ export interface ProvisionedOrganization {
 
 /**
  * Creates an organization together with its three system roles and their
- * permission grants (ADR-004: roles are per-org), and its numbering.
+ * permission grants (ADR-004: roles are per-org), its numbering, and its
+ * kept facts filled (ADR-095).
  *
  * Takes a transaction handle rather than injecting the database, for two
  * reasons. ADR-004 requires registration to create user + org + Owner
@@ -102,6 +105,15 @@ export async function provisionOrganization(
       ...DEFAULT_NUMBERING[documentType],
     })),
   );
+
+  // Filled at the rule's version (ADR-095): it has no code to work out,
+  // and each save writes its codes' facts from the first, so its counts
+  // read kept rows from the start.
+  await tx.insert(codeFactFills).values({
+    organizationId: organization.id,
+    ruleVersion: CODE_FACTS_VERSION,
+    filledAt: sql`now()`,
+  });
 
   return {
     organizationId: organization.id,

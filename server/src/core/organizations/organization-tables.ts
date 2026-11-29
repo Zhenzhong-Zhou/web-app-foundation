@@ -11,11 +11,23 @@ import * as schema from '../../database/schema';
  */
 export const NOT_EXPORTED = new Map<string, string>([
   [
+    'code_fact_fills',
+    'Whether the kept facts are filled: worked out from the other files, rebuilt by a fill (ADR-095)',
+  ],
+  [
+    'code_facts',
+    'Each code’s facts kept ready for the counts: worked out from the other files, rebuilt by a fill (ADR-095)',
+  ],
+  [
     'memberships',
     'Exported as members.csv, joined to each member’s name, email and role',
   ],
   ['notifications', 'Each member’s own, in their personal export (ADR-069)'],
   ['recent_records', 'Each member’s own, in their personal export (ADR-069)'],
+  [
+    'waiting_pools',
+    'The pools waiting for a cost, kept ready for the counts: worked out from the other files, rebuilt by a fill (ADR-095)',
+  ],
 ]);
 
 /**

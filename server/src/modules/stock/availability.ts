@@ -243,8 +243,19 @@ export async function lockProduct(
   variantId: string,
 ): Promise<void> {
   await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${`${organizationId}:${variantId}`}, 0))`,
+    sql`select pg_advisory_xact_lock(hashtextextended(${productLockKey(organizationId, variantId)}, 0))`,
   );
+}
+
+/**
+ * The text lockProduct's key is hashed from, one code's: lockCodes
+ * (code-facts.ts) takes the same lock for many codes in one statement.
+ */
+export function productLockKey(
+  organizationId: string,
+  variantId: string,
+): string {
+  return `${organizationId}:${variantId}`;
 }
 
 /**

@@ -837,6 +837,10 @@ describe('Organization deletion (e2e)', () => {
       expect(
         (await rowsOf(alpha.organizationId)).get('product_categories'),
       ).toBe(2);
+      // Its kept facts' fill, from its start (ADR-095).
+      expect((await rowsOf(alpha.organizationId)).get('code_fact_fills')).toBe(
+        1,
+      );
 
       await setDay(alpha.organizationId, LONG_AGO);
       expect(await service().completeDue()).toEqual({

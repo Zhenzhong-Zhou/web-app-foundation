@@ -32,7 +32,7 @@ import { t } from '../../i18n/translate';
 import { inCategoryOrBelow } from '../products/category-tree';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
-import { comingOf, openSaleLines } from './availability';
+import { codesListed, codesWaiting, lotsOnHand } from './code-facts';
 import {
   codeFigures,
   expiresFirstOf,
@@ -126,18 +126,7 @@ function presentOf(
   }
   if (query.includeEmpty === 'true') return undefined;
 
-  return sql`${productVariants.id} in (
-    select sl.variant_id from stock_levels sl
-    where sl.organization_id = ${org} and sl.quantity > 0
-    union all
-    -- Still needed and coming, by the rules the figures sum (availability.ts).
-    select sl2.variant_id from (${openSaleLines(organizationId)}) sl2
-    union all
-    select c.variant_id from (${comingOf(organizationId)}) c
-    union all
-    select rp.variant_id from reorder_points rp
-    where rp.organization_id = ${org}
-  )`;
+  return sql`${productVariants.id} in (${codesListed(organizationId)})`;
 }
 
 /**
@@ -228,54 +217,33 @@ function rowFilters(
       sql`lt.expires_at < ${today}::date`,
       query.locationId,
     ),
-    // Waiting for a cost from the stock rows alone (review 39, again): as
-    // a stock row's filter (stockRowsOf), without its joins to the item,
-    // the place and the lot, which only it needs; a stock row's item and
-    // place are always this organization's.
+    // Waiting for a cost from the stock rows alone (codesWaiting); a stock
+    // row's item and place are always this organization's.
     needsCost: sql`${productVariants.id} in (
-      select ${stockLevels.variantId}
-      from ${stockLevels}
-      where ${and(
-        sql`${stockLevels.organizationId} = ${organizationId}::uuid`,
-        sql`${stockLevels.quantity} > 0`,
-        query.locationId
-          ? sql`${stockLevels.locationId} = ${query.locationId}::uuid`
-          : undefined,
-        variants ? sql`${stockLevels.variantId} in ${variants}` : undefined,
-        quickFiltersOf(organizationId, today, undefined, variants).needsCost,
-      )}
+      ${codesWaiting(organizationId, today, {
+        locationId: query.locationId,
+        variants,
+      })}
     )`,
   };
 }
 
 /**
  * The codes holding a lot on hand whose expiry is in `range`, read from
- * the lots first (review 39): the organization's lots by
- * lots_org_expires_at_idx, then their stock, at the place chosen if one
- * is. A code's Expiring soon and Expired as a stock row's (stockRowsOf's
- * quick filters), so a count is the codes its filter shows; walked from
- * every stock row instead, each read 19,000 rows at the large volume to
- * keep a few hundred.
+ * the lots first (lotsOnHand), at the place chosen if one is. A code's
+ * Expiring soon and Expired as a stock row's (stockRowsOf's quick
+ * filters), so a count is the codes its filter shows; walked from every
+ * stock row instead, each read 19,000 rows at the large volume to keep a
+ * few hundred.
  */
 function holdingLots(
   organizationId: string,
   range: SQL,
   locationId: string | undefined,
 ): SQL {
-  const org = sql`${organizationId}::uuid`;
-
   return sql`${productVariants.id} in (
     select sl.variant_id
-    from lots lt
-    join stock_levels sl
-      on sl.organization_id = ${org}
-      and sl.variant_id = lt.variant_id
-      and sl.lot_id = lt.id
-      and sl.quantity > 0
-      ${locationId ? sql`and sl.location_id = ${locationId}::uuid` : sql``}
-    where lt.organization_id = ${org}
-      and lt.expires_at is not null
-      and ${range}
+    from ${lotsOnHand(organizationId, { range, locationId })}
   )`;
 }
 

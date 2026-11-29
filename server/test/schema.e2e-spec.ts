@@ -28,6 +28,7 @@ import {
   RETURN_RESOLUTIONS,
   VALUATION_KINDS,
 } from '../src/database/schema';
+import { REORDER_STATUSES } from '../src/modules/stock/reorder-status';
 import { createTestApp } from './utils/create-test-app';
 
 /**
@@ -117,6 +118,7 @@ describe('schema invariants', () => {
     ['organizations_idle_sign_out_scope_check', IDLE_SIGN_OUT_SCOPES],
     ['reorder_points_source_check', REORDER_SOURCES],
     ['reorder_points_rule_check', REORDER_RULES],
+    ['code_facts_status_check', REORDER_STATUSES],
   ])('%s', (constraintName, values) => {
     it('accepts every value the code can write', async () => {
       const result = await db.execute(sql`

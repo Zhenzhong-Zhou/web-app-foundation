@@ -90,6 +90,23 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/inventory-page.test.tsx) "says all expired where an expired lot sits at a place not available too" ·
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-309 · MC-315
+- **A code's facts kept ready are written by one function alone,** from
+  the same read as its figures, never added to or taken from: whether
+  Stock lists it, its usable stock, what is coming and what sales still
+  need, its Left and status, the soonest expiry it has on hand, whether
+  any of it waits for a cost, and each pool of it that waits. A kept row
+  is read while its organization is filled at the rule's version and
+  today is not past the row's last day, the expiry day of the code's
+  soonest usable lot; every other code is worked out at the read, so a
+  count never waits for a fill or a write. A new organization starts
+  filled. The organization's export leaves them out, since its other
+  files hold what they are worked out from.
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--written-by-the-application-in-the-saves-own-transaction-10a-3a) ·
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--the-table-starts-empty-and-the-worked-out-read-stands-behind-it-13a-4a) ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "keeps each code’s facts as the one rule works them out, with its waiting pools, in one statement" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "reads each kept row while its organization is filled, and works out every code when it is not, or under an older rule" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "reads a row through its last true day, the expiry day itself, and works its code out the day after" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "starts a new organization filled at the rule’s version, having no code to work out"
 
 ## Inventory's list
 
