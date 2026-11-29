@@ -321,6 +321,18 @@ a plan kept on purpose though it grows with the data, such as Orders'
 drafts oldest first at 10 ms, says there what to do then. Every plan goes
 to `perf/reports/<time>-<scale>-plans.json`.
 
+Two probes, `the counts: not filled` and `the counts: rows past their day`,
+explain what Stock's counts, the Lot view's and Home send while the
+organization's kept facts are not read (ADR-095, E15, E16). The first sets
+its fill back; the second sets a little over `MOST_PAST_SHARE` (1 in 100) of
+its code rows past their day; each only for that read, then put back as it
+was. Their statements are the ones the counts ran before the facts were
+kept, so the check holds their plans to the rule it holds every other
+plan's to. They are the only probes that write outside the transaction the
+check rolls back: a run stopped between a set and its put-back leaves the
+fill or the rows' last days as the probe set them, and `npm run
+code-facts:fill -- --all` in `server/` writes them again.
+
 ## Reports
 
 Each run writes `perf/reports/<time>-<scale>.json` and prints a markdown

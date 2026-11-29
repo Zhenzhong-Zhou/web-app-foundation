@@ -634,6 +634,18 @@ which CI checks with squawk, a linter for Postgres migrations
 migration whose time is earlier than the last one applied, and still
 reports success.
 
+**A migration that changes what the counts' rule reads raises the rows'
+version** (ADR-095, E5). A code's kept facts are worked out from stock
+levels, lots, places, runs and their lines, sale and purchase lines,
+reorder points, items, valuations, movements and the organization's time
+zone, by the one rule in `server/src/modules/stock/code-facts.ts`. A
+migration that changes any of those tables in a way the rule reads, or a
+change to the rule itself, raises `CODE_FACTS_VERSION` in
+`server/src/database/schema/code-facts.ts`, in the same commit. Every
+organization's rows then read as older: its counts are worked out, slower
+and right, until the hourly fill, or `npm run code-facts:fill` in
+`server/`, writes them again.
+
 ## Commits
 
 - **Authored as Bob:** `Zhenzhong Zhou <bob0823.zhou@gmail.com>`, the

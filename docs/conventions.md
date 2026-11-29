@@ -1120,8 +1120,10 @@ the rest are text weight.
 Colours, sizes and corners come from `client/src/theme/tokens.ts` through the
 theme. A component asks the palette by name (`color: 'text.secondary'`,
 `bgcolor: 'background.paper'`, `<Chip color="warning">`) and never writes a hex
-value, a font size or a radius the tokens already name. A value the design needs
-and the tokens lack becomes a token first.
+value. A value the design needs and the tokens lack becomes a token first. A
+corner is `RADIUS` and a size one of the five below: lint refuses the rest
+([the repository's own rules](#the-repositorys-own-lint-rules-adr-095), R19,
+R20 and R22).
 
 - **A colour given as a path goes in `sx`:**
   `sx={{ color: 'text.secondary' }}`. A `color` prop takes only a name
@@ -1147,14 +1149,13 @@ and the tokens lack becomes a token first.
   words on the chip carry the meaning, so nothing is told by colour alone.
 - **Five type sizes, and one figure:** `h5` for a page title, `h6` for a
   section, `body1`, `body2` and `caption`; and `TYPE.figure`, a count read
-  across a room, Home's tile's today (#505's 55). No others, and no
-  capitals: `overline` is sentence case.
+  across a room, Home's tile's today (#505's 55). No capitals: `overline`
+  is sentence case.
 - **Text that grows** (ADR-075). A font size is rem, through the theme's
-  variants, and never px on a page: px ignores the person's text size. A
-  width beside or around text (a field, a label column, a panel, a flex
-  basis) is `rem(px)` from `theme/rem.ts`, so it grows with the text and
-  cuts or wraps where it does at Standard. Spacing, borders, icon-only boxes
-  and images stay px.
+  variants: px ignores the person's text size. A width beside or around
+  text (a field, a label column, a panel, a flex basis) is `rem(px)` from
+  `theme/rem.ts`, so it grows with the text and cuts or wraps where it
+  does at Standard. Spacing, borders, icon-only boxes and images stay px.
 - **Links** take the accent and underline on hover; a link drawn in the
   colour of the text around it is always underlined. **Buttons**: one filled per
   group, as above; the rest text weight.
