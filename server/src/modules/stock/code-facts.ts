@@ -389,6 +389,19 @@ export function waitingPoolsOf(organizationId: string, variants?: SQL): SQL {
 }
 
 /**
+ * The codes watched by a reorder point, as a parenthesised subquery of
+ * ids: the codes whose status a count reads from codeFactsOf, the Lot
+ * view's Low stock, Home's, Reorder's counts, Items' Low set and the bell
+ * (ADR-095), so no other code's facts are read or worked out for them.
+ */
+export function codesWithAPoint(organizationId: string): SQL {
+  return sql`(
+    select rp.variant_id from reorder_points rp
+    where rp.organization_id = ${organizationId}::uuid
+  )`;
+}
+
+/**
  * The codes Stock's list holds with no place chosen and Include empty off
  * (ADR-093, A2): every code with stock on hand, wanted by a confirmed
  * sale, coming on a confirmed purchase or a released run, or watched by a

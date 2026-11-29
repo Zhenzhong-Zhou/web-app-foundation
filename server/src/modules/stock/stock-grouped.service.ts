@@ -35,6 +35,7 @@ import { coverOf } from '../products/product-images';
 import {
   codeFactsOf,
   codesWaiting,
+  codesWithAPoint,
   lotsOnHand,
   waitingPoolsOf,
 } from './code-facts';
@@ -1098,10 +1099,6 @@ function lotFilters(
   asked: Record<LotFacet, boolean>;
 } {
   const quick = quickFiltersOf(organizationId, today, days);
-  const pointedCodes = sql`(
-    select rp.variant_id from reorder_points rp
-    where rp.organization_id = ${organizationId}::uuid
-  )`;
   const statusIn = (statuses: SQL) => sql`${stockLevels.variantId} in (
     select f.variant_id from facts f where f.status in (${statuses})
   )`;
@@ -1110,7 +1107,7 @@ function lotFilters(
     with: sql`facts as materialized (${codeFactsOf(
       organizationId,
       today,
-      pointedCodes,
+      codesWithAPoint(organizationId),
     )}),
     pools as materialized (${waitingPoolsOf(organizationId)})`,
     rows: sql`${stockRowsOf(

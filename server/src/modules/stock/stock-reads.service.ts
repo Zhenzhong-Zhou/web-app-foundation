@@ -44,11 +44,32 @@ export interface StockRowFilters {
 
 /**
  * Expired (ADR-091): a lot whose expiry is before the organization's
- * today. The Lot view's `expired` and Home's late count on Expiring soon,
- * so the late button's count and the rows it opens cannot drift.
+ * today, the joined lot's or the one `expiresAt` names. The Lot view's
+ * `expired` and Home's late count on Expiring soon, so the late button's
+ * count and the rows it opens cannot drift.
  */
-export function expiredLot(today: string): SQL {
-  return lt(lots.expiresAt, today);
+export function expiredLot(today: string, expiresAt?: SQL): SQL {
+  return expiresAt ? lt(expiresAt, today) : lt(lots.expiresAt, today);
+}
+
+/**
+ * A stock row whose lot's expiry meets `range`, a condition on the
+ * expiry it is given, read from the lots first, by the organization's
+ * expiry index (lots_org_expires_at_idx), as holdingLots reads them
+ * (ADR-095, S4a): a pile in one of those lots. On the joined lot instead,
+ * the plan walked each of the organization's stock rows to its lot to
+ * keep a few hundred, 20,597 of them at the large volume.
+ */
+function inLotsExpiring(
+  organizationId: string,
+  range: (expiresAt: SQL) => SQL,
+): SQL {
+  return sql`(${stockLevels.variantId}, ${stockLevels.lotId}) in (
+    select ex.variant_id, ex.id from lots ex
+    where ex.organization_id = ${organizationId}::uuid
+      and ex.expires_at is not null
+      and ${range(sql`ex.expires_at`)}
+  )`;
 }
 
 /**
@@ -129,7 +150,8 @@ function filtersOf(
  * organization's today, the expired among it (absent without days);
  * Expired; and Waiting for a cost. The list's filters and the Lot view's
  * counts (ADR-093, 30a) read them, so a count is the rows its filter
- * shows.
+ * shows. Expiring soon and Expired read the lots first (inLotsExpiring),
+ * so Home's tile, the Lot view's rows and its export take one plan.
  */
 export function quickFiltersOf(
   organizationId: string,
@@ -140,11 +162,16 @@ export function quickFiltersOf(
 ): { expiring: SQL | undefined; expired: SQL; needsCost: SQL } {
   return {
     expiring: days
-      ? // The organization's today (ADR-072), not the database session's
-        // current_date, which depends on how the database is configured.
-        sql`${lots.expiresAt} <= ${today}::date + ${days}::int`
+      ? inLotsExpiring(
+          organizationId,
+          // The organization's today (ADR-072), not the database session's
+          // current_date, which depends on how the database is configured.
+          (expiresAt) => sql`${expiresAt} <= ${today}::date + ${days}::int`,
+        )
       : undefined,
-    expired: expiredLot(today),
+    expired: inLotsExpiring(organizationId, (expiresAt) =>
+      expiredLot(today, expiresAt),
+    ),
     /**
      * The same pool as a waiting cost row: its variant, and its lot or none.
      *

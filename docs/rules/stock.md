@@ -105,8 +105,11 @@ file is kept is in the [README](README.md).
   alone. A new organization starts filled; another time zone sets its
   fill back, every code worked out until it is filled again. Stock's
   and the Lot view's quick filters read them, each filter's rows, count
-  and export by one condition; a page's rows and figures are worked out,
-  as are Expiring soon, Expired and Waiting for a cost at one place.
+  and export by one condition; so do Home's Low stock and Waiting for a
+  cost, Reorder's counts, Items' Low stock and the bell's low stock
+  notice. A page's rows and figures are worked out, as are Expiring
+  soon, Expired and Waiting for a cost at one place, and Home's Expiring
+  soon, which counts the Lot view's rows.
   The organization's export leaves them out, since its other files hold
   what they are worked out from.
   [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--written-by-the-application-in-the-saves-own-transaction-10a-3a) ·
@@ -118,6 +121,7 @@ file is kept is in the [README](README.md).
   [test](../../server/test/code-facts-saves.e2e-spec.ts) "keeps every code’s facts as the one rule works them out, after the routes that change them" ·
   [test](../../server/test/code-facts-saves.e2e-spec.ts) "keeps a code’s count when a shipment and a sale confirmed save on it at once, neither waiting on the other for ever (E2)" ·
   [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a fact planted wrong moves a quick filter’s count, its rows and its export alike (R3, S6a)" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a status or a pool planted wrong moves Home’s Low stock and Waiting for a cost, Reorder’s counts, Items’ Low set and the bell (R3, S3a, 16a)" ·
   [test](../../server/test/code-facts-routes.e2e-spec.ts) "names every write route: the facts it keeps, or why it has none"
 
 ## Inventory's list
@@ -757,6 +761,7 @@ file is kept is in the [README](README.md).
   Reorder's count.
   [ADR-093](../adr/0093-inventory-and-movements.md#decision--items-stock-from-the-same-count-21a) ·
   [test](../../server/test/code-figures.e2e-spec.ts) "counts Low stock as items on Items and as codes on Reorder and Home, one number each" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "counts an item once in Items’ Low stock however many of its codes are low, where a kept row is a code’s (16a, E9)" ·
   [Help](../../client/src/help/guides/en/inventory.md#what-each-count-counts-counts) ·
   [Help](../../client/src/help/guides/en/items.md#what-a-row-shows-rows) ·
   MC-218 · MC-316

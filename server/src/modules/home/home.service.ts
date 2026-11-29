@@ -17,12 +17,12 @@ import {
   returnAuthorizations,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
-import { openNeedsCost } from '../costs/open-needs-cost';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
   expiredLicence,
   expiringLicence,
 } from '../product-licences/product-licences.service';
+import { waitingPoolsOf } from '../stock/code-facts';
 import { lowStockTotals } from '../stock/reorder-points-reads.service';
 import { expiredLot, stockRowsOf } from '../stock/stock-reads.service';
 import {
@@ -327,9 +327,9 @@ async function organizationOf(
  * no row.
  *
  * Low stock is a statement of its own, the list's counts over every
- * point's position: as a branch, it made the planner run the orders'
- * branch on parallel workers, and the statement took 225 ms at large on
- * the Mac where the two take 112 apart (ADR-091's build).
+ * point's status (lowStockTotals): as a branch, it made the planner run
+ * the orders' branch on parallel workers, and the statement took 225 ms
+ * at large on the Mac where the two take 112 apart (ADR-091's build).
  */
 async function totalsOf(
   tx: Transaction,
@@ -437,9 +437,14 @@ function totalOf(
       );
 
     // Stock value's Waiting for a cost (ADR-048; ADR-091): a row for each
-    // receipt or run output still waiting, as that list shows them.
+    // receipt or run output still waiting, as that list shows them, the
+    // sum of each waiting pool's count of them, kept ready (ADR-095, S3a).
     case 'costsWaiting':
-      return counted(sql`(${openNeedsCost(organizationId)}) waiting`);
+      return sql`
+        select ${kind}::text as kind,
+          coalesce(sum(wp.waiting), 0)::int as count, 0 as late
+        from (${waitingPoolsOf(organizationId)}) wp
+      `;
 
     case 'invoicesToIssue': {
       const where = and(

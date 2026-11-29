@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import type * as Today from '../src/common/today';
 import { addDays, startOfDayIn, todayIn } from '../src/common/today';
@@ -8,11 +8,13 @@ import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
+import { codeFactFills } from '../src/database/schema';
 import {
   codeFactsOf,
   factsKept,
   workedOutFacts,
 } from '../src/modules/stock/code-facts';
+import { LowStockNoticesService } from '../src/modules/stock/low-stock-notices.service';
 import { bothWays, expectFactsKept } from './utils/code-facts';
 import {
   body,
@@ -414,6 +416,122 @@ describe('The counts kept ready read as today’s (e2e)', () => {
       // Read from the kept facts, not worked out: the planted fact shows.
       expect(count, name).not.toBe(workedOut[name][0]);
     }
+  });
+
+  /** A Home tile's count and late count. */
+  async function tile(agent: Agent, kind: string): Promise<number[]> {
+    const { cards } = await got<{
+      cards: { kind: string; count: number; late: number }[];
+    }>(agent, '/v1/home');
+    const card = cards.find((each) => each.kind === kind)!;
+    return [card.count, card.late];
+  }
+
+  it('reads the kept facts while filled: a status or a pool planted wrong moves Home’s Low stock and Waiting for a cost, Reorder’s counts, Items’ Low set and the bell (R3, S3a, 16a)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    await world(alpha);
+    await expectFactsKept(db, alpha.organizationId);
+    const org = sql`${alpha.organizationId}::uuid`;
+
+    // Wrong on purpose, as no save writes them: the codes low kept as
+    // enough, and each waiting pool kept with one value row more.
+    await db.execute(sql`
+      update code_facts set status = 'enough'
+      where organization_id = ${org} and status in ('low', 'out')
+    `);
+    await db.execute(sql`
+      update waiting_pools set waiting = waiting + 1
+      where organization_id = ${org}
+    `);
+
+    const reads = async () => ({
+      lowStock: await tile(agent, 'lowStock'),
+      costsWaiting: await tile(agent, 'costsWaiting'),
+      reorder: await got(agent, '/v1/stock/reorder-points/counts'),
+      reorderSearched: await got(
+        agent,
+        '/v1/stock/reorder-points/counts?search=fish',
+      ),
+      itemsLow: (await got<{ counts: { low: number } }>(agent, '/v1/products'))
+        .counts.low,
+      itemsShown: (
+        await got<{ entries: unknown[] }>(agent, '/v1/products?low=true')
+      ).entries.length,
+    });
+
+    const { kept, workedOut } = await bothWays(db, alpha.organizationId, reads);
+    // Read from the kept facts, not worked out: each planted fact shows.
+    for (const read of Object.keys(kept) as (keyof typeof kept)[]) {
+      expect(kept[read], read).not.toEqual(workedOut[read]);
+    }
+    // Items' chip counts the rows its filter shows.
+    expect(kept.itemsShown).toBe(kept.itemsLow);
+
+    // The bell likewise: nothing falls low while the kept rows say enough;
+    // once every code is worked out, the two low codes do.
+    const notices = app.get(LowStockNoticesService);
+    expect(await notices.check()).toBe(0);
+    await db
+      .update(codeFactFills)
+      .set({ filledAt: null })
+      .where(eq(codeFactFills.organizationId, alpha.organizationId));
+    expect(await notices.check()).toBeGreaterThan(0);
+  });
+
+  it('counts an item once in Items’ Low stock however many of its codes are low, where a kept row is a code’s (16a, E9)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    const shelf = await site(agent, 'SHELF');
+    // MULTI's three codes: M-1 low and M-2 enough, both watched, M-3 not;
+    // SINGLE enough.
+    const m1 = await code(agent, 'M-1', { name: 'Multi' });
+    const multi = await productOf(m1);
+    const added = async (sku: string) =>
+      body<{ variant: { id: string } }>(
+        await agent
+          .post(`/v1/products/${multi}/variants`)
+          .send({ sku, name: sku })
+          .expect(201),
+      ).variant.id;
+    const m2 = await added('M-2');
+    const m3 = await added('M-3');
+    const single = await code(agent, 'SINGLE');
+    await receive(agent, m1, shelf, '50');
+    await receive(agent, m2, shelf, '500');
+    await receive(agent, m3, shelf, '5');
+    await receive(agent, single, shelf, '500');
+    for (const variant of [m1, m2, single]) await point(agent, variant, '100');
+    await expectFactsKept(db, alpha.organizationId);
+
+    const reads = async () => ({
+      items: (await got<{ counts: { low: number } }>(agent, '/v1/products'))
+        .counts.low,
+      shown: (
+        await got<{ entries: { id: string }[] }>(agent, '/v1/products?low=true')
+      ).entries.map((entry) => entry.id),
+      home: (await tile(agent, 'lowStock'))[0],
+      reorder: (
+        await got<{ low: number }>(agent, '/v1/stock/reorder-points/counts')
+      ).low,
+    });
+
+    const before = await asToday(alpha, reads);
+    expect(before.shown).toEqual([multi]);
+    expect(before.items).toBe(1);
+
+    // M-2 kept as low as well: Items still counts MULTI once, while Home
+    // and Reorder count each code that is low, one more than worked out.
+    await db.execute(sql`
+      update code_facts set status = 'low'
+      where organization_id = ${alpha.organizationId}::uuid
+        and variant_id = ${m2}::uuid
+    `);
+    const { kept, workedOut } = await bothWays(db, alpha.organizationId, reads);
+    expect(kept.shown).toEqual([multi]);
+    expect(kept.items).toBe(workedOut.items);
+    expect(kept.home).toBe(workedOut.home + 1);
+    expect(kept.reorder).toBe(workedOut.reorder + 1);
   });
 
   it('follows the organization’s today with no write: a lot’s expiry day, the day after past its own midnight, and its warning days changed (R5, S8a)', async () => {
