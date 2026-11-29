@@ -312,9 +312,12 @@ export function factsRead(organizationId: string, today: string): SQL {
   ))`;
 }
 
-/** factsRead, for a read with no statement of its own to carry it. */
+/**
+ * factsRead, for a read with no statement of its own to carry it: in a
+ * request's transaction, or on the global database for the bell's pass.
+ */
 export async function factsReadOf(
-  tx: Tx,
+  tx: Pick<Tx, 'execute'>,
   organizationId: string,
   today: string,
 ): Promise<boolean> {

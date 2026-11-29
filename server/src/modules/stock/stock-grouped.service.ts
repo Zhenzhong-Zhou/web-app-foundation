@@ -545,6 +545,15 @@ export class StockGroupedService {
         query.expiringWithin,
         kept,
       );
+      // Low and Out by the code's status: inside `codes` while the kept
+      // facts are read; when they are not (E15), on the rows `codes` holds,
+      // as the page read them before ADR-095. Inside, the planner read
+      // every stock row of the organization's again for each low code:
+      // 840 ms at the large volume, against 79 before.
+      const status = and(
+        query.low === 'true' ? rows.low : undefined,
+        query.out === 'true' ? rows.out : undefined,
+      );
       const name: KeyPart = {
         value: sql`(${
           locale
@@ -603,8 +612,7 @@ export class StockGroupedService {
           from ${codesFrom(organizationId)}
           where ${and(
             codesWhere(query, organizationId, kept),
-            query.low === 'true' ? rows.low : undefined,
-            query.out === 'true' ? rows.out : undefined,
+            kept ? status : undefined,
             query.expiringWithin !== undefined ? rows.expiring : undefined,
             query.expired === 'true' ? rows.expired : undefined,
             query.needsCost === 'true' ? rows.needsCost : undefined,
@@ -626,6 +634,7 @@ export class StockGroupedService {
           and ${products.organizationId} = ${org}
         where ${and(
           sql`true`,
+          kept ? undefined : status,
           query.before
             ? afterKeys(parts, readKeys(query.before, order, parts))
             : undefined,

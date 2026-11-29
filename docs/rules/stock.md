@@ -106,8 +106,10 @@ file is kept is in the [README](README.md).
   fill back, every code worked out until it is filled again. While an
   organization's rows are not read, or more than 1 in 100 of them are
   past their day, Stock's and the Lot view's counts and lists, Home's
-  Low stock and Waiting for a cost and Reorder's counts are counted as
-  they were before the rows were kept, and as fast. Stock's
+  Low stock and Waiting for a cost, Reorder's counts, Items' Low stock
+  and the bell's low stock notice are counted as they were before the
+  rows were kept, and as fast; a new reader of the rows is listed with
+  where it falls back, or why it is not a count. Stock's
   and the Lot view's quick filters read them, each filter's rows, count
   and export by one condition; so do Home's Low stock and Waiting for a
   cost, Reorder's counts, Items' Low stock and the bell's low stock
@@ -127,6 +129,7 @@ file is kept is in the [README](README.md).
   [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a fact planted wrong moves a quick filter’s count, its rows and its export alike (R3, S6a)" ·
   [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a status or a pool planted wrong moves Home’s Low stock and Waiting for a cost, Reorder’s counts, Items’ Low set and the bell (R3, S3a, 16a)" ·
   [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads an organization not filled, or with its rows past their day past the share, by the statements the counts ran before (E15)" ·
+  [test](../../server/src/modules/stock/code-facts-readers.spec.ts) "names every module that reads the kept facts: a count, or why not" ·
   [test](../../server/test/code-facts-routes.e2e-spec.ts) "names every write route: the facts it keeps, or why it has none"
 - **The kept facts are filled, renewed and compared each hour, beside
   the saves.** Once the server listens and then each hour, every

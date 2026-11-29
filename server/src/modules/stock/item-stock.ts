@@ -101,16 +101,25 @@ export function itemFigures(
  * many of its codes are (ADR-095, E9). From the codes' facts of the codes
  * with a reorder point alone (codeFactsOf), as Reorder's counts read
  * them, so its cost grows with the points set, not the catalogue.
+ *
+ * When the kept facts are not read (`kept` false, factsRead; E15), those
+ * codes' figures (codeFigures), the statement Items ran before ADR-095:
+ * through the reader with every code worked out, it took twice as long.
  */
-export function lowItemsOf(organizationId: string, today: string): SQL {
+export function lowItemsOf(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
   const org = sql`${organizationId}::uuid`;
+  const pointed = codesWithAPoint(organizationId);
 
   return sql`
-    with f as materialized (${codeFactsOf(
-      organizationId,
-      today,
-      codesWithAPoint(organizationId),
-    )})
+    with f as materialized (${
+      kept
+        ? codeFactsOf(organizationId, today, pointed)
+        : codeFigures(organizationId, today, pointed)
+    })
     select distinct pv.product_id
     from f
     join product_variants pv

@@ -501,10 +501,15 @@ describe('The counts kept ready read as today’s (e2e)', () => {
       where organization_id = ${org}
     `);
 
+    /** Whether any statement sent read a kept row or pool. */
+    const readKept = (statements: { text: string }[]) =>
+      statements.some(({ text }) => /\b(k|wp)\.rule_version\b/.test(text));
+
     /**
-     * The counts of Stock, the Lot view, Home's two tiles and Reorder, and
-     * whether any of their statements read a kept row or pool: the
-     * decision reads only the fill and how many rows are past their day.
+     * The counts of Stock, the Lot view, Home's two tiles, Reorder and
+     * Items' Low stock, Stock's first page with Low on, and whether any of
+     * their statements read a kept row or pool: the decision reads only the
+     * fill and how many rows are past their day.
      */
     const reads = async () => {
       const { result, statements } = await captureStatements(async () => ({
@@ -513,13 +518,28 @@ describe('The counts kept ready read as today’s (e2e)', () => {
         lowStock: await tile(agent, 'lowStock'),
         costsWaiting: await tile(agent, 'costsWaiting'),
         reorder: await got(agent, '/v1/stock/reorder-points/counts'),
+        itemsLow: (
+          await got<{ counts: { low: number } }>(agent, '/v1/products')
+        ).counts.low,
+        itemsShown: (
+          await got<{ entries: unknown[] }>(agent, '/v1/products?low=true')
+        ).entries.length,
+        stockLow: (
+          await got<{ entries: { variantId: string }[] }>(
+            agent,
+            '/v1/stock/by-code?low=true',
+          )
+        ).entries.map((entry) => entry.variantId),
       }));
-      return {
-        ...result,
-        readsKept: statements.some(({ text }) =>
-          /\b(k|wp)\.rule_version\b/.test(text),
-        ),
-      };
+      return { ...result, readsKept: readKept(statements) };
+    };
+    /** The bell's check, and whether its statements read a kept row. */
+    const notices = app.get(LowStockNoticesService);
+    const bell = async () => {
+      const { result, statements } = await captureStatements(() =>
+        notices.check(),
+      );
+      return { told: result, readsKept: readKept(statements) };
     };
 
     // Filled, no row past its day: the kept facts are read, the planted
@@ -529,6 +549,10 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     expect(filled.workedOut.readsKept).toBe(false);
     expect(filled.kept.stock).not.toEqual(filled.workedOut.stock);
     expect(filled.kept.costsWaiting).not.toEqual(filled.workedOut.costsWaiting);
+    expect(filled.kept.itemsLow).not.toEqual(filled.workedOut.itemsLow);
+    expect(filled.kept.stockLow).not.toEqual(filled.workedOut.stockLow);
+    // The bell, filled: the planted facts say enough, so nothing is told.
+    expect(await bell()).toEqual({ told: 0, readsKept: true });
 
     // One row of four past its day, past MOST_PAST_SHARE: the organization
     // read as not filled, the planted facts with it.
@@ -540,6 +564,10 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     expect(past.kept.readsKept).toBe(false);
     expect(past.kept).toEqual(past.workedOut);
     expect(past.kept).toEqual(filled.workedOut);
+    // The bell by the statement of before: the codes low are told.
+    const told = await bell();
+    expect(told.readsKept).toBe(false);
+    expect(told.told).toBeGreaterThan(0);
   });
 
   it('counts an item once in Items’ Low stock however many of its codes are low, where a kept row is a code’s (16a, E9)', async () => {

@@ -26,9 +26,9 @@ import {
   type ReorderSource,
 } from '../../database/schema';
 import { t } from '../../i18n/translate';
-import { codeFactsOf, codesWithAPoint } from './code-facts';
+import { codeFactsOf, codesWithAPoint, factsReadOf } from './code-facts';
 import { itemName, namesIn } from './item-name';
-import { shareOf } from './reorder-position';
+import { positionsOf, shareOf } from './reorder-position';
 
 /**
  * The SKUs a notice about several items names before "and 3 more"; all
@@ -111,7 +111,9 @@ export class LowStockNoticesService {
    *
    * Each status and position from the codes' facts (ADR-095,
    * codeFactsOf), kept or worked out by the one rule, every join naming
-   * the organization, as the global database is read.
+   * the organization, as the global database is read. When the kept facts
+   * are not read (factsRead; E15), the positions themselves (positionsOf),
+   * the statement the bell ran before ADR-095.
    */
   private async claim(
     organizationId: string,
@@ -123,19 +125,22 @@ export class LowStockNoticesService {
       reorderPoint: sql`rp.reorder_point`,
       active: sql`f.status <> 'discontinued'`,
     });
+    const points = (await factsReadOf(this.db, organizationId, today))
+      ? sql`
+          select rp.id, f.variant_id, f.status, ${share} as share
+          from (${codeFactsOf(
+            organizationId,
+            today,
+            codesWithAPoint(organizationId),
+          )}) f
+          join reorder_points rp
+            on rp.variant_id = f.variant_id
+            and rp.organization_id = ${org}
+        `
+      : positionsOf(organizationId, today);
 
     const { rows } = await this.db.execute<Claimed>(sql`
-      with p as materialized (
-        select rp.id, f.variant_id, f.status, ${share} as share
-        from (${codeFactsOf(
-          organizationId,
-          today,
-          codesWithAPoint(organizationId),
-        )}) f
-        join reorder_points rp
-          on rp.variant_id = f.variant_id
-          and rp.organization_id = ${org}
-      ),
+      with p as materialized (${points}),
       cleared as (
         update reorder_points rp
         set low_notified_at = null

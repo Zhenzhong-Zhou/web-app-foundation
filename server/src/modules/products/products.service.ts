@@ -38,7 +38,12 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { languageName, t } from '../../i18n/translate';
-import { keepCodeFacts, lockCodes, lockEveryCode } from '../stock/code-facts';
+import {
+  factsReadOf,
+  keepCodeFacts,
+  lockCodes,
+  lockEveryCode,
+} from '../stock/code-facts';
 import { namesIn, productNameOrder } from '../stock/item-name';
 import { itemFigures, type ItemStockStatus } from '../stock/item-stock';
 import {
@@ -288,8 +293,14 @@ export class ProductsService {
       const matched = matchedBy(query, search, organizationId);
       // The items low or out, worked out once, for the filter and the
       // first page's count; neither on a later page without the filter.
-      const low = lowStockOf(organizationId, today);
+      // From the kept facts while they are read, else the statement of
+      // before (ADR-095, factsRead; E15), asked only where it is needed.
       const lowRead = query.low === 'true' || !query.cursor;
+      const low = lowStockOf(
+        organizationId,
+        today,
+        lowRead && (await factsReadOf(tx, organizationId, today)),
+      );
       const after = query.cursor
         ? afterKeys(parts, readKeys(query.cursor, order, parts))
         : undefined;
@@ -452,10 +463,15 @@ export class ProductsService {
       const org = sql`${organizationId}::uuid`;
       const search = itemSearch(terms, locale, organizationId);
       const { parts, joins } = itemOrder(query, locale, organizationId, search);
-      const low =
-        query.low === 'true'
-          ? lowStockOf(organizationId, await todayOf(tx, organizationId))
-          : undefined;
+      const today =
+        query.low === 'true' ? await todayOf(tx, organizationId) : undefined;
+      const low = today
+        ? lowStockOf(
+            organizationId,
+            today,
+            await factsReadOf(tx, organizationId, today),
+          )
+        : undefined;
 
       // A search's matching items worked out once, for the match and the
       // order alike (#547).

@@ -40,11 +40,11 @@ updated with the rule it states (ADR-087).
   the guard read `holdsSql`.
 - **Kept facts are `keepCodeFacts`' alone** (`code-facts.ts`, ADR-095),
   a save's or fill's (`code-facts-upkeep.ts`) last statement,
-  `lockCodes` its first; the rest `workedOutFacts`, the same rule.
+  `lockCodes` its first; the rest `workedOutFacts`, the same rule; read
+  behind `factsRead` (`code-facts-readers.spec.ts`).
 - **Inventory's grouped read is `stock-grouped.service.ts`:** a row per
   code from `codeFigures`, a figure sort `sortedFigure` unioned with
-  the codes, never joined; the Lot view of `stockRowsOf`'s rows;
-  filters by `codeFactsOf` if `factsRead`, else as before.
+  the codes, never joined; the Lot view of `stockRowsOf`'s rows.
 - **A place's name, code and path only with `locations.view`,** its
   id always (96a): Stock, a lot's trace, Movements; the path by
   `place-paths.ts`.
