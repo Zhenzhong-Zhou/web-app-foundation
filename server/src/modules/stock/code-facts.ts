@@ -497,6 +497,16 @@ export function codesListed(organizationId: string, variants?: SQL): SQL {
  * their stock, at the place chosen if one is, an expiry in `range` if one
  * is given. Stock's Expiring soon and Expired (holdingLots) and a code's
  * kept soonest expiry on hand read it.
+ *
+ * Given codes, a lot's stock is found by the lot alone, through
+ * stock_levels_org_lot_idx (ADR-095, S19a). `sl.variant_id =
+ * lt.variant_id` repeats the service's rule that a stock row's lot is its
+ * code's (StockService's resolveLot), so leaving it out changes no row.
+ * With it, the planner, which guesses 2 lots a code, reads each lot's
+ * stock by its code instead: every stock row of the code again for each
+ * of its lots, 69,133 buffers for a save over a code of 262 lots, 1,276
+ * without. The lists keep it: without it, Stock's Expiring soon and
+ * Expired, worked out, read 30 and 53 % slower.
  */
 export function lotsOnHand(
   organizationId: string,
@@ -511,7 +521,7 @@ export function lotsOnHand(
   return sql`lots lt
     join stock_levels sl
       on sl.organization_id = ${org}
-      and sl.variant_id = lt.variant_id
+      ${variants ? sql`` : sql`and sl.variant_id = lt.variant_id`}
       and sl.lot_id = lt.id
       and sl.quantity > 0
       ${locationId ? sql`and sl.location_id = ${locationId}::uuid` : sql``}

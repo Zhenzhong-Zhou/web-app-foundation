@@ -107,6 +107,18 @@ export const stockLevels = pgTable(
     index('stock_levels_org_location_idx').on(t.organizationId, t.locationId),
     // "Where is this variant" — the read the product detail page makes.
     index('stock_levels_org_variant_idx').on(t.organizationId, t.variantId),
+    /**
+     * A lot's own stock rows: lotsOnHand's join from the lots to their
+     * stock when it is given codes, which a code's kept soonest expiry on
+     * hand reads in every save (keepCodeFacts; ADR-095, S18a). By the code
+     * instead, each lot read every stock row of its code again, a cost that
+     * grew with the square of a code's lots. Partial, as only a code that
+     * tracks lots has one; the predicate never names the quantity, which a
+     * movement changes, so those updates stay heap-only.
+     */
+    index('stock_levels_org_lot_idx')
+      .on(t.organizationId, t.lotId)
+      .where(sql`${t.lotId} is not null`),
 
     /**
      * Not redundant with the service-level check that precedes it. Locking is

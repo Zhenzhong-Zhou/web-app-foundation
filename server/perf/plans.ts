@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { type INestApplicationContext, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { TransactionRollbackError } from 'drizzle-orm';
 import type { Pool } from 'pg';
 
 import { AppModule } from '../src/app.module';
@@ -16,6 +17,7 @@ import { PermissionsService } from '../src/core/authorization/permissions.servic
 import { PG_POOL } from '../src/database/database.tokens';
 import type { VolumeManifest } from '../src/database/seed-volume';
 import { runInTenantContext } from '../src/database/tenant-context';
+import { TenantDb } from '../src/database/tenant-db.service';
 import { CostsService } from '../src/modules/costs/costs.service';
 import { HomeService } from '../src/modules/home/home.service';
 import { InvoicesService } from '../src/modules/invoices/invoices.service';
@@ -33,7 +35,10 @@ import {
 } from '../src/modules/recent/recent.service';
 import { ReturnAuthorizationsService } from '../src/modules/return-authorizations/return-authorizations.service';
 import { LookupService } from '../src/modules/search/lookup.service';
-import { MOST_PAST_SHARE } from '../src/modules/stock/code-facts';
+import {
+  keepCodeFacts,
+  MOST_PAST_SHARE,
+} from '../src/modules/stock/code-facts';
 import { LotTraceService } from '../src/modules/stock/lot-trace.service';
 import { ReorderPointsReadsService } from '../src/modules/stock/reorder-points-reads.service';
 import { StockGroupedService } from '../src/modules/stock/stock-grouped.service';
@@ -314,6 +319,25 @@ async function whileNotKept<T>(
 }
 
 /**
+ * A save's last statement, keepCodeFacts over `codes`, in a transaction
+ * rolled back, so the probe writes nothing; the capture keeps the
+ * statement as the save sends it.
+ */
+async function savedAndRolledBack(
+  tenantDb: TenantDb,
+  codes: string[],
+): Promise<void> {
+  try {
+    await tenantDb.transaction(async (tx, organizationId) => {
+      await keepCodeFacts(tx, organizationId, codes);
+      tx.rollback();
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+}
+
+/**
  * What the list screens and the ledger ask, in the first seeded
  * organization. Inputs (an order, a shelf, a cursor) are found first and
  * outside the capture, so only the query under test is explained.
@@ -424,6 +448,16 @@ async function buildProbes(
     organizationId: org.organizationId,
     today: todayIn(timeZone),
   };
+  // The code with the most lots, whose save reads the most for its
+  // soonest expiry on hand.
+  const {
+    rows: [mostLots],
+  } = await pool.query<{ variant_id: string }>(
+    `select variant_id from lots where organization_id = $1
+     group by variant_id order by count(*) desc, variant_id limit 1`,
+    [org.organizationId],
+  );
+  if (!mostLots) throw new Error('No lot: was this volume-seeded?');
 
   const probes: Probe[] = [
     { name: 'orders: open', run: () => orders.list({}) },
@@ -694,6 +728,19 @@ async function buildProbes(
           await home.home(org, EVERY_PERMISSION, 'en'),
         ]),
     })),
+    // One save's last statement (ADR-095, S18a, S19a), for the code with
+    // the most lots, rolled back. Its soonest expiry on hand reads each
+    // lot's stock by stock_levels_org_lot_idx: at large 3 ms for a code of
+    // 264 lots, where by the code, every stock row of the code read again
+    // for each lot, it took 17 ms, growing with the square of its lots.
+    {
+      name: 'one save: the code with the most lots',
+      run: () => savedAndRolledBack(app.get(TenantDb), [mostLots.variant_id]),
+      trigger: {
+        ms: 10,
+        then: 'Read its plan: if cf_expiry finds a lot’s stock by stock_levels_org_variant_idx, lotsOnHand’s join by the lot alone is lost (ADR-095, S19a); if by stock_levels_org_lot_idx, a code’s lots have outgrown one save, a decision for ADR-051’s Watch.',
+      },
+    },
     // Recently opened (ADR-058): a person's history, newest first, named.
     {
       name: 'recently opened',

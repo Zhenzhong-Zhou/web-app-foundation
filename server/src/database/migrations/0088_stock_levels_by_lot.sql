@@ -1,0 +1,1 @@
+CREATE INDEX "stock_levels_org_lot_idx" ON "stock_levels" USING btree ("organization_id","lot_id") WHERE "stock_levels"."lot_id" is not null;

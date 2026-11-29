@@ -19,6 +19,7 @@ import {
   keepCodeFacts,
   lockCodes,
   lockEveryCode,
+  lotsOnHand,
   MOST_CODES_LOCKED,
   waitingPoolsOf,
   workedOutFacts,
@@ -63,6 +64,15 @@ type Read = Pick<
 >;
 
 type Pool = { variant_id: string; lot_id: string | null; waiting: number };
+
+/** A pile lotsOnHand finds: a stock row and its lot. */
+type Pile = {
+  id: string;
+  variant_id: string;
+  lot_id: string;
+  quantity: string;
+  expires_at: string;
+};
 
 /**
  * A code's facts kept ready (ADR-095, step 14): written by the one
@@ -361,6 +371,57 @@ describe('A code’s facts kept ready (e2e)', () => {
     await keep(alpha);
     expect(await kept(alpha)).toEqual(rows);
     expect(await keptPools(alpha)).toEqual(pools);
+  });
+
+  it('finds the lots on hand of the codes it is given by the lot alone, the piles the lists find by the code and the lot (S19a)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { bottle, lots } = await world(alpha);
+    const org = alpha.organizationId;
+    // TABLET, tracked too, at a place of its own: a lot coded as one of
+    // BOTTLE's, which is TABLET's alone, and a lot with no expiry, which
+    // neither shape reads.
+    const tablet = await item(alpha.agent, 'TABLET', true);
+    const back = await site(alpha.agent, 'BACK');
+    await receive(alpha.agent, tablet, back, '12', {
+      code: 'L-NEW',
+      expiresAt: '2030-06-01',
+    });
+    await receive(alpha.agent, tablet, back, '7', {
+      code: 'L-NONE',
+      expiry: 'none',
+    });
+
+    /**
+     * The piles of the codes in `variants`: as a save finds them, given
+     * the codes, by the lot alone; or as the lists find them, by the code
+     * and the lot, then kept to those codes.
+     */
+    async function piles(given: boolean, variants: SQL): Promise<Pile[]> {
+      const { rows } = await db.execute<Pile>(sql`
+        select sl.id, sl.variant_id, lt.id as lot_id,
+          sl.quantity::text as quantity, lt.expires_at::text as expires_at
+        from ${lotsOnHand(org, given ? { variants } : {})}
+          ${given ? sql`` : sql`and lt.variant_id in ${variants}`}
+        order by sl.id
+      `);
+      return rows;
+    }
+
+    for (const variants of [
+      everyCode(alpha),
+      sql`(select ${bottle}::uuid)`,
+      sql`(select ${tablet}::uuid)`,
+    ]) {
+      expect(await piles(true, variants)).toEqual(await piles(false, variants));
+    }
+    // Not nothing: BOTTLE's four piles with an expiry, and TABLET's one,
+    // in its own L-NEW.
+    expect(await piles(true, everyCode(alpha))).toHaveLength(5);
+    const ofTablet = await piles(true, sql`(select ${tablet}::uuid)`);
+    expect(ofTablet).toEqual([
+      expect.objectContaining({ variant_id: tablet, quantity: '12.0000' }),
+    ]);
+    expect(ofTablet[0].lot_id).not.toBe(lots.get('L-NEW'));
   });
 
   it('reads each kept row while its organization is filled, and works out every code when it is not, or under an older rule', async () => {

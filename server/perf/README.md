@@ -333,6 +333,12 @@ check rolls back: a run stopped between a set and its put-back leaves the
 fill or the rows' last days as the probe set them, and `npm run
 code-facts:fill -- --all` in `server/` writes them again.
 
+One probe, `one save: the code with the most lots`, explains a save's last
+statement, `keepCodeFacts`, for the code holding the most lots, written in
+a transaction it rolls back itself (ADR-095, S19a). Its trigger, 10 ms,
+says what to read when the code's soonest expiry on hand finds its lots'
+stock by the code again, every stock row of the code for each lot.
+
 ## Reports
 
 Each run writes `perf/reports/<time>-<scale>.json` and prints a markdown
