@@ -1,9 +1,10 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { boms, productionOrders } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { lockCodes } from '../stock/code-facts';
 import type { ProductionOrder } from './production-orders.service';
 
 type Tx = Parameters<Parameters<TenantDb['transaction']>[0]>[0];
@@ -109,4 +110,36 @@ export async function loadForIssue(
     );
 
   return { run, bom };
+}
+
+/**
+ * The codes a run's save changes, their locks taken (ADR-095, 11a): its
+ * output, and every component of its lines or, before it is released and
+ * has none, of its recipe's. Called once the run is read, before any stock
+ * is; the caller keeps their facts last (keepCodeFacts).
+ */
+export async function lockRunCodes(
+  tx: Tx,
+  organizationId: string,
+  run: { id: string; outputVariantId: string; bomId: string | null },
+): Promise<string[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute(sql`
+    select pol.component_variant_id as variant_id
+    from production_order_lines pol
+    where pol.organization_id = ${org}
+      and pol.production_order_id = ${run.id}::uuid
+    union
+    select bl.component_variant_id
+    from bom_lines bl
+    where bl.organization_id = ${org}
+      and bl.bom_id = ${run.bomId}::uuid
+  `);
+  const codes = [
+    run.outputVariantId,
+    ...(rows as { variant_id: string }[]).map((row) => row.variant_id),
+  ];
+  await lockCodes(tx, organizationId, codes);
+
+  return codes;
 }

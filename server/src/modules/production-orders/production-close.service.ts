@@ -9,13 +9,14 @@ import { productionOrderLines, productionOrders } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { assertTakeable, inVariantOrder } from '../stock/availability';
+import { keepCodeFacts } from '../stock/code-facts';
 import { allocateFefo } from '../stock/lot-allocation';
 import { postRunCost } from '../stock/revaluation';
 import { StockService } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
 import type { CloseProductionOrderDto } from './dto/transitions.dto';
 import type { LineVariance, OutputVariance } from './production-orders.service';
-import { assertStatus, loadWithin } from './run-guards';
+import { assertStatus, loadWithin, lockRunCodes } from './run-guards';
 
 /**
  * Flagged, never blocked (ADR-032). A cap that refuses to record a real event
@@ -67,6 +68,9 @@ export class ProductionCloseService {
     const { organizationId, run, variances, outputVariance } =
       await this.tenantDb.transaction(async (tx, organizationId) => {
         const run = await loadWithin(tx, organizationId, runId);
+        // Components consumed, the output's coming ended, its waiting
+        // cleared (ADR-095, 11a).
+        const codes = await lockRunCodes(tx, organizationId, run);
 
         assertStatus(run.status, 'released', 'closed');
 
@@ -259,6 +263,7 @@ export class ProductionCloseService {
           .update(productionOrders)
           .set({ status: 'completed' })
           .where(eq(productionOrders.id, runId));
+        await keepCodeFacts(tx, organizationId, codes);
 
         this.logger.log(
           variances.length > 0 || outputVariance
@@ -272,8 +277,9 @@ export class ProductionCloseService {
     /**
      * After the transaction, not inside it. emit uses its own connection, so
      * a notification written inside would survive a rollback and announce a
-     * run that never closed — and it would hold the transaction open on an
-     * insert nobody is waiting for (ADR-036).
+     * run that never closed — and it would hold the transaction open, and
+     * its codes' locks, on an insert nobody is waiting for (ADR-036,
+     * ADR-095's E12).
      */
     if (variances.length > 0 || outputVariance) {
       const recipients = await this.notifications.recipientsWith(

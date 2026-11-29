@@ -25,6 +25,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts } from '../stock/code-facts';
 import { namesIn } from '../stock/item-name';
 import { type LotCandidate, lotCandidates } from '../stock/lot-allocation';
 import type {
@@ -44,7 +45,12 @@ import type {
 } from './dto/transitions.dto';
 import { checkLicence } from './licence-check';
 import { scaledQuantity } from './recipe-scaling';
-import { assertStatus, loadForIssue, loadWithin } from './run-guards';
+import {
+  assertStatus,
+  loadForIssue,
+  loadWithin,
+  lockRunCodes,
+} from './run-guards';
 import { runLineOf, runOf } from './run-views';
 
 type Tx = Parameters<Parameters<TenantDb['transaction']>[0]>[0];
@@ -519,6 +525,13 @@ export class ProductionOrdersService {
         );
       }
 
+      // A released run's output stops coming and its components stop being
+      // subtracted, with no movement (ADR-095, 11a); a draft's change none.
+      const codes =
+        run.status === 'released'
+          ? await lockRunCodes(tx, organizationId, run)
+          : [];
+
       const stranded =
         run.status === 'released'
           ? (
@@ -547,6 +560,7 @@ export class ProductionOrdersService {
             : `Cancelled: ${input.reason}`,
         })
         .where(eq(productionOrders.id, runId));
+      await keepCodeFacts(tx, organizationId, codes);
 
       this.logger.log(
         `Production order ${runId} cancelled, ${stranded.length} lines still issued`,
