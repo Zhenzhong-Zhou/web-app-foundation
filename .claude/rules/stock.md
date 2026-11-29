@@ -43,8 +43,8 @@ updated with the rule it states (ADR-087).
   `workedOutFacts`, the same rule.
 - **Inventory's grouped read is `stock-grouped.service.ts`:** a row per
   code from `codeFigures`, a figure sort `sortedFigure` unioned with
-  the codes, never joined; the Lot view from `stockRowsOf`'s rows,
-  as Home counts them.
+  the codes, never joined; the Lot view from `stockRowsOf`'s rows;
+  filters by `codeFactsOf`.
 - **A place's name, code and path only with `locations.view`,** its
   id always (96a): Stock, a lot's trace, Movements; the path by
   `place-paths.ts`.

@@ -341,6 +341,81 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     }
   });
 
+  it('reads the kept facts while filled: a fact planted wrong moves a quick filter’s count, its rows and its export alike (R3, S6a)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const w = await world(alpha);
+    await expectFactsKept(db, alpha.organizationId);
+    const org = sql`${alpha.organizationId}::uuid`;
+
+    // Wrong on purpose, as no save writes them: IDLE, which holds nothing,
+    // kept as listed, out, expired and waiting; the two codes low kept as
+    // enough; and the BOTTLE's lots, which wait, kept as not waiting.
+    await db.execute(sql`
+      update code_facts set listed = true, status = 'out',
+        expires_on_hand = '2000-01-01', waits_for_cost = true
+      where organization_id = ${org} and variant_id = ${w.idle}::uuid
+    `);
+    await db.execute(sql`
+      update code_facts set status = 'enough'
+      where organization_id = ${org} and status = 'low'
+    `);
+    await db.execute(sql`
+      delete from waiting_pools wp using lots lt
+      where wp.organization_id = ${org}
+        and lt.organization_id = ${org}
+        and lt.id = wp.lot_id
+    `);
+
+    /** CSV rows, the header and the BOM left out. */
+    const exported = async (path: string) =>
+      (await alpha.agent.get(path).expect(200)).text
+        .replace(/^\uFEFF/, '')
+        .trimEnd()
+        .split('\r\n').length - 1;
+
+    const FILTERS = [
+      ['by-code', '', 'total'],
+      ['by-code', 'low=true', 'low'],
+      ['by-code', 'out=true', 'out'],
+      ['by-code', 'expiringWithin=30', 'expiring'],
+      ['by-code', 'expired=true', 'expired'],
+      ['by-code', 'needsCost=true', 'needsCost'],
+      ['by-lot', 'low=true', 'low'],
+      ['by-lot', 'needsCost=true', 'needsCost'],
+    ] as const;
+    const reads = async () => {
+      const read: Record<string, number[]> = {};
+      for (const [view, filter, facet] of FILTERS) {
+        const counts = await got<Record<string, number>>(
+          alpha.agent,
+          `/v1/stock/${view}/counts?${filter}`,
+        );
+        const page = await got<{ entries: unknown[]; nextCursor: unknown }>(
+          alpha.agent,
+          `/v1/stock/${view}?${filter}`,
+        );
+        expect(page.nextCursor).toBeNull();
+        read[`${view} ?${filter}`] = [
+          counts[facet],
+          counts.total,
+          page.entries.length,
+          await exported(`/v1/stock/${view}/export?${filter}`),
+        ];
+      }
+      return read;
+    };
+
+    const { kept, workedOut } = await bothWays(db, alpha.organizationId, reads);
+    for (const [view, filter] of FILTERS) {
+      const name = `${view} ?${filter}`;
+      // Its count, the rows the list shows and the export's: one condition.
+      const [count, ...others] = kept[name];
+      expect(others, name).toEqual([count, count, count]);
+      // Read from the kept facts, not worked out: the planted fact shows.
+      expect(count, name).not.toBe(workedOut[name][0]);
+    }
+  });
+
   it('follows the organization’s today with no write: a lot’s expiry day, the day after past its own midnight, and its warning days changed (R5, S8a)', async () => {
     const alpha = await registerOrganization(app, 'alpha', {
       timeZone: KIRITIMATI,
