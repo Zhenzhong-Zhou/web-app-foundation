@@ -9,6 +9,7 @@ import { recordContext } from '../../core/audit/audit-context';
 import type { ProductType } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts, lockCodes } from './code-facts';
 import type {
   LotTrackingQuestion,
   LotTrackingStarted,
@@ -112,6 +113,9 @@ export class LotTrackingService {
     actorId: string,
   ): Promise<LotTrackingStarted> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // The code's lock before its row is (ADR-095, 11a): the start lot's
+      // day and the waiting pools move to the lot.
+      await lockCodes(tx, organizationId, [variantId]);
       const code = await codeToStart(tx, organizationId, productId, variantId, {
         lock: true,
       });
@@ -132,7 +136,10 @@ export class LotTrackingService {
       `);
 
       const places = await placesOf(tx, organizationId, variantId);
-      if (places.length === 0) return { lot: null };
+      if (places.length === 0) {
+        await keepCodeFacts(tx, organizationId, [variantId]);
+        return { lot: null };
+      }
 
       const lot = await this.stock.makeLot(tx, organizationId, variantId, {
         ...expiry,
@@ -181,6 +188,8 @@ export class LotTrackingService {
           actorId,
         );
       }
+
+      await keepCodeFacts(tx, organizationId, [variantId]);
 
       recordContext({ lotId: { id: lot.id, label: lot.code } });
       return { lot };

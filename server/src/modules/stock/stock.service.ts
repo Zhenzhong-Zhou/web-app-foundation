@@ -26,6 +26,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { refuseFormerCode, takeLotCode } from '../numbering/lot-codes';
 import { assertTakeable } from './availability';
+import { keepCodeFacts, lockCodes } from './code-facts';
 import { startLotsOf, TRACKING_STARTED } from './start-lot';
 import { PurchaseCost, valueMovement } from './valuation';
 
@@ -148,6 +149,10 @@ export class StockService {
        */
       this.resolveDirection(input);
 
+      // The code's lock before its stock is read, its kept facts last
+      // (ADR-095, 11a).
+      await lockCodes(tx, organizationId, [input.variantId]);
+
       /**
        * A hand-out or a one-off shipment has no order, so it may take only
        * what nobody holds (ADR-045). Orders check their own holds when they
@@ -175,7 +180,15 @@ export class StockService {
         }
       }
 
-      return this.recordWithin(tx, organizationId, input, actorId);
+      const movement = await this.recordWithin(
+        tx,
+        organizationId,
+        input,
+        actorId,
+      );
+      await keepCodeFacts(tx, organizationId, [input.variantId]);
+
+      return movement;
     });
   }
 

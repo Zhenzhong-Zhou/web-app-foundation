@@ -9,6 +9,7 @@ import { dayIn } from '../../common/today';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { timeZoneOf } from '../../core/organizations/time-zone';
 import { t, type Translatable } from '../../i18n/translate';
+import { keepCodeFacts, lockCodes } from './code-facts';
 import { baseCurrency, rateOnOrBefore } from './rates';
 import type { Tx } from './stock.service';
 import {
@@ -911,6 +912,20 @@ export async function correctCost(
   input: CostInput,
   actorId: string,
 ): Promise<CorrectedCost> {
+  /**
+   * The code's lock before its row is held (ADR-095, 11a): the row stops
+   * waiting for a cost, and the lot changes that waited on it, all of the
+   * one code; its kept facts last.
+   */
+  const { rows: valued } = await tx.execute<{ variant_id: string }>(sql`
+    select v.variant_id
+    from stock_valuations v
+    where v.id = ${valuationId}::uuid
+      and v.organization_id = ${organizationId}::uuid
+  `);
+  const codes = valued.map((row) => row.variant_id);
+  await lockCodes(tx, organizationId, codes);
+
   await holdCode(
     tx,
     organizationId,
@@ -1101,9 +1116,13 @@ export async function correctCost(
     },
   );
 
-  return {
-    valuationId,
-    value: new_value,
-    ...(await byLotFollowed(tx, organizationId, target.lot_id, spent)),
-  };
+  const followed = await byLotFollowed(
+    tx,
+    organizationId,
+    target.lot_id,
+    spent,
+  );
+  await keepCodeFacts(tx, organizationId, codes);
+
+  return { valuationId, value: new_value, ...followed };
 }

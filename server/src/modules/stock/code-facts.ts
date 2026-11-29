@@ -1,7 +1,7 @@
-import { and, type SQL, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import { todayOf } from '../../core/organizations/time-zone';
-import { CODE_FACTS_VERSION, stockLevels } from '../../database/schema';
+import { CODE_FACTS_VERSION, lots, stockLevels } from '../../database/schema';
 import { openNeedsCost } from '../costs/open-needs-cost';
 import {
   comingOf,
@@ -86,6 +86,28 @@ export async function lockCodes(
       codes.map((variantId) => productLockKey(organizationId, variantId)),
     )}::text[]) as k(key)
   `);
+}
+
+/**
+ * lockCodes for the code of a lot named by its id, read from the lot,
+ * whose code never changes, before any row of it is locked: the codes
+ * locked, one or none for a lot not this organization's, which the save
+ * then refuses as it does today.
+ */
+export async function lockLotCode(
+  tx: Tx,
+  organizationId: string,
+  lotId: string,
+): Promise<string[]> {
+  const codes = (
+    await tx
+      .select({ variantId: lots.variantId })
+      .from(lots)
+      .where(and(eq(lots.id, lotId), eq(lots.organizationId, organizationId)))
+  ).map((row) => row.variantId);
+  await lockCodes(tx, organizationId, codes);
+
+  return codes;
 }
 
 /**

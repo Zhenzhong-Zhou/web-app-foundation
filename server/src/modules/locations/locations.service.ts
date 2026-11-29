@@ -11,6 +11,7 @@ import { isUniqueViolation } from '../../database/errors';
 import { addresses, locations, stockLevels } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts, lockEveryCode } from '../stock/code-facts';
 import type { CreateLocationDto } from './dto/create-location.dto';
 import type { Location, SiteAddress } from './dto/location-response.dto';
 import type { SiteAddressDto } from './dto/site-address.dto';
@@ -161,49 +162,84 @@ export class LocationsService {
     }
   }
 
+  /**
+   * One transaction (ADR-095): a place marked available or not changes the
+   * usable stock of every code held there, and so their kept facts, a
+   * wide write (S10a): the organization's lock alone, exclusive, before the
+   * place changes, and every code's row in one statement after. A name, a
+   * code, a parent or retiring it change none.
+   */
   async update(locationId: string, input: UpdateLocationDto) {
-    const [existing] = await this.tenantDb.select(
-      locations,
-      eq(locations.id, locationId),
-    );
-
-    if (!existing)
-      throw new NotFoundException(
-        t({ id: 'locations.suchLocation', defaultMessage: 'No such location' }),
-      );
-
-    if (input.parentId !== undefined && input.parentId !== existing.parentId) {
-      if (input.parentId !== null) {
-        await this.assertCanBeParent(input.parentId);
-
-        // The database's check constraint catches a location parented to
-        // itself. A → B → A needs walking the chain, which no constraint can
-        // see (ADR-024).
-        await this.assertNotDescendant(locationId, input.parentId);
-        await this.assertDepthAllows(input.parentId);
-      }
-    }
-
-    try {
-      await this.tenantDb.update(
-        locations,
-        input,
+    await this.tenantDb.transaction(async (tx, organizationId) => {
+      const here = and(
+        eq(locations.organizationId, organizationId),
         eq(locations.id, locationId),
       );
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new ConflictException(
-          t(
-            {
-              id: 'locations.codeCodeUsedLocation',
-              defaultMessage: 'Code {code} is already used in this location',
-            },
-            { code: input.code },
-          ),
+      const [existing] = await tx.select().from(locations).where(here);
+
+      if (!existing)
+        throw new NotFoundException(
+          t({
+            id: 'locations.suchLocation',
+            defaultMessage: 'No such location',
+          }),
+        );
+
+      if (
+        input.parentId !== undefined &&
+        input.parentId !== existing.parentId
+      ) {
+        if (input.parentId !== null) {
+          await this.assertCanBeParent(input.parentId);
+
+          // The database's check constraint catches a location parented to
+          // itself. A → B → A needs walking the chain, which no constraint can
+          // see (ADR-024).
+          await this.assertNotDescendant(locationId, input.parentId);
+          await this.assertDepthAllows(input.parentId);
+        }
+      }
+
+      const availability =
+        input.isAvailable !== undefined &&
+        input.isAvailable !== existing.isAvailable;
+      if (availability) await lockEveryCode(tx, organizationId);
+
+      try {
+        await tx.update(locations).set(input).where(here);
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new ConflictException(
+            t(
+              {
+                id: 'locations.codeCodeUsedLocation',
+                defaultMessage: 'Code {code} is already used in this location',
+              },
+              { code: input.code },
+            ),
+          );
+        }
+        throw error;
+      }
+
+      if (availability) {
+        const held = await tx
+          .selectDistinct({ variantId: stockLevels.variantId })
+          .from(stockLevels)
+          .where(
+            and(
+              eq(stockLevels.organizationId, organizationId),
+              eq(stockLevels.locationId, locationId),
+              gt(stockLevels.quantity, '0'),
+            ),
+          );
+        await keepCodeFacts(
+          tx,
+          organizationId,
+          held.map((row) => row.variantId),
         );
       }
-      throw error;
-    }
+    });
 
     this.logger.log(`Location ${locationId} updated`);
   }

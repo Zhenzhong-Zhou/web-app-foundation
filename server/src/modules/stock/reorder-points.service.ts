@@ -21,6 +21,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts, lockCodes } from './code-facts';
 import type { SetReorderPointDto } from './dto/set-reorder-point.dto';
 import type { Tx } from './stock.service';
 
@@ -59,6 +60,8 @@ export class ReorderPointsService {
    */
   async create(variantId: string, input: SetReorderPointDto): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      // A point makes its code listed, and gives it a status (ADR-095, 11a).
+      await lockCodes(tx, organizationId, [variantId]);
       const [variant] = await tx
         .select({ sku: productVariants.sku })
         .from(productVariants)
@@ -100,6 +103,7 @@ export class ReorderPointsService {
             ERROR_CODES.reorderPointExists,
           ),
         );
+      await keepCodeFacts(tx, organizationId, [variantId]);
 
       // What was kept, read as the log reads it: the body may also carry a
       // quantity its rule does not use.
@@ -112,6 +116,8 @@ export class ReorderPointsService {
   /** Changes an item's point, every part of it at once. */
   async update(variantId: string, input: SetReorderPointDto): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      // The point decides the code's status (ADR-095, 11a).
+      await lockCodes(tx, organizationId, [variantId]);
       const [existing] = await tx
         .select(POINT_COLUMNS)
         .from(reorderPoints)
@@ -137,6 +143,7 @@ export class ReorderPointsService {
             eq(reorderPoints.variantId, variantId),
           ),
         );
+      await keepCodeFacts(tx, organizationId, [variantId]);
 
       // What was kept before and what is now, never the body: the quantity
       // its rule does not use may hold anything, or be left out, as the
@@ -149,14 +156,26 @@ export class ReorderPointsService {
 
   /** Removes an item's point: it is never low again until one is set. */
   async remove(variantId: string): Promise<void> {
-    const [removed] = await this.tenantDb
-      .delete(reorderPoints, eq(reorderPoints.variantId, variantId))
-      .returning(POINT_COLUMNS);
+    await this.tenantDb.transaction(async (tx, organizationId) => {
+      // Without its point the code may leave the list, and has no status
+      // (ADR-095, 11a): one transaction, the lock first, the facts last.
+      await lockCodes(tx, organizationId, [variantId]);
+      const [removed] = await tx
+        .delete(reorderPoints)
+        .where(
+          and(
+            eq(reorderPoints.organizationId, organizationId),
+            eq(reorderPoints.variantId, variantId),
+          ),
+        )
+        .returning(POINT_COLUMNS);
 
-    if (!removed) throw noPoint();
+      if (!removed) throw noPoint();
+      await keepCodeFacts(tx, organizationId, [variantId]);
 
-    // What it was, so the log says what went.
-    recordContext(loggedOf(removed));
+      // What it was, so the log says what went.
+      recordContext(loggedOf(removed));
+    });
 
     this.logger.log(`Reorder point removed for ${variantId}`);
   }

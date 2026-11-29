@@ -18,6 +18,7 @@ import { lotFormerCodes, lots, productVariants } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { refuseFormerCode } from '../numbering/lot-codes';
+import { keepCodeFacts, lockLotCode } from './code-facts';
 import { ListLotsDto } from './dto/list-lots.dto';
 import type { Lot } from './dto/stock-response.dto';
 import { UpdateLotDto } from './dto/update-lot.dto';
@@ -104,6 +105,17 @@ export class LotsService {
     actorId: string,
   ): Promise<{ marked: boolean }> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      /**
+       * A lot's expiry decides what of its code is usable and expires on
+       * hand (ADR-095, 11a): with an expiry asked, the code's lock first,
+       * before any row below is locked; its kept facts last. A code, a
+       * supplier's lot or the mark change none.
+       */
+      const codes =
+        input.expiry != null || input.expiresAt !== undefined
+          ? await lockLotCode(tx, organizationId, lotId)
+          : [];
+
       if (input.code !== undefined) {
         await tx
           .select({ id: productVariants.id })
@@ -286,6 +298,8 @@ export class LotsService {
           reason: input.reason!,
         });
       }
+
+      await keepCodeFacts(tx, organizationId, codes);
 
       this.logger.log(
         `Lot ${lotId} updated${marked ? ', marked made here' : ''}`,
