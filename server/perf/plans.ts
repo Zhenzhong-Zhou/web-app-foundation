@@ -482,6 +482,16 @@ async function buildProbes(
       run: () => grouped.byCode({ sort: 'expires' }, 'en'),
     },
     { name: 'stock by code: counts', run: () => grouped.counts({}) },
+    // The counts with Include empty and with Low stock on (ADR-095, R4),
+    // each by the facts the organization's rows keep.
+    {
+      name: 'stock by code: counts, include empty',
+      run: () => grouped.counts({ includeEmpty: 'true' }),
+    },
+    {
+      name: 'stock by code: counts, low stock',
+      run: () => grouped.counts({ low: 'true' }),
+    },
     {
       name: 'stock by code: a code’s places',
       run: () => grouped.places(shelf.variantId, {}, 'en', true),
@@ -507,6 +517,14 @@ async function buildProbes(
       run: () => grouped.byLot({ detailsToAdd: 'true' }, 'en', true),
     },
     { name: 'stock by lot: counts', run: () => grouped.lotCounts({}) },
+    {
+      name: 'stock by lot: counts, include empty',
+      run: () => grouped.lotCounts({ includeEmpty: 'true' }),
+    },
+    {
+      name: 'stock by lot: counts, low stock',
+      run: () => grouped.lotCounts({ low: 'true' }),
+    },
     // The Lot view by its other sorts, each way (Bob's third message, 7).
     ...(['item', 'location', 'quantity', 'expires'] as const).flatMap((sort) =>
       (['asc', 'desc'] as const).map((order) => ({

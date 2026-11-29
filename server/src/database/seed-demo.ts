@@ -27,6 +27,7 @@ import { ProductionOrdersService } from '../modules/production-orders/production
 import { ProductsService } from '../modules/products/products.service';
 import { RecentService } from '../modules/recent/recent.service';
 import { ReturnAuthorizationsService } from '../modules/return-authorizations/return-authorizations.service';
+import { fillOrganization } from '../modules/stock/code-facts-upkeep';
 import { StockService } from '../modules/stock/stock.service';
 import { TaxCodesService } from '../modules/tax-codes/tax-codes.service';
 import { type Database, UNSAFE_GLOBAL_DB } from './database.module';
@@ -943,6 +944,18 @@ async function seedDemo(): Promise<void> {
         logger.log(describeTeam(team, DEMO_PASSWORD));
       },
     );
+
+    // Last, the codes' kept facts (ADR-095, R14): every code's row worked
+    // out once more by the one rule, and the organization marked filled, so
+    // Stock's counts, Home and Reorder read them, whether the account is
+    // this run's own or an older one the saves above found not yet filled.
+    const kept = await fillOrganization(db, account.organizationId);
+    if (!kept.filled) {
+      throw new Error(
+        'The fill of the codes’ kept facts was set back while it ran: run npm run code-facts:fill -- <organization id>',
+      );
+    }
+    logger.log(`Kept facts filled for ${kept.codes} codes`);
   } finally {
     await app.close();
   }

@@ -11,6 +11,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { PasswordService } from '../core/auth/password.service';
 import { giveRoles, nameRoles } from '../core/authorization/member-roles';
 import { RolesService } from '../core/authorization/roles.service';
+import { fillOrganization } from '../modules/stock/code-facts-upkeep';
 import { type Database, UNSAFE_GLOBAL_DB } from './database.module';
 import { invitations, memberships, roles, users } from './schema';
 import { runInTenantContext } from './tenant-context';
@@ -59,6 +60,8 @@ const COUNTED = [
   'stock_movements',
   'stock_valuations',
   'reorder_points',
+  'code_facts',
+  'waiting_pools',
 ] as const;
 
 interface Account {
@@ -214,6 +217,24 @@ async function seedVolume(): Promise<void> {
         ),
       );
       newcomers.push(await addNewcomer(db, account, passwordHash));
+    }
+
+    // The codes' kept facts (ADR-095, R14): each organization's rows worked
+    // out once more by the one rule and the organization marked filled, so
+    // the counts perf times read them. After the team and the newcomer, the
+    // last writes, and before the statistics below, so those take the new
+    // rows in.
+    for (const [index, account] of accounts.entries()) {
+      const started = Date.now();
+      const kept = await fillOrganization(db, account.organizationId);
+      if (!kept.filled) {
+        throw new Error(
+          `The fill of organization ${index + 1}'s kept facts was set back while it ran: run npm run code-facts:fill -- ${account.organizationId}`,
+        );
+      }
+      logger.log(
+        `Organization ${index + 1}: kept facts filled for ${kept.codes} codes in ${Date.now() - started} ms`,
+      );
     }
 
     // Fresh statistics, and the pages marked all-visible, so the plan check

@@ -312,6 +312,17 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     // has, and found nothing at large (review 96).
     read('GET /stock/by-code', () => '/stock/by-code'),
     read('GET /stock/by-code/counts', () => '/stock/by-code/counts'),
+    // The counts with Include empty on, which adds every emptied code, and
+    // with Low stock on, the status the facts keep (ADR-095, R4): a count
+    // is its list's rows, whichever filter is on.
+    read(
+      'GET /stock/by-code/counts?includeEmpty',
+      () => '/stock/by-code/counts?includeEmpty=true',
+    ),
+    read(
+      'GET /stock/by-code/counts?low',
+      () => '/stock/by-code/counts?low=true',
+    ),
     read('GET /stock/by-code?search', () => '/stock/by-code?search=LV-00001'),
     read('GET /stock/by-code?low', () => '/stock/by-code?low=true'),
     read('GET /stock/by-code?sort=onHand', () => '/stock/by-code?sort=onHand'),
@@ -333,6 +344,11 @@ export function readScenarios(orgs: Org[]): Scenario[] {
       () => '/stock/by-lot?expiringWithin=90',
     ),
     read('GET /stock/by-lot/counts', () => '/stock/by-lot/counts'),
+    read(
+      'GET /stock/by-lot/counts?includeEmpty',
+      () => '/stock/by-lot/counts?includeEmpty=true',
+    ),
+    read('GET /stock/by-lot/counts?low', () => '/stock/by-lot/counts?low=true'),
     // The Lot view's other sorts (Bob's third message, 7), each the way a
     // header's second press asks it, at most 300 ms at large or dropped.
     read(

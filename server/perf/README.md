@@ -81,11 +81,13 @@ about 7 minutes; large an hour or more, since every service call is its own
 transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`
 (small when not given). Seeding one scale leaves the other's in place.
-It ends with `VACUUM ANALYZE`, so the planner has fresh statistics and the
-pages are marked all-visible. A database kept for weeks is never vacuumed
-again, its tables staying under autovacuum's threshold: before trusting a
-figure over budget, run `vacuum analyze` on it (Home at large read 337 ms
-before, 190–225 ms after).
+It ends by filling each organization's kept facts (ADR-095, R14), as
+`npm run code-facts:fill` does, so the counts read them as they will in
+production, then with `VACUUM ANALYZE`, so the planner has fresh statistics
+and the pages are marked all-visible. A database kept for weeks is never
+vacuumed again, its tables staying under autovacuum's threshold: before
+trusting a figure over budget, run `vacuum analyze` on it (Home at large
+read 337 ms before, 190–225 ms after).
 
 One receipt in six is put away in two bins, a third of it in a second one,
 so a code reaches several places over the year and a lot sits in two (ADR-093):
@@ -196,8 +198,9 @@ answers:
 - **Reads, p95 under 300 ms:**
   - the order list (open, all, a deep page), an order, Inventory's reads
     (ADR-093: a row per code, searched, Low stock, sorted by On hand and
-    by Expires first, its counts, and a code's places; the Lot view, a
-    deep page of it, Expiring soon and its counts) and an item's Where it
+    by Expires first, its counts, each also with Include empty and with
+    Low stock on, and a code's places; the Lot view, a deep page of it,
+    Expiring soon and its counts, the same two ways) and an item's Where it
     stands, the movement list (first page, a deep page, one product, one
     product oldest first with each row's balance, one product's month
     with its period, and one shelf, the place of the Lot view's first
