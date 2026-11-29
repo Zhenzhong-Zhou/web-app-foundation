@@ -14,11 +14,12 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { assertSite, onlySite, siteStillInUse } from '../locations/sites';
 import { orderSeries, takeNumber } from '../numbering/document-numbers';
+import { keepCodeFacts } from '../stock/code-facts';
 import { type Tx } from '../stock/stock.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { DuplicateOrderDto } from './dto/duplicate-order.dto';
 import type { UpdateOrderDto } from './dto/update-order.dto';
-import { loadOrder } from './load-order';
+import { loadOrder, lockOrderCodes } from './load-order';
 import { insertLines } from './order-line-pricing';
 
 type OrderLine = typeof orderLines.$inferSelect;
@@ -341,6 +342,13 @@ export class OrderLifecycleService {
     const existing = await this.tenantDb.transaction(
       async (tx, organizationId) => {
         const order = await loadOrder(tx, organizationId, orderId);
+        // A status changed moves every line's code (ADR-095, 11a); a header
+        // field alone none.
+        const statusChanges =
+          input.status !== undefined && input.status !== order.status;
+        const codes = statusChanges
+          ? await lockOrderCodes(tx, organizationId, orderId)
+          : [];
 
         /**
          * Where a purchase is delivered changes until its goods are in
@@ -485,6 +493,7 @@ export class OrderLifecycleService {
               eq(orders.organizationId, organizationId),
             ),
           );
+        await keepCodeFacts(tx, organizationId, codes);
 
         return order;
       },

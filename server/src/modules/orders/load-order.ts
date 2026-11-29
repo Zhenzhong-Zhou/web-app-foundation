@@ -1,8 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 
-import { orders } from '../../database/schema';
+import { orderLines, orders } from '../../database/schema';
 import { t } from '../../i18n/translate';
+import { lockCodes } from '../stock/code-facts';
 import type { Tx } from '../stock/stock.service';
 
 /**
@@ -46,4 +47,31 @@ export async function loadOrder(
     );
 
   return order;
+}
+
+/**
+ * Every code on this order's lines, their locks taken (ADR-095, 11a), for a
+ * save that changes what the whole order counts for: confirmed, cancelled,
+ * closed or reopened, every open line is still needed or coming, or no
+ * longer. Called once the order is locked (loadOrder), its lines read
+ * inside that lock; the caller keeps their facts last (keepCodeFacts).
+ */
+export async function lockOrderCodes(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+): Promise<string[]> {
+  const lines = await tx
+    .selectDistinct({ variantId: orderLines.variantId })
+    .from(orderLines)
+    .where(
+      and(
+        eq(orderLines.organizationId, organizationId),
+        eq(orderLines.orderId, orderId),
+      ),
+    );
+  const codes = lines.map((line) => line.variantId);
+  await lockCodes(tx, organizationId, codes);
+
+  return codes;
 }

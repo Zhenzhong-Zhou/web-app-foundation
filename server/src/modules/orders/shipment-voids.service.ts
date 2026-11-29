@@ -17,9 +17,10 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts } from '../stock/code-facts';
 import { StockService } from '../stock/stock.service';
 import type { VoidShipmentDto } from './dto/void-shipment.dto';
-import { loadOrder } from './load-order';
+import { loadOrder, lockOrderCodes } from './load-order';
 
 /**
  * Voiding a shipment recorded before the box left (ADR-041, ADR-046).
@@ -71,6 +72,10 @@ export class ShipmentVoidsService {
   ): Promise<void> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
+      // Every code on the order (ADR-095, 11a): what the shipment carried
+      // comes back, and a closed order reopens, so each open line is still
+      // needed again.
+      const codes = await lockOrderCodes(tx, organizationId, orderId);
 
       /**
        * Locked, so two people voiding the same shipment at once cannot both
@@ -324,6 +329,8 @@ export class ShipmentVoidsService {
             ),
           );
       }
+
+      await keepCodeFacts(tx, organizationId, codes);
 
       // What was put back, for History, as a list its reader's language
       // joins. The reason stays on the shipment row rather than in the audit
