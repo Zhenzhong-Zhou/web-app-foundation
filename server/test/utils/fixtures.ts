@@ -82,7 +82,7 @@ interface Registered {
 export async function registerOrganization(
   app: INestApplication,
   slugish: string,
-  options: { userAgent?: string } = {},
+  options: { userAgent?: string; timeZone?: string } = {},
 ) {
   const agent = authedAgent(app);
   const email = `owner@${slugish}.example.com`;
@@ -96,6 +96,7 @@ export async function registerOrganization(
       password: PASSWORD,
       name: 'Owner',
       organizationName: `${slugish} Co`,
+      timeZone: options.timeZone,
     })
     .expect(201);
 
