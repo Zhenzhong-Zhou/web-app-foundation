@@ -128,10 +128,13 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
   /**
    * The database, but a statement that reads code_fact_fills fails while
    * `broken.on`: an organization's comparison fails at its first query,
-   * and the pass's own queries before it do not.
+   * and the pass's own queries before it do not. Each failure is numbered,
+   * so the tracker's dedupe, which drops a report like the one before it,
+   * hides none.
    */
   function failingFills(broken: { on: boolean }): Database {
     const dialect = new PgDialect();
+    let failures = 0;
     return new Proxy(db, {
       get(target, name, receiver) {
         if (name !== 'execute')
@@ -141,7 +144,9 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
             broken.on &&
             dialect.sqlToQuery(query).sql.includes('code_fact_fills')
           )
-            return Promise.reject(new Error('The comparison is down'));
+            return Promise.reject(
+              new Error(`The comparison is down, ${++failures}`),
+            );
           return target.execute(query);
         };
       },
@@ -249,7 +254,7 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     expect(after.kept).not.toEqual(before.kept);
   });
 
-  it('mends a planted wrong row and pool and reports each part by ids and its two figures, never a name (R8)', async () => {
+  it('mends a planted wrong row and pool and reports them once, the first by ids and its two figures, never a name (R8)', async () => {
     const org = await registerOrganization(app, 'planted');
     const { bottle, loose } = await world(org);
     const ours = sql`organization_id = ${org.organizationId}::uuid`;
@@ -280,20 +285,20 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
       { variantId: loose, part: 'waiting', kept: '3', workedOut: '1' },
     ]);
     await expectFactsKept(db, org.organizationId);
-    // The first alone reaches the tracker: its dedupe drops a report like
-    // the one before it, the same error thrown from the same line.
-    expect(await reports()).toEqual(
-      differences.slice(0, 1).map((difference) => ({
+    // One report for the pass (review 21): the count, then the first by
+    // its ids and two figures.
+    expect(await reports()).toEqual([
+      {
         message:
-          'A kept fact differed from the worked-out one, and was mended (ADR-095, R8)',
+          'Kept facts differed from the worked-out ones, and were mended (ADR-095, R8): 3 differences in 1 organization, the first in its tags',
         failed: "the kept facts' comparison",
         organization: org.organizationId,
-        code: difference.variantId,
-        part: difference.part,
-        kept: difference.kept,
-        worked_out: difference.workedOut,
-      })),
-    );
+        code: bottle,
+        part: 'usable',
+        kept: differences[0].kept,
+        worked_out: differences[0].workedOut,
+      },
+    ]);
     expect(JSON.stringify(await reports())).not.toMatch(
       /BOTTLE|LOOSE|Northside/,
     );
@@ -361,6 +366,13 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     const started = freshUpkeep();
     await plant();
     expect(found(await started.compareDue())).toEqual(['busy', 'quiet']);
+    expect(await reports()).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining(
+          '2 differences in 2 organizations',
+        ) as string,
+      }),
+    ]);
 
     // Then those with a write since, which only busy has: quiet's last
     // entry is a day older than the pass.
@@ -410,6 +422,33 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     broken.on = false;
     expect(await pass.compareDue()).toEqual([
       expect.objectContaining({ variantId: loose, part: 'listed' }),
+    ]);
+  });
+
+  it('reports an organization’s failing comparison once, and again once it has passed between (review 21)', async () => {
+    const org = await registerOrganization(app, 'failing');
+    await world(org);
+    const broken = { on: true };
+    const pass = new CodeFactsUpkeepService(
+      failingFills(broken),
+      app.get(TimeZoneChanges),
+    );
+
+    // Its writes are minutes old, so every pass below finds it due.
+    await pass.compareDue();
+    await pass.compareDue();
+    broken.on = false;
+    await pass.compareDue();
+    broken.on = true;
+    await pass.compareDue();
+
+    expect(await reports()).toEqual([
+      expect.objectContaining({
+        message: 'The comparison is down, 1',
+        failed: "the kept facts' comparison",
+        organization: org.organizationId,
+      }),
+      expect.objectContaining({ message: 'The comparison is down, 3' }),
     ]);
   });
 

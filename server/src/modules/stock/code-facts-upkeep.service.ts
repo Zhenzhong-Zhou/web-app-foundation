@@ -24,9 +24,6 @@ import {
 /** The organizations one pass compares (E4); the rest wait for the next. */
 export const COMPARED_A_PASS = 50;
 
-/** The differences one organization's comparison reports; the rest are logged. */
-const REPORTED_A_PASS = 5;
-
 /**
  * A pass's Activity log read starts this long before the last pass began:
  * an entry is stamped when its transaction began, and may commit later.
@@ -48,6 +45,10 @@ const ACTIVITY_OVERLAP = sql`interval '10 minutes'`;
  *   before may have saved while this one filled; at most COMPARED_A_PASS a
  *   pass (E4), the rest at the next. A difference is mended at once and
  *   reported, by ids and its two figures, never a name.
+ *
+ * Reported as the hourly timer reports, for the tracker's monthly
+ * allowance (ADR-084; review 21): a pass's differences in one report, and
+ * an organization's failure once, until that stage succeeds for it.
  */
 @Injectable()
 export class CodeFactsUpkeepService
@@ -60,6 +61,8 @@ export class CodeFactsUpkeepService
   private comparedSince?: string;
   /** The fills started by a change of time zone, not yet settled. */
   private readonly filling = new Set<Promise<void>>();
+  /** The failures reported and not yet cleared, by stage and organization. */
+  private readonly failing = new Set<string>();
 
   constructor(
     @Inject(UNSAFE_GLOBAL_DB) private readonly db: Database,
@@ -109,6 +112,7 @@ export class CodeFactsUpkeepService
     for (const claim of await claimFills(this.db)) {
       try {
         if ((await fillClaimed(this.db, claim)).filled) filled += 1;
+        this.cleared('fill', claim.organizationId);
       } catch (error) {
         this.failed(error, 'fill', claim.organizationId);
       }
@@ -125,7 +129,7 @@ export class CodeFactsUpkeepService
    */
   fillSoon(organizationId: string): void {
     const fill: Promise<void> = fillOrganization(this.db, organizationId)
-      .then(() => undefined)
+      .then(() => this.cleared('fill', organizationId))
       .catch((error: unknown) => this.failed(error, 'fill', organizationId))
       .finally(() => this.filling.delete(fill));
     this.filling.add(fill);
@@ -142,6 +146,7 @@ export class CodeFactsUpkeepService
     for (const organizationId of await filledOrganizations(this.db)) {
       try {
         renewed += await renewPast(this.db, organizationId);
+        this.cleared('renewal', organizationId);
       } catch (error) {
         this.failed(error, 'renewal', organizationId);
       }
@@ -171,6 +176,7 @@ export class CodeFactsUpkeepService
     for (const { id } of due) this.toCompare.add(id);
 
     const found: Difference[] = [];
+    const differing: { organizationId: string; first: Difference }[] = [];
     for (const organizationId of [...this.toCompare].slice(
       0,
       COMPARED_A_PASS,
@@ -178,7 +184,13 @@ export class CodeFactsUpkeepService
       try {
         const differences = await compareFacts(this.db, organizationId);
         this.toCompare.delete(organizationId);
-        this.reportDifferences(organizationId, differences);
+        this.cleared('comparison', organizationId);
+        if (differences.length > 0) {
+          this.logger.warn(
+            `Kept facts of organization ${organizationId}: ${differences.length} differed from the worked-out ones, and were mended`,
+          );
+          differing.push({ organizationId, first: differences[0] });
+        }
         found.push(...differences);
       } catch (error) {
         // Still due, behind the rest, so one that keeps failing holds up
@@ -188,47 +200,58 @@ export class CodeFactsUpkeepService
         this.failed(error, 'comparison', organizationId);
       }
     }
+    this.reportDifferences(differing, found.length);
     return found;
   }
 
+  /**
+   * A pass's differences as one report: how many, in how many
+   * organizations, in its message; the first's ids and two figures in its
+   * tags. Each organization's count is logged.
+   */
   private reportDifferences(
-    organizationId: string,
-    differences: Difference[],
+    differing: { organizationId: string; first: Difference }[],
+    count: number,
   ): void {
-    if (differences.length === 0) return;
+    const [first] = differing;
+    if (!first) return;
 
-    this.logger.warn(
-      `Kept facts of organization ${organizationId}: ${differences.length} differed from the worked-out ones, and were mended`,
+    const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+    reportFault(
+      new Error(
+        `Kept facts differed from the worked-out ones, and were mended (ADR-095, R8): ${many(count, 'difference')} in ${many(differing.length, 'organization')}, the first in its tags`,
+      ),
+      {
+        failed: "the kept facts' comparison",
+        organization: first.organizationId,
+        code: first.first.variantId,
+        part: first.first.part,
+        kept: first.first.kept,
+        worked_out: first.first.workedOut,
+      },
     );
-    for (const difference of differences.slice(0, REPORTED_A_PASS)) {
-      reportFault(
-        new Error(
-          'A kept fact differed from the worked-out one, and was mended (ADR-095, R8)',
-        ),
-        {
-          failed: "the kept facts' comparison",
-          organization: organizationId,
-          code: difference.variantId,
-          part: difference.part,
-          kept: difference.kept,
-          worked_out: difference.workedOut,
-        },
-      );
-    }
   }
 
-  private failed(
-    error: unknown,
-    what: 'fill' | 'renewal' | 'comparison',
-    organizationId: string,
-  ): void {
+  /** Logged each time; reported once, until cleared marks it passed. */
+  private failed(error: unknown, what: Stage, organizationId: string): void {
     this.logger.error(
       `Kept facts: the ${what} of organization ${organizationId} failed`,
       error instanceof Error ? error.stack : String(error),
     );
+    const key = `${what} ${organizationId}`;
+    if (this.failing.has(key)) return;
+    this.failing.add(key);
     reportFault(error, {
       failed: `the kept facts' ${what}`,
       organization: organizationId,
     });
   }
+
+  /** A stage that succeeded for an organization: a failure after is new. */
+  private cleared(what: Stage, organizationId: string): void {
+    this.failing.delete(`${what} ${organizationId}`);
+  }
 }
+
+/** A stage of the pass, as a failure names it. */
+type Stage = 'fill' | 'renewal' | 'comparison';

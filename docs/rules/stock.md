@@ -141,17 +141,20 @@ file is kept is in the [README](README.md).
   organizations with an Activity log entry since its last pass, every
   organization after a start, at most 50 a pass: a row that differs, or a
   code with none, is written again at once and reported to the error
-  tracker by the organization's and the code's ids, the part and its two
-  figures, never a name. An organization whose counts are worked out
-  whole with no fill begun in the last hour is reported too, once an hour
-  at most. `npm run code-facts:fill -- <organization id>` or `-- --all`
+  tracker, one report a pass: how many differed, in how many
+  organizations, and the first by the organization's and the code's ids,
+  the part and its two figures, never a name. An organization whose fill,
+  renewal or comparison fails is reported once, until that stage passes
+  for it. An organization whose counts are worked out whole with no fill
+  begun in the last hour is reported too, once an hour at most. `npm run code-facts:fill -- <organization id>` or `-- --all`
   in `server/` fills one organization or every one.
   [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--the-table-starts-empty-and-the-worked-out-read-stands-behind-it-13a-4a) ·
   [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--drift-found-each-hour-mended-and-reported-5a) ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "fills an organization from empty: every code kept by the one rule, and marked filled at this version (R10, E7)" ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "never marks a fill done once a change of time zone set it back while it ran, and the hourly pass fills it should the process stop (S11a, E13)" ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "fills an organization again once its time zone change commits, on the new zone’s today (E13)" ·
-  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "mends a planted wrong row and pool and reports each part by ids and its two figures, never a name (R8)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "mends a planted wrong row and pool and reports them once, the first by ids and its two figures, never a name (R8)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "reports an organization’s failing comparison once, and again once it has passed between (review 21)" ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "writes a code with no row, and leaves a row past its day to the renewal (R8, 12a)" ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "compares every organization after a start, then only those with an Activity log entry since (E4, E8)" ·
   [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "reports an organization worked out whole with no fill begun in the last hour, once an hour at most (E3)" ·
