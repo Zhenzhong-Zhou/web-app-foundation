@@ -168,6 +168,12 @@ export class LocationsService {
    * wide write (S10a): the organization's lock alone, exclusive, before the
    * place changes, and every code's row in one statement after. A name, a
    * code, a parent or retiring it change none.
+   *
+   * The place is read `for no key update`, so a second edit sent at once
+   * decides from what the first committed, not from what it read before:
+   * a rename from an older dialog, which sends Available as it was, then
+   * sees the change and keeps the facts (review 17). No other save locks a
+   * place's row, so none waits for it while holding the organization lock.
    */
   async update(locationId: string, input: UpdateLocationDto) {
     await this.tenantDb.transaction(async (tx, organizationId) => {
@@ -175,7 +181,11 @@ export class LocationsService {
         eq(locations.organizationId, organizationId),
         eq(locations.id, locationId),
       );
-      const [existing] = await tx.select().from(locations).where(here);
+      const [existing] = await tx
+        .select()
+        .from(locations)
+        .where(here)
+        .for('no key update');
 
       if (!existing)
         throw new NotFoundException(

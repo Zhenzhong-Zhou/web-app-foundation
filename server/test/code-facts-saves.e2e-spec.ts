@@ -154,4 +154,76 @@ describe('The saves keep their codes’ facts (e2e)', () => {
       }),
     ]);
   });
+
+  it('keeps a code’s usable stock when a place is marked not for use and renamed from an older dialog at once (review 17)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    const bottle = await item(agent, 'BOTTLE');
+    const shelf = await site(agent, 'SHELF');
+    await receive(agent, bottle, shelf, '10');
+
+    // The first edit stops at its last statement, the place changed and
+    // not yet committed; the rename, from a dialog opened before it, sends
+    // Available as it was then.
+    const { release, done } = await holdFactsOf(bottle);
+    const unticked = agent
+      .patch(`/v1/locations/${shelf}`)
+      .send({ isAvailable: false })
+      .then((res) => res);
+    await waitersReach(1);
+    const renamed = agent
+      .patch(`/v1/locations/${shelf}`)
+      .send({ name: 'Front shelf', isAvailable: true })
+      .then((res) => res);
+    await waitersReach(2);
+    release();
+    await done;
+
+    expect((await unticked).status).toBe(204);
+    expect((await renamed).status).toBe(204);
+    const { rows } = await db.execute<{ is_available: boolean }>(
+      sql`select is_available from locations where id = ${shelf}::uuid`,
+    );
+    expect(rows).toEqual([{ is_available: true }]);
+    const { kept } = await expectKept(alpha);
+    expect(kept).toEqual([
+      expect.objectContaining({ variant_id: bottle, usable: '10.0000' }),
+    ]);
+  });
+
+  /**
+   * The code's kept row locked from another transaction, so a save that
+   * keeps it stops at keepCodeFacts, its changes made and not committed,
+   * until `release`; `done` once the lock is let go.
+   */
+  async function holdFactsOf(variantId: string) {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    const done = db.transaction(async (tx) => {
+      await tx.execute(sql`
+        select 1 from code_facts where variant_id = ${variantId}::uuid
+        for update
+      `);
+      held();
+      await released;
+    });
+    await holding;
+    return { release, done };
+  }
+
+  /** Until this many of the test database's sessions wait on a lock. */
+  async function waitersReach(count: number) {
+    for (let tries = 0; tries < 200; tries++) {
+      const { rows } = await db.execute<{ waiting: number }>(sql`
+        select count(*)::int as waiting
+        from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'
+      `);
+      if (rows[0].waiting >= count) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Fewer than ${count} sessions wait on a lock`);
+  }
 });
