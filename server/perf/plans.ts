@@ -730,14 +730,16 @@ async function buildProbes(
     })),
     // One save's last statement (ADR-095, S18a, S19a), for the code with
     // the most lots, rolled back. Its soonest expiry on hand reads each
-    // lot's stock by stock_levels_org_lot_idx: at large 3 ms for a code of
-    // 264 lots, where by the code, every stock row of the code read again
-    // for each lot, it took 17 ms, growing with the square of its lots.
+    // lot's stock by stock_levels_org_lot_idx: at large 4.0 to 4.5 ms over
+    // five runs for a code of 369 lots, where by the code, every stock row
+    // of the code read again for each lot, it took 16.7 ms for 262, growing
+    // with the square of its lots. The trigger is twice the slowest of the
+    // five, under the old plan's time.
     {
       name: 'one save: the code with the most lots',
       run: () => savedAndRolledBack(app.get(TenantDb), [mostLots.variant_id]),
       trigger: {
-        ms: 10,
+        ms: 9,
         then: 'Read its plan: if cf_expiry finds a lot’s stock by stock_levels_org_variant_idx, lotsOnHand’s join by the lot alone is lost (ADR-095, S19a); if by stock_levels_org_lot_idx, a code’s lots have outgrown one save, a decision for ADR-051’s Watch.',
       },
     },

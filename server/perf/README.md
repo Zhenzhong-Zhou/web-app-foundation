@@ -335,9 +335,10 @@ code-facts:fill -- --all` in `server/` writes them again.
 
 One probe, `one save: the code with the most lots`, explains a save's last
 statement, `keepCodeFacts`, for the code holding the most lots, written in
-a transaction it rolls back itself (ADR-095, S19a). Its trigger, 10 ms,
-says what to read when the code's soonest expiry on hand finds its lots'
-stock by the code again, every stock row of the code for each lot.
+a transaction it rolls back itself (ADR-095, S19a). Its trigger, 9 ms,
+twice the slowest of five runs at large and under the 16.7 ms of the plan
+before, says what to read when the code's soonest expiry on hand finds its
+lots' stock by the code again, every stock row of the code for each lot.
 
 ## Reports
 
