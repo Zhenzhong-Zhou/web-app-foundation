@@ -668,6 +668,12 @@ The error tracker hears of real faults only (ADR-084).
   happened: a law can drop one to come, as British Columbia did with
   1 November 2026's, and machines with older time-zone data still expect
   it.
+- **A client unit test whose result depends on today sets the clock
+  itself**, `vi.useFakeTimers({ toFake: ['Date'] })` and
+  `vi.setSystemTime`, faking the date alone where the test also types and
+  clicks. It never leans on a day written far enough ahead: the calendar
+  catches up, as it did with a lot expiring 1 March 2027, whose chip came
+  on 90 days before (#740).
 - **`docs/manual-checks.md` moves with the code.** A commit that changes what a
   person sees, or a rule they work under, updates its checks in the same
   commit. A fixed bug that a person could have noticed adds a check under

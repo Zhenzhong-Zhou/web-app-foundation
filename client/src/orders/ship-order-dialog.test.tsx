@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   Location,
@@ -92,6 +92,10 @@ describe('ShipOrderDialog', () => {
   // chosen, never "Does not expire"; Ship warns of it in amber, naming
   // it, and still ships.
   it('warns of a lot it will take whose expiry is still to add, naming it, and still ships', async () => {
+    // 1 November 2026 in Tokyo, 120 days before the lot's expiry: more than
+    // ExpiryChip's 90, so its cell is the day alone, whatever today is (#740).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T03:00:00.000Z'));
     const user = userEvent.setup();
     const sent: { lines: { lineId: string }[] }[] = [];
     const lot = (
