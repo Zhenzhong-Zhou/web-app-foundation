@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-09-23
 areas: [orders, stock]
-amended-by: [ADR-093]
+amended-by: [ADR-093, ADR-095]
 ---
 
 # ADR-045 — Reservations: available to promise, computed rather than stored
@@ -86,3 +86,16 @@ disagree.
   Where it stands as the way out.
 - **Which lot a shipment takes** stays #333's picking half, with
   expired lots.
+
+## Amendment (November 2026) — the item's lock, for every save that changes a code's figures (ADR-095)
+
+- **The lock serialises more than what spends unheld stock.** Each save
+  that changes what a code's kept figures read takes it too, on its
+  items in item order, before it reads: a movement, a sale or a
+  purchase confirmed or changed, a run released or closed, a reorder
+  point set, a place marked available or not
+  ([ADR-095](0095-the-counts-kept-ready.md)). The rows are then worked
+  out last, so each sees every save that held the lock before it.
+- **A hold is still worked out, never stored.** The kept row holds a
+  code's usable stock, what is coming and what sales still need; it
+  keeps no hold.

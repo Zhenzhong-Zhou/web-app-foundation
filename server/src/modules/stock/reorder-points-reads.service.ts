@@ -20,6 +20,7 @@ import { t } from '../../i18n/translate';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
 import { openSaleLines } from './availability';
+import { codeFactsOf, codesWithAPoint, factsReadOf } from './code-facts';
 import { quantity } from './code-figures';
 import { comingLinesOf } from './code-lines';
 import type { ListReorderPointsDto } from './dto/list-reorder-points.dto';
@@ -114,7 +115,7 @@ type NeededRow = {
 /**
  * The positions with the item each is for, its variant and product named
  * by their tables, as itemMatches and namesIn read them. For a statement
- * whose WITH makes `p` from positionsOf.
+ * whose WITH makes `p` from positionsOf, or from pointStatuses.
  */
 function namedPositions(organizationId: string): SQL {
   return sql`p
@@ -139,21 +140,53 @@ function whereOf(conditions: SQL[]): SQL {
 
 /**
  * The list's Low filter, the out among the low, and its Out (ADR-085),
- * on the positions as `p`: the list, its counts and Home's tile count by
- * them alike, so the tile opens what it counted.
+ * on the positions or the points' statuses as `p`: the list, its counts
+ * and Home's tile count by them alike, so the tile opens what it counted.
  */
 const IS_LOW = sql`p.status in ('low', 'out')`;
 const IS_OUT = sql`p.status = 'out'`;
 
 /**
+ * Each point's code and its status, as the CTE `p` for countsOver and
+ * namedPositions, from the codes' facts (ADR-095, codeFactsOf): the kept
+ * status while it is true, the others worked out by the rule positionsOf
+ * reads, in the same statement. A row per point, as positionsOf has
+ * them, without the suggestion and the drafts, which no count reads.
+ * When the kept facts are not read (`kept` false, factsRead; E15), the
+ * positions themselves, the statement the counts ran before ADR-095.
+ */
+function pointStatuses(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
+  if (!kept)
+    return sql`p as materialized (${positionsOf(organizationId, today)})`;
+
+  return sql`p as materialized (
+    select f.variant_id, f.status
+    from (${codeFactsOf(
+      organizationId,
+      today,
+      codesWithAPoint(organizationId),
+    )}) f
+  )`;
+}
+
+/**
  * Home's Low stock (ADR-085; ADR-091), read in Home's transaction: the
  * rows the list on Low shows, the out among them late, counted as counts()
- * counts them, over the same positions, and no row read; and whether any
- * item has a point at all, so nothing low is told from nothing watched.
+ * counts them, over the same points' statuses, and no row read; and
+ * whether any item has a point at all, so nothing low is told from
+ * nothing watched.
  */
-export function lowStockTotals(organizationId: string, today: string): SQL {
+export function lowStockTotals(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
   return sql`
-    with p as materialized (${positionsOf(organizationId, today)})
+    with ${pointStatuses(organizationId, today, kept)}
     select
       'lowStock'::text as kind,
       c."low" as count,
@@ -373,23 +406,25 @@ export class ReorderPointsReadsService {
   /**
    * How many rows each of the list's filters shows, All, Low and Out,
    * with its search and the filter left off, so each number is the rows
-   * pressing that one shows (ADR-055). The low count holds the out.
+   * pressing that one shows (ADR-055). The low count holds the out. Read
+   * from each point's status kept ready (pointStatuses; ADR-095).
    *
-   * The items are joined for a search alone: positionsOf already holds
-   * each point to its item, so without one the join only adds work over
-   * every position (#353).
+   * The items are joined for a search alone: the facts are of this
+   * organization's codes alone, so without one the join only adds work
+   * over every point (#353).
    */
   counts(query: ListReorderPointsDto = {}): Promise<ReorderPointCounts> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const today = await todayOf(tx, organizationId);
       const search = searched(query, organizationId);
+      const kept = await factsReadOf(tx, organizationId, today);
 
       const { rows } = await tx.execute<{
         all: number;
         low: number;
         out: number;
       }>(sql`
-        with p as materialized (${positionsOf(organizationId, today)})
+        with ${pointStatuses(organizationId, today, kept)}
         ${countsOver(
           search.length > 0 ? namedPositions(organizationId) : sql`p`,
           search,

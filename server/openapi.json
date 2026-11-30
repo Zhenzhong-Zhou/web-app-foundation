@@ -19688,9 +19688,9 @@
               "null"
             ],
             "enum": [
+              "part",
               "none",
               "all",
-              "part",
               null
             ]
           },
@@ -22297,9 +22297,9 @@
               "null"
             ],
             "enum": [
+              "part",
               "none",
               "all",
-              "part",
               null
             ]
           }
@@ -22797,9 +22797,9 @@
               "null"
             ],
             "enum": [
+              "part",
               "none",
               "all",
-              "part",
               null
             ]
           },

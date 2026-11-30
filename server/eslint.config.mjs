@@ -176,6 +176,9 @@ export default tseslint.config(
       'src/modules/product-licences/licence-reminders.service.ts',
       // Every organization's reorder points, hourly, the same way (ADR-085).
       'src/modules/stock/low-stock-notices.service.ts',
+      // Every organization's kept facts, filled and compared hourly, the
+      // same way (ADR-095).
+      'src/modules/stock/code-facts-upkeep.service.ts',
       // An invitation read and accepted by its link, before any
       // organization is known; and every organization's ended ones, swept
       // hourly (ADR-077). The rest of core/invitations goes through TenantDb.
@@ -261,9 +264,14 @@ export default tseslint.config(
   {
     files: ['**/*.ts'],
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-floating-promises': 'warn',
-      '@typescript-eslint/no-unsafe-argument': 'warn',
+      // An explicit any is refused (ADR-095, R18): a type is written, or
+      // unknown is narrowed.
+      '@typescript-eslint/no-explicit-any': 'error',
+      // Errors, not warnings, as lint:ci fails on a warning (ADR-095, R17)
+      // and ESLint's suppressions record an error alone: a case that cannot
+      // be fixed yet is recorded, never left at "warn".
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
 
       // The underscore prefix is already used for deliberately-unused
       // parameters (@Audited's extractors take a response they ignore).

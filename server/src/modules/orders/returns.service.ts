@@ -19,6 +19,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { ReturnAuthorizationReceiptsService } from '../return-authorizations/return-authorization-receipts.service';
 import { inVariantOrder } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { startLotsOf } from '../stock/start-lot';
 import { StockService, type Tx } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
@@ -186,11 +187,10 @@ export class ReturnsService {
       const ids = input.lines.map((line) => line.lineId);
 
       const lines = await requestedLines(tx, organizationId, orderId, ids);
-      const tracked = await trackedVariants(
-        tx,
-        organizationId,
-        lines.map((line) => line.variantId),
-      );
+      const codes = lines.map((line) => line.variantId);
+      // The codes' locks before their stock is read (ADR-095, 11a).
+      await lockCodes(tx, organizationId, codes);
+      const tracked = await trackedVariants(tx, organizationId, codes);
 
       /**
        * Held to the RMA it names, if it names one (ADR-047). Locked before
@@ -316,6 +316,8 @@ export class ReturnsService {
 
         summary.push(`${line.sku} ${total}`);
       }
+
+      await keepCodeFacts(tx, organizationId, codes);
 
       recordContext({
         // A list, which History joins the way its reader's language joins one.

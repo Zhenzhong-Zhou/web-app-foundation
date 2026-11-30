@@ -80,8 +80,13 @@ anything is drafted. For each area the change touches, by its name in
   ```
 
   GitHub's API without a token shares its limit with every container
-  behind the same address, so it is not relied on; an issue's page on
-  github.com still reads from the clone's container when one is missing.
+  behind the same address, so it is not relied on, and an issue's page
+  on github.com answers 403 there too. An issue the file lacks is
+  saved by Bob to `tmp/<branch>/issue-<N>.json` and attached:
+  `gh issue view <N> --json number,title,labels,body,comments`.
+- an area a rider or a later choice brings in: the script is run again
+  for it, the first `check.txt` kept under another name. #625 brought
+  `products` into ADR-095 after its check.
 - any open issue, in whatever area, whose text names this branch or its
   ADR as its trigger: `check.txt` is searched for both. #654 named
   ADR-094's branch, lay outside its areas, and was missed there.
@@ -105,7 +110,9 @@ checking**. Each item names its issue or ADR.
   wrong once the inventory asked.
 - What the chat says the code or a tool does, it has read in the clone
   first: a route's audit fields before "the log keeps both codes"
-  (#687), a skill's own checks before saying what a run refuses.
+  (#687), a skill's own checks before saying what a run refuses, a
+  workflow before proposing a check it already makes (#721's deploy),
+  and the docs an issue's text names before that text is sent.
 
 ## 3. The ADR, as the branch's first commit
 
@@ -154,7 +161,9 @@ stops and runs again on Opus, so a doubtful step is given `opus`. The
 reviews are the row `Claude Code, main session`, run by `/review-step`,
 never by the loop. Sent once, whole. Changed only when an answer
 changes a step not yet run; what building settles stays in the chat for
-the as-built.
+the as-built. Its time guesses come from the last branch's
+`summaries.md`, step by step where the work is alike, and say so:
+`fix-530-built-client`'s steps took about three fifths of theirs.
 
 ## 5. While building
 
@@ -168,7 +177,11 @@ gets:
 - The next prompt, usually `from N`, and that `/clear` is safe after a
   stop, once its summary is pasted; never while a run goes on.
 - A question a step hands back: the options, one recommended, and the
-  exact text to type.
+  exact text to type; its decision takes a letter of its own, S1a,
+  never the playback's numbers again.
+- Before a review's finding is recommended, what the building step's
+  summary said of it is read: #721's finding 4 had been tried in its
+  step 8.
 - The reviews' choices, by number, after the step's number:
   `/review-step tmp/<branch>/brief.md N` followed by them.
 - A chat step (the docs, a design, a fix the chat writes): its files as
@@ -199,6 +212,8 @@ gets:
   `git log --format=%s origin/main..HEAD | grep -oE '#[0-9]+' | sort -u`,
   on a clone of the branch with its whole history and `main`'s, since
   section 0's shallow clone has neither.
+- The chat cannot read a pull request's text: a description it is to
+  replace is saved to `tmp/` first, in the same command that reads it.
 - The pull request opens first, since the as-built names it. When a
   fixes prompt is told to stop before the push, the pictures and the
   pull request are still the review step's to do.

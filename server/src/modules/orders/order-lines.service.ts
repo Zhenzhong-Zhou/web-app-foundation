@@ -16,6 +16,7 @@ import { orderLines } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { listForOrder, priceOnList } from '../price-lists/list-price';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { type Tx } from '../stock/stock.service';
 import { CloseLineDto } from './dto/close-line.dto';
 import { AddOrderLineDto, UpdateOrderLineDto } from './dto/order-line.dto';
@@ -105,6 +106,9 @@ export class OrderLinesService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
       const line = await this.loadLine(tx, orderId, lineId);
+      // A confirmed line's quantity is what is coming or still needed
+      // (ADR-095, 11a): its code's lock before anything else is read.
+      await lockCodes(tx, organizationId, [line.variantId]);
 
       if (order.status !== 'draft' && order.status !== 'confirmed') {
         throw new ConflictException(
@@ -154,6 +158,8 @@ export class OrderLinesService {
             : {}),
         })
         .where(eq(orderLines.id, lineId));
+
+      await keepCodeFacts(tx, organizationId, [line.variantId]);
 
       recordPrevious({
         quantityOrdered: line.quantityOrdered,
@@ -326,6 +332,8 @@ export class OrderLinesService {
       await this.tenantDb.transaction(async (tx, organizationId) => {
         const order = await loadOrder(tx, organizationId, orderId);
         const line = await this.loadLine(tx, orderId, lineId);
+        // What is coming or still needed falls (ADR-095, 11a).
+        await lockCodes(tx, organizationId, [line.variantId]);
 
         /**
          * Confirmed only. A draft has promised nothing, so there is no
@@ -368,6 +376,7 @@ export class OrderLinesService {
           .update(orderLines)
           .set({ isClosedShort: true, closedReason: input.reason })
           .where(eq(orderLines.id, lineId));
+        await keepCodeFacts(tx, organizationId, [line.variantId]);
 
         this.logger.log(
           `Order ${orderId} line ${lineId} closed short at ${line.quantityFulfilled} of ${line.quantityOrdered}`,
@@ -429,6 +438,8 @@ export class OrderLinesService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
       const line = await this.loadLine(tx, orderId, lineId);
+      // What is coming or still needed rises again (ADR-095, 11a).
+      await lockCodes(tx, organizationId, [line.variantId]);
 
       if (order.status !== 'confirmed') {
         throw new ConflictException(
@@ -455,6 +466,7 @@ export class OrderLinesService {
         .update(orderLines)
         .set({ isClosedShort: false, closedReason: null })
         .where(eq(orderLines.id, lineId));
+      await keepCodeFacts(tx, organizationId, [line.variantId]);
 
       this.logger.log(`Order ${orderId} line ${lineId} reopened`);
     });

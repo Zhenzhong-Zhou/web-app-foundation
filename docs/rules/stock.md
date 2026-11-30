@@ -90,6 +90,75 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/inventory-page.test.tsx) "says all expired where an expired lot sits at a place not available too" ·
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-309 · MC-315
+- **A code's facts kept ready are written by one function alone,** from
+  the same read as its figures, never added to or taken from: whether
+  Stock lists it, its usable stock, what is coming and what sales still
+  need, its Left and status, the soonest expiry it has on hand, whether
+  any of it waits for a cost, and each pool of it that waits. A kept row
+  is read while its organization is filled at the rule's version and
+  today is not past the row's last day, the expiry day of the code's
+  soonest usable lot; every other code is worked out at the read, so a
+  count never waits for a fill or a write. Every save that changes one
+  writes its codes' rows in its own transaction, their locks taken first,
+  so a person sees their save counted at once; one over a place's
+  availability, many items or an item's type locks the organization
+  alone. A new organization starts filled; another time zone sets its
+  fill back, every code worked out until it is filled again. While an
+  organization's rows are not read, or more than 1 in 100 of them are
+  past their day, Stock's and the Lot view's counts and lists, Home's
+  Low stock and Waiting for a cost, Reorder's counts, Items' Low stock
+  and the bell's low stock notice are counted as they were before the
+  rows were kept, and as fast; a new reader of the rows is listed with
+  where it falls back, or why it is not a count. Stock's
+  and the Lot view's quick filters read them, each filter's rows, count
+  and export by one condition; so do Home's Low stock and Waiting for a
+  cost, Reorder's counts, Items' Low stock and the bell's low stock
+  notice. A page's rows and figures are worked out, as are Expiring
+  soon, Expired and Waiting for a cost at one place, and Home's Expiring
+  soon, which counts the Lot view's rows.
+  The organization's export leaves them out, since its other files hold
+  what they are worked out from.
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--written-by-the-application-in-the-saves-own-transaction-10a-3a) ·
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--the-table-starts-empty-and-the-worked-out-read-stands-behind-it-13a-4a) ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "keeps each code’s facts as the one rule works them out, with its waiting pools, in one statement" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "reads each kept row while its organization is filled, and works out every code when it is not, or under an older rule" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "reads a row through its last true day, the expiry day itself, and works its code out the day after" ·
+  [test](../../server/test/code-facts.e2e-spec.ts) "starts a new organization filled at the rule’s version, having no code to work out" ·
+  [test](../../server/test/code-facts-saves.e2e-spec.ts) "keeps every code’s facts as the one rule works them out, after the routes that change them" ·
+  [test](../../server/test/code-facts-saves.e2e-spec.ts) "keeps a code’s count when a shipment and a sale confirmed save on it at once, neither waiting on the other for ever (E2)" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a fact planted wrong moves a quick filter’s count, its rows and its export alike (R3, S6a)" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads the kept facts while filled: a status or a pool planted wrong moves Home’s Low stock and Waiting for a cost, Reorder’s counts, Items’ Low set and the bell (R3, S3a, 16a)" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "reads an organization not filled, or with its rows past their day past the share, by the statements the counts ran before (E15)" ·
+  [test](../../server/src/modules/stock/code-facts-readers.spec.ts) "names every module that reads the kept facts: a count, or why not" ·
+  [test](../../server/test/code-facts-routes.e2e-spec.ts) "names every write route: the facts it keeps, or why it has none"
+- **The kept facts are filled, renewed and compared each hour, beside
+  the saves.** Once the server listens and then each hour, every
+  organization not filled at the rule's version is filled, its codes in
+  short batches under their locks; it is marked filled only if nothing
+  set it back while it ran, and after a change of time zone the fill
+  starts once the change is saved. Rows past their last day are renewed.
+  The hourly comparison works out again the kept rows of the
+  organizations with an Activity log entry since its last pass, every
+  organization after a start, at most 50 a pass: a row that differs, or a
+  code with none, is written again at once and reported to the error
+  tracker, one report a pass: how many differed, in how many
+  organizations, and the first by the organization's and the code's ids,
+  the part and its two figures, never a name. An organization whose fill,
+  renewal or comparison fails is reported once, until that stage passes
+  for it. An organization whose counts are worked out whole with no fill
+  begun in the last hour is reported too, once an hour at most. `npm run code-facts:fill -- <organization id>` or `-- --all`
+  in `server/` fills one organization or every one.
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--the-table-starts-empty-and-the-worked-out-read-stands-behind-it-13a-4a) ·
+  [ADR-095](../adr/0095-the-counts-kept-ready.md#decision--drift-found-each-hour-mended-and-reported-5a) ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "fills an organization from empty: every code kept by the one rule, and marked filled at this version (R10, E7)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "never marks a fill done once a change of time zone set it back while it ran, and the hourly pass fills it should the process stop (S11a, E13)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "fills an organization again once its time zone change commits, on the new zone’s today (E13)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "mends a planted wrong row and pool and reports them once, the first by ids and its two figures, never a name (R8)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "reports an organization’s failing comparison once, and again once it has passed between (review 21)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "writes a code with no row, and leaves a row past its day to the renewal (R8, 12a)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "compares every organization after a start, then only those with an Activity log entry since (E4, E8)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "reports an organization worked out whole with no fill begun in the last hour, once an hour at most (E3)" ·
+  [test](../../server/test/code-facts-upkeep.e2e-spec.ts) "the command fills one organization or all, and refuses anything else (R8)"
 
 ## Inventory's list
 
@@ -728,6 +797,7 @@ file is kept is in the [README](README.md).
   Reorder's count.
   [ADR-093](../adr/0093-inventory-and-movements.md#decision--items-stock-from-the-same-count-21a) ·
   [test](../../server/test/code-figures.e2e-spec.ts) "counts Low stock as items on Items and as codes on Reorder and Home, one number each" ·
+  [test](../../server/test/code-facts-counts.e2e-spec.ts) "counts an item once in Items’ Low stock however many of its codes are low, where a kept row is a code’s (16a, E9)" ·
   [Help](../../client/src/help/guides/en/inventory.md#what-each-count-counts-counts) ·
   [Help](../../client/src/help/guides/en/items.md#what-a-row-shows-rows) ·
   MC-218 · MC-316

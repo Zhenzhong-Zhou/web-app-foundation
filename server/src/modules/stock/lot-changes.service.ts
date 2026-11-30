@@ -12,6 +12,7 @@ import { recordContext } from '../../core/audit/audit-context';
 import { lots, productVariants } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { keepCodeFacts, lockLotCode } from './code-facts';
 import type { MoveToLotDto, MoveToNewLotDto } from './dto/move-to-lot.dto';
 import type { LotChanged, MovedLot } from './dto/stock-response.dto';
 import { movementOf } from './movement-view';
@@ -47,6 +48,9 @@ export class LotChangesService {
 
   move(lotId: string, dto: MoveToLotDto, actorId: string): Promise<LotChanged> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // The code's lock before its row is read for share (ADR-095, 11a):
+      // what is usable, expires on hand and waits follows the stock.
+      const codes = await lockLotCode(tx, organizationId, lotId);
       const from = await firstLot(tx, organizationId, lotId);
       // Its reason, and which lot change it was, read as its action in the
       // Activity log, "Moved to another lot" (U1).
@@ -117,6 +121,7 @@ export class LotChangesService {
         },
         actorId,
       );
+      await keepCodeFacts(tx, organizationId, codes);
 
       return {
         movement: movementOf(moved),

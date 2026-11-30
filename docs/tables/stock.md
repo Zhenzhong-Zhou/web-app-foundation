@@ -6,6 +6,24 @@ how to read the diagram.
 
 ```mermaid
 erDiagram
+  code_fact_fills {
+    integer rule_version
+    timestamptz started_at
+    timestamptz filled_at
+  }
+  code_facts {
+    uuid variant_id PK, FK
+    boolean listed
+    numeric(18,4) usable
+    numeric(18,4) coming
+    numeric(18,4) still_needed
+    numeric(18,4) position
+    text status
+    date expires_on_hand
+    boolean waits_for_cost
+    date true_through
+    integer rule_version
+  }
   lot_former_codes {
     uuid id PK
     uuid lot_id FK
@@ -92,6 +110,14 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  waiting_pools {
+    uuid id PK
+    uuid variant_id FK
+    uuid lot_id FK
+    integer waiting
+    integer rule_version
+  }
+  code_facts }o--|| product_variants : "variant_id"
   lot_former_codes }o--|| lots : "lot_id"
   lot_former_codes }o--|| users : "changed_by"
   lots }o--|| product_variants : "variant_id"
@@ -111,6 +137,8 @@ erDiagram
   stock_valuations }o--o| users : "actor_id"
   valuation_pools }o--|| product_variants : "variant_id"
   valuation_pools }o--o| lots : "lot_id"
+  waiting_pools }o--|| product_variants : "variant_id"
+  waiting_pools }o--o| lots : "lot_id"
 ```
 
 From other areas, drawn bare:

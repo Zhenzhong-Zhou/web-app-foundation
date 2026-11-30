@@ -16,6 +16,7 @@ import { orderLines } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { comingOf } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { quantity } from '../stock/code-figures';
 import { movementPage } from '../stock/movement-view';
 import { StockService } from '../stock/stock.service';
@@ -233,6 +234,10 @@ export class OrderReceiptsService {
           }),
         );
 
+      // The code's lock, once the line names it, before its stock is read
+      // (ADR-095, 11a).
+      await lockCodes(tx, organizationId, [line.variantId]);
+
       // Which item, for the audit row: the body names a quantity, and an
       // order has several lines. The snapshotted SKU, as the line shows it.
       recordContext({ sku: line.sku });
@@ -308,6 +313,9 @@ export class OrderReceiptsService {
         }
         throw error;
       }
+
+      // Its stock, coming and expiry changed: the kept facts, last.
+      await keepCodeFacts(tx, organizationId, [line.variantId]);
 
       this.logger.log(
         `Order ${orderId} line ${lineId}: received ${input.quantity}`,

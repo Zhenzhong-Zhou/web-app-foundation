@@ -35,6 +35,14 @@ export function inStockValue(organizationId: string, variantId: SQL): SQL {
 }
 
 /**
+ * "No lot", as a waiting pool is matched by its code and lot: the nil
+ * uuid, so the match is a plain equality, which a hash join can use; IS
+ * NOT DISTINCT FROM cannot. Every such match writes it, so a stock row's
+ * pool and a kept pool match the same way.
+ */
+export const NO_LOT = sql`'00000000-0000-0000-0000-000000000000'::uuid`;
+
+/**
  * Needs-cost rows still standing (ADR-048).
  *
  * The flag is never edited; a row is cleared by a later one. A correction

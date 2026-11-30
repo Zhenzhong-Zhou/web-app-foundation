@@ -82,7 +82,7 @@ interface Registered {
 export async function registerOrganization(
   app: INestApplication,
   slugish: string,
-  options: { userAgent?: string } = {},
+  options: { userAgent?: string; timeZone?: string } = {},
 ) {
   const agent = authedAgent(app);
   const email = `owner@${slugish}.example.com`;
@@ -96,6 +96,7 @@ export async function registerOrganization(
       password: PASSWORD,
       name: 'Owner',
       organizationName: `${slugish} Co`,
+      timeZone: options.timeZone,
     })
     .expect(201);
 
@@ -129,6 +130,19 @@ export async function createLocation(
 ): Promise<string> {
   const res = await agent.post('/v1/locations').send(payload).expect(201);
   return body<{ location: { id: string } }>(res).location.id;
+}
+
+/** A category, under `parentId` when given, as `createPartner`. */
+export async function createCategory(
+  agent: Agent,
+  name: string,
+  parentId?: string,
+): Promise<string> {
+  const res = await agent
+    .post('/v1/products/categories')
+    .send({ name, parentId })
+    .expect(201);
+  return body<{ category: { id: string } }>(res).category.id;
 }
 
 /** A product with its one variant, returning the variant's id. */

@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { codeFactsOf, codesWithAPoint } from './code-facts';
 import { codeFigures } from './code-figures';
 import { onHandByItem } from './usable-stock';
 
@@ -96,22 +97,29 @@ export function itemFigures(
 /**
  * The items low or out (ADR-093, 21a; #534's first half), as rows
  * `product_id`: those with a code low or out, the out among the low, as
- * Reorder's Low and Home's Low stock count codes. Worked out from the
- * codes with a reorder point alone, as Reorder's read starts, so its cost
- * grows with the points set, not the catalogue.
+ * Reorder's Low and Home's Low stock count codes; an item once, however
+ * many of its codes are (ADR-095, E9). From the codes' facts of the codes
+ * with a reorder point alone (codeFactsOf), as Reorder's counts read
+ * them, so its cost grows with the points set, not the catalogue.
+ *
+ * When the kept facts are not read (`kept` false, factsRead; E15), those
+ * codes' figures (codeFigures), the statement Items ran before ADR-095:
+ * through the reader with every code worked out, it took twice as long.
  */
-export function lowItemsOf(organizationId: string, today: string): SQL {
+export function lowItemsOf(
+  organizationId: string,
+  today: string,
+  kept: boolean,
+): SQL {
   const org = sql`${organizationId}::uuid`;
+  const pointed = codesWithAPoint(organizationId);
 
   return sql`
-    with f as materialized (${codeFigures(
-      organizationId,
-      today,
-      sql`(
-        select rp.variant_id from reorder_points rp
-        where rp.organization_id = ${org}
-      )`,
-    )})
+    with f as materialized (${
+      kept
+        ? codeFactsOf(organizationId, today, pointed)
+        : codeFigures(organizationId, today, pointed)
+    })
     select distinct pv.product_id
     from f
     join product_variants pv

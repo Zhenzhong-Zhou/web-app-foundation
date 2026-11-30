@@ -610,6 +610,20 @@
       "when": 1795587798336,
       "tag": "0086_lot_former_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795915474776,
+      "tag": "0087_code_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795978708660,
+      "tag": "0088_stock_levels_by_lot",
+      "breakpoints": true
     }
   ]
 }

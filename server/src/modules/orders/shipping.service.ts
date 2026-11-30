@@ -14,6 +14,7 @@ import { locations, orderLines, shipments } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { assertTakeable, inVariantOrder } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import {
   allocateFefo,
   assertPickedTotal,
@@ -155,6 +156,14 @@ export class ShippingService {
       const ids = input.lines.map((line) => line.lineId);
 
       const lines = await requestedLines(tx, organizationId, orderId, ids);
+      const codes = lines.map((line) => line.variantId);
+      /**
+       * Every code's lock, in variant order, before any of their stock is
+       * read (ADR-095, 11a): the holds assertTakeable reads below, and the
+       * kept facts written last, then see every save on them before this
+       * one. assertTakeable takes each again, which waits for nothing.
+       */
+      await lockCodes(tx, organizationId, codes);
 
       for (const line of lines) {
         if (line.isClosedShort) {
@@ -215,7 +224,7 @@ export class ShippingService {
         /**
          * This order may take its own hold and whatever nobody holds, but
          * not stock promised to another order (ADR-045). Checked here, in
-         * variant order, so the product locks it takes cannot deadlock.
+         * variant order, under the locks lockCodes took above.
          */
         await assertTakeable(tx, {
           organizationId,
@@ -284,6 +293,8 @@ export class ShippingService {
           throw error;
         }
       }
+
+      await keepCodeFacts(tx, organizationId, codes);
 
       // What left, readable in History without opening the shipment: a
       // list, which History joins the way its reader's language joins one.

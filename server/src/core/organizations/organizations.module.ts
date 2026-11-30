@@ -7,6 +7,7 @@ import { ExportContributions } from './export-contributions';
 import { OrganizationExportService } from './organization-export.service';
 import { OrganizationController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
+import { TimeZoneChanges } from './time-zone-changes';
 
 @Module({
   // FilesService attaches and releases the logo (ADR-060); the storage and
@@ -18,8 +19,11 @@ import { OrganizationsService } from './organizations.service';
     OrganizationsService,
     OrganizationExportService,
     ExportContributions,
+    TimeZoneChanges,
   ],
-  // Exported for invoicing, which adds its documents to the export (ADR-071).
-  exports: [ExportContributions],
+  // Exported for invoicing, which adds its documents to the export
+  // (ADR-071); and for stock, which fills its kept facts again after a
+  // change of time zone (ADR-095, E13).
+  exports: [ExportContributions, TimeZoneChanges],
 })
 export class OrganizationsModule {}

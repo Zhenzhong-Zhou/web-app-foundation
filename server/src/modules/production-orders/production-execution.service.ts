@@ -15,6 +15,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { assertTakeable, inVariantOrder } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { allocateFefo } from '../stock/lot-allocation';
 import { StockService } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
@@ -27,7 +28,12 @@ import { t } from '../../i18n/translate';
 import { checkLicence, settleLicence } from './licence-check';
 import type { ProductionOrderLine } from './production-orders.service';
 import { scaledQuantity } from './recipe-scaling';
-import { assertStatus, loadForIssue, loadWithin } from './run-guards';
+import {
+  assertStatus,
+  loadForIssue,
+  loadWithin,
+  lockRunCodes,
+} from './run-guards';
 
 /**
  * A production order on the floor (ADR-032): releasing it, which issues its
@@ -64,6 +70,8 @@ export class ProductionExecutionService {
   ): Promise<ProductionOrderLine[]> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const { run, bom } = await loadForIssue(tx, organizationId, runId);
+      // The output's coming, each stocked component's usable (ADR-095, 11a).
+      const codes = await lockRunCodes(tx, organizationId, run);
 
       /**
        * The recipe's licence against the organization's policy (ADR-050),
@@ -323,6 +331,7 @@ export class ProductionExecutionService {
           ...licenceAtRelease,
         })
         .where(eq(productionOrders.id, runId));
+      await keepCodeFacts(tx, organizationId, codes);
 
       /**
        * That an override happened, and against what — not why. The reason
@@ -352,6 +361,7 @@ export class ProductionExecutionService {
   async recordOutput(runId: string, input: RecordOutputDto, actorId: string) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const run = await loadWithin(tx, organizationId, runId);
+      await lockCodes(tx, organizationId, [run.outputVariantId]);
 
       assertStatus(run.status, 'released', 'creditedWithOutput');
 
@@ -380,6 +390,7 @@ export class ProductionExecutionService {
           quantityProduced: sql`${productionOrders.quantityProduced} + ${input.quantity}::numeric`,
         })
         .where(eq(productionOrders.id, runId));
+      await keepCodeFacts(tx, organizationId, [run.outputVariantId]);
 
       this.logger.log(`Production order ${runId} produced ${input.quantity}`);
 

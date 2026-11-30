@@ -101,15 +101,18 @@ use; the reasons are in the sections named.
   answering then and is deleted about 19 December. Until the database is
   paid for, this comes back every 30 days.
 - **The web service sleeps after 15 minutes without a request,** and the
-  next request waits about a minute while it starts. The six hourly jobs
+  next request waits about a minute while it starts. The seven hourly jobs
   run inside it (`server/src/main.ts`), so while it sleeps they do not:
   licence reminders (ADR-064) and low stock notices (ADR-085) arrive late
   or on the next visit; organization deletions (ADR-070) and account
   deletions (ADR-069) that have come due complete on the next visit, and
   their reminders go late; released files are purged late (ADR-059), and
-  invitations ended 30 days ago are swept late (ADR-077, ADR-078).
-  Nothing is lost; it is only late. Home and Reorder points are always
-  current: they read when asked.
+  invitations ended 30 days ago are swept late (ADR-077, ADR-078); and the
+  counts' kept facts (ADR-095) are not filled, renewed or compared, so a
+  count whose rows are not kept or past their day is worked out when read,
+  right and only slower, until the next visit's pass. Nothing is lost; it
+  is only late. Home and Reorder points are always current: they read
+  when asked.
 - Render may restart either at any time, and only one free database can be
   active per workspace.
 

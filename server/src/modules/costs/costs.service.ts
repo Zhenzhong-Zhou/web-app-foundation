@@ -51,7 +51,7 @@ import type {
   ValuationFindDto,
   ValuationSort,
 } from './dto/list-valuation.dto';
-import { isStockValue, openNeedsCost } from './open-needs-cost';
+import { isStockValue, NO_LOT, openNeedsCost } from './open-needs-cost';
 
 /*
  * The rows of the raw queries below, as Postgres returns them: numeric and
@@ -752,12 +752,6 @@ export class CostsService {
     });
   }
 }
-
-/**
- * "No lot", as open_pools keys a pool: the nil uuid, so the match is a
- * plain equality, which a hash join can use; IS NOT DISTINCT FROM cannot.
- */
-const NO_LOT = sql`'00000000-0000-0000-0000-000000000000'::uuid`;
 
 /**
  * The pools still waiting for a cost, from the statement's `open`, as a

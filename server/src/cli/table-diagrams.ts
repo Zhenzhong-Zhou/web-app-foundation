@@ -62,6 +62,8 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
     'return_authorizations',
   ],
   stock: [
+    'code_fact_fills',
+    'code_facts',
     'lot_former_codes',
     'lots',
     'reorder_points',
@@ -69,6 +71,7 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
     'stock_movements',
     'stock_valuations',
     'valuation_pools',
+    'waiting_pools',
   ],
   'tax-codes': ['tax_code_components', 'tax_codes'],
   audit: ['audit_log'],

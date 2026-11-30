@@ -18,8 +18,21 @@ export interface TypedPoint {
 }
 
 /** Below its point and not discontinued: the out among the low. */
-function isLow(f: PositionFigures): SQL {
+function isLow(
+  f: Pick<PositionFigures, 'position' | 'reorderPoint' | 'active'>,
+): SQL {
   return sql`(${f.active} and ${f.position} < ${f.reorderPoint})`;
+}
+
+/**
+ * How far below its point a low item stands, as a share of the point, 0
+ * when it is not low: the list's order, the furthest below first
+ * (ADR-085), and the order the bell names what fell low in.
+ */
+export function shareOf(
+  f: Pick<PositionFigures, 'position' | 'reorderPoint' | 'active'>,
+): SQL {
+  return sql`case when ${isLow(f)} then ${f.position} / ${f.reorderPoint} else 0 end`;
 }
 
 /**
@@ -216,7 +229,7 @@ export function positionsOf(
       ${multiplesOf(figures)} as suggested_multiples,
       ${draftedOf(figures)} as drafted,
       case when ${isLow(figures)} then 0 else 1 end as low_first,
-      case when ${isLow(figures)} then f.position / f.reorder_point else 0 end as share
+      ${shareOf(figures)} as share
     from figures f
   `;
 }

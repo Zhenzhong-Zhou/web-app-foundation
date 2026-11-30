@@ -137,14 +137,15 @@ function discontinuedAs(query: ItemFiltersDto): SQL | undefined {
  * Items' Low stock (ADR-093, 21a): the items low or out (lowItemsOf),
  * worked out once for a statement as its `low_items` CTE, and the
  * condition an item is among them, for the list, its counts and its
- * export alike.
+ * export alike; from the kept facts while `kept` (factsRead, ADR-095).
  */
 export function lowStockOf(
   organizationId: string,
   today: string,
+  kept: boolean,
 ): { cte: SQL; among: SQL } {
   return {
-    cte: sql`low_items as materialized (${lowItemsOf(organizationId, today)})`,
+    cte: sql`low_items as materialized (${lowItemsOf(organizationId, today, kept)})`,
     among: sql`${products.id} in (select li.product_id from low_items li)`,
   };
 }

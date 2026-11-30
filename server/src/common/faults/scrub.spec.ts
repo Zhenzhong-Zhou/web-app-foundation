@@ -166,6 +166,33 @@ describe('scrubEvent (ADR-084)', () => {
 
     expect(scrubbed.tags).toEqual({});
   });
+
+  // ADR-095, R8: a kept fact that differed, by ids and its two figures.
+  it('keeps a kept fact’s code, part and figures, and drops a figure that is a name', () => {
+    const fact = {
+      code: ORGANIZATION,
+      part: 'expires_on_hand',
+      kept: '2026-12-03',
+      worked_out: 'none',
+    };
+
+    expect(scrubEvent({ tags: fact }).tags).toEqual(fact);
+    expect(
+      scrubEvent({
+        tags: { part: 'usable', kept: '-12.5000', worked_out: 'low' },
+      }).tags,
+    ).toEqual({ part: 'usable', kept: '-12.5000', worked_out: 'low' });
+    // A row missing: none kept, one worked out (review 22).
+    expect(
+      scrubEvent({ tags: { part: 'row', kept: 'none', worked_out: 'present' } })
+        .tags,
+    ).toEqual({ part: 'row', kept: 'none', worked_out: 'present' });
+    expect(
+      scrubEvent({
+        tags: { code: 'Wang Fang', kept: 'Wang Fang', worked_out: 'Wang' },
+      }).tags,
+    ).toEqual({});
+  });
 });
 
 describe('scrubText', () => {

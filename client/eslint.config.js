@@ -10,6 +10,8 @@ import formatjs from 'eslint-plugin-formatjs';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import testingLibrary from 'eslint-plugin-testing-library';
 
+import foundation from './eslint-plugin/index.js';
+
 /**
  * The browser floor (conventions.md, "Supported browsers", ADR-081): Vite's
  * build target, its default, which vite.config.ts does not set, and the two
@@ -152,6 +154,8 @@ export default defineConfig([
     plugins: {
       'simple-import-sort': simpleImportSort,
       formatjs,
+      // The repository's own rules (eslint-plugin/), each switched on below.
+      foundation,
     },
     rules: {
       /**
@@ -203,6 +207,64 @@ export default defineConfig([
           },
         },
       ],
+    },
+  },
+  {
+    /**
+     * Effects only in hook files (#720, ADR-095): a component refuses
+     * useEffect and useLayoutEffect, while a hook file (use-*.ts) and
+     * src/lib/ keep them. A test's made-up component is left alone. The
+     * cases there were when the rule came are recorded in
+     * eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.tsx'],
+    ignores: ['src/lib/**', '**/*.test.tsx', 'src/test/**'],
+    rules: {
+      'foundation/no-effect-in-component': 'error',
+    },
+  },
+  {
+    /**
+     * No numeric corner (#505's 51, ADR-095): in sx a number in
+     * borderRadius multiplies the theme's corner, so a corner is one of
+     * RADIUS (src/theme/tokens.ts), in pixels; 0 and 999 stay. A test
+     * draws nothing a person sees. The cases there were when the rule came
+     * are recorded in eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-numeric-corner': 'error',
+    },
+  },
+  {
+    /**
+     * No font size written in a component (ADR-095): a size is the theme's,
+     * a variant or rem(TYPE.…) from src/theme/tokens.ts, so a number, or a
+     * px, rem or em value, in fontSize is refused outside src/theme/, where
+     * the type scale is made. A test draws nothing a person sees. The cases
+     * there were when the rule came are recorded in eslint-suppressions.json,
+     * which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/theme/**', '**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-written-font-size': 'error',
+    },
+  },
+  {
+    /**
+     * No subtitle2 (#593, ADR-095): text takes one of the five type sizes,
+     * h5, h6, body1, body2 and caption, which the theme sets; subtitle2 it
+     * does not. Refused written as a string anywhere in the app's code, a
+     * prop passed on to a variant and a type that offers it among them. A
+     * test draws nothing a person sees. The cases there were when the rule
+     * came are recorded in eslint-suppressions.json, which only shrinks.
+     */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'foundation/no-subtitle2': 'error',
     },
   },
   {
@@ -286,6 +348,19 @@ export default defineConfig([
     files: ['e2e/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...RESTRICTED, ...SOURCE_PATHS],
+    },
+  },
+  {
+    /**
+     * Browser tests wait for what they check (ADR-095): no waitForTimeout,
+     * too short on a slow runner and wasted on a fast one, and no
+     * networkidle, which can come before the screen asks for its lists
+     * (#445). The cases there were when the rule came are recorded in
+     * eslint-suppressions.json, which only shrinks.
+     */
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'foundation/no-blind-wait': 'error',
     },
   },
   {

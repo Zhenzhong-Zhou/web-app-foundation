@@ -216,14 +216,19 @@ steps; this section stays the rule.
   machine shows as one: step 12 of ADR-094's branch after read 30 to 60 %
   high beside another project's container restarting in a loop, and its
   controls said so. `main` is brought into the branch before its first
-  timed step, not after it.
+  timed step, not after it. A timed step's summary says what else ran
+  on the Mac (27 November 2026): step 12 of `fix-530-built-client` ran
+  with Chrome open, and its minutes rest on its two controls.
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
   the whole browser suite does (26 November 2026, #530): five Linux
   WebKit runs of five passed at six workers on the Mac, none stopping on
   the start screen, so a failed test is read from its kept trace as any
-  other is, and a run is not run again to see whether it counts. A test
+  other is, and a run is not run again to see whether it counts. The
+  page snapshot a failed test keeps, error-context.md, is a plain yaml
+  block: its head is printed, not searched for a heading (27 November
+  2026). A test
   that stops on the start screen, in any run, reopens #643. To run that
   part alone:
   `node scripts/one-at-a-time.mjs linux-browsers -- bash scripts/verify.sh --linux-browsers`.
@@ -329,7 +334,10 @@ steps; this section stays the rule.
   shards differently from this run and from `main`'s, so only this run
   proves a fix that depends on the order tests run in (24 November 2026:
   #679's test passed every pull request and failed on `main`, where it
-  led its shard).
+  led its shard). A pull request that changes a file every spec imports
+  burns in the whole Chromium suite, so its shards' minutes compare
+  with no other pull request's: `main`'s push run is the fair figure
+  (27 November 2026, #721).
 - **Every pull request** that changes what a person sees takes pictures
   before and after and compares them (`npm run screenshots:compare`), and
   its Claude Code Review comment is read before merging. The README's
@@ -353,6 +361,13 @@ steps; this section stays the rule.
   `--body-file` (4 November 2026): a script that held an issue's text
   inside `$( )` filed it cut short, since macOS's bash 3.2 closed the
   `$( )` at a parenthesis in the text and ran the rest as commands.
+  The chat's container reads no issue and no pull request (27 November
+  2026): `gh` is refused there, and github.com answers 403. An issue
+  reaches the chat in `check.txt`, or saved to a file in `tmp/` by
+  `gh issue view <N> --json number,title,labels,body,comments`; a
+  description the chat is to replace is saved to `tmp/` first, in the
+  same command. A zip packed for the chat keeps its folders, never
+  `zip -j`, which refuses two files of one name.
 - **A file already in the repository changes by a patch, never sent
   whole** (29 October 2026; from 26 October, only a file of 600 lines or
   more). The chat makes it from a shallow, read-only clone of the
@@ -383,12 +398,19 @@ steps; this section stays the rule.
   table or diagram to compare, a new term in plain words the first time;
   an empty section is left out, but Decisions needed never is. Next is
   one list a reply, never spread over several (24 November 2026), and
-  says so when it replaces an earlier reply's (25 November 2026). After
-  any new migration, the reply reminds Bob to run `npm run migrate:all`.
+  says so when it replaces an earlier reply's (25 November 2026): it
+  begins "Follow this list only; my earlier Next lists are done." (27
+  November 2026). A decision a step's stop asks takes a letter of its
+  own, S1b, never the playback's numbers again (27 November 2026).
+  After any new migration, the reply reminds Bob to run
+  `npm run migrate:all`.
 - **Every run or session the chat asks Bob to start comes with its rough
   time and cost** (6 November 2026): the minutes or hours, the cost on
   API credits, what it takes of his plan's usage, and what the figures
-  rest on. A build brief holds the same for each of its steps.
+  rest on. A build brief holds the same for each of its steps, its
+  guesses taken from the last branch's summaries (27 November 2026):
+  the steps of `fix-530-built-client` took about three fifths of
+  theirs.
 - **Commands the chat gives run as pasted,** each line even after one
   fails (11 November 2026, ADR-088's amendment): a verify before a push
   is chained to it with `&&`, so a red verify stops the push.
@@ -461,7 +483,11 @@ twice:
 
    Every finding is numbered, together, and written to the file the brief
    names, usually `tmp/<branch>/review.md`. Nothing is fixed, `/simplify`'s
-   included: the prompt stops there for Bob's choices in the chat.
+   included: the prompt stops there for Bob's choices in the chat. Before
+   the chat recommends a finding, it reads what the building step's
+   summary said of it (27 November 2026): #721's finding 4, the page as
+   a route, had been tried in its step 8, and left 3 bytes in the
+   production build.
 2. **The fixes.** The same command with Bob's choices after the step's
    number, by their numbers. Each fix is its own commit, verified with
    `--docs` or `--quick` by what it touches ([Commits](#commits)); a
@@ -515,7 +541,18 @@ twice:
   of each issue named and each `when-touched` one. It refuses an area
   not in `scripts/adr-index.mjs`, and `main` or no branch checked out
   (`git switch -c <branch>` starts one), writing nothing. That is when
-  a deferred item is cheapest to pick up.
+  a deferred item is cheapest to pick up. An area a rider or a later
+  choice brings in joins the check (27 November 2026): #625 brought
+  `products` into ADR-095 after its first check, so the script ran
+  again for it, the first file kept under another name.
+- **What the chat says a file does, it has read in the clone first,**
+  a workflow and a runbook as much as the code (27 November 2026): an
+  issue for a check after each deploy was recommended before
+  `.github/workflows/deploy.yml` was read, which already makes it, and
+  an issue's text named docs nobody had checked, and was sent again.
+- **A schedule's hour is read from `gh`'s `createdAt`,** never from
+  the ages a list prints (27 November 2026): the backup's runs read as
+  on time, and start eight to ten hours after their cron time (#723).
 - **A new ADR,** after the check above: copy
   [the template](adr/template.md) to `NNNN-<slug>.md` in `docs/adr/`,
   its number in four digits and its slug from its title as
@@ -596,6 +633,18 @@ which CI checks with squawk, a linter for Postgres migrations
 `meta/_journal.json` is later than the one before: the migrator skips a
 migration whose time is earlier than the last one applied, and still
 reports success.
+
+**A migration that changes what the counts' rule reads raises the rows'
+version** (ADR-095, E5). A code's kept facts are worked out from stock
+levels, lots, places, runs and their lines, sale and purchase lines,
+reorder points, items, valuations, movements and the organization's time
+zone, by the one rule in `server/src/modules/stock/code-facts.ts`. A
+migration that changes any of those tables in a way the rule reads, or a
+change to the rule itself, raises `CODE_FACTS_VERSION` in
+`server/src/database/schema/code-facts.ts`, in the same commit. Every
+organization's rows then read as older: its counts are worked out, slower
+and right, until the hourly fill, or `npm run code-facts:fill` in
+`server/`, writes them again.
 
 ## Commits
 

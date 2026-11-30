@@ -3,9 +3,11 @@ import { join } from 'node:path';
 
 import { type INestApplicationContext, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { TransactionRollbackError } from 'drizzle-orm';
 import type { Pool } from 'pg';
 
 import { AppModule } from '../src/app.module';
+import { todayIn } from '../src/common/today';
 import {
   ALL_PERMISSIONS,
   PERMISSIONS,
@@ -15,6 +17,7 @@ import { PermissionsService } from '../src/core/authorization/permissions.servic
 import { PG_POOL } from '../src/database/database.tokens';
 import type { VolumeManifest } from '../src/database/seed-volume';
 import { runInTenantContext } from '../src/database/tenant-context';
+import { TenantDb } from '../src/database/tenant-db.service';
 import { CostsService } from '../src/modules/costs/costs.service';
 import { HomeService } from '../src/modules/home/home.service';
 import { InvoicesService } from '../src/modules/invoices/invoices.service';
@@ -32,6 +35,10 @@ import {
 } from '../src/modules/recent/recent.service';
 import { ReturnAuthorizationsService } from '../src/modules/return-authorizations/return-authorizations.service';
 import { LookupService } from '../src/modules/search/lookup.service';
+import {
+  keepCodeFacts,
+  MOST_PAST_SHARE,
+} from '../src/modules/stock/code-facts';
 import { LotTraceService } from '../src/modules/stock/lot-trace.service';
 import { ReorderPointsReadsService } from '../src/modules/stock/reorder-points-reads.service';
 import { StockGroupedService } from '../src/modules/stock/stock-grouped.service';
@@ -245,6 +252,92 @@ async function main(): Promise<number> {
 }
 
 /**
+ * A read made while the organization's kept facts are not read (ADR-095,
+ * E15): its fill set back, or just past MOST_PAST_SHARE of its code rows
+ * set past their day, for the read alone, then put back as they were. An
+ * organization not filled reads so either way. The statements it sends do
+ * not read the kept rows, so the plan check explains them as they ran.
+ * Its own statements are updates, which the capture leaves out; `today`
+ * is the organization's, found before the capture.
+ */
+async function whileNotKept<T>(
+  pool: Pool,
+  { organizationId, today }: { organizationId: string; today: string },
+  state: 'not filled' | 'rows past their day',
+  read: () => Promise<T>,
+): Promise<T> {
+  if (state === 'not filled') {
+    const { rows } = await pool.query<{ filled_at: Date | null }>(
+      `update code_fact_fills f set filled_at = null
+       from code_fact_fills was
+       where f.organization_id = $1 and was.organization_id = f.organization_id
+       returning was.filled_at`,
+      [organizationId],
+    );
+    try {
+      return await read();
+    } finally {
+      await pool.query(
+        'update code_fact_fills set filled_at = $2 where organization_id = $1',
+        [organizationId, rows[0]?.filled_at ?? null],
+      );
+    }
+  }
+
+  const { rows: moved } = await pool.query<{
+    variant_id: string;
+    true_through: string | null;
+  }>(
+    `update code_facts k
+     set true_through = $3::date - 1
+     from (
+       select p.variant_id from code_facts p
+       where p.organization_id = $1
+       order by p.variant_id
+       limit (select floor(count(*) * $2::numeric)::int + 1
+              from code_facts where organization_id = $1)
+     ) past, code_facts was
+     where k.organization_id = $1 and k.variant_id = past.variant_id
+       and was.organization_id = $1 and was.variant_id = k.variant_id
+     returning k.variant_id, was.true_through::text`,
+    [organizationId, MOST_PAST_SHARE, today],
+  );
+  try {
+    return await read();
+  } finally {
+    await pool.query(
+      `update code_facts k set true_through = v.true_through::date
+       from unnest($2::uuid[], $3::text[]) as v(variant_id, true_through)
+       where k.organization_id = $1 and k.variant_id = v.variant_id`,
+      [
+        organizationId,
+        moved.map((row) => row.variant_id),
+        moved.map((row) => row.true_through),
+      ],
+    );
+  }
+}
+
+/**
+ * A save's last statement, keepCodeFacts over `codes`, in a transaction
+ * rolled back, so the probe writes nothing; the capture keeps the
+ * statement as the save sends it.
+ */
+async function savedAndRolledBack(
+  tenantDb: TenantDb,
+  codes: string[],
+): Promise<void> {
+  try {
+    await tenantDb.transaction(async (tx, organizationId) => {
+      await keepCodeFacts(tx, organizationId, codes);
+      tx.rollback();
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+}
+
+/**
  * What the list screens and the ledger ask, in the first seeded
  * organization. Inputs (an order, a shelf, a cursor) are found first and
  * outside the capture, so only the query under test is explained.
@@ -342,6 +435,29 @@ async function buildProbes(
     (await grouped.byCode({ low: 'true', limit: 1 }, 'en')).entries[0] ??
     (await grouped.byCode({ limit: 1 }, 'en')).entries[0]
   ).productId;
+  // The organization's today in its own zone (ADR-072), as its reads take
+  // it, for the counts' probes of a fill not read.
+  const pool = app.get<Pool>(PG_POOL);
+  const {
+    rows: [{ time_zone: timeZone }],
+  } = await pool.query<{ time_zone: string }>(
+    'select time_zone from organizations where id = $1',
+    [org.organizationId],
+  );
+  const ours = {
+    organizationId: org.organizationId,
+    today: todayIn(timeZone),
+  };
+  // The code with the most lots, whose save reads the most for its
+  // soonest expiry on hand.
+  const {
+    rows: [mostLots],
+  } = await pool.query<{ variant_id: string }>(
+    `select variant_id from lots where organization_id = $1
+     group by variant_id order by count(*) desc, variant_id limit 1`,
+    [org.organizationId],
+  );
+  if (!mostLots) throw new Error('No lot: was this volume-seeded?');
 
   const probes: Probe[] = [
     { name: 'orders: open', run: () => orders.list({}) },
@@ -400,6 +516,16 @@ async function buildProbes(
       run: () => grouped.byCode({ sort: 'expires' }, 'en'),
     },
     { name: 'stock by code: counts', run: () => grouped.counts({}) },
+    // The counts with Include empty and with Low stock on (ADR-095, R4),
+    // each by the facts the organization's rows keep.
+    {
+      name: 'stock by code: counts, include empty',
+      run: () => grouped.counts({ includeEmpty: 'true' }),
+    },
+    {
+      name: 'stock by code: counts, low stock',
+      run: () => grouped.counts({ low: 'true' }),
+    },
     {
       name: 'stock by code: a code’s places',
       run: () => grouped.places(shelf.variantId, {}, 'en', true),
@@ -425,6 +551,14 @@ async function buildProbes(
       run: () => grouped.byLot({ detailsToAdd: 'true' }, 'en', true),
     },
     { name: 'stock by lot: counts', run: () => grouped.lotCounts({}) },
+    {
+      name: 'stock by lot: counts, include empty',
+      run: () => grouped.lotCounts({ includeEmpty: 'true' }),
+    },
+    {
+      name: 'stock by lot: counts, low stock',
+      run: () => grouped.lotCounts({ low: 'true' }),
+    },
     // The Lot view by its other sorts, each way (Bob's third message, 7).
     ...(['item', 'location', 'quantity', 'expires'] as const).flatMap((sort) =>
       (['asc', 'desc'] as const).map((order) => ({
@@ -580,6 +714,34 @@ async function buildProbes(
     {
       name: 'home',
       run: () => home.home(org, EVERY_PERMISSION, 'en'),
+    },
+    // The counts of an organization whose kept facts are not read (ADR-095,
+    // E15, E16): not filled, or its rows past their day past MOST_PAST_SHARE.
+    // Each runs the statements the counts ran before the facts were kept,
+    // which must stay as fast as they were.
+    ...(['not filled', 'rows past their day'] as const).map((state) => ({
+      name: `the counts: ${state}`,
+      run: () =>
+        whileNotKept(pool, ours, state, async () => [
+          await grouped.counts({}),
+          await grouped.lotCounts({}),
+          await home.home(org, EVERY_PERMISSION, 'en'),
+        ]),
+    })),
+    // One save's last statement (ADR-095, S18a, S19a), for the code with
+    // the most lots, rolled back. Its soonest expiry on hand reads each
+    // lot's stock by stock_levels_org_lot_idx: at large 4.0 to 4.5 ms over
+    // five runs for a code of 369 lots, where by the code, every stock row
+    // of the code read again for each lot, it took 16.7 ms for 262, growing
+    // with the square of its lots. The trigger is twice the slowest of the
+    // five, under the old plan's time.
+    {
+      name: 'one save: the code with the most lots',
+      run: () => savedAndRolledBack(app.get(TenantDb), [mostLots.variant_id]),
+      trigger: {
+        ms: 9,
+        then: 'Read its plan: if cf_expiry finds a lot’s stock by stock_levels_org_variant_idx, lotsOnHand’s join by the lot alone is lost (ADR-095, S19a); if by stock_levels_org_lot_idx, a code’s lots have outgrown one save, a decision for ADR-051’s Watch.',
+      },
     },
     // Recently opened (ADR-058): a person's history, newest first, named.
     {

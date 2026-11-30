@@ -81,11 +81,13 @@ about 7 minutes; large an hour or more, since every service call is its own
 transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`
 (small when not given). Seeding one scale leaves the other's in place.
-It ends with `VACUUM ANALYZE`, so the planner has fresh statistics and the
-pages are marked all-visible. A database kept for weeks is never vacuumed
-again, its tables staying under autovacuum's threshold: before trusting a
-figure over budget, run `vacuum analyze` on it (Home at large read 337 ms
-before, 190–225 ms after).
+It ends by filling each organization's kept facts (ADR-095, R14), as
+`npm run code-facts:fill` does, so the counts read them as they will in
+production, then with `VACUUM ANALYZE`, so the planner has fresh statistics
+and the pages are marked all-visible. A database kept for weeks is never
+vacuumed again, its tables staying under autovacuum's threshold: before
+trusting a figure over budget, run `vacuum analyze` on it (Home at large
+read 337 ms before, 190–225 ms after).
 
 One receipt in six is put away in two bins, a third of it in a second one,
 so a code reaches several places over the year and a lot sits in two (ADR-093):
@@ -196,8 +198,9 @@ answers:
 - **Reads, p95 under 300 ms:**
   - the order list (open, all, a deep page), an order, Inventory's reads
     (ADR-093: a row per code, searched, Low stock, sorted by On hand and
-    by Expires first, its counts, and a code's places; the Lot view, a
-    deep page of it, Expiring soon and its counts) and an item's Where it
+    by Expires first, its counts, each also with Include empty and with
+    Low stock on, and a code's places; the Lot view, a deep page of it,
+    Expiring soon and its counts, the same two ways) and an item's Where it
     stands, the movement list (first page, a deep page, one product, one
     product oldest first with each row's balance, one product's month
     with its period, and one shelf, the place of the Lot view's first
@@ -317,6 +320,25 @@ organization with no such row, the scan reads every organization's
 a plan kept on purpose though it grows with the data, such as Orders'
 drafts oldest first at 10 ms, says there what to do then. Every plan goes
 to `perf/reports/<time>-<scale>-plans.json`.
+
+Two probes, `the counts: not filled` and `the counts: rows past their day`,
+explain what Stock's counts, the Lot view's and Home send while the
+organization's kept facts are not read (ADR-095, E15, E16). The first sets
+its fill back; the second sets a little over `MOST_PAST_SHARE` (1 in 100) of
+its code rows past their day; each only for that read, then put back as it
+was. Their statements are the ones the counts ran before the facts were
+kept, so the check holds their plans to the rule it holds every other
+plan's to. They are the only probes that write outside the transaction the
+check rolls back: a run stopped between a set and its put-back leaves the
+fill or the rows' last days as the probe set them, and `npm run
+code-facts:fill -- --all` in `server/` writes them again.
+
+One probe, `one save: the code with the most lots`, explains a save's last
+statement, `keepCodeFacts`, for the code holding the most lots, written in
+a transaction it rolls back itself (ADR-095, S19a). Its trigger, 9 ms,
+twice the slowest of five runs at large and under the 16.7 ms of the plan
+before, says what to read when the code's soonest expiry on hand finds its
+lots' stock by the code again, every stock row of the code for each lot.
 
 ## Reports
 
