@@ -191,6 +191,46 @@ describe('The saves keep their codes’ facts (e2e)', () => {
     ]);
   });
 
+  it('keeps a code’s status when an item is discontinued and made active again from an older screen at once (review 18)', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    const bottle = await item(agent, 'BOTTLE');
+    const shelf = await site(agent, 'SHELF');
+    await receive(agent, bottle, shelf, '10');
+    await point(agent, bottle, '5');
+    const { rows: products } = await db.execute<{ product_id: string }>(
+      sql`select product_id from product_variants where id = ${bottle}::uuid`,
+    );
+    const path = `/v1/products/${products[0].product_id}`;
+
+    // Discontinued, stopped before its commit; made active again by a
+    // screen that read the item before it.
+    const { release, done } = await holdFactsOf(bottle);
+    const discontinued = agent
+      .patch(path)
+      .send({ isActive: false })
+      .then((res) => res);
+    await waitersReach(1);
+    const active = agent
+      .patch(path)
+      .send({ isActive: true })
+      .then((res) => res);
+    await waitersReach(2);
+    release();
+    await done;
+
+    expect((await discontinued).status).toBe(204);
+    expect((await active).status).toBe(204);
+    const { rows } = await db.execute<{ is_active: boolean }>(
+      sql`select is_active from products where id = ${products[0].product_id}::uuid`,
+    );
+    expect(rows).toEqual([{ is_active: true }]);
+    const { kept } = await expectKept(alpha);
+    expect(kept).toEqual([
+      expect.objectContaining({ variant_id: bottle, status: 'enough' }),
+    ]);
+  });
+
   /**
    * The code's kept row locked from another transaction, so a save that
    * keeps it stops at keepCodeFacts, its changes made and not committed,

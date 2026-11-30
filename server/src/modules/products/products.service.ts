@@ -716,10 +716,35 @@ export class ProductsService {
    * organization's lock alone, exclusive (S10a); Discontinue changes its
    * codes' status, under their locks. Either before any row is locked, and
    * the codes' kept facts last.
+   *
+   * The lock is chosen from what was sent, before the item is read, so a
+   * second edit sent at once decides from what the first committed: one
+   * from an older screen, making the item active again, then sees the
+   * change and keeps the facts (review 18). Locking the item's row first
+   * instead would deadlock with changeMany, which takes the organization
+   * lock and then the items' rows.
    */
   async update(productId: string, input: UpdateProductDto) {
     try {
       await this.tenantDb.transaction(async (tx, organizationId) => {
+        const codes =
+          input.type !== undefined || input.isActive !== undefined
+            ? (
+                await tx
+                  .select({ id: productVariants.id })
+                  .from(productVariants)
+                  .where(
+                    and(
+                      eq(productVariants.organizationId, organizationId),
+                      eq(productVariants.productId, productId),
+                    ),
+                  )
+              ).map((variant) => variant.id)
+            : [];
+        if (input.type !== undefined) await lockEveryCode(tx, organizationId);
+        else if (input.isActive !== undefined)
+          await lockCodes(tx, organizationId, codes);
+
         const [existing] = await tx
           .select()
           .from(products)
@@ -739,22 +764,6 @@ export class ProductsService {
           input.type !== undefined && input.type !== existing.type;
         const turns =
           input.isActive !== undefined && input.isActive !== existing.isActive;
-        const codes =
-          retyped || turns
-            ? (
-                await tx
-                  .select({ id: productVariants.id })
-                  .from(productVariants)
-                  .where(
-                    and(
-                      eq(productVariants.organizationId, organizationId),
-                      eq(productVariants.productId, productId),
-                    ),
-                  )
-              ).map((variant) => variant.id)
-            : [];
-        if (retyped) await lockEveryCode(tx, organizationId);
-        else if (turns) await lockCodes(tx, organizationId, codes);
 
         if (
           input.categoryId !== undefined &&
@@ -787,7 +796,7 @@ export class ProductsService {
               eq(products.id, productId),
             ),
           );
-        await keepCodeFacts(tx, organizationId, codes);
+        if (retyped || turns) await keepCodeFacts(tx, organizationId, codes);
       });
     } catch (error) {
       if (isForeignKeyViolation(error, CATEGORY_KEY)) {
