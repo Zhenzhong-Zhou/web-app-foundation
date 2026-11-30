@@ -3,7 +3,7 @@ import { Writable } from 'node:stream';
 
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
 
 import { type Locale, SUPPORTED_LOCALES } from '../common/locales';
 import {
@@ -25,7 +25,10 @@ import {
   checkedEmail,
   checkedName,
   type Command,
+  connectionShown,
+  connectionUrl,
   databaseTarget,
+  failureOf,
   HELP,
   isYes,
   LANGUAGE_NAMES,
@@ -221,10 +224,31 @@ async function askFor(
   return { kind: 'issue', email, name, language, clientUrl };
 }
 
-function printTarget(lines: [string, string][]): void {
+/** Where the command writes and how it connects, shown before it asks. */
+interface Target {
+  database: string;
+  connection: string;
+  warning: string | null;
+}
+
+function printTarget(target: Target, lines: [string, string][] = []): void {
   out();
-  for (const [label, value] of lines) out(`  ${label.padEnd(10)} ${value}`);
+  for (const [label, value] of [
+    ['Database', target.database],
+    ['Connection', target.connection],
+    ...lines,
+  ]) {
+    out(`  ${label.padEnd(10)} ${value}`);
+  }
+  if (target.warning) out(`  ${target.warning}`);
   out();
+}
+
+/** A failed query's reason and what to do, never Drizzle's wrapper (#733). */
+function failWith(error: unknown): void {
+  const { reason, next } = failureOf(error);
+  fail(`  ${reason}`);
+  if (next) fail(`  ${next}`);
 }
 
 function printList(
@@ -248,9 +272,9 @@ function printList(
   }
 }
 
-async function list(db: Database, target: string): Promise<number> {
+async function list(db: Database, target: Target): Promise<number> {
   const listed = await listOrganizationInvitations(db);
-  printTarget([['Database', target]]);
+  printTarget(target);
   printList('Waiting', listed.waiting, 'until');
   printList(
     'Ended, not accepted',
@@ -264,7 +288,7 @@ async function list(db: Database, target: string): Promise<number> {
 
 async function revoke(
   db: Database,
-  target: string,
+  target: Target,
   email: string,
 ): Promise<number> {
   const waiting = await waitingFor(db, email);
@@ -272,8 +296,7 @@ async function revoke(
     out(`Nothing is waiting for ${email}. Nothing was written.`);
     return 1;
   }
-  printTarget([
-    ['Database', target],
+  printTarget(target, [
     ['Address', waiting.email],
     ['Name', waiting.organizationName],
   ]);
@@ -293,7 +316,7 @@ async function revoke(
 
 async function issue(
   db: Database,
-  target: string,
+  target: Target,
   { email, name, language, clientUrl }: Extract<Asked, { kind: 'issue' }>,
 ): Promise<number> {
   if (await belongsToAnOrganization(db, email)) {
@@ -302,8 +325,7 @@ async function issue(
     return 1;
   }
 
-  printTarget([
-    ['Database', target],
+  printTarget(target, [
     ['App', clientUrl],
     ['Address', email],
     ['Name', name],
@@ -365,17 +387,35 @@ async function main(argv: string[]): Promise<number> {
         true,
       );
 
+  const connectsWith = connectionUrl(databaseUrl);
+  const shown = connectionShown(
+    new Client({ connectionString: connectsWith }).ssl,
+    databaseUrl,
+  );
+  const target: Target = {
+    database: databaseTarget(databaseUrl),
+    connection: shown.line,
+    warning: shown.warning,
+  };
   const pool = new Pool({
-    connectionString: databaseUrl,
+    connectionString: connectsWith,
     max: 2,
     connectionTimeoutMillis: 10_000,
   });
   const db: Database = drizzle(pool, { schema });
 
   try {
-    const { rows } = await db.execute<{ ready: boolean }>(
-      sql`select to_regclass('public.organization_invitations') is not null as ready`,
-    );
+    let rows: { ready: boolean }[];
+    try {
+      ({ rows } = await db.execute<{ ready: boolean }>(
+        sql`select to_regclass('public.organization_invitations') is not null as ready`,
+      ));
+    } catch (error) {
+      fail(`Could not connect to ${target.database}.`);
+      failWith(error);
+      fail('Nothing was written.');
+      return 1;
+    }
     if (!rows[0]?.ready) {
       fail(
         'This database has no organization invitations yet: its migrations stop before 0069.',
@@ -384,7 +424,6 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
 
-    const target = databaseTarget(databaseUrl);
     switch (asked.kind) {
       case 'list':
         return await list(db, target);
@@ -415,7 +454,8 @@ main(process.argv.slice(2))
       process.exitCode = 130;
       return;
     }
-    fail(error instanceof Error ? error.message : String(error));
+    fail('Failed:');
+    failWith(error);
     process.exitCode = 1;
   })
   // The reader holds the input open, and the terminal in raw mode.

@@ -468,15 +468,18 @@ database's migrations stop before 0069, and writes nothing.
 2. **The app's address** is the static site's, `CLIENT_URL` as the web
    service has it, such as `https://<your site>.onrender.com`.
 3. **The database's address** is the database's External Database URL,
-   from its Connect panel, with `?sslmode=no-verify` on the end. Node's
-   Postgres client, which this command uses, reads that; `pg_dump` and
-   `psql` refuse it, so nowhere else adds it. Paste it at the prompt: it is not shown and not
+   from its Connect panel, pasted as Render gives it. The command adds
+   `sslmode=verify-full` itself (#733): encrypted, and the server's
+   certificate checked; when it cannot be checked, the command stops and
+   writes nothing. An `sslmode` you write yourself is kept. Paste it at
+   the prompt: it is not shown and not
    kept in the shell's history. The command never reads `.env`, so it
    cannot write to the development database by mistake; never put the
-   production address there. If it times out, check that the database's
-   Access Control lets your address in.
+   production address there. When it cannot connect it says why, and
+   what to do: "If a step fails", under "Replacing the database".
 4. It refuses an address that already belongs to an organization.
-   Otherwise it shows the database's host and name, the app, the address,
+   Otherwise it shows the database's host and name, how it connects
+   (`encrypted, server checked` for Render), the app, the address,
    the name and the language, and asks before writing: anything but y or
    yes writes nothing. It prints the link and its last day, then a
    message in the invitation's language with the link under it: paste
@@ -564,8 +567,7 @@ step 4.
 7. **Your organization again.** Everything on the old database went with
    it, accounts included: invite yourself with `npm run org:invite`
    ("Inviting an organization", above), the database's address being the
-   External URL from step 5 with `?sslmode=no-verify` added, for Node's
-   client.
+   External URL from step 5, pasted as Render gives it.
 8. **Files:** logos and photos uploaded against the old database are still
    in `waf-files`, and nothing points at them; the hourly purge only removes
    files the database knows of. If they were test uploads, empty the bucket
@@ -586,7 +588,9 @@ pinyin backfill is not needed, and new credentials retire the old ones.
 | Backup says `invalid sslmode value: "no-verify"` | the secret ends in `?sslmode=no-verify`: paste the External URL as Render gives it |
 | Backup fails to connect | the secret is the Internal URL: use the External one |
 | `psql: invalid connection option "<postgresql…` | the `<` and `>` around the URL were kept: leave them out |
-| `org:invite` or `psql` times out | the database's **Access Control** doesn't let your address in: add it there |
+| `org:invite` or `psql` times out; `org:invite` says `Connection terminated due to connection timeout` | the database's **Access Control** doesn't let your address in: add it there |
+| `org:invite` says `28P01 password authentication failed` or `ENOTFOUND` | the address was mistyped or cut short: copy the External URL again from the database's Connect panel |
+| `org:invite` says a certificate code, such as `SELF_SIGNED_CERT_IN_CHAIN` | the server's certificate could not be checked: with `?sslmode=no-verify` on the address it connects without the check, the server then not being checked |
 | Render won't create a free database | the old one still exists: step 1 first |
 
 ## Rate limits and the client's address (ADR-011, amended, #316)

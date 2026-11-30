@@ -398,3 +398,37 @@ reviews, settled:
 Getting started is still unchanged. The newcomer's welcome on Home lists
 Confirm your email address first for the first Owner, with Resend, and
 says that inviting waits for it, until they confirm.
+
+## Amendment (November 2026) — the command checks the server it connects to (#733)
+
+Replaces "It is the External URL with `?sslmode=no-verify`, as the
+backup secret's is", under "Issued from the command line". Typed, that
+encrypted the connection but never checked the server, so the password
+went to whichever server answered; left off, Render refused the
+connection, and the command printed only Drizzle's "Failed query".
+
+- **How it connects,** decided from the address before the pool is made
+  (`connectionUrl` in `org-invite-options.ts`): an `sslmode` written in
+  the address is kept, the operator's own word; a database on this
+  machine (`localhost`, `127.0.0.1`, `::1`) connects with no TLS;
+  any other gets `sslmode=verify-full`, on the string, whose parameters
+  win over an `ssl` object. By that name, never `require`, which pg 9
+  reads as encrypt-only. Node's own authorities check Render's
+  certificate (the issue's probe, 30 November 2026).
+- **It fails closed:** a certificate that cannot be checked stops the
+  command, which says so and writes nothing; it never tries again
+  without the check.
+- **It shows how it connects** before it asks, and above a list, read
+  from the settings pg parses from the final address: encrypted and the
+  server checked, encrypted and the server NOT checked, or not
+  encrypted; on another machine, anything less than checked is a
+  warning on its own line.
+- **When it cannot connect it says why:** the database's host and name,
+  the reason from the error beneath Drizzle's wrapper (`failureOf`,
+  bounded as `findPgError` is), with its code, one line of what to do
+  for a certificate, a timeout, a refused password or an unknown host,
+  then Nothing was written. A later failed query gives its reason too.
+  Nothing printed holds the address, its password or a query's
+  parameters.
+- **Not changed:** the backup's and the restore's own connections, which
+  ask for `require` or `prefer`: an issue of their own.
