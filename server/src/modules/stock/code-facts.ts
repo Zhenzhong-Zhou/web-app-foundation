@@ -287,10 +287,10 @@ export function factsKept(organizationId: string): SQL {
  * The share of an organization's kept rows past their last true day above
  * which a count reads it as not filled (ADR-095, E15). Below it, codeFactsOf
  * works out the rows past their day alone. At the large volume, Stock's
- * counts that way took 186 ms at 1 % of the codes against 172 for the
- * worked-out statement, and 782 at 20 %: each part of the rule reads the
- * organization's stock whole for however few codes, and the soonest
- * expiry's once more for each of them.
+ * counts that way took 133 ms at 1 % of the codes after migration 0088,
+ * 179 before it on the same rows, against about 172 for the worked-out
+ * statement; and 782 at 20 %, timed before 0088: each part of the rule
+ * reads the organization's stock whole for however few codes.
  */
 export const MOST_PAST_SHARE = 0.01;
 
