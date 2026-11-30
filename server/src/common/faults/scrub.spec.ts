@@ -182,6 +182,11 @@ describe('scrubEvent (ADR-084)', () => {
         tags: { part: 'usable', kept: '-12.5000', worked_out: 'low' },
       }).tags,
     ).toEqual({ part: 'usable', kept: '-12.5000', worked_out: 'low' });
+    // A row missing: none kept, one worked out (review 22).
+    expect(
+      scrubEvent({ tags: { part: 'row', kept: 'none', worked_out: 'present' } })
+        .tags,
+    ).toEqual({ part: 'row', kept: 'none', worked_out: 'present' });
     expect(
       scrubEvent({
         tags: { code: 'Wang Fang', kept: 'Wang Fang', worked_out: 'Wang' },

@@ -3,7 +3,6 @@ import { eq, sql } from 'drizzle-orm';
 
 import { fillCommand, fillTargetOf } from '../src/cli/code-facts-fill-command';
 import { UsageError } from '../src/cli/org-invite-options';
-import { reportFault } from '../src/common/faults/tracker';
 import { todayIn } from '../src/common/today';
 import { TimeZoneChanges } from '../src/core/organizations/time-zone-changes';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../src/modules/stock/code-facts-upkeep.service';
 import { expectFactsKept, keptAndWorkedOut } from './utils/code-facts';
 import { createE2eApp, registerOrganization } from './utils/fixtures';
+import { RecordingTracker } from './utils/recording-tracker';
 import {
   item,
   order,
@@ -31,12 +31,6 @@ import {
   site,
 } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
-
-// The tracker, recorded rather than sent: what each report carries.
-vi.mock('../src/common/faults/tracker', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/common/faults/tracker')>()),
-  reportFault: vi.fn(),
-}));
 
 type Org = Awaited<ReturnType<typeof registerOrganization>>;
 
@@ -54,6 +48,9 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
   let app: INestApplication;
   let db: Database;
   let upkeep: CodeFactsUpkeepService;
+  // The tracker as main.ts starts it, recording what it would send, after
+  // the scrub (ADR-084).
+  const faults = new RecordingTracker();
 
   beforeAll(async () => {
     app = await createE2eApp();
@@ -67,8 +64,10 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(app);
-    vi.mocked(reportFault).mockClear();
+    faults.start();
   });
+
+  afterEach(() => faults.stop());
 
   /**
    * BOTTLE, tracked: 40 in a lot expiring on `expiresAt`, 500 in a lot
@@ -121,11 +120,13 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     return new CodeFactsUpkeepService(db, app.get(TimeZoneChanges));
   }
 
-  /** The reports made, each by its tags. */
-  function reports() {
-    return vi.mocked(reportFault).mock.calls.map(([error, tags]) => ({
-      message: (error as Error).message,
-      ...tags,
+  /** The reports sent, each by its message and its tags but `side`. */
+  async function reports() {
+    return (await faults.sent()).map((event) => ({
+      message: event.exception?.values?.[0]?.value,
+      ...Object.fromEntries(
+        Object.entries(event.tags ?? {}).filter(([name]) => name !== 'side'),
+      ),
     }));
   }
 
@@ -246,8 +247,10 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
       { variantId: loose, part: 'waiting', kept: '3', workedOut: '1' },
     ]);
     await expectFactsKept(db, org.organizationId);
-    expect(reports()).toEqual(
-      differences.map((difference) => ({
+    // The first alone reaches the tracker: its dedupe drops a report like
+    // the one before it, the same error thrown from the same line.
+    expect(await reports()).toEqual(
+      differences.slice(0, 1).map((difference) => ({
         message:
           'A kept fact differed from the worked-out one, and was mended (ADR-095, R8)',
         failed: "the kept facts' comparison",
@@ -258,7 +261,9 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
         worked_out: difference.workedOut,
       })),
     );
-    expect(JSON.stringify(reports())).not.toMatch(/BOTTLE|LOOSE|Northside/);
+    expect(JSON.stringify(await reports())).not.toMatch(
+      /BOTTLE|LOOSE|Northside/,
+    );
 
     // Mended: the next pass, which reads this organization's writes,
     // finds nothing.
@@ -279,6 +284,15 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
 
     expect(await freshUpkeep().compareDue()).toEqual([
       { variantId: capsule, part: 'row', kept: 'none', workedOut: 'present' },
+    ]);
+    // Both figures reach the tracker (review 22).
+    expect(await reports()).toEqual([
+      expect.objectContaining({
+        code: capsule,
+        part: 'row',
+        kept: 'none',
+        worked_out: 'present',
+      }),
     ]);
 
     expect(await upkeep.renewDue()).toBe(1);
@@ -341,7 +355,7 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
       .where(eq(codeFactFills.organizationId, org.organizationId));
 
     expect(await freshUpkeep().compareDue()).toEqual([]);
-    expect(reports()).toEqual([]);
+    expect(await reports()).toEqual([]);
   });
 
   it('reports an organization worked out whole with no fill begun in the last hour, once an hour at most (E3)', async () => {
@@ -355,7 +369,7 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
       .set({ filledAt: null, startedAt: sql`now()` })
       .where(ours);
     await org.agent.get('/v1/home').expect(200);
-    expect(reports()).toEqual([]);
+    expect(await reports()).toEqual([]);
 
     await db
       .update(codeFactFills)
@@ -363,7 +377,7 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
       .where(ours);
     await org.agent.get('/v1/home').expect(200);
     await org.agent.get('/v1/home').expect(200);
-    expect(reports()).toEqual([
+    expect(await reports()).toEqual([
       {
         message:
           'Counts worked out whole, with no fill of the kept facts begun in the last hour (ADR-095, E3)',

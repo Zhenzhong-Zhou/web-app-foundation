@@ -52,9 +52,12 @@ export function scrubEvent(event: Event): Event {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A kept fact's figure: a quantity, a day, a status, yes or no, or none. */
+/**
+ * A kept fact's figure: a quantity, a day, a status, yes or no, none, or
+ * present, for a row worked out that no kept row matches.
+ */
 const FIGURE =
-  /^(-?\d{1,18}(\.\d{1,4})?|\d{4}-\d{2}-\d{2}|true|false|none|out|low|enough|discontinued)$/;
+  /^(-?\d{1,18}(\.\d{1,4})?|\d{4}-\d{2}-\d{2}|true|false|none|present|out|low|enough|discontinued)$/;
 
 /**
  * The tags a report may carry, each one the app sets: `side`, `server` or
@@ -64,7 +67,8 @@ const FIGURE =
  * hourly job whose run failed; `failed`, what a catch site was doing; the
  * `organization` by id; the page's `language`; and a kept fact that
  * differed (ADR-095, R8): its `code` by id, its `part`, and the `kept` and
- * `worked_out` figures, a quantity, a day, a status or a yes or no.
+ * `worked_out` figures, a quantity, a day, a status, a yes or no, or
+ * none and present for a row missing.
  */
 const TAGS: Record<string, RegExp> = {
   side: /^(server|browser)$/,
