@@ -8,6 +8,7 @@ import {
 import {
   ACCOUNT_EVENT_ACTIONS,
   AUTH_TOKEN_PURPOSES,
+  codeFacts,
   DOCUMENT_TYPES,
   FILE_KINDS,
   IDLE_SIGN_OUT_SCOPES,
@@ -28,7 +29,10 @@ import {
   RETURN_RESOLUTIONS,
   VALUATION_KINDS,
 } from '../src/database/schema';
-import { REORDER_STATUSES } from '../src/modules/stock/reorder-status';
+import {
+  REORDER_STATUSES,
+  type ReorderStatus,
+} from '../src/modules/stock/reorder-status';
 import { createTestApp } from './utils/create-test-app';
 
 /**
@@ -85,6 +89,14 @@ describe('schema invariants', () => {
 
     // Named rather than counted: a failure should say which table to fix.
     expect(missing.rows.map((row) => row.relname)).toEqual([]);
+  });
+
+  it('types code_facts.status by the statuses’ list, which lives with the rule, not the schema (review 19)', () => {
+    type Kept = NonNullable<(typeof codeFacts.$inferSelect)['status']>;
+    // Each assignment fails the typecheck if the two drift either way.
+    const kept: Kept[] = [...REORDER_STATUSES];
+    const listed: ReorderStatus[] = kept;
+    expect(listed).toEqual(REORDER_STATUSES);
   });
 
   /**

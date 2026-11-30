@@ -75,8 +75,13 @@ export const codeFacts = pgTable(
     /** Left: usable plus coming less still needed (ADR-085). */
     position: numeric('position', { precision: 18, scale: 4 }).notNull(),
 
-    /** Out, low, enough or discontinued (reorder-status.ts); none without a point. */
-    status: text('status'),
+    /**
+     * Out, low, enough or discontinued (reorder-status.ts); none without a
+     * point. In the API's order: TypeScript orders a union by the literals
+     * it meets first, and it meets these before reorder-status.ts, so
+     * another order here reorders the API's status enums (ADR-095, R13).
+     */
+    status: text('status').$type<'out' | 'low' | 'discontinued' | 'enough'>(),
 
     /**
      * The soonest expiry of a lot with stock on hand, at any place, expired
