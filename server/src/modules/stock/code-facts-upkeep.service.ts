@@ -77,11 +77,30 @@ export class CodeFactsUpkeepService
     await this.settled();
   }
 
-  /** The hourly pass: fill, renew, compare. */
+  /**
+   * The hourly pass: fill, renew, compare, each on its own, so a stage
+   * whose first query fails leaves the others their run (review 20). The
+   * first such failure is thrown once the three have run, for the timer to
+   * log and report as a run that failed.
+   */
   async pass(): Promise<void> {
-    await this.fillDue();
-    await this.renewDue();
-    await this.compareDue();
+    const failures: unknown[] = [];
+    for (const [stage, run] of [
+      ['fill', () => this.fillDue()],
+      ['renewal', () => this.renewDue()],
+      ['comparison', () => this.compareDue()],
+    ] as const) {
+      try {
+        await run();
+      } catch (error) {
+        this.logger.error(
+          `Kept facts: the ${stage} stage failed`,
+          error instanceof Error ? error.stack : String(error),
+        );
+        failures.push(error);
+      }
+    }
+    if (failures.length > 0) throw failures[0];
   }
 
   /** Fills each organization not filled at this version; returns how many. */
@@ -156,12 +175,16 @@ export class CodeFactsUpkeepService
       0,
       COMPARED_A_PASS,
     )) {
-      this.toCompare.delete(organizationId);
       try {
         const differences = await compareFacts(this.db, organizationId);
+        this.toCompare.delete(organizationId);
         this.reportDifferences(organizationId, differences);
         found.push(...differences);
       } catch (error) {
+        // Still due, behind the rest, so one that keeps failing holds up
+        // no other.
+        this.toCompare.delete(organizationId);
+        this.toCompare.add(organizationId);
         this.failed(error, 'comparison', organizationId);
       }
     }

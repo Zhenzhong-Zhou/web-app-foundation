@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { eq, type SQL, sql } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { fillCommand, fillTargetOf } from '../src/cli/code-facts-fill-command';
 import { UsageError } from '../src/cli/org-invite-options';
@@ -113,6 +114,38 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     await db.execute(sql`delete from code_facts where ${ours}`);
     await db.execute(sql`delete from waiting_pools where ${ours}`);
     await db.execute(sql`delete from code_fact_fills where ${ours}`);
+  }
+
+  /** A kept row made wrong by hand: its `listed` turned over. */
+  async function plantListed(org: Org, variantId: string): Promise<void> {
+    await db.execute(sql`
+      update code_facts set listed = not listed
+      where organization_id = ${org.organizationId}::uuid
+        and variant_id = ${variantId}::uuid
+    `);
+  }
+
+  /**
+   * The database, but a statement that reads code_fact_fills fails while
+   * `broken.on`: an organization's comparison fails at its first query,
+   * and the pass's own queries before it do not.
+   */
+  function failingFills(broken: { on: boolean }): Database {
+    const dialect = new PgDialect();
+    return new Proxy(db, {
+      get(target, name, receiver) {
+        if (name !== 'execute')
+          return Reflect.get(target, name, receiver) as unknown;
+        return (query: SQL) => {
+          if (
+            broken.on &&
+            dialect.sqlToQuery(query).sql.includes('code_fact_fills')
+          )
+            return Promise.reject(new Error('The comparison is down'));
+          return target.execute(query);
+        };
+      },
+    });
   }
 
   /** The service as a start leaves it, its first comparison every organization's. */
@@ -339,6 +372,45 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     await item(busy.agent, 'NEW');
     expect(found(await started.compareDue())).toEqual(['busy']);
     expect(COMPARED_A_PASS).toBeGreaterThan(0);
+  });
+
+  it('runs each stage of the pass on its own: a fill that fails leaves the comparison its run (review 20)', async () => {
+    const org = await registerOrganization(app, 'stages');
+    const { loose } = await world(org);
+    await plantListed(org, loose);
+
+    const pass = freshUpkeep();
+    const fill = vi
+      .spyOn(pass, 'fillDue')
+      .mockRejectedValue(new Error('The fill is down'));
+    try {
+      await expect(pass.pass()).rejects.toThrow('The fill is down');
+    } finally {
+      fill.mockRestore();
+    }
+    await expectFactsKept(db, org.organizationId);
+  });
+
+  it('keeps an organization whose comparison failed due, and compares it at the next pass (review 20)', async () => {
+    const org = await registerOrganization(app, 'retried');
+    const { loose } = await world(org);
+    await plantListed(org, loose);
+    const broken = { on: true };
+    const pass = new CodeFactsUpkeepService(
+      failingFills(broken),
+      app.get(TimeZoneChanges),
+    );
+
+    expect(await pass.compareDue()).toEqual([]);
+    // No write since: only the failure keeps it due.
+    await db.execute(sql`
+      update audit_log set created_at = created_at - interval '1 day'
+      where organization_id = ${org.organizationId}::uuid
+    `);
+    broken.on = false;
+    expect(await pass.compareDue()).toEqual([
+      expect.objectContaining({ variantId: loose, part: 'listed' }),
+    ]);
   });
 
   it('compares no organization whose fill is not done, whose rows no count reads (R8)', async () => {
