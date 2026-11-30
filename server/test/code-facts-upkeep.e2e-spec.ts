@@ -327,6 +327,23 @@ describe('The kept facts’ fill, comparison and command (e2e)', () => {
     expect(COMPARED_A_PASS).toBeGreaterThan(0);
   });
 
+  it('compares no organization whose fill is not done, whose rows no count reads (R8)', async () => {
+    const org = await registerOrganization(app, 'not-filled');
+    const { loose } = await world(org);
+    await db.execute(sql`
+      update code_facts set listed = not listed
+      where organization_id = ${org.organizationId}::uuid
+        and variant_id = ${loose}::uuid
+    `);
+    await db
+      .update(codeFactFills)
+      .set({ filledAt: null })
+      .where(eq(codeFactFills.organizationId, org.organizationId));
+
+    expect(await freshUpkeep().compareDue()).toEqual([]);
+    expect(reports()).toEqual([]);
+  });
+
   it('reports an organization worked out whole with no fill begun in the last hour, once an hour at most (E3)', async () => {
     const org = await registerOrganization(app, 'falling-back');
     await world(org);

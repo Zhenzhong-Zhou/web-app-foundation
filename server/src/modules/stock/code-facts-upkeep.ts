@@ -6,6 +6,7 @@ import type { Database } from '../../database/database.module';
 import { CODE_FACTS_VERSION } from '../../database/schema';
 import { NO_LOT } from '../costs/open-needs-cost';
 import {
+  factsKept,
   keepCodeFacts,
   lockCodes,
   MOST_CODES_LOCKED,
@@ -226,7 +227,12 @@ export async function compareFacts(
   db: Database,
   organizationId: string,
 ): Promise<Difference[]> {
-  if (!(await filledOrganizations(db)).includes(organizationId)) return [];
+  const {
+    rows: [filled],
+  } = await db.execute<{ kept: boolean }>(
+    sql`select ${factsKept(organizationId)} as kept`,
+  );
+  if (!filled.kept) return [];
 
   const today = await todayFor(db, organizationId);
   const codes = await codesOf(db, organizationId);
