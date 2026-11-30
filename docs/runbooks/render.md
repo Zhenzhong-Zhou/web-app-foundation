@@ -544,8 +544,9 @@ step 4.
    the proof.
 5. **Backups, the same day,** or that night's scheduled backup fails. The
    new database → **Connect** → copy the **External Database URL**, exactly
-   as Render gives it: `backup.sh` asks for SSL itself
-   (`PGSSLMODE=require`), and `pg_dump` refuses `sslmode=no-verify`.
+   as Render gives it: `backup.sh` asks for SSL itself and checks the
+   server's certificate and name (`PGSSLMODE=verify-full`, #742), and
+   `pg_dump` refuses `sslmode=no-verify`.
    GitHub → the repository → Settings → Secrets and variables → Actions →
    `BACKUP_DATABASE_URL` → **Update** → paste. Run the backup after step
    6's count: one taken before the migrations is refused as empty (1,609
@@ -587,6 +588,7 @@ pinyin backfill is not needed, and new credentials retire the old ones.
 | Ready, but the app says Can't reach the server; Backup says treated as empty; or step 6 says relation `drizzle.__drizzle_migrations` does not exist | the build never ran, as after "Save and deploy": Manual Deploy → Deploy latest commit |
 | Backup says `invalid sslmode value: "no-verify"` | the secret ends in `?sslmode=no-verify`: paste the External URL as Render gives it |
 | Backup fails to connect | the secret is the Internal URL: use the External one |
+| Backup says `certificate verify failed` or `server certificate for "…" does not match host name` | the server's certificate could not be checked, and no backup was kept: check the secret is the External URL, with the host Render gives; never weaken `BACKUP_PGSSLMODE` to get past it |
 | `psql: invalid connection option "<postgresql…` | the `<` and `>` around the URL were kept: leave them out |
 | `org:invite` or `psql` times out; `org:invite` says `Connection terminated due to connection timeout` | the database's **Access Control** doesn't let your address in: add it there |
 | `org:invite` says `28P01 password authentication failed` or `ENOTFOUND` | the address was mistyped or cut short: copy the External URL again from the database's Connect panel |

@@ -254,3 +254,30 @@ needed. Where it differs from the decision above, and what stands in:
   `BACKUP_HEALTHCHECK_URL`, a check at a monitor outside GitHub
   (healthchecks.io's free plan) that emails when a day passes without a
   call. Unset, the step is skipped.
+
+## Amendment (November 2026) — the backup checks the server it connects to (#742)
+
+`backup.sh` ran `pg_dump` and `psql` with `PGSSLMODE=require`, which
+encrypts the connection and checks no certificate: the nightly backup,
+from GitHub's runner to the database's External URL over the public
+internet, would give the password to, and take the dump from, whichever
+server answered.
+
+- **Checked by default.** With `BACKUP_PGSSLMODE` unset, both commands run
+  with `PGSSLMODE=verify-full` and `PGSSLROOTCERT=system`, the system's own
+  authorities: the certificate's chain and the host's name are checked.
+  Render's Postgres certificates are Let's Encrypt's, which the runner's
+  store holds; the workflow's Postgres 18 client knows `system`.
+- **The override stays.** `BACKUP_PGSSLMODE`, when set, is used as it is,
+  `disable` for a local test database, and the script then sets no root
+  certificate: libpq refuses `sslrootcert=system` beside a weaker mode.
+- **Another authority stays possible.** A `PGSSLROOTCERT` already set is
+  kept, for a host whose certificate a public authority did not sign.
+- **One place decides:** `with_backup_tls` in `scripts/lib-backup.sh`, so
+  the restore and the files check can take the same rule next, in an
+  issue of their own.
+- **It fails closed.** A certificate that cannot be checked fails
+  `pg_dump`, the script stops and no backup is kept; nothing tries again
+  without the check. An `sslmode` written inside `BACKUP_DATABASE_URL`
+  would win over the environment's, so the secret stays the External URL
+  as Render gives it.

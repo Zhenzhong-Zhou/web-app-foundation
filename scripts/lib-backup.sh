@@ -31,6 +31,22 @@ require_pg_client() {
   ((major >= 18)) || die "$tool is version $major; Postgres 18 needs 18 or newer"
 }
 
+# Runs a Postgres client with the backup's TLS settings (#742): unset,
+# BACKUP_PGSSLMODE leaves the server's certificate and name checked against
+# the system's own authorities, so no other server is given the password or
+# sends the dump. A PGSSLROOTCERT already set is kept, for a server a public
+# authority did not sign. Set, BACKUP_PGSSLMODE is used as it is, with no
+# root certificate from here: libpq refuses sslrootcert=system beside a mode
+# weaker than verify-full. A certificate that cannot be checked fails the
+# client, which says why; nothing tries again without the check.
+with_backup_tls() {
+  if [[ -n "${BACKUP_PGSSLMODE:-}" ]]; then
+    PGSSLMODE=$BACKUP_PGSSLMODE "$@"
+  else
+    PGSSLMODE=verify-full PGSSLROOTCERT=${PGSSLROOTCERT:-system} "$@"
+  fi
+}
+
 # sha256sum on Linux, shasum on macOS: the same digest, two names.
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then
