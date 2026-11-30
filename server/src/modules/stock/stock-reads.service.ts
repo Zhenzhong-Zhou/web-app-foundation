@@ -12,7 +12,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { openNeedsCost } from '../costs/open-needs-cost';
+import { NO_LOT, openNeedsCost } from '../costs/open-needs-cost';
 import { itemMatches } from '../products/item-search';
 import type { ListMovementsDto } from './dto/list-movements.dto';
 import type { MovementPage, StockVariant } from './dto/stock-response.dto';
@@ -185,11 +185,11 @@ export function quickFiltersOf(
      */
     needsCost: sql`(
       ${stockLevels.variantId},
-      coalesce(${stockLevels.lotId}, '00000000-0000-0000-0000-000000000000'::uuid)
+      coalesce(${stockLevels.lotId}, ${NO_LOT})
     ) in (
       with open as materialized (${openNeedsCost(organizationId, variants)})
       select o.variant_id,
-             coalesce(o.lot_id, '00000000-0000-0000-0000-000000000000'::uuid)
+             coalesce(o.lot_id, ${NO_LOT})
       from open o
     )`,
   };

@@ -4,6 +4,7 @@ import { reportFault } from '../../common/faults/tracker';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Database } from '../../database/database.module';
 import { CODE_FACTS_VERSION } from '../../database/schema';
+import { NO_LOT } from '../costs/open-needs-cost';
 import {
   keepCodeFacts,
   lockCodes,
@@ -305,8 +306,8 @@ async function poolsDiffering(
   variantIds: readonly string[],
 ): Promise<Difference[]> {
   const org = sql`${organizationId}::uuid`;
-  // No lot, as a key a full join can match: a code without lots has one pool.
-  const noLot = sql`'00000000-0000-0000-0000-000000000000'::uuid`;
+  // No lot as NO_LOT, a key a full join can match: a code without lots has
+  // one pool.
   const { rows } = await db.execute<{
     variant_id: string;
     kept: string | null;
@@ -335,7 +336,7 @@ async function poolsDiffering(
     from cf_truth t
     full join cf_kept k
       on k.variant_id = t.variant_id
-      and coalesce(k.lot_id, ${noLot}) = coalesce(t.lot_id, ${noLot})
+      and coalesce(k.lot_id, ${NO_LOT}) = coalesce(t.lot_id, ${NO_LOT})
     where k.waiting is distinct from t.waiting
     order by 1
   `);

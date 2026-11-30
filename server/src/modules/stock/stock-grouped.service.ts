@@ -29,6 +29,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { NO_LOT } from '../costs/open-needs-cost';
 import { inCategoryOrBelow } from '../products/category-tree';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
@@ -1191,10 +1192,10 @@ function lotFilters(
       needsCost: kept
         ? sql`(
             ${stockLevels.variantId},
-            coalesce(${stockLevels.lotId}, '00000000-0000-0000-0000-000000000000'::uuid)
+            coalesce(${stockLevels.lotId}, ${NO_LOT})
           ) in (
             select p.variant_id,
-              coalesce(p.lot_id, '00000000-0000-0000-0000-000000000000'::uuid)
+              coalesce(p.lot_id, ${NO_LOT})
             from pools p
           )`
         : quick.needsCost,
