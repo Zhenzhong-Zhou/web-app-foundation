@@ -8,6 +8,8 @@
  * prop passed on to one (NameAndEmail's nameVariant), a branch, a variable,
  * sx's typography, or a type that offers it. A comment is not code.
  */
+import { fixedText } from './ast.js';
+
 const NAME = 'subtitle2';
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -26,17 +28,9 @@ export default {
   },
   create(context) {
     return {
-      Literal(literal) {
-        if (literal.value === NAME) {
-          context.report({ node: literal, messageId: 'refused' });
-        }
-      },
-      TemplateLiteral(template) {
-        if (
-          template.expressions.length === 0 &&
-          template.quasis[0].value.cooked === NAME
-        ) {
-          context.report({ node: template, messageId: 'refused' });
+      'Literal, TemplateLiteral'(text) {
+        if (fixedText(text) === NAME) {
+          context.report({ node: text, messageId: 'refused' });
         }
       },
     };

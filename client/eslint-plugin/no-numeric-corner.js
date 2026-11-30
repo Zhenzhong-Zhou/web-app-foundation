@@ -7,33 +7,9 @@
  * square and round whatever the corner. A number kept in a variable is not
  * seen.
  */
+import { keyName, leavesOf } from './ast.js';
+
 const KEPT = new Set([0, 999]);
-
-/** A key's name, which may be written as a string. */
-const nameOf = (key) => (key.type === 'Identifier' ? key.name : key.value);
-
-/** The numbers a value gives: itself, its branches, its breakpoints. */
-function* numbersIn(node) {
-  switch (node?.type) {
-    case 'Literal':
-      if (typeof node.value === 'number') yield node;
-      break;
-    case 'ConditionalExpression':
-      yield* numbersIn(node.consequent);
-      yield* numbersIn(node.alternate);
-      break;
-    case 'LogicalExpression':
-      yield* numbersIn(node.left);
-      yield* numbersIn(node.right);
-      break;
-    case 'ObjectExpression':
-      for (const property of node.properties) yield* numbersIn(property.value);
-      break;
-    case 'ArrayExpression':
-      for (const element of node.elements) yield* numbersIn(element);
-      break;
-  }
-}
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -51,12 +27,16 @@ export default {
   create(context) {
     return {
       Property(property) {
-        if (property.computed || nameOf(property.key) !== 'borderRadius') {
+        if (property.computed || keyName(property.key) !== 'borderRadius') {
           return;
         }
-        for (const number of numbersIn(property.value)) {
-          if (!KEPT.has(number.value)) {
-            context.report({ node: number, messageId: 'refused' });
+        for (const leaf of leavesOf(property.value)) {
+          if (
+            leaf.type === 'Literal' &&
+            typeof leaf.value === 'number' &&
+            !KEPT.has(leaf.value)
+          ) {
+            context.report({ node: leaf, messageId: 'refused' });
           }
         }
       },

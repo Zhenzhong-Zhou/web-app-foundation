@@ -8,46 +8,14 @@
  * rem(TYPE.small) or a template with a value in it, is left alone, and so
  * is one kept in a variable.
  */
+import { fixedText, keyName, leavesOf } from './ast.js';
+
 const WRITTEN = /^\s*[+-]?(\d+\.?\d*|\.\d+)(px|r?em)\b/i;
 
-/** A key's name, which may be written as a string. */
-const nameOf = (key) => (key.type === 'Identifier' ? key.name : key.value);
-
-/** The written sizes a value gives: itself, its branches, its breakpoints. */
-function* writtenIn(node) {
-  switch (node?.type) {
-    case 'Literal':
-      if (
-        typeof node.value === 'number' ||
-        (typeof node.value === 'string' && WRITTEN.test(node.value))
-      ) {
-        yield node;
-      }
-      break;
-    case 'TemplateLiteral':
-      if (
-        node.expressions.length === 0 &&
-        WRITTEN.test(node.quasis[0].value.cooked ?? '')
-      ) {
-        yield node;
-      }
-      break;
-    case 'ConditionalExpression':
-      yield* writtenIn(node.consequent);
-      yield* writtenIn(node.alternate);
-      break;
-    case 'LogicalExpression':
-      yield* writtenIn(node.left);
-      yield* writtenIn(node.right);
-      break;
-    case 'ObjectExpression':
-      for (const property of node.properties) yield* writtenIn(property.value);
-      break;
-    case 'ArrayExpression':
-      for (const element of node.elements) yield* writtenIn(element);
-      break;
-  }
-}
+/** Whether a value is a size written: a number, or a px, rem or em text. */
+const written = (leaf) =>
+  (leaf.type === 'Literal' && typeof leaf.value === 'number') ||
+  WRITTEN.test(fixedText(leaf) ?? '');
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -66,9 +34,11 @@ export default {
   create(context) {
     return {
       Property(property) {
-        if (property.computed || nameOf(property.key) !== 'fontSize') return;
-        for (const size of writtenIn(property.value)) {
-          context.report({ node: size, messageId: 'refused' });
+        if (property.computed || keyName(property.key) !== 'fontSize') return;
+        for (const leaf of leavesOf(property.value)) {
+          if (written(leaf)) {
+            context.report({ node: leaf, messageId: 'refused' });
+          }
         }
       },
     };

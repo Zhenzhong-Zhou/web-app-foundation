@@ -7,10 +7,9 @@
  * useEffect or useLayoutEffect, by its name, another name it is imported
  * under, or through React itself.
  */
-const EFFECTS = new Set(['useEffect', 'useLayoutEffect']);
+import { keyName } from './ast.js';
 
-/** An import's name, which may be written as a string. */
-const nameOf = (node) => (node.type === 'Identifier' ? node.name : node.value);
+const EFFECTS = new Set(['useEffect', 'useLayoutEffect']);
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -42,7 +41,7 @@ export default {
           for (const specifier of statement.specifiers) {
             if (specifier.type !== 'ImportSpecifier') {
               react.add(specifier.local.name);
-            } else if (EFFECTS.has(nameOf(specifier.imported))) {
+            } else if (EFFECTS.has(keyName(specifier.imported))) {
               effects.add(specifier.local.name);
             }
           }

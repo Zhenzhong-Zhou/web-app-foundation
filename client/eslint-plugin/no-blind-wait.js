@@ -10,14 +10,9 @@
  * a page's load state: given to waitForLoadState, as a navigation's
  * waitUntil, or kept in a variable for either. A comment is not code.
  */
-const IDLE = 'networkidle';
+import { fixedText, memberName } from './ast.js';
 
-/** A member's name, which may be written as a string. */
-function nameOf(member) {
-  const { computed, property } = member;
-  if (!computed && property.type === 'Identifier') return property.name;
-  return property.type === 'Literal' ? property.value : undefined;
-}
+const IDLE = 'networkidle';
 
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
@@ -36,21 +31,13 @@ export default {
   create(context) {
     return {
       MemberExpression(member) {
-        if (nameOf(member) === 'waitForTimeout') {
+        if (memberName(member) === 'waitForTimeout') {
           context.report({ node: member, messageId: 'time' });
         }
       },
-      Literal(literal) {
-        if (literal.value === IDLE) {
-          context.report({ node: literal, messageId: 'idle' });
-        }
-      },
-      TemplateLiteral(template) {
-        if (
-          template.expressions.length === 0 &&
-          template.quasis[0].value.cooked === IDLE
-        ) {
-          context.report({ node: template, messageId: 'idle' });
+      'Literal, TemplateLiteral'(text) {
+        if (fixedText(text) === IDLE) {
+          context.report({ node: text, messageId: 'idle' });
         }
       },
     };
