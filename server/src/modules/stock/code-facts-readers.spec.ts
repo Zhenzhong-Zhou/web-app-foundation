@@ -15,27 +15,44 @@ import { join, relative } from 'node:path';
  * names or the readers codeFactsOf and waitingPoolsOf, on one list or the
  * other, so a new reader is a decision written down. A count's module
  * names where its switch is decided, which must call factsRead or
- * factsReadOf; what each count reads in either case is for the counts'
- * e2e test, which plants wrong facts and finds them unread.
+ * factsReadOf, and how many reads it holds, each behind that switch, so
+ * a second reader added to a listed module is a decision too (review 1);
+ * what each count reads in either case is for the counts' e2e test, which
+ * plants wrong facts and finds them unread.
  */
 const SRC = join(__dirname, '..', '..');
 
-/** A count's module, and the module that decides its switch. */
-const COUNTS = new Map<string, string>([
-  ['modules/home/home.service.ts', 'modules/home/home.service.ts'],
+const text = (module: string) => readFileSync(join(SRC, module), 'utf8');
+
+/**
+ * A count's module: the module that decides its switch, and the reads it
+ * holds, each a call of codeFactsOf or waitingPoolsOf or a table named in
+ * its code, every one behind that switch.
+ */
+const COUNTS = new Map<string, { decides: string; reads: number }>([
+  // Home's Waiting for a cost, the pools' sum (S3a).
+  [
+    'modules/home/home.service.ts',
+    { decides: 'modules/home/home.service.ts', reads: 1 },
+  ],
   [
     'modules/stock/low-stock-notices.service.ts',
-    'modules/stock/low-stock-notices.service.ts',
+    { decides: 'modules/stock/low-stock-notices.service.ts', reads: 1 },
   ],
   // Items' Low set (lowItemsOf), its `kept` from Items' list and export.
-  ['modules/stock/item-stock.ts', 'modules/products/products.service.ts'],
   [
-    'modules/stock/reorder-points-reads.service.ts',
-    'modules/stock/reorder-points-reads.service.ts',
+    'modules/stock/item-stock.ts',
+    { decides: 'modules/products/products.service.ts', reads: 1 },
   ],
   [
+    'modules/stock/reorder-points-reads.service.ts',
+    { decides: 'modules/stock/reorder-points-reads.service.ts', reads: 1 },
+  ],
+  // The quick filters by item (rowFilters), and by lot with its pools
+  // (lotFilters).
+  [
     'modules/stock/stock-grouped.service.ts',
-    'modules/stock/stock-grouped.service.ts',
+    { decides: 'modules/stock/stock-grouped.service.ts', reads: 3 },
   ],
 ]);
 
@@ -60,6 +77,14 @@ const NOT_A_COUNT = new Map<string, string>([
 
 const READS = /\b(code_facts|waiting_pools|codeFactsOf|waitingPoolsOf)\b/;
 const SWITCH = /\bfactsRead(Of)?\(/;
+/** A read in code: a reader called, or a table named. */
+const READ = /\b(codeFactsOf|waitingPoolsOf)\(|\b(code_facts|waiting_pools)\b/g;
+
+/** The reads in a module's code, its comments left out. */
+const readsIn = (module: string) =>
+  text(module)
+    .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
+    .match(READ)?.length ?? 0;
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -72,8 +97,6 @@ function sources(dir: string): string[] {
       : [];
   });
 }
-
-const text = (module: string) => readFileSync(join(SRC, module), 'utf8');
 
 describe('the kept facts’ readers (ADR-095, E17)', () => {
   const readers = sources(SRC)
@@ -91,10 +114,23 @@ describe('the kept facts’ readers (ADR-095, E17)', () => {
 
   it('decides each count’s switch where it says, by factsRead', () => {
     const unswitched = [...COUNTS].filter(
-      ([, decides]) => !SWITCH.test(text(decides)),
+      ([, { decides }]) => !SWITCH.test(text(decides)),
     );
 
     expect(unswitched).toEqual([]);
+  });
+
+  it('finds in each count’s module the reads it is listed with, so a reader added there is decided too', () => {
+    const moved = [...COUNTS]
+      .map(([module, { reads }]) => ({
+        module,
+        listed: reads,
+        found: readsIn(module),
+      }))
+      .filter(({ listed, found }) => listed !== found);
+
+    // A read added: behind the switch, as the others are, then counted.
+    expect(moved).toEqual([]);
   });
 
   it('names a module on one list alone', () => {
