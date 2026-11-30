@@ -251,38 +251,10 @@ function rowFilters(
 ) {
   const here = query.locationId;
   const expiringBy = sql`${today}::date + ${days ?? 0}::int`;
-  const status = {
-    low: factIs(sql`f.status in ('low', 'out')`),
-    out: factIs(sql`f.status = 'out'`),
-  };
-
-  if (!kept) {
-    return {
-      with: sql`facts as materialized (${codeFigures(
-        organizationId,
-        today,
-        codesWithAPoint(organizationId),
-        { expiresFirst: false },
-      )})`,
-      ...status,
-      expiring:
-        days === undefined
-          ? sql`false`
-          : holdingLots(
-              organizationId,
-              sql`lt.expires_at <= ${expiringBy}`,
-              here,
-            ),
-      expired: holdingLots(
-        organizationId,
-        sql`lt.expires_at < ${today}::date`,
-        here,
-      ),
-      needsCost: sql`${productVariants.id} in (
-        ${codesWaiting(organizationId, today, { locationId: here })}
-      )`,
-    };
-  }
+  // Expiring soon, Expired and Waiting for a cost from the facts with no
+  // place chosen; worked out from the lots and the stock rows at one place
+  // (S7a), or when the facts are not read (E15).
+  const fromFacts = kept && !here;
   // At one place, the codes ever stocked there alone: the list holds no
   // other (presentOf), and their facts are read, not every code's.
   const codes = here
@@ -294,28 +266,36 @@ function rowFilters(
     : undefined;
 
   return {
-    with: sql`facts as materialized (${codeFactsOf(organizationId, today, codes)})`,
-    ...status,
+    with: kept
+      ? sql`facts as materialized (${codeFactsOf(organizationId, today, codes)})`
+      : sql`facts as materialized (${codeFigures(
+          organizationId,
+          today,
+          codesWithAPoint(organizationId),
+          { expiresFirst: false },
+        )})`,
+    low: factIs(sql`f.status in ('low', 'out')`),
+    out: factIs(sql`f.status = 'out'`),
     expiring:
       days === undefined
         ? sql`false`
-        : here
-          ? holdingLots(
+        : fromFacts
+          ? factIs(sql`f.expires_on_hand <= ${expiringBy}`)
+          : holdingLots(
               organizationId,
               sql`lt.expires_at <= ${expiringBy}`,
               here,
-            )
-          : factIs(sql`f.expires_on_hand <= ${expiringBy}`),
-    expired: here
-      ? holdingLots(organizationId, sql`lt.expires_at < ${today}::date`, here)
-      : factIs(sql`f.expires_on_hand < ${today}::date`),
-    // Waiting for a cost there from the stock rows alone (codesWaiting); a
-    // stock row's item and place are always this organization's.
-    needsCost: here
-      ? sql`${productVariants.id} in (
+            ),
+    expired: fromFacts
+      ? factIs(sql`f.expires_on_hand < ${today}::date`)
+      : holdingLots(organizationId, sql`lt.expires_at < ${today}::date`, here),
+    // Worked out from the stock rows alone (codesWaiting); a stock row's
+    // item and place are always this organization's.
+    needsCost: fromFacts
+      ? factIs(sql`f.waits_for_cost`)
+      : sql`${productVariants.id} in (
           ${codesWaiting(organizationId, today, { locationId: here })}
-        )`
-      : factIs(sql`f.waits_for_cost`),
+        )`,
   };
 }
 
