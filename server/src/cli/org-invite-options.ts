@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 
 import { isEmail } from 'class-validator';
+import { DrizzleQueryError } from 'drizzle-orm';
 
 import { ORGANIZATION_NAME_MAX_LENGTH } from '../common/dto/account-rules';
 import { type Locale, SUPPORTED_LOCALES } from '../common/locales';
@@ -177,6 +178,124 @@ export function checkedDatabaseUrl(input: string): string {
 export function databaseTarget(databaseUrl: string): string {
   const url = new URL(databaseUrl);
   return `${url.hostname} / ${url.pathname.replace(/^\//, '') || '(default)'}`;
+}
+
+/** The three names a database on this machine goes by. */
+const THIS_MACHINE = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function onThisMachine(databaseUrl: string): boolean {
+  return THIS_MACHINE.has(new URL(databaseUrl).hostname);
+}
+
+/**
+ * The address the command connects with (#733). An `sslmode` written in
+ * it is kept: the operator's own word wins. A database on this machine
+ * connects as it is, with no TLS. Any other server is checked:
+ * `verify-full`, encrypted with its certificate's chain and name checked,
+ * by that name since pg 9 reads `require` as encrypt-only. On the string,
+ * whose parameters win over an `ssl` object beside it. A certificate that
+ * cannot be checked stops the command; it never tries again without.
+ */
+export function connectionUrl(databaseUrl: string): string {
+  if (new URL(databaseUrl).searchParams.has('sslmode')) return databaseUrl;
+  if (onThisMachine(databaseUrl)) return databaseUrl;
+  const joiner = !databaseUrl.includes('?')
+    ? '?'
+    : /[?&]$/.test(databaseUrl)
+      ? ''
+      : '&';
+  return `${databaseUrl}${joiner}sslmode=verify-full`;
+}
+
+/**
+ * How the command connects, read from the `ssl` settings pg parses from
+ * the final address, so it says what the connection does whatever word
+ * the address used; and, for a server not on this machine, a warning on
+ * its own line when anything less than checked.
+ */
+export function connectionShown(
+  ssl: unknown,
+  databaseUrl: string,
+): { line: string; warning: string | null } {
+  const remote = !onThisMachine(databaseUrl);
+  if (!ssl) {
+    return {
+      line: 'not encrypted',
+      warning: remote
+        ? 'Warning: not encrypted. The password and every row cross the network as they are.'
+        : null,
+    };
+  }
+  const options =
+    typeof ssl === 'object' ? (ssl as Record<string, unknown>) : {};
+  if (
+    options.rejectUnauthorized === false ||
+    typeof options.checkServerIdentity === 'function'
+  ) {
+    return {
+      line: 'encrypted, server NOT checked',
+      warning: remote
+        ? 'Warning: the server is not checked, so the password goes to whichever server answers.'
+        : null,
+    };
+  }
+  return { line: 'encrypted, server checked', warning: null };
+}
+
+/** Node's codes for a certificate it cannot check, each read from a run. */
+const CERTIFICATE_NOT_CHECKED = new Set([
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+const COPY_AGAIN =
+  "Copy the External URL again from the database's Connect panel on Render.";
+
+/** What to do for a reason, matched on what pg and Node return. */
+function nextStep(code: string | undefined, message: string): string | null {
+  if (code && CERTIFICATE_NOT_CHECKED.has(code)) {
+    return "The server's certificate could not be checked. With ?sslmode=no-verify on the address it connects without the check, the server then not being checked.";
+  }
+  if (message.includes('connection timeout')) {
+    return "The database's Access Control does not let this address in: add it there.";
+  }
+  if (code === '28P01' || code === 'ENOTFOUND') return COPY_AGAIN;
+  return null;
+}
+
+/**
+ * Why a query failed, and what to do, without the address or a query's
+ * parameters (#733). Drizzle wraps a failed query in an error whose
+ * message is the query and its parameters, the invited address among
+ * them; pg's error, which holds the reason, is its `cause`. Walks down
+ * past the wrappers to the first error that is not one; bounded, as
+ * `findPgError` is, so a chain that never ends stops.
+ */
+export function failureOf(error: unknown): {
+  reason: string;
+  next: string | null;
+} {
+  let current: unknown = error;
+  let wrapper: DrizzleQueryError | null = null;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (!(current instanceof DrizzleQueryError)) break;
+    wrapper = current;
+    current = current.cause;
+  }
+  if (current instanceof DrizzleQueryError || (wrapper && !current)) {
+    return { reason: `Failed query: ${wrapper?.query}`, next: null };
+  }
+  const message = current instanceof Error ? current.message : String(current);
+  const code =
+    typeof current === 'object' && current !== null && 'code' in current
+      ? String(current.code)
+      : undefined;
+  return {
+    reason: code ? `${code} ${message}` : message,
+    next: nextStep(code, message),
+  };
 }
 
 /** A YYYY-MM-DD day as the command says it: 27 October 2026. */

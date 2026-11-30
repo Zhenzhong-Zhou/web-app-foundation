@@ -3605,7 +3605,8 @@ Neither `CLIENT_URL` nor `DATABASE_URL` is set in the shell: it never reads
   paste it). A wrong answer, a mistyped database address too, is said and
   asked again. Ctrl-D or Ctrl-C at any question ends it: Cancelled.
   Nothing was written. It shows the
-  database's host and name, the app, the address, the name and the
+  database's host and name, Connection not encrypted (a database on this
+  machine, #733), the app, the address, the name and the
   language, and asks before writing: N writes nothing. Y prints
   Invitation made, the last day (seven days on), Nothing was emailed, the
   link, and a message to send in the language chosen (in 简体中文 for 3),
@@ -5419,6 +5420,17 @@ site, after a deploy that changes the setting, the route or the relay.
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R110** *(`org:invite` hid why it could not connect, and never
+  checked the server, #733)* In `server/`, run `DATABASE_URL=<your local
+  DATABASE_URL with a wrong password> npm run org:invite -- --list`: it
+  says Could not connect to localhost / foundation, then `28P01 password
+  authentication failed for user "app"`, Copy the External URL again
+  from the database's Connect panel on Render, and Nothing was written;
+  no Failed query, and nothing of the address. With the right password
+  the list shows Connection not encrypted under Database. With
+  `@no-such-host.invalid` as the host it says `ENOTFOUND` and the same
+  next step.
 
 - **MC-R109** *(Lot updated kept no values, so a corrected lot code was
   kept nowhere, #687)* Correct the code of a lot made here in Edit lot
@@ -8122,3 +8134,5 @@ first.
   read say so with Try again: MC-802 extended.
 - 2026-11-25: The review's 86, a long former code in the top bar's
   search ends in an ellipsis at 320 px: MC-911 extended.
+- 2026-11-30: #733, `org:invite` says how it connects and why it could
+  not: MC-3102 extended, MC-R110 added.
