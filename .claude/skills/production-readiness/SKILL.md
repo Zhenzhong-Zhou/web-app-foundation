@@ -122,10 +122,10 @@ done; a check older than a change of host, plan or region is stale.
   page's reference found in Sentry (MC-4102). Off is a finding. GitHub's
   email for a failed workflow, backups above all, reaches someone who
   reads it (By hand).
-- **Jobs that run hourly,** the six `render.md` lists (licence reminders,
-  low stock notices, the two deletions, the files purge, the invitation
-  sweep), do not run while a free web service sleeps: a finding before
-  real users.
+- **Jobs that run hourly,** the seven `render.md` lists (licence
+  reminders, low stock notices, the two deletions, the files purge, the
+  invitation sweep, the kept facts' upkeep), do not run while a free web
+  service sleeps: a finding before real users.
 - **The database's own record.** `pg_stat_statements` on from the first
   day of real use ([ADR-051, "Production, beyond these measurements"](../../../docs/adr/0051-performance.md#production-beyond-these-measurements)).
 
