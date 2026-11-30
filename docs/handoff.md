@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 27 November 2026
+# web-app-foundation — handoff, 29 November 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,22 +13,30 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 27 November 2026:
+On 29 November 2026:
 
-- **The counts kept ready, ADR-095** ([#716]), with
-  [its ADR](adr/0095-the-counts-kept-ready.md): planned on 27 November
-  on `adr-095-counts-kept-ready`, from `main` at 463a15e1, its
-  requirements confirmed before drafting (R1 to R23) and its choices
-  taken as recommended (1a to 15a), with eight guards from the check
-  against production practice. Facts for each code and a flag for each
-  lot at a place, written in the save's own transaction under the
-  item's lock, so Stock's counts, the Lot view's counts and Home read
-  under 200 ms at large; no API change, and nothing a person sees. Its
-  rider ([#720]) is seven lint rules, today's cases recorded, first on
-  the branch. Its "before" is the ignored `tmp/from-678/`'s figures,
-  one read of four timed on a quiet machine, so its first timed step
-  times them again. **Left:** the build, by its brief in the ignored
-  `tmp/adr-095-counts-kept-ready/`.
+- **The counts kept ready, ADR-095** ([#716], [#625]), with
+  [its ADR and its as-built](adr/0095-the-counts-kept-ready.md): built
+  from 27 to 29 November on `adr-095-counts-kept-ready`, from `main` at
+  463a15e1, by its brief, versions 1 to 6, in the ignored
+  `tmp/adr-095-counts-kept-ready/`: 47 commits and its as-built, pull
+  request [#726]. Facts for each code and its waiting lots, written in
+  the save's own transaction under an organization lock and the codes'
+  locks, filled after a start and compared each hour. At large Stock's
+  counts read 42 ms where they read 398, the Lot view's 116, Home 144
+  and a newcomer's 137; a save costs about 22 ms more. Nothing a person
+  sees changes, and the API by one enum's order alone, the revision
+  still 7. Migrations 0087 and 0088. Its rider ([#720]) is seven lint
+  rules, 158 cases recorded and none fixed. Before the merge, on 29
+  November: the full verify; backup run 46363319783; and the read-only
+  check on the live database, which listed 87 migrations, 6 stock rows,
+  none whose lot is another code's, and 4 organizations, the largest of
+  37 codes. Filed from it: [#727] and [#729], bugs to fix now; [#728],
+  [#730], [#731] and [#732]; and [#725], a new password checked for its
+  length alone. **Left:** every browser's run by hand,
+  46363315164, read green; then the merge and what follows it (Still to
+  do, by hand). **Next:** [#725], then the later rules ([#724]), then
+  [#553].
 - **The browser tests against the built client** ([#530]), with
   [ADR-008's amendment and its as-built](adr/0008-testing-scaffolding-lands-in-v1.md):
   planned on 25 and 26 November and built on 26 November on
@@ -648,6 +656,12 @@ On 27 November 2026:
   `--ignore-scripts` argon2's install script is skipped. A second
   one-time exception to the 7-day rule was considered on 26 November
   and not taken; each branch's dependency step goes on as before.
+  `adr-095-counts-kept-ready` took, on 27 and 29 November, Nest 12.6.0,
+  `@aws-sdk/client-s3` 3.1175.0, nodemailer 10.6.1, pdfmake 0.3.15 and
+  Sentry 11.16.0, then fast-check 4.11.0 (e01d0a1d, 2a9dc009). Of age
+  from 30 November and not taken: MUI 9.6.0, react-intl 12.2.1 and
+  typescript-eslint 8.74.0; 2a9dc009's message lists the rest, day by
+  day to 5 December.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -700,6 +714,19 @@ On 27 November 2026:
 
 ## Still to do, by hand
 
+- **After [#726]'s merge:** the merge, as a merge commit, once run
+  46363315164 is green; `main` pulled and `npm run migrate:all`;
+  `main`'s CI and its Deploy read, `/api/health` still saying
+  `apiRevision: 7`; Render's log saying `Kept facts: N organizations
+  filled` within a minute of the start, N the number of organizations,
+  4 on 29 November; an hour later, no report of the kept facts in the
+  error tracker; one invoice's PDF opened, pdfmake having moved to
+  0.3.15; the comments posted, on [#277], [#352], [#505], [#553],
+  [#593], [#611], [#640], [#701], [#720] and [#724]; the branch's
+  working folder moved to the ignored `tmp/from-095/`, then the prune
+  and the clean-up; the planning skill packed from `main` and uploaded,
+  216da2bb having changed it, and its evals walked; Project knowledge
+  re-synced; and `/triage`.
 - **After [#721]'s merge,** done on 27 November: the merge, as a
   merge commit; `main`'s CI and its Deploy read, the first on the
   built client, `/api/health` still saying `apiRevision: 7` (Where
@@ -1018,15 +1045,17 @@ request or a set of them:
       browser tests against the built client ([#530]), built on 26
       November on `fix-530-built-client` as [#721] (Where things
       stand), which ends [#643]'s stall; then the counts kept ready
-      ([#716]), [ADR-095](adr/0095-the-counts-kept-ready.md), planned
-      on 27 November on `adr-095-counts-kept-ready` (Where things
-      stand), with its rider, each rule a commit of its own ([#720]):
+      ([#716]), [ADR-095](adr/0095-the-counts-kept-ready.md), built
+      from 27 to 29 November on `adr-095-counts-kept-ready` as [#726]
+      (Where things stand), with its rider, each rule a commit of its own ([#720]):
       seven lint rules, today's cases recorded in ESLint's own
       suppressions file, and lint failing on any warning on both
       sides; `useResource`'s quiet read waits for its first caller,
-      with [#310]'s dialogs or Orders; then a pull request for the
-      later rules of the clean-up's list, those that need a decision
-      or a fix; then products renamed to items in the code, the API and the
+      with [#310]'s dialogs or Orders; then a new password checked
+      against leaked and obvious ones ([#725]), a small branch of its
+      own with a short playback; then a pull request for the
+      later rules of the clean-up's list ([#724]), those that need a
+      decision or a fix; then products renamed to items in the code, the API and the
       database ([#553]), ADR-092 amended, as two pull requests: first,
       a name of its own for each other thing the code calls an item;
       then the rename, the API revision raised, the tables renamed
@@ -1177,6 +1206,7 @@ Not repeated here; each list has one home:
 [#272]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/272
 [#273]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/273
 [#276]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/276
+[#277]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/277
 [#279]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/279
 [#282]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/282
 [#286]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/286
@@ -1231,6 +1261,7 @@ Not repeated here; each list has one home:
 [#349]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/349
 [#350]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/350
 [#351]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/351
+[#352]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/352
 [#353]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/353
 [#354]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/354
 [#355]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/355
@@ -1378,6 +1409,7 @@ Not repeated here; each list has one home:
 [#588]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/588
 [#589]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/589
 [#590]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/590
+[#593]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/593
 [#594]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/594
 [#595]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/595
 [#596]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/596
@@ -1393,6 +1425,7 @@ Not repeated here; each list has one home:
 [#606]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/606
 [#607]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/607
 [#608]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/608
+[#611]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/611
 [#616]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/616
 [#617]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/617
 [#618]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/618
@@ -1460,6 +1493,7 @@ Not repeated here; each list has one home:
 [#693]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/693
 [#694]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/694
 [#695]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/695
+[#701]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/701
 [#714]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/714
 [#715]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/715
 [#716]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/716
@@ -1470,3 +1504,12 @@ Not repeated here; each list has one home:
 [#721]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/721
 [#722]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/722
 [#723]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/723
+[#724]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/724
+[#725]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/725
+[#726]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/726
+[#727]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/727
+[#728]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/728
+[#729]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/729
+[#730]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/730
+[#731]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/731
+[#732]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/732

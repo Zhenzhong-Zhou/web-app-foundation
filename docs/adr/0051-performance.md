@@ -229,6 +229,8 @@ so the timing is the evidence for the name lookup.
   items asked (#276's comment of 1 November, carried to #352).
   *17 November 2026 (ADR-093):* through `codeFigures`, 27 ms at small
   and 173 and 176 at large. Not fired.
+  *29 November 2026 (ADR-095, #726):* its counts read the kept status,
+  157 to 31 ms at large; the list's page is worked out as before.
 - **Home after ADR-085:** closed by ADR-091's redesign (#477, 6 November
   2026): GitHub's median 177 ms at small, a newcomer's 165 ms, and Home's
   known miss gone.
@@ -246,6 +248,9 @@ so the timing is the evidence for the name lookup.
   seeded again, 270 and 280, a newcomer 276 and 277, then 278 to 308 in
   three runs with the load average at 7 to 11, its plan 79 ms as
   before. Not fired: the trigger is a weekly run.
+  *Closed on 29 November 2026 (ADR-095, #726):* 421 to 144 ms at large
+  and a newcomer's 300 to 137, 2.8 and 3.0 times their time at small.
+  The kept counts' line, below, replaces it.
 - **Home's Expiring-soon count has two plans of nearly equal cost at
   large** (ADR-071's as-built, 10 November 2026): 0.03 ms or about 24
   ms, and a fresh `ANALYZE` picks one, so the same rows can take either.
@@ -253,6 +258,9 @@ so the timing is the evidence for the name lookup.
   small taking the slower plan, or Home's p95 at large past 240 ms. Then
   a count whose plan does not hang on fresh statistics, its plans before
   and after.
+  *Closed on 29 November 2026 (ADR-095, #726):* the count starts from
+  the lots' own expiry index at both sizes, 31 to 11 ms at large by its
+  plan and 2.8 to 1.1 at small: one plan.
 - **Shipping on GitHub's runners,** `POST shipments (FEFO)`, the median
   p95 at small: 113 ms on 9 November (rounds of 112 to 120,
   42701373112), 180 ms on 10 November (rounds of 194, 180 and 144,
@@ -295,6 +303,38 @@ so the timing is the evidence for the name lookup.
   on a machine that was not left alone; the Lot view's counts 321 the
   next day on one that was. The cheaper waiting set saved a few
   milliseconds of each. The figures kept ready are #716.
+  *Closed on 29 November 2026 (ADR-095, #726):* Stock's counts 398 to
+  42 ms at large and the Lot view's 355 to 116, each count read from
+  facts kept for each code. The kept counts' line, next, replaces it.
+- **The kept counts** (ADR-095, #726): Stock's counts 42 ms at large,
+  the Lot view's 116, Home 144 and a newcomer's 137, 1.6 to 3.1 times
+  their time at small. The nearest to the line is the Lot view's counts
+  with Include empty, 195 ms. Trigger: one of them past 240 ms at large
+  in two runs. Then its plan, part by part, beside ADR-095's as-built.
+- **Stock's counts with one place chosen** (ADR-095, S14a): 242 ms at
+  large, against 221 before, the codes at the place worked out from its
+  stock. Trigger: past 300 ms at large, or #409's summary by place.
+  Then a kept fact for a place, ADR-095's Deferred.
+- **A write over many codes** (ADR-095, S17a): the place with the most
+  codes on hand, 430, turned available and back takes 76 and 74 ms; an
+  item's type, or many items turned in or out of use, about 500 ms by
+  its plan for 5,000 codes, under the organization lock alone, each
+  other save of that organization waiting. Trigger: an organization
+  past 10,000 codes. Then the rows written in batches, or after the
+  commit.
+- **What a save costs** (ADR-095, R7): 49 and 63 ms at large, 26 and 41
+  before; its soonest expiry reads each lot of its code once. Trigger:
+  a code past 1,000 lots, or either save past 150 ms at large. Then the
+  soonest expiry read from the stock on hand first.
+- **Each start compares every organization's kept facts** (ADR-095,
+  review 25), and on the Free web service each wake is a start: about
+  0.5 s of the database for 5,000 codes. Trigger: the first
+  organization of that size while the service still sleeps. Then the
+  last pass's time kept in the database.
+- **The share of rows past their day** (ADR-095, `MOST_PAST_SHARE`, 1
+  %): since migration 0088 the mixed read at 1 % takes 133 ms for
+  Stock's counts, against 172 worked out. Trigger: the next change to
+  the reader. Then the share timed again at 1, 5 and 20 %.
 - **JIT off for the app's connections** (ADR-093's as-built, below).
   Trigger: a report or an export that runs for seconds, which can then
   turn it on for its own transaction alone.
@@ -1179,3 +1219,51 @@ each count still counted at every read.
 - **Its figures, the closed Watch lines and the line that replaces
   them,** the counts past 240 ms at large in two runs, come with its
   as-built.
+
+## Amendment (November 2026) — the counts kept ready, as built (#726)
+
+[ADR-095](0095-the-counts-kept-ready.md)'s figures, timed on the Mac
+left alone, at ten connections, p95, the median of three rounds: the
+"before" on 28 November at 30c955d0, the "after" on 28 and 29 November,
+the last of it at b59c17dc, after migration 0088. Two controls, reads
+the branch never touches, stood beside each run: Movements' first page
+at 25 to 26 ms and the lot search by a whole code at 12 to 13.
+
+| Read | Small, before | Small, after | Large, before | Large, after | Growth, before | Growth, after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stock's counts | 42 ms | 26 ms | 398 ms | 42 ms | 9.5× | 1.6× |
+| The Lot view's counts | 44 ms | 37 ms | 355 ms | 116 ms | 8.1× | 3.1× |
+| Home | 61 ms | 51 ms | 421 ms | 144 ms | 6.9× | 2.8× |
+| Home for a newcomer | 50 ms | 46 ms | 300 ms | 137 ms | 6.0× | 3.0× |
+
+- **The other forms at large:** each quick filter alone, 394 to 399 ms
+  to 40 to 44 on Stock and 357 to 362 to 110 to 111 on the Lot view;
+  Include empty, 287 to 37 and 435 to 195; Reorder's counts, 157 to 31;
+  Items' first page, 180 to 68, and its Low set, 167 to 55; the Lot
+  view's counts at one place, 323 to 73. Each list's first page with a
+  quick filter on reads 29 to 100 ms.
+- **One form did not fall:** Stock's counts with one place chosen, 221
+  to 242 ms, four rounds at 240 to 243. With a place the codes there
+  are worked out from its stock.
+- **An organization whose kept facts are not read** (not filled, or
+  more than 1 % of its code rows past their day) reads by the
+  statements of before: 407, 368 and 380 ms for Stock's counts, the Lot
+  view's and Home, within 4 % of their "before". Through the reader
+  with every row worked out, Stock's counts had taken 2.4 s.
+- **The saves:** the receipt with a new lot, 26 to 49 ms, and the
+  shipment, 41 to 63, under their 500 ms budgets; 68 and 87 before
+  migration 0088, whose index lets a save read each lot of its code
+  once. The fill writes 5,000 codes in about 2 s.
+- **The budgets gain four reads,** each at 300 ms: Stock's and the Lot
+  view's counts with Include empty and with Low stock on. All 67 pass
+  at small.
+- **The plan check gains seven probes:** those four; the counts for an
+  organization not filled and for one with rows past their day, the
+  only probes that write, each putting back what it set; and one save
+  for the code with the most lots, 4.0 to 4.5 ms in five runs at large,
+  its trigger 9 ms.
+- **Noticed, not this branch's:** the weekly run took 1 h 30 min on 23
+  November, against 36 min on 2 November.
+
+The Watch lines above are closed or dated with these figures, and six
+are added below Inventory's by-code counts.

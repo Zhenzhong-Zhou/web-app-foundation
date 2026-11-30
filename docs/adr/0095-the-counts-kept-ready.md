@@ -373,3 +373,167 @@ tiles, arriving sooner.
   the seeds and the timed reads; (21) the "after", then a stop; (22)
   the docs; (23) the dependencies again; (24) the reviews; (25) every
   browser, the live check and the pull request; (26) the as-built.
+
+## Amendment (November 2026) — as built (#726)
+
+The branch, `adr-095-counts-kept-ready`, built from 27 to 29 November
+2026 by its brief, versions 1 to 6, in the ignored
+`tmp/adr-095-counts-kept-ready/`, from `main` at 463a15e1: 47 commits
+at its push (3cfbeaba), then this as-built, pull request #726. Where
+building settled or changed the decisions above:
+
+### The requirements, each marked
+
+| R | Now |
+| --- | --- |
+| R1 | Met, with no commit: timed on 28 November. At large Stock's counts 398 ms, the Lot view's 355, Home 421, Home for a newcomer 300; the controls 25 and 12 |
+| R2 | Met: 42, 116, 144 and 137 ms at large, the controls 26 and 12; from small to large 1.6 to 3.1 times, where it was 6.0 to 9.5. ADR-051's amendment for #726 has every figure and the Watch line at 240 ms (E1) |
+| R3 | Met (0ac51fc1, 629280dd, 59bbe736): the generated test, seed 716, 25 runs, each kind of write served; a fact planted wrong moves each count, its rows and its export alike. "Items' stock figure" is Items' Low set, which counts items where a kept row is a code's (E9) |
+| R4 | Met, one form on the Watch (S14a): 27 filter forms read both ways. At large each quick filter alone 40 to 44 ms on Stock and 110 to 111 on the Lot view; Include empty 37 and 195. Stock's counts with one place chosen read 242 ms against 221: under 300, and on ADR-051's Watch |
+| R5 | Met (0ac51fc1): today moved past a lot's expiry day and past the organization's own midnight with no write, the warning days changed, and the time zone changed on and back |
+| R6 | Met, and wider than written (92950c2b to d4ab09b4, c827c769, 8126cdff): 27 of 134 write routes keep facts, each named in the routes' test with what it changes, the other 107 with their reason. A fact reads eleven tables, not eight. Two edits sent at once, of a place or of an item, could leave a kept row wrong: the reviews' 17 and 18, mended, each with its test |
+| R7 | Met: at large the receipt 26 to 49 ms and the shipment 41 to 63, under a budget of 500 (68 and 87 before migration 0088). Two saves on one code from two routes neither deadlock nor lose a count (E2); one statement writes all a save's rows (E6) |
+| R8 | Met (0fde39f7, 8433dd08, 36266877, 1606627a, 6f21cf33): a pass sends one report with its count, and a lasting failure one until it clears (review 21); each stage of a pass runs on its own (review 20); `npm run code-facts:fill` for one organization or all |
+| R9 | Changed (73053afe, ad21de72): an organization whose kept facts are not read runs the statements of before this branch, not the reader with every row worked out, which took 2.4 s at large (S13a, E15). "Not read" is not filled, filled under an older version, or more than 1 % of its code rows past their day |
+| R10 | Met (26c0faff, 0fde39f7, b59c17dc): two migrations, 0087 and 0088, each adding only; the fill after the application listens, 5,000 codes in about 2 s. The live check of 29 November listed 87 migrations, 6 stock rows, none whose lot is another code's, and 4 organizations, the largest of 37 codes |
+| R11 | Met, with one shape apart (26c0faff, 557a5b23, b59c17dc, e3d36351): the lists' builders moved into the one file, their SQL the same text. A save's soonest expiry joins by the lot alone (S19a); a test holds the two shapes to the same rows |
+| R12 | Met (26c0faff): three tables, each in `NOT_EXPORTED` with its reason (S9a), cascading from the organization |
+| R13 | Changed (0fde39f7, 557a5b23): `npm run api` writes one enum, `fulfillment`, with its values in another order in three places of the two generated files; the values and the revision, 7, are as they were (S12a). Of 1,002 pictures against `main`'s, 981 are identical, 17 differ by 1 in 255 on a few pixels, and 4 of Home by the order of Recently opened, a race between the workers that a rerun of Home alone clears |
+| R14 | Met (ac00c0b7): both seeds end by the fill the command runs; four timed reads and four probes more |
+| R15 | Met (714e32b7, 216da2bb, 557a5b23, this as-built) |
+| R16 | Met (ce893b14): `foundation/no-effect-in-component`, 101 cases in 67 files recorded, in a component file (`.tsx`) alone. ESLint does not see an entry for a file deleted or renamed, so a test does |
+| R17 | Met (eaea386c): no warning on either side today; the server's two rules at `warn` raised to `error`, since only an error can be recorded |
+| R18 | Met (3824a327): lint finds none |
+| R19 | Changed (86211ea1): 30 cases in 17 files, the script having missed a breakpoint's; `borderRadius: 1` is refused, 0 and 999 alone staying |
+| R20 | Met (fd2f38bb): 4 cases in 4 files, three of them icons |
+| R21 | Met (d55c051d): 9 cases in 7 files; `networkidle` refused in every form |
+| R22 | Changed (d7143f06): the name is refused in any form, a prop passed on and a type that offers it among them, which is what gives 14 in 11 |
+| R23 | Met (30c955d0, b6fa3181, e148affa): the section; then the lint tests' one setup and the rules' one file of helpers (reviews 6 and 7) |
+
+### Decided while it was built
+
+- **#625 rides (16a):** Items' Low set reads the kept status, 167 to 55
+  ms at large, and its first page 180 to 68.
+- **The row keeps what is coming and what sales still need (S2a),**
+  each under 10 ms to work out: no count reads them, only the
+  comparison, so its report can say which part was missed.
+- **Where the waiting flag lives (S3a, S5a):** `waiting_pools`, a row
+  for a code and its lot, or for no lot, while any of its value rows
+  waits, with how many. Home's tile adds them up. 9a's "a lot at a
+  place" is corrected: the rule reads a code and its lot, never its
+  place.
+- **Home's Expiring soon reads no kept fact (S4a, E14):** it counts
+  lots at their places, so its read starts from the lots' own expiry
+  index, 31 to 11 ms at large by its plan, and takes one plan.
+- **A filter's rows, its count and its export read one condition
+  (S6a).** A page's rows, figures and sorts stay worked out.
+- **With a place chosen (S7a),** Low and Out read the kept status, and
+  the rest is worked out from that place's stock, in the same
+  statement.
+- **A row is true through the expiry day itself (S8a),** as the rule
+  counts a lot usable on that day. 12a's "the day before" is corrected.
+- **An organization lock in two modes (S10a, E12):** every save takes
+  it shared, then its codes' locks; a write over a place, over many
+  items or over more than 64 codes takes it alone and writes every row
+  in one statement. Its key has a space of its own; the fill takes it
+  shared; no save holds a lock across a mail or a notice, the run
+  close's notice having moved after its commit (92950c2b).
+- **A change of time zone sets the fill back (S11a, E13),** and the
+  fill starts once the change commits, outside the request's context.
+- **One save's cost (S15a, S18a, S19a):** its soonest expiry read every
+  stock row of a code again for each of its lots, a cost growing with
+  the square of a code's lots. Migration 0088 indexes stock rows by
+  their lot, and the join leaves out the code's term when asked
+  (`byLot`), which only `workedOutFacts` does: 71,524 to 3,325 buffers
+  for a code of 264 lots. The lists' statement is the same text. The
+  term repeated the service's rule that a stock row's lot is its
+  code's; #732 asks for a constraint.
+- **Every reader takes the switch (S16a, E17):** Items' Low set and the
+  bell, and Stock's first page with Low on, which took 840 ms not
+  filled against 79. A test lists each module that reads the kept
+  tables with the number of its reads, so another reader fails it
+  (review 1).
+- **The widest write (S17a):** the place with the most codes on hand,
+  430, turned available and back takes 76 and 74 ms through its route;
+  a write over every code, 5,000, about 500 ms by its plan, under the
+  organization lock alone. On ADR-051's Watch. E12's first timing, in
+  the "after", had taken a place with 2 codes on hand.
+- **One lock taken two ways (review 14, S20a):** `assertTakeable` still
+  takes the code's lock itself, and a test fails for a module that
+  calls it without `lockCodes` first. A route that forgets is still
+  locked.
+- **The rules' prose on corners, font sizes and `subtitle2` is one
+  line (S1a),** naming the three lint rules.
+
+### Where the build differs in small things
+
+- `CODE_FACTS_VERSION` sits beside the tables, in the schema, since
+  core may not import a module; `rule_version` is an integer, by
+  squawk's rule; `waiting_pools` has an `id` key beside its unique
+  one, kept `NULLS NOT DISTINCT` (E11).
+- The organization lock's key is a 32-bit hash: two organizations may
+  share one, which can make one wait for the other's widest write and
+  never gives a wrong count.
+- `code_fact_fills.started_at` is when the fill began, or was set back
+  to begin again; a fill is marked done only while it is still its own
+  claim.
+- The share of rows past their day, `MOST_PAST_SHARE`, is 1 %: one
+  share for every count.
+- A statement that reads the kept facts plans 3 to 5 ms longer.
+- The tracker carries five tags beyond ADR-084's list, `organization`,
+  `code`, `part`, `kept` and `worked_out`; the scrub lets a figure
+  through as a number, a day, a status, true, false or present, never
+  a name.
+- None of the ten test files that write the tables directly reads a
+  count afterwards, so no helper was written for them.
+- The "after" read 1,050 lots more than the "before", from the
+  "before"'s own writes; Chrome was open and idle in the last timed
+  step, the controls unmoved.
+- Part of the reviews ran on another model than the brief's row names.
+
+### The reviews
+
+Four reviews, 30 findings, none a must: 16 mended in 19 commits
+(c827c769 to 3cfbeaba), with two parts of 9, 14 and 1 each as a
+test, and one of the chat's, the save probe's trigger at 9 ms. Left, each with its reason
+in the pull request: 10, 11, 16, 23, 26, 29 and 30. No journey was
+walked: nothing a person sees changes.
+
+### Deferred, added — each with what brings it in
+
+- **One home for the readers' switch** (review 1): five readers write
+  it themselves. Trigger: the next reader of the kept facts.
+- **Lock first and keep last as one function** (review 3). Trigger:
+  the next write route that changes a fact.
+- **The hourly pass's small questions in one statement** (review 12).
+  Trigger: a few hundred organizations.
+- **The last pass's time kept in the database,** so a start compares
+  only what changed since (review 25). Trigger: ADR-051's Watch line
+  on it.
+- **A constraint that a stock row's lot is its code's** (#732).
+  Trigger: the next migration on those two tables, or one row found.
+- **The 101 effects moved into hooks** (#720), and the later rules
+  (#724), which gain three notes: an enum's order pinned, `subtitle1`,
+  and the help icon's size with no token.
+
+### Found on the way, each filed
+
+- **#727:** a confirmed order saved again loses its place in line for
+  stock.
+- **#728:** stock recorded by hand as production, or made on a run
+  cancelled later, waits for a cost forever.
+- **#729:** a run's row is never locked, so two saves on one run can
+  both pass.
+- **#730:** core imports a module.
+- **#731:** the volume seed overwrites the real manifest when run on a
+  spare database.
+- **#725:** a new password is checked for its length alone; not this
+  branch's.
+
+### By hand, after the deploy
+
+1. `npm run migrate:all` on each working folder that pulls `main`.
+2. Render's log says `Kept facts: N organizations filled` within a
+   minute of the start, N the number of organizations.
+3. An hour later the error tracker holds no report of the kept facts.
+4. One invoice's PDF opens, pdfmake having moved to 0.3.15.
