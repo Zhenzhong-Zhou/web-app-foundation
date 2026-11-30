@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { refusalsOf } from './test/lint';
 
 /**
  * The lint rule that keeps a /src/ path out of the browser tests (ADR-008's
@@ -8,24 +9,7 @@ import { describe, expect, it } from 'vitest';
  * it: the suite runs on the built client, where such a path matches
  * nothing, so a test names the source to clientFiles instead.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
-
-async function refusals(code: string, filePath = 'e2e/sample.spec.ts') {
-  const [result] = await eslint.lintText(`${code}\n`, { filePath });
-  // A sample that does not parse would be left alone, testing nothing.
-  expect(result.messages.filter(({ fatal }) => fatal)).toEqual([]);
-  return result.messages
-    .filter((message) => message.ruleId === 'no-restricted-syntax')
-    .map((message) => message.message);
-}
+const refusals = refusalsOf('no-restricted-syntax', 'e2e/sample.spec.ts');
 
 const REFUSED = expect.stringMatching(
   /^A browser test names a client file by its source to clientFiles/,

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { messageOf, refusalsOf } from './test/lint';
 
 /**
  * Browser tests wait for what they check (ADR-095's R21), read through
@@ -8,31 +9,10 @@ import { describe, expect, it } from 'vitest';
  * are refused in the browser tests and their support, however they are
  * written; a wait on what the test checks passes.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
+const refusals = refusalsOf('foundation/no-blind-wait', 'e2e/sample.spec.ts');
 
-async function refusals(code: string, filePath = 'e2e/sample.spec.ts') {
-  const [result] = await eslint.lintText(`${code}\n`, { filePath });
-  // A sample that does not parse would be left alone, testing nothing.
-  expect(result.messages.filter(({ fatal }) => fatal)).toEqual([]);
-  return result.messages
-    .filter((message) => message.ruleId === 'foundation/no-blind-wait')
-    .map((message) => message.message);
-}
-
-const TIME = expect.stringMatching(
-  /^A browser test waits for what it checks, never for a time, which is too short on a slow runner and wasted on a fast one: an expect that retries \(toBeVisible, toHaveText, expect\.poll\), or a request or response it names\. A time that is itself the check moves with page\.clock\.$/,
-);
-const IDLE = expect.stringMatching(
-  /^A browser test waits for what it checks, never for networkidle, which can come before the screen asks for its lists \(#445\): an expect that retries \(toBeVisible, toHaveText, expect\.poll\), or a request or response it names\.$/,
-);
+const TIME = await messageOf('foundation/no-blind-wait', 'time');
+const IDLE = await messageOf('foundation/no-blind-wait', 'idle');
 
 describe('a wait in a browser test', () => {
   it.each([

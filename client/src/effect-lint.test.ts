@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { messageOf, refusalsOf } from './test/lint';
 
 /**
  * Effects only in hook files (#720, ADR-095's R16), read through
@@ -8,28 +9,9 @@ import { describe, expect, it } from 'vitest';
  * useEffect and useLayoutEffect, however it names them, while a hook file
  * and src/lib/ keep them, and a test's made-up component is left alone.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
+const refusals = refusalsOf('foundation/no-effect-in-component');
 
-async function refusals(code: string, filePath: string) {
-  const [result] = await eslint.lintText(`${code}\n`, { filePath });
-  // A sample that does not parse would be left alone, testing nothing.
-  expect(result.messages.filter(({ fatal }) => fatal)).toEqual([]);
-  return result.messages
-    .filter((message) => message.ruleId === 'foundation/no-effect-in-component')
-    .map((message) => message.message);
-}
-
-const REFUSED = expect.stringMatching(
-  /^An effect goes in a hook file \(use-\*\.ts\), never in a component \(#720\): a read to useResource or useKeysetList, anything else to a hook of its own\.$/,
-);
+const REFUSED = await messageOf('foundation/no-effect-in-component', 'refused');
 
 const sample = (imports: string, body: string) =>
   `${imports}\nexport function Sample() {\n  ${body}\n  return null;\n}`;

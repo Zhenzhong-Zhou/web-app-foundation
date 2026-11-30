@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { messageOf, refusalsOf } from '../test/lint';
 
 /**
  * No subtitle2 (#593, ADR-095's R22), read through eslint.config.js as npm
@@ -8,28 +9,9 @@ import { describe, expect, it } from 'vitest';
  * app's code, however it reaches a variant; the five type sizes pass, and a
  * test is left alone.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('../..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
+const refusals = refusalsOf('foundation/no-subtitle2');
 
-async function refusals(code: string, filePath: string) {
-  const [result] = await eslint.lintText(`${code}\n`, { filePath });
-  // A sample that does not parse would be left alone, testing nothing.
-  expect(result.messages.filter(({ fatal }) => fatal)).toEqual([]);
-  return result.messages
-    .filter((message) => message.ruleId === 'foundation/no-subtitle2')
-    .map((message) => message.message);
-}
-
-const REFUSED = expect.stringMatching(
-  /^A type size is one of five, h5, h6, body1, body2 or caption \(\.claude\/rules\/ui\.md\), never subtitle2, which the theme does not set, so it keeps MUI's own line height and letter spacing \(#593\)\.$/,
-);
+const REFUSED = await messageOf('foundation/no-subtitle2', 'refused');
 
 const sample = (jsx: string) =>
   `import { Typography } from '@mui/material';\nimport { NameAndEmail } from '../components/who-and-when';\nexport const Sample = ({ big, nameVariant }: { big: boolean; nameVariant: 'body2' }) => ${jsx};`;

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { messageOf, refusalsOf } from '../test/lint';
 
 /**
  * No font size written in a component (ADR-095's R20), read through
@@ -9,28 +10,9 @@ import { describe, expect, it } from 'vitest';
  * out from the theme passes, and the theme itself and a test are left
  * alone.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('../..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
+const refusals = refusalsOf('foundation/no-written-font-size');
 
-async function refusals(code: string, filePath: string) {
-  const [result] = await eslint.lintText(`${code}\n`, { filePath });
-  // A sample that does not parse would be left alone, testing nothing.
-  expect(result.messages.filter(({ fatal }) => fatal)).toEqual([]);
-  return result.messages
-    .filter((message) => message.ruleId === 'foundation/no-written-font-size')
-    .map((message) => message.message);
-}
-
-const REFUSED = expect.stringMatching(
-  /^A font size comes from the theme, never written in a component: text takes a variant \(h5, h6, body1, body2, caption\) or rem\(TYPE\.…\) from src\/theme\/tokens\.ts, an icon fontSize="small", "large" or "inherit"\. A number is px, which ignores the person's text size \(ADR-075\)\.$/,
-);
+const REFUSED = await messageOf('foundation/no-written-font-size', 'refused');
 
 const sample = (sx: string) =>
   `import { Box } from '@mui/material';\nimport { rem } from '../theme/rem';\nimport { TEXT_SCALE } from '../theme/text-size';\nimport { TYPE } from '../theme/tokens';\nexport const Sample = ({ big }: { big: boolean }) => <Box sx={${sx}} />;`;

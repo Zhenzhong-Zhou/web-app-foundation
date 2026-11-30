@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+
+import { refusalsOf } from '../test/lint';
 
 /**
  * The lint rule that keeps a colour path out of a color prop (ADR-055,
@@ -10,24 +11,14 @@ import { describe, expect, it } from 'vitest';
  * there without a word: hence a component and a spec, both of which it
  * covers.
  */
-// client/, from this file's own address, so the config is npm run lint's
-// wherever Vitest was started. Without types: the samples are in no
-// tsconfig, and the rule reads only the syntax.
-const eslint = new ESLint({
-  cwd: decodeURIComponent(new URL('../..', import.meta.url).pathname),
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-  },
-});
 
 const sample = (element: string) =>
-  `export const Sample = ({ late, tone }: { late: boolean; tone: string }) => (${element});\n`;
+  `export const Sample = ({ late, tone }: { late: boolean; tone: string }) => (${element});`;
 
-async function refusals(element: string, filePath: string) {
-  const [result] = await eslint.lintText(sample(element), { filePath });
-  return result.messages
-    .filter((message) => message.ruleId === 'no-restricted-syntax')
-    .map((message) => message.message);
+const lint = refusalsOf('no-restricted-syntax');
+
+function refusals(element: string, filePath: string) {
+  return lint(sample(element), filePath);
 }
 
 describe.each(['src/sample.tsx', 'src/sample.test.tsx'])(
