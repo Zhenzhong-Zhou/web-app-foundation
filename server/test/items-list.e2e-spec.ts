@@ -1,6 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 
-import { body, createE2eApp, registerOrganization } from './utils/fixtures';
+import {
+  body,
+  createCategory,
+  createE2eApp,
+  registerOrganization,
+} from './utils/fixtures';
 import { point, receive, site } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { captureStatements } from './utils/statements';
@@ -83,15 +88,6 @@ describe('Items’ list (e2e)', () => {
         .expect(201),
     );
     return { id: product.id, variantId: product.variants[0].id };
-  }
-
-  async function category(agent: Agent, name: string, parentId?: string) {
-    return body<{ category: { id: string } }>(
-      await agent
-        .post('/v1/products/categories')
-        .send({ name, parentId })
-        .expect(201),
-    ).category.id;
   }
 
   async function discontinue(agent: Agent, id: string) {
@@ -196,9 +192,9 @@ describe('Items’ list (e2e)', () => {
 
   it('narrows to a type, to a category with those under it, or to the Uncategorised', async () => {
     const alpha = await registerOrganization(app, 'alpha');
-    const vitamins = await category(alpha.agent, 'Vitamins');
-    const vitaminC = await category(alpha.agent, 'Vitamin C', vitamins);
-    const herbs = await category(alpha.agent, 'Herbs');
+    const vitamins = await createCategory(alpha.agent, 'Vitamins');
+    const vitaminC = await createCategory(alpha.agent, 'Vitamin C', vitamins);
+    const herbs = await createCategory(alpha.agent, 'Herbs');
     await item(alpha.agent, 'C 500', { categoryId: vitaminC });
     await item(alpha.agent, 'Multi', { categoryId: vitamins });
     await item(alpha.agent, 'Ginseng', { categoryId: herbs });
@@ -279,7 +275,7 @@ describe('Items’ list (e2e)', () => {
 
   it('counts each tab with the search and the category, a tab kept while a search finds none there', async () => {
     const alpha = await registerOrganization(app, 'alpha');
-    const vitamins = await category(alpha.agent, 'Vitamins');
+    const vitamins = await createCategory(alpha.agent, 'Vitamins');
     await item(alpha.agent, 'Vitamin C 500', { categoryId: vitamins });
     await item(alpha.agent, 'Vitamin D3', { categoryId: vitamins });
     await item(alpha.agent, 'Vitamin C powder', {
@@ -344,10 +340,10 @@ describe('Items’ list (e2e)', () => {
 
   it('sorts by category by its path, the Uncategorised last either way', async () => {
     const alpha = await registerOrganization(app, 'alpha');
-    const vitamins = await category(alpha.agent, 'Vitamins');
-    const vitaminC = await category(alpha.agent, 'Vitamin C', vitamins);
-    const vitaminsB = await category(alpha.agent, 'Vitamins B');
-    const herbs = await category(alpha.agent, 'Herbs');
+    const vitamins = await createCategory(alpha.agent, 'Vitamins');
+    const vitaminC = await createCategory(alpha.agent, 'Vitamin C', vitamins);
+    const vitaminsB = await createCategory(alpha.agent, 'Vitamins B');
+    const herbs = await createCategory(alpha.agent, 'Herbs');
     await item(alpha.agent, 'C 500', { categoryId: vitaminC });
     await item(alpha.agent, 'A multi', { categoryId: vitamins });
     await item(alpha.agent, 'Z multi', { categoryId: vitamins });
@@ -691,7 +687,7 @@ describe('Items’ list (e2e)', () => {
     const alpha = await registerOrganization(app, 'alpha');
     const beta = await registerOrganization(app, 'beta');
     const betaShelf = await site(beta.agent, 'SHELF');
-    const betaCategory = await category(beta.agent, 'Vitamins');
+    const betaCategory = await createCategory(beta.agent, 'Vitamins');
     const theirs = await item(beta.agent, 'Focus', {
       categoryId: betaCategory,
     });

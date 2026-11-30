@@ -1,12 +1,18 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
 
 import { todayOf } from '../../src/core/organizations/time-zone';
 import type { Database } from '../../src/database/database.module';
 import { codeFactFills } from '../../src/database/schema';
 import {
+  factsKept,
   workedOutFacts,
   workedOutPools,
 } from '../../src/modules/stock/code-facts';
+import {
+  type Part,
+  PARTS,
+  QUANTITY_PARTS,
+} from '../../src/modules/stock/code-facts-upkeep';
 
 /**
  * The kept facts against the worked-out read (ADR-095): the truth every
@@ -14,31 +20,82 @@ import {
  * by hand (R11).
  */
 
+/** The parts a reader gives of each code (codeFactsOf), beside its id. */
+export const READ_PARTS = [
+  'listed',
+  'position',
+  'status',
+  'expires_on_hand',
+  'waits_for_cost',
+] as const satisfies readonly Part[];
+
+/** The parts that are days, read as text. */
+const DAY_PARTS: ReadonlySet<Part> = new Set([
+  'expires_on_hand',
+  'true_through',
+]);
+
+/**
+ * Row `alias`'s code and these parts, every part when none are named
+ * (PARTS, the comparison's list): a quantity as text at the table's scale,
+ * a day as text, the rest as they are.
+ */
+export function factColumns(
+  alias: string,
+  parts: readonly Part[] = PARTS,
+): SQL {
+  return sql.raw(
+    [
+      `${alias}.variant_id`,
+      ...parts.map((part) =>
+        QUANTITY_PARTS.has(part)
+          ? `${alias}.${part}::numeric(18, 4)::text as ${part}`
+          : DAY_PARTS.has(part)
+            ? `${alias}.${part}::text as ${part}`
+            : `${alias}.${part}`,
+      ),
+    ].join(', '),
+  );
+}
+
+/** Every code of the organization's, as a parenthesised subquery of ids. */
+export function everyCode(organizationId: string): SQL {
+  return sql`(select v.id from product_variants v
+    where v.organization_id = ${organizationId}::uuid)`;
+}
+
+/** The organization's today, as keepCodeFacts reads it. */
+export function todayFor(db: Database, organizationId: string) {
+  return db.transaction((tx) => todayOf(tx, organizationId));
+}
+
+/** Whether the organization's kept rows are read (factsKept). */
+export async function isFilled(
+  db: Database,
+  organizationId: string,
+): Promise<boolean> {
+  const { rows } = await db.execute<{ kept: boolean }>(
+    sql`select ${factsKept(organizationId)} as kept`,
+  );
+  return rows[0].kept;
+}
+
 /**
  * Each code's kept row beside the one the rule works out at the
- * organization's today, as text, and each waiting pool likewise, every
- * code of the organization's.
+ * organization's today, and each waiting pool likewise, every code of the
+ * organization's (factColumns).
  */
 export async function keptAndWorkedOut(db: Database, organizationId: string) {
-  const today = await db.transaction((tx) => todayOf(tx, organizationId));
-  const codes = sql`(select v.id from product_variants v
-    where v.organization_id = ${organizationId}::uuid)`;
-  const asText = (alias: string) =>
-    sql.raw(`${alias}.variant_id, ${alias}.listed,
-      ${alias}.usable::numeric(18, 4)::text as usable,
-      ${alias}.coming::numeric(18, 4)::text as coming,
-      ${alias}.still_needed::numeric(18, 4)::text as still_needed,
-      ${alias}.position::numeric(18, 4)::text as position,
-      ${alias}.status, ${alias}.expires_on_hand::text as expires_on_hand,
-      ${alias}.waits_for_cost, ${alias}.true_through::text as true_through`);
+  const today = await todayFor(db, organizationId);
+  const codes = everyCode(organizationId);
 
   const kept = await db.execute(sql`
-    select ${asText('k')} from code_facts k
+    select ${factColumns('k')} from code_facts k
     where k.organization_id = ${organizationId}::uuid
     order by k.variant_id
   `);
   const workedOut = await db.execute(sql`
-    select ${asText('w')}
+    select ${factColumns('w')}
     from (${workedOutFacts(organizationId, today, codes)}) w
     order by w.variant_id
   `);

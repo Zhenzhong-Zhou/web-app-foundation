@@ -1,7 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { eq, type SQL, sql } from 'drizzle-orm';
 
-import { todayOf } from '../src/core/organizations/time-zone';
 import {
   type Database,
   type Transaction,
@@ -15,7 +14,6 @@ import {
 import { lockProduct } from '../src/modules/stock/availability';
 import {
   codeFactsOf,
-  factsKept,
   keepCodeFacts,
   lockCodes,
   lockEveryCode,
@@ -25,6 +23,13 @@ import {
   workedOutFacts,
   workedOutPools,
 } from '../src/modules/stock/code-facts';
+import {
+  everyCode,
+  factColumns,
+  isFilled,
+  READ_PARTS,
+  todayFor,
+} from './utils/code-facts';
 import { body, createE2eApp, registerOrganization } from './utils/fixtures';
 import {
   item,
@@ -97,23 +102,12 @@ describe('A code’s facts kept ready (e2e)', () => {
     await resetDatabase(app);
   });
 
-  /** The organization's today, as keepCodeFacts reads it. */
-  function todayFor(org: Org): Promise<string> {
-    return db.transaction((tx) => todayOf(tx, org.organizationId));
-  }
-
   /** A day `days` after `day`, worked out in Postgres. */
   async function dayAfter(day: string, days = 1): Promise<string> {
     const { rows } = await db.execute<{ day: string }>(
       sql`select (${day}::date + ${days}::int)::text as day`,
     );
     return rows[0].day;
-  }
-
-  /** Every code of the organization's. */
-  function everyCode(org: Org): SQL {
-    return sql`(select v.id from product_variants v
-      where v.organization_id = ${org.organizationId}::uuid)`;
   }
 
   async function idsOf(org: Org): Promise<string[]> {
@@ -133,18 +127,7 @@ describe('A code’s facts kept ready (e2e)', () => {
   /** Facts as text, from `from`, a subquery of keptRows' columns. */
   async function factsFrom(from: SQL): Promise<Facts[]> {
     const { rows } = await db.execute<Facts>(sql`
-      select
-        f.variant_id,
-        f.listed,
-        f.usable::numeric(18, 4)::text as usable,
-        f.coming::numeric(18, 4)::text as coming,
-        f.still_needed::numeric(18, 4)::text as still_needed,
-        f.position::numeric(18, 4)::text as position,
-        f.status,
-        f.expires_on_hand::text as expires_on_hand,
-        f.waits_for_cost,
-        f.true_through::text as true_through
-      from ${from} f
+      select ${factColumns('f')} from ${from} f
       order by f.variant_id
     `);
     return rows;
@@ -161,7 +144,7 @@ describe('A code’s facts kept ready (e2e)', () => {
   /** The facts of every code, worked out at `today`. */
   function worked(org: Org, today: string): Promise<Facts[]> {
     return factsFrom(
-      sql`(${workedOutFacts(org.organizationId, today, everyCode(org))})`,
+      sql`(${workedOutFacts(org.organizationId, today, everyCode(org.organizationId))})`,
     );
   }
 
@@ -172,13 +155,7 @@ describe('A code’s facts kept ready (e2e)', () => {
     variants?: SQL,
   ): Promise<Read[]> {
     const { rows } = await db.execute<Read>(sql`
-      select
-        f.variant_id,
-        f.listed,
-        f.position::numeric(18, 4)::text as position,
-        f.status,
-        f.expires_on_hand::text as expires_on_hand,
-        f.waits_for_cost
+      select ${factColumns('f', READ_PARTS)}
       from (${codeFactsOf(org.organizationId, today, variants)}) f
       order by f.variant_id
     `);
@@ -213,13 +190,6 @@ describe('A code’s facts kept ready (e2e)', () => {
     )`);
   }
 
-  async function isKept(org: Org): Promise<boolean> {
-    const { rows } = await db.execute<{ kept: boolean }>(
-      sql`select ${factsKept(org.organizationId)} as kept`,
-    );
-    return rows[0].kept;
-  }
-
   /**
    * BOTTLE, tracked, in every state a fact tells apart: 40 in L-OLD,
    * expired in 2020, and 500 in L-NEW on the shelf, 30 of L-NEW in
@@ -232,7 +202,7 @@ describe('A code’s facts kept ready (e2e)', () => {
    */
   async function world(org: Org) {
     const { agent } = org;
-    const today = await todayFor(org);
+    const today = await todayFor(db, org.organizationId);
     const soon = await dayAfter(today, 30);
     const bottle = await item(agent, 'BOTTLE', true);
     const capsule = await item(agent, 'CAPSULE');
@@ -353,7 +323,7 @@ describe('A code’s facts kept ready (e2e)', () => {
     const pools = await keptPools(alpha);
     expect(pools).toEqual(
       await poolsFrom(
-        sql`(${workedOutPools(alpha.organizationId, everyCode(alpha))})`,
+        sql`(${workedOutPools(alpha.organizationId, everyCode(alpha.organizationId))})`,
       ),
     );
     expect(new Map(pools.map((pool) => [pool.lot_id, pool.waiting]))).toEqual(
@@ -408,7 +378,7 @@ describe('A code’s facts kept ready (e2e)', () => {
     }
 
     for (const variants of [
-      everyCode(alpha),
+      everyCode(alpha.organizationId),
       sql`(select ${bottle}::uuid)`,
       sql`(select ${tablet}::uuid)`,
     ]) {
@@ -416,7 +386,7 @@ describe('A code’s facts kept ready (e2e)', () => {
     }
     // Not nothing: BOTTLE's four piles with an expiry, and TABLET's one,
     // in its own L-NEW.
-    expect(await piles(true, everyCode(alpha))).toHaveLength(5);
+    expect(await piles(true, everyCode(alpha.organizationId))).toHaveLength(5);
     const ofTablet = await piles(true, sql`(select ${tablet}::uuid)`);
     expect(ofTablet).toEqual([
       expect.objectContaining({ variant_id: tablet, quantity: '12.0000' }),
@@ -433,7 +403,7 @@ describe('A code’s facts kept ready (e2e)', () => {
 
     const planted = (rows: Read[]) =>
       rows.find((row) => row.variant_id === bottle);
-    expect(await isKept(alpha)).toBe(true);
+    expect(await isFilled(db, alpha.organizationId)).toBe(true);
     expect(planted(await read(alpha, today))).toMatchObject({
       position: '999.0000',
       status: 'enough',
@@ -445,7 +415,7 @@ describe('A code’s facts kept ready (e2e)', () => {
       .update(codeFactFills)
       .set({ ruleVersion: CODE_FACTS_VERSION - 1 })
       .where(fill);
-    expect(await isKept(alpha)).toBe(false);
+    expect(await isFilled(db, alpha.organizationId)).toBe(false);
     expect(await read(alpha, today)).toEqual(truth);
 
     // Being filled again: its last batch not committed.
@@ -453,12 +423,12 @@ describe('A code’s facts kept ready (e2e)', () => {
       .update(codeFactFills)
       .set({ ruleVersion: CODE_FACTS_VERSION, filledAt: null })
       .where(fill);
-    expect(await isKept(alpha)).toBe(false);
+    expect(await isFilled(db, alpha.organizationId)).toBe(false);
     expect(await read(alpha, today)).toEqual(truth);
 
     // Never filled.
     await db.delete(codeFactFills).where(fill);
-    expect(await isKept(alpha)).toBe(false);
+    expect(await isFilled(db, alpha.organizationId)).toBe(false);
     expect(await read(alpha, today)).toEqual(truth);
 
     // A row of an older rule, in an organization filled: that code alone
@@ -655,7 +625,7 @@ describe('A code’s facts kept ready (e2e)', () => {
     expect(fill).toMatchObject({ ruleVersion: CODE_FACTS_VERSION });
     expect(fill.filledAt).not.toBeNull();
     expect(fill.startedAt).not.toBeNull();
-    expect(await isKept(alpha)).toBe(true);
+    expect(await isFilled(db, alpha.organizationId)).toBe(true);
   });
 
   describe('the locks', () => {

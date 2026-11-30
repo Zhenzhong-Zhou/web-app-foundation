@@ -9,16 +9,21 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import { codeFactFills } from '../src/database/schema';
-import {
-  codeFactsOf,
-  factsKept,
-  workedOutFacts,
-} from '../src/modules/stock/code-facts';
+import { codeFactsOf, workedOutFacts } from '../src/modules/stock/code-facts';
 import { LowStockNoticesService } from '../src/modules/stock/low-stock-notices.service';
-import { bothWays, expectFactsKept } from './utils/code-facts';
+import {
+  bothWays,
+  everyCode,
+  expectFactsKept,
+  factColumns,
+  isFilled,
+  READ_PARTS,
+  todayFor,
+} from './utils/code-facts';
 import {
   body,
   correctedLot,
+  createCategory,
   createE2eApp,
   createVariant,
   registerOrganization,
@@ -83,14 +88,6 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     return body<T>(await agent.get(path).expect(200));
   }
 
-  /** Whether the organization's kept rows are read. */
-  async function filled(org: Org): Promise<boolean> {
-    const { rows } = await db.execute<{ kept: boolean }>(
-      sql`select ${factsKept(org.organizationId)} as kept`,
-    );
-    return rows[0].kept;
-  }
-
   /**
    * What the reader gives of each code at the organization's today, kept
    * or worked out, equal to what the rule works out (4a, 12a): read in
@@ -98,14 +95,10 @@ describe('The counts kept ready read as today’s (e2e)', () => {
    */
   async function expectReaderRight(org: Org): Promise<void> {
     const id = org.organizationId;
-    const columns = sql.raw(`f.variant_id, f.listed,
-      f.position::numeric(18, 4)::text as position, f.status,
-      f.expires_on_hand::text as expires_on_hand, f.waits_for_cost`);
+    const columns = factColumns('f', READ_PARTS);
     const { read, worked } = await db.transaction(
       async (tx) => {
         const today = await todayOf(tx, id);
-        const every = sql`(select v.id from product_variants v
-          where v.organization_id = ${id}::uuid)`;
         return {
           read: (
             await tx.execute(sql`
@@ -115,7 +108,7 @@ describe('The counts kept ready read as today’s (e2e)', () => {
           ).rows,
           worked: (
             await tx.execute(sql`
-              select ${columns} from (${workedOutFacts(id, today, every)}) f
+              select ${columns} from (${workedOutFacts(id, today, everyCode(id))}) f
               order by f.variant_id
             `)
           ).rows,
@@ -177,15 +170,6 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     return rows[0].product_id;
   }
 
-  async function category(agent: Agent, name: string, parentId?: string) {
-    return body<{ category: { id: string } }>(
-      await agent
-        .post('/v1/products/categories')
-        .send({ name, parentId })
-        .expect(201),
-    ).category.id;
-  }
-
   /**
    * A stock that every filter tells apart. BOTTLE, a good in Fish oils
    * under Supplements, tracked: an expired lot, one for years, one also
@@ -197,9 +181,9 @@ describe('The counts kept ready read as today’s (e2e)', () => {
    */
   async function world(org: Org) {
     const { agent } = org;
-    const today = await db.transaction((tx) => todayOf(tx, org.organizationId));
-    const supplements = await category(agent, 'Supplements');
-    const fishOils = await category(agent, 'Fish oils', supplements);
+    const today = await todayFor(db, org.organizationId);
+    const supplements = await createCategory(agent, 'Supplements');
+    const fishOils = await createCategory(agent, 'Fish oils', supplements);
     const bottle = await code(agent, 'BOTTLE', {
       name: 'Fish oil bottle',
       categoryId: fishOils,
@@ -262,7 +246,7 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     const alpha = await registerOrganization(app, 'alpha');
     const w = await world(alpha);
     await expectFactsKept(db, alpha.organizationId);
-    expect(await filled(alpha)).toBe(true);
+    expect(await isFilled(db, alpha.organizationId)).toBe(true);
 
     const QUICK = [
       'low=true',
@@ -486,9 +470,7 @@ describe('The counts kept ready read as today’s (e2e)', () => {
     const w = await world(alpha);
     await expectFactsKept(db, alpha.organizationId);
     const org = sql`${alpha.organizationId}::uuid`;
-    const today = await db.transaction((tx) =>
-      todayOf(tx, alpha.organizationId),
-    );
+    const today = await todayFor(db, alpha.organizationId);
 
     // Wrong on purpose, as no save writes them: the codes low kept as
     // enough, and each waiting pool kept with one value row more.
@@ -630,9 +612,7 @@ describe('The counts kept ready read as today’s (e2e)', () => {
       timeZone: KIRITIMATI,
     });
     const { agent } = alpha;
-    const today = await db.transaction((tx) =>
-      todayOf(tx, alpha.organizationId),
-    );
+    const today = await todayFor(db, alpha.organizationId);
     const expiry = addDays(today, 3);
     const bottle = await code(agent, 'BOTTLE', { tracksLots: true });
     const capsule = await code(agent, 'CAPSULE');

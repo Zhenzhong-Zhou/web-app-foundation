@@ -132,6 +132,19 @@ export async function createLocation(
   return body<{ location: { id: string } }>(res).location.id;
 }
 
+/** A category, under `parentId` when given, as `createPartner`. */
+export async function createCategory(
+  agent: Agent,
+  name: string,
+  parentId?: string,
+): Promise<string> {
+  const res = await agent
+    .post('/v1/products/categories')
+    .send({ name, parentId })
+    .expect(201);
+  return body<{ category: { id: string } }>(res).category.id;
+}
+
 /** A product with its one variant, returning the variant's id. */
 export async function createVariant(
   agent: Agent,

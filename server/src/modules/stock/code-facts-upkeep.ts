@@ -40,8 +40,11 @@ export type Difference = {
 /** The codes a comparison reads in one statement. */
 const COMPARED_AT_ONCE = 500;
 
-/** A kept row's parts, compared one by one, each as text. */
-const PARTS = [
+/**
+ * A kept row's parts, its columns but the code, compared one by one, each
+ * as text: the one list the comparison and the tests read (review 5).
+ */
+export const PARTS = [
   'listed',
   'usable',
   'coming',
@@ -53,13 +56,23 @@ const PARTS = [
   'true_through',
 ] as const;
 
+/** A kept row's part. */
+export type Part = (typeof PARTS)[number];
+
+/** The parts that are quantities, compared at the table's scale. */
+export const QUANTITY_PARTS: ReadonlySet<Part> = new Set([
+  'usable',
+  'coming',
+  'still_needed',
+  'position',
+]);
+
 /** Each part as text, a quantity at the table's scale, for row `alias`. */
 function partsAsText(alias: string, prefix: string): SQL {
-  const quantities = new Set(['usable', 'coming', 'still_needed', 'position']);
   return sql.join(
     PARTS.map((part) =>
       sql.raw(
-        quantities.has(part)
+        QUANTITY_PARTS.has(part)
           ? `${alias}.${part}::numeric(18, 4)::text as ${prefix}${part}`
           : `${alias}.${part}::text as ${prefix}${part}`,
       ),
