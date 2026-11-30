@@ -400,7 +400,7 @@ describe('A code’s facts kept ready (e2e)', () => {
       const { rows } = await db.execute<Pile>(sql`
         select sl.id, sl.variant_id, lt.id as lot_id,
           sl.quantity::text as quantity, lt.expires_at::text as expires_at
-        from ${lotsOnHand(org, given ? { variants } : {})}
+        from ${lotsOnHand(org, given ? { variants, byLot: true } : {})}
           ${given ? sql`` : sql`and lt.variant_id in ${variants}`}
         order by sl.id
       `);
