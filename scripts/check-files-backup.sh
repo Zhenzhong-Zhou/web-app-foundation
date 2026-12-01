@@ -9,7 +9,9 @@
 #   BACKUP_BUCKET, BACKUP_S3_REGION, BACKUP_S3_ENDPOINT,
 #   BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY   a key that can list the backup bucket
 #   BACKUP_FILES_PREFIX     optional  where copies are; default files/
-#   RESTORE_PGSSLMODE       optional  default require; disable for a local database
+#   RESTORE_PGSSLMODE       optional  unset, prefer on this machine, and elsewhere
+#                           verify-full against the system's authorities or
+#                           PGSSLROOTCERT (#744); disable for the drill's database
 #
 # Released files are left out: they may be purged, and their copies with
 # them. The dump and the copy are taken in that order on the same night, so
@@ -24,17 +26,18 @@ database=$1
 use_s3_credentials
 require_pg_client psql
 prefix=${BACKUP_FILES_PREFIX:-files/}
-export PGSSLMODE=${RESTORE_PGSSLMODE:-require}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-if [[ $(psql "$database" -At -c "select to_regclass('public.files') is not null") != t ]]; then
+# Read before the test, so a connection that fails stops the script.
+has_files=$(with_restore_tls "$database" psql "$database" -At -c "select to_regclass('public.files') is not null")
+if [[ $has_files != t ]]; then
   note "This backup predates file storage: nothing to check"
   exit 0
 fi
 
-psql "$database" -At -v ON_ERROR_STOP=1 -c "
+with_restore_tls "$database" psql "$database" -At -v ON_ERROR_STOP=1 -c "
   -- The owner: the organization, or for a photo the person (ADR-063);
   -- read through to_jsonb so a backup from before user_id still checks.
   select coalesce(f.organization_id::text, to_jsonb(f)->>'user_id')

@@ -40,11 +40,43 @@ require_pg_client() {
 # weaker than verify-full. A certificate that cannot be checked fails the
 # client, which says why; nothing tries again without the check.
 with_backup_tls() {
-  if [[ -n "${BACKUP_PGSSLMODE:-}" ]]; then
-    PGSSLMODE=$BACKUP_PGSSLMODE "$@"
+  with_tls "${BACKUP_PGSSLMODE:-}" "$@"
+}
+
+# with_tls <mode> <command...>: the rule above, the mode given instead of
+# BACKUP_PGSSLMODE's.
+with_tls() {
+  local mode=$1
+  shift
+  if [[ -n $mode ]]; then
+    PGSSLMODE=$mode "$@"
   else
     PGSSLMODE=verify-full PGSSLROOTCERT=${PGSSLROOTCERT:-system} "$@"
   fi
+}
+
+# The host in a postgresql:// URL.
+host_of() {
+  sed -E 's|^[a-z]+://([^@/]*@)?([^:/?]+).*|\2|' <<<"$1"
+}
+
+is_this_machine() {
+  case $1 in
+    localhost | 127.0.0.1 | ::1) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The restore and the files check run a client against <url> with the same
+# rule (#744), RESTORE_PGSSLMODE in BACKUP_PGSSLMODE's place, but for a
+# database on this machine, which keeps prefer unless that is set.
+with_restore_tls() {
+  local url=$1 mode=${RESTORE_PGSSLMODE:-}
+  shift
+  if [[ -z $mode ]] && is_this_machine "$(host_of "$url")"; then
+    mode=prefer
+  fi
+  with_tls "$mode" "$@"
 }
 
 # sha256sum on Linux, shasum on macOS: the same digest, two names.
