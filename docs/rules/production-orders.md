@@ -352,6 +352,12 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "cancels a draft with nothing stranded" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses to cancel a completed run" ·
   partly tested
+- **Two saves on one run at once go one after the other:** the second
+  waits for the first and is checked against what it left, so a close or
+  an output sent while the run is being cancelled is refused.
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a close sent while a cancel on the run is under way" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses an output sent while a cancel on the run is under way" ·
+  partly tested
 - **Cancelling carries nothing back.** What was issued stays where the
   run is made; the answer lists the components left there, and the dialog
   warns of it for a run in progress.
