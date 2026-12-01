@@ -5,6 +5,7 @@ import type { Database } from '../../database/database.module';
 import type { MailBrand } from '../../shared/mail/mail-brand';
 import { NewPasswordService } from './new-password.service';
 import type { PasswordLeakService } from './password-leak.service';
+import type { SessionService } from './session.service';
 
 const ADA = {
   email: 'ada.lovelace@example.com',
@@ -16,11 +17,15 @@ const ADA = {
 const GOOD = 'a lantern by the quiet harbour';
 
 /** The check with a stand-in lookup and the product named Panivo. */
-function checkWith(lookup: StandInLeakLookup): NewPasswordService {
+function checkWith(
+  lookup: StandInLeakLookup,
+  productName: string | null = 'Panivo',
+): NewPasswordService {
   return new NewPasswordService(
     {} as Database,
     lookup as unknown as PasswordLeakService,
-    { name: 'Panivo' } as MailBrand,
+    { name: productName } as MailBrand,
+    {} as SessionService,
   );
 }
 
@@ -74,11 +79,7 @@ describe('NewPasswordService', () => {
       code: 'password_refused',
     });
 
-    const unnamed = new NewPasswordService(
-      {} as Database,
-      lookup as unknown as PasswordLeakService,
-      { name: null } as MailBrand,
-    );
+    const unnamed = checkWith(lookup, null);
     expect(await refusalOf(unnamed.check('panivo-panivo-x', {}))).toBeNull();
   });
 

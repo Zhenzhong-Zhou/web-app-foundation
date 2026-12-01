@@ -633,10 +633,7 @@ export class AuthService implements OnModuleInit {
     const found = await this.tokens.find(token, 'password_reset');
     if (!found) return false;
 
-    await this.newPassword.check(
-      password,
-      await this.newPassword.knownOf(found),
-    );
+    await this.newPassword.checkFor(found, password);
 
     const userId = await this.tokens.consume(token, 'password_reset');
     if (userId !== found) return false;

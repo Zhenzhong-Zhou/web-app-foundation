@@ -11,13 +11,18 @@ import * as ts from 'typescript';
  */
 const SRC = join(__dirname, '..', '..');
 
-type Check = 'check' | 'checkObvious';
+type Check = 'check' | 'checkFor' | 'checkObvious';
+
+const CHECKS: Check[] = ['check', 'checkFor', 'checkObvious'];
 
 interface Setter {
   file: string;
   className: string;
   method: string;
-  /** `check` on the five routes; the obvious list alone for the demo seed's. */
+  /**
+   * `check` on the five routes, `checkFor` where the route holds only the
+   * account's id; the obvious list alone for the demo seed's.
+   */
   calls: Check;
 }
 
@@ -39,7 +44,7 @@ const SETTERS: Record<string, Setter[]> = {
       file: 'core/auth/auth.service.ts',
       className: 'AuthService',
       method: 'resetPassword',
-      calls: 'check',
+      calls: 'checkFor',
     },
   ],
   'ChangePasswordDto.newPassword': [
@@ -47,7 +52,7 @@ const SETTERS: Record<string, Setter[]> = {
       file: 'core/auth/account.service.ts',
       className: 'AccountService',
       method: 'changePassword',
-      calls: 'check',
+      calls: 'checkFor',
     },
   ],
   'AcceptInvitationDto.password': [
@@ -156,9 +161,8 @@ describe('the routes that set a new password (ADR-096)', () => {
     const counted = setters.map((setter) => {
       const method = methodOf(setter);
       const checks = callsTo(method, `this.newPassword.${setter.calls}`);
-      const other = callsTo(
-        method,
-        `this.newPassword.${setter.calls === 'check' ? 'checkObvious' : 'check'}`,
+      const other = CHECKS.filter((each) => each !== setter.calls).flatMap(
+        (each) => callsTo(method, `this.newPassword.${each}`),
       );
       const [hash] = callsTo(method, 'this.passwords.hash');
       return [

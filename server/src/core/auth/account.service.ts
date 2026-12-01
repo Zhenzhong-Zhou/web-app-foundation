@@ -148,10 +148,7 @@ export class AccountService {
     await this.confirmPassword(context.userId, dto.currentPassword);
     // Only once the current password is known good, so a stolen session
     // never asks the leak lookup (ADR-096, C4).
-    await this.newPassword.check(
-      dto.newPassword,
-      await this.newPassword.knownOf(context.userId),
-    );
+    await this.newPassword.checkFor(context.userId, dto.newPassword);
 
     const passwordHash = await this.passwords.hash(dto.newPassword);
     await this.db
