@@ -16,9 +16,14 @@
  *   written together (`123456789101112`); or the letter rows of the
  *   keyboard, typed along;
  * - the part of the person's email before the @, their own name, the
- *   organization's name, or the product's name;
+ *   organization's name, or the product's name; the person's and the
+ *   organization's names also in pinyin where they hold Chinese, the full
+ *   syllables pinyin.ts gives (王秀兰, `wangxiulan`), as a person whose
+ *   name is in 汉字 types it on a Latin keyboard;
  * - one of WELL_KNOWN_PASSWORDS, below.
  */
+
+import { namePinyin } from '../../common/pinyin';
 
 /**
  * What is known of the person setting the password, each where the caller
@@ -196,6 +201,11 @@ function isRun(text: string, chars: readonly string[]): boolean {
   );
 }
 
+/** A name's full syllables in pinyin, where it holds Chinese. */
+function fullPinyin(name: string | null | undefined): string | null {
+  return namePinyin(name)?.split(' ')[0] ?? null;
+}
+
 /** The part of an email before its @. */
 function localPart(email: string): string {
   const at = email.lastIndexOf('@');
@@ -219,7 +229,9 @@ export function obviousKind(
   const names = [
     known.email ? localPart(known.email) : null,
     known.name,
+    fullPinyin(known.name),
     known.organizationName,
+    fullPinyin(known.organizationName),
     known.productName,
   ];
   if (names.some((name) => name && readAs(name) === left)) return 'name';

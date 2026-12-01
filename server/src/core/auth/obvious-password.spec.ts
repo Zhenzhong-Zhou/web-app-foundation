@@ -59,6 +59,30 @@ describe('obviousKind', () => {
     expect(obviousKind('NorthsideTools2026!', { name: 'Ada' })).toBeNull();
   });
 
+  it('refuses the person’s name in pinyin where it is written in Chinese', () => {
+    const known = { name: '王秀兰' };
+    // The walkthrough panel's senior: her name, then her birth date.
+    for (const password of [
+      'wangxiulan19580312',
+      'Wang Xiulan 1958!',
+      '王秀兰19580312',
+    ]) {
+      expect(obviousKind(password, known)).toBe('name');
+    }
+    // The whole password, as for any name; and a name with no Chinese has
+    // no pinyin to compare.
+    expect(obviousKind('wang xiulan keeps the ledger', known)).toBeNull();
+    expect(obviousKind('wangxiulan19580312', { name: 'Wang' })).toBeNull();
+  });
+
+  it('refuses the organization’s name in pinyin where it is written in Chinese', () => {
+    const known = { organizationName: '北海蜂蜜' };
+    for (const password of ['beihaifengmi2026!', 'Beihai Fengmi 888888']) {
+      expect(obviousKind(password, known)).toBe('name');
+    }
+    expect(obviousKind('beihai fengmi sells clover honey', known)).toBeNull();
+  });
+
   it('refuses a well-known password, read as typed with any case, spaces or tail', () => {
     for (const password of [
       'correct horse battery staple',

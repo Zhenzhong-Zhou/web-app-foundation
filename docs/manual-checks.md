@@ -5439,11 +5439,13 @@ site, after a deploy that changes the setting, the route or the relay.
   此密码太容易被猜到。请换一个不同的密码，不要只在这个密码上稍作改动。), and no
   account is made. The organization's name with digits and marks after it,
   `Acme Co 2026!!!` for Acme Co, is refused alike, while a phrase that holds
-  it, `acme co ships green kettles`, is taken. The same refusal on an
-  invitation's page, which stays open; on Reset password, where another
-  password then works with the same link and no new email; and on Account's
-  Change password, the current password right, where nothing changes and no
-  other device is signed out. A leaked one, on a server whose leak check is
+  it, `acme co ships green kettles`, is taken. A name written in Chinese is
+  compared in pinyin too: on Register, as 王秀兰, `wangxiulan19580312` is
+  refused alike. The same refusal on an invitation's page, which stays
+  open; on Reset password, where another password then works with the same
+  link and no new email; and on Account's Change password, the current
+  password right, where nothing changes and no other device is signed out.
+  A leaked one, on a server whose leak check is
   on, as a dev server's and the live site's are: on Account's Change
   password, `ilovecoffee12345` is refused with "This password has appeared
   in a known data leak. Choose a different one rather than changing this one
@@ -8242,6 +8244,8 @@ first.
   refused where the leak check is on: MC-4302 extended.
 - 2026-12-01: ADR-096's review, Account's Help names a refused new
   password: MC-4303 extended.
+- 2026-12-01: ADR-096's review, a name in Chinese compared in pinyin too:
+  MC-4302 extended.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,

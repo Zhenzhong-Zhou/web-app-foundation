@@ -197,6 +197,25 @@ describe('Auth (e2e)', () => {
         expect(await db.select().from(users)).toHaveLength(0);
       });
 
+      it('refuses a Chinese name typed in pinyin with a birth date, without asking the lookup', async () => {
+        // The walkthrough panel's senior had hers accepted (#725).
+        for (const language of SUPPORTED_LOCALES) {
+          const refused = await authedAgent(app)
+            .post('/v1/auth/register')
+            .set('Accept-Language', language)
+            .send({
+              ...registration,
+              name: '王秀兰',
+              password: 'wangxiulan19580312',
+            })
+            .expect(400);
+          expectPasswordRefused(refused, 'obvious', language);
+        }
+
+        expect(leakLookupOf(app).asked).toEqual([]);
+        expect(await db.select().from(users)).toHaveLength(0);
+      });
+
       it('refuses the organization’s name, before the address is read: never the address’s 409', async () => {
         await authedAgent(app)
           .post('/v1/auth/register')
