@@ -1030,10 +1030,14 @@ describe('Orders (e2e)', () => {
         .send({ toLocationId: ctx.locationId, quantity: '10' })
         .expect(201);
 
-      await ctx.agent
+      // As the line shows it, with what to do instead (#241).
+      const refused = await ctx.agent
         .patch(`/v1/orders/${order.id}/lines/${order.lines[0].id}`)
         .send({ quantityOrdered: '50' })
         .expect(409);
+      expect(body<{ message: string }>(refused).message).toBe(
+        '10 each has already been received against this item, so it cannot be amended. Close the line short, and raise a new order for anything more.',
+      );
     });
 
     it('refuses a line belonging to another order', async () => {
