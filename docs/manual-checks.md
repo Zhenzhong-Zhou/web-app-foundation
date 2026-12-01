@@ -5423,14 +5423,15 @@ site, after a deploy that changes the setting, the route or the relay.
 ## 43. A new password (ADR-096)
 
 - **MC-4301** *(ADR-096)* The least length is 15. On Register, Reset
-  password, Account's Change password and an invitation's page, the hint
-  under the new password reads "At least 15 characters." (至少 15 个字符。 in
-  中文). Type 14 characters and press the button: nothing is sent, and the
-  browser points at the field. A tab opened before the deploy still checks
-  12: in the browser's developer tools, take the field's `minlength` away
-  and send 13 characters. The form's error reads "Use at least 15
-  characters for the password." (in 中文, 密码请至少使用 15 个字符。), and
-  nothing is made or changed.
+  password and Account's Change password, the hint under the new password
+  reads "At least 15 characters. Try several unrelated words." (至少 15
+  个字符。建议用几个互不相关的词组成。 in 中文); on an invitation's page it
+  ends "Only you will know it." Type 14 characters and press the button:
+  nothing is sent, and the browser points at the field. A tab opened
+  before the deploy still checks 12: in the browser's developer tools,
+  take the field's `minlength` away and send 13 characters. The form's
+  error reads "Use at least 15 characters for the password." (in 中文,
+  密码请至少使用 15 个字符。), and nothing is made or changed.
 - **MC-4302** *(ADR-096)* An obvious new password is refused, and nothing
   is used up. On Register, type `123456789101112` as the password and press
   the button: the form's error reads "This password is too easy to guess.
@@ -5443,11 +5444,26 @@ site, after a deploy that changes the setting, the route or the relay.
   password then works with the same link and no new email; and on Account's
   Change password, the current password right, where nothing changes and no
   other device is signed out.
+- **MC-4303** *(ADR-096)* A refused password is marked on its own field,
+  and the rest stays as typed. On Register, an invitation's page, Reset
+  password and Account's Change password, have the password refused as in
+  MC-4302: the password field and its hint turn red, and every other field
+  keeps what was typed, Change password's current password too, not marked.
+  With VoiceOver on, move to the password field: it reads the refusal's
+  words, then the hint. Type another password and press the button again:
+  the red goes. The same in 简体中文.
 
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R115** *(A new account took `123456789101112` as its password,
+  which met the length and nothing else, #725)* On Register, type
+  `123456789101112` as the password and press Create account: it is refused
+  as too easy to guess, the password field marked, and no account is made.
+  On Account's Change password, `password1234567` is refused the same way,
+  and the old password still signs in.
 
 - **MC-R112** *(Cancel order cancelled at once, with no question and no
   Undo, #539)* On a draft purchase order, Tab to Cancel order and press
@@ -8187,3 +8203,6 @@ first.
   tab's 12 to 14 characters refused in words: section 43, MC-4301 added.
 - 2026-12-01: ADR-096, an obvious or leaked new password refused on the
   five routes that set one, nothing used up: MC-4302 added.
+- 2026-12-01: ADR-096, the hint suggests several unrelated words, and a
+  refused password is marked on its field on the four forms: MC-4301
+  rewritten, MC-4303 and MC-R115 added.

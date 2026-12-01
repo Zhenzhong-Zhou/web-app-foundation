@@ -65,6 +65,9 @@ export function ChangePasswordForm() {
 
   // The current password was refused (#120): marked on its field.
   const wrongPassword = hasCode(errorCode, 'password_incorrect');
+  // The new one, refused as leaked or too easy to guess (ADR-096): marked
+  // on its own field.
+  const newPasswordRefused = hasCode(errorCode, 'password_refused');
 
   const changePassword = intl.formatMessage({
     id: 'account.password.title',
@@ -124,10 +127,12 @@ export function ChangePasswordForm() {
         fullWidth
         value={form.newPassword}
         onChange={update('newPassword')}
+        error={newPasswordRefused}
         helperText={intl.formatMessage(
           {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
+            id: 'auth.passwordHint',
+            defaultMessage:
+              'At least {count} characters. Try several unrelated words.',
           },
           { count: PASSWORD_MIN_LENGTH },
         )}
@@ -135,6 +140,12 @@ export function ChangePasswordForm() {
           htmlInput: {
             minLength: PASSWORD_MIN_LENGTH,
             maxLength: PASSWORD_MAX_LENGTH,
+            // Refused, the refusal's words, then the hint by MUI's own id
+            // for it, which a value set here replaces.
+            ...(newPasswordRefused && {
+              'aria-describedby':
+                'change-password-error newPassword-helper-text',
+            }),
           },
         }}
       />

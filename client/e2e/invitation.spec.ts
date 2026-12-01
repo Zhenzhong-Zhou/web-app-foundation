@@ -12,12 +12,14 @@ import {
   signInAs,
   uniqueEmail,
 } from './support/api';
+import { organizationInvitationInDatabase } from './support/database';
 import {
   confirmEmailInDatabase,
   latestEmailTo,
   tokenIn,
   verifyEmail,
 } from './support/mail';
+import { saidBy, saidOn } from './support/said';
 
 /**
  * The invitation page (ADR-077), as the invited person meets it: from the
@@ -313,4 +315,77 @@ test('its logo comes in the read, never from the file route', async ({
   const image = page.locator('img[src^="data:image/png;base64,"]');
   await expect(image).toBeVisible();
   expect(files).toEqual([]);
+});
+
+/**
+ * Accepting refused for an obvious password (ADR-096): the field marked
+ * and pointing at why and at the hint, the name as typed. Returns the
+ * field, for another password with the same link.
+ */
+async function refusedAsObvious(page: Page, obvious: string, button: string) {
+  await page.getByLabel('Your name').fill('Chen Jie');
+  const password = page.getByLabel(/^Choose a password/);
+  await password.fill(obvious);
+  const refused = page.waitForResponse(
+    (res) =>
+      res.url().includes('/invitations/accept') &&
+      res.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: button }).click();
+  expect((await refused).status()).toBe(400);
+
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
+  await expect(password).toHaveAccessibleDescription(
+    `${saidBy('en', 'auth.password.obvious')} ${saidOn('en', 'invitation.passwordHint', { count: 15 })}`,
+  );
+  await expect(page.getByLabel('Your name')).toHaveValue('Chen Jie');
+  return password;
+}
+
+test('an obvious password is refused, and the invitation then takes another (ADR-096)', async ({
+  browser,
+}) => {
+  const org = await inviter();
+  const { token } = await inviteByLink(org.api, uniqueEmail('obvious'));
+  const join = `Join ${org.organizationName}`;
+
+  const page = await signedOut(browser);
+  await open(page, token);
+  // The organization's name, digits and marks after it.
+  const password = await refusedAsObvious(
+    page,
+    `${org.organizationName} 2026!`,
+    join,
+  );
+
+  // Not accepted: the same link, another password.
+  await password.fill('kettle orbit lantern moss');
+  await page.getByRole('button', { name: join }).click();
+  await page.waitForURL('/');
+});
+
+test('an organization’s invitation refuses an obvious password, then sets up with another (ADR-096)', async ({
+  browser,
+}) => {
+  const token = await organizationInvitationInDatabase(
+    uniqueEmail('founder'),
+    'Harbour Herbs',
+  );
+
+  const page = await signedOut(browser);
+  await open(page, token);
+  const password = await refusedAsObvious(
+    page,
+    'Harbour Herbs 2026!',
+    'Set up Harbour Herbs',
+  );
+
+  // No organization started: the same link, another password.
+  await password.fill('kettle orbit lantern moss');
+  await page.getByRole('button', { name: 'Set up Harbour Herbs' }).click();
+  await page.waitForURL('/');
+  const me = (await (await page.request.get('/api/v1/auth/me')).json()) as {
+    organization: { name: string } | null;
+  };
+  expect(me.organization?.name).toBe('Harbour Herbs');
 });

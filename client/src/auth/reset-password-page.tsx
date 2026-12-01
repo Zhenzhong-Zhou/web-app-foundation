@@ -8,7 +8,7 @@ import {
 } from 'react-router-dom';
 
 import { PasswordField } from '../components/password-field';
-import { api } from '../lib/api';
+import { api, ApiError, hasCode } from '../lib/api';
 import { useFailureWords } from '../lib/use-failure-words';
 import {
   looksLikeToken,
@@ -37,6 +37,11 @@ export function ResetPasswordPage() {
   // A refusal as it came, worded as the page renders (ADR-081).
   const [error, setError] = useState<unknown>(null);
   const errorWords = useFailureWords(error);
+  // Refused as leaked or too easy to guess (ADR-096): marked on its field,
+  // the link still good for another.
+  const passwordRefused =
+    error instanceof ApiError &&
+    hasCode(error.code ?? null, 'password_refused');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: SubmitEvent) {
@@ -96,7 +101,11 @@ export function ResetPasswordPage() {
       })}
       onSubmit={handleSubmit}
     >
-      {errorWords && <Alert severity="error">{errorWords}</Alert>}
+      {errorWords && (
+        <Alert id="reset-password-error" severity="error">
+          {errorWords}
+        </Alert>
+      )}
 
       <PasswordField
         id="password"
@@ -109,10 +118,12 @@ export function ResetPasswordPage() {
         fullWidth
         value={password}
         onChange={(event) => setPassword(event.target.value)}
+        error={passwordRefused}
         helperText={intl.formatMessage(
           {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
+            id: 'auth.passwordHint',
+            defaultMessage:
+              'At least {count} characters. Try several unrelated words.',
           },
           { count: PASSWORD_MIN_LENGTH },
         )}
@@ -120,6 +131,11 @@ export function ResetPasswordPage() {
           htmlInput: {
             minLength: PASSWORD_MIN_LENGTH,
             maxLength: PASSWORD_MAX_LENGTH,
+            // Refused, the refusal's words, then the hint by MUI's own id
+            // for it, which a value set here replaces.
+            ...(passwordRefused && {
+              'aria-describedby': 'reset-password-error password-helper-text',
+            }),
           },
         }}
       />

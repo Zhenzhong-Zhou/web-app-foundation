@@ -99,6 +99,8 @@ function RegisterForm({
     password: '',
   });
   const [error, setError] = useState<string | null>(null);
+  // Refused as leaked or too easy to guess (ADR-096): marked on its field.
+  const [passwordRefused, setPasswordRefused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   function update(field: keyof typeof form) {
@@ -110,6 +112,7 @@ function RegisterForm({
     event.preventDefault();
     setSubmitting(true);
     setError(null);
+    setPasswordRefused(false);
 
     try {
       // The language chosen on these pages becomes the account's, so the
@@ -134,6 +137,10 @@ function RegisterForm({
         return;
       }
       setError(authMessageFor(caught));
+      setPasswordRefused(
+        caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'password_refused'),
+      );
       setSubmitting(false);
     }
   }
@@ -146,7 +153,11 @@ function RegisterForm({
       })}
       onSubmit={handleSubmit}
     >
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && (
+        <Alert id="register-error" severity="error">
+          {error}
+        </Alert>
+      )}
 
       <TextField
         id="name"
@@ -204,12 +215,15 @@ function RegisterForm({
         fullWidth
         value={form.password}
         onChange={update('password')}
+        error={passwordRefused}
         // Stated, never the authority — anything the browser checks is
-        // bypassed by curl, and the 400 is the real control.
+        // bypassed by curl, and the 400 is the real control. Several
+        // unrelated words are the easy way to the length (ADR-096).
         helperText={intl.formatMessage(
           {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
+            id: 'auth.passwordHint',
+            defaultMessage:
+              'At least {count} characters. Try several unrelated words.',
           },
           { count: PASSWORD_MIN_LENGTH },
         )}
@@ -217,6 +231,11 @@ function RegisterForm({
           htmlInput: {
             minLength: PASSWORD_MIN_LENGTH,
             maxLength: PASSWORD_MAX_LENGTH,
+            // Refused, the refusal's words, then the hint by MUI's own id
+            // for it, which a value set here replaces.
+            ...(passwordRefused && {
+              'aria-describedby': 'register-error password-helper-text',
+            }),
           },
         }}
       />

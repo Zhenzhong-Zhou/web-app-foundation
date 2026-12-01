@@ -33,6 +33,13 @@ function renderAt(path: '/register' | '/login') {
   );
 }
 
+/** The hint under a new password (ADR-096). */
+const HINT = 'At least 15 characters. Try several unrelated words.';
+
+/** The server's refusal of an obvious password, as it words it. */
+const OBVIOUS =
+  'This password is too easy to guess. Choose a different one rather than changing this one a little.';
+
 function byInvitation() {
   server.use(
     http.get('/api/v1/auth/registration', () =>
@@ -145,6 +152,66 @@ describe('RegisterPage', () => {
       screen.queryByRole('textbox', { name: 'Your name' }),
     ).not.toBeInTheDocument();
     expect(await screen.findByRole('progressbar')).toBeVisible();
+  });
+
+  it('hints the least length and several unrelated words (ADR-096)', async () => {
+    renderAt('/register');
+
+    expect(
+      await screen.findByLabelText(/^Password/, { selector: 'input' }),
+    ).toHaveAccessibleDescription(HINT);
+  });
+
+  it('marks the password a refusal is about, the rest as typed (ADR-096)', async () => {
+    // Refused as obvious, then for the address alone.
+    const answers = [
+      HttpResponse.json(
+        { statusCode: 400, message: OBVIOUS, code: 'password_refused' },
+        { status: 400 },
+      ),
+      HttpResponse.json(
+        { statusCode: 409, message: 'Email already registered.' },
+        { status: 409 },
+      ),
+    ];
+    server.use(http.post('/api/v1/auth/register', () => answers.shift()));
+    const user = userEvent.setup();
+    renderAt('/register');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your name' }),
+      'Mei Lin',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Company name' }),
+      'Northside',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email' }),
+      'mei@example.com',
+    );
+    const password = screen.getByLabelText(/^Password/, { selector: 'input' });
+    await user.type(password, '123456789101112');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    await waitFor(() =>
+      expect(password).toHaveAttribute('aria-invalid', 'true'),
+    );
+    expect(password).toHaveAccessibleDescription(`${OBVIOUS} ${HINT}`);
+    expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue(
+      'Mei Lin',
+    );
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveValue(
+      'Northside',
+    );
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
+      'mei@example.com',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText('Email already registered.')).toBeVisible();
+    expect(password).not.toHaveAttribute('aria-invalid', 'true');
+    expect(password).toHaveAccessibleDescription(HINT);
   });
 });
 

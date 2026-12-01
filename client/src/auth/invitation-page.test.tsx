@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
@@ -131,6 +131,42 @@ function open({
 /** A sentence whose words sit in several elements, bold role and all. */
 const sentence = (text: string) => (_: string, element: Element | null) =>
   element?.tagName === 'P' && element.textContent === text;
+
+/** The hint under the password a newcomer chooses (ADR-096). */
+const HINT =
+  'At least 15 characters. Try several unrelated words. Only you will know it.';
+
+/** The server's refusal of a password found in a leak, as it words it. */
+const LEAKED =
+  'This password has appeared in a known data leak. Choose a different one rather than changing this one a little.';
+
+/** Accepting refused for the password, as leaked (ADR-096). */
+function refusesThePassword() {
+  server.use(
+    http.post('/api/v1/invitations/accept', () =>
+      HttpResponse.json(
+        { statusCode: 400, message: LEAKED, code: 'password_refused' },
+        { status: 400 },
+      ),
+    ),
+  );
+}
+
+/**
+ * The password marked and pointing at the refusal's words, then the
+ * hint; the name as typed, the link still live, the button there again.
+ */
+async function expectThePasswordMarked(button: string) {
+  const password = screen.getByLabelText(/^Choose a password/, {
+    selector: 'input',
+  });
+  await waitFor(() => expect(password).toHaveAttribute('aria-invalid', 'true'));
+  expect(password).toHaveAccessibleDescription(`${LEAKED} ${HINT}`);
+  expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue(
+    'Chen Jie',
+  );
+  expect(screen.getByRole('button', { name: button })).toBeEnabled();
+}
 
 describe('InvitationPage (ADR-077)', () => {
   beforeEach(() => {
@@ -266,6 +302,36 @@ describe('InvitationPage (ADR-077)', () => {
     expect(
       screen.queryByRole('heading', { name: 'This invitation has ended' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('hints the least length and several unrelated words (ADR-096)', async () => {
+    reads(preview());
+    open();
+
+    expect(
+      await screen.findByLabelText(/^Choose a password/, {
+        selector: 'input',
+      }),
+    ).toHaveAccessibleDescription(HINT);
+  });
+
+  it('marks the password a refusal is about, the link still live (ADR-096)', async () => {
+    reads(preview());
+    refusesThePassword();
+    const user = userEvent.setup();
+    open();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Your name' }),
+      'Chen Jie',
+    );
+    await user.type(
+      screen.getByLabelText(/^Choose a password/, { selector: 'input' }),
+      'a-password-of-mine',
+    );
+    await user.click(screen.getByRole('button', { name: 'Join Alpha Co' }));
+
+    await expectThePasswordMarked('Join Alpha Co');
   });
 
   it('starts in the invitation’s language for a newcomer', async () => {
@@ -646,6 +712,28 @@ describe('InvitationPage, an organization invitation', () => {
         name: 'You can’t start an organization with this account yet',
       }),
     ).toBeVisible();
+  });
+
+  it('hints the least length and marks a refused password (ADR-096)', async () => {
+    offers(offer());
+    refusesThePassword();
+    const user = userEvent.setup();
+    open();
+
+    const password = await screen.findByLabelText(/^Choose a password/, {
+      selector: 'input',
+    });
+    expect(password).toHaveAccessibleDescription(HINT);
+    await user.type(
+      screen.getByRole('textbox', { name: 'Your name' }),
+      'Chen Jie',
+    );
+    await user.type(password, 'a-password-of-mine');
+    await user.click(
+      screen.getByRole('button', { name: 'Set up Harbour Herbs' }),
+    );
+
+    await expectThePasswordMarked('Set up Harbour Herbs');
   });
 
   it('reads an ended link as ended, by its code', async () => {
