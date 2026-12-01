@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import {
   type Database,
@@ -14,6 +14,7 @@ import {
   stockLevels,
   stockMovements,
 } from '../src/database/schema';
+import { productLockKey } from '../src/modules/stock/availability';
 import {
   addViewer,
   body,
@@ -1494,7 +1495,92 @@ describe('Production orders (e2e)', () => {
         .send({ reason: 'Too late' })
         .expect(409);
     });
+
+    /**
+     * #729: a save sent while a cancel on the same run is under way. The
+     * run's row is locked first, so the save waits for the cancel to commit
+     * and reads the status it left. The output's lock is held from another
+     * transaction until both wait, so the save has read the run before the
+     * cancel moves it.
+     */
+    it('refuses a close sent while a cancel on the run is under way', async () => {
+      await cancelBeside('close', {});
+    });
+
+    it('refuses an output sent while a cancel on the run is under way', async () => {
+      await cancelBeside('output', { quantity: '200', lot: { code: 'B-1' } });
+    });
+
+    /** A cancel, then the action once the cancel waits on the output's lock. */
+    async function cancelBeside(
+      action: 'close' | 'output',
+      fields: Record<string, unknown>,
+    ) {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const run = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.wip,
+        quantityPlanned: '500',
+      });
+      await alpha.agent
+        .post(`/v1/production-orders/${run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+
+      const output = await holdCode(alpha.organizationId, s.output);
+      const cancelled = alpha.agent
+        .post(`/v1/production-orders/${run.id}/cancel`)
+        .send({ reason: 'Line stopped' })
+        .then((res) => res);
+      await waitersReach(1);
+      const acted = alpha.agent
+        .post(`/v1/production-orders/${run.id}/${action}`)
+        .send(fields)
+        .then((res) => res);
+      await waitersReach(2);
+      output.release();
+      await output.done;
+
+      expect((await cancelled).status).toBe(200);
+      expect((await acted).status).toBe(409);
+    }
   });
+
+  /**
+   * One code's lock (lockCodes) held from another transaction until
+   * `release`, so every save on it stops there; `done` once let go.
+   */
+  async function holdCode(organizationId: string, variantId: string) {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    const done = db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${productLockKey(organizationId, variantId)}, 0))`,
+      );
+      held();
+      await released;
+    });
+    await holding;
+    return { release, done };
+  }
+
+  /** Until this many of the test database's sessions wait on a lock. */
+  async function waitersReach(count: number) {
+    for (let tries = 0; tries < 200; tries++) {
+      const { rows } = await db.execute<{ waiting: number }>(sql`
+        select count(*)::int as waiting
+        from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'
+      `);
+      if (rows[0].waiting >= count) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Fewer than ${count} sessions wait on a lock`);
+  }
 
   describe('scoping', () => {
     it('does not find another organization run', async () => {
