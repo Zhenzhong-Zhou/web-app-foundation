@@ -19,6 +19,7 @@ import { OrganizationDeletionTimer } from './organization-deletion.timer';
 import { OrganizationStartController } from './organization-start.controller';
 import { OrganizationStartService } from './organization-start.service';
 import { PasswordService } from './password.service';
+import { PasswordLeakService } from './password-leak.service';
 import { SessionService } from './session.service';
 import { SessionContextMiddleware } from './session-context.middleware';
 
@@ -48,6 +49,8 @@ import { SessionContextMiddleware } from './session-context.middleware';
     OrganizationDeletionTimer,
     // Starting one (ADR-078), an account's act before any organization.
     OrganizationStartService,
+    // Whether a new password has appeared in a leak (ADR-096).
+    PasswordLeakService,
   ],
   // Exported for the guard, and for password-change flows that must revoke
   // other sessions (ADR-011). AuthTokenService is exported so admin-created

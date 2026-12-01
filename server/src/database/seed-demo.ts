@@ -1,3 +1,7 @@
+// First, before AppModule reads its settings: a seed never asks the leak
+// lookup (ADR-096).
+import '../config/leak-check-off';
+
 import { Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';

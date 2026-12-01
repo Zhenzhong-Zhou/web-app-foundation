@@ -218,7 +218,8 @@ jobs:
           createdb -h localhost -U app foundation_e2e
 
       # Written at the repo root because that is where Docker Compose, NestJS,
-      # and playwright.config.ts all look for it.
+      # and playwright.config.ts all look for it. The password leak lookup
+      # off: nothing CI runs calls out, the demo seed included (ADR-096).
       - name: Write .env
         run: |
           cat > .env <<'ENVFILE'
@@ -243,6 +244,7 @@ jobs:
           RATE_LIMIT_TTL_SECONDS=60
           RATE_LIMIT_MAX=1000
           THROTTLE_FACTOR=100
+          PASSWORD_LEAK_CHECK=off
           ENVFILE
 
       - run: npm ci
@@ -490,6 +492,8 @@ jobs:
           PGPASSWORD: ci_password
         run: createdb -h localhost -U app foundation_e2e
 
+      # The password leak lookup off, as playwright.config.ts also says for
+      # the API it starts: nothing CI runs calls out (ADR-096).
       - name: Write .env
         run: |
           cat > .env <<'ENVFILE'
@@ -514,6 +518,7 @@ jobs:
           RATE_LIMIT_TTL_SECONDS=60
           RATE_LIMIT_MAX=1000
           THROTTLE_FACTOR=100
+          PASSWORD_LEAK_CHECK=off
           ENVFILE
 
       # The server tree too: playwright.config.ts starts the API itself with

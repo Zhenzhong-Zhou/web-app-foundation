@@ -6,6 +6,7 @@ import type { ThrottlerStorage } from '@nestjs/throttler';
 
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/bootstrap';
+import { PasswordLeakService } from '../../src/core/auth/password-leak.service';
 import { PERMISSIONS } from '../../src/core/authorization/permissions';
 import {
   type Database,
@@ -17,6 +18,7 @@ import {
   MailBrand,
   type MarkCheck,
 } from '../../src/shared/mail/mail-brand';
+import { StandInLeakLookup } from './leak-lookup';
 import { ResponseContractInterceptor } from './response-contract';
 
 /**
@@ -43,7 +45,11 @@ export async function createTestApp(
     // emails' mark (ADR-082), served unless a test says otherwise, and
     // never reaches the address.
     .overrideProvider(MAIL_MARK_CHECK)
-    .useValue(vi.fn<MarkCheck>(() => Promise.resolve(true)));
+    .useValue(vi.fn<MarkCheck>(() => Promise.resolve(true)))
+    // No test asks the password leak lookup (ADR-096): a stand-in answers,
+    // no unless a test says otherwise (leakLookupOf).
+    .overrideProvider(PasswordLeakService)
+    .useValue(new StandInLeakLookup());
   const builder = customize ? customize(base) : base;
 
   const moduleRef = await builder.compile();
