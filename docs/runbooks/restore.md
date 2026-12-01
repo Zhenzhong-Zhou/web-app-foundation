@@ -123,6 +123,14 @@ and that the migrations match the code.
 
 ## 4. The three kinds of restore
 
+For a database not on this machine, `restore.sh` and
+`check-files-backup.sh` check its certificate and name against the system's
+own authorities, and stop before anything is restored or read when they
+cannot (#744). When a new host's certificate is not signed by a public
+authority, set `PGSSLROOTCERT=<that host's CA file>` for the run. Only as a
+last resort, `RESTORE_PGSSLMODE=require` connects without the check: the
+password and every organization's rows then go to whichever server answers.
+
 ### The host is gone
 
 1. Create an empty Postgres 18 database anywhere.

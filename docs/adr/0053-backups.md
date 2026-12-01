@@ -281,3 +281,26 @@ server answered.
   without the check. An `sslmode` written inside `BACKUP_DATABASE_URL`
   would win over the environment's, so the secret stays the External URL
   as Render gives it.
+
+## Amendment (November 2026) — the restore and the files check verify the server they connect to (#744)
+
+`restore.sh` connected with `PGSSLMODE=prefer` and `check-files-backup.sh`
+with `require`: neither checked the server's certificate, though both run
+by hand against a database elsewhere, the restore writing every
+organization's rows into it and the files check reading production.
+
+- **One rule for the three scripts,** in `scripts/lib-backup.sh`:
+  `with_tls` holds #742's rule, `with_backup_tls` gives it
+  `BACKUP_PGSSLMODE`, and `with_restore_tls` gives it `RESTORE_PGSSLMODE`.
+- **Set, `RESTORE_PGSSLMODE` is used as it is,** with no root certificate
+  from the script: the monthly drill's `disable` for its own database.
+- **Unset, a database on this machine keeps `prefer`:** `localhost`,
+  `127.0.0.1` or `::1`, as `restore.sh` already tells for
+  `RESTORE_CONFIRM`.
+- **Unset, any other host is `verify-full`** with
+  `PGSSLROOTCERT=system`, a `PGSSLROOTCERT` already set kept.
+- **It fails closed.** A certificate that cannot be checked stops either
+  script at its first query, before anything is restored or read, in the
+  client's own words; nothing tries again without the check.
+- **The restore's refusals keep their order:** the checksum, then the
+  typed name, then a database that already has tables.
