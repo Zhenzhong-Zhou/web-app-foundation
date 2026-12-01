@@ -767,7 +767,8 @@ business.
   `Password leak check off` means the setting was set to `off`, and only
   the obvious list is applied. A warning,
   `The password leak lookup failed, …`, means the lookup did not answer
-  and the password was let through on the obvious list alone: it reaches
+  within 2 seconds, answered anything but 200, or failed, and the password
+  was let through on the obvious list alone: it reaches
   Sentry at most once an hour, and nothing breaks. Read the reason, and
   if it lasts for days, say so in the handoff.
 - **One organization export timed** at the large scale, before the first
