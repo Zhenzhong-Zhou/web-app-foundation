@@ -8,13 +8,13 @@ import { VERSION } from '../../common/version';
 import type { Env } from '../../config/env';
 
 /** The service asked, Have I Been Pwned's Pwned Passwords (ADR-096). */
-export const PWNED_PASSWORDS_HOST = 'api.pwnedpasswords.com';
+const PWNED_PASSWORDS_HOST = 'api.pwnedpasswords.com';
 
 /** How long the lookup waits before the password passes unchecked (R4). */
-export const LEAK_LOOKUP_WAIT_MS = 2000;
+const LEAK_LOOKUP_WAIT_MS = 2000;
 
 /** The application, named to the service as it asks (C4). */
-export const LEAK_LOOKUP_USER_AGENT = `web-app-foundation/${VERSION}`;
+const LEAK_LOOKUP_USER_AGENT = `web-app-foundation/${VERSION}`;
 
 const HOUR = 60 * 60 * 1000;
 

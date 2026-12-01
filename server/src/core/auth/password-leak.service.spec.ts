@@ -5,11 +5,7 @@ import { Logger } from '@nestjs/common';
 import { RecordingTracker } from '../../../test/utils/recording-tracker';
 import { VERSION } from '../../common/version';
 import { configOf } from '../../config/config-of';
-import {
-  LEAK_LOOKUP_USER_AGENT,
-  type LeakAnswer,
-  PasswordLeakService,
-} from './password-leak.service';
+import { type LeakAnswer, PasswordLeakService } from './password-leak.service';
 
 const PASSWORD = 'a lantern by the quiet harbour';
 const HASH = createHash('sha1').update(PASSWORD).digest('hex').toUpperCase();
@@ -90,7 +86,6 @@ describe('PasswordLeakService', () => {
       'Add-Padding': 'true',
       'User-Agent': `web-app-foundation/${VERSION}`,
     });
-    expect(LEAK_LOOKUP_USER_AGENT).toBe(`web-app-foundation/${VERSION}`);
     expect(Object.keys(init ?? {}).sort()).toEqual(['headers', 'signal']);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
 

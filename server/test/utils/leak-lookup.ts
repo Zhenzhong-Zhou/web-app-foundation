@@ -11,10 +11,7 @@ import {
  * password it was asked, so a test can say it was never asked. Its state
  * lasts as long as the app does: a suite that sets an answer resets it.
  */
-export class StandInLeakLookup implements Pick<
-  PasswordLeakService,
-  'leaked' | 'startLine'
-> {
+export class StandInLeakLookup implements Pick<PasswordLeakService, 'leaked'> {
   /** What the next lookups answer. */
   answer: LeakAnswer = 'no';
   /** Each password asked, in order. */
@@ -23,10 +20,6 @@ export class StandInLeakLookup implements Pick<
   leaked(password: string): Promise<LeakAnswer> {
     this.asked.push(password);
     return Promise.resolve(this.answer);
-  }
-
-  startLine(): string {
-    return 'Password leak check: a stand-in, for the tests';
   }
 
   /** Answers no again, and forgets what it was asked. */
