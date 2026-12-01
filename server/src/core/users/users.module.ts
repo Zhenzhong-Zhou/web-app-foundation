@@ -6,8 +6,9 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 @Module({
-  // For PasswordService, which AuthModule already exports; and the
-  // caller's permissions, for how exact last active may be (ADR-063).
+  // For PasswordService and NewPasswordService, which AuthModule exports;
+  // and the caller's permissions, for how exact last active may be
+  // (ADR-063).
   imports: [AuthModule, AuthorizationModule],
   controllers: [UsersController],
   providers: [UsersService],

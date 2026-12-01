@@ -18,6 +18,7 @@ import { AuthTokenService } from './auth-token.service';
 import type { AccountEvent } from './dto/account-event-response.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
+import { NewPasswordService } from './new-password.service';
 import { PasswordService } from './password.service';
 import type { RequestContext } from './request-context';
 import { SessionService } from './session.service';
@@ -55,6 +56,7 @@ export class AccountService {
     private readonly sessions: SessionService,
     private readonly tokens: AuthTokenService,
     private readonly events: AccountEventService,
+    private readonly newPassword: NewPasswordService,
   ) {}
 
   /**
@@ -144,6 +146,12 @@ export class AccountService {
     dto: ChangePasswordDto,
   ): Promise<number> {
     await this.confirmPassword(context.userId, dto.currentPassword);
+    // Only once the current password is known good, so a stolen session
+    // never asks the leak lookup (ADR-096, C4).
+    await this.newPassword.check(
+      dto.newPassword,
+      await this.newPassword.knownOf(context.userId),
+    );
 
     const passwordHash = await this.passwords.hash(dto.newPassword);
     await this.db

@@ -17,6 +17,7 @@ import {
 } from '../auth/account-event.service';
 import { type AuthenticatedUser, AuthService } from '../auth/auth.service';
 import { AuthTokenService } from '../auth/auth-token.service';
+import { NewPasswordService } from '../auth/new-password.service';
 import { PasswordService } from '../auth/password.service';
 import type { RequestContext } from '../auth/request-context';
 import { type NewSession, SessionService } from '../auth/session.service';
@@ -77,6 +78,7 @@ export class OrganizationInvitationAcceptanceService {
     private readonly events: AccountEventService,
     private readonly auth: AuthService,
     private readonly mail: MailBrand,
+    private readonly newPassword: NewPasswordService,
   ) {}
 
   /** Whether a live link is an organization invitation's. */
@@ -197,6 +199,14 @@ export class OrganizationInvitationAcceptanceService {
       .from(users)
       .where(eq(sql`lower(${users.email})`, invitation.email));
     if (account) throw signInFirst();
+
+    // Once the link is known live, and before anything is spent, so a
+    // password refused leaves the invitation open (ADR-096, R9).
+    await this.newPassword.check(password, {
+      email: invitation.email,
+      name,
+      organizationName: invitation.organizationName,
+    });
 
     // Hashed before the transaction opens, as at registration.
     const passwordHash = await this.passwords.hash(password);

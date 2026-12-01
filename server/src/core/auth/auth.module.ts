@@ -13,6 +13,7 @@ import { AccountPhotoService } from './account-photo.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthTokenService } from './auth-token.service';
+import { NewPasswordService } from './new-password.service';
 import { OrganizationDeletionController } from './organization-deletion.controller';
 import { OrganizationDeletionService } from './organization-deletion.service';
 import { OrganizationDeletionTimer } from './organization-deletion.timer';
@@ -49,20 +50,24 @@ import { SessionContextMiddleware } from './session-context.middleware';
     OrganizationDeletionTimer,
     // Starting one (ADR-078), an account's act before any organization.
     OrganizationStartService,
-    // Whether a new password has appeared in a leak (ADR-096).
+    // Whether a new password has appeared in a leak (ADR-096), and the
+    // check every new password meets, which asks it.
     PasswordLeakService,
+    NewPasswordService,
   ],
   // Exported for the guard, and for password-change flows that must revoke
   // other sessions (ADR-011). AuthTokenService is exported so admin-created
   // users can be issued a verification token from core/users; it,
   // AccountEventService and AuthService's verification email for accepting
-  // an invitation (ADR-077).
+  // an invitation (ADR-077); NewPasswordService for the invitations'
+  // new passwords and the demo seed's colleagues (ADR-096).
   exports: [
     SessionService,
     PasswordService,
     AuthTokenService,
     AccountEventService,
     AuthService,
+    NewPasswordService,
   ],
 })
 export class AuthModule implements NestModule {

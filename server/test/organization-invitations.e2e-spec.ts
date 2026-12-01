@@ -40,10 +40,12 @@ import {
   registerOrganization,
   roleIdNamed,
 } from './utils/fixtures';
+import { leakLookupOf } from './utils/leak-lookup';
 import { expectMailBrand } from './utils/mail-brand';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CHEN = 'chen.jie@harbourherbs.example';
@@ -104,6 +106,7 @@ describe('Organization invitations (e2e)', () => {
   beforeEach(async () => {
     await resetDatabase(app);
     mail.reset();
+    leakLookupOf(app).reset();
   });
 
   afterEach(() => {
@@ -333,6 +336,54 @@ describe('Organization invitations (e2e)', () => {
       // A printed link proves no inbox: the usual verification email.
       expect(mail.lastTo(CHEN)?.subject).toBe('Confirm your email address');
       expect(await actionsOf(accepted.id)).toContain('account.registered');
+    });
+
+    /**
+     * Refused, nothing is made and the link still works (ADR-096, R1,
+     * R9): the person types another password on the same page.
+     */
+    it('refuses a leaked password, starting nothing and keeping the link', async () => {
+      const issued = await invite();
+      const lookup = leakLookupOf(app);
+      lookup.answer = 'yes';
+
+      const refused = await acceptNew(issued.token).expect(400);
+      expect(body<Refusal>(refused)).toMatchObject({
+        message: said('en', 'auth.password.leaked'),
+        code: 'password_refused',
+      });
+      expect(lookup.asked).toEqual([PASSWORD]);
+
+      expect(await db.select().from(users)).toHaveLength(0);
+      expect(await db.select().from(organizations)).toHaveLength(0);
+      const [row] = await db.select().from(organizationInvitations);
+      expect(row.acceptedAt).toBeNull();
+      expect((await read(issued.token)).organizationInvitation).not.toBeNull();
+
+      lookup.answer = 'no';
+      await acceptNew(issued.token).expect(200);
+    });
+
+    it('refuses the organization’s name without asking the lookup', async () => {
+      const issued = await invite();
+
+      const refused = await acceptNew(issued.token, authedAgent(app), {
+        password: 'Harbour Herbs 2026!',
+      }).expect(400);
+      expect(body<Refusal>(refused)).toMatchObject({
+        message: said('en', 'auth.password.obvious'),
+        code: 'password_refused',
+      });
+      expect(leakLookupOf(app).asked).toEqual([]);
+      expect(await db.select().from(users)).toHaveLength(0);
+    });
+
+    it('takes the password when the lookup does not answer (R4)', async () => {
+      const issued = await invite();
+      leakLookupOf(app).answer = 'unknown';
+
+      await acceptNew(issued.token).expect(200);
+      expect(await db.select().from(users)).toHaveLength(1);
     });
 
     it('spends the link: a second accept is refused as ended', async () => {

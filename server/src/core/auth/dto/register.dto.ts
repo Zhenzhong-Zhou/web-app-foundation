@@ -26,7 +26,9 @@ export class RegisterDto {
   @MaxLength(254) // RFC 5321 maximum
   email!: string;
 
-  // Length only, as every new password is (account-rules.ts).
+  // Its length here (account-rules.ts); the leaked and the obvious are
+  // refused after, by the check every new password meets
+  // (new-password.service.ts, ADR-096).
   @IsString()
   @IsLongEnoughPassword()
   @MaxLength(PASSWORD_MAX_LENGTH)

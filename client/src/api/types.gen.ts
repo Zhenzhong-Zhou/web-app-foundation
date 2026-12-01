@@ -4189,6 +4189,7 @@ export const ErrorCode = {
   STOCK_NOT_USABLE: 'stock_not_usable',
   LOT_CODE_IN_USE: 'lot_code_in_use',
   LOT_CODE_FORMER: 'lot_code_former',
+  PASSWORD_REFUSED: 'password_refused',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

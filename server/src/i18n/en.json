@@ -363,6 +363,8 @@
   "auth.missingPermission.ask": "{lacking} {count, plural, other {{names} can change your roles.}}",
   "auth.noOrganization": "You do not belong to any organization",
   "auth.noRole": "No role in the current organization",
+  "auth.password.leaked": "This password has appeared in a known data leak. Choose a different one rather than changing this one a little.",
+  "auth.password.obvious": "This password is too easy to guess. Choose a different one rather than changing this one a little.",
   "auth.registrationClosed": "New organizations join by invitation here. Open the link you were sent, or ask someone in your organization to invite you.",
   "auth.required": "Authentication required",
   "auth.start.alreadyMember": "Your account already belongs to an organization, and an account can belong to only one for now. Leave it first, then start a new one.",

@@ -363,6 +363,8 @@
   "auth.missingPermission.ask": "{lacking} {count, plural, one {{names} peut modifier vos rôles.} other {{names} peuvent modifier vos rôles.}}",
   "auth.noOrganization": "Vous n’appartenez à aucune organisation",
   "auth.noRole": "Aucun rôle dans l’organisation actuelle",
+  "auth.password.leaked": "Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre plutôt que de modifier légèrement celui-ci.",
+  "auth.password.obvious": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre plutôt que de modifier légèrement celui-ci.",
   "auth.registrationClosed": "Ici, la création d’une nouvelle organisation se fait sur invitation. Ouvrez le lien reçu ou demandez à une personne de votre organisation de vous inviter.",
   "auth.required": "Connexion requise",
   "auth.start.alreadyMember": "Votre compte est déjà associé à une organisation. Pour l’instant, un compte ne peut appartenir qu’à une seule organisation. Quittez-la avant d’en créer une nouvelle.",

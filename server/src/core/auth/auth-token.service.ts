@@ -118,6 +118,32 @@ export class AuthTokenService {
   }
 
   /**
+   * The account a live link is for, spending nothing: a reset reads its
+   * link before the new password is checked, so a password refused leaves
+   * the link working (ADR-096, R9). consume() spends it after, and its own
+   * condition still settles two requests at once. Null for anything not
+   * live, all alike.
+   */
+  async find(
+    token: string,
+    purpose: AccountTokenPurpose,
+  ): Promise<string | null> {
+    const [row] = await this.db
+      .select({ userId: authTokens.userId })
+      .from(authTokens)
+      .where(
+        and(
+          eq(authTokens.tokenHash, hashToken(token)),
+          eq(authTokens.purpose, purpose),
+          isNull(authTokens.consumedAt),
+          gt(authTokens.expiresAt, new Date()),
+        ),
+      );
+
+    return row?.userId ?? null;
+  }
+
+  /**
    * Called on password change and reset: any outstanding reset link must stop
    * working once the password has changed by another route, or an attacker who
    * requested one earlier still holds a way in.

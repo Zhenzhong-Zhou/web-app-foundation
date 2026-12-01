@@ -14,6 +14,7 @@ import { memberships, roles, users } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t, type Translatable } from '../../i18n/translate';
 import { recordPrevious } from '../audit/audit-context';
+import { NewPasswordService } from '../auth/new-password.service';
 import { PasswordService } from '../auth/password.service';
 import { RequestContext } from '../auth/request-context';
 import type { RoleRef } from '../authorization/dto/role-response.dto';
@@ -60,6 +61,7 @@ export class UsersService {
     // The lint rule does not cover core/users, so this import is a deliberate
     // exception — see the comment in create().
     private readonly passwords: PasswordService,
+    private readonly newPassword: NewPasswordService,
   ) {}
 
   /**
@@ -105,6 +107,12 @@ export class UsersService {
       );
     }
 
+    // The obvious list alone, never the leak lookup: the demo's password is
+    // known on purpose, and a seed never calls out (ADR-096).
+    this.newPassword.checkObvious(input.password, {
+      email: input.email,
+      name: input.name,
+    });
     const passwordHash = await this.passwords.hash(input.password);
 
     try {

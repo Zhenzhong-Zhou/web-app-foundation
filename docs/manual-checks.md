@@ -5431,6 +5431,18 @@ site, after a deploy that changes the setting, the route or the relay.
   and send 13 characters. The form's error reads "Use at least 15
   characters for the password." (in 中文, 密码请至少使用 15 个字符。), and
   nothing is made or changed.
+- **MC-4302** *(ADR-096)* An obvious new password is refused, and nothing
+  is used up. On Register, type `123456789101112` as the password and press
+  the button: the form's error reads "This password is too easy to guess.
+  Choose a different one rather than changing this one a little." (in 中文,
+  此密码太容易被猜到。请换一个不同的密码，不要只在这个密码上稍作改动。), and no
+  account is made. The organization's name with digits and marks after it,
+  `Acme Co 2026!!!` for Acme Co, is refused alike, while a phrase that holds
+  it, `acme co ships green kettles`, is taken. The same refusal on an
+  invitation's page, which stays open; on Reset password, where another
+  password then works with the same link and no new email; and on Account's
+  Change password, the current password right, where nothing changes and no
+  other device is signed out.
 
 ## Regressions
 
@@ -8173,3 +8185,5 @@ first.
   added.
 - 2026-12-01: ADR-096, a new password's least length, 15, and an open
   tab's 12 to 14 characters refused in words: section 43, MC-4301 added.
+- 2026-12-01: ADR-096, an obvious or leaked new password refused on the
+  five routes that set one, nothing used up: MC-4302 added.

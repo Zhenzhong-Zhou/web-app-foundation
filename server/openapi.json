@@ -26149,7 +26149,8 @@
           "product_names_changed",
           "stock_not_usable",
           "lot_code_in_use",
-          "lot_code_former"
+          "lot_code_former",
+          "password_refused"
         ]
       },
       "ApiVocabulary": {

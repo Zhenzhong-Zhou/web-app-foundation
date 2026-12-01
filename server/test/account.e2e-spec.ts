@@ -12,9 +12,11 @@ import {
   users,
 } from '../src/database/schema';
 import { body, createE2eApp, PASSWORD } from './utils/fixtures';
+import { leakLookupOf } from './utils/leak-lookup';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
 
 interface SessionSummary {
   id: string;
@@ -57,6 +59,7 @@ describe('Account (e2e)', () => {
   beforeEach(async () => {
     await resetDatabase(app);
     mail.reset();
+    leakLookupOf(app).reset();
   });
 
   /** Registers and returns an agent holding the resulting session. */
@@ -144,6 +147,64 @@ describe('Account (e2e)', () => {
       // A 401 that still wrote the hash would be invisible from outside.
       const [after] = await db.select().from(users);
       expect(after.passwordHash).toBe(before.passwordHash);
+      // Nor does a stolen session ask the leak lookup (ADR-096, C4): only
+      // registering did.
+      expect(leakLookupOf(app).asked).toEqual([PASSWORD]);
+    });
+
+    /**
+     * Refused, the password is not changed and no device is signed out
+     * (ADR-096, R1, R2): the person types another.
+     */
+    it('refuses a leaked new password, changing nothing and signing no device out', async () => {
+      const agent = await register();
+      await signInAgain();
+      const [before] = await db.select().from(users);
+      const lookup = leakLookupOf(app);
+      lookup.reset();
+      lookup.answer = 'yes';
+
+      const res = await agent
+        .post('/v1/account/password')
+        .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
+        .expect(400);
+      expect(body<{ message: string; code?: string }>(res)).toMatchObject({
+        message: said('en', 'auth.password.leaked'),
+        code: 'password_refused',
+      });
+      expect(lookup.asked).toEqual([NEW_PASSWORD]);
+
+      const [after] = await db.select().from(users);
+      expect(after.passwordHash).toBe(before.passwordHash);
+      expect(await db.select().from(sessions)).toHaveLength(2);
+      await signInAgain();
+    });
+
+    it('refuses the organization’s name without asking the lookup', async () => {
+      const agent = await register();
+      leakLookupOf(app).reset();
+
+      const res = await agent
+        .post('/v1/account/password')
+        .send({ currentPassword: PASSWORD, newPassword: 'Account Co 2026!!!' })
+        .expect(400);
+      expect(body<{ message: string; code?: string }>(res)).toMatchObject({
+        message: said('en', 'auth.password.obvious'),
+        code: 'password_refused',
+      });
+      expect(leakLookupOf(app).asked).toEqual([]);
+      await signInAgain();
+    });
+
+    it('takes the new password when the lookup does not answer (R4)', async () => {
+      const agent = await register();
+      leakLookupOf(app).answer = 'unknown';
+
+      await agent
+        .post('/v1/account/password')
+        .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
+        .expect(200);
+      await signInAgain(EMAIL, NEW_PASSWORD);
     });
 
     it('sets the new password and refuses the old one', async () => {

@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import { SUPPORTED_LOCALES } from '../src/common/locales';
 import { PasswordService } from '../src/core/auth/password.service';
@@ -10,6 +10,7 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  authTokens,
   memberships,
   organizations,
   sessions,
@@ -21,6 +22,7 @@ import {
   type MarkCheck,
 } from '../src/shared/mail/mail-brand';
 import { body, createE2eApp, PASSWORD } from './utils/fixtures';
+import { leakLookupOf } from './utils/leak-lookup';
 import {
   expectBlocksInOrder,
   expectMailBrand,
@@ -31,6 +33,11 @@ import { RecordingTracker } from './utils/recording-tracker';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
+
+interface Refusal {
+  message: string;
+  code?: string;
+}
 
 /**
  * The claims step 3 rests on that a black-box HTTP check cannot make, because
@@ -66,6 +73,7 @@ describe('Auth (e2e)', () => {
   beforeEach(async () => {
     await resetDatabase(app);
     mail.reset();
+    leakLookupOf(app).reset();
   });
 
   describe('registration', () => {
@@ -153,6 +161,79 @@ describe('Auth (e2e)', () => {
         .expect(201);
       expect(await db.select().from(users)).toHaveLength(1);
     });
+
+    /**
+     * A new password that has leaked, or is obvious, is refused before
+     * anything is written, in the reader's language, with one code for
+     * the form to mark its field (ADR-096, R1, R2, R6).
+     */
+    describe('a password refused', () => {
+      it('refuses one the lookup says has leaked, in each language, and makes nothing', async () => {
+        const lookup = leakLookupOf(app);
+        lookup.answer = 'yes';
+
+        for (const language of SUPPORTED_LOCALES) {
+          const refused = await authedAgent(app)
+            .post('/v1/auth/register')
+            .set('Accept-Language', language)
+            .send(registration)
+            .expect(400);
+          expect(body<Refusal>(refused)).toMatchObject({
+            message: said(language, 'auth.password.leaked'),
+            code: 'password_refused',
+          });
+        }
+
+        expect(lookup.asked).toEqual(SUPPORTED_LOCALES.map(() => PASSWORD));
+        expect(await db.select().from(users)).toHaveLength(0);
+        expect(await db.select().from(organizations)).toHaveLength(0);
+        expect(await db.select().from(sessions)).toHaveLength(0);
+      });
+
+      it('refuses an obvious one, #725’s, without asking the lookup', async () => {
+        for (const language of SUPPORTED_LOCALES) {
+          const refused = await authedAgent(app)
+            .post('/v1/auth/register')
+            .set('Accept-Language', language)
+            .send({ ...registration, password: '123456789101112' })
+            .expect(400);
+          expect(body<Refusal>(refused)).toMatchObject({
+            message: said(language, 'auth.password.obvious'),
+            code: 'password_refused',
+          });
+        }
+
+        expect(leakLookupOf(app).asked).toEqual([]);
+        expect(await db.select().from(users)).toHaveLength(0);
+      });
+
+      it('refuses the organization’s name, before the address is read: never the address’s 409', async () => {
+        await authedAgent(app)
+          .post('/v1/auth/register')
+          .send(registration)
+          .expect(201);
+        leakLookupOf(app).reset();
+
+        const refused = await authedAgent(app)
+          .post('/v1/auth/register')
+          .send({ ...registration, password: 'E2E Co 2026!!!!!!' })
+          .expect(400);
+        expect(body<Refusal>(refused).code).toBe('password_refused');
+        expect(leakLookupOf(app).asked).toEqual([]);
+        expect(await db.select().from(users)).toHaveLength(1);
+      });
+
+      it('takes the password when the lookup does not answer (R4)', async () => {
+        leakLookupOf(app).answer = 'unknown';
+
+        await authedAgent(app)
+          .post('/v1/auth/register')
+          .send(registration)
+          .expect(201);
+        expect(leakLookupOf(app).asked).toEqual([PASSWORD]);
+        expect(await db.select().from(users)).toHaveLength(1);
+      });
+    });
   });
 
   describe('login', () => {
@@ -178,6 +259,26 @@ describe('Auth (e2e)', () => {
         .expect(401);
 
       expect(await db.select().from(sessions)).toHaveLength(0);
+    });
+
+    /**
+     * A password set before the least length was 15, and one the obvious
+     * list would refuse now, signs in as it did: sign-in checks nothing
+     * new (ADR-096, R8).
+     */
+    it('signs in with a 12-character password set before, asking nothing new', async () => {
+      const earlier = '123456789012';
+      await db
+        .update(users)
+        .set({ passwordHash: await app.get(PasswordService).hash(earlier) })
+        .where(eq(users.email, EMAIL));
+      leakLookupOf(app).reset();
+
+      await authedAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: EMAIL, password: earlier })
+        .expect(200);
+      expect(leakLookupOf(app).asked).toEqual([]);
     });
 
     it('accepts an address in any casing', async () => {
@@ -487,6 +588,105 @@ describe('Auth (e2e)', () => {
         .post('/v1/auth/login')
         .send({ email: EMAIL, password: NEW_PASSWORD })
         .expect(200);
+    });
+
+    /** A reset's link, live and unspent, as the person would open it. */
+    async function resetLink(): Promise<string> {
+      await authedAgent(app).post('/v1/auth/register').send(registration);
+      mail.reset();
+      await authedAgent(app)
+        .post('/v1/auth/forgot-password')
+        .send({ email: EMAIL });
+      return tokenFrom(mail.lastTo(EMAIL)!.html);
+    }
+
+    async function resetLinkSpent(): Promise<boolean> {
+      const [row] = await db
+        .select({ consumedAt: authTokens.consumedAt })
+        .from(authTokens)
+        .where(
+          and(
+            eq(authTokens.purpose, 'password_reset'),
+            isNull(authTokens.consumedAt),
+          ),
+        );
+      return row === undefined;
+    }
+
+    /**
+     * Refused, the password is not changed and the link still works
+     * (ADR-096, R1, R9): the person types another, with no new email.
+     */
+    it('refuses a leaked password, changes nothing, and keeps the link', async () => {
+      const token = await resetLink();
+      const lookup = leakLookupOf(app);
+      lookup.reset();
+      lookup.answer = 'yes';
+
+      const refused = await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token, password: NEW_PASSWORD })
+        .expect(400);
+      expect(body<Refusal>(refused)).toMatchObject({
+        message: said('en', 'auth.password.leaked'),
+        code: 'password_refused',
+      });
+      expect(lookup.asked).toEqual([NEW_PASSWORD]);
+
+      expect(await resetLinkSpent()).toBe(false);
+      expect(await db.select().from(sessions)).toHaveLength(1);
+      await authedAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: EMAIL, password: PASSWORD })
+        .expect(200);
+    });
+
+    it('refuses the account’s organization’s name without asking the lookup, then takes another with the same link', async () => {
+      const token = await resetLink();
+      leakLookupOf(app).reset();
+
+      const refused = await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token, password: 'E2E Co 2026!!!!!!' })
+        .expect(400);
+      expect(body<Refusal>(refused)).toMatchObject({
+        message: said('en', 'auth.password.obvious'),
+        code: 'password_refused',
+      });
+      expect(leakLookupOf(app).asked).toEqual([]);
+      expect(await resetLinkSpent()).toBe(false);
+
+      await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token, password: NEW_PASSWORD })
+        .expect(204);
+      expect(await resetLinkSpent()).toBe(true);
+      await authedAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: EMAIL, password: NEW_PASSWORD })
+        .expect(200);
+    });
+
+    it('takes the password when the lookup does not answer (R4)', async () => {
+      const token = await resetLink();
+      leakLookupOf(app).answer = 'unknown';
+
+      await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token, password: NEW_PASSWORD })
+        .expect(204);
+      await authedAgent(app)
+        .post('/v1/auth/login')
+        .send({ email: EMAIL, password: NEW_PASSWORD })
+        .expect(200);
+    });
+
+    it('never asks the lookup with a bad link', async () => {
+      await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token: 'a'.repeat(43), password: NEW_PASSWORD })
+        .expect(400);
+      expect(leakLookupOf(app).asked).toEqual([]);
     });
 
     it('spends the token', async () => {

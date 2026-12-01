@@ -31,7 +31,9 @@ export class AcceptInvitationDto extends InvitationTokenDto {
   @MaxLength(NAME_MAX_LENGTH)
   name?: string;
 
-  // Length only, as every new password is (account-rules.ts).
+  // Its length here (account-rules.ts); the leaked and the obvious are
+  // refused after, by the check every new password meets
+  // (new-password.service.ts, ADR-096).
   @IsOptional()
   @IsString()
   @IsLongEnoughPassword()
