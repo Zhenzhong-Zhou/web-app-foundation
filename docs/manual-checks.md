@@ -5443,7 +5443,13 @@ site, after a deploy that changes the setting, the route or the relay.
   invitation's page, which stays open; on Reset password, where another
   password then works with the same link and no new email; and on Account's
   Change password, the current password right, where nothing changes and no
-  other device is signed out.
+  other device is signed out. A leaked one, on a server whose leak check is
+  on, as a dev server's and the live site's are: on Account's Change
+  password, `ilovecoffee12345` is refused with "This password has appeared
+  in a known data leak. Choose a different one rather than changing this one
+  a little." (in 中文,
+  此密码曾出现在已知的数据泄露中。请换一个不同的密码，不要只在这个密码上稍作改动。),
+  and nothing changes.
 - **MC-4303** *(ADR-096)* A refused password is marked on its own field,
   and the rest stays as typed. On Register, an invitation's page, Reset
   password and Account's Change password, have the password refused as in
@@ -8230,6 +8236,8 @@ first.
   MC-4303 extended.
 - 2026-12-01: ADR-096's review, a refused new password's hint keeps its
   colour: MC-4303 changed.
+- 2026-12-01: ADR-096's review, a leaked password that is not obvious,
+  refused where the leak check is on: MC-4302 extended.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,
