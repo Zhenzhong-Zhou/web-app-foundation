@@ -426,6 +426,48 @@ describe('Orders (e2e)', () => {
       expect(row.status).toBe('confirmed');
     });
 
+    /**
+     * When a sale was confirmed is its place in line for stock (ADR-045).
+     * Saving it again, its status sent as it stands, keeps that place
+     * (#727).
+     */
+    it('keeps a confirmed sale’s place in line when it is saved again', async () => {
+      const ctx = await setup('alpha');
+      const order = body<{ order: OrderResponse }>(
+        await ctx.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: ctx.partnerId,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: ctx.variant.id,
+                quantityOrdered: '4',
+                unitPrice: '12.5',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+
+      await ctx.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+      const [before] = await db.select().from(orders);
+      expect(before.confirmedAt).not.toBeNull();
+
+      await ctx.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed', note: 'Call before delivery' })
+        .expect(204);
+
+      const [after] = await db.select().from(orders);
+      expect(after.note).toBe('Call before delivery');
+      expect(after.confirmedAt).toEqual(before.confirmedAt);
+    });
+
     it('refuses a transition that skips confirmation', async () => {
       const ctx = await setup('alpha');
       const order = body<{ order: OrderResponse }>(
