@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
+import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { ResetPasswordPage } from './reset-password-page';
@@ -43,10 +44,7 @@ describe('ResetPasswordPage', () => {
       http.post('/api/v1/auth/reset-password', async ({ request }) => {
         sent.push(await request.json());
         return sent.length === 1
-          ? HttpResponse.json(
-              { statusCode: 400, message: OBVIOUS, code: 'password_refused' },
-              { status: 400 },
-            )
+          ? apiError(400, OBVIOUS, 'password_refused')
           : new HttpResponse(null, { status: 204 });
       }),
     );

@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { browserTimeZone } from '../lib/time-zone';
+import { apiError } from '../test/handlers';
 import { server } from '../test/setup';
 import { deploy, OUTDATED, outdatedRefusal } from '../test/version';
 import { AuthContext } from './auth-context';
@@ -165,14 +166,8 @@ describe('RegisterPage', () => {
   it('marks the password a refusal is about, the rest as typed (ADR-096)', async () => {
     // Refused as obvious, then for the address alone.
     const answers = [
-      HttpResponse.json(
-        { statusCode: 400, message: OBVIOUS, code: 'password_refused' },
-        { status: 400 },
-      ),
-      HttpResponse.json(
-        { statusCode: 409, message: 'Email already registered.' },
-        { status: 409 },
-      ),
+      apiError(400, OBVIOUS, 'password_refused'),
+      apiError(409, 'Email already registered.'),
     ];
     server.use(http.post('/api/v1/auth/register', () => answers.shift()));
     const user = userEvent.setup();

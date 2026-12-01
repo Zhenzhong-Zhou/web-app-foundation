@@ -11,6 +11,7 @@ import type {
   OrganizationInvitationPreview,
 } from '../api/types.gen';
 import { browserTimeZone } from '../lib/time-zone';
+import { apiError } from '../test/handlers';
 import { server } from '../test/setup';
 import { AuthContext } from './auth-context';
 import { InvitationPage } from './invitation-page';
@@ -144,10 +145,7 @@ const LEAKED =
 function refusesThePassword() {
   server.use(
     http.post('/api/v1/invitations/accept', () =>
-      HttpResponse.json(
-        { statusCode: 400, message: LEAKED, code: 'password_refused' },
-        { status: 400 },
-      ),
+      apiError(400, LEAKED, 'password_refused'),
     ),
   );
 }

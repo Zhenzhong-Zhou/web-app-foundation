@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { apiError } from '../test/handlers';
 import { server } from '../test/setup';
 import { ChangePasswordForm } from './change-password-form';
 
@@ -26,10 +27,7 @@ describe('ChangePasswordForm', () => {
   it('marks the new password a refusal is about, the current one kept (ADR-096)', async () => {
     server.use(
       http.post('/api/v1/account/password', () =>
-        HttpResponse.json(
-          { statusCode: 400, message: LEAKED, code: 'password_refused' },
-          { status: 400 },
-        ),
+        apiError(400, LEAKED, 'password_refused'),
       ),
     );
     const user = userEvent.setup();
