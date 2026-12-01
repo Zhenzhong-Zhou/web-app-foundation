@@ -5447,10 +5447,11 @@ site, after a deploy that changes the setting, the route or the relay.
 - **MC-4303** *(ADR-096)* A refused password is marked on its own field,
   and the rest stays as typed. On Register, an invitation's page, Reset
   password and Account's Change password, have the password refused as in
-  MC-4302: the password field and its hint turn red, and every other field
+  MC-4302: the password field and its hint turn red, focus moves to the
+  password field, scrolled into view on a phone, and every other field
   keeps what was typed, Change password's current password too, not marked.
-  With VoiceOver on, move to the password field: it reads the refusal's
-  words, then the hint. Type another password and press the button again:
+  With VoiceOver on, the password field reads the refusal's words, then the
+  hint, as focus arrives. Type another password and press the button again:
   the red goes. The same in 简体中文.
 
 ## Regressions
@@ -8225,6 +8226,8 @@ first.
 - 2026-12-01: ADR-096, the hint suggests several unrelated words, and a
   refused password is marked on its field on the four forms: MC-4301
   rewritten, MC-4303 and MC-R115 added.
+- 2026-12-01: ADR-096's review, focus goes to a refused new password:
+  MC-4303 extended.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,

@@ -153,8 +153,9 @@ function refusesThePassword() {
 }
 
 /**
- * The password marked and pointing at the refusal's words, then the
- * hint; the name as typed, the link still live, the button there again.
+ * The password marked, focused and pointing at the refusal's words, then
+ * the hint; the name as typed, the link still live, the button there
+ * again.
  */
 async function expectThePasswordMarked(button: string) {
   const password = screen.getByLabelText(/^Choose a password/, {
@@ -162,6 +163,7 @@ async function expectThePasswordMarked(button: string) {
   });
   await waitFor(() => expect(password).toHaveAttribute('aria-invalid', 'true'));
   expect(password).toHaveAccessibleDescription(`${LEAKED} ${HINT}`);
+  expect(password).toHaveFocus();
   expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue(
     'Chen Jie',
   );

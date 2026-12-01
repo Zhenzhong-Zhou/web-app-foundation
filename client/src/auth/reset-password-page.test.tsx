@@ -63,6 +63,7 @@ describe('ResetPasswordPage', () => {
       expect(password).toHaveAttribute('aria-invalid', 'true'),
     );
     expect(password).toHaveAccessibleDescription(`${OBVIOUS} ${HINT}`);
+    expect(password).toHaveFocus();
 
     await user.clear(password);
     await user.type(password, 'kettle orbit lantern moss');

@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl';
 
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../lib/validation';
 import { PasswordField } from './password-field';
+import { useFocusRefused } from './use-focus-refused';
 
 type NewPasswordFieldProps = Omit<
   TextFieldProps,
@@ -31,7 +32,8 @@ type NewPasswordFieldProps = Omit<
  * length.
  *
  * Refused, the field is marked and reads the refusal's words, then the
- * hint by MUI's own id for it, which a value set here replaces.
+ * hint by MUI's own id for it, which a value set here replaces; and focus
+ * goes to it, not left on the page above Email, far from it on a phone.
  */
 export function NewPasswordField({
   id,
@@ -40,6 +42,9 @@ export function NewPasswordField({
   ...props
 }: NewPasswordFieldProps) {
   const intl = useIntl();
+
+  // PasswordField keeps its input's ref; the input carries the id.
+  useFocusRefused(id, refusedBy !== undefined);
 
   return (
     <PasswordField

@@ -50,6 +50,7 @@ describe('ChangePasswordForm', () => {
       expect(newPasswordField()).toHaveAttribute('aria-invalid', 'true'),
     );
     expect(newPasswordField()).toHaveAccessibleDescription(`${LEAKED} ${HINT}`);
+    expect(newPasswordField()).toHaveFocus();
     // The current password was right: kept, and not marked.
     expect(current).toHaveValue('the-one-i-have-now');
     expect(current).not.toHaveAttribute('aria-invalid', 'true');

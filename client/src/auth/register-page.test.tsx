@@ -198,6 +198,7 @@ describe('RegisterPage', () => {
       expect(password).toHaveAttribute('aria-invalid', 'true'),
     );
     expect(password).toHaveAccessibleDescription(`${OBVIOUS} ${HINT}`);
+    expect(password).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue(
       'Mei Lin',
     );
