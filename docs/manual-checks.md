@@ -5425,6 +5425,12 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R112** *(Cancel order cancelled at once, with no question and no
+  Undo, #539)* On a draft purchase order, Tab to Cancel order and press
+  Enter: a dialog asks "Cancel PO-…? It can’t be reopened.", focus inside
+  it. Keep the order closes it and the order stays Draft; Cancel it
+  cancels the order, its badge Cancelled. The same in Français and 简体中文.
+
 - **MC-R111** *(The packing slip's signing line was printed once for each
   language, joined by a slash, and wrapped, #739)* Ship to a customer
   whose document languages are English and 简体中文 and open the
@@ -8151,3 +8157,5 @@ first.
   not: MC-3102 extended, MC-R110 added.
 - 2026-11-30: #739, the packing slip's signing block, each field once and
   each language on its own line: MC-2501 extended, MC-R111 added.
+- 2026-11-30: #539, Cancel order asks first, in one sentence: MC-R112
+  added.

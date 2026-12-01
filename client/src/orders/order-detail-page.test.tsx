@@ -1209,3 +1209,63 @@ describe('OrderDetailPage receipts', () => {
     expect(screen.queryByRole('link', { name: /^All movements/ })).toBeNull();
   });
 });
+
+/**
+ * Cancel order asks first, in one sentence (#539): a cancelled order
+ * goes nowhere, so there is no Undo to offer instead (the design
+ * language's "Actions that cannot be undone").
+ */
+describe('OrderDetailPage, cancelling', () => {
+  function recordMoves() {
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/orders/:id', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    return sent;
+  }
+
+  it('asks before cancelling, and keeps the order when told to', async () => {
+    serve(order());
+    const sent = recordMoves();
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cancel order' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Cancel PO-000001?',
+    });
+    expect(
+      within(dialog).getByText('It can’t be reopened.'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Keep the order' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('cancels once the question is answered', async () => {
+    serve(order());
+    const sent = recordMoves();
+    renderPage();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Cancel order' }),
+    );
+    expect(sent).toEqual([]);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Cancel PO-000001?',
+    });
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancel it' }),
+    );
+    await expect.poll(() => sent).toEqual([{ status: 'cancelled' }]);
+  });
+});
