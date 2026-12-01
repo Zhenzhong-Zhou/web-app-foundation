@@ -5425,6 +5425,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R113** *(The item's Names in other languages could not be read on a
+  phone, its name one character a line, #589)* At 390 px, open an item
+  with a variant of its own name and a missing required name: under Names
+  in other languages, a card for the item and one for the variant, each
+  naming it at its top, then each language under it, Required on
+  documents under a required one, Missing with Add where a name is
+  missing; nothing scrolls sideways. Add opens Edit names at that name.
+  From 600 px it is a table again.
+
 - **MC-R112** *(Cancel order cancelled at once, with no question and no
   Undo, #539)* On a draft purchase order, Tab to Cancel order and press
   Enter: a dialog asks "Cancel PO-…? It can’t be reopened.", focus inside
@@ -8158,4 +8167,6 @@ first.
 - 2026-11-30: #739, the packing slip's signing block, each field once and
   each language on its own line: MC-2501 extended, MC-R111 added.
 - 2026-11-30: #539, Cancel order asks first, in one sentence: MC-R112
+  added.
+- 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.

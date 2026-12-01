@@ -18,6 +18,7 @@ import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
 import type { ProductDetail } from '../api/types.gen';
+import { TableOrCards } from '../components/table-or-cards';
 import { NO_VALUE } from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import {
@@ -29,7 +30,7 @@ import {
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { ITEM_NAMES_HASH } from './name-language';
-import { type NameAt, rowsOf } from './name-rows';
+import { type NameAt, type NameRow, rowsOf } from './name-rows';
 
 /**
  * Names in other languages on the item's page (ADR-092, #526): one table,
@@ -47,6 +48,10 @@ import { type NameAt, rowsOf } from './name-rows';
  * the table, its description, says why no language holds it, and where
  * it is chosen: a link there for whoever may choose it. What is missing
  * is the server's, worked out as documents refuse (#551's 65).
+ *
+ * Below 600 px each row is a card, its languages one under another, in
+ * the table's order, as the design language's Lists on a phone has it
+ * (#589).
  */
 export function ItemNames({
   product,
@@ -121,6 +126,100 @@ export function ItemNames({
         defaultMessage: 'the {language} name of {row}',
       },
       { language: languageWord(at.locale, intl.locale), row: rowWords(at.sku) },
+    );
+
+  /** A language's heading: a column's, or a line's on a card. */
+  const languageLabel = (locale: Locale) => (
+    <>
+      <span lang={locale}>{LANGUAGE_NAMES[locale]}</span>
+      {required.includes(locale) && (
+        <Typography
+          variant="caption"
+          component="span"
+          sx={{ display: 'block', color: 'text.secondary' }}
+        >
+          {intl.formatMessage({
+            id: 'products.names.required',
+            defaultMessage: 'Required on documents',
+          })}
+        </Typography>
+      )}
+    </>
+  );
+
+  /** What a row is: the item or a variant, and its own name. */
+  const rowLabel = (row: NameRow) => (
+    <>
+      <Typography
+        variant="caption"
+        component="span"
+        sx={{ display: 'block', color: 'text.secondary' }}
+      >
+        {row.sku === null
+          ? intl.formatMessage({
+              id: 'products.names.kind.item',
+              defaultMessage: 'Item',
+            })
+          : intl.formatMessage(
+              {
+                id: 'products.names.kind.variant',
+                defaultMessage: 'Variant {sku}',
+              },
+              { sku: row.sku },
+            )}
+      </Typography>
+      {row.name}
+      {!language && ownLabel(row.sku)}
+    </>
+  );
+
+  /** A row's name in a language: kept, its own, Missing, or none. */
+  const nameAt = (row: NameRow, locale: Locale) =>
+    locale === language ? (
+      <>
+        <span lang={locale}>{row.name}</span>
+        {ownLabel(row.sku)}
+      </>
+    ) : row.names[locale] ? (
+      <span lang={locale}>{row.names[locale]}</span>
+    ) : isMissing(row.key, locale) ? (
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+      >
+        <Typography
+          variant="body2"
+          component="span"
+          sx={{ color: 'error.main', fontWeight: 600 }}
+        >
+          {intl.formatMessage({
+            id: 'products.names.missing',
+            defaultMessage: 'Missing',
+          })}
+        </Typography>
+        {canEdit && (
+          <Button
+            variant="text"
+            size="small"
+            aria-label={intl.formatMessage(
+              {
+                id: 'products.names.addLabel',
+                defaultMessage: 'Add {name}',
+              },
+              { name: nameOf({ sku: row.sku, locale }) },
+            )}
+            onClick={openDialog(() => onEdit({ row: row.key, locale }))}
+          >
+            {intl.formatMessage({
+              id: 'products.names.add',
+              defaultMessage: 'Add',
+            })}
+          </Button>
+        )}
+      </Stack>
+    ) : (
+      NO_VALUE
     );
 
   return (
@@ -216,129 +315,95 @@ export function ItemNames({
         </Typography>
       )}
 
-      <Paper variant="outlined">
-        {/* Reached and scrolled by the keyboard where it is cut, at a
-            phone's width, until its cards come (#589): a region named for
-            its heading (WCAG 2.1.1; axe's scrollable-region-focusable). */}
-        <TableContainer tabIndex={0} role="region" aria-labelledby={titleId}>
-          <Table
-            size="small"
+      <TableOrCards
+        loading={false}
+        table={
+          <Paper variant="outlined">
+            {/* Reached and scrolled by the keyboard where it is cut: a
+                region named for its heading (WCAG 2.1.1; axe's
+                scrollable-region-focusable). */}
+            <TableContainer
+              tabIndex={0}
+              role="region"
+              aria-labelledby={titleId}
+            >
+              <Table
+                size="small"
+                aria-labelledby={titleId}
+                aria-describedby={language ? undefined : notSetId}
+              >
+                <TableHead>
+                  <TableRow>
+                    <TableCell>
+                      <Box component="span" sx={HIDDEN}>
+                        {intl.formatMessage({
+                          id: 'products.names.of',
+                          defaultMessage: 'Item or variant',
+                        })}
+                      </Box>
+                    </TableCell>
+                    {columns.map((locale) => (
+                      <TableCell key={locale}>
+                        {languageLabel(locale)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.key}>
+                      <TableCell component="th" scope="row">
+                        {rowLabel(row)}
+                      </TableCell>
+                      {columns.map((locale) => (
+                        <TableCell key={locale}>
+                          {nameAt(row, locale)}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        }
+        cards={
+          <Stack
+            component="ul"
+            spacing={1}
             aria-labelledby={titleId}
             aria-describedby={language ? undefined : notSetId}
+            sx={{ m: 0, p: 0, listStyle: 'none' }}
           >
-            <TableHead>
-              <TableRow>
-                <TableCell>
-                  <Box component="span" sx={HIDDEN}>
-                    {intl.formatMessage({
-                      id: 'products.names.of',
-                      defaultMessage: 'Item or variant',
-                    })}
-                  </Box>
-                </TableCell>
-                {columns.map((locale) => (
-                  <TableCell key={locale}>
-                    <span lang={locale}>{LANGUAGE_NAMES[locale]}</span>
-                    {required.includes(locale) && (
-                      <Typography
-                        variant="caption"
-                        component="span"
-                        sx={{ display: 'block', color: 'text.secondary' }}
-                      >
-                        {intl.formatMessage({
-                          id: 'products.names.required',
-                          defaultMessage: 'Required on documents',
-                        })}
-                      </Typography>
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key}>
-                  <TableCell component="th" scope="row">
-                    <Typography
-                      variant="caption"
-                      component="span"
-                      sx={{ display: 'block', color: 'text.secondary' }}
-                    >
-                      {row.sku === null
-                        ? intl.formatMessage({
-                            id: 'products.names.kind.item',
-                            defaultMessage: 'Item',
-                          })
-                        : intl.formatMessage(
-                            {
-                              id: 'products.names.kind.variant',
-                              defaultMessage: 'Variant {sku}',
-                            },
-                            { sku: row.sku },
-                          )}
-                    </Typography>
-                    {row.name}
-                    {!language && ownLabel(row.sku)}
-                  </TableCell>
+            {rows.map((row) => (
+              <Paper
+                key={row.key}
+                component="li"
+                variant="outlined"
+                sx={{ p: 1.5 }}
+              >
+                <Box sx={{ fontWeight: 600 }}>{rowLabel(row)}</Box>
+                <Box component="dl" sx={{ m: 0 }}>
                   {columns.map((locale) => (
-                    <TableCell key={locale}>
-                      {locale === language ? (
-                        <>
-                          <span lang={locale}>{row.name}</span>
-                          {ownLabel(row.sku)}
-                        </>
-                      ) : row.names[locale] ? (
-                        <span lang={locale}>{row.names[locale]}</span>
-                      ) : isMissing(row.key, locale) ? (
-                        <Stack
-                          direction="row"
-                          spacing={1}
-                          sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-                        >
-                          <Typography
-                            variant="body2"
-                            component="span"
-                            sx={{ color: 'error.main', fontWeight: 600 }}
-                          >
-                            {intl.formatMessage({
-                              id: 'products.names.missing',
-                              defaultMessage: 'Missing',
-                            })}
-                          </Typography>
-                          {canEdit && (
-                            <Button
-                              variant="text"
-                              size="small"
-                              aria-label={intl.formatMessage(
-                                {
-                                  id: 'products.names.addLabel',
-                                  defaultMessage: 'Add {name}',
-                                },
-                                { name: nameOf({ sku: row.sku, locale }) },
-                              )}
-                              onClick={openDialog(() =>
-                                onEdit({ row: row.key, locale }),
-                              )}
-                            >
-                              {intl.formatMessage({
-                                id: 'products.names.add',
-                                defaultMessage: 'Add',
-                              })}
-                            </Button>
-                          )}
-                        </Stack>
-                      ) : (
-                        NO_VALUE
-                      )}
-                    </TableCell>
+                    <Box key={locale} sx={{ mt: 1 }}>
+                      <Box
+                        component="dt"
+                        sx={{ typography: 'body2', color: 'text.secondary' }}
+                      >
+                        {languageLabel(locale)}
+                      </Box>
+                      <Box component="dd" sx={{ m: 0 }}>
+                        {nameAt(row, locale)}
+                      </Box>
+                    </Box>
                   ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+                </Box>
+              </Paper>
+            ))}
+          </Stack>
+        }
+      />
 
       {unnamed && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>

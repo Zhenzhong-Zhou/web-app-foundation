@@ -288,6 +288,61 @@ describe('ProductDetailPage', () => {
   });
 
   /**
+   * Below 600 px each row is a card, its languages one under another in
+   * the table's order, a missing one still offering Add (#589): a table's
+   * first column at 390 px broke the name one character a line.
+   */
+  it('is a card a row on a phone, each language under the name', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /max-width/.test(query),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    renderPage(
+      {
+        ...PRODUCT,
+        variants: [variant('variant-1', 'CALM-90', '90ct', [])],
+        missingNames: [
+          { variantId: 'variant-1', sku: 'CALM-90', locale: 'en' },
+        ],
+      },
+      ['products.view', 'products.update'],
+      ['en'],
+      'fr-CA',
+    );
+
+    const list = await screen.findByRole('list', {
+      name: 'Names in other languages',
+    });
+    expect(
+      screen.queryByRole('table', { name: 'Names in other languages' }),
+    ).toBeNull();
+    const cards = within(list).getAllByRole('listitem');
+    expect(cards).toHaveLength(2);
+    const [item, named] = cards;
+    expect(
+      within(item)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual([
+      'Français (Canada)',
+      'EnglishRequired on documents',
+      '简体中文',
+    ]);
+    expect(within(item).getAllByRole('definition')[0]).toHaveTextContent(
+      /^Calm 90ct\s*Item’s own name$/,
+    );
+    expect(named).toHaveTextContent(/^Variant CALM-90\s*90ct/);
+    expect(
+      await within(named).findByRole('button', {
+        name: 'Add the English name of variant CALM-90',
+      }),
+    ).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
+  /**
    * Edit, Add variant and a variant's Edit say under the name the language
    * items are named in, once it is set, in the reader's words (ADR-054,
    * amended for #531, R6).
