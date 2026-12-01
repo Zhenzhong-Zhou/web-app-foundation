@@ -24,6 +24,7 @@ import { useIntl } from 'react-intl';
 import type { LineHold, OrderDetail, OrderLine } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
+import { isZero } from '../lib/decimal';
 import { displayQuantity, formatMoney } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { cutEdge } from '../theme/cut-edge';
@@ -552,10 +553,13 @@ function LineActions({
   const menuId = useId();
 
   const open = !line.isClosedShort && !line.isComplete;
+  // Once anything is received or shipped the server refuses an edit or a
+  // reprice, so neither is offered: Close short is the way out (#241).
+  const changeable = amendable && open && isZero(line.quantityFulfilled);
   const path = `/orders/${order.id}/lines/${line.id}`;
   const actions: LineAction[] = [];
 
-  if (amendable && open) {
+  if (changeable) {
     actions.push({
       key: 'edit',
       label: intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' }),
@@ -566,7 +570,7 @@ function LineActions({
   // Prices the line from the order's list again: the explicit act for a
   // list corrected after the line was added, never done in the background
   // (ADR-049). The server says why when it cannot.
-  if (amendable && open && !order.isSample) {
+  if (changeable && !order.isSample) {
     actions.push({
       key: 'list-price',
       label: intl.formatMessage({

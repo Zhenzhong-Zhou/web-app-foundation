@@ -97,3 +97,10 @@ typescript-eslint 8.73.0 depends on minimatch `^11`, so with no override
 every copy of it is 11.0.5 (`npm ls minimatch` in both folders), `npm audit`
 finds nothing, and resolving both `package.json` files from nothing gives
 11.0.9. The server's range is now `^8.73.0`, as the client's is.
+
+*Amended (1 December 2026, #758):* the client overrides cross-spawn to
+7.1.2 under `@hey-api/shared`, which pins it at exactly 7.0.6, inside
+GHSA-ghv9-86vm-4v8m's range (7.0.0 to 7.0.6; Dependabot alert 17). A
+patched release of the same major, so it hides no peer conflict, as
+js-yaml's override is. It goes once `@hey-api/shared`'s own dependency
+is outside that range, tried at each `@hey-api` update.

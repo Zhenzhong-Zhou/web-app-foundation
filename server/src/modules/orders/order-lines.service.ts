@@ -7,12 +7,13 @@ import {
 import { and, eq, sql } from 'drizzle-orm';
 
 import { readableQuantity } from '../../common/readable-quantity';
+import { UNIT_WORDS } from '../../common/units';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { TOLD } from '../../core/authorization/permissions';
 import { NOTIFICATION_TYPES } from '../../core/notifications/notification-types';
 import { NotificationsService } from '../../core/notifications/notifications.service';
 import { isUniqueViolation } from '../../database/errors';
-import { orderLines } from '../../database/schema';
+import { orderLines, productVariants } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { listForOrder, priceOnList } from '../price-lists/list-price';
@@ -122,7 +123,7 @@ export class OrderLinesService {
         );
       }
 
-      this.assertNothingReceived(line, 'amended');
+      await this.assertNothingReceived(tx, order.direction, line, 'amended');
 
       /**
        * A sale stays in one currency, on a draft as much as once confirmed
@@ -199,7 +200,7 @@ export class OrderLinesService {
         );
       }
 
-      this.assertNothingReceived(line, 'repriced');
+      await this.assertNothingReceived(tx, order.direction, line, 'repriced');
 
       if (order.isSample) {
         throw new ConflictException(
@@ -289,7 +290,7 @@ export class OrderLinesService {
         );
       }
 
-      this.assertNothingReceived(line, 'removed');
+      await this.assertNothingReceived(tx, order.direction, line, 'removed');
 
       const [{ count }] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -495,20 +496,37 @@ export class OrderLinesService {
 
   /**
    * Whatever the order's status. Below what has arrived is nonsense and above
-   * it is a renegotiation that should be visible as one (ADR-033).
+   * it is a renegotiation that should be visible as one (ADR-033). Said as
+   * the line shows it, "1 kg", with what to do instead (#241).
    */
-  private assertNothingReceived(line: OrderLine, verb: string): void {
-    if (Number(line.quantityFulfilled) > 0) {
-      throw new ConflictException(
-        t(
-          {
-            id: 'orders.quantityfulfilledReceivedAgainstItem',
-            defaultMessage:
-              '{quantityFulfilled} has already been received against this item, so it cannot be {verb}',
-          },
-          { quantityFulfilled: line.quantityFulfilled, verb },
-        ),
-      );
-    }
+  private async assertNothingReceived(
+    tx: Tx,
+    direction: string,
+    line: OrderLine,
+    verb: string,
+  ): Promise<void> {
+    if (Number(line.quantityFulfilled) <= 0) return;
+
+    const [variant] = await tx
+      .select({ unitOfMeasure: productVariants.unitOfMeasure })
+      .from(productVariants)
+      .where(eq(productVariants.id, line.variantId));
+    const unit = variant?.unitOfMeasure ?? 'each';
+
+    throw new ConflictException(
+      t(
+        {
+          id: 'orders.fulfilledCannotChangeLine',
+          defaultMessage:
+            '{quantity} {unit} has already been {direction, select, sale {shipped} other {received}} against this item, so it cannot be {verb}. Close the line short, and raise a new order for anything more.',
+        },
+        {
+          quantity: readableQuantity(line.quantityFulfilled),
+          unit: UNIT_WORDS[unit] ?? unit,
+          direction,
+          verb,
+        },
+      ),
+    );
   }
 }

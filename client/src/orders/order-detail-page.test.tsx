@@ -199,6 +199,29 @@ describe('OrderDetailPage lines', () => {
       ).not.toBeInTheDocument();
     });
 
+    // The server refuses both once anything has come (#241).
+    it('offers no edit or list price once anything is received', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [
+            orderLine({
+              quantityFulfilled: '1.0000',
+              quantityOutstanding: '39.0000',
+            }),
+          ],
+        }),
+      );
+      renderPage();
+
+      const actions = await actionsOf('WIDGET-1');
+      expect(actions).toEqual(
+        expect.arrayContaining(['Receive', 'Close short']),
+      );
+      expect(actions).not.toContain('Edit');
+      expect(actions).not.toContain('Use list price');
+    });
+
     it('offers nothing on a line that is already complete', async () => {
       serve(
         order({
