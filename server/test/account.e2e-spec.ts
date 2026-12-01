@@ -13,10 +13,10 @@ import {
 } from '../src/database/schema';
 import { body, createE2eApp, PASSWORD } from './utils/fixtures';
 import { leakLookupOf } from './utils/leak-lookup';
+import { expectPasswordRefused } from './utils/password-refused';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
-import { said } from './utils/said';
 
 interface SessionSummary {
   id: string;
@@ -168,10 +168,7 @@ describe('Account (e2e)', () => {
         .post('/v1/account/password')
         .send({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD })
         .expect(400);
-      expect(body<{ message: string; code?: string }>(res)).toMatchObject({
-        message: said('en', 'auth.password.leaked'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(res, 'leaked');
       expect(lookup.asked).toEqual([NEW_PASSWORD]);
 
       const [after] = await db.select().from(users);
@@ -188,10 +185,7 @@ describe('Account (e2e)', () => {
         .post('/v1/account/password')
         .send({ currentPassword: PASSWORD, newPassword: 'Account Co 2026!!!' })
         .expect(400);
-      expect(body<{ message: string; code?: string }>(res)).toMatchObject({
-        message: said('en', 'auth.password.obvious'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(res, 'obvious');
       expect(leakLookupOf(app).asked).toEqual([]);
       await signInAgain();
     });

@@ -28,16 +28,12 @@ import {
   expectMailBrand,
   mailBrandOf,
 } from './utils/mail-brand';
+import { expectPasswordRefused } from './utils/password-refused';
 import { RecordingMailService } from './utils/recording-mail';
 import { RecordingTracker } from './utils/recording-tracker';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
-
-interface Refusal {
-  message: string;
-  code?: string;
-}
 
 /**
  * The claims step 3 rests on that a black-box HTTP check cannot make, because
@@ -178,10 +174,7 @@ describe('Auth (e2e)', () => {
             .set('Accept-Language', language)
             .send(registration)
             .expect(400);
-          expect(body<Refusal>(refused)).toMatchObject({
-            message: said(language, 'auth.password.leaked'),
-            code: 'password_refused',
-          });
+          expectPasswordRefused(refused, 'leaked', language);
         }
 
         expect(lookup.asked).toEqual(SUPPORTED_LOCALES.map(() => PASSWORD));
@@ -197,10 +190,7 @@ describe('Auth (e2e)', () => {
             .set('Accept-Language', language)
             .send({ ...registration, password: '123456789101112' })
             .expect(400);
-          expect(body<Refusal>(refused)).toMatchObject({
-            message: said(language, 'auth.password.obvious'),
-            code: 'password_refused',
-          });
+          expectPasswordRefused(refused, 'obvious', language);
         }
 
         expect(leakLookupOf(app).asked).toEqual([]);
@@ -218,7 +208,7 @@ describe('Auth (e2e)', () => {
           .post('/v1/auth/register')
           .send({ ...registration, password: 'E2E Co 2026!!!!!!' })
           .expect(400);
-        expect(body<Refusal>(refused).code).toBe('password_refused');
+        expectPasswordRefused(refused, 'obvious');
         expect(leakLookupOf(app).asked).toEqual([]);
         expect(await db.select().from(users)).toHaveLength(1);
       });
@@ -627,10 +617,7 @@ describe('Auth (e2e)', () => {
         .post('/v1/auth/reset-password')
         .send({ token, password: NEW_PASSWORD })
         .expect(400);
-      expect(body<Refusal>(refused)).toMatchObject({
-        message: said('en', 'auth.password.leaked'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(refused, 'leaked');
       expect(lookup.asked).toEqual([NEW_PASSWORD]);
 
       expect(await resetLinkSpent()).toBe(false);
@@ -649,10 +636,7 @@ describe('Auth (e2e)', () => {
         .post('/v1/auth/reset-password')
         .send({ token, password: 'E2E Co 2026!!!!!!' })
         .expect(400);
-      expect(body<Refusal>(refused)).toMatchObject({
-        message: said('en', 'auth.password.obvious'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(refused, 'obvious');
       expect(leakLookupOf(app).asked).toEqual([]);
       expect(await resetLinkSpent()).toBe(false);
 

@@ -42,10 +42,10 @@ import {
 } from './utils/fixtures';
 import { leakLookupOf } from './utils/leak-lookup';
 import { expectMailBrand } from './utils/mail-brand';
+import { expectPasswordRefused } from './utils/password-refused';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
-import { said } from './utils/said';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CHEN = 'chen.jie@harbourherbs.example';
@@ -348,10 +348,7 @@ describe('Organization invitations (e2e)', () => {
       lookup.answer = 'yes';
 
       const refused = await acceptNew(issued.token).expect(400);
-      expect(body<Refusal>(refused)).toMatchObject({
-        message: said('en', 'auth.password.leaked'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(refused, 'leaked');
       expect(lookup.asked).toEqual([PASSWORD]);
 
       expect(await db.select().from(users)).toHaveLength(0);
@@ -370,10 +367,7 @@ describe('Organization invitations (e2e)', () => {
       const refused = await acceptNew(issued.token, authedAgent(app), {
         password: 'Harbour Herbs 2026!',
       }).expect(400);
-      expect(body<Refusal>(refused)).toMatchObject({
-        message: said('en', 'auth.password.obvious'),
-        code: 'password_refused',
-      });
+      expectPasswordRefused(refused, 'obvious');
       expect(leakLookupOf(app).asked).toEqual([]);
       expect(await db.select().from(users)).toHaveLength(0);
     });
