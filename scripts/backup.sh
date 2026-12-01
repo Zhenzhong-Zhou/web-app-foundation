@@ -13,7 +13,8 @@
 #   BACKUP_ENVIRONMENT     optional  first part of every name; default production
 #   BACKUP_DESTINATION     optional  local (default) or s3
 #   BACKUP_DIR             optional  local: the folder backups go to; default ./backups
-#   BACKUP_PGSSLMODE       optional  default require; disable only for a local test database
+#   BACKUP_PGSSLMODE       optional  default verify-full, against the system's authorities or
+#                                    PGSSLROOTCERT when set; disable only for a local test database
 #   BACKUP_MIN_BYTES       optional  smaller than this is refused as empty; default 10240
 #   BACKUP_BUCKET, BACKUP_S3_REGION, BACKUP_S3_ENDPOINT,
 #   BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY      for s3
@@ -49,8 +50,7 @@ file="$work/$name"
 
 note "Dumping and encrypting $environment"
 started=$SECONDS
-PGSSLMODE=${BACKUP_PGSSLMODE:-require} \
-  pg_dump --format=custom --compress=zstd --no-owner --no-acl \
+with_backup_tls pg_dump --format=custom --compress=zstd --no-owner --no-acl \
   --dbname="$BACKUP_DATABASE_URL" |
   age --recipient "$BACKUP_AGE_RECIPIENT" >"$file"
 
@@ -109,8 +109,7 @@ esac
 # The database's own size beside the dump's (#269): the dump is compressed,
 # and the host's storage limit counts the database. Read once the backup is
 # stored, so a size that cannot be read is a warning, never a lost backup.
-if sizes=$(PGSSLMODE=${BACKUP_PGSSLMODE:-require} \
-  psql "$BACKUP_DATABASE_URL" -XAt -F '|' -c \
+if sizes=$(with_backup_tls psql "$BACKUP_DATABASE_URL" -XAt -F '|' -c \
   "select pg_size_pretty(${bytes}::bigint), pg_size_pretty(pg_database_size(current_database()))"); then
   dump_size=${sizes%|*} database_size=${sizes#*|}
 else

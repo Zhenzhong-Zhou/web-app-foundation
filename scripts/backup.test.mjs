@@ -37,20 +37,32 @@ const UNREACHABLE = 'echo "psql: error: connection refused" >&2\nexit 2';
  * the system's own folders after the stand-ins on the PATH. The run, with
  * the summary it wrote and psql's arguments.
  */
-function backUp(t, { previous, psql = SIZES } = {}) {
+function backUp(t, { previous, psql = SIZES, env = {} } = {}) {
   const bin = folder(t, "backup-bin");
   const log = path.join(bin, "psql.log");
+  const tls = (name) => path.join(bin, `${name}.tls`);
+  // Each command's PGSSLMODE and PGSSLROOTCERT, "unset" for one not set.
+  const recordTls = (name) =>
+    `printf '%s\\n' "\${PGSSLMODE-unset}" "\${PGSSLROOTCERT-unset}" > '${tls(name)}'`;
   const standIn = (name, body) =>
     writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {
       mode: 0o755,
     });
   standIn(
     "pg_dump",
-    '[ "$1" = --version ] && echo "pg_dump (PostgreSQL) 18.0" && exit 0\nhead -c 20000 /dev/zero',
+    `[ "$1" = --version ] && echo "pg_dump (PostgreSQL) 18.0" && exit 0\n${recordTls("pg_dump")}\nhead -c 20000 /dev/zero`,
   );
   standIn("age", "cat");
   if (psql !== null) {
-    standIn("psql", `printf '%s\\n' "$@" > '${log}'\n${psql}`);
+    standIn(
+      "psql",
+      `printf '%s\\n' "$@" > '${log}'\n${recordTls("psql")}\n${psql}`,
+    );
+  }
+  // The run sees only the TLS settings a test gives, never this shell's.
+  const inherited = { ...process.env };
+  for (const name of ["PGSSLMODE", "PGSSLROOTCERT", "BACKUP_PGSSLMODE"]) {
+    delete inherited[name];
   }
 
   const backups = folder(t, "backups");
@@ -59,7 +71,8 @@ function backUp(t, { previous, psql = SIZES } = {}) {
   const run = spawnSync("/bin/bash", [SCRIPT], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...inherited,
+      ...env,
       PATH: [
         bin,
         ...(psql === null ? ["/usr/bin", "/bin"] : [process.env.PATH]),
@@ -73,8 +86,19 @@ function backUp(t, { previous, psql = SIZES } = {}) {
     },
   });
   const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
-  return { ...run, summary: read(summary), psql: read(log) };
+  return {
+    ...run,
+    summary: read(summary),
+    psql: read(log),
+    tls: { pg_dump: read(tls("pg_dump")), psql: read(tls("psql")) },
+  };
 }
+
+/** What each command recorded: its PGSSLMODE, then its PGSSLROOTCERT. */
+const both = (mode, root) => {
+  const recorded = `${mode}\n${root}\n`;
+  return { pg_dump: recorded, psql: recorded };
+};
 
 /** The summary's table, its one row given. */
 const table = (row) =>
@@ -138,4 +162,27 @@ test("a database's size psql cannot read is a warning and 'not read' in the summ
     run.stderr,
     /^::warning::The database's size could not be read; the backup is stored\.$/m,
   );
+});
+
+// #742: `require` encrypts and checks no certificate, so the password and
+// the dump could go to whichever server answers.
+test("unset, BACKUP_PGSSLMODE leaves pg_dump and psql checking the server's certificate and name, against the system's own authorities", (t) => {
+  const run = backUp(t);
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.tls, both("verify-full", "system"));
+});
+
+test("BACKUP_PGSSLMODE, when set, is used as it is, and the script sets no root certificate beside it", (t) => {
+  const run = backUp(t, { env: { BACKUP_PGSSLMODE: "disable" } });
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.tls, both("disable", "unset"));
+});
+
+test("a PGSSLROOTCERT already given is kept, for a server a public authority did not sign", (t) => {
+  const run = backUp(t, { env: { PGSSLROOTCERT: "/etc/ssl/own-ca.pem" } });
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.tls, both("verify-full", "/etc/ssl/own-ca.pem"));
 });
