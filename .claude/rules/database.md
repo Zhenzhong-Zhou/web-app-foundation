@@ -27,10 +27,10 @@ What to keep true when changing the schema, a migration, a seed or a query.
   as `partnerMatches` does: an `in` there is a hashed subplan, which no
   index serves, while the array is found once and joins the other arms'
   indexes in one bitmap OR (ADR-051, amended for #225).
-- **A migration:** `npm run migrate:new -- --name <name>`, hand-written
-  parts after `--> statement-breakpoint`, then `npm run migrate:all`;
-  the SQL keeps `NULLS NOT DISTINCT`, and the journal's new `when` is
-  later than the one before ([engineering.md, Adding a migration](../../docs/engineering.md#adding-a-migration)).
+- **A migration** takes every step of [engineering.md, Adding a migration](../../docs/engineering.md#adding-a-migration),
+  the volume databases' included: hand-written parts after
+  `--> statement-breakpoint`; the SQL keeps `NULLS NOT DISTINCT`, and
+  the journal's new `when` is later than the one before.
   A copied snapshot gets a fresh `id`, and the previous one's as `prevId` ([conventions.md, Migrations](../../docs/conventions.md#migrations-against-the-running-release-adr-081)).
 - **Expand, then contract:** add, and take away nothing the running
   release reads, a key a released `ON CONFLICT` names included (ADR-081; [conventions.md, Migrations](../../docs/conventions.md#migrations-against-the-running-release-adr-081)).
