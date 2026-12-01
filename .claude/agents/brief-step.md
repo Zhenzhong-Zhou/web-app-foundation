@@ -214,7 +214,8 @@ for a quick read"][how-to-work] says:
 
 After the five parts, a section `## For the chat`: 10 to 15 lines, as
 bullets, of what was done, what verify said, the findings and the
-decisions, and the last line.
+decisions; then, below them, the last line, on a line of its own and
+not a bullet, since the loop reads the summary's last line.
 
 The last line: `DONE: <why>`, or `BLOCKED:` and its kind, as its first
 words: `verify (code)`, `verify (environment)` or `model`, as section 2
