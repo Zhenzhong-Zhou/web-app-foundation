@@ -49,6 +49,10 @@ use; the reasons are in the sections named.
      `OPERATOR_EMAIL` ("Registration and organization invitations"),
      `CLIENT_IP_HEADER` with `RATE_LIMIT_MAX` ("Rate limits and the
      client's address"), and `ERROR_TRACKER_DSN` ("The error tracker").
+     `PASSWORD_LEAK_CHECK` is listed here and not set: unset means `hibp`,
+     a new password looked up in Have I Been Pwned's leak list (ADR-096),
+     and `off` is for an install that cannot call out ("Before real
+     customers' data").
      No `VITE_` setting goes here: the API never reads one (step 3).
      `MAIL_FROM` names the product, `Panivo <the address it has now>`: its
      name is the sender an inbox shows, the one each invitation is signed
@@ -558,9 +562,15 @@ step 4.
 
    ```bash
    read -s "DB?Paste the External URL, then Enter: "; echo
-   docker exec -it foundation-postgres psql "${DB}?sslmode=require" -c "select count(*) from drizzle.__drizzle_migrations;"
+   docker exec -it foundation-postgres psql "${DB}?sslmode=verify-full&sslrootcert=system" -c "select count(*) from drizzle.__drizzle_migrations;"
    unset DB
    ```
+
+   `psql` checks the server's certificate and name against the
+   container's own authorities, as `org:invite` (#738) and the backup
+   (#743) do: `sslmode=require` encrypts but never checks who answers,
+   and the password goes to whichever server does. When it says
+   `certificate verify failed`, see "If a step fails".
 
    Then Actions → **Backup** → **Run workflow**. Done when the count is
    the number of files and the run is green.
@@ -589,6 +599,7 @@ pinyin backfill is not needed, and new credentials retire the old ones.
 | Backup says `invalid sslmode value: "no-verify"` | the secret ends in `?sslmode=no-verify`: paste the External URL as Render gives it |
 | Backup fails to connect | the secret is the Internal URL: use the External one |
 | Backup says `certificate verify failed` or `server certificate for "…" does not match host name` | the server's certificate could not be checked, and no backup was kept: check the secret is the External URL, with the host Render gives; never weaken `BACKUP_PGSSLMODE` to get past it |
+| Step 6's `psql` says `SSL error: certificate verify failed` or `server certificate for "…" does not match host name` | the server's certificate could not be checked: check the address is the External URL, with the host Render gives; never go back to `sslmode=require` to get past it |
 | `psql: invalid connection option "<postgresql…` | the `<` and `>` around the URL were kept: leave them out |
 | `org:invite` or `psql` times out; `org:invite` says `Connection terminated due to connection timeout` | the database's **Access Control** doesn't let your address in: add it there |
 | `org:invite` says `28P01 password authentication failed` or `ENOTFOUND` | the address was mistyped or cut short: copy the External URL again from the database's Connect panel |
@@ -748,6 +759,17 @@ business.
   anything.
 - **The release checks walked once** on the paid deployment, against the
   real address, before the first customer signs in.
+- **The leak check's start line, read after a deploy** (ADR-096).
+  `PASSWORD_LEAK_CHECK` is not set on the web service, so it is on: a new
+  password is looked up in Have I Been Pwned's leak list, five characters
+  of its SHA-1 sent and nothing else. The web service's log, near its
+  start, says `Password leak check on: asks api.pwnedpasswords.com`;
+  `Password leak check off` means the setting was set to `off`, and only
+  the obvious list is applied. A warning,
+  `The password leak lookup failed, …`, means the lookup did not answer
+  and the password was let through on the obvious list alone: it reaches
+  Sentry at most once an hour, and nothing breaks. Read the reason, and
+  if it lasts for days, say so in the handoff.
 - **One organization export timed** at the large scale, before the first
   customer relies on it: the export's budget, which ADR-071 defers until
   then, or until a person reports an export slow (ADR-051's amendment
