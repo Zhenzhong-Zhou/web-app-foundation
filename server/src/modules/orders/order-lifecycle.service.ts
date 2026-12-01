@@ -476,8 +476,9 @@ export class OrderLifecycleService {
           .update(orders)
           .set({
             status: input.status,
-            // Its place in line for stock (ADR-045). Set once, on confirming.
-            ...(input.status === 'confirmed'
+            // Its place in line for stock (ADR-045). Set once, on confirming:
+            // a confirmed order saved again keeps its place (#727).
+            ...(input.status === 'confirmed' && statusChanges
               ? { confirmedAt: new Date() }
               : {}),
             reference: input.reference,
