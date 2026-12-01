@@ -35,4 +35,5 @@ Your sign-ins and password changes of the last ninety days are listed on **Your 
 - The only Owner cannot leave while others are members. Make another member an Owner on [Members](/members) first.
 - The only member cannot leave. Invite someone and make them an Owner, or close the organization.
 - A wrong password is refused. Check it and try again, or reset it from the sign-in page.
+- A new password that is too easy to guess, or that has appeared in a known data leak, is refused. Choose a different one, such as several unrelated words, rather than changing it a little.
 - Your email address cannot be changed yet.

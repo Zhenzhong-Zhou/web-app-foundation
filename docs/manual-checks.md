@@ -5455,10 +5455,12 @@ site, after a deploy that changes the setting, the route or the relay.
   password and Account's Change password, have the password refused as in
   MC-4302: the password field turns red, its hint under it keeping its own
   colour, focus moves to the password field, scrolled into view on a phone,
-  and every other field keeps what was typed, Change password's current password too, not marked.
-  With VoiceOver on, the password field reads the refusal's words, then the
-  hint, as focus arrives. Type another password and press the button again:
-  the red goes. The same in 简体中文.
+  and every other field keeps what was typed, Change password's current
+  password too, not marked. With VoiceOver on, the password field reads the
+  refusal's words, then the hint, as focus arrives. Type another password
+  and press the button again: the red goes. The same in 简体中文. On
+  Account, Help's "If something is refused" says a new password too easy to
+  guess, or found in a leak, is refused, and to choose a different one.
 
 ## Regressions
 
@@ -8238,6 +8240,8 @@ first.
   colour: MC-4303 changed.
 - 2026-12-01: ADR-096's review, a leaked password that is not obvious,
   refused where the leak check is on: MC-4302 extended.
+- 2026-12-01: ADR-096's review, Account's Help names a refused new
+  password: MC-4303 extended.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,

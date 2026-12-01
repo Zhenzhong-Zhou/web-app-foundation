@@ -35,4 +35,5 @@ Vos connexions et vos changements de mot de passe des quatre-vingt-dix derniers 
 - Le seul propriétaire ne peut pas partir tant que d’autres sont membres. Désignez d’abord un autre membre comme propriétaire dans [Membres](/members).
 - Le seul membre ne peut pas partir. Invitez quelqu’un et désignez-le comme propriétaire, ou fermez l’organisation.
 - Un mauvais mot de passe est refusé. Vérifiez-le et réessayez, ou réinitialisez-le depuis la page de connexion.
+- Un nouveau mot de passe trop facile à deviner, ou qui figure dans une fuite de données connue, est refusé. Choisissez-en un autre, par exemple plusieurs mots sans lien entre eux, plutôt que de le modifier légèrement.
 - Votre adresse courriel ne peut pas encore être changée.
