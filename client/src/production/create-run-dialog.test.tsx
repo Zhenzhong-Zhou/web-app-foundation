@@ -233,6 +233,13 @@ describe('CreateRunDialog', () => {
     await user.type(await screen.findByLabelText(/Making/), 'FOCUS');
     await user.click(await screen.findByRole('option', { name: /FOCUS-60CT/ }));
 
+    // Its place held from the moment the item is chosen, unseen until the
+    // delay, so nothing below moves under a click when it shows (#750).
+    expect(document.getElementById('run-bom-loading')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Recipe' }),
+    ).not.toBeInTheDocument();
+
     const loading = await screen.findByRole('textbox', { name: 'Recipe' });
     expect(loading).toHaveValue('Loading…');
     expect(loading).toBeDisabled();

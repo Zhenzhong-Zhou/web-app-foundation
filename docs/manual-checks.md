@@ -5425,6 +5425,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R115** *(Choosing an item on Plan a run moved the fields below it
+  when its Recipe field came, so a place clicked in Made at's open list
+  could be left unchosen, #750)* In the browser's developer tools, set the
+  network to Slow 4G. Open Production, Plan a run, choose an item with a
+  recipe and, at once, open Made at: an empty space the height of a field
+  stands under Making, "Loading…" shows in it after a moment, then the
+  recipe, and neither Quantity to make nor Made at nor its open list moves.
+  A place clicked in the list is chosen.
+
 - **MC-R114** *(An order line's menu offered Edit after goods were
   received, then refused with "1.0000" and no next step, #241)* On a
   confirmed purchase of an item in kg, receive 1 kg against a line of 5:
@@ -8183,3 +8192,5 @@ first.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,
   and the refusal gives the quantity and what to do: MC-1518 extended,
   MC-R114 added.
+- 2026-12-01: #750, Plan a run holds the Recipe field's place from the
+  moment an item is chosen: MC-R115 added.
