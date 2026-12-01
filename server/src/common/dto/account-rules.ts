@@ -17,13 +17,16 @@ export const NAME_MAX_LENGTH = 100;
 export const ORGANIZATION_NAME_MAX_LENGTH = 100;
 
 /**
- * A new password: length only, no composition rules.
+ * A new password: at least this many characters, one for each Unicode code
+ * point (password-length.ts), and no composition rules (ADR-096).
  *
- * NIST SP 800-63B advises against mandatory symbol/digit/case requirements:
- * they push people toward predictable patterns (Password1!) without adding
- * real entropy. Length is what matters.
+ * NIST SP 800-63B-4 asks for 15 where the password is the only way in, as
+ * it is here, and advises against mandatory symbol/digit/case
+ * requirements: they push people toward predictable patterns (Password1!)
+ * without adding real entropy. Length is what matters, with the leaked and
+ * the obvious refused.
  */
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 15;
 
 /**
  * A denial-of-service guard, not a security limit: argon2 would happily

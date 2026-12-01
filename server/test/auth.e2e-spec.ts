@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { eq, isNull } from 'drizzle-orm';
 
+import { SUPPORTED_LOCALES } from '../src/common/locales';
 import { PasswordService } from '../src/core/auth/password.service';
 import { ALL_PERMISSIONS } from '../src/core/authorization/permissions';
 import * as provisioning from '../src/core/organizations/provision-organization';
@@ -19,7 +20,7 @@ import {
   MailBrand,
   type MarkCheck,
 } from '../src/shared/mail/mail-brand';
-import { createE2eApp, PASSWORD } from './utils/fixtures';
+import { body, createE2eApp, PASSWORD } from './utils/fixtures';
 import {
   expectBlocksInOrder,
   expectMailBrand,
@@ -29,6 +30,7 @@ import { RecordingMailService } from './utils/recording-mail';
 import { RecordingTracker } from './utils/recording-tracker';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
 
 /**
  * The claims step 3 rests on that a black-box HTTP check cannot make, because
@@ -122,6 +124,34 @@ describe('Auth (e2e)', () => {
       expect(await db.select().from(organizations)).toHaveLength(0);
 
       spy.mockRestore();
+    });
+
+    /**
+     * A new password's least length is 15, one for each code point
+     * (ADR-096, R7): 14 is refused in the reader's language, as a tab that
+     * still checks 12 is, and makes nothing; 15 makes the account. Both
+     * hold a character outside the basic plane, which UTF-16 counts as two,
+     * and the 15 an emoji's variation selector, which class-validator's
+     * MinLength counts as none.
+     */
+    it('refuses 14 characters in each language, and takes 15', async () => {
+      for (const language of SUPPORTED_LOCALES) {
+        const refused = await authedAgent(app)
+          .post('/v1/auth/register')
+          .set('Accept-Language', language)
+          .send({ ...registration, password: 'horse🐎battery🔋' })
+          .expect(400);
+        expect(body<{ message: string[] }>(refused).message).toEqual([
+          said(language, 'validation.passwordLength'),
+        ]);
+      }
+      expect(await db.select().from(users)).toHaveLength(0);
+
+      await authedAgent(app)
+        .post('/v1/auth/register')
+        .send({ ...registration, password: 'horse✔️battery🔋' })
+        .expect(201);
+      expect(await db.select().from(users)).toHaveLength(1);
     });
   });
 

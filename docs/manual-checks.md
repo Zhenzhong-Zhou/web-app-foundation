@@ -5420,6 +5420,18 @@ site, after a deploy that changes the setting, the route or the relay.
   物品的库存情况, and Home's guide has 库存不足; in French, En savoir plus
   opens Où en est un article.
 
+## 43. A new password (ADR-096)
+
+- **MC-4301** *(ADR-096)* The least length is 15. On Register, Reset
+  password, Account's Change password and an invitation's page, the hint
+  under the new password reads "At least 15 characters." (至少 15 个字符。 in
+  中文). Type 14 characters and press the button: nothing is sent, and the
+  browser points at the field. A tab opened before the deploy still checks
+  12: in the browser's developer tools, take the field's `minlength` away
+  and send 13 characters. The form's error reads "Use at least 15
+  characters for the password." (in 中文, 密码请至少使用 15 个字符。), and
+  nothing is made or changed.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -8159,3 +8171,5 @@ first.
   each language on its own line: MC-2501 extended, MC-R111 added.
 - 2026-11-30: #539, Cancel order asks first, in one sentence: MC-R112
   added.
+- 2026-12-01: ADR-096, a new password's least length, 15, and an open
+  tab's 12 to 14 characters refused in words: section 43, MC-4301 added.

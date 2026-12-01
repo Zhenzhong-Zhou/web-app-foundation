@@ -1230,6 +1230,7 @@
   "validation.nameRowTwice": "有一行出现了两次，每行只需发送一次",
   "validation.nested": "嵌套属性 {property} 必须是对象或数组",
   "validation.nonNegativeDecimal": "请输入大于或等于零、最多 4 位小数的数字。",
+  "validation.passwordLength": "密码请至少使用 15 个字符。",
   "validation.positiveDecimal": "请输入大于零、最多 4 位小数的数字。",
   "validation.rate": "请输入大于零、最多保留 8 位小数的汇率。",
   "validation.realDate": "该日期不存在。请检查月和日。",

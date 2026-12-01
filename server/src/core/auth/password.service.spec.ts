@@ -24,15 +24,15 @@ describe('PasswordService', () => {
 
   it('salts each hash, so identical passwords do not collide', async () => {
     const [a, b] = await Promise.all([
-      service.hash('same-password'),
-      service.hash('same-password'),
+      service.hash('the-same-password'),
+      service.hash('the-same-password'),
     ]);
 
     // A fixed or missing salt would make these equal, which makes the whole
     // password table vulnerable to a single precomputed rainbow table.
     expect(a).not.toBe(b);
-    expect(await service.verify(a, 'same-password')).toBe(true);
-    expect(await service.verify(b, 'same-password')).toBe(true);
+    expect(await service.verify(a, 'the-same-password')).toBe(true);
+    expect(await service.verify(b, 'the-same-password')).toBe(true);
   });
 
   it('accepts the correct password', async () => {

@@ -26,7 +26,7 @@ const API_URL = process.env.E2E_API_URL ?? 'http://localhost:3100';
 process.env.E2E_API_URL ??= API_URL;
 
 /**
- * Meets the RegisterDto minimum of 12 characters. Not a secret — this only
+ * Meets the RegisterDto minimum of 15 characters (ADR-096). Not a secret — this only
  * ever reaches a local or CI database that gets dropped afterwards.
  */
 export const E2E_PASSWORD = 'e2e-password-123';

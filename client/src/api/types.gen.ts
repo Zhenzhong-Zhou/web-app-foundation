@@ -112,8 +112,8 @@ export type RegistrationSetting = {
 };
 
 export type RegisterDto = {
-  email: string;
   password: string;
+  email: string;
   name: string;
   organizationName: string;
   locale?: 'en' | 'fr-CA' | 'zh-Hans' | null;
@@ -156,8 +156,8 @@ export type ForgotPasswordDto = {
 };
 
 export type ResetPasswordDto = {
-  token: string;
   password: string;
+  token: string;
 };
 
 export type UpdateProfileDto = {
@@ -166,8 +166,8 @@ export type UpdateProfileDto = {
 };
 
 export type ChangePasswordDto = {
-  currentPassword: string;
   newPassword: string;
+  currentPassword: string;
 };
 
 export type PasswordChanged = {
@@ -1055,12 +1055,12 @@ export type InvitationRead = {
 };
 
 export type AcceptInvitationDto = {
-  token: string;
-  name?: string;
   password?: string;
+  name?: string;
   locale?: 'en' | 'fr-CA' | 'zh-Hans';
   keepSignedIn?: boolean;
   timeZone?: string;
+  token: string;
 };
 
 export type CategoryItemCount = {

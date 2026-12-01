@@ -9,9 +9,9 @@ import {
 import {
   NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
 } from '../../../common/dto/account-rules';
 import { normalizeEmail } from '../../../common/dto/normalize-email';
+import { IsLongEnoughPassword } from '../../../common/dto/password-length';
 
 export class CreateUserDto {
   @normalizeEmail()
@@ -30,7 +30,7 @@ export class CreateUserDto {
   // password (account-rules.ts): this account is not lesser for having been
   // created by someone else.
   @IsString()
-  @MinLength(PASSWORD_MIN_LENGTH)
+  @IsLongEnoughPassword()
   @MaxLength(PASSWORD_MAX_LENGTH)
   password!: string;
 

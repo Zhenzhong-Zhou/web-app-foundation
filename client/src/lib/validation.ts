@@ -7,7 +7,8 @@
  * a 400 the user can act on, a stricter one rejects a valid password with no
  * server message to explain it.
  */
-export const PASSWORD_MIN_LENGTH = 12;
+/** A new password's least length (ADR-096), the server's account-rules.ts. */
+export const PASSWORD_MIN_LENGTH = 15;
 export const PASSWORD_MAX_LENGTH = 128;
 export const EMAIL_MAX_LENGTH = 254;
 export const NAME_MAX_LENGTH = 100;

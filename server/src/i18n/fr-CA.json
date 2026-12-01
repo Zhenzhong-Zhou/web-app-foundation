@@ -1230,6 +1230,7 @@
   "validation.nameRowTwice": "Une ligne apparaît deux fois — envoyez chacune une seule fois",
   "validation.nested": "la propriété imbriquée {property} doit être un objet ou un tableau",
   "validation.nonNegativeDecimal": "Saisissez un nombre égal ou supérieur à zéro, d’au plus 4 décimales.",
+  "validation.passwordLength": "Utilisez au moins 15 caractères pour le mot de passe.",
   "validation.positiveDecimal": "Saisissez un nombre supérieur à zéro, d’au plus 4 décimales.",
   "validation.rate": "Saisissez un taux supérieur à zéro, d’au plus 8 décimales.",
   "validation.realDate": "Cette date n’existe pas. Vérifiez le mois et le jour.",
