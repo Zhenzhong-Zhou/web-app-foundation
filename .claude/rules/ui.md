@@ -13,8 +13,8 @@ what to keep true when a component styles itself (ADR-055;
 
 - **A screen follows `docs/design-language.md`** (ADR-090): a change to
   it reads "The principles", its patterns in "The patterns", "States" for a
-  piece's states, and "Screen sizes", where a page's width is set; a
-  pattern missing there is added first, by an ADR-090 amendment.
+  piece's states, and "Screen sizes" for a page's width; a pattern missing
+  there is added first, amending ADR-090.
 - **Colours are tokens,** `client/src/theme/tokens.ts`, by name, never a
   hex value; one they lack is added first, its pair in `tokens.test.ts`.
 - **A colour given as a path goes in `sx`;** a `color` prop takes only a
@@ -35,7 +35,8 @@ what to keep true when a component styles itself (ADR-055;
   width switch").
 - **The shared pieces first:** `ExpiryChip`, `displayQuantity`,
   `DetailLayout`, `ListTable`, `FilterRow`, `EmptyState`, `ListError`,
-  `Reference`, `UndoSnackbar`, `PasswordField`, `IconBadge`
+  `Reference`, `UndoSnackbar`, `PasswordField`, `NewPasswordField`,
+  `IconBadge`
   ([conventions.md](../../docs/conventions.md#shared-pieces-for-screens-adr-055)).
 - **Each new screen is in SCREENS,** `client/e2e/accessibility.spec.ts`,
   its violations fixed, never excluded; a sentence's link `underline="always"`.

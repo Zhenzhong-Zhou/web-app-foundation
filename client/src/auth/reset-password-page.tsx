@@ -7,14 +7,10 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
-import { PasswordField } from '../components/password-field';
+import { NewPasswordField } from '../components/new-password-field';
 import { api, ApiError, hasCode } from '../lib/api';
 import { useFailureWords } from '../lib/use-failure-words';
-import {
-  looksLikeToken,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-} from '../lib/validation';
+import { looksLikeToken } from '../lib/validation';
 import { AuthLayout } from './auth-layout';
 import { useAuth } from './use-auth';
 
@@ -107,37 +103,17 @@ export function ResetPasswordPage() {
         </Alert>
       )}
 
-      <PasswordField
+      <NewPasswordField
         id="password"
         label={intl.formatMessage({
           id: 'auth.reset.newPassword',
           defaultMessage: 'New password',
         })}
-        autoComplete="new-password"
         required
         fullWidth
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        error={passwordRefused}
-        helperText={intl.formatMessage(
-          {
-            id: 'auth.passwordHint',
-            defaultMessage:
-              'At least {count} characters. Try several unrelated words.',
-          },
-          { count: PASSWORD_MIN_LENGTH },
-        )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-            // Refused, the refusal's words, then the hint by MUI's own id
-            // for it, which a value set here replaces.
-            ...(passwordRefused && {
-              'aria-describedby': 'reset-password-error password-helper-text',
-            }),
-          },
-        }}
+        refusedBy={passwordRefused ? 'reset-password-error' : undefined}
       />
 
       <Button type="submit" variant="contained" disabled={submitting}>

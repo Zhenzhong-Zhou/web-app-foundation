@@ -19,6 +19,7 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { NewPasswordField } from '../components/new-password-field';
 import { PasswordField } from '../components/password-field';
 import { api, ApiError, hasCode, messageFor } from '../lib/api';
 import {
@@ -372,18 +373,17 @@ export function NewAccountForm({
         onChange={(event) => setName(event.target.value)}
         slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
       />
-      <PasswordField
+      <NewPasswordField
         id="invitation-password"
         label={intl.formatMessage({
           id: 'invitation.choosePassword',
           defaultMessage: 'Choose a password',
         })}
-        autoComplete="new-password"
         required
         fullWidth
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        error={passwordRefused}
+        refusedBy={passwordRefused ? 'invitation-error' : undefined}
         helperText={intl.formatMessage(
           {
             id: 'invitation.passwordHint',
@@ -392,18 +392,6 @@ export function NewAccountForm({
           },
           { count: PASSWORD_MIN_LENGTH },
         )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-            // Refused, the refusal's words, then the hint by MUI's own id
-            // for it, which a value set here replaces.
-            ...(passwordRefused && {
-              'aria-describedby':
-                'invitation-error invitation-password-helper-text',
-            }),
-          },
-        }}
       />
       <KeepSignedIn checked={keepSignedIn} onChange={setKeepSignedIn} long />
       <Button type="submit" variant="contained" disabled={submitting}>

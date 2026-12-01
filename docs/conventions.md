@@ -1300,7 +1300,9 @@ row, gets an aria-label naming what it acts on.
 
 A password is typed into PasswordField, never a TextField with
 type="password": it adds the show and hide button, starts hidden, and keeps
-autoComplete for password managers.
+autoComplete for password managers. A new one is chosen in NewPasswordField,
+which adds its bounds, the hint, and the server's refusal at the field
+(ADR-096).
 
 ## Supported browsers
 
