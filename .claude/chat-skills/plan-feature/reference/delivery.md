@@ -37,6 +37,9 @@ Their home is `docs/engineering.md`, "How code is delivered" and
 
 - Downloads land in `~/Downloads` itself. Every file a reply tells Bob
   to copy is attached to that same reply.
+- **A file card is downloaded before its command runs,** and the
+  command stops when the file is not there: `mv` or `unzip` chained with
+  `&&` to what follows.
 - **One file:** moved, never copied: `mv ~/Downloads/<file> <path>`. A
   patch moves into `tmp/<branch>/` and is applied from there.
 - **Several files:** one zip the chat packs itself, laid out as the
@@ -47,7 +50,8 @@ Their home is `docs/engineering.md`, "How code is delivered" and
   rm ~/Downloads/<zip>`; `unzip` asks before overwriting a file.
 - The repository is at `~/WebstormProjects/web-app-foundation`.
 - A zip Bob packs for the chat keeps its folders, never `zip -j`: two
-  files of one name in two folders refuse it.
+  files of one name in two folders refuse it. After its command, `open
+  -R <zip>` shows it in Finder, to attach.
 
 ## Commits
 
@@ -57,6 +61,8 @@ Their home is `docs/engineering.md`, "How code is delivered" and
 - Commands run as pasted, each line even after one fails: a verify
   before a push is chained to it with `&&`, so a red verify stops the
   push; a dry run Bob reads first is a step of its own.
+- A command names its folder, `cd <folder> &&` first. A database's user
+  and name are read from the repository, `.env.example`, never guessed.
 - One `git commit -m "…"`: a subject, a blank line, then wrapped
   paragraphs saying why. No backticks and no `!` inside the quotes,
   which zsh would read.

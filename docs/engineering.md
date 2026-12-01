@@ -218,7 +218,10 @@ steps; this section stays the rule.
   controls said so. `main` is brought into the branch before its first
   timed step, not after it. A timed step's summary says what else ran
   on the Mac (27 November 2026): step 12 of `fix-530-built-client` ran
-  with Chrome open, and its minutes rest on its two controls.
+  with Chrome open, and its minutes rest on its two controls. The
+  check reads the load as well, `uptime`, and names Spotlight
+  (`mds_stores`) and the Photos analysis (`mediaanalysisd`): a timed
+  step looks idle to macOS, which then starts them (29 November 2026).
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
@@ -280,7 +283,12 @@ steps; this section stays the rule.
   a run warns once the month is past 80 %. It runs on Opus, cannot merge or force-push, and
   prints the merge for Bob to run: `git -C <folder> switch --detach`,
   then `gh pr merge <PR> --squash --delete-branch`. Claude Code itself
-  cannot spend the credit: only this runner, with the key, does.
+  cannot spend the credit: only this runner, with the key, does. On
+  macOS 26, XProtect ended one run during the Mac's browser tests (30
+  November 2026): "Malicious Script Blocked", and the terminal closes.
+  The work stays uncommitted in `../waf-fix` and is finished by hand,
+  since `--resume last` cannot: the run leaves no row in `runs.tsv`.
+  `log show --last 45m --predicate 'process == "xprotectd"'` shows it.
 - **Cloud sessions** (Claude Code on the web, from October 2026): one new
   session per task, from `main`, each cloning the repository fresh, so
   nothing is pulled first; a long session pays for its whole history at
@@ -367,7 +375,13 @@ steps; this section stays the rule.
   `gh issue view <N> --json number,title,labels,body,comments`; a
   description the chat is to replace is saved to `tmp/` first, in the
   same command. A zip packed for the chat keeps its folders, never
-  `zip -j`, which refuses two files of one name.
+  `zip -j`, which refuses two files of one name. After its command,
+  `open -R <zip>` shows it in Finder, to attach (29 November 2026). A
+  file card is downloaded before its command runs, and the command that
+  moves or unpacks it stops when it is not there, `mv` or `unzip`
+  chained with `&&` to what follows: a brief's move ran twice before
+  its download. A brief is replaced between runs only, never while one
+  goes on (28 November 2026).
 - **A file already in the repository changes by a patch, never sent
   whole** (29 October 2026; from 26 October, only a file of 600 lines or
   more). The chat makes it from a shallow, read-only clone of the
@@ -413,7 +427,11 @@ steps; this section stays the rule.
   theirs.
 - **Commands the chat gives run as pasted,** each line even after one
   fails (11 November 2026, ADR-088's amendment): a verify before a push
-  is chained to it with `&&`, so a red verify stops the push.
+  is chained to it with `&&`, so a red verify stops the push. A command
+  names its folder, `cd` first, and a database's user and name are read
+  from the repository, `.env.example`, never guessed (29 November
+  2026): `npm run migrate:all` was given at the root, where it does not
+  exist, and a check named a user the database does not have.
 - State the exact path of every file:
   - `server/src/modules/…`;
   - `server/src/core/…` (organizations, audit, authorization);
@@ -449,7 +467,10 @@ Model column, which the chat sets when it plans, from this table:
   Sonnet.
 - **The table follows what is measured:** each summary's heading gives
   its minutes and tokens, the as-built sets them against the brief's
-  time-and-cost table, and this one changes where they disagree.
+  time-and-cost table, and this one changes where they disagree. A
+  step's minutes are the heading's, the loop's clock, never the step's
+  own guess in its summary, which was wrong four times on ADR-095's
+  branch (29 November 2026).
 
 ### The review step
 
@@ -479,7 +500,10 @@ twice:
       session, since a session cannot run it: the session asks for it and
       waits, since it is a step of the reviews and not a decision, and
       numbers its findings with the rest. It runs on the session's model,
-      so the ask says `/model opus` first. It changes nothing itself.
+      so the ask says `/model opus` first. It changes nothing itself. The
+      session asks at the step's start, before the other reviews run,
+      and the brief says the maintainer is needed then (29 November
+      2026): asked last, the first pass waited 6 hours 40 minutes.
 
    Every finding is numbered, together, and written to the file the brief
    names, usually `tmp/<branch>/review.md`. Nothing is fixed, `/simplify`'s
@@ -550,6 +574,14 @@ twice:
   issue for a check after each deploy was recommended before
   `.github/workflows/deploy.yml` was read, which already makes it, and
   an issue's text named docs nobody had checked, and was sent again.
+- **An index proposed from a plan is tried on the volume database
+  before it is promised** (29 November 2026): step 36 of ADR-095's
+  branch was promised "no query changes", and the planner did not take
+  the index until the join that reads it changed.
+- **A feature drawn on the canvas and not built is said so in the
+  handoff** (30 November 2026): its "Where things stand" names each
+  drawn row that waits, with the branch it waits for. The pick list
+  was expected built, having been drawn.
 - **A schedule's hour is read from `gh`'s `createdAt`,** never from
   the ages a list prints (27 November 2026): the backup's runs read as
   on time, and start eight to ten hours after their cron time (#723).
@@ -755,7 +787,10 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
 - **`npm run api` is the truth about the document.** An enum written from
   a TypeScript union can change order when the code around it changes,
   since TypeScript orders a union by when it first meets each member.
-  Commit what it writes; never put an older order back by hand.
+  Commit what it writes; never put an older order back by hand. A new
+  file, a moved file or a column typed by a union can do it too (28
+  and 29 November 2026): the diff is read, and with no value added or
+  removed it is committed and the revision stays.
 - **Time zones by name, through one function on each side** (ADR-072):
   `todayIn` and `dayIn`, never `AT TIME ZONE` in SQL. Node and Chromium
   spell some zones the old way (`Asia/Calcutta`) and Safari the new;
@@ -775,6 +810,13 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
   permission nothing gates. New permissions default to Owner-only: add them to `PERMISSIONS`
   and its descriptions, never to the Admin or Viewer lists, and to the
   client's list in the same commit.
+- **A route that chooses its lock from a read takes that read locked,
+  or chooses from what was sent** (29 November 2026, #726's reviews):
+  two edits of one place sent at once, and of one item, each decided
+  from an unlocked read and left kept rows wrong.
+- **A test that lists modules also counts what it guards in each** (29
+  November 2026): one that only found a word somewhere in a file let a
+  second reader of the kept facts pass.
 
 ## Client and copy
 

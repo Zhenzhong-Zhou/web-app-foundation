@@ -100,7 +100,9 @@ where a step must act on it.
   `server/openapi.json` with `client/src/api/` committed with the change.
   Neither is edited by hand.
 - Where the brief expects no API change and `npm run api` changes
-  anything, stop and say so.
+  anything, stop and say so. An enum's values in another order, none
+  added or removed, is no API change: commit what `npm run api` writes,
+  say so under Found, and the revision stays (ADR-095's as-built).
 
 ### Migrations ([engineering.md, "Process"][process]; [conventions.md][migrations])
 

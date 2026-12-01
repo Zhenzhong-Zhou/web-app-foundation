@@ -14,7 +14,8 @@ repeat; a brief holds only its decisions and its steps.
 2. **Read first:** the ADR, the issues it takes (`gh issue view <N>
    --comments`), and the docs sections the steps touch.
 3. **This brief's own rules:** what the change is not (no API change,
-   no migration), the verify mode for each kind of commit, the seeds
+   no migration; an enum's values in another order in the API document
+   are no API change), the verify mode for each kind of commit, the seeds
    (what to add, or why nothing), the manual checks (which, in the same
    commit as what they check), the journeys for the walkthrough panel,
    `/usability-walkthrough panel <journey>`, or why none, the stop rule
@@ -36,16 +37,26 @@ repeat; a brief holds only its decisions and its steps.
      "Requirements, as confirmed", and each requirement has a step.
    - Each row of a feature's interaction table is a browser test, in a
      step on Opus.
-   - Dependencies first, and again before the reviews.
+   - Dependencies first, and again before the reviews. A day a package
+     comes of age is given in UTC, the registry's clock: "from 30
+     November" was a day early on the evening of the 28th in Vancouver.
    - An inventory first for a change across many screens.
    - The seeds where a feature adds a table or a screen.
    - A timed step says what must be quiet and names two controls, reads
      the branch does not touch; `main` comes in before the first of
-     them, and a fix runner's run is not started beside one.
+     them, and a fix runner's run is not started beside one. A guard on
+     "the widest" or "the largest" says how it is found: ADR-095's
+     widest write was first timed on a place with 2 codes on hand.
+   - A rule for what a step may leave is written for the cost's shape,
+     not for one cause: "a part that reads codes it was not given"
+     missed a cost that grew with the square of a code's lots.
    - The reviews, run by `/review-step tmp/<branch>/brief.md <N>`, in two
      prompts: the findings, numbered, to `tmp/<branch>/review.md` with
      nothing fixed; then the same command with the fixes Bob chose after
      the step's number, the full verify, the push and the pull request.
+     The first prompt needs Bob in the session, for `/doctor
+     prompt-audit` after `/model opus`: the brief says so, and the step
+     asks for it at its start.
    - The as-built last, by the chat; then what is done by hand after
      the merge.
 5. **Time and cost:** a table with the columns `#`, `Model`, `Minutes`,
