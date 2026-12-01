@@ -3078,7 +3078,11 @@ await fetch(`${api}/v1/files/product-image`, {
   PDF saves `INV-000001.pdf`. A credit note does the same, saving
   `CN-000001.pdf`. On an order, a shipment's Packing slip opens its PDF in
   a new tab, and Download PDF beside it saves
-  `packing-slip-<the day it shipped>-<id>.pdf`. A draft invoice's PDF says
+  `packing-slip-<the day it shipped>-<id>.pdf`; the slip ends with one
+  signing block, a ruled line each for Received by (print name),
+  Signature and Date, each label once, and, for a customer in two
+  languages, each label's second language on the line under it (#739). A
+  voided slip has none. A draft invoice's PDF says
   DRAFT across every page, and its file is named `DRAFT …`. A line priced
   at 0.0125 prints its unit price as $0.0125, not $0.01, on the invoice,
   the credit note, the pro forma and the purchase order alike.
@@ -5420,6 +5424,15 @@ site, after a deploy that changes the setting, the route or the relay.
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R111** *(The packing slip's signing line was printed once for each
+  language, joined by a slash, and wrapped, #739)* Ship to a customer
+  whose document languages are English and 简体中文 and open the
+  packing slip on A4: under the lines, one row of three ruled lines,
+  Received by (print name) with 签收人（正楷姓名） under it, Signature
+  with 签名, Date with 日期; no slash between them, nothing wrapped, and
+  no blank of underscores. On Letter the same. A customer in English
+  alone gets the same row with one line of label each.
 
 - **MC-R110** *(`org:invite` hid why it could not connect, and never
   checked the server, #733)* In `server/`, run `DATABASE_URL=<your local
@@ -8136,3 +8149,5 @@ first.
   search ends in an ellipsis at 320 px: MC-911 extended.
 - 2026-11-30: #733, `org:invite` says how it connects and why it could
   not: MC-3102 extended, MC-R110 added.
+- 2026-11-30: #739, the packing slip's signing block, each field once and
+  each language on its own line: MC-2501 extended, MC-R111 added.

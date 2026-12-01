@@ -1,8 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
+import type { Content } from 'pdfmake/interfaces';
 
 import { todayIn } from '../src/common/today';
-import { documentText } from '../src/core/documents/document-text';
+import {
+  type DocumentText,
+  documentText,
+} from '../src/core/documents/document-text';
 import { formatDay } from '../src/core/documents/format';
 import {
   type Database,
@@ -553,6 +557,74 @@ describe('Shipments (e2e)', () => {
       expect(second.words).toContain('42 Production Way');
       expect(second.words).not.toContain('100 Main St');
       expect(second.words).not.toContain('CA Product');
+    });
+
+    /**
+     * One place to sign whatever the slip's languages (#739): the name in
+     * print, the signature and the date, each once, each language's label
+     * on its own line, never "first / second". A voided slip has none.
+     */
+    it('prints one signing block, its labels in each language', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const shipment = body<{ shipment: ShipmentResponse }>(
+        await alpha.agent
+          .post(`/v1/orders/${s.order.id}/shipments`)
+          .send({
+            fromLocationId: s.shelf,
+            lines: [{ lineId: s.bottleLine, quantity: '1' }],
+          })
+          .expect(201),
+      ).shipment;
+      const slip = body<PackingSlip>(
+        await alpha.agent
+          .get(`/v1/orders/${s.order.id}/shipments/${shipment.id}`)
+          .expect(200),
+      );
+      const timesIn = (words: string, label: string) =>
+        words.split(label).length - 1;
+
+      // The block is the slip's last part: "Date" is in fr-CA's Expires
+      // and 日期 in zh-Hans's Shipped too.
+      const block = (doc: DocumentText) => {
+        const content = packingSlipDocument(slip, doc).content as Content[];
+        return wordsOf({ content: content.at(-1) ?? [] });
+      };
+
+      const two = block(documentText('en', 'zh-Hans', 'CA'));
+      for (const label of [
+        'Received by (print name)',
+        '签收人（正楷姓名）',
+        'Signature',
+        '签名',
+        'Date',
+        '日期',
+      ]) {
+        expect(timesIn(two, label)).toBe(1);
+      }
+      expect(two).not.toMatch(/__/);
+      expect(two).not.toContain('Received by (print name) /');
+      expect(two).not.toContain('Signature /');
+      expect(two).not.toContain('Date /');
+
+      const one = block(documentText('fr-CA', null, 'CA'));
+      for (const label of [
+        'Reçu par (nom en lettres moulées)',
+        'Signature',
+        'Date',
+      ]) {
+        expect(timesIn(one, label)).toBe(1);
+      }
+
+      const voided = wordsOf(
+        packingSlipDocument(
+          { ...slip, voidedAt: new Date(), voidReason: 'Wrong' },
+          documentText('en', 'zh-Hans', 'CA'),
+        ),
+      );
+      for (const label of ['Received by', '签收人', 'Signature', '签名']) {
+        expect(voided).not.toContain(label);
+      }
     });
 
     it('does not print another organization shipment', async () => {
