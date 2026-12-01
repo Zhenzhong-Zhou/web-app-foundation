@@ -32,8 +32,10 @@ type NewPasswordFieldProps = Omit<
  * length.
  *
  * Refused, the field is marked and reads the refusal's words, then the
- * hint by MUI's own id for it, which a value set here replaces; and focus
- * goes to it, not left on the page above Email, far from it on a phone.
+ * hint by MUI's own id for it, which a value set here replaces. The hint
+ * keeps its own colour: red under a password long enough, it read as
+ * length the fault (#725's walkthrough panel). Focus goes to the field,
+ * not left on the page above Email, far from it on a phone.
  */
 export function NewPasswordField({
   id,
@@ -71,6 +73,7 @@ export function NewPasswordField({
             'aria-describedby': `${refusedBy} ${id}-helper-text`,
           }),
         },
+        formHelperText: { error: false },
       }}
     />
   );
