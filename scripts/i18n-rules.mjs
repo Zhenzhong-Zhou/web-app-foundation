@@ -269,6 +269,7 @@ const SAME_AS_ENGLISH = [
     "fr-CA",
     french("Date"),
     [
+      "documents.date",
       "documents.dateOn",
       "exports.column.date",
       "inventory.trace.leftOn",
@@ -388,6 +389,7 @@ const SAME_AS_ENGLISH = [
       "stock.reason.production",
     ],
   ],
+  ["fr-CA", french("Signature"), ["documents.signature"]],
   [
     "fr-CA",
     french("Site, Zone, the Terms’ words"),
