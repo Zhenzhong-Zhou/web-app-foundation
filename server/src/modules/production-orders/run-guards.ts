@@ -42,13 +42,20 @@ export function assertStatus(
 /**
  * A run of this organization, or a 404 — the organization is in the where
  * clause, so another tenant's run reads as one that does not exist.
+ *
+ * Locked (FOR UPDATE) unless the caller only reads it, as loadOrder locks
+ * an order: every save decides by the status it reads here, so a second
+ * save on the same run waits for the first to commit and reads what it
+ * left (#729). The run's row comes before its codes' locks (lockRunCodes),
+ * the order an order's save takes them in.
  */
 export async function loadWithin(
   tx: Tx,
   organizationId: string,
   runId: string,
+  { lock = true }: { lock?: boolean } = {},
 ) {
-  const [run] = await tx
+  const query = tx
     .select()
     .from(productionOrders)
     .where(
@@ -57,6 +64,7 @@ export async function loadWithin(
         eq(productionOrders.id, runId),
       ),
     );
+  const [run] = await (lock ? query.for('update') : query);
 
   if (!run)
     throw new NotFoundException(
@@ -82,8 +90,9 @@ export async function loadForIssue(
   tx: Tx,
   organizationId: string,
   runId: string,
+  options: { lock?: boolean } = {},
 ): Promise<{ run: ProductionOrder; bom: Bom }> {
-  const run = await loadWithin(tx, organizationId, runId);
+  const run = await loadWithin(tx, organizationId, runId, options);
 
   assertStatus(run.status, 'draft', 'released');
 

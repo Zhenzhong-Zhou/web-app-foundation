@@ -304,7 +304,9 @@ export class ProductionOrdersService {
    */
   async issuePlan(runId: string, query: IssuePlanQueryDto) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      const { run, bom } = await loadForIssue(tx, organizationId, runId);
+      const { run, bom } = await loadForIssue(tx, organizationId, runId, {
+        lock: false,
+      });
 
       const planned = await tx.execute(sql`
         select
