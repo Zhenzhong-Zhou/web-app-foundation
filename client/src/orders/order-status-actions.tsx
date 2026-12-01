@@ -1,6 +1,17 @@
-import { Button, Stack } from '@mui/material';
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Stack,
+} from '@mui/material';
+import { useState } from 'react';
+import { useIntl } from 'react-intl';
 
 import type { OrderDetail } from '../api/types.gen';
+import { Reference } from '../components/reference';
 import type { OrderStatus } from '../lib/api-names';
 import { isZero } from '../lib/decimal';
 import { openDialog } from '../lib/open-dialog';
@@ -11,7 +22,9 @@ import { NEXT_STATUSES, transitionLabel } from './status';
  * Nothing when it can go nowhere.
  *
  * Closing an order that still has something outstanding asks first, through
- * the page's dialog (onCloseOrder); every other move is one request (onMove).
+ * the page's dialog (onCloseOrder); cancelling asks first here, since a
+ * cancelled order goes nowhere (#539); every other move is one request
+ * (onMove).
  */
 export function OrderStatusActions({
   order,
@@ -43,6 +56,7 @@ export function OrderStatusActions({
    */
   stacked?: boolean;
 }) {
+  const [cancelling, setCancelling] = useState(false);
   // Cancel only while nothing has come or gone, a quantity read as a
   // decimal, never a number (ADR-025); Close order not where it is
   // offered above.
@@ -74,7 +88,7 @@ export function OrderStatusActions({
             color="error"
             fullWidth={stacked}
             disabled={working}
-            onClick={() => void onMove(next)}
+            onClick={openDialog(() => setCancelling(true))}
           >
             {transitionLabel(next)}
           </Button>
@@ -109,6 +123,68 @@ export function OrderStatusActions({
             {transitionLabel(next)}
           </Button>
         ))}
+
+      <CancelOrderDialog
+        open={cancelling}
+        orderNumber={order.number}
+        onClose={() => setCancelling(false)}
+        onConfirm={() => {
+          setCancelling(false);
+          void onMove('cancelled');
+        }}
+      />
     </Stack>
+  );
+}
+
+/**
+ * Asks before cancelling, in one sentence that says what happens (the
+ * design language's "Actions that cannot be undone"): a cancelled order
+ * has no next status, so there is no Undo to offer instead (#539).
+ */
+function CancelOrderDialog({
+  open,
+  orderNumber,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  orderNumber: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const intl = useIntl();
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="xs">
+      <DialogTitle>
+        {intl.formatMessage(
+          { id: 'orders.cancel.title', defaultMessage: 'Cancel {order}?' },
+          { order: <Reference>{orderNumber}</Reference> },
+        )}
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText>
+          {intl.formatMessage({
+            id: 'orders.cancel.notice',
+            defaultMessage: 'It can’t be reopened.',
+          })}
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button variant="text" onClick={onClose}>
+          {intl.formatMessage({
+            id: 'orders.cancel.keep',
+            defaultMessage: 'Keep the order',
+          })}
+        </Button>
+        <Button color="error" onClick={onConfirm}>
+          {intl.formatMessage({
+            id: 'orders.cancel.confirm',
+            defaultMessage: 'Cancel it',
+          })}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
