@@ -2160,8 +2160,8 @@ Paper is checked first because it must not change at all.
 - **MC-1517** On SO-DEMO-1's Items tab, quantities read without padding zeros
   (600, 400, 7, 200), and Credited shows 2 in amber, since 5 of the 7 returned
   are not settled. In Français, 1 234,5 reads with the French separators.
-- **MC-1518** A line's corrections are in its ⋮ menu (Edit, Use list price,
-  Close short; Reopen on a line closed short; Remove on a draft with more than
+- **MC-1518** A line's corrections are in its ⋮ menu (Edit and Use list price
+  until anything is received or shipped against it, Close short; Reopen on a line closed short; Remove on a draft with more than
   one line), and each opens or does what its button did. On a purchase,
   Receive stays on the row. With a keyboard, Tab reaches ⋮, Enter opens it and
   the arrow keys move through it.
@@ -5425,6 +5425,16 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R114** *(An order line's menu offered Edit after goods were
+  received, then refused with "1.0000" and no next step, #241)* On a
+  confirmed purchase of an item in kg, receive 1 kg against a line of 5:
+  its ⋮ menu offers Close short but neither Edit nor Use list price. On a
+  line with nothing received, both are still there. Where the refusal is
+  still reached, it reads "1 kg has already been received against this
+  item, so it cannot be amended. Close the line short, and raise a new
+  order for anything more."; on a sale, "shipped". The same in Français
+  and 简体中文.
+
 - **MC-R113** *(The item's Names in other languages could not be read on a
   phone, its name one character a line, #589)* At 390 px, open an item
   with a variant of its own name and a missing required name: under Names
@@ -8170,3 +8180,6 @@ first.
   added.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
+- 2026-12-01: #241, a line's menu offers no Edit once anything is received,
+  and the refusal gives the quantity and what to do: MC-1518 extended,
+  MC-R114 added.
