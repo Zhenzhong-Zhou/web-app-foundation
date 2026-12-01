@@ -48,7 +48,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-008] | Testing scaffolding lands in V1 | accepted | 2026-08-24 | | |
 | [ADR-009] | Drizzle for schema, migrations, and queries | accepted | 2026-08-24 | | |
 | [ADR-010] | UUIDv7 primary keys | accepted | 2026-08-24 | | |
-| [ADR-011] | Opaque session cookies, not JWT | accepted | 2026-08-24 | | [ADR-015] |
+| [ADR-011] | Opaque session cookies, not JWT | accepted | 2026-08-24 | | [ADR-015], [ADR-096] |
 | [ADR-012] | Account deletion, audit retention, and cascade defaults | accepted | 2026-08-24 | | [ADR-069], [ADR-070] |
 | [ADR-013] | API versioning by URL prefix | accepted | 2026-08-24 | | [ADR-081] |
 | [ADR-014] | CSRF: a custom header, not a token | accepted | 2026-08-26 | | |
@@ -133,6 +133,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-093] | Inventory and Movements: one row per code, where it stands on the item's page, and a stock card | accepted | 2026-11-14 | [ADR-044], [ADR-045], [ADR-051], [ADR-057], [ADR-085], [ADR-090], [ADR-091], [ADR-092] | [ADR-094], [ADR-095] |
 | [ADR-094] | Lots at receipt: a code made for us, the supplier's lot later, tracking started with stock | accepted | 2026-11-21 | [ADR-023], [ADR-044], [ADR-048], [ADR-056], [ADR-073], [ADR-074], [ADR-076], [ADR-093] | |
 | [ADR-095] | The counts kept ready: facts for each code, written with the save | accepted | 2026-11-27 | [ADR-045], [ADR-051], [ADR-093] | |
+| [ADR-096] | A new password: fifteen characters, and never a leaked or obvious one | accepted | 2026-11-30 | [ADR-011] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md
@@ -229,6 +230,7 @@ decided is in [Open decisions](open-decisions.md).
 [ADR-093]: 0093-inventory-and-movements.md
 [ADR-094]: 0094-lots-at-receipt.md
 [ADR-095]: 0095-the-counts-kept-ready.md
+[ADR-096]: 0096-a-new-password.md
 
 <!-- adr-index:end -->
 
@@ -260,15 +262,15 @@ same names. An area no ADR names has no line.
 - `stock`: [ADR-023], [ADR-024], [ADR-025], [ADR-032], [ADR-039], [ADR-041], [ADR-042], [ADR-043], [ADR-044], [ADR-045], [ADR-048], [ADR-085], [ADR-093], [ADR-094], [ADR-095]
 - `tax-codes`: [ADR-046]
 - `audit`: [ADR-012], [ADR-018], [ADR-022], [ADR-038], [ADR-076]
-- `auth`: [ADR-006], [ADR-011], [ADR-014], [ADR-015], [ADR-017], [ADR-020], [ADR-022], [ADR-037], [ADR-065], [ADR-078]
+- `auth`: [ADR-006], [ADR-011], [ADR-014], [ADR-015], [ADR-017], [ADR-020], [ADR-022], [ADR-037], [ADR-065], [ADR-078], [ADR-096]
 - `authorization`: [ADR-004], [ADR-016], [ADR-080]
 - `documents`: [ADR-054], [ADR-071]
 - `files`: [ADR-059], [ADR-062], [ADR-063]
-- `invitations`: [ADR-077], [ADR-078], [ADR-079], [ADR-083]
+- `invitations`: [ADR-077], [ADR-078], [ADR-079], [ADR-083], [ADR-096]
 - `notifications`: [ADR-036], [ADR-037], [ADR-064], [ADR-085]
 - `organizations`: [ADR-003], [ADR-004], [ADR-006], [ADR-060], [ADR-061], [ADR-065], [ADR-069], [ADR-070], [ADR-072], [ADR-080], [ADR-091]
 - `people`: [ADR-063]
-- `users`: [ADR-012], [ADR-069]
+- `users`: [ADR-012], [ADR-069], [ADR-096]
 - `mail`: [ADR-005], [ADR-017], [ADR-037], [ADR-054], [ADR-069], [ADR-070], [ADR-077], [ADR-078], [ADR-082], [ADR-083]
 - `api`: [ADR-001], [ADR-013], [ADR-014], [ADR-052], [ADR-057], [ADR-068], [ADR-081], [ADR-084]
 - `database`: [ADR-002], [ADR-003], [ADR-009], [ADR-010], [ADR-012], [ADR-025], [ADR-028], [ADR-051], [ADR-052], [ADR-056], [ADR-081], [ADR-089], [ADR-095]

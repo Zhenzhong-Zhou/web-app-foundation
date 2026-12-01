@@ -57,12 +57,12 @@ there; it reopens with the setting.
 
 ## Breached-password rejection
 
-Length is the only rule today (12 minimum, no
-composition rules, per NIST). `Password123!` passes. The high-value addition is
-Have I Been Pwned's range API — k-anonymity, no key, the plaintext never
-leaves the server — rejecting server-side, failing open when the API is
-unreachable. Client-side strength meters are advisory only; anything the
-browser enforces is bypassed by `curl`.
+It was decided in ADR-096: a new
+password is 15 characters at least, and one found in Have I Been Pwned's
+range service, or on a short list of the obvious, is refused on the
+server wherever a password is set; a lookup that does not answer lets
+the password through. A password already set is not checked, which
+ADR-096 defers.
 
 ## SMTP authentication
 
