@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 
-import { cursorOf, type KeyPart, readKeys } from './sorted-page';
+import { cursorOf, type KeyPart, notInThisList, readKeys } from './sorted-page';
 
 const PARTS: KeyPart[] = [
   { value: sql`on_hand`, type: 'numeric', order: 'desc' },
@@ -62,5 +62,18 @@ describe('a cursor of keys', () => {
         BadRequestException,
       );
     }
+  });
+
+  /**
+   * A person meets the refusal on Show more when the row last shown was
+   * removed since, so it says what happened and what to do (#648).
+   */
+  it('refuses saying the list changed and to read it again from the top', () => {
+    expect(() => readKeys('', 'onHand desc en', PARTS)).toThrow(
+      notInThisList().message,
+    );
+    expect(notInThisList().message).toBe(
+      'This list changed since it was shown. Refresh the list to read it again from the top.',
+    );
   });
 });

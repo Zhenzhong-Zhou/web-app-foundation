@@ -1087,7 +1087,7 @@
   "stock.codeCameSupplierSo": "{code} came from the supplier, so it cannot be renamed. Move the stock to the correct lot instead.",
   "stock.codeExistsItem": "{code} already exists for this item. Type another code.",
   "stock.currencyRateBeforeDay": "No {currency} rate on or before {day}. Enter one, or give the rate with the cost.",
-  "stock.cursorList": "That cursor is not in this list",
+  "stock.cursorList": "This list changed since it was shown. Refresh the list to read it again from the top.",
   "stock.detail.damaged": "damaged",
   "stock.detail.expired": "expired",
   "stock.detail.found": "found",
