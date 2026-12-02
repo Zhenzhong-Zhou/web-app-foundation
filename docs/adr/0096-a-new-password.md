@@ -322,3 +322,172 @@ among them.
   three languages and the browser tests; (8) the runbooks and the
   manual checks; (9) the dependencies again; (10) the reviews; (11)
   every browser and the pull request; (12) the as-built.
+
+## Amendment (December 2026) — as built (#767)
+
+The branch, `fix-725-leaked-passwords`, built on 1 December 2026 by
+its brief, versions 1 to 3, in the ignored
+`tmp/fix-725-leaked-passwords/`, from `main` at 4cb1eaae: 25 commits
+at its push (28c95d13), `main` brought in five times, the last at
+c244acca, then this as-built, pull request #767. Where building
+settled or changed the decisions above:
+
+### The requirements, each marked
+
+| R | Now |
+| --- | --- |
+| R1 | Met (29d9e003, 4210cd7f): on each of the five routes a leaked password gets a 400 and nothing is written, the lookup a stand-in in every server test |
+| R2 | Changed (71ee0080, 4210cd7f, 28c95d13): each kind has a unit test that fails with its kind taken out. The product's name is the one the server knows, `MAIL_FROM`'s, in Latin letters alone (S2a). A name that holds Chinese is compared in pinyin too (S7b). The short list has 72 entries of 15 characters or more, written by hand for this repository |
+| R3 | Met (29d9e003): the first five characters of the SHA-1, in capitals, `Add-Padding: true` and `User-Agent: web-app-foundation/<version>`; the log and the report hold neither the address asked nor the error's own message |
+| R4 | Met, and wider than written (29d9e003, c5d300dc): the password passes when the service does not answer in 2 seconds, answers anything but 200, or the request fails. Ten failures make one report, and a second an hour later |
+| R5 | Met (29d9e003, 3adddcd4): the setting, and the start line. Every server test gets a stand-in; both seeds import `server/src/config/leak-check-off.ts` as their first statement, which a test counts by reading their syntax; the browser tests' server, CI's two jobs and the screenshot run's server start with it off (review 21). No command in `server/src/cli/` starts the application today, and the same test holds the next one to it |
+| R6 | Met, and more (4210cd7f, fd269180, 1e690fb9, b15e542e, 92ffeedb): two sentences, one code, `password_refused`. The field is marked, takes focus (review 1) and reads the refusal, then the hint, which keeps its own colour (review 2); the four forms share one `NewPasswordField` (review 9). Six browser tests, one for each row of the table |
+| R7 | Changed (71ee0080, fd269180): 15, counted by code points by a validator of the repository's own, `IsLongEnoughPassword`, since class-validator's `MinLength` counts a variation selector as nothing. The API document's least length goes from 12 to 15 on four request bodies, which A2 had not seen (S1a) |
+| R8 | Met (4210cd7f): a 12-character password set before signs in, and the lookup is not asked |
+| R9 | Met (4210cd7f, 1e9b9f15): the reset link is read without being spent, the password checked, then the link spent; a refusal and then another password with the same link, on the reset and on both invitations. A bad link or a wrong current password never asks the lookup. One condition says a link is live, for every read and every spend (review 10) |
+| R10 | Met (d1404e22, 0245ddcd, ba8e66d5, c5d300dc, b97e084d, this as-built): MC-4301 to MC-4303 and MC-R115 rode with the commits that changed what a person sees, steps 4, 6 and 7, not with the runbooks' step. Account's Help says why a new password is refused (review 25) |
+
+### Decided while it was built
+
+- **The API document says 15 (S1a).** `npm run api` writes the least
+  length into four request bodies, and the breaking-change check
+  calls 12 to 15 breaking. The four lines are accepted in
+  `server/openapi-breaking-accepted.txt`, each with its reason: a tab
+  open at the deploy still checks 12, sends 12 to 14 characters and is
+  refused by the server in words, so it misreads nothing. The revision
+  stays 7. A2's "the API's shape stays" is corrected by this.
+- **The product's name is `MAIL_FROM`'s (S2a),** the only one the
+  server holds. Its name in 中文 is a setting of the static site, which
+  the API never reads: "in either script" is corrected, and the name
+  in 中文 is deferred below.
+- **A name written in Chinese is compared in pinyin too (S7b, review
+  5).** The panel's senior, whose name is stored in 汉字, was let
+  through with her name in pinyin and her birth date, the password
+  such a person would type first on a Latin keyboard. The person's
+  and the organization's names are now also compared as the full
+  syllables `server/src/common/pinyin.ts` gives: `wangxiulan19580312`
+  is refused for 王秀兰. The whole password is still compared, never a
+  word inside it, and never the initials or the name reversed.
+- **Registration checks the password before it reads the address,**
+  so an address already taken, sent with an obvious password, gets the
+  400 and not the 409. The decision above left the order open there.
+- **How the obvious list reads the decision where it left room:** a
+  repeat needs at least two copies of its group; a run is three
+  characters or more, its digits going from 9 on to 0, and the
+  keyboard's run is its three rows of letters typed in order; a
+  password of digits and marks alone is read as its digits, so
+  `123456789101112` is refused and 15 digits at random are left to the
+  lookup; a name is compared whole, so a family name alone passes.
+- **The demo seed's `create` asks the obvious list alone,** with the
+  address and the name, through `checkObvious`: it is no route, and
+  never calls out. A reset and a change read the account's first
+  organization as sign-in does (review 11).
+- **A refused password stays in its field,** with everything else
+  typed, as #120 keeps a wrong current password; the mark goes at the
+  next press.
+- **A dev server keeps the lookup on (S6a),** as production has it.
+  The walkthrough panel's server asked the service 20 times, and all
+  20 answered. `npm run smoke:auth`, which registers through a dev
+  server, takes a new password at random on each run (S8a), so it
+  never depends on what the service holds that day.
+- **The screenshot run is a scripted run (review 21),** so its server
+  starts with the lookup off, as the browser tests' does.
+- **An empty `PASSWORD_LEAK_CHECK=` stops the server at its start,**
+  as an empty `REGISTRATION` does: it is not read as unset.
+
+### Where the build differs in small things
+
+- The password field is listed first in the four request schemas of
+  the API document and of the generated types: an order alone, as an
+  enum's values in another order are.
+- The off file must be a seed's first import: the application reads
+  its settings when its module is imported, and setting the
+  environment afterwards leaves the lookup on.
+- `AbortSignal.timeout` does not follow the tests' faked clock, so the
+  test of a lookup that hangs puts the same wait on that clock; the
+  code keeps `AbortSignal.timeout(2000)`.
+- The User-Agent names the software and its version, not the
+  deployment's own name.
+- A browser counts a field's least length in UTF-16 units, so it is
+  never stricter than the server: 14 characters with an emoji pass
+  the browser and get the server's sentence.
+- The volume seed hashes its rows through the password service
+  directly, outside the routes' test, which no route shares.
+- The French and the Chinese of the hint and of the two refusals were
+  written with no reviewer, and wait for the fluent review (MC-1405).
+- The dependency steps took `@aws-sdk/client-s3` 3.1176.0,
+  `@formatjs/cli` 6.23.0, Sentry 11.17.0 and typescript-eslint 8.74.0
+  (f38ca592), then `@axe-core/playwright` 4.14.1 (9d2cea6f).
+  `@formatjs/cli` 6.23.0 depends on two packages at a beta, kept
+  (S4a): it is a development tool, the lock pins each by its checksum,
+  neither has an install script, and the two releases after it carry
+  the same pair. eslint-plugin-testing-library's hold did not stand:
+  it was an exact pin from the day it was added, never a defect.
+- About 200 indirect packages of age are behind in the two lock files,
+  since a dependency step takes what `npm outdated` names. Left for a
+  refresh of its own on `main` (S5a).
+- Code scanning alerts 16 and 17, SHA-1 over a password in the
+  lookup's file and its test, are dismissed by hand, as the
+  Consequences foresaw. The secret scanner finds five "Generic
+  Password" matches, the setting's own name and value three times and
+  two throwaway test passwords, each marked a false positive by hand.
+- The brief's version 3 named `/production-readiness`'s sections by
+  their own headings: version 2 had asked for one it does not have.
+
+### The reviews
+
+Five reviews, 32 findings, one a must (21): 15 mended and 5 in part,
+in 16 commits (1e690fb9 to 28c95d13); 3, 4 and 7 filed as #764 and 8
+as #765, with a comment on #622 for the panel's one major, a first
+contact in English for a reader of Chinese alone; 29 done by hand,
+the uptime monitor now asking `/api/health/ready`. Left, each with
+its reason in the pull request: 6, 15 to 20, 26, 27, 28 and 30. The
+panel walked `join`, as the outsider on the first day and the senior
+who reads only Chinese, and `set-up`, as the owner who learns fast:
+every task was finished at every size, with no blocker. The hint's
+"several unrelated words" got all three to a password that was taken.
+One reviewer asked the service at least twice from the laptop,
+outside the two journeys, which the brief's version 3 had not
+allowed.
+
+### Deferred, added — each with what brings it in
+
+- **The product's name in 中文 on the obvious list** (S2a). Trigger:
+  the server learns that name for another reason.
+- **More of what the panel got through** (review 5): a word with a run
+  after it (`barista1234567890`), a group longer than four characters
+  repeated (`Priya1985Priya1985`), a common phrase in pinyin with
+  digits (`woaini13145201314`), a name's initials, a name reversed.
+  The lookup found none of them leaked. Trigger: an account taken
+  over by such a password, or the security review before real
+  customers.
+- **The lookup turned on in one place,** the server's own start,
+  rather than off at each entry point (review 18). Trigger: a third
+  script that sets a password.
+- **One function that checks and then hashes,** so the order is in
+  the code and not held by a test alone (review 20). Trigger: the
+  next route that sets a password.
+- **A second word when the service stays down** (review 30): a
+  lasting outage makes one report an hour, which the error tracker
+  groups into one issue and one email. Trigger: an outage learnt of
+  late.
+- **A password under 15 characters refused by the form itself,** not
+  by the browser's own bubble (review 3, #764). Trigger: the design
+  language's next amendment.
+
+### Found on the way, each filed
+
+- **#764:** the browser's own bubble for a short password, a refusal
+  that stays after an edit, and seven patterns the panel met on every
+  screen, for the design language.
+- **#765:** what the panel found on the journeys' own screens.
+
+### By hand, after the deploy
+
+1. No migration: `npm run migrate:all` is not needed for this merge.
+2. Render's log says, at the start:
+   `Password leak check on: asks api.pwnedpasswords.com`.
+3. On the live site, Account's Change password refuses
+   `ilovecoffee12345` as leaked, and nothing changes (MC-4302).
+4. An hour later the error tracker holds no report of the password
+   leak lookup.

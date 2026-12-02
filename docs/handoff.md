@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 30 November 2026
+# web-app-foundation — handoff, 1 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,22 +13,33 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 30 November 2026:
+On 1 December 2026:
 
 - **A new password, ADR-096** ([#725]), with
-  [its ADR](adr/0096-a-new-password.md): planned on 30 November on
-  `fix-725-leaked-passwords`, from `main` at 4cb1eaae, its brief in the
-  ignored `tmp/fix-725-leaked-passwords/`. A new password is 15
-  characters at least. One that has appeared in a known leak, by Have I
-  Been Pwned's range service, or that anyone would try first, is
-  refused on the five routes that set one. A lookup that does not
-  answer lets the password through, a setting turns the lookup off,
-  and a password already set is left alone. Its requirements were
-  confirmed before drafting, and its answers checked against NIST SP
-  800-63B-4 and three frameworks' validators. No migration; the error
-  codes gain one value, and the revision stays 7. **Next:** expired
-  lots with the pick list (Still to do, in code).
-- **The fix runner, 30 November:** six fixes merged, each squashed:
+  [its ADR and its as-built](adr/0096-a-new-password.md): planned on 30
+  November and built on 1 December on `fix-725-leaked-passwords`, from
+  `main` at 4cb1eaae, by its brief, versions 1 to 3, in the ignored
+  `tmp/fix-725-leaked-passwords/`: 25 commits and its as-built, pull
+  request [#767]. A new password is 15 characters at least, counted by
+  code points. One that has appeared in a known leak, by Have I Been
+  Pwned's range service, or that anyone would try first, is refused on
+  the five routes that set one, with one code, `password_refused`, and
+  nothing used up: the reset link and the invitation still work. A
+  name written in Chinese is compared in pinyin too. A lookup that
+  does not answer lets the password through, `PASSWORD_LEAK_CHECK`
+  turns the lookup off, and a password already set is left alone. On
+  the four forms the refused field is marked and focused, through one
+  shared field. No migration; the error codes gain one value and the
+  API document's least length goes from 12 to 15, the revision still
+  7. Its reviews walked `join` and `set-up`, every task finished, and
+  left 32 findings: 16 mended, [#764] and [#765] filed, [#622]
+  commented. The full verify passed at 28c95d13 on 1 December, and
+  `main` came in last at c244acca. **Left:** every browser's run on
+  GitHub read green, the merge, and what follows it (Still to do, by
+  hand). **Next:** expired lots with the pick list (Still to do, in
+  code).
+- **The fix runner, 30 November and 1 December:** on 30 November six
+  fixes merged, each squashed:
   [#741] ([#740]), a ship dialog's test setting its own clock; [#738]
   ([#733]), `org:invite` adding `sslmode=verify-full` itself and saying
   why a connection fails; [#743] ([#742]) and [#745] ([#744]), the
@@ -37,10 +48,27 @@ On 30 November 2026:
   three fields, each language's label on a line of its own; and [#748]
   ([#727]), a confirmed order saved again keeping its place in line for
   stock. Dependabot's [#734] to [#737] merged the same day (Dates).
-  Only `main` and `release/v0.4` remain on GitHub. Waiting for the
-  runner, one at a time: [#539], its pull request [#749] open on 30
-  November; [#589]; [#241]; and [#729], whose one choice is in its
-  comment of 30 November.
+  On 1 December seven more, each squashed: [#754] ([#752]),
+  cross-spawn 7.1.2 and glob 14.0.6 in the server's lock, whose
+  advisory had failed the audit of what ships on every pull request;
+  [#749] ([#539]), Cancel order asking first; [#755] ([#589]), an
+  item's names as a card a row on a phone; [#757] ([#241]), an order
+  line offering no Edit once goods are in; [#759] and [#760]
+  ([#758]), cross-spawn 7.1.2 in the fix runner's lock and, by a
+  scoped override under `@hey-api/shared`, in the client's (ADR-019
+  amended), Dependabot alerts 17 and 18; and [#763] ([#729]), a
+  production run's row locked before a save checks its status. That
+  day Dependabot's [#756] took the Agent SDK to 0.3.331, on which the
+  runner has since fixed [#729], and its [#761] and [#762] closed
+  Dependabot alerts 19, 21 and 22 (Dates); no alert is open. [#766]
+  ([#750]) is open and not merged: its first run on CI failed on the
+  test it set out to steady, as [#750]'s comment of 1 December says,
+  and the failed run's report is kept to 8 December. `/triage` ran on
+  30 November: [#750], [#751] and [#752] filed, and [#753] for what
+  that day left. Only `main`, `release/v0.4`, [#766]'s branch and
+  [#767]'s remain on GitHub. Waiting for the runner: [#598]. [#751],
+  the weekly Performance run judging nothing, wants a look before the
+  pick-list branch, and is too wide for the runner.
 - **Drawn on the canvas and not built:** the row "Orders v1", the pick
   list with a sale's returns, waits for the expired-lots and pick-list
   branch ([#333], [#670]). Of "Orders v2", the packing slip's signing
@@ -515,7 +543,10 @@ On 30 November 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 30 November, the fix runner's [#741],
+- **The last merges:** on 1 December, the fix runner's [#754],
+  [#749], [#755], [#757], [#759], [#760] and [#763], each squashed,
+  and Dependabot's [#756], [#762] and [#761], `main` then at 94750bb4.
+  On 30 November, the fix runner's [#741],
   [#738], [#743], [#745], [#746] and [#748], each squashed, and
   Dependabot's [#734] to [#737], each as a merge commit (above), `main`
   then at 633a2297. On 29 November, [#726] (the counts kept ready,
@@ -621,7 +652,9 @@ On 30 November 2026:
   `production` environment, which allows `main` alone and holds both
   deploy hooks (ADR-081; [`render.md`, "Deploys"](runbooks/render.md#deploys-adr-081)).
   The uptime monitor is UptimeRobot's, since 25 October
-  ([`services.md`, "In production"](runbooks/services.md#in-production)).
+  ([`services.md`, "In production"](runbooks/services.md#in-production)),
+  asking `/api/health/ready` since 1 December, which reads the
+  database, where `/api/health` does not.
   Since 29 October each limit counts per person, or per the address
   Cloudflare saw, at 100 a minute
   ([`render.md`, "Rate limits and the client's address"](runbooks/render.md#rate-limits-and-the-clients-address-adr-011-amended-316)).
@@ -701,8 +734,26 @@ On 30 November 2026:
   [#737]): in `server/`, intl-messageformat 12.2.1 and `@formatjs/cli`
   6.22.0; in the client, MUI 9.6.0 and react-intl 12.2.1, then
   `@formatjs/cli` 6.22.0 and eslint-plugin-testing-library 7.16.3.
-  typescript-eslint 8.74.0 is still to take. A dependency step reads
-  what Dependabot took before it takes anything.
+  `fix-725-leaked-passwords` took, on 1 December,
+  `@aws-sdk/client-s3` 3.1176.0, `@formatjs/cli` 6.23.0, Sentry 11.17.0
+  and typescript-eslint 8.74.0 (f38ca592), then `@axe-core/playwright`
+  4.14.1 (9d2cea6f); `@formatjs/cli` 6.23.0 depends on two packages at
+  a beta, kept as a development tool's (ADR-096's as-built). Taken at
+  once that day, as security fixes: cross-spawn 7.1.2 and glob 14.0.6
+  in `server/` ([#754]); cross-spawn 7.1.2 in the fix runner's lock
+  ([#759]) and, by a scoped override, in the client's ([#760]), since
+  `@hey-api/shared` pins 7.0.6 exactly (ADR-019, amended), for
+  Dependabot alerts 17 and 18; and, by Dependabot's own pull requests
+  for alerts 19, 21 and 22, minimatch 11.0.10 in the client ([#761]),
+  a day old, and terser 5.51.4 in `server/` ([#762]). `npm audit`
+  named none of those three when their alerts opened: the alerts page
+  is the list to read. About 200 indirect packages of age are behind
+  in the two lock files, since a dependency step takes what
+  `npm outdated` names, which is how the client's minimatch stayed at
+  11.0.5 almost three weeks after 11.0.8 was published; Dependabot's
+  version updates do not reach indirect packages for npm. A
+  dependency step reads what Dependabot took before it takes
+  anything.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -751,7 +802,11 @@ On 30 November 2026:
   warning anyone besides the maintainer who uses the app: three
   organizations use it on 30 November, so their people are told first.
   `org:invite` takes the External URL as Render gives it, and adds
-  `sslmode=verify-full` itself ([#738]). Render deletes the old one
+  `sslmode=verify-full` itself ([#738]); the runbook's own `psql` line
+  asks for `sslmode=verify-full&sslrootcert=system` since [#767],
+  which needs `psql` 16 or later, 17.12 on the Mac on 1 December. The
+  uptime monitor will say the database is down during the change.
+  Render deletes the old one
   about 19 December. Record the new dates here. A free Render database lasts 30
   days, so until a paid one this comes back monthly; Neon and Supabase
   are free candidates for the replacement.
@@ -760,13 +815,36 @@ On 30 November 2026:
 
 ## Still to do, by hand
 
-- **After the fix runner's merges of 30 November:** MC-R111 was seen
-  passing on the Mac that day, SO-000017's packing slip in English and
-  简体中文. Still to do: MC-R111 on the live site; on 1 December, the
-  scheduled Backup and the Restore drill read, the first on `main` with
-  the certificate check, by each run's own start time ([#723]); and at
-  the next `org:invite` run, "encrypted, server checked" printed before
-  it asks.
+- **After [#767]'s merge,** none of it done yet: the merge, as a merge
+  commit; `main`'s Deploy read green, `/api/health` still saying
+  `apiRevision: 7`; then the four checks under "By hand, after the
+  deploy" in [ADR-096's as-built](adr/0096-a-new-password.md), the
+  start line in Render's log and `ilovecoffee12345` refused as leaked
+  on the live site among them; the prune and the clean-up; the
+  planning skill packed from `main` and uploaded, the lessons of 28 to
+  30 November having changed it, and its evals; Project knowledge
+  re-synced; and `/triage`, with these lines for it: a refresh of the
+  two lock files' indirect packages on a schedule; a section for
+  outside services in `/production-readiness`, which has none and does
+  not read the services runbook; an ignore rule for the secret
+  scanner's matches on the setting `PASSWORD_LEAK_CHECK`, which come
+  back with each edit of those lines, and why it matched
+  `server/test/auth.e2e-spec.ts`, in a folder `.gitguardian.yaml`
+  already ignores; [#723]'s scheduled runs now
+  starting 13 to 15 hours after their cron times, both crons at the
+  hour or the half hour; npm's warning that fsevents' install script
+  is "not yet covered by allowScripts", in both folders; and the
+  services runbook's "Checked on" date, older than its newest rows.
+- **After the fix runner's merges of 30 November and 1 December:**
+  MC-R111 was seen passing on the Mac on 30 November, SO-000017's
+  packing slip in English and 简体中文. Read on 1 December at midday,
+  by each run's own start time ([#723]): the two scheduled Backup runs
+  of 30 November, both passed; that day's backup and the month's
+  scheduled Restore drill, the first on `main` with the certificate
+  check, had not started. Still to do: those two read once they have
+  run; MC-R111 on the live site; the failed run's report of [#766]
+  read before a second attempt at [#750]; and at the next `org:invite`
+  run, "encrypted, server checked" printed before it asks.
 - **After [#726]'s merge,** done on 29 and 30 November: the merge, as
   a merge commit (0b728f7d); the branch's working folder moved to the
   ignored `tmp/from-095/`; the prune and the clean-up, with nothing
@@ -779,9 +857,9 @@ On 30 November 2026:
   pdfmake having moved to 0.3.15; the comments posted, on [#277],
   [#352], [#505], [#553], [#593], [#611], [#640], [#701], [#720] and
   [#724]; the planning skill's evals, of which ADR-096's planning
-  walked prompts 1, 2, 3, 6 and 8 on 30 November; Project knowledge
-  re-synced; and `/triage`, over the merges of 29 and 30 November,
-  before ADR-096's build starts.
+  walked prompts 1, 2, 3, 6 and 8 on 30 November; and Project
+  knowledge re-synced. `/triage`, over the merges of 29 and 30
+  November, ran on 30 November (Where things stand).
 - **After [#721]'s merge,** done on 27 November: the merge, as a
   merge commit; `main`'s CI and its Deploy read, the first on the
   built client, `/api/health` still saying `apiRevision: 7` (Where
@@ -1108,8 +1186,9 @@ request or a set of them:
       sides; `useResource`'s quiet read waits for its first caller,
       with [#310]'s dialogs or Orders; then a new password checked
       against leaked and obvious ones ([#725]),
-      [ADR-096](adr/0096-a-new-password.md), planned on 30 November on
-      `fix-725-leaked-passwords` (Where things stand); then, moved up
+      [ADR-096](adr/0096-a-new-password.md), built on 1 December on
+      `fix-725-leaked-passwords` as [#767] (Where things stand); then,
+      moved up
       on 30 November from 7 below, expired lots with the pick list
       ([#333], [#670]), and built with them, Ship from listing only
       the places that hold the order's items, with their quantities
@@ -1493,6 +1572,7 @@ Not repeated here; each list has one home:
 [#617]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/617
 [#618]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/618
 [#620]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/620
+[#622]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/622
 [#625]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/625
 [#626]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/626
 [#627]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/627
@@ -1591,3 +1671,21 @@ Not repeated here; each list has one home:
 [#747]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/747
 [#748]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/748
 [#749]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/749
+[#750]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/750
+[#751]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/751
+[#752]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/752
+[#753]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/753
+[#754]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/754
+[#755]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/755
+[#756]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/756
+[#757]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/757
+[#758]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/758
+[#759]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/759
+[#760]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/760
+[#761]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/761
+[#762]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/762
+[#763]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/763
+[#764]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/764
+[#765]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/765
+[#766]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/766
+[#767]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/767
