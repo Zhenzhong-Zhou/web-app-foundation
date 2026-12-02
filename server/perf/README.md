@@ -81,6 +81,12 @@ about 7 minutes; large an hour or more, since every service call is its own
 transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`
 (small when not given). Seeding one scale leaves the other's in place.
+The manifest names the database it was written for, and the seed, before
+it writes a row, refuses to replace one written for another database, or
+one naming none, as those written before 2 December 2026 do (#731):
+`--replace-manifest` replaces it, first moving the old one beside it with
+its `seededAt` day added (`volume-large-2026-11-20.json`), ignored by git
+as the manifest is.
 It ends by filling each organization's kept facts (ADR-095, R14), as
 `npm run code-facts:fill` does, so the counts read them as they will in
 production, then with `VACUUM ANALYZE`, so the planner has fresh statistics
