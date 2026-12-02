@@ -278,7 +278,7 @@ jobs:
   # a median misses, and refuses a round that left no report: two rounds
   # are no median.
   median:
-    name: Performance, ${{ inputs.mode || 'full' }}, the median of 3 rounds
+    name: Performance, the median of 3 rounds
     needs: perf
     # Even when a round failed, so its budgets are still judged.
     if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.mode != 'plans' }}

@@ -31,7 +31,7 @@ them (ADR-051, amended November 2026; #342). Shared runners vary by about
   so on, one after another, each seeding fresh on its own runner. Each
   times the budgets and the concurrency check at 10 connections. The first
   round alone adds the stress pass, in a full run, and the plan check.
-- **"Performance, full, the median of 3 rounds"** takes, for each endpoint,
+- **"Performance, the median of 3 rounds"** takes, for each endpoint,
   the median of the three rounds' 95th percentiles, and judges it against
   the budget and the known miss's ceiling, below. One slow round no longer
   fails the run; two slow rounds do, and that is a finding.
