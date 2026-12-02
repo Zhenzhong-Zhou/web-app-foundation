@@ -1,0 +1,164 @@
+import {
+  Alert,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+} from '@mui/material';
+import type { ReactNode } from 'react';
+import { useIntl } from 'react-intl';
+
+import type { IssuePlanLot } from '../api/types.gen';
+import { ExpiryChip } from '../components/expiry-chip';
+import { LotLink } from '../components/lot-link';
+import { Reference } from '../components/reference';
+import { displayQuantity, NO_VALUE } from '../lib/format';
+import { rem } from '../theme/rem';
+
+/** What the table reads of a lot: Ship's preview and Release's plan alike. */
+type PickableLot = Pick<
+  IssuePlanLot,
+  'lotId' | 'code' | 'expiresAt' | 'expiry' | 'onHand' | 'expired'
+>;
+
+/**
+ * Choose lots, as Ship and Release both draw it (#282): a line's lots, each
+ * a link to its trace, with its expiry, what is on hand and a field for how
+ * much to take; the action's column and each field's name are the
+ * caller's. An expired lot is listed so it is seen, "Expired N days ago",
+ * takes no quantity, and the line under the table says why and what to do
+ * (ADR-097, R3). Whether a lot has expired is the server's `expired`, never
+ * a day count of the screen's own, so the dialog and what the server takes
+ * cannot disagree.
+ */
+export function LotPickTable<L extends PickableLot>({
+  lots,
+  keyOf,
+  shelf,
+  values,
+  onChange,
+  column,
+  fieldLabel,
+  focusFirst = false,
+}: {
+  lots: L[];
+  /** What a lot's quantity is kept under: its id, or its id and shelf. */
+  keyOf: (lot: L) => string;
+  /** Each lot's shelf, a column of its own, from a whole site (R4). */
+  shelf?: (lot: L) => ReactNode;
+  values: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+  /** The action's column: Ship, Use. */
+  column: string;
+  /** Each field's name to a screen reader: "Ship from lot L-0412". */
+  fieldLabel: (code: string) => string;
+  /** The first lot that may be taken has focus as the table opens. */
+  focusFirst?: boolean;
+}) {
+  const intl = useIntl();
+  const firstOpen = lots.find((lot) => !lot.expired);
+  // Said once for a lot, though it sits on two shelves of a site.
+  const expired = lots.filter(
+    (lot, index) =>
+      lot.expired &&
+      lots.findIndex((each) => each.lotId === lot.lotId) === index,
+  );
+
+  return (
+    <>
+      <TableContainer>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>
+                {intl.formatMessage({
+                  id: 'inventory.lot',
+                  defaultMessage: 'Lot',
+                })}
+              </TableCell>
+              {shelf && (
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'orders.ship.shelf',
+                    defaultMessage: 'Shelf',
+                  })}
+                </TableCell>
+              )}
+              <TableCell>
+                {intl.formatMessage({
+                  id: 'inventory.lot.expires',
+                  defaultMessage: 'Expires',
+                })}
+              </TableCell>
+              <TableCell align="right">
+                {intl.formatMessage({
+                  id: 'common.onHand',
+                  defaultMessage: 'On hand',
+                })}
+              </TableCell>
+              <TableCell align="right">{column}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {lots.map((lot) => (
+              <TableRow key={keyOf(lot)}>
+                <TableCell>
+                  <LotLink id={lot.lotId} code={lot.code} />
+                </TableCell>
+                {shelf && <TableCell>{shelf(lot)}</TableCell>}
+                <TableCell>
+                  <ExpiryChip expiresAt={lot.expiresAt} expiry={lot.expiry} />
+                </TableCell>
+                <TableCell align="right">
+                  {displayQuantity(lot.onHand)}
+                </TableCell>
+                <TableCell align="right" sx={{ width: rem(140) }}>
+                  {/* Listed so it is seen, never taken (ADR-097, R3). */}
+                  {lot.expired ? (
+                    NO_VALUE
+                  ) : (
+                    <TextField
+                      size="small"
+                      autoFocus={focusFirst && lot === firstOpen}
+                      value={values[keyOf(lot)] ?? ''}
+                      onChange={(event) =>
+                        onChange(keyOf(lot), event.target.value)
+                      }
+                      slotProps={{
+                        htmlInput: {
+                          inputMode: 'decimal',
+                          maxLength: 19,
+                          'aria-label': fieldLabel(lot.code),
+                        },
+                      }}
+                      // Room for 12000.0000 at any text size; a narrow
+                      // table scrolls in its box rather than squeezing the
+                      // field.
+                      sx={{ minWidth: rem(120) }}
+                    />
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {expired.map((lot) => (
+        <Alert key={lot.lotId} severity="warning">
+          {intl.formatMessage(
+            {
+              id: 'orders.ship.lotExpired',
+              defaultMessage:
+                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+            },
+            { code: <Reference>{lot.code}</Reference> },
+          )}
+        </Alert>
+      ))}
+    </>
+  );
+}

@@ -9,12 +9,6 @@ import {
   MenuItem,
   Skeleton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
@@ -42,9 +36,9 @@ import type {
   ShipmentPlanLot,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
-import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
+import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
@@ -54,7 +48,6 @@ import {
   formatQuantity,
   groupedNumberMessage,
   nameAndCode,
-  NO_VALUE,
   SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
@@ -787,7 +780,6 @@ export function ShipOrderDialog({
                 const picking = pickingOf(line.id);
                 const isChoosing = choosing?.lineId === line.id;
                 const why = whyNot(line);
-                const firstOpen = entry?.lots.find((lot) => !lot.expired);
 
                 return (
                   <Stack key={line.id} spacing={1}>
@@ -955,133 +947,37 @@ export function ShipOrderDialog({
 
                     {entry?.tracksLots && isChoosing && choosing && (
                       <>
-                        <TableContainer>
-                          <Table size="small">
-                            <TableHead>
-                              <TableRow>
-                                <TableCell>
-                                  {intl.formatMessage({
-                                    id: 'inventory.lot',
-                                    defaultMessage: 'Lot',
-                                  })}
-                                </TableCell>
-                                {from?.hasPlacesInside && (
-                                  <TableCell>
-                                    {intl.formatMessage({
-                                      id: 'orders.ship.shelf',
-                                      defaultMessage: 'Shelf',
-                                    })}
-                                  </TableCell>
-                                )}
-                                <TableCell>
-                                  {intl.formatMessage({
-                                    id: 'inventory.lot.expires',
-                                    defaultMessage: 'Expires',
-                                  })}
-                                </TableCell>
-                                <TableCell align="right">
-                                  {intl.formatMessage({
-                                    id: 'common.onHand',
-                                    defaultMessage: 'On hand',
-                                  })}
-                                </TableCell>
-                                <TableCell align="right">
-                                  {intl.formatMessage({
-                                    id: 'orders.lines.ship',
-                                    defaultMessage: 'Ship',
-                                  })}
-                                </TableCell>
-                              </TableRow>
-                            </TableHead>
-                            <TableBody>
-                              {entry.lots.map((lot) => (
-                                <TableRow key={pickKey(lot)}>
-                                  {/* On one line, as on the carton. */}
-                                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                    {lot.code}
-                                  </TableCell>
-                                  {from?.hasPlacesInside && (
-                                    <TableCell>
-                                      <PlacePath place={lot} />
-                                    </TableCell>
-                                  )}
-                                  <TableCell>
-                                    <ExpiryChip
-                                      expiresAt={lot.expiresAt}
-                                      expiry={lot.expiry}
-                                    />
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    {displayQuantity(lot.onHand)}
-                                  </TableCell>
-                                  <TableCell
-                                    align="right"
-                                    sx={{ width: rem(140) }}
-                                  >
-                                    {/* Listed so it is seen, never taken
-                                        (ADR-097, R3). */}
-                                    {lot.expired ? (
-                                      NO_VALUE
-                                    ) : (
-                                      <TextField
-                                        size="small"
-                                        // Where the table starts.
-                                        autoFocus={lot === firstOpen}
-                                        value={
-                                          choosing.draft[pickKey(lot)] ?? ''
-                                        }
-                                        onChange={(event) =>
-                                          setChoosing({
-                                            ...choosing,
-                                            draft: {
-                                              ...choosing.draft,
-                                              [pickKey(lot)]:
-                                                event.target.value,
-                                            },
-                                          })
-                                        }
-                                        slotProps={{
-                                          htmlInput: {
-                                            inputMode: 'decimal',
-                                            maxLength: 19,
-                                            'aria-label': intl.formatMessage(
-                                              {
-                                                id: 'orders.ship.fromLot',
-                                                defaultMessage:
-                                                  'Ship from lot {code}',
-                                              },
-                                              { code: lot.code },
-                                            ),
-                                          },
-                                        }}
-                                        // Room for 12000.0000 at any text
-                                        // size; a narrow table scrolls in
-                                        // its box rather than squeezing
-                                        // the field.
-                                        sx={{ minWidth: rem(120) }}
-                                      />
-                                    )}
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </TableContainer>
-
-                        {entry.lots
-                          .filter((lot) => lot.expired)
-                          .map((lot) => (
-                            <Alert key={pickKey(lot)} severity="warning">
-                              {intl.formatMessage(
-                                {
-                                  id: 'orders.ship.lotExpired',
-                                  defaultMessage:
-                                    '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
-                                },
-                                { code: <Reference>{lot.code}</Reference> },
-                              )}
-                            </Alert>
-                          ))}
+                        <LotPickTable
+                          lots={entry.lots}
+                          keyOf={pickKey}
+                          shelf={
+                            from?.hasPlacesInside
+                              ? (lot) => <PlacePath place={lot} />
+                              : undefined
+                          }
+                          values={choosing.draft}
+                          onChange={(key, value) =>
+                            setChoosing({
+                              ...choosing,
+                              draft: { ...choosing.draft, [key]: value },
+                            })
+                          }
+                          column={intl.formatMessage({
+                            id: 'orders.lines.ship',
+                            defaultMessage: 'Ship',
+                          })}
+                          fieldLabel={(code) =>
+                            intl.formatMessage(
+                              {
+                                id: 'orders.ship.fromLot',
+                                defaultMessage: 'Ship from lot {code}',
+                              },
+                              { code },
+                            )
+                          }
+                          // Focus on its first quantity, as it opens.
+                          focusFirst
+                        />
 
                         <Typography
                           variant="caption"

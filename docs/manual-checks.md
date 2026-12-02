@@ -1184,9 +1184,14 @@ a second organization.
   lots it will take, earliest expiry first, before anything moves. With a
   lot of a component expired on the source shelf *(ADR-097, R1)*, it is
   listed last and takes nothing, and the run is released from the good
-  lots; chosen by hand in Choose lots, Release is refused, naming the lot
-  and saying to write it off on Inventory with Correct the count or send
-  it back to its supplier. With too few good lots there, the refusal says
+  lots. In Choose lots, the table Ship draws too *(#282)*, each lot's
+  code is a link to its trace, and the expired lot reads "Expired N days
+  ago" with no field, the line under the table saying to write it off on
+  Inventory with Correct the count or send it back to its supplier; Use
+  earliest expiry closes the table. Sent by hand anyway, Release is
+  refused, naming the lot and saying the same. With too few good lots
+  there, the dialog says before Release how short the place is across
+  its lots still in date, naming the expired ones, and the refusal says
   how many there have expired.
 - **MC-503** Record output into a new batch number. A second recording
   offers the batch by its code.
@@ -1244,9 +1249,11 @@ a second organization.
   an expired lot of a component on that shelf beside good ones. Release
   from the run's own place, then close: the good lots are consumed, the
   expired one is left on the shelf. With fewer good lots there than the
-  run needs, the issue plan the release dialog reads gives the shortfall
-  before release, and close is refused, saying how many there have
-  expired, and nothing is consumed.
+  run needs, the release dialog says the shortfall before release,
+  naming the expired lots there, and that the run is made here, so
+  Release moves nothing and close takes the components from there;
+  close is then refused, saying how many there have expired, and nothing
+  is consumed.
 
 ## 6. Selling
 
@@ -1297,8 +1304,8 @@ a second organization.
   expired. The rest stays on the order for a later shipment." Its lots
   read FOC-2609-01 from Blending room (BLENDING), 238, then from Shelf
   (SHELF), 100, and never FOC-2510-01. Choose lots: focus on the first
-  quantity; FOC-2609-01 is listed once for each shelf, with a Shelf
-  column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
+  quantity; FOC-2609-01 is listed once for each shelf, its code a link
+  to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
   the count or send it back to its supplier. Cancel, and Use these lots
   after changing the quantities, each brings focus back to Choose lots,
@@ -8354,3 +8361,7 @@ first.
   lot with its shelf; the demo's SO-DEMO-2 on two places of Main beside
   an expired batch: MC-615 added, MC-309, MC-611 and MC-R25 extended,
   the demo's figures for FOCUS-60CT.
+- 2026-12-02: ADR-097 and #282, Release's Choose lots is the table Ship
+  draws, an expired lot taking no quantity with the line under it saying
+  why, and the shortfall said before release, for a run made where its
+  components sit too: MC-502, MC-514 and MC-615 extended.

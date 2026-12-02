@@ -16,6 +16,7 @@ import { created, daysFromNow, signInAs } from './support/api';
  * freshOrg, because the run list and the lot preview both count rows.
  */
 
+/** The recipe, its shelf and Blending, for a test that plans its own run. */
 async function seedRecipe(api: APIRequestContext) {
   const { licence } = await created<{ licence: { id: string } }>(
     await api.post('/v1/product-licences', {
@@ -45,7 +46,8 @@ async function seedRecipe(api: APIRequestContext) {
     name: string;
   }[];
   const shelf = locations.find((row) => row.name === 'E2E Shelf');
-  if (!shelf) throw new Error('The shelf was not created');
+  const blending = locations.find((row) => row.name === 'E2E Blending');
+  if (!shelf || !blending) throw new Error('The places were not created');
 
   const variantOf = async (sku: string, type: string, unit: string) =>
     (
@@ -95,6 +97,14 @@ async function seedRecipe(api: APIRequestContext) {
 
   const promoted = await api.post(`/v1/boms/${bom.id}/promote`);
   expect(promoted.ok(), await promoted.text()).toBeTruthy();
+
+  return {
+    shelf: shelf.id,
+    blending: blending.id,
+    output,
+    blend,
+    bomId: bom.id,
+  };
 }
 
 test('plans, releases by lot, records output and closes a run', async ({
@@ -205,10 +215,9 @@ test('plans, releases by lot, records output and closes a run', async ({
    * means the dialog asked for the plan and rendered what came back.
    */
   await expect(release).toContainText('E2E-BLEND-MIX');
-  await expect(release).toContainText('EARLY-LOT');
-  await expect(release).toContainText('20.0000');
-  await expect(release).toContainText('LATE-LOT');
-  await expect(release).toContainText('10.0000');
+  // Each lot's quantity as the page writes quantities (#160).
+  await expect(release).toContainText(/EARLY-LOT \(expires [^)]+\): 20/);
+  await expect(release).toContainText(/LATE-LOT \(expires [^)]+\): 10/);
 
   await release.getByRole('button', { name: 'Release' }).click();
   await expect(release).toBeHidden();
@@ -255,4 +264,77 @@ test('plans, releases by lot, records output and closes a run', async ({
       .getByRole('table', { name: 'Components' })
       .getByRole('row', { name: /E2E-BLEND-MIX/ }),
   ).toContainText('used');
+});
+
+/**
+ * The last row of ADR-097's interaction table: at Release, Choose lots is
+ * the one table Ship draws too (#282), where an expired lot is listed so it
+ * is seen, takes no quantity, and the line under the table says why and
+ * what to do (R3). Back as today: Use earliest expiry closes the table.
+ */
+test('Choose lots at release lists an expired lot taking no quantity, the line under the table saying why', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedRecipe(freshOrg.api);
+  await created(
+    await freshOrg.api.post('/v1/stock/movements', {
+      data: {
+        variantId: seeded.blend,
+        toLocationId: seeded.shelf,
+        quantity: '5',
+        reason: 'receipt',
+        lot: { code: 'OLD-LOT', expiresAt: daysFromNow(-35) },
+      },
+    }),
+  );
+  const { productionOrder: run } = await created<{
+    productionOrder: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: seeded.output,
+        bomId: seeded.bomId,
+        locationId: seeded.blending,
+        quantityPlanned: '1000',
+      },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/production/${run.id}`);
+
+  await page.getByRole('button', { name: 'Release' }).click();
+  const release = page.getByRole('dialog');
+  await release.getByLabel('Pick components from').click();
+  await page
+    .getByRole('option', { name: 'E2E Plant › E2E Shelf (E2E-SHELF)' })
+    .click();
+  // The automatic pick takes the good lots, the expired one left out.
+  await expect(release).toContainText(/EARLY-LOT \(expires [^)]+\): 20/);
+  await expect(release).not.toContainText('OLD-LOT');
+
+  await release.getByRole('button', { name: 'Choose lots' }).click();
+
+  const expired = release.getByRole('row', { name: /OLD-LOT/ });
+  await expect(expired).toContainText(/Expired \d+ days ago/);
+  await expect(expired.getByRole('link', { name: 'OLD-LOT' })).toHaveAttribute(
+    'href',
+    /\/lots\//,
+  );
+  await expect(release.getByLabel('Use from lot OLD-LOT')).toHaveCount(0);
+  await expect(release.getByLabel('Use from lot EARLY-LOT')).toHaveValue(
+    '20.0000',
+  );
+  await expect(
+    release.getByRole('alert').filter({ hasText: 'OLD-LOT' }),
+  ).toHaveText(
+    'OLD-LOT has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+  );
+
+  // Back as today: the automatic pick again, the table gone.
+  await release.getByRole('button', { name: 'Use earliest expiry' }).click();
+  await expect(release.getByRole('table')).toHaveCount(0);
+  await expect(
+    release.getByRole('button', { name: 'Choose lots' }),
+  ).toBeVisible();
 });
