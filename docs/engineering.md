@@ -22,6 +22,14 @@
 - **A security fix is pushed on its own** (27 October 2026), and its
   alert seen closed, before an as-built says "fixed": on #259, CodeQL did
   not count the first fix.
+- **A red pull request that is parked is made a draft, or closed** (2
+  December 2026): #766 stayed open and red beside the pull request that
+  replaced it.
+- **The secret scanner's "Skip" covers one scan** (2 December 2026): a
+  match that is no secret is set to ignored on GitGuardian's dashboard,
+  or it comes back with the next edit of its lines.
+- **No screenshot with a password field unmasked** (2 December 2026):
+  one showed a real password, which was changed the next day.
 
 ## Issues and labels
 
@@ -136,6 +144,10 @@ steps; this section stays the rule.
   update --before`, which does both wrong (the square logo's step 2, 25
   October 2026). A security fix is excepted, and any other exception is
   Bob's, named in its commit ([conventions.md, "Dependencies"](conventions.md#dependencies)).
+  The same step reads the Dependabot alerts page for every lock file,
+  those of `server/`, `client/` and `scripts/fix-issue/` (2 December
+  2026): `npm audit` lags behind it, and named none of Dependabot
+  alerts 19, 21 and 22 when they opened.
 - **Planned in the claude.ai chat, built in Claude Code** (from ADR-079, 20
   October 2026). The claude.ai chat does the check before an ADR (its
   Deferred lines, the watch lists, Open decisions and the open issues),
@@ -203,6 +215,10 @@ steps; this section stays the rule.
   brief. Each step leaves two summaries: the full one in `summaries.md`,
   under a heading with its model, its minutes and its tokens, and its
   `## For the chat`, printed at a stop for Bob to paste.
+- **A brief names a skill's sections by the skill's own headings, and
+  says which of its runs may call an outside service** (2 December
+  2026): a step cannot find a section under another name, and a run
+  that calls out without a word spends a real service's limit.
 - **`caffeinate -dims` in a second terminal** during a long Claude Code
   step, such as the full verify (October 2026): a Mac asleep cut one off.
   A lid that has to close ends the run first: `touch tmp/<branch>/STOP`
@@ -289,6 +305,12 @@ steps; this section stays the rule.
   The work stays uncommitted in `../waf-fix` and is finished by hand,
   since `--resume last` cannot: the run leaves no row in `runs.tsv`.
   `log show --last 45m --predicate 'process == "xprotectd"'` shows it.
+  The runner cannot see a branch that is not pushed (2 December 2026):
+  no pick that may add a manual check is run while a branch built on
+  the Mac is unpushed. The runner's folder is freed before a run
+  starts, and a merge line never touches it. A probe costs about 12 US
+  cents, and a pick takes 20 to 50 minutes by `--spent`'s own list:
+  the chat had said a cent, and 30 minutes for #758's, which took 47.
 - **Cloud sessions** (Claude Code on the web, from October 2026): one new
   session per task, from `main`, each cloning the repository fresh, so
   nothing is pulled first; a long session pays for its whole history at
@@ -345,7 +367,8 @@ steps; this section stays the rule.
   led its shard). A pull request that changes a file every spec imports
   burns in the whole Chromium suite, so its shards' minutes compare
   with no other pull request's: `main`'s push run is the fair figure
-  (27 November 2026, #721).
+  (27 November 2026, #721). GitHub keeps one pending run a branch, so
+  repeated dispatches run one after another (2 December 2026).
 - **Every pull request** that changes what a person sees takes pictures
   before and after and compares them (`npm run screenshots:compare`), and
   its Claude Code Review comment is read before merging. The README's
@@ -424,7 +447,9 @@ steps; this section stays the rule.
   rest on. A build brief holds the same for each of its steps, its
   guesses taken from the last branch's summaries (27 November 2026):
   the steps of `fix-530-built-client` took about three fifths of
-  theirs.
+  theirs. ADR-096's steps 5 to 9 took 78 of the 121 minutes guessed,
+  its reviews 20 minutes and its fixes about 2 hours 15 (2 December
+  2026).
 - **Commands the chat gives run as pasted,** each line even after one
   fails (11 November 2026, ADR-088's amendment): a verify before a push
   is chained to it with `&&`, so a red verify stops the push. A command
@@ -582,6 +607,14 @@ twice:
   handoff** (30 November 2026): its "Where things stand" names each
   drawn row that waits, with the branch it waits for. The pick list
   was expected built, having been drawn.
+- **A flaky test's cause is read from the failed CI run's video before
+  it is named, and its fix is judged on CI, not on the Mac** (2
+  December 2026): #750's first lead named the wrong field, where the
+  video showed the "Uses" list arriving late, and #766, steady on the
+  Mac, failed on CI on the test it set out to steady.
+- **A manual check never puts a known bad value on a real account** (2
+  December 2026): a leaked password is tried on a throwaway account
+  (#769), never on one a person signs in with.
 - **A schedule's hour is read from `gh`'s `createdAt`,** never from
   the ages a list prints (27 November 2026): the backup's runs read as
   on time, and start eight to ten hours after their cron time (#723).
