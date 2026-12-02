@@ -3460,6 +3460,29 @@ export type Shipment = {
   items: Array<ShippedItem>;
 };
 
+export type ShipFromLine = {
+  lineId: string;
+  outstanding: string;
+  canShip: string;
+  heldForOthers: string;
+  notHere: string;
+  expired: string;
+};
+
+export type ShipFromPlace = {
+  locationId: string;
+  locationName: string;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  type: string;
+  hasPlacesInside: boolean;
+  lines: Array<ShipFromLine>;
+};
+
+export type ShipFromPlaces = {
+  places: Array<ShipFromPlace>;
+};
+
 export type SlipAddress = {
   line1: string | null;
   line2: string | null;
@@ -8125,6 +8148,22 @@ export type ShipmentsControllerShipV1Responses = {
 
 export type ShipmentsControllerShipV1Response =
   ShipmentsControllerShipV1Responses[keyof ShipmentsControllerShipV1Responses];
+
+export type ShipmentsControllerPlacesV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/orders/{id}/shipments/places';
+};
+
+export type ShipmentsControllerPlacesV1Responses = {
+  200: ShipFromPlaces;
+};
+
+export type ShipmentsControllerPlacesV1Response =
+  ShipmentsControllerPlacesV1Responses[keyof ShipmentsControllerPlacesV1Responses];
 
 export type ShipmentsControllerSlipV1Data = {
   body?: never;

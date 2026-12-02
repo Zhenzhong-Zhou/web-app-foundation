@@ -229,6 +229,33 @@ export async function holdsFor(
 }
 
 /**
+ * What one order may take of each item in `variants` (ADR-045), the
+ * figure assertTakeable refuses beyond: usable stock less what other
+ * orders' lines hold, never below nothing. Rows `variant_id, takeable`,
+ * for the items with usable stock anywhere; Ship from's read gives it to
+ * each place (ADR-097, R5), so the quantity it fills is one Ship takes.
+ */
+export function takeableFor(
+  organizationId: string,
+  today: string,
+  variants: SQL,
+  orderId: string,
+): SQL {
+  return sql`
+    select
+      s.variant_id,
+      greatest(s.usable - coalesce(o.held, 0), 0) as takeable
+    from (${usableByItem(organizationId, today, variants)}) s
+    left join (
+      select h.variant_id, sum(h.held) as held
+      from (${holdsSql(organizationId, today, variants)}) h
+      where h.order_id <> ${orderId}::uuid
+      group by h.variant_id
+    ) o on o.variant_id = s.variant_id
+  `;
+}
+
+/**
  * Serialises everything that spends one product's unheld stock (ADR-045).
  *
  * Transaction-scoped, released at commit or rollback. Without it two

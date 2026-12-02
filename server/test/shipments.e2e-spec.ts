@@ -1686,6 +1686,309 @@ describe('Shipments (e2e)', () => {
     });
   });
 
+  describe('Ship from’s places', () => {
+    interface ShipFromResponse {
+      places: {
+        locationId: string;
+        locationName: string;
+        locationPath: string[];
+        type: string;
+        hasPlacesInside: boolean;
+        lines: {
+          lineId: string;
+          outstanding: string;
+          canShip: string;
+          heldForOthers: string;
+          notHere: string;
+          expired: string;
+        }[];
+      }[];
+    }
+
+    /**
+     * The board's demo sale, SO-DEMO-2: Main warehouse, Aisle 1 with
+     * Shelf 1-A and Shelf 1-B, and Quarantine with Q1, marked not
+     * available; Office, a site of its own. FOCUS-60CT's F-2609 200 on
+     * 1-A beside F-2410's 38, expired, F-2611 300 on 1-B, and 1000 good on
+     * Q1; BOX-S 6 on 1-B; TAPE 10 at Office. A sale of 162 FOCUS-60CT
+     * confirmed first, then this one, of 500 and 6 BOX-S.
+     */
+    async function demoSale(org: Org) {
+      const place = (type: string, name: string, parentId?: string) =>
+        createLocation(org.agent, { type, name, parentId });
+      const site = await place('site', 'Main warehouse');
+      const aisle = await place('zone', 'Aisle 1', site);
+      const shelfA = await place('shelf', 'Shelf 1-A', aisle);
+      const shelfB = await place('shelf', 'Shelf 1-B', aisle);
+      const quarantine = await place('zone', 'Quarantine', site);
+      const q1 = await place('shelf', 'Q1', quarantine);
+      const office = await place('site', 'Office');
+
+      const focus = await variant(org, 'FOCUS-60CT', true);
+      const box = await variant(org, 'BOX-S', false);
+      const tape = await variant(org, 'TAPE', false);
+      await receive(org, focus, shelfA, '200', {
+        code: 'F-2609',
+        expiresAt: inDays(300),
+      });
+      await receive(org, focus, shelfA, '38', {
+        code: 'F-2410',
+        expiresAt: inDays(-35),
+      });
+      await receive(org, focus, shelfB, '300', {
+        code: 'F-2611',
+        expiresAt: inDays(360),
+      });
+      await receive(org, focus, q1, '1000', {
+        code: 'F-2612',
+        expiresAt: inDays(390),
+      });
+      await org.agent
+        .patch(`/v1/locations/${q1}`)
+        .send({ isAvailable: false })
+        .expect(204);
+      await receive(org, box, shelfB, '6');
+      await receive(org, tape, office, '10');
+
+      async function confirmedSale(
+        name: string,
+        lines: { variantId: string; quantityOrdered: string }[],
+      ) {
+        const partnerId = await createPartner(org.agent, { name });
+        const order = body<{ order: OrderResponse }>(
+          await org.agent
+            .post('/v1/orders')
+            .send({
+              partnerId,
+              direction: 'sale',
+              lines: lines.map((line) => ({
+                ...line,
+                unitPrice: '10',
+                currency: 'CAD',
+              })),
+            })
+            .expect(201),
+        ).order;
+        await org.agent
+          .patch(`/v1/orders/${order.id}`)
+          .send({ status: 'confirmed' })
+          .expect(204);
+        return order;
+      }
+
+      await confirmedSale('Northside Pharmacy', [
+        { variantId: focus, quantityOrdered: '162' },
+      ]);
+      const order = await confirmedSale('Harbour Health', [
+        { variantId: focus, quantityOrdered: '500' },
+        { variantId: box, quantityOrdered: '6' },
+      ]);
+      const lineOf = (variantId: string) =>
+        order.lines.find((line) => line.variantId === variantId)!.id;
+
+      return {
+        site,
+        aisle,
+        shelfA,
+        shelfB,
+        quarantine,
+        q1,
+        office,
+        order,
+        focusLine: lineOf(focus),
+        boxLine: lineOf(box),
+      };
+    }
+
+    function placesOf(org: Org, orderId: string) {
+      return org.agent.get(`/v1/orders/${orderId}/shipments/places`);
+    }
+
+    it('answers the demo sale of 500: 338 can ship, 162 is held for other orders and 38 have expired, the site first, and Ship takes the 338 (R5)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await demoSale(alpha);
+
+      const { places } = body<ShipFromResponse>(
+        await placesOf(alpha, s.order.id).expect(200),
+      );
+
+      // Each line as [outstanding, can ship, held, not here, expired].
+      const figures = (
+        line: ShipFromResponse['places'][number]['lines'][0],
+      ) => [
+        line.outstanding,
+        line.canShip,
+        line.heldForOthers,
+        line.notHere,
+        line.expired,
+      ];
+      expect(
+        places.map((place) => [
+          place.locationName,
+          place.locationPath,
+          place.type,
+          place.hasPlacesInside,
+          place.lines.map((line) => [line.lineId, ...figures(line)]),
+        ]),
+      ).toEqual([
+        [
+          'Main warehouse',
+          [],
+          'site',
+          true,
+          [
+            [
+              s.focusLine,
+              '500.0000',
+              '338.0000',
+              '162.0000',
+              '0.0000',
+              '38.0000',
+            ],
+            [s.boxLine, '6.0000', '6.0000', '0.0000', '0.0000', '0.0000'],
+          ],
+        ],
+        // As much as the site, and below it in path order.
+        [
+          'Aisle 1',
+          ['Main warehouse'],
+          'zone',
+          true,
+          [
+            [
+              s.focusLine,
+              '500.0000',
+              '338.0000',
+              '162.0000',
+              '0.0000',
+              '38.0000',
+            ],
+            [s.boxLine, '6.0000', '6.0000', '0.0000', '0.0000', '0.0000'],
+          ],
+        ],
+        [
+          'Shelf 1-B',
+          ['Main warehouse', 'Aisle 1'],
+          'shelf',
+          false,
+          [
+            [
+              s.focusLine,
+              '500.0000',
+              '300.0000',
+              '0.0000',
+              '200.0000',
+              '0.0000',
+            ],
+            [s.boxLine, '6.0000', '6.0000', '0.0000', '0.0000', '0.0000'],
+          ],
+        ],
+        [
+          'Shelf 1-A',
+          ['Main warehouse', 'Aisle 1'],
+          'shelf',
+          false,
+          [
+            [
+              s.focusLine,
+              '500.0000',
+              '200.0000',
+              '0.0000',
+              '300.0000',
+              '38.0000',
+            ],
+            [s.boxLine, '6.0000', '0.0000', '0.0000', '6.0000', '0.0000'],
+          ],
+        ],
+      ]);
+
+      // The quantity it fills is the one Ship takes: one more is refused
+      // by the hold, and the 338 ships, nothing refused after.
+      const over = await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.site,
+          lines: [{ lineId: s.focusLine, quantity: '339' }],
+        })
+        .expect(409);
+      expect(body<{ message: string }>(over).message).toContain(
+        'Only 338.0000 FOCUS-60CT can be taken: 162.0000 is held for other orders',
+      );
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.site,
+          lines: [
+            { lineId: s.focusLine, quantity: '338' },
+            { lineId: s.boxLine, quantity: '6' },
+          ],
+        })
+        .expect(201);
+
+      // What is left to ship is held for the other order; the box line,
+      // shipped in full, is no longer asked about.
+      const after = body<ShipFromResponse>(
+        await placesOf(alpha, s.order.id).expect(200),
+      );
+      expect(after.places[0].locationName).toBe('Main warehouse');
+      expect(after.places[0].lines.map(figures)).toEqual([
+        ['162.0000', '0.0000', '162.0000', '0.0000', '38.0000'],
+      ]);
+    });
+
+    it('leaves out a place holding none of the order, and a place not marked available with all it holds (A4)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await demoSale(alpha);
+
+      const { places } = body<ShipFromResponse>(
+        await placesOf(alpha, s.order.id).expect(200),
+      );
+      const offered = places.map((place) => place.locationId);
+      expect(offered).toEqual([s.site, s.aisle, s.shelfB, s.shelfA]);
+      for (const absent of [s.office, s.quarantine, s.q1]) {
+        expect(offered).not.toContain(absent);
+      }
+    });
+
+    it('answers another organization’s order as not found', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await demoSale(alpha);
+
+      await placesOf(beta, s.order.id).expect(404);
+    });
+
+    it('refuses a reader who may ship and may not see places, saying shipping needs Locations as well and whom to ask (S9a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await demoSale(alpha);
+      await customRole(app, alpha.organizationId, 'Packer', [
+        'orders.view',
+        'orders.ship',
+      ]);
+      const packer = await addMember(
+        app,
+        alpha,
+        'packer@example.com',
+        'Packer',
+      );
+
+      const refused = await packer
+        .get(`/v1/orders/${s.order.id}/shipments/places`)
+        .expect(403);
+      const { message } = body<{ message: string }>(refused);
+      expect(message).toMatch(
+        new RegExp(
+          `^${said('en', 'orders.shipNeedsLocations', { refusal: '' }).trim()} `,
+        ),
+      );
+      expect(message).toContain(
+        `“${said('en', 'permissions.locations.view')}”`,
+      );
+      expect(message).toContain('Owner can change your roles.');
+      expect(refused.text).not.toContain('Main warehouse');
+    });
+  });
+
   describe('voiding', () => {
     const REASON = 'Customer cancelled before pickup';
 

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -24,10 +25,11 @@ import {
   PdfResponse,
 } from '../../core/documents/pdf-response.decorator';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
-import { localeOf } from '../../i18n/translate';
+import { isTranslatable, localeOf, t } from '../../i18n/translate';
 import { PreviewShipmentDto, ShipOrderDto } from './dto/ship-order.dto';
 import type {
   PackingSlip,
+  ShipFromPlaces,
   Shipment,
   ShipmentEnvelope,
   ShipmentPlan,
@@ -69,6 +71,41 @@ export class ShipmentsController {
       localeOf(acceptLanguage),
       await this.seesPlaces(user),
     );
+  }
+
+  /**
+   * Ship from's places (ADR-097, R5): where what the order still has to
+   * ship can come from, and what can ship from each, before anything is
+   * chosen. Gated as Ship is; it names places, so a reader who may not
+   * see them is refused, told that shipping needs Locations as well and
+   * whom to ask (S9a). Declared before ':shipmentId', whose path it would
+   * otherwise be.
+   */
+  @Get('places')
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  async places(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+  ): Promise<ShipFromPlaces> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    if (!held.has(PERMISSIONS.LOCATIONS_VIEW)) {
+      const refusal = await this.permissions.refusal(user, held, [
+        PERMISSIONS.LOCATIONS_VIEW,
+      ]);
+      const why = refusal.getResponse();
+      if (!isTranslatable(why)) throw refusal;
+      throw new ForbiddenException(
+        t(
+          {
+            id: 'orders.shipNeedsLocations',
+            defaultMessage:
+              'Shipping needs Locations as well, since Ship from lists the places that hold the goods. {refusal}',
+          },
+          { refusal: why },
+        ),
+      );
+    }
+    return this.shipping.places(id);
   }
 
   /**

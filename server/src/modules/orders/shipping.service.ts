@@ -8,6 +8,7 @@ import { eq, sql } from 'drizzle-orm';
 
 import { recordContext } from '../../core/audit/audit-context';
 import { documentLanguages } from '../../core/organizations/document-languages';
+import { todayOf } from '../../core/organizations/time-zone';
 import { isCheckViolation } from '../../database/errors';
 import { assertOwnIds } from '../../database/own-ids';
 import { locations, orderLines, shipments } from '../../database/schema';
@@ -25,12 +26,17 @@ import {
   untrackedByPlace,
 } from '../stock/lot-allocation';
 import { placesToPick } from '../stock/pick-places';
-import { type PlaceSeen, placesSeen } from '../stock/place-paths';
+import { pathsOf, type PlaceSeen, placesSeen } from '../stock/place-paths';
 import { StockService, type Tx } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
 import type { PreviewShipmentDto, ShipOrderDto } from './dto/ship-order.dto';
+import type {
+  ShipFromPlace,
+  ShipFromPlaces,
+} from './dto/shipment-response.dto';
 import { loadOrder } from './load-order';
 import { lineFor, type OrderLine, requestedLines } from './order-line-lookup';
+import { shipFromRows } from './ship-from';
 
 /** One line as a shipment would send it, lots included (ADR-041). */
 export interface ShipmentPlanLine {
@@ -174,6 +180,55 @@ export class ShippingService {
       }
 
       return { lines: plan };
+    });
+  }
+
+  /**
+   * Ship from's places (ADR-097, R5): each place that holds some of what
+   * the order still has to ship, the one that ships the most first, with
+   * each line's figures there (shipFromRows). Its names for a reader who
+   * may see places, the only reader the controller lets through (S9a).
+   */
+  async places(orderId: string): Promise<ShipFromPlaces> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      await this.loadShippable(tx, organizationId, orderId);
+
+      const rows = await shipFromRows(
+        tx,
+        organizationId,
+        orderId,
+        await todayOf(tx, organizationId),
+      );
+      const paths = await pathsOf(
+        tx,
+        organizationId,
+        rows.map((row) => row.location_id),
+      );
+
+      // In the rows' order: the place that ships the most first.
+      const places = new Map<string, ShipFromPlace>();
+      for (const row of rows) {
+        const place = places.get(row.location_id) ?? {
+          locationId: row.location_id,
+          locationName: row.name,
+          locationCode: row.code,
+          locationPath: paths.get(row.location_id) ?? [],
+          type: row.type,
+          hasPlacesInside: row.has_places_inside,
+          lines: [],
+        };
+        places.set(row.location_id, place);
+        place.lines.push({
+          lineId: row.line_id,
+          outstanding: row.outstanding,
+          canShip: row.can_ship,
+          heldForOthers: row.held_for_others,
+          notHere: row.not_here,
+          expired: row.expired,
+        });
+      }
+
+      return { places: [...places.values()] };
     });
   }
 

@@ -993,6 +993,13 @@ async function buildProbes(
       ),
   });
 
+  // Ship from's places (ADR-097, R5): every place holding the sale's
+  // lines and the places above them, with what the order may take there.
+  probes.push({
+    name: 'ship from: the places that hold a sale',
+    run: () => shipping.places(sale.orderId),
+  });
+
   return probes;
 }
 

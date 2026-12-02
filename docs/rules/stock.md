@@ -979,6 +979,26 @@ file is kept is in the [README](README.md).
   [test](../../server/test/shipments.e2e-spec.ts) "ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "names each shelf only to a reader who may see places, its id kept (ADR-093, 96a)" ·
   MC-611
+- **Ship from offers only the places that hold what the order still has
+  to ship:** each exact place holding some of it, usable or expired,
+  and each place above one, a site or zone counting its places marked
+  available. A place holding none of it, or one not marked available,
+  is not offered. For each line it says what can ship from there now,
+  the least of what the line still needs, the usable stock there and
+  what the order may take, so Ship takes it as it is; then what of the
+  rest other orders hold, what is not there, and how many there have
+  expired. The place that ships the most comes first, by each line's
+  share of what it still needs, then in path order, a site before the
+  places inside it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "answers the demo sale of 500: 338 can ship, 162 is held for other orders and 38 have expired, the site first, and Ship takes the 338 (R5)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place holding none of the order, and a place not marked available with all it holds (A4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "answers another organization’s order as not found"
+- **Seeing where an order can ship from needs Locations as well as
+  Ship,** since it names places: a reader without Locations is refused,
+  told that shipping needs it and whom to ask.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a reader who may ship and may not see places, saying shipping needs Locations as well and whom to ask (S9a)"
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

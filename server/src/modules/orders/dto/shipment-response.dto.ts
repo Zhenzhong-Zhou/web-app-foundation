@@ -209,6 +209,60 @@ export class ShipmentPlan {
   lines!: ShipmentPlanLine[];
 }
 
+/**
+ * What one line of the order can ship from one place, and why the rest
+ * cannot (ADR-097, R5). `canShip`, `heldForOthers` and `notHere` add up
+ * to `outstanding`.
+ */
+export class ShipFromLine {
+  lineId!: string;
+  /** Still to ship: ordered, less shipped. */
+  outstanding!: string;
+  /** What this order may take there now, which Ship takes as it is. */
+  canShip!: string;
+  /**
+   * Usable there, but held for orders confirmed before this one
+   * (ADR-045): what Ship would refuse.
+   */
+  heldForOthers!: string;
+  /** Not there to use, at any place it walks. */
+  notHere!: string;
+  /**
+   * Expired there, never taken (ADR-097, R1): said beside the rest, and
+   * not part of it.
+   */
+  expired!: string;
+}
+
+/** A place Ship from offers: one that holds some of the order (R5). */
+export class ShipFromPlace {
+  locationId!: string;
+  locationName!: string;
+  locationCode!: string | null;
+  /**
+   * The places above it, its warehouse or site first, by name (57a);
+   * empty for a place at the top.
+   */
+  locationPath!: string[];
+  /** Its kind as a label: site, zone, aisle, shelf or bin. */
+  type!: string;
+  /**
+   * Has places inside it, which Ship walks (R4): a whole site or zone,
+   * its figures those of its places marked available.
+   */
+  hasPlacesInside!: boolean;
+  /** Each line still to ship, in the order's line order. */
+  lines!: ShipFromLine[];
+}
+
+/**
+ * GET /orders/:id/shipments/places: the places that hold the order, the
+ * one that ships the most first (ADR-097, R5).
+ */
+export class ShipFromPlaces {
+  places!: ShipFromPlace[];
+}
+
 /** A return as its order page lists it: the header and what came back. */
 export class OrderReturn {
   id!: string;

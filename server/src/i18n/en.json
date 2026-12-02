@@ -829,6 +829,7 @@
   "orders.salesOrderTakesReturns": "Only a sales order takes returns. Goods sent back to a supplier are an adjustment.",
   "orders.sameItemAppearsTwice": "The same item appears twice — amend the quantity instead",
   "orders.sampleNeverPricedList": "A sample is never priced from a list",
+  "orders.shipNeedsLocations": "Shipping needs Locations as well, since Ship from lists the places that hold the goods. {refusal}",
   "orders.shipmentVoided": "That shipment has already been voided",
   "orders.skuLotCodeShipment": "{sku} lot {code} from this shipment has already been returned — it did leave, so the shipment cannot be voided",
   "orders.skuTrackedLotSend": "{sku} is tracked by lot: send the lots that came back, not a quantity",

@@ -829,6 +829,7 @@
   "orders.salesOrderTakesReturns": "Seule une commande client peut faire l’objet d’un retour. Les marchandises renvoyées à un fournisseur font l’objet d’un ajustement.",
   "orders.sameItemAppearsTwice": "Le même article apparaît deux fois — modifiez plutôt la quantité",
   "orders.sampleNeverPricedList": "Un échantillon ne prend jamais son prix d’une liste",
+  "orders.shipNeedsLocations": "L’expédition nécessite aussi les Emplacements, puisque « Expédier depuis » liste les emplacements qui ont la marchandise. {refusal}",
   "orders.shipmentVoided": "Cette expédition a déjà été annulée",
   "orders.skuLotCodeShipment": "Le lot {code} de {sku} de cette expédition a déjà été retourné — il est bien parti; l’expédition ne peut donc pas être annulée",
   "orders.skuTrackedLotSend": "Pour {sku}, le suivi se fait par lot : indiquez les lots retournés, pas une quantité globale",

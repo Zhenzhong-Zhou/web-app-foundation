@@ -829,6 +829,7 @@
   "orders.salesOrderTakesReturns": "只有销售订单才接受退货。退回供应商的货物属于调整。",
   "orders.sameItemAppearsTwice": "同一物品出现了两次——请改为修改数量",
   "orders.sampleNeverPricedList": "样品从不按价目表定价",
+  "orders.shipNeedsLocations": "发货还需要“库位”权限，因为“发货库位”会列出存放这些货物的库位。{refusal}",
   "orders.shipmentVoided": "此次发货已作废",
   "orders.skuLotCodeShipment": "此次发货中 {sku} 的批次 {code} 已退回——货物确已发出，因此不能作废此次发货",
   "orders.skuTrackedLotSend": "{sku} 按批次追踪：请提交实际退回的批次明细，而不是只填写数量。",

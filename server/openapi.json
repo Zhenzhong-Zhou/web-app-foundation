@@ -8712,6 +8712,36 @@
         ]
       }
     },
+    "/v1/orders/{id}/shipments/places": {
+      "get": {
+        "operationId": "ShipmentsController_places_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipFromPlaces"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
     "/v1/orders/{id}/shipments/{shipmentId}": {
       "get": {
         "operationId": "ShipmentsController_slip_v1",
@@ -23603,6 +23633,95 @@
           "voidReason",
           "createdAt",
           "items"
+        ]
+      },
+      "ShipFromLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "string"
+          },
+          "canShip": {
+            "type": "string"
+          },
+          "heldForOthers": {
+            "type": "string"
+          },
+          "notHere": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "outstanding",
+          "canShip",
+          "heldForOthers",
+          "notHere",
+          "expired"
+        ]
+      },
+      "ShipFromPlace": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "hasPlacesInside": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipFromLine"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "type",
+          "hasPlacesInside",
+          "lines"
+        ]
+      },
+      "ShipFromPlaces": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipFromPlace"
+            }
+          }
+        },
+        "required": [
+          "places"
         ]
       },
       "SlipAddress": {
