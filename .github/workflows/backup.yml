@@ -16,8 +16,10 @@ name: Backup
 # BACKUP_FILES_BUCKET names the files bucket, waf-files when unset.
 on:
   schedule:
-    - cron: '0 10 * * *' # the backup: 3am in Vancouver, 6am in Toronto
-    - cron: '30 16 * * *' # the check that today's backup exists
+    # Off the hour and the half hour, when GitHub's scheduler is busiest
+    # (#723): set for these times, a run can still start hours later.
+    - cron: '7 10 * * *' # the backup: set for 3:07am in Vancouver, 6:07am in Toronto
+    - cron: '37 16 * * *' # the check that today's backup exists
   workflow_dispatch:
 
 # Never two at once, and never cancelled halfway: a cancelled backup is a
@@ -37,7 +39,7 @@ env:
 jobs:
   backup:
     name: Dump, encrypt, store
-    if: github.event.schedule != '30 16 * * *'
+    if: github.event.schedule != '37 16 * * *'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -115,7 +117,7 @@ jobs:
 
   freshness:
     name: Newest backup is under 26 hours old
-    if: github.event.schedule == '30 16 * * *'
+    if: github.event.schedule == '37 16 * * *'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

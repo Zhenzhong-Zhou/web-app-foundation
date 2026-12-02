@@ -15,7 +15,7 @@ name: Flake hunt
 # to one belongs in the other.
 on:
   schedule:
-    - cron: '0 9 * * 0' # Sundays, 2am in Vancouver
+    - cron: '41 9 * * 0' # Sundays, set for 2:41am in Vancouver, off the hour (#723)
   workflow_dispatch:
 
 # Reads the repository, which needs nothing more (CodeQL: a workflow without

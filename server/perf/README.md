@@ -257,7 +257,7 @@ A budget missed for a reason already filed may carry a known miss
 reads "over budget, known: #225" and does not fail the run. Past the
 ceiling, with an error, or from the day after the end date, it fails as any
 miss does. The date is the run's, in UTC, on CI its first round's; the
-weekly run starts at 11:00 UTC, the same day in Vancouver. The summary lists
+weekly run is set for 11:53 UTC, the same day in Vancouver. The summary lists
 each known miss under the budgets, with its issue, its date and its ceiling,
 whether this run met it or not. On CI, the median is what meets it or not.
 

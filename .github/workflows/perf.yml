@@ -45,7 +45,7 @@ on:
   push:
     tags: ['v*-rc.*']
   schedule:
-    - cron: '0 11 * * 1' # Mondays, 4am in Vancouver
+    - cron: '53 11 * * 1' # Mondays, set for 4:53am in Vancouver, off the hour (#723)
 
 # Timed runs one at a time: two runs on one account's runners would measure
 # each other. A pull request's plan check times nothing, so it has a group
