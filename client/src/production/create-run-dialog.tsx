@@ -499,20 +499,20 @@ export function CreateRunDialog({
 }
 
 /**
- * The Recipe field while the item's recipes are read, once the read has
- * taken INDICATOR_DELAY_MS (#430). Plan run is off meanwhile, and this says
- * why. It holds the select's place, its helper included, so the fields
- * below stay where they are when the recipes come.
+ * The Recipe field while the item's recipes are read, shown once the read
+ * has taken INDICATOR_DELAY_MS (#430). Plan run is off meanwhile, and this
+ * says why. It holds the select's place, its helper included, from the
+ * moment the item is chosen, unseen until the delay: a field arriving above
+ * Made at moved its open list under a click, which then chose nothing (#750).
  */
 function RecipeLoading() {
   const intl = useIntl();
   const show = useDelayedFlag(true);
 
-  if (!show) return null;
-
   return (
     <TextField
       id="run-bom-loading"
+      sx={show ? undefined : { visibility: 'hidden' }}
       label={intl.formatMessage({
         id: 'production.recipe',
         defaultMessage: 'Recipe',
