@@ -100,7 +100,9 @@ where a step must act on it.
   `server/openapi.json` with `client/src/api/` committed with the change.
   Neither is edited by hand.
 - Where the brief expects no API change and `npm run api` changes
-  anything, stop and say so.
+  anything, stop and say so. An enum's values in another order, none
+  added or removed, is no API change: commit what `npm run api` writes,
+  say so under Found, and the revision stays (ADR-095's as-built).
 
 ### Migrations ([engineering.md, "Process"][process]; [conventions.md][migrations])
 
@@ -212,7 +214,8 @@ for a quick read"][how-to-work] says:
 
 After the five parts, a section `## For the chat`: 10 to 15 lines, as
 bullets, of what was done, what verify said, the findings and the
-decisions, and the last line.
+decisions; then, below them, the last line, on a line of its own and
+not a bullet, since the loop reads the summary's last line.
 
 The last line: `DONE: <why>`, or `BLOCKED:` and its kind, as its first
 words: `verify (code)`, `verify (environment)` or `model`, as section 2

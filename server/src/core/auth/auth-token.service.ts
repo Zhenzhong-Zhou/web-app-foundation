@@ -102,18 +102,32 @@ export class AuthTokenService {
     const [row] = await this.db
       .update(authTokens)
       .set({ consumedAt: new Date() })
-      .where(
-        and(
-          eq(authTokens.tokenHash, hashToken(token)),
-          eq(authTokens.purpose, purpose),
-          isNull(authTokens.consumedAt),
-          gt(authTokens.expiresAt, new Date()),
-        ),
-      )
+      .where(this.live(token, purpose))
       .returning({ userId: authTokens.userId });
 
     // An account's purpose, so auth_tokens_owner_check gives it a user:
     // narrowed here, once, for verification and reset alike.
+    return row?.userId ?? null;
+  }
+
+  /**
+   * The account a live link is for, spending nothing: a reset reads its
+   * link before the new password is checked, so a password refused leaves
+   * the link working (ADR-096, R9). consume() spends it after, and its own
+   * condition still settles two requests at once: the same condition, so a
+   * link found live here is one consume() would spend, which the reset's
+   * check that both name one account relies on. Null for anything not
+   * live, all alike.
+   */
+  async find(
+    token: string,
+    purpose: AccountTokenPurpose,
+  ): Promise<string | null> {
+    const [row] = await this.db
+      .select({ userId: authTokens.userId })
+      .from(authTokens)
+      .where(this.live(token, purpose));
+
     return row?.userId ?? null;
   }
 
@@ -184,7 +198,7 @@ export class AuthTokenService {
     const [row] = await this.db
       .select({ invitationId: authTokens.invitationId })
       .from(authTokens)
-      .where(this.liveInvitation(token, 'invitation'));
+      .where(this.live(token, 'invitation'));
 
     return row?.invitationId ?? null;
   }
@@ -201,7 +215,7 @@ export class AuthTokenService {
     const [row] = await executor
       .update(authTokens)
       .set({ consumedAt: new Date() })
-      .where(this.liveInvitation(token, 'invitation'))
+      .where(this.live(token, 'invitation'))
       .returning({ invitationId: authTokens.invitationId });
 
     return row?.invitationId ?? null;
@@ -237,7 +251,7 @@ export class AuthTokenService {
     const [row] = await this.db
       .select({ id: authTokens.organizationInvitationId })
       .from(authTokens)
-      .where(this.liveInvitation(token, 'organization_invitation'));
+      .where(this.live(token, 'organization_invitation'));
 
     return row?.id ?? null;
   }
@@ -254,17 +268,18 @@ export class AuthTokenService {
     const [row] = await executor
       .update(authTokens)
       .set({ consumedAt: new Date() })
-      .where(this.liveInvitation(token, 'organization_invitation'))
+      .where(this.live(token, 'organization_invitation'))
       .returning({ id: authTokens.organizationInvitationId });
 
     return row?.id ?? null;
   }
 
-  /** A live link of either invitation's kind (ADR-077, ADR-078). */
-  private liveInvitation(
-    token: string,
-    purpose: Exclude<AuthTokenPurpose, AccountTokenPurpose>,
-  ) {
+  /**
+   * A live link of the purpose given: unspent and not yet expired. The one
+   * condition each read and spend of a link keeps (ADR-077, ADR-078,
+   * ADR-096).
+   */
+  private live(token: string, purpose: AuthTokenPurpose) {
     return and(
       eq(authTokens.tokenHash, hashToken(token)),
       eq(authTokens.purpose, purpose),

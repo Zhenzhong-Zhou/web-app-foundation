@@ -29,7 +29,11 @@ HEADERS="$(mktemp)"
 trap 'rm -f "$JAR" "$NAKED" "$FLOODJAR" "$PROBE" "$BODY" "$HEADERS"' EXIT
 
 EMAIL="smoke-$(date +%s)@example.com"
-PASSWORD="correct-horse-battery"
+# A new one each run, 30 characters: a dev server asks the leak lookup
+# (ADR-096), and a random password is on neither its list nor the obvious
+# one, so the run never depends on what the service holds. od reads its
+# 12 bytes and stops, so no pipe is cut under pipefail.
+PASSWORD="smoke-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 
 # Body arrives on stdin, so no JSON is ever escaped inside a shell string.
 post() { # post <path> [jar]   < body

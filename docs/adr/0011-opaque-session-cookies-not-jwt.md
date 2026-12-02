@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-08-24
 areas: [auth]
-amended-by: [ADR-015]
+amended-by: [ADR-015, ADR-096]
 ---
 
 # ADR-011 — Opaque session cookies, not JWT
@@ -12,6 +12,9 @@ amended-by: [ADR-015]
 >
 > **Amended (October 2026, #316).**
 > Every rate limit counts per person when signed in, and per client address when not, the address read from `CLIENT_IP_HEADER` where a proxy in front sets one: `trust proxy` alone gave everyone on Render the same address. Sign-in keys on the email and that address.
+>
+> **Amended by [ADR-096](0096-a-new-password.md).**
+> A new password is 15 characters at least, and a leaked or obvious one is refused, which the #316 amendment's Deferred line on a limit per email had named as open.
 
 ## Context
 
@@ -379,3 +382,20 @@ above, this holds.
   nothing. The sign-up case was pushed after `--quick` alone, as the
   chat's prompt said, where `CLAUDE.md` asks for the full verify before
   a push; CI ran the rest.
+
+## Amendment (November 2026) — a new password, and the guessing a limit answers (ADR-096)
+
+The #316 amendment's Deferred line on a limit per email across every
+address says that passwords are 12 characters at least, and that
+two-factor sign-in for Owners and refusing leaked passwords, both open
+then, answer the same guessing better.
+
+[ADR-096](0096-a-new-password.md) decides one of the two. A new password
+is 15 characters at least, and one that has appeared in a known leak, or
+that anyone would try first, is refused wherever a password is set. A
+password already set is not checked, so an older account may still hold
+a shorter or a leaked one.
+
+The line's trigger is unchanged and has not fired: failed sign-ins for
+one email from many addresses in the logs, or the first paying
+customer. Two-factor sign-in stays in Open decisions.

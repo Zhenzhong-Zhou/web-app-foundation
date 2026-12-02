@@ -227,6 +227,9 @@ export default defineConfig({
         // Every worker and freshOrg registers, so sign-up is open here
         // whatever the root .env says (ADR-078).
         REGISTRATION: 'open',
+        // No request leaves the machine (ADR-096): the suite refuses with an
+        // obvious password, which needs no lookup, whatever ../.env says.
+        PASSWORD_LEAK_CHECK: 'off',
         // The pages the suite breaks on purpose report to no tracker, even
         // where the root .env names a development project (ADR-084).
         ERROR_TRACKER_DSN: '',

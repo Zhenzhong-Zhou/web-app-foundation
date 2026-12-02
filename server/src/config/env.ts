@@ -107,6 +107,12 @@ export const envSchema = z.object({
     z.string().optional(),
   ),
 
+  // ADR-096: whether a new password is looked up in Have I Been Pwned's
+  // Pwned Passwords, hibp, or not, off: hibp when unset, so production is
+  // protected without a step. Off, the obvious list still applies. The
+  // tests, the seeds and the browser tests' API run with it off.
+  PASSWORD_LEAK_CHECK: z.enum(['hibp', 'off']).default('hibp'),
+
   RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().positive().default(60),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
 

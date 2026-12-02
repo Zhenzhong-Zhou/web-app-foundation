@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { createApiContext, E2E_PASSWORD, signInAs } from './support/api';
+import { saidBy, saidOn } from './support/said';
 
 /**
  * Every test here provisions its own organisation, because these change the
@@ -125,6 +126,50 @@ test('refuses a wrong current password and changes nothing', async ({
   // so this checks both directions rather than the message.
   expect(await canSignIn(freshOrg.email, E2E_PASSWORD)).toBe(true);
   expect(await canSignIn(freshOrg.email, 'e2e-other-password-1')).toBe(false);
+});
+
+test('refuses an obvious new password, changes nothing and signs no device out (ADR-096)', async ({
+  page,
+  freshOrg,
+}) => {
+  // Another device, signed in before the change is tried.
+  const other = await createApiContext();
+  const signedIn = await other.post('/v1/auth/login', {
+    data: { email: freshOrg.email, password: E2E_PASSWORD },
+  });
+  expect(signedIn.ok()).toBe(true);
+  // The person's own name, digits and marks after it.
+  const obvious = `${freshOrg.name} 2026!!`;
+
+  await signInAs(page, freshOrg.api);
+  const dialog = await openChangePassword(page);
+  await dialog.getByLabel('Current password').fill(E2E_PASSWORD);
+  const newPassword = dialog.locator('#newPassword');
+  await newPassword.fill(obvious);
+  await dialog.getByLabel('Confirm new password').fill(obvious);
+
+  const response = page.waitForResponse(
+    (res) =>
+      res.url().includes('/account/password') &&
+      res.request().method() === 'POST',
+  );
+  await dialog.getByRole('button', { name: 'Change password' }).click();
+  expect((await response).status()).toBe(400);
+
+  // The new password marked, pointing at why and at the hint; the current
+  // one, right, kept and not marked.
+  await expect(newPassword).toHaveAttribute('aria-invalid', 'true');
+  await expect(newPassword).toHaveAccessibleDescription(
+    `${saidBy('en', 'auth.password.obvious')} ${saidOn('en', 'auth.passwordHint', { count: 15 })}`,
+  );
+  const current = dialog.getByLabel('Current password');
+  await expect(current).toHaveValue(E2E_PASSWORD);
+  await expect(current).not.toHaveAttribute('aria-invalid', 'true');
+
+  expect(await canSignIn(freshOrg.email, E2E_PASSWORD)).toBe(true);
+  expect(await canSignIn(freshOrg.email, obvious)).toBe(false);
+  expect((await other.get('/v1/auth/me')).ok()).toBe(true);
+  await other.dispose();
 });
 
 test('emails a reset link after a refused password, still signed in', async ({

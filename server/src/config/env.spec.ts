@@ -86,6 +86,34 @@ describe('validateEnv, REGISTRATION and OPERATOR_EMAIL', () => {
 });
 
 /**
+ * ADR-096: the leak lookup is on unless a deployment turns it off, so a
+ * production that forgets the line is protected, and a typo fails at boot
+ * rather than quietly meaning either.
+ */
+describe('validateEnv, PASSWORD_LEAK_CHECK', () => {
+  it('is hibp when unset, and takes hibp or off', () => {
+    expect(validateEnv(REQUIRED).PASSWORD_LEAK_CHECK).toBe('hibp');
+    expect(
+      validateEnv({ ...REQUIRED, PASSWORD_LEAK_CHECK: 'hibp' })
+        .PASSWORD_LEAK_CHECK,
+    ).toBe('hibp');
+    expect(
+      validateEnv({ ...REQUIRED, PASSWORD_LEAK_CHECK: 'off' })
+        .PASSWORD_LEAK_CHECK,
+    ).toBe('off');
+  });
+
+  it.each(['on', 'false', 'OFF', ''])(
+    'refuses %j, naming the setting',
+    (value) => {
+      expect(() =>
+        validateEnv({ ...REQUIRED, PASSWORD_LEAK_CHECK: value }),
+      ).toThrow(/PASSWORD_LEAK_CHECK/);
+    },
+  );
+});
+
+/**
  * ADR-011, amended for #316: a header's name, so a value that cannot be
  * one, such as the address itself, fails at boot.
  */

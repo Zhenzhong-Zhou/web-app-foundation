@@ -108,6 +108,9 @@ checking**. Each item names its issue or ADR.
   a void, a reversal, and both orders of two events. ADR-094's amendment
   first wrote "a return is a new arrival", which a voided shipment showed
   wrong once the inventory asked.
+- An index proposed from a plan is promised only once a step has tried
+  it on the volume database: ADR-095's step 36 was promised "no query
+  changes", and the planner did not take the index.
 - What the chat says the code or a tool does, it has read in the clone
   first: a route's audit fields before "the log keeps both codes"
   (#687), a skill's own checks before saying what a run refuses, a
@@ -142,6 +145,9 @@ checking**. Each item names its issue or ADR.
   the chat's. A changed design is a new row of boards,
   titled with its version, never drawn over the old one: every earlier
   version stays as the design's history.
+- A design drawn and not built is named in the handoff's "Where things
+  stand", each row with the branch it waits for: the pick list was
+  expected built, having been drawn.
 - On a board a column's header sits over its figures, a number
   column's to the right like its numbers: a header left of right-aligned
   numbers read as the next column's.
@@ -163,7 +169,9 @@ never by the loop. Sent once, whole. Changed only when an answer
 changes a step not yet run; what building settles stays in the chat for
 the as-built. Its time guesses come from the last branch's
 `summaries.md`, step by step where the work is alike, and say so:
-`fix-530-built-client`'s steps took about three fifths of theirs.
+`fix-530-built-client`'s steps took about three fifths of theirs. A
+step's minutes are its heading's, the loop's clock, never the step's
+own guess.
 
 ## 5. While building
 
@@ -196,6 +204,7 @@ gets:
 - A step added while a brief runs takes the next free number, its row
   placed where it runs in the steps table, and is run alone by its
   number; no step already named is renumbered.
+- A brief is replaced between runs only, never while one goes on.
 
 ## 6. The as-built and the pull request
 

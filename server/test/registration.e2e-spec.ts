@@ -20,6 +20,7 @@ import {
   PASSWORD,
   registerOrganization,
 } from './utils/fixtures';
+import { leakLookupOf } from './utils/leak-lookup';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
@@ -67,6 +68,7 @@ describe('Registration (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(app);
+    leakLookupOf(app).reset();
   });
 
   afterEach(() => {
@@ -134,6 +136,24 @@ describe('Registration (e2e)', () => {
         .send({})
         .expect(403);
       expect(body<Refusal>(refused).code).toBe('registration_closed');
+    });
+
+    // Before the new password is checked (ADR-096): an obvious one is
+    // refused as closed, and the leak lookup is never asked.
+    it('is refused before the password is checked', async () => {
+      process.env.REGISTRATION = 'invitation';
+
+      const refused = await authedAgent(app)
+        .post('/v1/auth/register')
+        .send({ ...registration, password: '123456789101112' })
+        .expect(403);
+      expect(body<Refusal>(refused).code).toBe('registration_closed');
+      leakLookupOf(app).answer = 'yes';
+      await authedAgent(app)
+        .post('/v1/auth/register')
+        .send(registration)
+        .expect(403);
+      expect(leakLookupOf(app).asked).toEqual([]);
     });
 
     it('never says an address is taken', async () => {

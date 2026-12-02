@@ -184,6 +184,12 @@ export const ERROR_CODES = {
    * {code}.
    */
   lotCodeFormer: 'lot_code_former',
+  /**
+   * A new password has appeared in a known leak, or is too easy to guess
+   * (ADR-096): the message says which, and the form marks its new
+   * password field, as for password_incorrect (#120).
+   */
+  passwordRefused: 'password_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

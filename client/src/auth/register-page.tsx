@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import { IconBadge } from '../components/icon-badge';
-import { PasswordField } from '../components/password-field';
+import { NewPasswordField } from '../components/new-password-field';
 import { useLanguage } from '../i18n/use-language';
 import { api, ApiError, hasCode } from '../lib/api';
 import { browserTimeZone } from '../lib/time-zone';
@@ -31,8 +31,6 @@ import {
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
   ORGANIZATION_NAME_MAX_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
 } from '../lib/validation';
 import { AuthLayout } from './auth-layout';
 import { authMessageFor } from './auth-message';
@@ -99,6 +97,8 @@ function RegisterForm({
     password: '',
   });
   const [error, setError] = useState<string | null>(null);
+  // Refused as leaked or too easy to guess (ADR-096): marked on its field.
+  const [passwordRefused, setPasswordRefused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   function update(field: keyof typeof form) {
@@ -110,6 +110,7 @@ function RegisterForm({
     event.preventDefault();
     setSubmitting(true);
     setError(null);
+    setPasswordRefused(false);
 
     try {
       // The language chosen on these pages becomes the account's, so the
@@ -134,6 +135,10 @@ function RegisterForm({
         return;
       }
       setError(authMessageFor(caught));
+      setPasswordRefused(
+        caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'password_refused'),
+      );
       setSubmitting(false);
     }
   }
@@ -146,7 +151,11 @@ function RegisterForm({
       })}
       onSubmit={handleSubmit}
     >
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && (
+        <Alert id="register-error" severity="error">
+          {error}
+        </Alert>
+      )}
 
       <TextField
         id="name"
@@ -191,34 +200,17 @@ function RegisterForm({
         slotProps={{ htmlInput: { maxLength: EMAIL_MAX_LENGTH } }}
       />
 
-      <PasswordField
+      <NewPasswordField
         id="password"
         label={intl.formatMessage({
           id: 'auth.field.password',
           defaultMessage: 'Password',
         })}
-        // new-password, not current-password: this is what prompts a manager
-        // to offer a generated one (ADR-017).
-        autoComplete="new-password"
         required
         fullWidth
         value={form.password}
         onChange={update('password')}
-        // Stated, never the authority — anything the browser checks is
-        // bypassed by curl, and the 400 is the real control.
-        helperText={intl.formatMessage(
-          {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
-          },
-          { count: PASSWORD_MIN_LENGTH },
-        )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-          },
-        }}
+        refusedBy={passwordRefused ? 'register-error' : undefined}
       />
 
       <Button type="submit" variant="contained" disabled={submitting}>

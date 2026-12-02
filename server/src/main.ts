@@ -8,6 +8,7 @@ import { startTracker } from './common/faults/tracker';
 import { type Env, validateEnv } from './config/env';
 import { AccountDeletionTimer } from './core/auth/account-deletion.timer';
 import { OrganizationDeletionTimer } from './core/auth/organization-deletion.timer';
+import { PasswordLeakService } from './core/auth/password-leak.service';
 import { FilesPurgeTimer } from './core/files/files-purge.timer';
 import { InvitationsSweepTimer } from './core/invitations/invitations-sweep.timer';
 import { LicenceRemindersTimer } from './modules/product-licences/licence-reminders.timer';
@@ -29,6 +30,11 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   // Whether it is on, so a setting lost in a move shows in the first lines.
   app.get(Logger).log(tracker, 'ErrorTracker');
+  // Whether a new password is looked up in the leak list, and where
+  // (ADR-096): once, as the server starts, not when a seed boots the app.
+  app
+    .get(Logger)
+    .log(app.get(PasswordLeakService).startLine(), 'PasswordLeakCheck');
 
   configureApp(app);
 

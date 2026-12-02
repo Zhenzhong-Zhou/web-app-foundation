@@ -37,7 +37,9 @@ import {
   roleIdNamed,
   roleIdsOf,
 } from './utils/fixtures';
+import { leakLookupOf } from './utils/leak-lookup';
 import { mailBrandOf } from './utils/mail-brand';
+import { expectPasswordRefused } from './utils/password-refused';
 import { RecordingMailService } from './utils/recording-mail';
 import { RecordingTracker } from './utils/recording-tracker';
 import { authedAgent } from './utils/request';
@@ -117,6 +119,7 @@ describe('Invitations (e2e)', () => {
   beforeEach(async () => {
     await resetDatabase(app);
     mail.reset();
+    leakLookupOf(app).reset();
   });
 
   /** An organization whose Owner has verified their address, as inviting needs. */
@@ -1112,6 +1115,58 @@ describe('Invitations (e2e)', () => {
       expect(mail.lastTo('sam@example.com')?.text).toContain(
         '/verify-email?token=',
       );
+    });
+
+    /**
+     * Refused, nobody joins and the link still works (ADR-096, R1, R9):
+     * the person types another password on the same page.
+     */
+    it('refuses a leaked password, making no account and keeping the invitation open', async () => {
+      const alpha = await organization('alpha');
+      await invite(alpha, 'sam@example.com');
+      const token = invitationToken(app, 'sam@example.com');
+      const lookup = leakLookupOf(app);
+      lookup.reset();
+      lookup.answer = 'yes';
+
+      const refused = await acceptNew(token).expect(400);
+      expectPasswordRefused(refused, 'leaked');
+      expect(lookup.asked).toEqual([PASSWORD]);
+
+      const accounts = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, 'sam@example.com'));
+      expect(accounts).toHaveLength(0);
+      const [open] = await db
+        .select({ acceptedAt: invitations.acceptedAt })
+        .from(invitations)
+        .where(eq(invitations.email, 'sam@example.com'));
+      expect(open.acceptedAt).toBeNull();
+      expect(await read(token)).not.toBeNull();
+
+      lookup.answer = 'no';
+      await acceptNew(token).expect(200);
+    });
+
+    it('refuses the organization’s name without asking the lookup', async () => {
+      const alpha = await organization('alpha');
+      await invite(alpha, 'sam@example.com');
+      leakLookupOf(app).reset();
+
+      const refused = await acceptNew(invitationToken(app, 'sam@example.com'), {
+        password: 'Alpha Co 1234567!',
+      }).expect(400);
+      expectPasswordRefused(refused, 'obvious');
+      expect(leakLookupOf(app).asked).toEqual([]);
+    });
+
+    it('takes the password when the lookup does not answer (R4)', async () => {
+      const alpha = await organization('alpha');
+      await invite(alpha, 'sam@example.com');
+      leakLookupOf(app).answer = 'unknown';
+
+      await acceptNew(invitationToken(app, 'sam@example.com')).expect(200);
     });
 
     it('once: a second Join finds it ended', async () => {

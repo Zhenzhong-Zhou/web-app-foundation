@@ -178,6 +178,9 @@ export default defineConfig({
         DATABASE_URL,
         RATE_LIMIT_MAX: '10000',
         THROTTLE_FACTOR: '1000',
+        // No request leaves the machine (ADR-096): the setup registers
+        // accounts and accepts invitations, whatever ../.env says.
+        PASSWORD_LEAK_CHECK: 'off',
       },
     },
     {

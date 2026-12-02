@@ -7,14 +7,10 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
-import { PasswordField } from '../components/password-field';
-import { api } from '../lib/api';
+import { NewPasswordField } from '../components/new-password-field';
+import { api, ApiError, hasCode } from '../lib/api';
 import { useFailureWords } from '../lib/use-failure-words';
-import {
-  looksLikeToken,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-} from '../lib/validation';
+import { looksLikeToken } from '../lib/validation';
 import { AuthLayout } from './auth-layout';
 import { useAuth } from './use-auth';
 
@@ -37,6 +33,11 @@ export function ResetPasswordPage() {
   // A refusal as it came, worded as the page renders (ADR-081).
   const [error, setError] = useState<unknown>(null);
   const errorWords = useFailureWords(error);
+  // Refused as leaked or too easy to guess (ADR-096): marked on its field,
+  // the link still good for another.
+  const passwordRefused =
+    error instanceof ApiError &&
+    hasCode(error.code ?? null, 'password_refused');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: SubmitEvent) {
@@ -96,32 +97,23 @@ export function ResetPasswordPage() {
       })}
       onSubmit={handleSubmit}
     >
-      {errorWords && <Alert severity="error">{errorWords}</Alert>}
+      {errorWords && (
+        <Alert id="reset-password-error" severity="error">
+          {errorWords}
+        </Alert>
+      )}
 
-      <PasswordField
+      <NewPasswordField
         id="password"
         label={intl.formatMessage({
           id: 'auth.reset.newPassword',
           defaultMessage: 'New password',
         })}
-        autoComplete="new-password"
         required
         fullWidth
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        helperText={intl.formatMessage(
-          {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
-          },
-          { count: PASSWORD_MIN_LENGTH },
-        )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-          },
-        }}
+        refusedBy={passwordRefused ? 'reset-password-error' : undefined}
       />
 
       <Button type="submit" variant="contained" disabled={submitting}>

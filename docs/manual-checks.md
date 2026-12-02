@@ -5420,10 +5420,61 @@ site, after a deploy that changes the setting, the route or the relay.
   物品的库存情况, and Home's guide has 库存不足; in French, En savoir plus
   opens Où en est un article.
 
+## 43. A new password (ADR-096)
+
+- **MC-4301** *(ADR-096)* The least length is 15. On Register, Reset
+  password and Account's Change password, the hint under the new password
+  reads "At least 15 characters. Try several unrelated words." (至少 15
+  个字符。建议用几个互不相关的词组成。 in 中文); on an invitation's page it
+  ends "Only you will know it." Type 14 characters and press the button:
+  nothing is sent, and the browser points at the field. A tab opened
+  before the deploy still checks 12: in the browser's developer tools,
+  take the field's `minlength` away and send 13 characters. The form's
+  error reads "Use at least 15 characters for the password." (in 中文,
+  密码请至少使用 15 个字符。), and nothing is made or changed.
+- **MC-4302** *(ADR-096)* An obvious new password is refused, and nothing
+  is used up. On Register, type `123456789101112` as the password and press
+  the button: the form's error reads "This password is too easy to guess.
+  Choose a different one rather than changing this one a little." (in 中文,
+  此密码太容易被猜到。请换一个不同的密码，不要只在这个密码上稍作改动。), and no
+  account is made. The organization's name with digits and marks after it,
+  `Acme Co 2026!!!` for Acme Co, is refused alike, while a phrase that holds
+  it, `acme co ships green kettles`, is taken. A name written in Chinese is
+  compared in pinyin too: on Register, as 王秀兰, `wangxiulan19580312` is
+  refused alike. The same refusal on an invitation's page, which stays
+  open; on Reset password, where another password then works with the same
+  link and no new email; and on Account's Change password, the current
+  password right, where nothing changes and no other device is signed out.
+  A leaked one, on a server whose leak check is
+  on, as a dev server's and the live site's are: on Account's Change
+  password, `ilovecoffee12345` is refused with "This password has appeared
+  in a known data leak. Choose a different one rather than changing this one
+  a little." (in 中文,
+  此密码曾出现在已知的数据泄露中。请换一个不同的密码，不要只在这个密码上稍作改动。),
+  and nothing changes.
+- **MC-4303** *(ADR-096)* A refused password is marked on its own field,
+  and the rest stays as typed. On Register, an invitation's page, Reset
+  password and Account's Change password, have the password refused as in
+  MC-4302: the password field turns red, its hint under it keeping its own
+  colour, focus moves to the password field, scrolled into view on a phone,
+  and every other field keeps what was typed, Change password's current
+  password too, not marked. With VoiceOver on, the password field reads the
+  refusal's words, then the hint, as focus arrives. Type another password
+  and press the button again: the red goes. The same in 简体中文. On
+  Account, Help's "If something is refused" says a new password too easy to
+  guess, or found in a leak, is refused, and to choose a different one.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R115** *(A new account took `123456789101112` as its password,
+  which met the length and nothing else, #725)* On Register, type
+  `123456789101112` as the password and press Create account: it is refused
+  as too easy to guess, the password field marked, and no account is made.
+  On Account's Change password, `password1234567` is refused the same way,
+  and the old password still signs in.
 
 - **MC-R114** *(An order line's menu offered Edit after goods were
   received, then refused with "1.0000" and no next step, #241)* On a
@@ -8178,6 +8229,23 @@ first.
   each language on its own line: MC-2501 extended, MC-R111 added.
 - 2026-11-30: #539, Cancel order asks first, in one sentence: MC-R112
   added.
+- 2026-12-01: ADR-096, a new password's least length, 15, and an open
+  tab's 12 to 14 characters refused in words: section 43, MC-4301 added.
+- 2026-12-01: ADR-096, an obvious or leaked new password refused on the
+  five routes that set one, nothing used up: MC-4302 added.
+- 2026-12-01: ADR-096, the hint suggests several unrelated words, and a
+  refused password is marked on its field on the four forms: MC-4301
+  rewritten, MC-4303 and MC-R115 added.
+- 2026-12-01: ADR-096's review, focus goes to a refused new password:
+  MC-4303 extended.
+- 2026-12-01: ADR-096's review, a refused new password's hint keeps its
+  colour: MC-4303 changed.
+- 2026-12-01: ADR-096's review, a leaked password that is not obvious,
+  refused where the leak check is on: MC-4302 extended.
+- 2026-12-01: ADR-096's review, Account's Help names a refused new
+  password: MC-4303 extended.
+- 2026-12-01: ADR-096's review, a name in Chinese compared in pinyin too:
+  MC-4302 extended.
 - 2026-12-01: #589, the item's names a card a row on a phone: MC-R113
   added.
 - 2026-12-01: #241, a line's menu offers no Edit once anything is received,

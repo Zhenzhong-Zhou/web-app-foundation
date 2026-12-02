@@ -29,6 +29,7 @@ import { AuthTokenService } from './auth-token.service';
 import type { DeletionStage } from './dto/auth-response.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
+import { NewPasswordService } from './new-password.service';
 import { deletionStageOf } from './organization-deletion.service';
 import { PasswordService } from './password.service';
 import type { RequestContext } from './request-context';
@@ -123,6 +124,7 @@ export class AuthService implements OnModuleInit {
     private readonly events: AccountEventService,
     private readonly mail: MailBrand,
     private readonly config: ConfigService<Env, true>,
+    private readonly newPassword: NewPasswordService,
   ) {}
 
   // Hashed once at boot against a value nobody holds. See login().
@@ -136,6 +138,15 @@ export class AuthService implements OnModuleInit {
     input: RegisterDto,
     meta: { ip?: string; userAgent?: string; language?: string } = {},
   ): Promise<{ user: AuthenticatedUser; session: NewSession }> {
+    // Checked before the address is read, so a refusal tells nothing about
+    // one (ADR-096). Where registration is by invitation, its guard has
+    // refused already.
+    await this.newPassword.check(input.password, {
+      email: input.email,
+      name: input.name,
+      organizationName: input.organizationName,
+    });
+
     // Hashed before the transaction opens. argon2 takes ~100ms by design, and
     // holding a transaction open across it would keep locks for the duration
     // under concurrency for no reason.
@@ -608,14 +619,24 @@ export class AuthService implements OnModuleInit {
    *
    * Outstanding reset tokens are invalidated too: a second live link is a
    * second way in for whoever requested it.
+   *
+   * The link is read first and spent only once the new password has passed
+   * its check, so a password refused leaves the link working, and a bad
+   * link never asks the leak lookup (ADR-096, R9). Spending checks the
+   * link again in one statement, so two requests at once reset once.
    */
   async resetPassword(
     token: string,
     password: string,
     meta: { ip?: string; userAgent?: string; language?: string } = {},
   ): Promise<boolean> {
+    const found = await this.tokens.find(token, 'password_reset');
+    if (!found) return false;
+
+    await this.newPassword.checkFor(found, password);
+
     const userId = await this.tokens.consume(token, 'password_reset');
-    if (!userId) return false;
+    if (userId !== found) return false;
 
     const passwordHash = await this.passwords.hash(password);
 

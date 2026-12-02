@@ -31,6 +31,7 @@ import {
 } from '../auth/account-event.service';
 import { type AuthenticatedUser, AuthService } from '../auth/auth.service';
 import { AuthTokenService } from '../auth/auth-token.service';
+import { NewPasswordService } from '../auth/new-password.service';
 import { PasswordService } from '../auth/password.service';
 import type { RequestContext } from '../auth/request-context';
 import { type NewSession, SessionService } from '../auth/session.service';
@@ -76,6 +77,8 @@ export function ended(): BadRequestException {
 interface Live {
   id: string;
   organizationId: string;
+  /** Its organization's name, which a new password must not be (ADR-096). */
+  organizationName: string;
   email: string;
   /** The roles it grants, which joining gives (ADR-080). */
   roleIds: string[];
@@ -107,6 +110,7 @@ export class InvitationAcceptanceService {
     private readonly auth: AuthService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly newPassword: NewPasswordService,
   ) {}
 
   /**
@@ -303,6 +307,14 @@ export class InvitationAcceptanceService {
     if (account) throw signInFirst();
     this.refuseDeleting(invitation);
 
+    // Once the link is known live, and before anything is spent, so a
+    // password refused leaves the invitation open (ADR-096, R9).
+    await this.newPassword.check(password, {
+      email: invitation.email,
+      name,
+      organizationName: invitation.organizationName,
+    });
+
     // Hashed before the transaction opens, as at registration.
     const passwordHash = await this.passwords.hash(password);
     const verified = invitation.link === 'emailed';
@@ -378,6 +390,7 @@ export class InvitationAcceptanceService {
           .select({
             id: invitations.id,
             organizationId: invitations.organizationId,
+            organizationName: organizations.name,
             email: invitations.email,
             locale: invitations.locale,
             link: invitations.link,

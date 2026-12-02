@@ -84,8 +84,10 @@ Andrej Karpathy's observations on LLM coding pitfalls
   `client/src/lib/api-names.ts`, read from a generated type.
 - **Migrations.** `npm run migrate:new -- --name <name>` in `server/`,
   then `npm run migrate:all`, which applies it to the dev, test and e2e
-  databases. The steps between, and what to check in the generated SQL,
-  are under [Process in `docs/engineering.md`](docs/engineering.md#process).
+  databases, then `DATABASE_URL=<its URL> npm run migrate` on each volume
+  database that exists, which `migrate:all` does not reach. Every step,
+  and what to check in the generated SQL, are under
+  [Process in `docs/engineering.md`](docs/engineering.md#process).
 - **Seeds grow with every feature** (ADR-081). `npm run seed:demo` gains
   what the feature's screens need, so its manual checks and walkthroughs
   start without setup. `npm run seed:volume` gains realistic rows for any

@@ -4,10 +4,11 @@ import { useIntl } from 'react-intl';
 
 import { ForgottenPasswordHint } from '../components/forgotten-password-hint';
 import { FormError } from '../components/form-error';
+import { NewPasswordField } from '../components/new-password-field';
 import { PasswordField } from '../components/password-field';
 import { api, hasCode } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../lib/validation';
+import { PASSWORD_MAX_LENGTH } from '../lib/validation';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -65,6 +66,9 @@ export function ChangePasswordForm() {
 
   // The current password was refused (#120): marked on its field.
   const wrongPassword = hasCode(errorCode, 'password_incorrect');
+  // The new one, refused as leaked or too easy to guess (ADR-096): marked
+  // on its own field.
+  const newPasswordRefused = hasCode(errorCode, 'password_refused');
 
   const changePassword = intl.formatMessage({
     id: 'account.password.title',
@@ -113,30 +117,17 @@ export function ChangePasswordForm() {
         }}
       />
 
-      <PasswordField
+      <NewPasswordField
         id="newPassword"
         label={intl.formatMessage({
           id: 'auth.reset.newPassword',
           defaultMessage: 'New password',
         })}
-        autoComplete="new-password"
         required
         fullWidth
         value={form.newPassword}
         onChange={update('newPassword')}
-        helperText={intl.formatMessage(
-          {
-            id: 'auth.passwordMinimum',
-            defaultMessage: 'At least {count} characters.',
-          },
-          { count: PASSWORD_MIN_LENGTH },
-        )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-          },
-        }}
+        refusedBy={newPasswordRefused ? 'change-password-error' : undefined}
       />
 
       {/* Client-side only, and worth having: a typo in a field you cannot

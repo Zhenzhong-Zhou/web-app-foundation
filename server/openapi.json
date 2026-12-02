@@ -10732,15 +10732,15 @@
       "RegisterDto": {
         "type": "object",
         "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 15
+          },
           "email": {
             "type": "string",
             "maxLength": 254,
             "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 12,
-            "maxLength": 128
           },
           "name": {
             "type": "string",
@@ -10769,8 +10769,8 @@
           }
         },
         "required": [
-          "email",
           "password",
+          "email",
           "name",
           "organizationName"
         ]
@@ -10900,20 +10900,20 @@
       "ResetPasswordDto": {
         "type": "object",
         "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 15
+          },
           "token": {
             "type": "string",
             "minLength": 20,
             "maxLength": 200
-          },
-          "password": {
-            "type": "string",
-            "minLength": 12,
-            "maxLength": 128
           }
         },
         "required": [
-          "token",
-          "password"
+          "password",
+          "token"
         ]
       },
       "UpdateProfileDto": {
@@ -10941,19 +10941,19 @@
       "ChangePasswordDto": {
         "type": "object",
         "properties": {
-          "currentPassword": {
-            "type": "string",
-            "maxLength": 128
-          },
           "newPassword": {
             "type": "string",
-            "minLength": 12,
+            "maxLength": 128,
+            "minLength": 15
+          },
+          "currentPassword": {
+            "type": "string",
             "maxLength": 128
           }
         },
         "required": [
-          "currentPassword",
-          "newPassword"
+          "newPassword",
+          "currentPassword"
         ]
       },
       "PasswordChanged": {
@@ -13342,20 +13342,15 @@
       "AcceptInvitationDto": {
         "type": "object",
         "properties": {
-          "token": {
+          "password": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 200
+            "maxLength": 128,
+            "minLength": 15
           },
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100
-          },
-          "password": {
-            "type": "string",
-            "minLength": 12,
-            "maxLength": 128
           },
           "locale": {
             "type": "string",
@@ -13370,6 +13365,11 @@
           },
           "timeZone": {
             "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
           }
         },
         "required": [
@@ -26149,7 +26149,8 @@
           "product_names_changed",
           "stock_not_usable",
           "lot_code_in_use",
-          "lot_code_former"
+          "lot_code_former",
+          "password_refused"
         ]
       },
       "ApiVocabulary": {

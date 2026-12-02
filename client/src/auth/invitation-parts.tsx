@@ -19,8 +19,9 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { NewPasswordField } from '../components/new-password-field';
 import { PasswordField } from '../components/password-field';
-import { api, ApiError, messageFor } from '../lib/api';
+import { api, ApiError, hasCode, messageFor } from '../lib/api';
 import {
   NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -298,18 +299,26 @@ export function NewAccountForm({
   const [keepSignedIn, setKeepSignedIn, rememberKeepSignedIn] =
     useKeepSignedIn();
   const [error, setError] = useState<string | null>(null);
+  // Refused as leaked or too easy to guess (ADR-096): marked on its field,
+  // the link still good for another.
+  const [passwordRefused, setPasswordRefused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
+    setPasswordRefused(false);
     try {
       await accept({ name, password, locale, keepSignedIn });
       rememberKeepSignedIn();
       await onAccepted();
     } catch (caught) {
       setError(await onRefused(caught));
+      setPasswordRefused(
+        caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'password_refused'),
+      );
       setSubmitting(false);
     }
   }
@@ -338,7 +347,11 @@ export function NewAccountForm({
   return (
     <InvitationLayout title={title} above={above} onSubmit={handleSubmit}>
       {header}
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && (
+        <Alert id="invitation-error" severity="error">
+          {error}
+        </Alert>
+      )}
       {belowEmail ? (
         <Box>
           {emailField}
@@ -360,31 +373,25 @@ export function NewAccountForm({
         onChange={(event) => setName(event.target.value)}
         slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
       />
-      <PasswordField
+      <NewPasswordField
         id="invitation-password"
         label={intl.formatMessage({
           id: 'invitation.choosePassword',
           defaultMessage: 'Choose a password',
         })}
-        autoComplete="new-password"
         required
         fullWidth
         value={password}
         onChange={(event) => setPassword(event.target.value)}
+        refusedBy={passwordRefused ? 'invitation-error' : undefined}
         helperText={intl.formatMessage(
           {
-            id: 'invitation.passwordHelp',
+            id: 'invitation.passwordHint',
             defaultMessage:
-              'At least {count} characters. Only you will know it.',
+              'At least {count} characters. Try several unrelated words. Only you will know it.',
           },
           { count: PASSWORD_MIN_LENGTH },
         )}
-        slotProps={{
-          htmlInput: {
-            minLength: PASSWORD_MIN_LENGTH,
-            maxLength: PASSWORD_MAX_LENGTH,
-          },
-        }}
       />
       <KeepSignedIn checked={keepSignedIn} onChange={setKeepSignedIn} long />
       <Button type="submit" variant="contained" disabled={submitting}>
