@@ -1275,12 +1275,14 @@ a second organization.
   expired lot on the shelf, shipping the later order more than it holds is
   refused, saying how many are expired or issued and that the item's Where
   it stands shows which (ADR-093).
-- **MC-610** Void a shipment: its stock returns to the shelf, the order's
-  shipped quantity goes back down, and the shipment shows as voided.
+- **MC-610** Void a shipment: each lot returns to the shelf it left, the
+  order's shipped quantity goes back down, and the shipment shows as
+  voided.
 - **MC-611** The shipment dialog previews the lots before anything moves,
   earliest expiry first, an expired lot last and taking nothing (ADR-097).
   The shipments list and the packing slip name each code and lot (demo:
-  SO-DEMO-1).
+  SO-DEMO-1). The order's Activity log entry for the shipment names the
+  place it shipped from (ADR-097, S8).
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -3114,7 +3116,9 @@ await fetch(`${api}/v1/files/product-image`, {
   number and the same as Download PDF gives it; the draft is not there.
   README.txt ends with a glossary, a line per column, in the language
   the app shows (its `sku` line calling it the variant's Code, the
-  organization's own, not a barcode), even on an English browser: switch the app to 简体中文 and
+  organization's own, not a barcode, and a line saying a shipment's
+  `from_location_id` may be a whole site, each lot's shelf in
+  `stock_movements.csv`), even on an English browser: switch the app to 简体中文 and
   download again, and the README is Chinese. Open
   `organization.csv` in Excel or Numbers: `created_at` reads like
   `2026-10-16 03:31:59` and is taken as a date.
@@ -8308,3 +8312,7 @@ first.
 - 2026-12-02: ADR-097, picking never takes an expired lot, nor by hand,
   and a shortfall says how many have expired: MC-502, MC-504, MC-608 and
   MC-611 extended, MC-514 added.
+- 2026-12-02: ADR-097, Ship takes from a whole site, each lot from its
+  own shelf; the Activity log names the place shipped from, and the
+  export's README a shipment's place: MC-610, MC-611 and MC-2502
+  extended.

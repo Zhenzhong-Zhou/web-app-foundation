@@ -7,7 +7,13 @@ import { shipments } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { siteAbove } from '../locations/sites';
-import type { PackingSlip, Shipment } from './dto/shipment-response.dto';
+import { placesSeen } from '../stock/place-paths';
+import type { Tx } from '../stock/stock.service';
+import type {
+  PackingSlip,
+  Shipment,
+  ShipmentShelf,
+} from './dto/shipment-response.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
 
 /**
@@ -22,11 +28,16 @@ export class ShipmentsService {
   constructor(private readonly tenantDb: TenantDb) {}
 
   /**
-   * An order's shipments, newest first, each with what it carried by lot.
-   * Read from the ledger: the movements are the record, the shipment row is
-   * only the header they hang from.
+   * An order's shipments, newest first, each with what it carried by lot,
+   * and each lot's shelves (ADR-097, S6), named for a reader who may see
+   * places. Read from the ledger: the movements are the record, the
+   * shipment row is only the header they hang from.
    */
-  async listForOrder(orderId: string, locale: Locale): Promise<Shipment[]> {
+  async listForOrder(
+    orderId: string,
+    locale: Locale,
+    seesPlaces: boolean,
+  ): Promise<Shipment[]> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // The fields the API returns (ADR-068), not the row.
       const headers = await tx
@@ -49,14 +60,98 @@ export class ShipmentsService {
         )
         .orderBy(desc(shipments.createdAt));
 
-      return withLotItems(
+      const listed = await withLotItems(
         tx,
         organizationId,
         headers,
         { referenceType: 'shipment', reason: 'shipment' },
         locale,
       );
+      const shelvesOf = await this.shelves(
+        tx,
+        organizationId,
+        headers.map((header) => header.id),
+        seesPlaces,
+      );
+
+      return listed.map((shipment) => ({
+        ...shipment,
+        items: shipment.items.map((item) => ({
+          ...item,
+          shelves: shelvesOf(shipment.id, item.sku, item.lotCode),
+        })),
+      }));
     });
+  }
+
+  /**
+   * The shelves each lot of some shipments left, and how much from each,
+   * in the order they were picked, which is path order (ADR-097, A5): a
+   * movement's id is a uuidv7, whose text sorts as it was made, so the
+   * first movement off a shelf says when it was picked. Keyed as lotItemsOf groups them, by SKU and lot code,
+   * which one shipment never repeats for two items.
+   */
+  private async shelves(
+    tx: Tx,
+    organizationId: string,
+    shipmentIds: string[],
+    seesPlaces: boolean,
+  ): Promise<
+    (shipmentId: string, sku: string, lotCode: string | null) => ShipmentShelf[]
+  > {
+    if (!shipmentIds.length) return () => [];
+
+    const { rows } = await tx.execute<{
+      shipment_id: string;
+      sku: string;
+      lot_code: string | null;
+      location_id: string;
+      quantity: string;
+    }>(sql`
+      select
+        sm.reference_id as shipment_id,
+        sm.sku,
+        l.code as lot_code,
+        sm.from_location_id as location_id,
+        sum(sm.quantity)::text as quantity
+      from stock_movements sm
+      left join lots l
+        on l.id = sm.lot_id and l.organization_id = ${organizationId}::uuid
+      where sm.organization_id = ${organizationId}::uuid
+        and sm.reference_type = 'shipment'
+        and sm.reason = 'shipment'
+        and sm.reference_id in (${sql.join(
+          shipmentIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
+      group by sm.reference_id, sm.sku, l.code, sm.from_location_id
+      order by min(sm.id::text)
+    `);
+
+    const seen = await placesSeen(
+      tx,
+      organizationId,
+      rows.map((row) => row.location_id),
+      seesPlaces,
+    );
+    const key = (shipmentId: string, sku: string, lotCode: string | null) =>
+      `${shipmentId}\u0000${sku}\u0000${lotCode ?? ''}`;
+    const byItem = new Map<string, ShipmentShelf[]>();
+
+    for (const row of rows) {
+      const at = key(row.shipment_id, row.sku, row.lot_code);
+      byItem.set(at, [
+        ...(byItem.get(at) ?? []),
+        {
+          locationId: row.location_id,
+          ...seen(row.location_id),
+          quantity: row.quantity,
+        },
+      ]);
+    }
+
+    return (shipmentId, sku, lotCode) =>
+      byItem.get(key(shipmentId, sku, lotCode)) ?? [];
   }
 
   /**

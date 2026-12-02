@@ -947,6 +947,38 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
   MC-608 · MC-514
+- **Ship takes from an exact place, or from one with places inside it,**
+  a site or a zone. From an exact place, only its own stock, as before.
+  From a site or zone, every place inside it marked available, by usable
+  stock's own test: earliest expiry first across them, one lot on two
+  shelves and stock with no lot taken shelf by shelf in path order. Each
+  movement records the shelf it left, so Movements and a lot's
+  movements name it, and a void puts each lot back on its own shelf; the
+  shipment keeps the place chosen, which its packing slip prints as
+  Shipped from. A place with nothing inside it marked available is
+  refused, saying so and what to do.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from an exact shelf as before, nothing from the shelves beside it" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place inside marked not available, and refuses a place with nothing inside available, in plain words (A4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "puts each lot back on its own shelf when the shipment is voided" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "prints the site chosen as Shipped from, and as the place it left (S5)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses another organization’s place, at the preview and as a lot’s shelf" ·
+  MC-610 · MC-611
+- **A lot chosen by hand may name its shelf;** without one it leaves its
+  shelves inside the place chosen in path order. A shelf outside that
+  place, or one not marked available, is refused, and so is more of the
+  lot than its shelves there hold, each naming the lot; nothing moves.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "takes a lot chosen by hand from the shelf it names, or from its shelves in path order (S3)"
+- **An order's shipments name each lot's shelves, and how much left
+  each,** in the order they were picked; a place's name, code and path
+  only to a reader who may see places, its id always. The shipment's
+  Activity log entry names the place chosen.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "names each shelf only to a reader who may see places, its id kept (ADR-093, 96a)" ·
+  MC-611
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

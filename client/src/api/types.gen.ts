@@ -3429,8 +3429,17 @@ export type ReceiptEnvelope = {
   lotCode: string | null;
 };
 
-export type ShipmentItem = {
+export type ShipmentShelf = {
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  quantity: string;
+};
+
+export type ShippedItem = {
   expiry: 'date' | 'unknown' | 'none' | null;
+  shelves: Array<ShipmentShelf>;
   sku: string;
   description: string;
   unitOfMeasure: string;
@@ -3448,7 +3457,7 @@ export type Shipment = {
   voidedAt: string | null;
   voidReason: string | null;
   createdAt: string;
-  items: Array<ShipmentItem>;
+  items: Array<ShippedItem>;
 };
 
 export type SlipAddress = {
@@ -3480,6 +3489,16 @@ export type SlipShipTo = {
   region: string | null;
   postalCode: string | null;
   country: string | null;
+};
+
+export type ShipmentItem = {
+  expiry: 'date' | 'unknown' | 'none' | null;
+  sku: string;
+  description: string;
+  unitOfMeasure: string;
+  lotCode: string | null;
+  expiresAt: string | null;
+  quantity: string;
 };
 
 export type PackingSlip = {
@@ -3519,6 +3538,10 @@ export type ShipmentPlanLot = {
   take: string;
   taken: boolean;
   expired: boolean;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
 };
 
 export type ShipmentPlanLine = {
@@ -3538,6 +3561,7 @@ export type ShipmentPlan = {
 export type ShipLotDto = {
   lotId: string;
   quantity: string;
+  locationId?: string;
 };
 
 export type ShipLineDto = {

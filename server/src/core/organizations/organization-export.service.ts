@@ -580,6 +580,11 @@ const GLOSSARY = [
       'from_location_id, to_location_id, reason — in stock_movements.csv, where stock left, where it arrived, and why. A lot change, reason lot_change, stays at one place and moves stock from lot_id into to_lot_id, lot_id empty when lot tracking started.',
   }),
   t({
+    id: 'organization.export.glossary.shipmentPlace',
+    defaultMessage:
+      'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',
+  }),
+  t({
     id: 'organization.export.glossary.audit',
     defaultMessage:
       'action, resource_type, resource_id, payload — in audit_log.csv, what happened, named for the thing and then the event (user.created, invoice.issued), what it happened to, and its details as JSON. The app’s Audit log shows each in words.',

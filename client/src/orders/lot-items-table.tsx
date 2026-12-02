@@ -10,7 +10,7 @@ import {
 import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
-import type { Shipment } from '../api/types.gen';
+import type { ShipmentItem } from '../api/types.gen';
 import { ExpiryChip } from '../components/expiry-chip';
 import { Reference } from '../components/reference';
 import { NO_VALUE } from '../lib/format';
@@ -25,7 +25,7 @@ import { displayWithUnit } from '../products/units';
  * Lots link by code, not id: these lists know only the code, and the search
  * page resolves an exact one straight to its trace (ADR-044).
  */
-export function LotItemsTable({ items }: { items: Shipment['items'] }) {
+export function LotItemsTable({ items }: { items: ShipmentItem[] }) {
   const intl = useIntl();
 
   return (

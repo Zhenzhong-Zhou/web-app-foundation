@@ -111,6 +111,10 @@ describe('ShipOrderDialog', () => {
       take,
       taken: take !== '0',
       expired: false,
+      locationId: 'shelf-1',
+      locationName: 'Shelf A',
+      locationCode: null,
+      locationPath: [],
     });
 
     server.use(

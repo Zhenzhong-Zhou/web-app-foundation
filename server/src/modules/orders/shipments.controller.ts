@@ -16,6 +16,7 @@ import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
+import { PermissionsService } from '../../core/authorization/permissions.service';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
 import { DocumentsService } from '../../core/documents/documents.service';
 import {
@@ -49,15 +50,25 @@ export class ShipmentsController {
     private readonly shipping: ShippingService,
     private readonly voids: ShipmentVoidsService,
     private readonly documents: DocumentsService,
+    private readonly permissions: PermissionsService,
   ) {}
 
+  /**
+   * Each lot with the shelves it left, named only for a reader who may
+   * see places (ADR-093, 96a; ADR-097, S6).
+   */
   @Get()
   @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
-  list(
+  async list(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<Shipment[]> {
-    return this.shipments.listForOrder(id, localeOf(acceptLanguage));
+    return this.shipments.listForOrder(
+      id,
+      localeOf(acceptLanguage),
+      await this.seesPlaces(user),
+    );
   }
 
   /**
@@ -101,11 +112,12 @@ export class ShipmentsController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
-  preview(
+  async preview(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PreviewShipmentDto,
+    @CurrentUser() user: RequestContext,
   ): Promise<ShipmentPlan> {
-    return this.shipping.preview(id, dto);
+    return this.shipping.preview(id, dto, await this.seesPlaces(user));
   }
 
   /**
@@ -152,5 +164,11 @@ export class ShipmentsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.voids.void(id, shipmentId, dto, user.userId);
+  }
+
+  /** Whether the reader may see places, and so their names (ADR-080). */
+  private async seesPlaces(user: RequestContext): Promise<boolean> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return held.has(PERMISSIONS.LOCATIONS_VIEW);
   }
 }

@@ -983,10 +983,14 @@ async function buildProbes(
   probes.push({
     name: 'shipping preview (FEFO)',
     run: () =>
-      shipping.preview(sale.orderId, {
-        fromLocationId: sale.locationId,
-        lines: [{ lineId: sale.lineId, quantity: '1' }],
-      }),
+      shipping.preview(
+        sale.orderId,
+        {
+          fromLocationId: sale.locationId,
+          lines: [{ lineId: sale.lineId, quantity: '1' }],
+        },
+        true,
+      ),
   });
 
   return probes;

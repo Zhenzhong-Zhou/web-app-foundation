@@ -5,9 +5,10 @@ import { notExpired } from './not-expired';
 /**
  * The rule's two tests, each written once: a lot not expired, notExpired,
  * which picking reads too (ADR-097, R2), on the lot aliased `lt`; and a
- * place marked available (ADR-085), aliased `loc`.
+ * place marked available (ADR-085), aliased `loc`, which the walk of a
+ * place picked from reads too (pick-places.ts; ADR-097, S12).
  */
-const AVAILABLE = sql`loc.is_available`;
+export const AVAILABLE = sql`loc.is_available`;
 
 /**
  * The one rule for usable stock (ADR-085; ADR-093, R20): every figure

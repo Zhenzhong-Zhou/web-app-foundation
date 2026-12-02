@@ -27,9 +27,43 @@ export class ShipmentItem {
   quantity!: string;
 }
 
+/**
+ * A shelf a shipment's lot left, and how much of it (ADR-097, R4). Its
+ * name, code and path only for a reader with `locations.view`, as on
+ * Stock (ADR-093, 96a); its id always.
+ */
+export class ShipmentShelf {
+  locationId!: string;
+  /** Null for a reader without `locations.view`. */
+  locationName!: string | null;
+  /** Null for a reader without `locations.view`. */
+  locationCode!: string | null;
+  /**
+   * The places above it, its warehouse or site first, by name (57a).
+   * Empty for a place at the top, and for a reader without
+   * `locations.view`.
+   */
+  locationPath!: string[];
+  quantity!: string;
+}
+
+/**
+ * What a shipment carried, as its order's Shipments tab lists it: by lot,
+ * with each shelf it left (ADR-097, S6).
+ */
+export class ShippedItem extends ShipmentItem {
+  /** In the order they were picked, which is path order (A5). */
+  shelves!: ShipmentShelf[];
+}
+
 /** A shipment as its order page lists it: the header and what it carried. */
 export class Shipment {
   id!: string;
+  /**
+   * The place chosen in Ship from: a shelf, or a site or zone whose
+   * places the lots were picked from, each lot's own in `shelves`
+   * (ADR-097, R4).
+   */
   fromLocationId!: string;
   carrier!: string | null;
   trackingNumber!: string | null;
@@ -38,7 +72,7 @@ export class Shipment {
   voidedAt!: Date | null;
   voidReason!: string | null;
   createdAt!: Date;
-  items!: ShipmentItem[];
+  items!: ShippedItem[];
 }
 
 export class SlipOrder {
@@ -93,7 +127,11 @@ export class PackingSlip {
   note!: string | null;
   voidedAt!: Date | null;
   voidReason!: string | null;
-  /** The exact place the stock left, as the shipment records it. */
+  /**
+   * The place chosen in Ship from, as the shipment records it: a shelf,
+   * or the site or zone its lots were picked across (ADR-097, S5). Each
+   * lot's own shelf is on Movements.
+   */
   fromLocationName!: string;
   shippedFrom!: SlipShippedFrom;
   organizationName!: string;
@@ -112,8 +150,8 @@ export class ShipmentEnvelope {
 }
 
 /**
- * A lot the plan would ship from, earliest expiry first, the expired last
- * (ADR-097).
+ * A lot on a shelf the plan would ship from, earliest expiry first, the
+ * expired last (ADR-097).
  */
 export class ShipmentPlanLot {
   lotId!: string;
@@ -125,7 +163,7 @@ export class ShipmentPlanLot {
    */
   @ApiProperty({ enum: LOT_EXPIRIES })
   expiry!: LotExpiry;
-  /** On hand at the location. */
+  /** On hand on its shelf. */
   onHand!: string;
   /** What earliest-expiry-first takes from this lot; "0" when none. */
   take!: string;
@@ -135,6 +173,22 @@ export class ShipmentPlanLot {
    * taken, and refused when chosen by hand (ADR-097, R1).
    */
   expired!: boolean;
+  /**
+   * The shelf it sits on: Ship from itself, or a place inside it marked
+   * available. One lot on two shelves is two entries, in path order
+   * (ADR-097, R4, A5).
+   */
+  locationId!: string;
+  /** Null for a reader without `locations.view` (ADR-093, 96a). */
+  locationName!: string | null;
+  /** Null for a reader without `locations.view`. */
+  locationCode!: string | null;
+  /**
+   * The places above it, its warehouse or site first, by name (57a).
+   * Empty for a place at the top, and for a reader without
+   * `locations.view`.
+   */
+  locationPath!: string[];
 }
 
 export class ShipmentPlanLine {
@@ -142,7 +196,7 @@ export class ShipmentPlanLine {
   sku!: string;
   quantity!: string;
   tracksLots!: boolean;
-  /** Candidates at the source; empty when untracked. */
+  /** Candidates on the shelves Ship from draws on; empty when untracked. */
   lots!: ShipmentPlanLot[];
   /** What the source is missing, or null when it can cover the line. */
   shortBy!: string | null;

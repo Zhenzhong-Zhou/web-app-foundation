@@ -414,6 +414,8 @@ describe('Organization deletion (e2e)', () => {
       expect(readme).toContain('术语表：各列的含义');
       expect(readme).toContain('bill_to_…');
       expect(readme).toContain('在 invitations.csv 中，每一条邀请');
+      // A shipment's place may be a whole site (ADR-097, S7).
+      expect(readme).toContain('在 shipments.csv 中，发货时选择的库位');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');

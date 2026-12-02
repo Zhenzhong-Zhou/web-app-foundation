@@ -23449,7 +23449,43 @@
           "lotCode"
         ]
       },
-      "ShipmentItem": {
+      "ShipmentShelf": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "quantity"
+        ]
+      },
+      "ShippedItem": {
         "type": "object",
         "properties": {
           "expiry": {
@@ -23463,6 +23499,12 @@
               "string",
               "null"
             ]
+          },
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentShelf"
+            }
           },
           "sku": {
             "type": "string"
@@ -23491,6 +23533,7 @@
         },
         "required": [
           "expiry",
+          "shelves",
           "sku",
           "description",
           "unitOfMeasure",
@@ -23546,7 +23589,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ShipmentItem"
+              "$ref": "#/components/schemas/ShippedItem"
             }
           }
         },
@@ -23713,6 +23756,56 @@
           "region",
           "postalCode",
           "country"
+        ]
+      },
+      "ShipmentItem": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiry",
+          "sku",
+          "description",
+          "unitOfMeasure",
+          "lotCode",
+          "expiresAt",
+          "quantity"
         ]
       },
       "PackingSlip": {
@@ -23894,6 +23987,27 @@
           },
           "expired": {
             "type": "boolean"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -23904,7 +24018,11 @@
           "onHand",
           "take",
           "taken",
-          "expired"
+          "expired",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath"
         ]
       },
       "ShipmentPlanLine": {
@@ -23971,6 +24089,10 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [

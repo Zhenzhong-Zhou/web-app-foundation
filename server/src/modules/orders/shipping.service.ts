@@ -17,10 +17,15 @@ import { assertTakeable, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import {
   allocateFefo,
+  allocateUntracked,
   assertPickedLots,
-  type LotCandidate,
-  lotCandidates,
+  type PlacedLotCandidate,
+  placedLotCandidates,
+  placePickedLots,
+  untrackedByPlace,
 } from '../stock/lot-allocation';
+import { placesToPick } from '../stock/pick-places';
+import { type PlaceSeen, placesSeen } from '../stock/place-paths';
 import { StockService, type Tx } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
 import type { PreviewShipmentDto, ShipOrderDto } from './dto/ship-order.dto';
@@ -34,10 +39,11 @@ export interface ShipmentPlanLine {
   quantity: string;
   tracksLots: boolean;
   /**
-   * Candidates at the source, earliest expiry first, the expired last and
-   * never taken (ADR-097); empty if untracked.
+   * Candidates on the shelves Ship from draws on, earliest expiry first,
+   * the expired last and never taken, each with its shelf (ADR-097);
+   * empty if untracked.
    */
-  lots: LotCandidate[];
+  lots: (PlacedLotCandidate & PlaceSeen)[];
   /** What the source is missing for this line, or null if it can cover it. */
   shortBy: string | null;
   /** More than the line still has outstanding — the ship would be refused. */
@@ -52,9 +58,13 @@ export interface ShipmentPlanLine {
  * a record that says otherwise is the one a customer disputes.
  *
  * Stock leaves by the ADR-039 rule — earliest expiry first, oldest first where
- * nothing expires — one `shipment` movement per lot, each referencing the
- * shipment. That is forward traceability: from a lot, every customer who
- * received it, read straight from the ledger.
+ * nothing expires — one `shipment` movement per lot and shelf, each
+ * referencing the shipment. That is forward traceability: from a lot, every
+ * customer who received it, read straight from the ledger.
+ *
+ * Ship from is an exact place, or one with places inside it, whose places
+ * marked available are walked (ADR-097, R4): each movement records the
+ * shelf it left, the shipment the place chosen.
  */
 @Injectable()
 export class ShippingService {
@@ -69,11 +79,17 @@ export class ShippingService {
    * What a shipment would take, line by line, without moving anything.
    *
    * Advice rather than a reservation: stock can move between this and the
-   * ship, and ship recomputes against the shelf as it is then.
+   * ship, and ship recomputes against the shelf as it is then. Each lot's
+   * shelf by its name and path only for a reader who may see places.
    */
-  async preview(orderId: string, input: PreviewShipmentDto) {
+  async preview(
+    orderId: string,
+    input: PreviewShipmentDto,
+    seesPlaces: boolean,
+  ) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadShippable(tx, organizationId, orderId);
+      await placesToPick(tx, organizationId, input.fromLocationId);
 
       const lines = await requestedLines(
         tx,
@@ -89,6 +105,11 @@ export class ShippingService {
       );
 
       const plan: ShipmentPlanLine[] = [];
+      // Each line's lots, named once all are known, in one read.
+      const placed: {
+        entry: ShipmentPlanLine;
+        candidates: PlacedLotCandidate[];
+      }[] = [];
 
       for (const requested of input.lines) {
         const line = lineFor(lines, requested.lineId);
@@ -112,26 +133,44 @@ export class ShippingService {
         };
 
         if (tracksLots) {
-          const { candidates, shortBy } = await lotCandidates(tx, {
+          const { candidates, shortBy } = await placedLotCandidates(tx, {
             organizationId,
             variantId: line.variantId,
             locationId: input.fromLocationId,
+            walk: true,
             quantity: requested.quantity,
           });
 
-          entry.lots = candidates;
+          placed.push({ entry, candidates });
           entry.shortBy = shortBy;
         } else {
-          entry.shortBy = await this.untrackedShortBy(
-            tx,
-            organizationId,
-            line.variantId,
-            input.fromLocationId,
-            requested.quantity,
-          );
+          entry.shortBy = (
+            await untrackedByPlace(tx, {
+              organizationId,
+              variantId: line.variantId,
+              locationId: input.fromLocationId,
+              walk: true,
+              quantity: requested.quantity,
+            })
+          ).shortBy;
         }
 
         plan.push(entry);
+      }
+
+      const seen = await placesSeen(
+        tx,
+        organizationId,
+        placed.flatMap(({ candidates }) =>
+          candidates.map((candidate) => candidate.locationId),
+        ),
+        seesPlaces,
+      );
+      for (const { entry, candidates } of placed) {
+        entry.lots = candidates.map((candidate) => ({
+          ...candidate,
+          ...seen(candidate.locationId),
+        }));
       }
 
       return { lines: plan };
@@ -155,6 +194,9 @@ export class ShippingService {
             'That location is not in this organization. Choose one from the list.',
         }),
       );
+      // A site or zone whose places are all marked not available holds
+      // nothing to ship, said before anything is worked out (ADR-097, R4).
+      await placesToPick(tx, organizationId, input.fromLocationId);
 
       const ids = input.lines.map((line) => line.lineId);
 
@@ -237,9 +279,22 @@ export class ShippingService {
           forOrderId: orderId,
         });
 
+        const from = {
+          organizationId,
+          variantId: line.variantId,
+          locationId: input.fromLocationId,
+          walk: true,
+        };
+        // Each lot, and stock with no lot, from its own shelf (ADR-097, R4).
         const allocations = tracked.has(line.variantId)
-          ? await this.lotsToShip(tx, organizationId, line, requested, input)
-          : [{ lotId: null, quantity: requested.quantity }];
+          ? await this.lotsToShip(tx, from, line, requested)
+          : (
+              await allocateUntracked(tx, {
+                ...from,
+                quantity: requested.quantity,
+                sku: line.sku,
+              })
+            ).map((take) => ({ lotId: null, ...take }));
 
         for (const allocation of allocations) {
           await this.stock.recordWithin(
@@ -248,7 +303,7 @@ export class ShippingService {
             {
               variantId: line.variantId,
               lotId: allocation.lotId,
-              fromLocationId: input.fromLocationId,
+              fromLocationId: allocation.locationId,
               quantity: allocation.quantity,
               reason: 'shipment',
               referenceType: 'shipment',
@@ -300,12 +355,15 @@ export class ShippingService {
       await keepCodeFacts(tx, organizationId, codes);
 
       // What left, readable in History without opening the shipment: a
-      // list, which History joins the way its reader's language joins one.
+      // list, which History joins the way its reader's language joins one;
+      // and the place chosen, by reference (ADR-076; ADR-097, S8). Each
+      // lot's shelf stays on Movements.
       recordContext({
         items: input.lines.map(
           (requested) =>
             `${lineFor(lines, requested.lineId).sku} ${requested.quantity}`,
         ),
+        locationId: input.fromLocationId,
       });
 
       this.logger.log(
@@ -352,58 +410,37 @@ export class ShippingService {
   }
 
   /**
-   * The person's pick if they made one, none expired, otherwise earliest
-   * expiry first, the expired left out (ADR-097).
+   * The person's pick if they made one, none expired, each from the shelf
+   * it names or its shelves in path order (S3); otherwise earliest expiry
+   * first, the expired left out (ADR-097).
    */
   private async lotsToShip(
     tx: Tx,
-    organizationId: string,
+    from: {
+      organizationId: string;
+      variantId: string;
+      locationId: string;
+      walk: boolean;
+    },
     line: OrderLine,
     requested: ShipOrderDto['lines'][number],
-    input: ShipOrderDto,
-  ): Promise<{ lotId: string; quantity: string }[]> {
+  ): Promise<{ lotId: string; locationId: string; quantity: string }[]> {
     if (requested.lots) {
       await assertPickedLots(
         tx,
-        organizationId,
+        from.organizationId,
         requested.lots,
         requested.quantity,
         line.sku,
       );
-      return requested.lots;
+      return placePickedLots(tx, from, requested.lots);
     }
 
     return allocateFefo(tx, {
-      organizationId,
-      variantId: line.variantId,
-      locationId: input.fromLocationId,
+      ...from,
       quantity: requested.quantity,
       sku: line.sku,
       takenFor: 'shipment',
     });
-  }
-
-  /** Untracked stock has no lots to choose between, only a total to cover. */
-  private async untrackedShortBy(
-    tx: Tx,
-    organizationId: string,
-    variantId: string,
-    locationId: string,
-    quantity: string,
-  ): Promise<string | null> {
-    const [row] = (
-      await tx.execute(sql`
-        select
-          greatest(${quantity}::numeric - coalesce(sum(quantity), 0), 0)::text as short_by,
-          coalesce(sum(quantity), 0) < ${quantity}::numeric as short
-        from stock_levels
-        where organization_id = ${organizationId}::uuid
-          and variant_id = ${variantId}::uuid
-          and location_id = ${locationId}::uuid
-          and lot_id is null
-      `)
-    ).rows as { short_by: string; short: boolean }[];
-
-    return row.short ? row.short_by : null;
   }
 }

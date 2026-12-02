@@ -13,6 +13,7 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  auditLog,
   lots,
   orderLines,
   orders,
@@ -24,11 +25,13 @@ import type { PackingSlip } from '../src/modules/orders/dto/shipment-response.dt
 import { packingSlipDocument } from '../src/modules/orders/packing-slip-document';
 import { wordsOf } from './utils/document-words';
 import {
+  addMember,
   body,
   createE2eApp,
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
@@ -1081,6 +1084,608 @@ describe('Shipments (e2e)', () => {
    * deleted: the shipment and its movements stay, adjustments put each lot
    * back where it left, and the lines reopen.
    */
+  /**
+   * Ship from a whole site or zone (ADR-097, R4): the places inside it
+   * marked available are walked, each lot leaving its own shelf, by the
+   * one order across them, a lot on two shelves in path order (A5). The
+   * shipment keeps the place chosen.
+   */
+  describe('a site as the source', () => {
+    /**
+     * Burnaby Warehouse: Zone A with shelves A1 and A2, Zone B with B1,
+     * and Hold with Q1, marked not available. CALM-90's EARLY on A2 and
+     * A1, LATE on B1 and SOONEST, the earliest, on Q1; SCOOP, with no lot,
+     * on A2 and B1. A confirmed sale of 25 CALM-90 and 6 SCOOP.
+     */
+    async function warehouse(org: Org) {
+      const partnerId = await createPartner(org.agent, {
+        name: 'Harbour Health',
+      });
+      const place = (type: string, name: string, parentId?: string) =>
+        createLocation(org.agent, { type, name, parentId });
+      const site = await place('site', 'Burnaby Warehouse');
+      const zoneA = await place('zone', 'Zone A', site);
+      const zoneB = await place('zone', 'Zone B', site);
+      const hold = await place('zone', 'Hold', site);
+      // A2 made before A1, so path order, not the order they were made,
+      // puts A1 first.
+      const a2 = await place('shelf', 'A2', zoneA);
+      const a1 = await place('shelf', 'A1', zoneA);
+      const b1 = await place('shelf', 'B1', zoneB);
+      const q1 = await place('shelf', 'Q1', hold);
+
+      const calm = await variant(org, 'CALM-90', true);
+      const scoop = await variant(org, 'SCOOP', false);
+      await receive(org, calm, a2, '15', {
+        code: 'EARLY',
+        expiresAt: inDays(30),
+      });
+      await org.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: calm,
+          lotId: await lotOf('EARLY'),
+          fromLocationId: a2,
+          toLocationId: a1,
+          quantity: '5',
+          reason: 'transfer',
+        })
+        .expect(201);
+      await receive(org, calm, b1, '20', {
+        code: 'LATE',
+        expiresAt: inDays(180),
+      });
+      await receive(org, calm, q1, '50', {
+        code: 'SOONEST',
+        expiresAt: inDays(10),
+      });
+      await org.agent
+        .patch(`/v1/locations/${q1}`)
+        .send({ isAvailable: false })
+        .expect(204);
+      await receive(org, scoop, b1, '10');
+      await receive(org, scoop, a2, '4');
+
+      const order = body<{ order: OrderResponse }>(
+        await org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: calm,
+                quantityOrdered: '25',
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+              {
+                variantId: scoop,
+                quantityOrdered: '6',
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await org.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+      const lineOf = (variantId: string) =>
+        order.lines.find((line) => line.variantId === variantId)!.id;
+
+      return {
+        site,
+        zoneA,
+        hold,
+        a1,
+        a2,
+        b1,
+        q1,
+        calm,
+        scoop,
+        order,
+        calmLine: lineOf(calm),
+        scoopLine: lineOf(scoop),
+      };
+    }
+
+    type Warehouse = Awaited<ReturnType<typeof warehouse>>;
+
+    function messageOf(response: { body: unknown }) {
+      return body<{ message: string }>(response).message;
+    }
+
+    async function lotOf(code: string) {
+      const [lot] = await db.select().from(lots).where(eq(lots.code, code));
+      return lot.id;
+    }
+
+    /** Each shipment movement as [lot, shelf, quantity], in the order made. */
+    async function shippedFrom(w: Warehouse) {
+      const shelf = new Map([
+        [w.a1, 'A1'],
+        [w.a2, 'A2'],
+        [w.b1, 'B1'],
+        [w.q1, 'Q1'],
+      ]);
+      const moved = await db
+        .select({
+          code: lots.code,
+          sku: stockMovements.sku,
+          from: stockMovements.fromLocationId,
+          quantity: stockMovements.quantity,
+        })
+        .from(stockMovements)
+        .leftJoin(lots, eq(lots.id, stockMovements.lotId))
+        .where(eq(stockMovements.reason, 'shipment'))
+        .orderBy(stockMovements.id);
+      return moved.map((row) => [
+        row.code ?? row.sku,
+        shelf.get(row.from!) ?? row.from,
+        row.quantity,
+      ]);
+    }
+
+    function ship(org: Org, w: Warehouse, payload: Record<string, unknown>) {
+      return org.agent.post(`/v1/orders/${w.order.id}/shipments`).send(payload);
+    }
+
+    it('ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      const plan = body<{
+        lines: {
+          lots: {
+            code: string;
+            take: string;
+            locationId: string;
+            locationName: string | null;
+            locationPath: string[];
+          }[];
+          shortBy: string | null;
+        }[];
+      }>(
+        await alpha.agent
+          .post(`/v1/orders/${w.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: w.site,
+            lines: [
+              { lineId: w.calmLine, quantity: '25' },
+              { lineId: w.scoopLine, quantity: '6' },
+            ],
+          })
+          .expect(200),
+      );
+      // SOONEST sits on Q1, not available: never a candidate (A4).
+      expect(
+        plan.lines[0].lots.map((lot) => [
+          lot.code,
+          lot.locationName,
+          lot.locationPath,
+          lot.take,
+        ]),
+      ).toEqual([
+        ['EARLY', 'A1', ['Burnaby Warehouse', 'Zone A'], '5.0000'],
+        ['EARLY', 'A2', ['Burnaby Warehouse', 'Zone A'], '10.0000'],
+        ['LATE', 'B1', ['Burnaby Warehouse', 'Zone B'], '10.0000'],
+      ]);
+      expect(plan.lines.map((line) => line.shortBy)).toEqual([null, null]);
+
+      const shipment = body<{ shipment: ShipmentResponse }>(
+        await ship(alpha, w, {
+          fromLocationId: w.site,
+          lines: [
+            { lineId: w.calmLine, quantity: '25' },
+            { lineId: w.scoopLine, quantity: '6' },
+          ],
+        }).expect(201),
+      ).shipment;
+
+      // Each movement records its shelf; stock with no lot shelf by shelf
+      // in path order too, A2 before B1.
+      expect(await shippedFrom(w)).toEqual([
+        ['EARLY', 'A1', '5.0000'],
+        ['EARLY', 'A2', '10.0000'],
+        ['LATE', 'B1', '10.0000'],
+        ['SCOOP', 'A2', '4.0000'],
+        ['SCOOP', 'B1', '2.0000'],
+      ]);
+      expect(await byLot(w.calm, w.q1)).toEqual({ SOONEST: '50.0000' });
+
+      const [header] = await db
+        .select()
+        .from(shipments)
+        .where(eq(shipments.id, shipment.id));
+      expect(header.fromLocationId).toBe(w.site);
+
+      // The order's Shipments tab: each lot with its shelves (S6).
+      const [listed] = body<
+        {
+          fromLocationId: string;
+          items: {
+            sku: string;
+            lotCode: string | null;
+            quantity: string;
+            shelves: {
+              locationId: string;
+              locationName: string | null;
+              locationPath: string[];
+              quantity: string;
+            }[];
+          }[];
+        }[]
+      >(
+        await alpha.agent.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
+      );
+      expect(listed.fromLocationId).toBe(w.site);
+      expect(
+        listed.items.map((item) => [
+          item.lotCode ?? item.sku,
+          item.quantity,
+          item.shelves.map((shelf) => [
+            shelf.locationName,
+            shelf.locationPath.join(' › '),
+            shelf.quantity,
+          ]),
+        ]),
+      ).toEqual([
+        [
+          'EARLY',
+          '15.0000',
+          [
+            ['A1', 'Burnaby Warehouse › Zone A', '5.0000'],
+            ['A2', 'Burnaby Warehouse › Zone A', '10.0000'],
+          ],
+        ],
+        ['LATE', '10.0000', [['B1', 'Burnaby Warehouse › Zone B', '10.0000']]],
+        [
+          'SCOOP',
+          '6.0000',
+          [
+            ['A2', 'Burnaby Warehouse › Zone A', '4.0000'],
+            ['B1', 'Burnaby Warehouse › Zone B', '2.0000'],
+          ],
+        ],
+      ]);
+
+      // Movements, and so a lot's trace through its All movements, read
+      // each shelf by its path.
+      const movements = body<{
+        entries: {
+          lotCode: string | null;
+          fromLocationName: string | null;
+          fromLocationPath: string[];
+        }[];
+      }>(
+        await alpha.agent
+          .get(
+            `/v1/stock/movements?lotId=${await lotOf('EARLY')}&reason=shipment`,
+          )
+          .expect(200),
+      );
+      expect(
+        movements.entries
+          .map((entry) => [entry.fromLocationName, entry.fromLocationPath])
+          .sort(),
+      ).toEqual([
+        ['A1', ['Burnaby Warehouse', 'Zone A']],
+        ['A2', ['Burnaby Warehouse', 'Zone A']],
+      ]);
+
+      // The Activity log names the place chosen, by reference (S8).
+      const [logged] = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(eq(auditLog.action, 'order.shipped'));
+      expect(logged.payload).toMatchObject({
+        locationId: { id: w.site, label: 'Burnaby Warehouse' },
+      });
+    });
+
+    it('prints the site chosen as Shipped from, and as the place it left (S5)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const shipment = body<{ shipment: PackingSlip }>(
+        await ship(alpha, w, {
+          fromLocationId: w.site,
+          lines: [{ lineId: w.calmLine, quantity: '25' }],
+        }).expect(201),
+      ).shipment;
+
+      expect(shipment.fromLocationName).toBe('Burnaby Warehouse');
+      expect(shipment.shippedFrom.siteName).toBe('Burnaby Warehouse');
+      const words = wordsOf(
+        packingSlipDocument(shipment, documentText('en', null, 'CA')),
+      );
+      expect(words).toContain('SHIPPED FROM');
+      expect(words).toContain('Burnaby Warehouse');
+      for (const shelf of ['A1', 'A2', 'B1', 'Zone A']) {
+        expect(words).not.toContain(shelf);
+      }
+    });
+
+    it('puts each lot back on its own shelf when the shipment is voided', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const shipment = body<{ shipment: ShipmentResponse }>(
+        await ship(alpha, w, {
+          fromLocationId: w.site,
+          lines: [
+            { lineId: w.calmLine, quantity: '25' },
+            { lineId: w.scoopLine, quantity: '6' },
+          ],
+        }).expect(201),
+      ).shipment;
+
+      await alpha.agent
+        .post(`/v1/orders/${w.order.id}/shipments/${shipment.id}/void`)
+        .send({ reason: 'Packed from the wrong order' })
+        .expect(204);
+
+      expect(await byLot(w.calm, w.a1)).toEqual({ EARLY: '5.0000' });
+      expect(await byLot(w.calm, w.a2)).toEqual({ EARLY: '10.0000' });
+      expect(await byLot(w.calm, w.b1)).toEqual({ LATE: '20.0000' });
+      const scoopAt = async (locationId: string) =>
+        (
+          await db
+            .select({ quantity: stockLevels.quantity })
+            .from(stockLevels)
+            .where(
+              and(
+                eq(stockLevels.variantId, w.scoop),
+                eq(stockLevels.locationId, locationId),
+              ),
+            )
+        )[0].quantity;
+      expect(await scoopAt(w.a2)).toBe('4.0000');
+      expect(await scoopAt(w.b1)).toBe('10.0000');
+    });
+
+    it('ships from an exact shelf as before, nothing from the shelves beside it', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      await ship(alpha, w, {
+        fromLocationId: w.a2,
+        lines: [
+          { lineId: w.calmLine, quantity: '7' },
+          { lineId: w.scoopLine, quantity: '3' },
+        ],
+      }).expect(201);
+
+      expect(await shippedFrom(w)).toEqual([
+        ['EARLY', 'A2', '7.0000'],
+        ['SCOOP', 'A2', '3.0000'],
+      ]);
+      expect(await byLot(w.calm, w.a1)).toEqual({ EARLY: '5.0000' });
+
+      // Too little there is refused, as before, naming what is missing.
+      const refused = await ship(alpha, w, {
+        fromLocationId: w.a2,
+        lines: [{ lineId: w.scoopLine, quantity: '3' }],
+      }).expect(409);
+      expect(messageOf(refused)).toBe(
+        'Not enough SCOOP at that location: 3 needed, 2.0000 short. Choose another place to take it from, or a smaller quantity.',
+      );
+    });
+
+    it('leaves out a place inside marked not available, and refuses a place with nothing inside available, in plain words (A4)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      // SOONEST on Q1 expires first, and is never a candidate from the
+      // site: Q1 is marked not available.
+      const plan = body<PlanResponse>(
+        await alpha.agent
+          .post(`/v1/orders/${w.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: w.site,
+            lines: [{ lineId: w.calmLine, quantity: '25' }],
+          })
+          .expect(200),
+      );
+      expect(plan.lines[0].lots.map((lot) => lot.code)).not.toContain(
+        'SOONEST',
+      );
+
+      // Hold has nothing inside it marked available: said so, at the
+      // preview and at Ship alike, and nothing moves.
+      const expected =
+        'Every place inside Hold is marked not available, so nothing there can be picked. Choose another place, or mark one available in Locations.';
+      const previewed = await alpha.agent
+        .post(`/v1/orders/${w.order.id}/shipments/preview`)
+        .send({
+          fromLocationId: w.hold,
+          lines: [{ lineId: w.calmLine, quantity: '1' }],
+        })
+        .expect(409);
+      expect(messageOf(previewed)).toBe(expected);
+      const refused = await ship(alpha, w, {
+        fromLocationId: w.hold,
+        lines: [{ lineId: w.calmLine, quantity: '1' }],
+      }).expect(409);
+      expect(messageOf(refused)).toBe(expected);
+
+      // Q1 chosen exactly is still refused by the stock check, as before.
+      const exact = await ship(alpha, w, {
+        fromLocationId: w.q1,
+        lines: [{ lineId: w.calmLine, quantity: '1' }],
+      }).expect(409);
+      expect(messageOf(exact)).toBe(
+        'Q1 holds stock that is not for sending. Move it to an available location first.',
+      );
+      expect(await shippedFrom(w)).toEqual([]);
+    });
+
+    it('takes a lot chosen by hand from the shelf it names, or from its shelves in path order (S3)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const early = await lotOf('EARLY');
+      const late = await lotOf('LATE');
+
+      await ship(alpha, w, {
+        fromLocationId: w.site,
+        lines: [
+          {
+            lineId: w.calmLine,
+            quantity: '15',
+            lots: [
+              { lotId: early, quantity: '8' },
+              { lotId: late, quantity: '7', locationId: w.b1 },
+            ],
+          },
+        ],
+      }).expect(201);
+
+      expect(await shippedFrom(w)).toEqual([
+        ['EARLY', 'A1', '5.0000'],
+        ['EARLY', 'A2', '3.0000'],
+        ['LATE', 'B1', '7.0000'],
+      ]);
+
+      // A shelf the site does not draw on, Q1, or too much of a lot across
+      // its shelves: refused, naming the lot, and nothing moves.
+      const outside = await ship(alpha, w, {
+        fromLocationId: w.site,
+        lines: [
+          {
+            lineId: w.calmLine,
+            quantity: '1',
+            lots: [
+              {
+                lotId: await lotOf('SOONEST'),
+                quantity: '1',
+                locationId: w.q1,
+              },
+            ],
+          },
+        ],
+      }).expect(400);
+      expect(messageOf(outside)).toBe(
+        'Lot SOONEST was chosen at a place outside the one picked from, or at one not marked available. Choose its lots again.',
+      );
+      const tooMuch = await ship(alpha, w, {
+        fromLocationId: w.site,
+        lines: [
+          {
+            lineId: w.calmLine,
+            quantity: '8',
+            lots: [{ lotId: early, quantity: '8' }],
+          },
+        ],
+      }).expect(409);
+      expect(messageOf(tooMuch)).toBe(
+        'Not enough of lot EARLY at that location: 8 chosen, 1.0000 short. Choose its lots again.',
+      );
+      expect(await shippedFrom(w)).toHaveLength(3);
+    });
+
+    it('refuses another organization’s place, at the preview and as a lot’s shelf', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const w = await warehouse(alpha);
+      const theirs = await createLocation(beta.agent, {
+        type: 'site',
+        name: 'Theirs',
+      });
+
+      const previewed = await alpha.agent
+        .post(`/v1/orders/${w.order.id}/shipments/preview`)
+        .send({
+          fromLocationId: theirs,
+          lines: [{ lineId: w.calmLine, quantity: '1' }],
+        })
+        .expect(400);
+      expect(messageOf(previewed)).toBe(
+        'That location is not in this organization. Choose one from the list.',
+      );
+
+      const shelved = await ship(alpha, w, {
+        fromLocationId: w.site,
+        lines: [
+          {
+            lineId: w.calmLine,
+            quantity: '1',
+            lots: [
+              {
+                lotId: await lotOf('EARLY'),
+                quantity: '1',
+                locationId: theirs,
+              },
+            ],
+          },
+        ],
+      }).expect(400);
+      expect(messageOf(shelved)).toBe(
+        'Lot EARLY was chosen at a place outside the one picked from, or at one not marked available. Choose its lots again.',
+      );
+      expect(await shippedFrom(w)).toEqual([]);
+    });
+
+    it('names each shelf only to a reader who may see places, its id kept (ADR-093, 96a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await ship(alpha, w, {
+        fromLocationId: w.site,
+        lines: [{ lineId: w.calmLine, quantity: '25' }],
+      }).expect(201);
+
+      await customRole(app, alpha.organizationId, 'Packer', [
+        'orders.view',
+        'orders.ship',
+      ]);
+      const packer = await addMember(
+        app,
+        alpha,
+        'packer@example.com',
+        'Packer',
+      );
+
+      const listed = await packer
+        .get(`/v1/orders/${w.order.id}/shipments`)
+        .expect(200);
+      const [shipment] = body<
+        {
+          items: {
+            shelves: {
+              locationId: string;
+              locationName: string | null;
+              locationCode: string | null;
+              locationPath: string[];
+            }[];
+          }[];
+        }[]
+      >(listed);
+      expect(shipment.items.flatMap((item) => item.shelves)).toEqual([
+        expect.objectContaining({
+          locationId: w.a1,
+          locationName: null,
+          locationCode: null,
+          locationPath: [],
+        }),
+        expect.objectContaining({ locationId: w.a2, locationName: null }),
+        expect.objectContaining({ locationId: w.b1, locationName: null }),
+      ]);
+
+      const previewed = await packer
+        .post(`/v1/orders/${w.order.id}/shipments/preview`)
+        .send({
+          fromLocationId: w.site,
+          lines: [{ lineId: w.calmLine, quantity: '0.0001' }],
+        })
+        .expect(200);
+      for (const response of [listed, previewed]) {
+        for (const name of ['A1', 'Zone A', 'Burnaby Warehouse']) {
+          expect(response.text).not.toContain(name);
+        }
+      }
+    });
+  });
+
   describe('voiding', () => {
     const REASON = 'Customer cancelled before pickup';
 

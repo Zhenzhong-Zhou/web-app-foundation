@@ -22,6 +22,15 @@ class ShipLotDto {
   @IsString()
   @IsPositiveDecimal()
   quantity!: string;
+
+  /**
+   * The shelf it leaves from: one the shipment draws on, inside Ship from
+   * or Ship from itself. None: the lot's shelves there, in path order
+   * (ADR-097, S3).
+   */
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
 }
 
 /**
@@ -61,6 +70,11 @@ class PreviewLineDto {
 }
 
 export class ShipOrderDto {
+  /**
+   * Ship from: an exact place, or one with places inside it, a site or a
+   * zone, whose places marked available are drawn on, each lot leaving
+   * its own shelf (ADR-097, R4).
+   */
   @IsUUID()
   fromLocationId!: string;
 
@@ -100,6 +114,7 @@ export class ShipOrderDto {
 }
 
 export class PreviewShipmentDto {
+  /** As a shipment's: an exact place, or one with places inside it. */
   @IsUUID()
   fromLocationId!: string;
 
