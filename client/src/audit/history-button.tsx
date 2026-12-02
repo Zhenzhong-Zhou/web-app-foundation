@@ -15,6 +15,9 @@ import { openDialog } from '../lib/open-dialog';
 import { rem } from '../theme/rem';
 import { HistoryEntries } from './history-entries';
 
+// One History panel is open at a time, as a Drawer is a Modal.
+const HISTORY_HEADING_ID = 'history-heading';
+
 /**
  * "What happened to this one", without leaving it.
  *
@@ -56,7 +59,13 @@ export function HistoryButton({ resourceId }: { resourceId: string }) {
         anchor="right"
         open={open}
         onClose={() => setOpen(false)}
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: rem(420) } } } }}
+        slotProps={{
+          paper: {
+            // Named by its heading, as Help's sheet is (#549).
+            'aria-labelledby': HISTORY_HEADING_ID,
+            sx: { width: { xs: '100%', sm: rem(420) } },
+          },
+        }}
       >
         {/* Mounted only while open, so each open starts from nothing and
             fetches fresh — no stale list flashing before the new one. */}
@@ -86,7 +95,12 @@ function HistoryPanel({
         direction="row"
         sx={{ alignItems: 'center', px: 2, py: 1.5, gap: 1 }}
       >
-        <Typography variant="h6" component="h2" sx={{ flexGrow: 1 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          id={HISTORY_HEADING_ID}
+          sx={{ flexGrow: 1 }}
+        >
           {intl.formatMessage({
             id: 'inventory.actions.history',
             defaultMessage: 'History',

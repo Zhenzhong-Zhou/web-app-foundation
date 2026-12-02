@@ -5470,6 +5470,10 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R120** *(History's side panel had no name, so a screen reader said
+  "dialog" and nothing more, #549)* With VoiceOver on, open an item's page
+  and press History: the panel is announced as "History, dialog". The same
+  in Français and 简体中文, by their word for History.
 - **MC-R119** *(On a type's tab, Uncategorised emptied said "Every item has
   a category." while other types still held items with none, #591)* On
   Items' Raw materials tab, with every raw material in a category and a
@@ -8294,5 +8298,7 @@ first.
   under it, says to refresh it: MC-R117 added.
 - 2026-12-02: #731, seed:volume refuses to replace another database's
   manifest unless told to, and keeps the one it replaces: MC-R118 added.
+- 2026-12-02: #549, History's side panel is named by its heading for a
+  screen reader: MC-R120 added.
 - 2026-12-02: #591, Uncategorised emptied on a type's tab names that
   type, and only All says every item has a category: MC-R119 added.
