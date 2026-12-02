@@ -119,7 +119,7 @@ export function parseArguments(argv) {
 }
 
 export const PROBE_PROMPT =
-  "Use no tools. Reply in one line: the model you run on, and whether the slash command /fix-issue is available to you.";
+  "Use no tools. Reply in one line: the model you run on.";
 
 export const RESUME_PROMPT =
   "The session ended before the task was finished, and anything left running in the background was lost with it. Finish /fix-issue now: check the folder's state, run what is still owed in the foreground (scripts/verify.sh included), then commit, push and open the pull request, and end with the report.";
