@@ -755,20 +755,34 @@ describe('ProductsPage', () => {
   // A Viewer: one line in Add item's place, saying whom to ask.
   // The last uncategorised item moved left a list with no way out
   // (ADR-092's review, 7).
-  it('says every item has a category once Uncategorised is empty, with Show all items', async () => {
+  // On a type's tab, it names that type, not every item, while other types
+  // may still hold some without one (#591).
+  it('says every item of the tab’s type has a category once Uncategorised is empty, with Show all items', async () => {
     const user = userEvent.setup();
     const asked = readsOf((query) =>
       query.has('category')
-        ? pageOf([], countsOf({ good: 0 }))
-        : pageOf([product('Focus')], countsOf({ good: 1 })),
+        ? pageOf([], countsOf({ good: 0, material: 2 }))
+        : pageOf([product('Focus')], countsOf({ good: 1, material: 2 })),
     );
     renderAt('/items?category=uncategorised');
 
-    expect(await screen.findByText('Every item has a category.')).toBeVisible();
+    expect(
+      await screen.findByText('Every product has a category.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Every item has a category.'),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all items' }));
 
     expect(await screen.findByRole('link', { name: 'Focus' })).toBeVisible();
     expect(asked.at(-1)).toBe('type=good&sort=name&order=asc');
+  });
+
+  it('says every item has a category on All once Uncategorised is empty', async () => {
+    readsOf(() => pageOf([], countsOf({ good: 0 })));
+    renderAt('/items?tab=all&category=uncategorised');
+
+    expect(await screen.findByText('Every item has a category.')).toBeVisible();
   });
 
   // A Viewer was told to add items, with no way to (ADR-092's review, 81).

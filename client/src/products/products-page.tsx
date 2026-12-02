@@ -601,7 +601,8 @@ export function ProductsPage() {
  * a search with no match on this tab, saying where the matches are with
  * a button there; or nothing matching the filters, speaking of a search
  * only when there is one (#306's 34), with Show all items as its way
- * out. Uncategorised emptied by the last item moved says so.
+ * out. Uncategorised emptied by the last item moved says so, of the
+ * open tab's type.
  */
 function ItemsEmpty({
   search,
@@ -692,11 +693,17 @@ function ItemsEmpty({
           </Button>
         }
       >
+        {/* What it counts: the open tab's type, or on All the whole
+            list (#591). */}
         {uncategorised
-          ? intl.formatMessage({
-              id: 'products.empty.allCategorised',
-              defaultMessage: 'Every item has a category.',
-            })
+          ? intl.formatMessage(
+              {
+                id: 'products.empty.allCategorised',
+                defaultMessage:
+                  '{type, select, good {Every product has a category.} material {Every raw material has a category.} packaging {All packaging has a category.} supply {Every supply has a category.} sample {Every sample has a category.} equipment {All equipment has a category.} other {Every item has a category.}}',
+              },
+              { type: tab },
+            )
           : intl.formatMessage({
               id: 'products.empty.filtered',
               defaultMessage: 'No items match these filters.',
