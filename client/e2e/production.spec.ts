@@ -112,6 +112,12 @@ test('plans, releases by lot, records output and closes a run', async ({
   await plan.getByLabel('Making').fill('E2E-FOCUS');
   await page.getByRole('option', { name: /E2E-FOCUS/ }).click();
   await plan.getByLabel('Quantity to make').fill('1000');
+  // What it uses comes once typing pauses, drawn above Made at: opened
+  // before it came, the list moved under the click (#750).
+  await expect(plan.getByRole('region', { name: 'Uses' })).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
   await plan.getByLabel('Made at').click();
   // Only a place that can hold stock, each as its path (ADR-024, #666).
   await expect(
@@ -120,6 +126,11 @@ test('plans, releases by lot, records output and closes a run', async ({
   await page
     .getByRole('option', { name: 'E2E Plant › E2E Blending (E2E-BLEND)' })
     .click();
+  // Chosen, not only clicked: a field arriving above it once moved the
+  // list under the click, which chose nothing and left it open (#750).
+  await expect(plan.getByRole('combobox', { name: 'Made at' })).toContainText(
+    'E2E Blending',
+  );
   await plan.getByLabel('Reference').fill('E2E-RUN-1');
 
   // The recipe comes after the item, and Plan run waits for it: pressed
