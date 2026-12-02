@@ -5469,6 +5469,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R118** *(seed:volume, run against a spare database, replaced the
+  real volume database's manifest, so perf read another database's
+  organizations, #731)* With `server/perf/volume-small.json` written for
+  one database, run `npm run seed:volume -- --scale small` against
+  another: it stops before writing a row, naming the database the
+  manifest was written for and `--replace-manifest`. Run again with
+  `--replace-manifest`: it seeds, and the old manifest is kept as
+  `volume-small-<its seededAt day>.json` beside the new one.
+
 - **MC-R117** *(Show more refused with "That cursor is not in this list",
   a developer's words with no next step, when the last row shown had been
   removed since, #648)* On Reorder points with more rows than one page
@@ -8273,3 +8282,5 @@ first.
   moment an item is chosen: MC-R116 added.
 - 2026-12-01: #648, a list's Show more, refused when the list changed
   under it, says to refresh it: MC-R117 added.
+- 2026-12-02: #731, seed:volume refuses to replace another database's
+  manifest unless told to, and keeps the one it replaces: MC-R118 added.

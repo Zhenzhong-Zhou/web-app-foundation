@@ -19,6 +19,11 @@ import { fillOrganization } from '../modules/stock/code-facts-upkeep';
 import { type Database, UNSAFE_GLOBAL_DB } from './database.module';
 import { invitations, memberships, roles, users } from './schema';
 import { runInTenantContext } from './tenant-context';
+import {
+  keepManifest,
+  refuseManifest,
+  REPLACE_MANIFEST,
+} from './volume/manifest-guard';
 import { Random } from './volume/random';
 import { manifestPath, type Scale, SCALES, VOLUMES } from './volume/scale';
 import { servicesOf } from './volume/services';
@@ -38,6 +43,10 @@ import { type TeamAnchors, writeTeam } from './volume/write-team';
  *
  *     npm run seed:volume -- --scale small
  *     npm run seed:volume -- --scale large --organizations 5 --seed 51
+ *
+ * It refuses to replace a manifest written for another database, or one
+ * naming none, unless given --replace-manifest, and then keeps the old one
+ * beside it (#731).
  *
  * Every run registers new organizations, stamped with the time, so nothing
  * collides with an earlier run. What perf needs to sign in and find its way
@@ -83,10 +92,13 @@ interface Options {
   scale: Scale;
   organizations: number;
   seed: number;
+  replaceManifest: boolean;
 }
 
 export interface VolumeManifest {
   scale: Scale;
+  /** The database it was written for, which a later seed checks (#731). */
+  database: string;
   seed: number;
   seededAt: string;
   password: string;
@@ -127,6 +139,23 @@ async function seedVolume(): Promise<void> {
 
   try {
     const db = app.get<Database>(UNSAFE_GLOBAL_DB);
+    const manifestFile = manifestPath(options.scale);
+    const {
+      rows: [{ database }],
+    } = await db.execute<{ database: string }>(
+      sql`select current_database() as database`,
+    );
+    const refusal = refuseManifest(
+      manifestFile,
+      database,
+      options.replaceManifest,
+    );
+    if (refusal) {
+      logger.error(refusal);
+      process.exitCode = 1;
+      return;
+    }
+
     const auth = app.get(AuthService);
     const services = servicesOf(app);
     const volume = VOLUMES[options.scale];
@@ -256,6 +285,7 @@ async function seedVolume(): Promise<void> {
 
     const manifest: VolumeManifest = {
       scale: options.scale,
+      database,
       seed: options.seed,
       seededAt: new Date().toISOString(),
       password: PASSWORD,
@@ -268,7 +298,10 @@ async function seedVolume(): Promise<void> {
       })),
     };
 
-    const manifestFile = manifestPath(options.scale);
+    if (options.replaceManifest) {
+      const kept = keepManifest(manifestFile);
+      if (kept) logger.log(`The manifest it replaces is kept as ${kept}`);
+    }
     mkdirSync(dirname(manifestFile), { recursive: true });
     writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -349,12 +382,20 @@ async function addNewcomer(
 }
 
 function parseOptions(args: string[]): Options | string {
-  const options: Options = { scale: 'small', organizations: 5, seed: 51 };
+  const options: Options = {
+    scale: 'small',
+    organizations: 5,
+    seed: 51,
+    replaceManifest: false,
+  };
 
   for (let i = 0; i < args.length; i += 2) {
     const [flag, value] = [args[i], args[i + 1]];
 
-    if (flag === '--scale') {
+    if (flag === REPLACE_MANIFEST) {
+      options.replaceManifest = true;
+      i -= 1;
+    } else if (flag === '--scale') {
       if (!SCALES.includes(value as Scale)) {
         return `--scale must be one of ${SCALES.join(', ')}`;
       }
@@ -369,7 +410,7 @@ function parseOptions(args: string[]): Options | string {
       if (flag === '--seed') options.seed = number;
       else options.organizations = number;
     } else {
-      return `Unknown option ${flag}. Use --scale small|large, --organizations n, --seed n`;
+      return `Unknown option ${flag}. Use --scale small|large, --organizations n, --seed n, ${REPLACE_MANIFEST}`;
     }
   }
 
