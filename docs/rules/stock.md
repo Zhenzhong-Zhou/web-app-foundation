@@ -994,6 +994,26 @@ file is kept is in the [README](README.md).
   [test](../../server/test/shipments.e2e-spec.ts) "answers the demo sale of 500: 338 can ship, 162 is held for other orders and 38 have expired, the site first, and Ship takes the 338 (R5)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place holding none of the order, and a place not marked available with all it holds (A4)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "answers another organization’s order as not found"
+- **Ship from shows every exact place the read gives, and a place with
+  places inside only where it ships more than any one place inside
+  it;** of nested places that ship the same, the highest alone, so a
+  zone that ships what its site ships, or a site that adds nothing to
+  its one shelf, is not shown beside it. The first is chosen already,
+  each line filled with what can ship from it, and an amber line says,
+  before Ship, why the rest cannot: held for other orders, not in stock
+  there, or expired there; or, where a place above ships more, which
+  place to choose and the shelves that hold the rest. Choosing another
+  place fills each line again. In Choose lots an expired lot is listed,
+  with "Expired N days ago", and takes no quantity, the line under the
+  table saying to write it off or send it back; each lot is sent with
+  its shelf.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../client/src/orders/ship-from.test.ts) "shows a site that ships more than any one shelf inside it, and not its zone that ships the same" ·
+  [test](../../client/src/orders/ship-from.test.ts) "leaves out a site that adds nothing to its one shelf, and shows every exact place" ·
+  [test](../../client/e2e/ship-from.spec.ts) "Ship opens with Ship from chosen, what can ship filled and why the rest cannot, and Escape gives focus back to Ship" ·
+  [test](../../client/e2e/ship-from.spec.ts) "changing Ship from reads again, fills what that place can ship, and says what changed" ·
+  [test](../../client/e2e/ship-from.spec.ts) "Choose lots opens the line’s lots, an expired lot taking no quantity, and Cancel or Use these lots goes back to Choose lots" ·
+  MC-615
 - **Seeing where an order can ship from needs Locations as well as
   Ship,** since it names places: a reader without Locations is refused,
   told that shipping needs it and whom to ask.

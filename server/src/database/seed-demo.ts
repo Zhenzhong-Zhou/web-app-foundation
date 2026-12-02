@@ -839,6 +839,39 @@ async function seedDemo(): Promise<void> {
         await ordering.setStatus(second.id, 'confirmed');
 
         /**
+         * SO-DEMO-2 as Ship's boards draw it (ADR-097, R5): its stock on
+         * two places of Main, 300 of FOC-2609-01 put away on the Shelf and
+         * 238 left in the Blending room, and beside them 38 of an older
+         * batch, FOC-2510-01, 35 days past its date. Ship from offers Main
+         * as a whole site first, 338 of the 500 able to ship, 162 held for
+         * SO-DEMO-1 and 38 expired, then each place; the expired batch is
+         * never taken (R1). It moves nothing a hold reads.
+         */
+        await stock.record(
+          {
+            variantId: finished.variants[0].id,
+            lotId: batch.id,
+            fromLocationId: blending.id,
+            toLocationId: shelf.id,
+            quantity: '300',
+            reason: 'transfer',
+            note: 'Put away for picking, lot FOC-2609-01',
+          },
+          actor,
+        );
+        await stock.record(
+          {
+            variantId: finished.variants[0].id,
+            toLocationId: blending.id,
+            quantity: '38',
+            reason: 'receipt',
+            lot: { code: 'FOC-2510-01', expiresAt: daysFromNow(-35) },
+            note: 'An older batch, found at the back of the Blending room',
+          },
+          actor,
+        );
+
+        /**
          * Breadth for the screens: a fuller catalogue, a run in progress, an
          * order in every status and an invoice in draft. Last, and on items
          * of its own, so every figure above stays what the manual checks

@@ -41,7 +41,8 @@ The demo leaves known numbers to check against:
 - **FOC-2609-01**, the batch made from it, costed at **1292.00** over **980**
   bottles: **1.318367** each.
 - **SO-DEMO-2**, priced from the **Wholesale CAD** list, the organization's
-  default.
+  default; its 500 on two places of Main, 338 able to ship, 162 held for
+  **SO-DEMO-1** and 38 of **FOC-2510-01** expired (ADR-097).
 - **SO-DEMO-1**, with an RMA received and credited.
 - A voided shipment.
 - **PO-DEMO-2**, bought in USD at a rate of **1.37**.
@@ -110,13 +111,14 @@ reorder points leave several Low. Equipment is **EQ-CAPFILL-01**, received at
 For Inventory's screens (ADR-093), nothing is set up by hand; the seed reads
 each of these back and stops if one is gone. **D3-B02** is in two places, 80
 on Main's **Shelf** and 40 on Richmond's **Shelf 1-B**, as are **THE-0812**,
-**ASH-0601** and **MAG-0703**, and **FOC-2609-01** is in three. **VC-0301**
+**ASH-0601** and **MAG-0703**, and **FOC-2609-01** is in four. **VC-0301**
 is expired in Richmond's **Quarantine**, and **VC-0402** past its date on its
 shelf, so **VITC-100** has 72 on hand and none usable. **BOTTLE-90**,
 **ASH-EXT-5**, **THEANINE** and **MAG-GLY** have stock issued to
 **CALM-RUN-01**, 1,000, 15, 5 and 20, which Free leaves out. **FOCUS-60CT**
 has 538 held for its confirmed sales, **SO-DEMO-1** and **SO-DEMO-2**, Free 0
-and 162 short, and 11 more not usable in Retention and Returns; **ELDER-250**
+and 162 short, and 49 more not usable, 11 in Retention and Returns and 38
+of **FOC-2510-01**, past its date in the Blending room; **ELDER-250**
 holds 60 of its 70, Free 10, not short. Coming reads **ELDER-250**'s 48
 (**PO-DEMO-12**) and **CARTON-24**'s 240 with their days, both late, and
 **CALM-90CT**'s 1,000 from the released run, with none. **SLEEP-60CT** and
@@ -495,7 +497,7 @@ a second organization.
   item's name or a lot's code; a search with no match says no items match
   these filters, with Show all stock.
 - **MC-309** *(ADR-093)* As the demo Owner, Stock's FOCUS-60CT row reads On
-  hand with "11 not usable" under it, Free 0 each with "162 short" in red
+  hand with "49 not usable" under it, Free 0 each with "162 short" in red
   under it, Held, and Low with "… left · reorder at …" under its chip.
   "162 short" opens FOCUS-60CT's page at Held, focus on it, and the line
   at Where it stands (MC-219); the item's name opens it too, and nothing
@@ -1281,8 +1283,37 @@ a second organization.
 - **MC-611** The shipment dialog previews the lots before anything moves,
   earliest expiry first, an expired lot last and taking nothing (ADR-097).
   The shipments list and the packing slip name each code and lot (demo:
-  SO-DEMO-1). The order's Activity log entry for the shipment names the
+  SO-DEMO-1); the shipments list names, under From, the shelf each lot
+  left by its path, one row for each shelf (ADR-097, S6). The order's Activity log entry for the shipment names the
   place it shipped from (ADR-097, S8).
+- **MC-615** *(ADR-097, R3 to R5, S14)* As the demo Owner, open Ship on
+  SO-DEMO-2: focus is on Ship from, chosen already as Main · whole site.
+  Its list holds Main first, "ships the most", Focus 60ct 338 of 500,
+  then Main › Shelf (SHELF) 300 of 500 and Main › Blending room
+  (BLENDING) 238 of 500, each place by its path; under it, a line says
+  how many other places hold none of the order. Focus 60ct's Ship reads
+  338.0000, and the amber line under it, before Ship, reads "338 of
+  Focus 60ct can ship now. 162 is held for other orders. 38 here have
+  expired. The rest stays on the order for a later shipment." Its lots
+  read FOC-2609-01 from Blending room (BLENDING), 238, then from Shelf
+  (SHELF), 100, and never FOC-2510-01. Choose lots: focus on the first
+  quantity; FOC-2609-01 is listed once for each shelf, with a Shelf
+  column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
+  line under the table saying to write it off on Inventory with Correct
+  the count or send it back to its supplier. Cancel, and Use these lots
+  after changing the quantities, each brings focus back to Choose lots,
+  the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
+  from: Ship reads 300.0000, a line says it was read again for Shelf
+  (SHELF), and the amber line reads "Shelf (SHELF) holds 300 of the 338.
+  Choose Main to take the rest from Blending room (BLENDING)." Choose
+  Main again and Ship: the Shipments tab opens with focus on the new
+  shipment, the message reads "Shipped. 2 lines from 2 shelves.", and
+  its rows name Main › Blending room and Main › Shelf under From. The
+  browser's Back goes to the page before the order. Void the shipment
+  afterwards, so the demo stays as described. Escape, on a fresh Ship,
+  gives focus back to Ship. As Fatima Haddad (Sales), who may not ship,
+  SO-DEMO-2 shows in Ship's place "Your role does not include shipping.
+  To do more, ask …", naming who can grant it.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -6246,11 +6277,11 @@ first.
   connecté »: a « never ends a line with its words on the next. Profile's
   Utiliser celui de cet appareil : … never starts a line with its colon.
 - **MC-R25** *(shipping on a phone)* At 320 px and 390 px with Larger
-  text, open Ship on SO-DEMO-2, choose the location that holds its lot,
-  and Choose lots: the line's Ship field sits under its words at the
-  right, showing 500.0000 whole; the lot reads FOC-2609-01 on one line,
-  and its own Ship field is wide enough for 500.0000, the table scrolling
-  inside its box to reach it; Carrier and Tracking number sit one under
+  text, open Ship on SO-DEMO-2, Ship from chosen already, and Choose
+  lots: the line's Ship field sits under its words at the right, showing
+  338.0000 whole; each lot reads on one line, and its own Ship field is
+  wide enough for 338.0000, the table scrolling inside its box to reach
+  it; Ship from's list wraps a long path rather than cutting it; Carrier and Tracking number sit one under
   the other, each label whole. At 1280 px each pair sits side by side as
   before.
 - **MC-R24** *(late on Home)* With something late, such as PO-DEMO-9, Home's
@@ -8316,3 +8347,10 @@ first.
   own shelf; the Activity log names the place shipped from, and the
   export's README a shipment's place: MC-610, MC-611 and MC-2502
   extended.
+- 2026-12-02: ADR-097, the Ship dialog: Ship from lists the places that
+  hold the order, the one that ships the most chosen already, each line
+  filled with what can ship and why the rest cannot, an expired lot in
+  Choose lots taking nothing, and Ship landing on the Shipments tab, each
+  lot with its shelf; the demo's SO-DEMO-2 on two places of Main beside
+  an expired batch: MC-615 added, MC-309, MC-611 and MC-R25 extended,
+  the demo's figures for FOCUS-60CT.

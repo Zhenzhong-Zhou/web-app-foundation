@@ -9,9 +9,10 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 
+import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   LineHold,
   Location,
@@ -64,6 +65,24 @@ import { fulfillmentLabel, orderStatusLabel, transitionLabel } from './status';
 type OrderTab =
   'items' | 'receipts' | 'shipments' | 'returns' | 'documents' | 'history';
 
+/**
+ * Where Ship would be, on a confirmed sale with something to ship, for a
+ * role that may not ship: one quiet line saying so, and whom to ask
+ * (ADR-097's states; the design language's "A main action the role
+ * cannot use").
+ */
+const NO_SHIP = defineMessages({
+  ask: {
+    id: 'orders.ship.ask',
+    defaultMessage:
+      'Your role does not include shipping. To do more, ask {names}.',
+  },
+  none: {
+    id: 'orders.ship.none',
+    defaultMessage: 'Your role does not include shipping.',
+  },
+});
+
 export function OrderDetailPage() {
   const intl = useIntl();
   const { id } = useParams<{ id: string }>();
@@ -97,6 +116,11 @@ export function OrderDetailPage() {
 
   /** Bumped after a shipment so the list below refetches alongside the order. */
   const [shipments, setShipments] = useState(0);
+  /**
+   * The shipment just made, which the Shipments tab says and focuses once
+   * it has read it (ADR-097's interaction table).
+   */
+  const [arrived, setArrived] = useState<string | null>(null);
 
   /** The same, for returns. */
   const [returns, setReturns] = useState(0);
@@ -397,6 +421,11 @@ export function OrderDetailPage() {
         {transitionLabel('fulfilled')}
       </Button>
     </Stack>
+  ) : !canShip &&
+    order.direction === 'sale' &&
+    order.status === 'confirmed' &&
+    order.lines.some((line) => !line.isComplete) ? (
+    <WhomToAskRead {...NO_SHIP} />
   ) : undefined;
 
   /**
@@ -693,6 +722,8 @@ export function OrderDetailPage() {
                       <ShipmentsList
                         orderId={order.id}
                         refreshKey={shipments}
+                        arrived={arrived}
+                        onArrived={() => setArrived(null)}
                         // Closed too: voiding a shipment that never left
                         // reopens the order.
                         canVoid={
@@ -844,10 +875,15 @@ export function OrderDetailPage() {
         key={shipping ? `ship-${order.id}` : 'ship-closed'}
         open={shipping}
         order={order}
-        locations={leaves.filter((location) => location.isAvailable)}
+        // The whole tree: which place is inside which (ADR-097, S14).
+        locations={locations}
         onClose={() => setShipping(false)}
-        onShipped={async () => {
+        onShipped={async (shipmentId) => {
           await load();
+          // Lands on the Shipments tab, which says what left and focuses
+          // the new shipment.
+          setArrived(shipmentId);
+          setTab('shipments');
           setShipments((count) => count + 1);
         }}
       />

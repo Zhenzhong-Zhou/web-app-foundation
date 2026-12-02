@@ -8,7 +8,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
@@ -20,6 +20,7 @@ import { formatDate, formatDay, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
 import { LotItemsTable } from './lot-items-table';
+import { useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
 
 /**
@@ -37,6 +38,11 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * (ADR-041): it was recorded, and hiding it would make its packing slip —
  * possibly printed already — impossible to explain.
  *
+ * A shipment just made (`arrived`) is said once the list has read it, how
+ * many lines left from how many shelves, and focused, as Ship's last row
+ * in ADR-097's interaction table lands; each lot names the shelf it left
+ * (S6).
+ *
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
  * links to it instead, and offers no Void — the server refuses a void while
@@ -45,6 +51,8 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
 export function ShipmentsList({
   orderId,
   refreshKey,
+  arrived = null,
+  onArrived,
   canVoid,
   orderClosed,
   canViewInvoices,
@@ -53,6 +61,10 @@ export function ShipmentsList({
 }: {
   orderId: string;
   refreshKey: number;
+  /** The shipment just made, said and focused once read. */
+  arrived?: string | null;
+  /** Once it has been, so a later read says nothing. */
+  onArrived?: () => void;
   /** orders.ship on a confirmed or closed order; the server refuses anything else. */
   canVoid: boolean;
   /** Voiding a closed order's shipment reopens it, and the dialog says so. */
@@ -73,6 +85,10 @@ export function ShipmentsList({
   const [voiding, setVoiding] = useState<Shipment | null>(null);
   const [invoicing, setInvoicing] = useState<string | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  /** Which refreshKey the list was last read for, answered or failed. */
+  const [answered, setAnswered] = useState<number | null>(null);
+  /** Each shipment's heading, for focus on the one just made. */
+  const headings = useRef(new Map<string, HTMLHeadingElement>());
 
   useEffect(() => {
     let ignore = false;
@@ -94,6 +110,7 @@ export function ShipmentsList({
           setShipments(rows);
           setInvoices(page?.entries ?? []);
           setError(null);
+          setAnswered(refreshKey);
         }
       })
       .catch((caught: unknown) => {
@@ -106,6 +123,7 @@ export function ShipmentsList({
                   defaultMessage: 'Could not load shipments.',
                 }),
           );
+          setAnswered(refreshKey);
         }
       });
 
@@ -113,6 +131,22 @@ export function ShipmentsList({
       ignore = true;
     };
   }, [orderId, refreshKey, canViewInvoices, intl]);
+
+  // The shipment just made, said and focused once a read after it lands.
+  const afterIt = useMemo(
+    () => (answered === refreshKey ? { rows: error ? null : shipments } : null),
+    [answered, refreshKey, error, shipments],
+  );
+  const focusOn = useCallback(
+    (shipmentId: string) => headings.current.get(shipmentId)?.focus(),
+    [],
+  );
+  useArrivedShipment({
+    arrived,
+    read: afterIt,
+    focus: focusOn,
+    onArrived,
+  });
 
   /**
    * A draft for exactly what this shipment carried, then straight to it:
@@ -175,6 +209,12 @@ export function ShipmentsList({
               <Typography
                 variant="subtitle2"
                 component="h3"
+                // Focused when it has just been made.
+                tabIndex={-1}
+                ref={(heading: HTMLHeadingElement | null) => {
+                  if (heading) headings.current.set(shipment.id, heading);
+                  else headings.current.delete(shipment.id);
+                }}
                 sx={{ flexGrow: 1 }}
               >
                 {[

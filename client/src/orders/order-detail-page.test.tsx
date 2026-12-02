@@ -509,6 +509,27 @@ describe('OrderDetailPage lines', () => {
         );
       });
 
+      // ADR-097's states: Not allowed. Where Ship would be, for a role
+      // that may not ship, one line saying so and whom to ask.
+      it('says, in Ship’s place, that the role does not include shipping, and whom to ask', async () => {
+        serveSale([], due);
+        server.use(
+          http.get('/api/v1/account/membership', () =>
+            HttpResponse.json({ whomToAsk: [{ name: 'Demo Owner' }] }),
+          ),
+        );
+        renderPage(ALL);
+
+        expect(
+          await screen.findByText(
+            'Your role does not include shipping. To do more, ask Demo Owner.',
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: 'Ship' }),
+        ).not.toBeInTheDocument();
+      });
+
       it('is filled on a sale shipped in full', async () => {
         serveSale([], done);
         renderPage(SALE_PERMISSIONS);

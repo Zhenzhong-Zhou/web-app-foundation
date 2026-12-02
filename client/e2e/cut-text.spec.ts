@@ -47,6 +47,7 @@ const LANGUAGES = [
     help: 'Help',
     title: 'Your account',
     changePassword: 'Change password',
+    ship: 'Ship',
   },
   {
     tag: 'fr-CA',
@@ -56,6 +57,7 @@ const LANGUAGES = [
     help: 'Aide',
     title: 'Votre compte',
     changePassword: 'Changer le mot de passe',
+    ship: 'Expédier',
   },
   {
     tag: 'zh-Hans',
@@ -65,6 +67,7 @@ const LANGUAGES = [
     help: '帮助',
     title: '我的账户',
     changePassword: '修改密码',
+    ship: '发货',
   },
   {
     // To the server and the account, en-XA is English.
@@ -75,6 +78,7 @@ const LANGUAGES = [
     help: '[Ĥéĺp one]',
     title: '[Ýóúŕ áççóúñť one two]',
     changePassword: '[Çĥáñğé páššŵóŕď one two]',
+    ship: '[Šĥíp one]',
   },
 ] as const;
 
@@ -140,6 +144,17 @@ const KNOWN: {
         'Rechercher des articles, des codes ou des lots',
         '[Šéáŕçĥ íťémš, çóďéš óŕ ĺóťš one two three]',
       ].includes(cut.text),
+  },
+  {
+    // The Ship dialog's Tracking number, the field under Carrier on a
+    // phone: in en-XA at 320 px and Larger text its label is wider than
+    // the field. The same label wider than its field as #566's above;
+    // labels above the field would clear it.
+    issue: '#566',
+    is: (cut, { screen, width }) =>
+      screen === 'The Ship dialog' &&
+      width === 320 &&
+      cut.text === '[Ťŕáçķíñğ ñúmbéŕ one two]',
   },
   {
     // A person's email under their name, as Movements' By and Where it
@@ -521,7 +536,9 @@ for (const language of LANGUAGES) {
 /**
  * Inventory's screens (ADR-093, R14): Stock with a row opened to its
  * places, the Lot view, Reorder, the item's Where it stands, Movements,
- * every item and one, and a lot's page, at the
+ * every item and one, and a lot's page; and the Ship dialog of the sale
+ * short of magnesium, its place chosen and the line saying why the rest
+ * cannot ship (ADR-097), at the
  * reflow width, a phone's and a tablet's, each text size and language,
  * signed in as the owner of an organization with stock in two places, a
  * lot expired, an order short and a reorder point low (support/stock.ts).
@@ -626,6 +643,28 @@ for (const language of LANGUAGES) {
           'VC-SOON',
         );
         found.push(...(await cuts(page, { ...walk, screen: 'A lot' })));
+
+        // The Ship dialog, with Ship from's list open, its places by path
+        // and what each can ship (ADR-097).
+        await page.goto(`/orders/${scene.waiting.id}`);
+        await page
+          .getByRole('button', { name: language.ship, exact: true })
+          .click();
+        const ship = page.getByRole('dialog');
+        await expect(ship.getByRole('alert')).toBeVisible();
+        found.push(
+          ...(await cuts(page, { ...walk, screen: 'The Ship dialog' }, ship)),
+        );
+        await ship.getByRole('combobox').first().click();
+        const places = page.getByRole('listbox');
+        await expect(places.getByRole('option').first()).toBeVisible();
+        found.push(
+          ...(await cuts(
+            page,
+            { ...walk, screen: 'Ship from’s places' },
+            places,
+          )),
+        );
 
         await context.close();
         await org.api.dispose();

@@ -4,7 +4,10 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  Link,
+  ListItemText,
   MenuItem,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -15,30 +18,55 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { Fragment, type SubmitEvent, useState } from 'react';
+import {
+  Fragment,
+  type ReactNode,
+  type SubmitEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
+import { Link as RouterLink } from 'react-router-dom';
 
 import type {
   Location,
   OrderDetail,
   OrderLine,
+  ShipFromLine,
+  ShipFromPlace,
+  ShipFromPlaces,
+  ShipmentEnvelope,
+  ShipmentPlan,
   ShipmentPlanLine,
+  ShipmentPlanLot,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { LotTaken } from '../inventory/lot-taken';
+import { PlacePath } from '../inventory/place-path';
+import { placeName } from '../inventory/stock-places';
 import { api, ApiError } from '../lib/api';
 import {
+  displayQuantity,
   formatQuantity,
   groupedNumberMessage,
+  nameAndCode,
+  NO_VALUE,
   SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
+import { OFFER_BACK } from '../lib/offer-back';
 import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
+import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { leavesOf } from '../locations/tree';
+import { displayWithUnit } from '../products/units';
 import { rem } from '../theme/rem';
+import { canShipAt, placesAbove, placesShown } from './ship-from';
 
 /**
  * A quantity of nothing, recognised as text rather than parsed: "", "0",
@@ -47,6 +75,11 @@ import { rem } from '../theme/rem';
  */
 function isNothing(quantity: string): boolean {
   return /^\s*0*([.,]0*)?\s*$/.test(quantity);
+}
+
+/** A lot at its shelf, as Choose lots keys what is typed for it. */
+function pickKey(lot: Pick<ShipmentPlanLot, 'lotId' | 'locationId'>): string {
+  return `${lot.lotId} ${lot.locationId}`;
 }
 
 /**
@@ -61,21 +94,29 @@ function expiryToAdd(
   return entry.lots.filter(
     (lot) =>
       lot.expiry === 'unknown' &&
-      (picking ? !isNothing(picking[lot.lotId] ?? '') : lot.taken),
+      (picking ? !isNothing(picking[pickKey(lot)] ?? '') : lot.taken),
   );
 }
 
 /**
  * Ships a sales order, or part of it, as one shipment (ADR-041).
  *
- * Every line still outstanding is listed, prefilled with what is outstanding.
- * Clearing a quantity, or setting it to 0, leaves that line for a later
- * shipment — partial is the normal case. What does go leaves together or not
- * at all: the server refuses the whole shipment if any line cannot be
- * covered, rather than recording half a box as sent.
+ * Ship from offers only the places that hold what the order still has to
+ * ship, each by its path with how much of each line it can ship, the one
+ * that ships the most first and chosen already (ADR-097, R5, S14): a whole
+ * site among them, whose lots each leave their own shelf (R4). Each line
+ * is filled with what can ship from there, and an amber line says why the
+ * rest cannot before Ship is pressed (#156): held for other orders,
+ * expired, or not there. Changing Ship from fills them again.
+ *
+ * What does go leaves together or not at all: the server refuses the
+ * whole shipment if any line cannot be covered, rather than recording half
+ * a box as sent. Clearing a quantity, or setting it to 0, leaves that line
+ * for a later shipment.
  *
  * Lots are previewed per line, earliest expiry first and oldest first where
- * nothing expires, and can be replaced for a line with Choose lots. The
+ * nothing expires, each with its shelf, and can be replaced for a line with
+ * Choose lots, where an expired lot is listed and takes nothing (R3). The
  * preview is advice: the server allocates again at ship time against the
  * shelf as it is then.
  */
@@ -88,10 +129,14 @@ export function ShipOrderDialog({
 }: {
   open: boolean;
   order: OrderDetail;
-  /** Leaves only: stock sits nowhere else (ADR-024). */
+  /**
+   * Every place, the tree as GET /locations sends it: which place is
+   * inside which (S14), and how many hold none of the order.
+   */
   locations: Location[];
   onClose: () => void;
-  onShipped: () => Promise<void> | void;
+  /** With the shipment made, which the page shows on its Shipments tab. */
+  onShipped: (shipmentId: string) => Promise<void> | void;
 }) {
   const intl = useIntl();
   // Set when a quantity is typed with a thousands separator (ADR-054).
@@ -100,76 +145,111 @@ export function ShipOrderDialog({
     (line) => !line.isComplete && !line.isClosedShort,
   );
 
-  const [fromLocationId, setFrom] = useState('');
+  // Ship from's read (ADR-097, R5): the places that hold the order, the
+  // one that ships the most first, and what each can ship of each line.
+  const read = useResource<ShipFromPlaces>(
+    open ? `/orders/${order.id}/shipments/places` : null,
+  );
+  const above = useMemo(() => placesAbove(locations), [locations]);
+  const places = useMemo(
+    () => (read.data ? placesShown(read.data.places, above) : []),
+    [read.data, above],
+  );
+  const readingPlaces = open && read.data === null && read.failure === null;
+  const greyPlaces = useDelayedFlag(readingPlaces);
+  // Of the places stock may sit in, those that hold none of the order.
+  const unlisted = read.data
+    ? leavesOf(locations).filter(
+        (place) =>
+          place.isAvailable &&
+          place.isActive &&
+          !read.data!.places.some((held) => held.locationId === place.id),
+      ).length
+    : 0;
+
+  const [chosen, setChosen] = useState<string | null>(null);
+  const from =
+    places.find((place) => place.locationId === chosen) ?? places[0] ?? null;
+  const fromLocationId = from?.locationId ?? '';
+  // Set once Ship from is changed, for the line that says what that did.
+  const [changed, setChanged] = useState(false);
+
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTracking] = useState('');
   const [note, setNote] = useState('');
-  const [quantities, setQuantities] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      // Shown the reader's way, 6,0000 in French, and read back the same.
-      outstanding.map((line) => [
-        line.id,
-        formatQuantity(line.quantityOutstanding),
-      ]),
-    ),
-  );
+  // What was typed into a line's Ship, since Ship from was last chosen;
+  // a line not typed into ships what can ship from there.
+  const [typed, setTyped] = useState<Record<string, string>>({});
 
-  /** Hand-picked quantities per line, keyed by lot id. */
+  /** Hand-picked quantities per line, keyed by lot and shelf. */
   const [picks, setPicks] = useState<Record<string, Record<string, string>>>(
     {},
   );
+  /** The line whose lots are being chosen, and what is typed so far. */
+  const [choosing, setChoosing] = useState<{
+    lineId: string;
+    draft: Record<string, string>;
+  } | null>(null);
+  /** The line whose Choose lots takes focus once its table closes. */
+  const backTo = useRef<string | null>(null);
 
-  const { submitting, error, reset, submit } = useSubmit(
-    async () => {
+  const { submitting, error, reset, submit } = useSubmit<ShipmentEnvelope>(
+    async ({ shipment }) => {
       close();
-      await onShipped();
-    },
-    {
-      success: intl.formatMessage({
-        id: 'orders.status.shipped',
-        defaultMessage: 'Shipped',
-      }),
+      // The page says what left, from its Shipments tab.
+      await onShipped(shipment.id);
     },
   );
 
-  const sending = outstanding.filter(
-    (line) => !isNothing(quantities[line.id] ?? ''),
-  );
+  function figuresOf(line: OrderLine): ShipFromLine | undefined {
+    return from?.lines.find((entry) => entry.lineId === line.id);
+  }
+
+  function quantityOf(line: OrderLine): string {
+    // Shown the reader's way, 6,0000 in French, and read back the same.
+    return (
+      typed[line.id] ?? formatQuantity(figuresOf(line)?.canShip ?? '0.0000')
+    );
+  }
+
+  const sending = outstanding.filter((line) => !isNothing(quantityOf(line)));
 
   // What the preview asks about, in the API's form. Nothing while a
   // quantity holds a thousands separator: there is nothing sound to preview.
   const asSent = sending.map((line) => ({
     lineId: line.id,
-    quantity: toApiDecimal(quantities[line.id]),
+    quantity: toApiDecimal(quantityOf(line)),
   }));
   const sound = asSent.every((line) => line.quantity !== null);
+  const asking = !!fromLocationId && asSent.length > 0 && sound;
+
+  // Asked again by Try again, which keeps what was typed.
+  const [attempt, setAttempt] = useState(0);
 
   // Previewed after a short pause, so typing "120" asks once, not three
-  // times. The last answer stays while the next is asked, for its shelf
-  // only: a different shelf is a different plan.
+  // times. The last answer stays while the next is asked, for its place
+  // only: a different place is a different plan.
   const checked = useDebouncedRead<
-    { lines: ShipmentPlanLine[] },
-    Question & { fromLocationId: string }
+    ShipmentPlan,
+    Question & { fromLocationId: string; attempt: number }
   >(
-    open && fromLocationId && asSent.length > 0 && sound
+    open && asking
       ? {
           path: `/orders/${order.id}/shipments/preview`,
           body: JSON.stringify({ fromLocationId, lines: asSent }),
           fromLocationId,
+          attempt,
         }
       : null,
   );
   const shelf =
     checked?.question.fromLocationId === fromLocationId ? checked : null;
   const plan = shelf?.value?.lines ?? null;
-  const planError =
-    shelf && !shelf.value
-      ? shelf.failure instanceof ApiError
-        ? shelf.failure.message
-        : intl.formatMessage({
-            id: 'orders.ship.checkFailed',
-            defaultMessage: 'Could not check stock.',
-          })
+  // No answer yet for this place: its lots show grey, and Ship waits.
+  const lotsPending = asking && (!shelf || shelf.question.attempt !== attempt);
+  const planFailure =
+    shelf && !shelf.value && shelf.question.attempt === attempt
+      ? shelf.failure
       : null;
 
   function close() {
@@ -183,7 +263,7 @@ export function ShipOrderDialog({
   }
 
   function setQuantity(lineId: string, value: string) {
-    setQuantities((current) => ({ ...current, [lineId]: value }));
+    setTyped((current) => ({ ...current, [lineId]: value }));
 
     // A pick was for the old quantity and would no longer add up.
     setPicks((current) => {
@@ -191,21 +271,48 @@ export function ShipOrderDialog({
       delete next[lineId];
       return next;
     });
+    if (choosing?.lineId === lineId) setChoosing(null);
   }
 
-  function startPicking(entry: ShipmentPlanLine) {
-    setPicks((current) => ({
-      ...current,
-      [entry.lineId]: Object.fromEntries(
-        entry.lots.map((lot) => [
-          lot.lotId,
-          lot.taken ? formatQuantity(lot.take) : '',
-        ]),
-      ),
-    }));
+  function chooseFrom(locationId: string) {
+    // A different place is a different plan: what it can ship fills each
+    // line again, and lots chosen elsewhere are dropped.
+    setChosen(locationId);
+    setTyped({});
+    setPicks({});
+    setChoosing(null);
+    setChanged(true);
   }
 
-  function stopPicking(lineId: string) {
+  function startChoosing(entry: ShipmentPlanLine) {
+    const kept = picks[entry.lineId];
+    setChoosing({
+      lineId: entry.lineId,
+      draft:
+        kept ??
+        Object.fromEntries(
+          entry.lots.map((lot) => [
+            pickKey(lot),
+            lot.taken ? formatQuantity(lot.take) : '',
+          ]),
+        ),
+    });
+  }
+
+  /** Back from the table, its lots kept or not, focus on Choose lots. */
+  function stopChoosing(keep: boolean) {
+    if (!choosing) return;
+    if (keep) {
+      setPicks((current) => ({
+        ...current,
+        [choosing.lineId]: choosing.draft,
+      }));
+    }
+    backTo.current = choosing.lineId;
+    setChoosing(null);
+  }
+
+  function dropPicks(lineId: string) {
     setPicks((current) => {
       const next = { ...current };
       delete next[lineId];
@@ -213,25 +320,32 @@ export function ShipOrderDialog({
     });
   }
 
+  /** What is typed for a line's lots: the open table's, else those kept. */
+  function pickingOf(lineId: string): Record<string, string> | undefined {
+    return choosing?.lineId === lineId ? choosing.draft : picks[lineId];
+  }
+
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
 
     // Every number in the API's form: the language's decimal comma made a
     // point, a thousands separator refused rather than guessed (ADR-054).
+    // Each lot names its shelf, so one on two shelves of a site leaves the
+    // one chosen (S3).
     const lines = sending.map((line) => {
-      const byLot = picks[line.id];
+      const byLot = pickingOf(line.id);
       const lots = byLot
         ? Object.entries(byLot)
             .filter(([, quantity]) => !isNothing(quantity))
-            .map(([lotId, quantity]) => ({
-              lotId,
-              quantity: toApiDecimal(quantity),
-            }))
+            .map(([key, quantity]) => {
+              const [lotId, locationId] = key.split(' ');
+              return { lotId, locationId, quantity: toApiDecimal(quantity) };
+            })
         : [];
 
       return {
         lineId: line.id,
-        quantity: toApiDecimal(quantities[line.id]),
+        quantity: toApiDecimal(quantityOf(line)),
         lots,
       };
     });
@@ -249,7 +363,7 @@ export function ShipOrderDialog({
     setNumberError(null);
 
     void submit(() =>
-      api(`/orders/${order.id}/shipments`, {
+      api<ShipmentEnvelope>(`/orders/${order.id}/shipments`, {
         method: 'POST',
         body: JSON.stringify({
           fromLocationId,
@@ -265,6 +379,227 @@ export function ShipOrderDialog({
       }),
     );
   }
+
+  /** A place's own name, with its code: "Shelf 1-A". */
+  function ownName(place: ShipFromPlace): string {
+    return nameAndCode(place.locationName, place.locationCode);
+  }
+
+  /** A place as Ship from writes it: its path, and a whole site's kind. */
+  function placeLabel(place: ShipFromPlace): string {
+    const path = placeName(place);
+    return place.hasPlacesInside
+      ? intl.formatMessage(
+          {
+            id: 'orders.ship.wholePlace',
+            defaultMessage:
+              '{place} · {type, select, site {whole site} zone {whole zone} aisle {whole aisle} other {every place inside}}',
+          },
+          { place: path, type: place.type },
+        )
+      : path;
+  }
+
+  /** What a place can ship of each line, as its choice says it. */
+  function placeFigures(place: ShipFromPlace): string {
+    const shipping = outstanding.flatMap((line) => {
+      const figures = place.lines.find((entry) => entry.lineId === line.id);
+      return figures && !isNothing(figures.canShip)
+        ? [
+            intl.formatMessage(
+              {
+                id: 'orders.ship.placeLine',
+                defaultMessage: '{item} {canShip} of {outstanding}',
+              },
+              {
+                item: line.description,
+                canShip: displayQuantity(figures.canShip),
+                outstanding: displayQuantity(figures.outstanding),
+              },
+            ),
+          ]
+        : [];
+    });
+    return shipping.length > 0
+      ? shipping.join(SEPARATOR)
+      : intl.formatMessage({
+          id: 'orders.ship.placeNothing',
+          defaultMessage: 'Nothing here can ship now',
+        });
+  }
+
+  /**
+   * Where a line's rest is, when Ship from is inside a place that ships
+   * more of it (the board's "Shelf 1-A holds 200 of the 338"): that place,
+   * the first above it that does, and the exact places inside it that hold
+   * the rest. Null when none above ships more.
+   */
+  function restAbove(line: OrderLine) {
+    if (!from) return null;
+    const own = canShipAt(from, line.id);
+    const ancestors = above(from.locationId);
+    const better = places.find(
+      (place) =>
+        ancestors.includes(place.locationId) &&
+        canShipAt(place, line.id) !== own,
+    );
+    if (!better) return null;
+    const others = places
+      .filter(
+        (place) =>
+          place !== from &&
+          !place.hasPlacesInside &&
+          above(place.locationId).includes(better.locationId) &&
+          !isNothing(canShipAt(place, line.id)),
+      )
+      .map(ownName);
+    return others.length > 0 ? { better, others } : null;
+  }
+
+  /**
+   * The amber line under a line that cannot ship whole from here, saying
+   * why before Ship (R5, #156); null when all of it can.
+   */
+  function whyNot(line: OrderLine): ReactNode {
+    const where = (
+      <Link
+        component={RouterLink}
+        to={`/items/${line.productId}#stock`}
+        state={OFFER_BACK}
+        underline="always"
+      >
+        {intl.formatMessage({
+          id: 'orders.ship.seeWhere',
+          defaultMessage: 'See where it stands',
+        })}
+      </Link>
+    );
+    const figures = figuresOf(line);
+
+    if (!figures) {
+      return (
+        <>
+          {intl.formatMessage(
+            {
+              id: 'orders.ship.nowhere',
+              defaultMessage:
+                'Nothing of {item} can ship: no place marked available holds any of it.',
+            },
+            { item: line.description },
+          )}{' '}
+          {where}
+        </>
+      );
+    }
+    if (figures.canShip === figures.outstanding) return null;
+
+    // Each reason said only where there is one: "none" leaves it out.
+    const said = (quantity: string) =>
+      isNothing(quantity) ? 'none' : displayQuantity(quantity);
+    const expired = said(figures.expired);
+    const rest = restAbove(line);
+
+    if (rest && from) {
+      return intl.formatMessage(
+        {
+          id: 'orders.ship.restAbove',
+          defaultMessage:
+            '{place} holds {canShip} of the {most}. Choose {better} to take the rest from {others}.{expired, select, none {} other { {expired} here have expired.}}',
+        },
+        {
+          place: ownName(from),
+          canShip: displayQuantity(figures.canShip),
+          most: displayQuantity(canShipAt(rest.better, line.id)),
+          better: ownName(rest.better),
+          others: intl.formatList(rest.others, { type: 'conjunction' }),
+          expired,
+        },
+      );
+    }
+
+    const reasons = {
+      item: line.description,
+      held: said(figures.heldForOthers),
+      notHere: said(figures.notHere),
+      expired,
+    };
+    if (isNothing(figures.canShip)) {
+      return (
+        <>
+          {intl.formatMessage(
+            {
+              id: 'orders.ship.nothingHere',
+              defaultMessage:
+                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}',
+            },
+            reasons,
+          )}{' '}
+          {where}
+        </>
+      );
+    }
+    return intl.formatMessage(
+      {
+        id: 'orders.ship.canShipNow',
+        defaultMessage:
+          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}} The rest stays on the order for a later shipment.',
+      },
+      { ...reasons, canShip: displayQuantity(figures.canShip) },
+    );
+  }
+
+  /** The lots a line will take, each with its shelf from a whole site. */
+  function lotsTaken(entry: ShipmentPlanLine): ReactNode {
+    const kept = picks[entry.lineId];
+    const taking = kept
+      ? entry.lots.flatMap((lot) => {
+          const quantity = kept[pickKey(lot)] ?? '';
+          return isNothing(quantity)
+            ? []
+            : [{ ...lot, take: toApiDecimal(quantity) ?? quantity }];
+        })
+      : entry.lots.filter((lot) => lot.taken);
+
+    if (taking.length === 0) {
+      return intl.formatMessage({
+        id: 'orders.ship.noLots',
+        defaultMessage: 'No lots of this at the chosen location.',
+      });
+    }
+    return taking.map((lot, index) => (
+      <Fragment key={pickKey(lot)}>
+        {index > 0 && SEPARATOR}
+        {from?.hasPlacesInside && lot.locationName ? (
+          intl.formatMessage(
+            {
+              id: 'orders.ship.lotOnShelf',
+              defaultMessage: '{lot} from {shelf}',
+            },
+            {
+              lot: <LotTaken lot={lot} />,
+              shelf: nameAndCode(lot.locationName, lot.locationCode),
+            },
+          )
+        ) : (
+          <LotTaken lot={lot} />
+        )}
+      </Fragment>
+    ));
+  }
+
+  const nothingAnywhere = read.data !== null && places.length === 0;
+  const nothingHere =
+    from !== null &&
+    outstanding.every((line) => isNothing(figuresOf(line)?.canShip ?? ''));
+  const lotsError =
+    planFailure === null
+      ? null
+      : planFailure instanceof ApiError
+        ? planFailure.message
+        : intl.formatMessage({
+            id: 'orders.ship.lotsFailed',
+            defaultMessage: 'The lots could not be read. Nothing was shipped.',
+          });
 
   return (
     <Dialog
@@ -287,272 +622,467 @@ export function ShipOrderDialog({
               <FormError message={(numberError ?? error)!} />
             )}
 
-            <TextField
-              id="ship-from"
-              label={intl.formatMessage({
-                id: 'orders.ship.from',
-                defaultMessage: 'Ship from',
-              })}
-              select
-              required
-              fullWidth
-              value={fromLocationId}
-              onChange={(event) => {
-                // A different shelf is a different plan.
-                setPicks({});
-                setFrom(event.target.value);
-              }}
-            >
-              {locations.map((location) => (
-                <MenuItem key={location.id} value={location.id}>
-                  {location.name}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            {planError && <Alert severity="error">{planError}</Alert>}
-
-            {outstanding.map((line) => {
-              const entry = planFor(line);
-              const picking = picks[line.id];
-
-              return (
-                <Stack key={line.id} spacing={1}>
-                  {/* The field keeps its width and drops under the words,
-                      at the right, when both no longer fit on a phone. */}
-                  <Stack
-                    direction="row"
-                    spacing={2}
-                    useFlexGap
-                    sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+            {read.failure !== null && (
+              <Alert
+                severity="error"
+                action={
+                  <Button
+                    variant="text"
+                    color="inherit"
+                    onClick={() => void read.reload()}
                   >
-                    <Typography
-                      sx={{ flex: '1 1 0', minWidth: `min(${rem(160)}, 100%)` }}
+                    {intl.formatMessage({
+                      id: 'common.tryAgain',
+                      defaultMessage: 'Try again',
+                    })}
+                  </Button>
+                }
+              >
+                {read.failure instanceof ApiError
+                  ? read.error
+                  : intl.formatMessage({
+                      id: 'orders.ship.placesFailed',
+                      defaultMessage:
+                        'The places that hold this order could not be read. Nothing was shipped.',
+                    })}
+              </Alert>
+            )}
+
+            {/* Grey bars until the places arrive, Ship off meanwhile. */}
+            {readingPlaces &&
+              greyPlaces &&
+              [0, 1, 2].map((bar) => (
+                <Skeleton key={bar} variant="rounded" height={rem(48)} />
+              ))}
+
+            {nothingAnywhere && (
+              <Alert severity="warning">
+                {intl.formatMessage({
+                  id: 'orders.ship.nothingAnywhere',
+                  defaultMessage:
+                    'Nothing on this order can ship: no place marked available holds any of it.',
+                })}
+              </Alert>
+            )}
+
+            {from && (
+              <Stack spacing={0.5}>
+                <TextField
+                  id="ship-from"
+                  label={intl.formatMessage({
+                    id: 'orders.ship.from',
+                    defaultMessage: 'Ship from',
+                  })}
+                  select
+                  required
+                  fullWidth
+                  // Where the dialog starts, once the places arrive.
+                  autoFocus
+                  value={fromLocationId}
+                  onChange={(event) => chooseFrom(event.target.value)}
+                  // The box shows the place; its figures are in the list.
+                  slotProps={{
+                    select: {
+                      renderValue: (value) => {
+                        const place = places.find(
+                          (each) => each.locationId === value,
+                        );
+                        return place ? placeLabel(place) : '';
+                      },
+                    },
+                  }}
+                >
+                  {places.map((place, index) => (
+                    <MenuItem
+                      key={place.locationId}
+                      value={place.locationId}
+                      // A long path wraps rather than being cut.
+                      sx={{ whiteSpace: 'normal' }}
                     >
-                      {line.sku}
-                      <Typography
-                        component="span"
-                        variant="body2"
-                        sx={{ color: 'text.secondary', ml: 0.5 }}
-                      >
-                        {intl.formatMessage(
-                          {
-                            id: 'orders.ship.outstanding',
-                            defaultMessage: '— {quantity} outstanding',
-                          },
-                          {
-                            quantity: formatQuantity(line.quantityOutstanding),
-                          },
-                        )}
-                      </Typography>
-                    </Typography>
-
-                    <TextField
-                      size="small"
-                      label={intl.formatMessage({
-                        id: 'orders.lines.ship',
-                        defaultMessage: 'Ship',
-                      })}
-                      value={quantities[line.id] ?? ''}
-                      onChange={(event) =>
-                        setQuantity(line.id, event.target.value)
-                      }
-                      slotProps={{
-                        htmlInput: {
-                          inputMode: 'decimal',
-                          maxLength: 19,
-                          'aria-label': intl.formatMessage(
-                            {
-                              id: 'orders.ship.lineLabel',
-                              defaultMessage: 'Ship {sku}',
-                            },
-                            { sku: line.sku },
-                          ),
-                        },
-                      }}
-                      sx={{ width: rem(140), ml: 'auto' }}
-                    />
-                  </Stack>
-
-                  {entry?.exceedsOutstanding && (
-                    <Alert severity="warning">
-                      {intl.formatMessage(
-                        {
-                          id: 'orders.ship.tooMany',
-                          defaultMessage:
-                            'More than the {quantity} still outstanding. The server will refuse it.',
-                        },
-                        { quantity: formatQuantity(line.quantityOutstanding) },
-                      )}
-                    </Alert>
-                  )}
-
-                  {entry?.shortBy && (
-                    <Alert severity="warning">
-                      {intl.formatMessage(
-                        {
-                          id: 'orders.ship.short',
-                          defaultMessage:
-                            'This location is {quantity} short of {sku}.',
-                        },
-                        {
-                          quantity: formatQuantity(entry.shortBy),
-                          sku: <Reference>{line.sku}</Reference>,
-                        },
-                      )}
-                    </Alert>
-                  )}
-
-                  {/* Shipped all the same: its slip reads the lot as it
-                      is when printed (ADR-094, D2). */}
-                  {expiryToAdd(entry, picking).map((lot) => (
-                    <Alert key={lot.lotId} severity="warning">
-                      {intl.formatMessage(
-                        {
-                          id: 'orders.ship.expiryToAdd',
-                          defaultMessage:
-                            'Lot {code}’s expiry has not been entered. The packing slip will show none until it is.',
-                        },
-                        { code: <Reference>{lot.code}</Reference> },
-                      )}
-                    </Alert>
+                      <ListItemText
+                        primary={
+                          index === 0 && places.length > 1
+                            ? intl.formatMessage(
+                                {
+                                  id: 'orders.ship.shipsMost',
+                                  defaultMessage: '{place} · ships the most',
+                                },
+                                { place: placeLabel(place) },
+                              )
+                            : placeLabel(place)
+                        }
+                        secondary={placeFigures(place)}
+                      />
+                    </MenuItem>
                   ))}
+                </TextField>
 
-                  {entry?.tracksLots && !picking && (
+                {unlisted > 0 && (
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    {intl.formatMessage(
+                      {
+                        id: 'orders.ship.unlisted',
+                        defaultMessage:
+                          '{count, plural, one {# other place holds nothing this order still has to ship, so it is not listed.} other {# other places hold nothing this order still has to ship, so they are not listed.}}',
+                      },
+                      { count: unlisted },
+                    )}
+                  </Typography>
+                )}
+
+                {/* One line saying what a change of place did. */}
+                <Typography
+                  variant="caption"
+                  role="status"
+                  sx={{ color: 'text.secondary' }}
+                >
+                  {changed &&
+                    intl.formatMessage(
+                      {
+                        id: 'orders.ship.fromChanged',
+                        defaultMessage:
+                          'Read again for {place}: each quantity is now what can ship from there.',
+                      },
+                      { place: ownName(from) },
+                    )}
+                </Typography>
+              </Stack>
+            )}
+
+            {nothingHere && (
+              <Alert severity="warning">
+                {intl.formatMessage({
+                  id: 'orders.ship.nothingFromHere',
+                  defaultMessage: 'Nothing on this order can ship from here.',
+                })}
+              </Alert>
+            )}
+
+            {lotsError && (
+              <Alert
+                severity="error"
+                action={
+                  <Button
+                    variant="text"
+                    color="inherit"
+                    onClick={() => setAttempt((count) => count + 1)}
+                  >
+                    {intl.formatMessage({
+                      id: 'common.tryAgain',
+                      defaultMessage: 'Try again',
+                    })}
+                  </Button>
+                }
+              >
+                {lotsError}
+              </Alert>
+            )}
+
+            {read.data !== null &&
+              outstanding.map((line) => {
+                const entry = planFor(line);
+                const picking = pickingOf(line.id);
+                const isChoosing = choosing?.lineId === line.id;
+                const why = whyNot(line);
+                const firstOpen = entry?.lots.find((lot) => !lot.expired);
+
+                return (
+                  <Stack key={line.id} spacing={1}>
+                    {/* The field keeps its width and drops under the words,
+                        at the right, when both no longer fit on a phone. */}
                     <Stack
                       direction="row"
-                      spacing={1}
-                      sx={{ alignItems: 'center' }}
+                      spacing={2}
+                      useFlexGap
+                      sx={{ alignItems: 'center', flexWrap: 'wrap' }}
                     >
-                      <Typography
-                        variant="body2"
-                        sx={{ color: 'text.secondary', flexGrow: 1 }}
-                      >
-                        {entry.lots.some((lot) => lot.taken)
-                          ? entry.lots
-                              .filter((lot) => lot.taken)
-                              .map((lot, index) => (
-                                <Fragment key={lot.lotId}>
-                                  {index > 0 && SEPARATOR}
-                                  <LotTaken lot={lot} />
-                                </Fragment>
-                              ))
-                          : intl.formatMessage({
-                              id: 'orders.ship.noLots',
-                              defaultMessage:
-                                'No lots of this at the chosen location.',
-                            })}
-                      </Typography>
-                      <Button
-                        variant="text"
-                        size="small"
-                        onClick={() => startPicking(entry)}
-                      >
-                        {intl.formatMessage({
-                          id: 'orders.ship.chooseLots',
-                          defaultMessage: 'Choose lots',
-                        })}
-                      </Button>
-                    </Stack>
-                  )}
-
-                  {entry?.tracksLots && picking && (
-                    <>
-                      <TableContainer>
-                        <Table size="small">
-                          <TableHead>
-                            <TableRow>
-                              <TableCell>
-                                {intl.formatMessage({
-                                  id: 'inventory.lot',
-                                  defaultMessage: 'Lot',
-                                })}
-                              </TableCell>
-                              <TableCell>
-                                {intl.formatMessage({
-                                  id: 'inventory.lot.expires',
-                                  defaultMessage: 'Expires',
-                                })}
-                              </TableCell>
-                              <TableCell align="right">
-                                {intl.formatMessage({
-                                  id: 'common.onHand',
-                                  defaultMessage: 'On hand',
-                                })}
-                              </TableCell>
-                              <TableCell align="right">
-                                {intl.formatMessage({
-                                  id: 'orders.lines.ship',
-                                  defaultMessage: 'Ship',
-                                })}
-                              </TableCell>
-                            </TableRow>
-                          </TableHead>
-                          <TableBody>
-                            {entry.lots.map((lot) => (
-                              <TableRow key={lot.lotId}>
-                                {/* On one line, as on the carton. */}
-                                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                  {lot.code}
-                                </TableCell>
-                                <TableCell>
-                                  <ExpiryChip
-                                    expiresAt={lot.expiresAt}
-                                    expiry={lot.expiry}
-                                  />
-                                </TableCell>
-                                <TableCell align="right">
-                                  {formatQuantity(lot.onHand)}
-                                </TableCell>
-                                <TableCell
-                                  align="right"
-                                  sx={{ width: rem(140) }}
-                                >
-                                  <TextField
-                                    size="small"
-                                    value={picking[lot.lotId] ?? ''}
-                                    onChange={(event) =>
-                                      setPicks((current) => ({
-                                        ...current,
-                                        [line.id]: {
-                                          ...current[line.id],
-                                          [lot.lotId]: event.target.value,
-                                        },
-                                      }))
-                                    }
-                                    slotProps={{
-                                      htmlInput: {
-                                        inputMode: 'decimal',
-                                        maxLength: 19,
-                                        'aria-label': intl.formatMessage(
-                                          {
-                                            id: 'orders.ship.fromLot',
-                                            defaultMessage:
-                                              'Ship from lot {code}',
-                                          },
-                                          { code: lot.code },
-                                        ),
-                                      },
-                                    }}
-                                    // Room for 12000.0000 at any text size;
-                                    // a narrow table scrolls in its box
-                                    // rather than squeezing the field.
-                                    sx={{ minWidth: rem(120) }}
-                                  />
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </TableContainer>
-
                       <Stack
-                        direction="row"
                         sx={{
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
+                          flex: '1 1 0',
+                          minWidth: `min(${rem(160)}, 100%)`,
                         }}
                       >
+                        <Typography>{line.description}</Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{ color: 'text.secondary' }}
+                        >
+                          {intl.formatMessage(
+                            {
+                              id: 'orders.ship.codeOutstanding',
+                              defaultMessage: '{sku} — {quantity} outstanding',
+                            },
+                            {
+                              sku: <Reference>{line.sku}</Reference>,
+                              quantity: displayWithUnit(
+                                line.quantityOutstanding,
+                                line.unitOfMeasure,
+                                intl,
+                              ),
+                            },
+                          )}
+                        </Typography>
+                      </Stack>
+
+                      <TextField
+                        size="small"
+                        label={intl.formatMessage({
+                          id: 'orders.lines.ship',
+                          defaultMessage: 'Ship',
+                        })}
+                        value={quantityOf(line)}
+                        onChange={(event) =>
+                          setQuantity(line.id, event.target.value)
+                        }
+                        slotProps={{
+                          htmlInput: {
+                            inputMode: 'decimal',
+                            maxLength: 19,
+                            'aria-label': intl.formatMessage(
+                              {
+                                id: 'orders.ship.lineLabel',
+                                defaultMessage: 'Ship {sku}',
+                              },
+                              { sku: line.sku },
+                            ),
+                          },
+                        }}
+                        sx={{ width: rem(140), ml: 'auto' }}
+                      />
+                    </Stack>
+
+                    {why && <Alert severity="warning">{why}</Alert>}
+
+                    {entry?.exceedsOutstanding && (
+                      <Alert severity="warning">
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.tooMany',
+                            defaultMessage:
+                              'More than the {quantity} still outstanding. The server will refuse it.',
+                          },
+                          {
+                            quantity: displayQuantity(line.quantityOutstanding),
+                          },
+                        )}
+                      </Alert>
+                    )}
+
+                    {entry?.shortBy && (
+                      <Alert severity="warning">
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.short',
+                            defaultMessage:
+                              'This location is {quantity} short of {sku}.',
+                          },
+                          {
+                            quantity: displayQuantity(entry.shortBy),
+                            sku: <Reference>{line.sku}</Reference>,
+                          },
+                        )}
+                      </Alert>
+                    )}
+
+                    {/* Shipped all the same: its slip reads the lot as it
+                        is when printed (ADR-094, D2). */}
+                    {expiryToAdd(entry, picking).map((lot) => (
+                      <Alert key={pickKey(lot)} severity="warning">
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.expiryToAdd',
+                            defaultMessage:
+                              'Lot {code}’s expiry has not been entered. The packing slip will show none until it is.',
+                          },
+                          { code: <Reference>{lot.code}</Reference> },
+                        )}
+                      </Alert>
+                    ))}
+
+                    {line.tracksLots &&
+                      !isChoosing &&
+                      !isNothing(quantityOf(line)) &&
+                      (lotsPending ? (
+                        <Skeleton variant="text" width="60%" />
+                      ) : (
+                        entry?.tracksLots && (
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+                          >
+                            <Typography
+                              variant="body2"
+                              sx={{ color: 'text.secondary', flexGrow: 1 }}
+                            >
+                              {lotsTaken(entry)}
+                            </Typography>
+                            <Button
+                              variant="text"
+                              size="small"
+                              ref={(button) => {
+                                // Back from its table, focus is here.
+                                if (button && backTo.current === line.id) {
+                                  backTo.current = null;
+                                  button.focus();
+                                }
+                              }}
+                              onClick={() => startChoosing(entry)}
+                            >
+                              {intl.formatMessage({
+                                id: 'orders.ship.chooseLots',
+                                defaultMessage: 'Choose lots',
+                              })}
+                            </Button>
+                            {picks[line.id] && (
+                              <Button
+                                variant="text"
+                                size="small"
+                                onClick={() => dropPicks(line.id)}
+                              >
+                                {intl.formatMessage({
+                                  id: 'orders.ship.earliestExpiry',
+                                  defaultMessage: 'Use earliest expiry',
+                                })}
+                              </Button>
+                            )}
+                          </Stack>
+                        )
+                      ))}
+
+                    {entry?.tracksLots && isChoosing && choosing && (
+                      <>
+                        <TableContainer>
+                          <Table size="small">
+                            <TableHead>
+                              <TableRow>
+                                <TableCell>
+                                  {intl.formatMessage({
+                                    id: 'inventory.lot',
+                                    defaultMessage: 'Lot',
+                                  })}
+                                </TableCell>
+                                {from?.hasPlacesInside && (
+                                  <TableCell>
+                                    {intl.formatMessage({
+                                      id: 'orders.ship.shelf',
+                                      defaultMessage: 'Shelf',
+                                    })}
+                                  </TableCell>
+                                )}
+                                <TableCell>
+                                  {intl.formatMessage({
+                                    id: 'inventory.lot.expires',
+                                    defaultMessage: 'Expires',
+                                  })}
+                                </TableCell>
+                                <TableCell align="right">
+                                  {intl.formatMessage({
+                                    id: 'common.onHand',
+                                    defaultMessage: 'On hand',
+                                  })}
+                                </TableCell>
+                                <TableCell align="right">
+                                  {intl.formatMessage({
+                                    id: 'orders.lines.ship',
+                                    defaultMessage: 'Ship',
+                                  })}
+                                </TableCell>
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {entry.lots.map((lot) => (
+                                <TableRow key={pickKey(lot)}>
+                                  {/* On one line, as on the carton. */}
+                                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                    {lot.code}
+                                  </TableCell>
+                                  {from?.hasPlacesInside && (
+                                    <TableCell>
+                                      <PlacePath place={lot} />
+                                    </TableCell>
+                                  )}
+                                  <TableCell>
+                                    <ExpiryChip
+                                      expiresAt={lot.expiresAt}
+                                      expiry={lot.expiry}
+                                    />
+                                  </TableCell>
+                                  <TableCell align="right">
+                                    {displayQuantity(lot.onHand)}
+                                  </TableCell>
+                                  <TableCell
+                                    align="right"
+                                    sx={{ width: rem(140) }}
+                                  >
+                                    {/* Listed so it is seen, never taken
+                                        (ADR-097, R3). */}
+                                    {lot.expired ? (
+                                      NO_VALUE
+                                    ) : (
+                                      <TextField
+                                        size="small"
+                                        // Where the table starts.
+                                        autoFocus={lot === firstOpen}
+                                        value={
+                                          choosing.draft[pickKey(lot)] ?? ''
+                                        }
+                                        onChange={(event) =>
+                                          setChoosing({
+                                            ...choosing,
+                                            draft: {
+                                              ...choosing.draft,
+                                              [pickKey(lot)]:
+                                                event.target.value,
+                                            },
+                                          })
+                                        }
+                                        slotProps={{
+                                          htmlInput: {
+                                            inputMode: 'decimal',
+                                            maxLength: 19,
+                                            'aria-label': intl.formatMessage(
+                                              {
+                                                id: 'orders.ship.fromLot',
+                                                defaultMessage:
+                                                  'Ship from lot {code}',
+                                              },
+                                              { code: lot.code },
+                                            ),
+                                          },
+                                        }}
+                                        // Room for 12000.0000 at any text
+                                        // size; a narrow table scrolls in
+                                        // its box rather than squeezing
+                                        // the field.
+                                        sx={{ minWidth: rem(120) }}
+                                      />
+                                    )}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+
+                        {entry.lots
+                          .filter((lot) => lot.expired)
+                          .map((lot) => (
+                            <Alert key={pickKey(lot)} severity="warning">
+                              {intl.formatMessage(
+                                {
+                                  id: 'orders.ship.lotExpired',
+                                  defaultMessage:
+                                    '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+                                },
+                                { code: <Reference>{lot.code}</Reference> },
+                              )}
+                            </Alert>
+                          ))}
+
                         <Typography
                           variant="caption"
                           sx={{ color: 'text.secondary' }}
@@ -563,72 +1093,91 @@ export function ShipOrderDialog({
                               defaultMessage:
                                 'Must add up to {quantity}. The server checks when you ship.',
                             },
-                            { quantity: quantities[line.id] },
+                            { quantity: quantityOf(line) },
                           )}
                         </Typography>
-                        <Button
-                          variant="text"
-                          size="small"
-                          onClick={() => stopPicking(line.id)}
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{ justifyContent: 'flex-end' }}
                         >
-                          {intl.formatMessage({
-                            id: 'orders.ship.earliestExpiry',
-                            defaultMessage: 'Use earliest expiry',
-                          })}
-                        </Button>
-                      </Stack>
-                    </>
-                  )}
+                          <Button
+                            variant="text"
+                            size="small"
+                            onClick={() => stopChoosing(false)}
+                          >
+                            {intl.formatMessage({
+                              id: 'common.cancel',
+                              defaultMessage: 'Cancel',
+                            })}
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => stopChoosing(true)}
+                          >
+                            {intl.formatMessage({
+                              id: 'orders.ship.useTheseLots',
+                              defaultMessage: 'Use these lots',
+                            })}
+                          </Button>
+                        </Stack>
+                      </>
+                    )}
+                  </Stack>
+                );
+              })}
+
+            {from && (
+              <>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                  <TextField
+                    id="ship-carrier"
+                    label={intl.formatMessage({
+                      id: 'orders.ship.carrier',
+                      defaultMessage: 'Carrier',
+                    })}
+                    fullWidth
+                    value={carrier}
+                    onChange={(event) => setCarrier(event.target.value)}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
+                  />
+                  <TextField
+                    id="ship-tracking"
+                    label={intl.formatMessage({
+                      id: 'orders.ship.tracking',
+                      defaultMessage: 'Tracking number',
+                    })}
+                    fullWidth
+                    value={trackingNumber}
+                    onChange={(event) => setTracking(event.target.value)}
+                    slotProps={{ htmlInput: { maxLength: 100 } }}
+                  />
                 </Stack>
-              );
-            })}
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                id="ship-carrier"
-                label={intl.formatMessage({
-                  id: 'orders.ship.carrier',
-                  defaultMessage: 'Carrier',
-                })}
-                fullWidth
-                value={carrier}
-                onChange={(event) => setCarrier(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 100 } }}
-              />
-              <TextField
-                id="ship-tracking"
-                label={intl.formatMessage({
-                  id: 'orders.ship.tracking',
-                  defaultMessage: 'Tracking number',
-                })}
-                fullWidth
-                value={trackingNumber}
-                onChange={(event) => setTracking(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 100 } }}
-              />
-            </Stack>
+                <TextField
+                  id="ship-note"
+                  label={intl.formatMessage({
+                    id: 'inventory.note',
+                    defaultMessage: 'Note',
+                  })}
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  slotProps={{ htmlInput: { maxLength: 1000 } }}
+                />
 
-            <TextField
-              id="ship-note"
-              label={intl.formatMessage({
-                id: 'inventory.note',
-                defaultMessage: 'Note',
-              })}
-              fullWidth
-              multiline
-              minRows={2}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-            />
-
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {intl.formatMessage({
-                id: 'orders.ship.together',
-                defaultMessage:
-                  'Everything listed ships together, or nothing does. Set a line to 0 to leave it for a later shipment.',
-              })}
-            </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {intl.formatMessage({
+                    id: 'orders.ship.together',
+                    defaultMessage:
+                      'Everything listed ships together, or nothing does. Set a line to 0 to leave it for a later shipment.',
+                  })}
+                </Typography>
+              </>
+            )}
           </Stack>
         </DialogContent>
 
@@ -643,7 +1192,7 @@ export function ShipOrderDialog({
             id: 'orders.ship.pending',
             defaultMessage: 'Shipping…',
           })}
-          disabled={!fromLocationId || sending.length === 0}
+          disabled={!fromLocationId || sending.length === 0 || lotsPending}
         />
       </form>
     </Dialog>
