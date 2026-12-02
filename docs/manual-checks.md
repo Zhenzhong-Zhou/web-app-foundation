@@ -5469,6 +5469,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R117** *(Show more refused with "That cursor is not in this list",
+  a developer's words with no next step, when the last row shown had been
+  removed since, #648)* On Reorder points with more rows than one page
+  shows, open it in two tabs; in the second, remove the last reorder point
+  the first tab shows. In the first, press Show 50 more: the rows stay, and
+  the line beside Try again reads "This list changed since it was shown.
+  Refresh the list to read it again from the top." The same in Français
+  and 简体中文.
+
 - **MC-R116** *(Choosing an item on Plan a run moved the fields below it
   when its Recipe field came, so a place clicked in Made at's open list
   could be left unchosen, #750)* In the browser's developer tools, set the
@@ -8262,3 +8271,5 @@ first.
   MC-R114 added.
 - 2026-12-01: #750, Plan a run holds the Recipe field's place from the
   moment an item is chosen: MC-R116 added.
+- 2026-12-01: #648, a list's Show more, refused when the list changed
+  under it, says to refresh it: MC-R117 added.

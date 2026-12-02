@@ -18,7 +18,8 @@ export function notInThisList(): BadRequestException {
   return new BadRequestException(
     t({
       id: 'stock.cursorList',
-      defaultMessage: 'That cursor is not in this list',
+      defaultMessage:
+        'This list changed since it was shown. Refresh the list to read it again from the top.',
     }),
   );
 }

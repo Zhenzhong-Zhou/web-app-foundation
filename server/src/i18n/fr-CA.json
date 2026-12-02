@@ -1087,7 +1087,7 @@
   "stock.codeCameSupplierSo": "{code} vient du fournisseur; il ne peut donc pas être renommé. Déplacez plutôt le stock vers le bon lot.",
   "stock.codeExistsItem": "{code} existe déjà pour cet article. Saisissez un autre code.",
   "stock.currencyRateBeforeDay": "Aucun taux de change pour {currency} n’est enregistré au {day} ou avant. Saisissez-en un ou indiquez le taux avec le coût.",
-  "stock.cursorList": "Ce curseur n’est pas dans cette liste",
+  "stock.cursorList": "Cette liste a changé depuis son affichage. Actualisez la liste pour la relire depuis le début.",
   "stock.detail.damaged": "endommagé",
   "stock.detail.expired": "périmé",
   "stock.detail.found": "trouvé",
