@@ -90,6 +90,9 @@ test("--resume last, --probe at US$0.50 and --spent", () => {
   assert.equal(probe.mode, "probe");
   assert.equal(probe.budget, 0.5);
   assert.match(promptFor(probe), /^Use no tools\./);
+  // The model never sees /fix-issue (disable-model-invocation), so the
+  // probe asks only for the model; the runner's own check finds the skill.
+  assert.doesNotMatch(promptFor(probe), /fix-issue/);
   assert.equal(parsed("--probe --budget 1").budget, 1);
   assert.deepEqual(parsed("--spent"), { mode: "spent" });
 });
