@@ -10,7 +10,7 @@ name: Restore drill
 # BACKUP_AGE_IDENTITY: the private key, which only this workflow reads.
 on:
   schedule:
-    - cron: '0 11 1 * *' # the 1st, an hour after that day's backup
+    - cron: '7 11 1 * *' # the 1st, an hour after that day's backup, off the hour (#723)
   workflow_dispatch:
 
 concurrency:

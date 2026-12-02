@@ -27,7 +27,7 @@ on:
   # Every browser nightly, so a WebKit, Firefox or iPhone regression from a
   # day of merges shows the next morning rather than at the next release.
   schedule:
-    - cron: '0 9 * * *' # 2am in Vancouver
+    - cron: '23 9 * * *' # set for 2:23am in Vancouver, off the hour (#723)
   workflow_dispatch:
 
 # On a pull request, a second push cancels the first: the suites take
