@@ -159,6 +159,7 @@ export class ProductionCloseService {
                   locationId: line.sourceLocationId,
                   quantity: shortfall.toFixed(4),
                   sku: line.sku,
+                  takenFor: 'run',
                   preferRunId: runId,
                 })
               : [{ lotId: null, quantity: shortfall.toFixed(4) }];
@@ -192,6 +193,9 @@ export class ProductionCloseService {
                 locationId: run.locationId,
                 quantity: consumed,
                 sku: line.sku,
+                takenFor: 'run',
+                // Made where its components sit, the first pick from the
+                // shelf, so never an expired lot (ADR-097, S1a).
                 fromRunId: issuedInPlace ? undefined : runId,
               })
             : [{ lotId: null, quantity: consumed }];

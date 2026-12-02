@@ -135,32 +135,50 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "scales the recipe, issues stocked lines, and consumes nothing" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "writes no consumption movement for an external line"
 - **Components already where the run is made do not move.** Nothing is
-  issued for them, and close consumes them straight from that place.
+  issued for them, and close consumes them straight from that place,
+  earliest expiry first, never an expired lot, so the issue plan gives
+  the shortfall there before release, expired lots left out, and close
+  is refused when too few good lots are left, saying how many expired.
   [ADR-032](../adr/0032-production-runs.md#decision--close-tops-up-from-source-when-wip-is-short) ·
-  [test](../../server/test/production-orders.e2e-spec.ts) "issues nothing when the source is the run location, and still consumes"
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues nothing when the source is the run location, and still consumes" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes no expired lot at the close of a run made where its components sit (S1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
+  MC-514
 - **A lot-tracked component is taken earliest expiry first,** lots that
   never expire last, split across lots when one is not enough, each lot
-  its own move. The dialog shows the pick before Release is pressed;
-  release picks again against stock as it is then.
+  its own move, and never a lot expired by the organization's today,
+  which the dialog's pick lists last, taking nothing. The dialog shows
+  the pick before Release is pressed; release picks again against stock
+  as it is then.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "issues earliest expiry first, splitting across lots" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "previews the same pick without moving anything" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues no expired lot, the preview listing it last and taking nothing (R1)" ·
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
   [Help](../../client/src/help/guides/en/production.md#release-a-run-release) ·
   MC-502
-- **Lots chosen by hand must add up to exactly what the line needs.**
-  Lots chosen for a component the maker supplies, or for one that does not
-  track lots, are refused.
+- **Lots chosen by hand must add up to exactly what the line needs,
+  and none may have expired.** Lots chosen for a component the maker
+  supplies, or for one that does not track lots, are refused; so is an
+  expired lot, the refusal naming it and saying to write it off or send
+  it back to its supplier.
   [ADR-039](../adr/0039-component-lots.md#decision--a-person-can-replace-the-pick-for-a-line) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "takes hand-picked lots instead of the default" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses hand-picked lots that do not add up" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#release-a-run-release)
 - **A place short of a component cannot release the run, and nothing
   moves.** For a lot-tracked component the refusal names it and how
-  short it is.
+  short it is, or, where expired lots there are part of the gap, how
+  many can go into the run and how many there have expired.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release the lots cannot cover, naming the component" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#if-something-is-refused-refused)
 - **Release, and a top-up at close, take only usable stock no confirmed
@@ -295,12 +313,15 @@ file is kept is in the [README](README.md).
   no test
 - **Using more than planned is fine: the extra is moved from where the
   line's components came from, then consumed.** It continues the lots
-  release issued, then the next to expire.
+  release issued, then the next to expire, passing over a lot expired
+  since, even one release took.
   [ADR-032](../adr/0032-production-runs.md#decision--close-tops-up-from-source-when-wip-is-short) ·
   [ADR-039](../adr/0039-component-lots.md#decision--close-consumes-the-lots-the-run-was-given) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up from the source when consumption runs over plan" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan from the next lot to expire" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up first from the lots picked at release" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan past a lot expired since release, even one the run was issued" ·
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
   MC-504
 - **Using less leaves the rest where the run is made,** for a person to
@@ -310,13 +331,16 @@ file is kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close)
 - **A lot-tracked component is consumed from the lots this run was
   given,** not from whatever else shares the place, so the recall trail
-  stays exact. A run released before its component started tracking lots
+  stays exact, expired since or not: that stock left its shelf at
+  release. A run released before its component started tracking lots
   was given that stock with no lot, so it is given the lot that took it
   at the run's place, and closes against it at that lot's cost.
   [ADR-039](../adr/0039-component-lots.md#decision--close-consumes-the-lots-the-run-was-given) ·
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--the-cost-goes-with-the-stock-and-what-waits-still-waits) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "consumes the lots the run was given, and shows them" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "closes a run released before its component started against the start lot at its place, at the lot’s cost, no other lot there taken (Q2a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "still consumes at close a lot the run was issued and that has expired since (A2)" ·
   MC-513
 - **A line, or the output, 10% or more off plan either way is flagged,
   never refused.** Close answers with each, the run's page shows them

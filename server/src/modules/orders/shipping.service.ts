@@ -17,7 +17,7 @@ import { assertTakeable, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import {
   allocateFefo,
-  assertPickedTotal,
+  assertPickedLots,
   type LotCandidate,
   lotCandidates,
 } from '../stock/lot-allocation';
@@ -33,7 +33,10 @@ export interface ShipmentPlanLine {
   sku: string;
   quantity: string;
   tracksLots: boolean;
-  /** Candidates at the source, earliest expiry first; empty if untracked. */
+  /**
+   * Candidates at the source, earliest expiry first, the expired last and
+   * never taken (ADR-097); empty if untracked.
+   */
   lots: LotCandidate[];
   /** What the source is missing for this line, or null if it can cover it. */
   shortBy: string | null;
@@ -348,7 +351,10 @@ export class ShippingService {
     return order;
   }
 
-  /** The person's pick if they made one, otherwise earliest expiry first. */
+  /**
+   * The person's pick if they made one, none expired, otherwise earliest
+   * expiry first, the expired left out (ADR-097).
+   */
   private async lotsToShip(
     tx: Tx,
     organizationId: string,
@@ -357,7 +363,13 @@ export class ShippingService {
     input: ShipOrderDto,
   ): Promise<{ lotId: string; quantity: string }[]> {
     if (requested.lots) {
-      await assertPickedTotal(tx, requested.lots, requested.quantity, line.sku);
+      await assertPickedLots(
+        tx,
+        organizationId,
+        requested.lots,
+        requested.quantity,
+        line.sku,
+      );
       return requested.lots;
     }
 
@@ -367,6 +379,7 @@ export class ShippingService {
       locationId: input.fromLocationId,
       quantity: requested.quantity,
       sku: line.sku,
+      takenFor: 'shipment',
     });
   }
 

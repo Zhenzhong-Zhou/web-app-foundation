@@ -1664,6 +1664,7 @@ export type IssuePlanLot = {
   onHand: string;
   take: string;
   taken: boolean;
+  expired: boolean;
 };
 
 export type IssuePlanLine = {
@@ -3517,6 +3518,7 @@ export type ShipmentPlanLot = {
   onHand: string;
   take: string;
   taken: boolean;
+  expired: boolean;
 };
 
 export type ShipmentPlanLine = {

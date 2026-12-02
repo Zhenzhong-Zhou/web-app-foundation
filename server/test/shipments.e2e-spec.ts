@@ -27,11 +27,18 @@ import {
   body,
   createE2eApp,
   createLocation,
+  createPartner,
   createVariant,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
-import { clearOfMidnight, KIRITIMATI, PAGO_PAGO } from './utils/time-zones';
+import { said } from './utils/said';
+import {
+  clearOfMidnight,
+  inDays,
+  KIRITIMATI,
+  PAGO_PAGO,
+} from './utils/time-zones';
 
 interface OrderResponse {
   id: string;
@@ -56,7 +63,7 @@ interface PlanResponse {
   lines: {
     lineId: string;
     sku: string;
-    lots: { code: string; take: string; taken: boolean }[];
+    lots: { code: string; take: string; taken: boolean; expired: boolean }[];
     shortBy: string | null;
     exceedsOutstanding: boolean;
   }[];
@@ -101,7 +108,7 @@ describe('Shipments (e2e)', () => {
     variantId: string,
     locationId: string,
     quantity: string,
-    lot?: { code: string; expiresAt?: string },
+    lot?: { code: string; expiresAt?: string; expiry?: 'unknown' },
   ) {
     await org.agent
       .post('/v1/stock/movements')
@@ -141,11 +148,11 @@ describe('Shipments (e2e)', () => {
 
     await receive(org, focus, shelf, '20', {
       code: 'LATE',
-      expiresAt: '2027-06-01',
+      expiresAt: inDays(180),
     });
     await receive(org, focus, shelf, '10', {
       code: 'EARLY',
-      expiresAt: '2026-12-01',
+      expiresAt: inDays(30),
     });
     await receive(org, focus, shelf, '50', { code: 'NEVER' });
     await receive(org, bottle, shelf, '100');
@@ -858,6 +865,214 @@ describe('Shipments (e2e)', () => {
       );
 
       expect(plan.lines[0].exceedsOutstanding).toBe(true);
+    });
+  });
+
+  /**
+   * Picking never takes an expired lot (ADR-097, R1 to R3), by usable
+   * stock's own test: a lot whose day is before the organization's today.
+   * Listed, so a dialog can show it, never taken, refused by hand.
+   */
+  describe('expired lots', () => {
+    /** One tracked item in these lots on one shelf, and a sale of it. */
+    async function sale(
+      org: Org,
+      ordered: string,
+      lotsOnShelf: {
+        code: string;
+        quantity: string;
+        expiresAt?: string;
+        expiry?: 'unknown';
+      }[],
+    ) {
+      const partnerId = await createPartner(org.agent, {
+        name: 'Harbour Health',
+      });
+      const shelf = await createLocation(org.agent, {
+        type: 'site',
+        name: 'Shelf',
+      });
+      const calm = await variant(org, 'CALM-90', true);
+
+      for (const { quantity, ...lot } of lotsOnShelf) {
+        await receive(org, calm, shelf, quantity, lot);
+      }
+
+      const order = body<{ order: OrderResponse }>(
+        await org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: calm,
+                quantityOrdered: ordered,
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await org.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+
+      return { calm, shelf, order, lineId: order.lines[0].id };
+    }
+
+    async function lotId(code: string) {
+      const [lot] = await db.select().from(lots).where(eq(lots.code, code));
+      return lot.id;
+    }
+
+    /** 30 November 2026: 6 expired 35 days before, 60 good, 50 asked. */
+    it('ships all 50 from the good lot, the expired lot listed and left on the shelf (R1)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, '50', [
+        { code: 'CALM-2410', quantity: '6', expiresAt: inDays(-35) },
+        { code: 'CALM-2609', quantity: '60', expiresAt: inDays(668) },
+      ]);
+
+      const plan = body<PlanResponse>(
+        await alpha.agent
+          .post(`/v1/orders/${s.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: s.shelf,
+            lines: [{ lineId: s.lineId, quantity: '50' }],
+          })
+          .expect(200),
+      );
+
+      // The expired lot last, taking nothing.
+      expect(plan.lines[0].shortBy).toBeNull();
+      expect(
+        plan.lines[0].lots.map((lot) => [
+          lot.code,
+          lot.take,
+          lot.taken,
+          lot.expired,
+        ]),
+      ).toEqual([
+        ['CALM-2609', '50', true, false],
+        ['CALM-2410', '0', false, true],
+      ]);
+
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [{ lineId: s.lineId, quantity: '50' }],
+        })
+        .expect(201);
+
+      expect(await byLot(s.calm, s.shelf)).toEqual({
+        'CALM-2410': '6.0000',
+        'CALM-2609': '10.0000',
+      });
+    });
+
+    /**
+     * The printed day is the last usable day (A1): a lot on its day still
+     * ships, the day after it does not. No day, or one still to add, never
+     * expires. What picking may take is what usable stock counts.
+     */
+    it('takes a lot on its last day, never the day after, as usable stock counts it (R2)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      await clearOfMidnight(['UTC'], 10_000);
+      const s = await sale(alpha, '40', [
+        { code: 'YESTERDAY', quantity: '1', expiresAt: inDays(-1) },
+        { code: 'TODAY', quantity: '2', expiresAt: inDays(0) },
+        { code: 'TOMORROW', quantity: '4', expiresAt: inDays(1) },
+        { code: 'TO-ADD', quantity: '8', expiry: 'unknown' },
+        { code: 'NEVER', quantity: '16' },
+      ]);
+
+      const plan = body<PlanResponse>(
+        await alpha.agent
+          .post(`/v1/orders/${s.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: s.shelf,
+            lines: [{ lineId: s.lineId, quantity: '31' }],
+          })
+          .expect(200),
+      );
+
+      const [line] = plan.lines;
+      expect(line.lots.map((lot) => [lot.code, lot.expired])).toEqual([
+        ['TODAY', false],
+        ['TOMORROW', false],
+        ['TO-ADD', false],
+        ['NEVER', false],
+        ['YESTERDAY', true],
+      ]);
+      // 30 may be taken, 1 more is short: as usable stock counts them.
+      expect(line.shortBy).toBe('1.0000');
+
+      const [row] = body<{
+        entries: { sku: string; usable: string; expired: string }[];
+      }>(await alpha.agent.get('/v1/stock/by-code').expect(200)).entries.filter(
+        (entry) => entry.sku === 'CALM-90',
+      );
+      expect(row).toMatchObject({ usable: '30.0000', expired: '1.0000' });
+    });
+
+    it('refuses an expired lot chosen by hand, naming it and what to do, and moves nothing (1a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, '50', [
+        { code: 'CALM-2410', quantity: '6', expiresAt: inDays(-35) },
+        { code: 'CALM-2609', quantity: '60', expiresAt: inDays(668) },
+      ]);
+
+      const refused = await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [
+            {
+              lineId: s.lineId,
+              quantity: '50',
+              lots: [
+                { lotId: await lotId('CALM-2410'), quantity: '6' },
+                { lotId: await lotId('CALM-2609'), quantity: '44' },
+              ],
+            },
+          ],
+        })
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.chosenExpired', { code: 'CALM-2410' }),
+      );
+      expect(await shipmentMovements()).toHaveLength(0);
+      expect(await db.select().from(shipments)).toHaveLength(0);
+    });
+
+    it('refuses too little, saying how many here have expired, and moves nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, '50', [
+        { code: 'CALM-2410', quantity: '6', expiresAt: inDays(-35) },
+        { code: 'CALM-2609', quantity: '44', expiresAt: inDays(668) },
+      ]);
+
+      const refused = await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [{ lineId: s.lineId, quantity: '50' }],
+        })
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.shipShortExpired', {
+          usable: '44',
+          sku: 'CALM-90',
+          expired: '6',
+        }),
+      );
+      expect(await shipmentMovements()).toHaveLength(0);
     });
   });
 

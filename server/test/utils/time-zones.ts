@@ -1,4 +1,4 @@
-import { todayIn } from '../../src/common/today';
+import { addDays, todayIn } from '../../src/common/today';
 
 /**
  * Two real places 25 hours apart: at any moment they are on different
@@ -26,4 +26,14 @@ export async function clearOfMidnight(
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }
+}
+
+/**
+ * A day this many days from today in `zone`, UTC as an organization's
+ * own is until a test sets another: a test's lot is dated from today,
+ * never by a calendar day, so the calendar never expires it under the
+ * suite (ADR-097, S11).
+ */
+export function inDays(days: number, zone = 'UTC'): string {
+  return addDays(todayIn(zone), days);
 }

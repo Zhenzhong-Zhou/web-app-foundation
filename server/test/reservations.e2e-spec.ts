@@ -502,7 +502,8 @@ describe('Reservations (e2e)', () => {
       });
       await receive(alpha.agent, bottle, quarantine, '30', { code: 'L-NEW' });
       const bomId = await recipe(alpha.agent, focus, bottle, '1');
-      // Earliest expiry first issues the expired 40, then 60 good ones.
+      // Release takes 100 good ones, the expired 40 left on the shelf
+      // (ADR-097, R1).
       await run(
         alpha.agent,
         { outputId: focus, bomId, locationId: kitchen, quantityPlanned: '100' },
@@ -513,13 +514,13 @@ describe('Reservations (e2e)', () => {
 
       expect(await availabilityOf(alpha, 'BOTTLE')).toMatchObject({
         onHand: '570.0000',
-        notUsable: '130.0000',
+        notUsable: '170.0000',
         expired: '40.0000',
-        issued: '60.0000',
+        issued: '100.0000',
         unavailable: '30.0000',
         held: '400.0000',
-        // 440 usable on the shelf, less the 400 held.
-        free: '40.0000',
+        // 400 usable on the shelf, all of it held.
+        free: '0.0000',
         short: '0.0000',
       });
     });

@@ -110,6 +110,7 @@ describe('ShipOrderDialog', () => {
       onHand: '10.0000',
       take,
       taken: take !== '0',
+      expired: false,
     });
 
     server.use(

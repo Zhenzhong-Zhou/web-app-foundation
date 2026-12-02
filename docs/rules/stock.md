@@ -909,12 +909,44 @@ file is kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/inventory.md#if-something-is-refused-refused) ·
   MC-609
 - **With nothing held for anyone else, holds refuse nothing:** a place
-  short of stock is the stock check's refusal, naming the place, and
-  which lot a shipment takes is earliest expiry first, expired lots
-  included, until #333's picking half.
+  short of stock is the stock check's refusal, naming the place.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·
-  [ADR-093](../adr/0093-inventory-and-movements.md#deferred--each-with-what-brings-it-in) ·
   no test
+- **Picking never takes an expired lot,** by usable stock's own test: a
+  lot whose day is before the organization's today. A sale's Ship and
+  its preview, a run's release and its preview, a top-up, and the close
+  of a run made where its components sit take earliest expiry first
+  among the rest; a lot on its day still ships, and one with no day or
+  its expiry still to add is never expired. The preview lists an
+  expired lot last, taking nothing. A run's close of the lots it was
+  issued still consumes them, expired or not: they left the shelf at
+  release.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships all 50 from the good lot, the expired lot listed and left on the shelf (R1)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "takes a lot on its last day, never the day after, as usable stock counts it (R2)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues no expired lot, the preview listing it last and taking nothing (R1)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan past a lot expired since release, even one the run was issued" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "still consumes at close a lot the run was issued and that has expired since (A2)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes no expired lot at the close of a run made where its components sit (S1a)" ·
+  MC-608 · MC-611 · MC-502 · MC-504 · MC-514
+- **An expired lot chosen by hand, for a shipment or a release, is
+  refused,** naming the lot and saying to write it off on Inventory with
+  Correct the count, or send it back to its supplier; nothing moves.
+  Inventory's own Move, Ship out, Send sample and Correct the count still
+  take any lot, which is how expired stock leaves.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses an expired lot chosen by hand, naming it and what to do, and moves nothing (1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)" ·
+  partly tested ·
+  MC-608 · MC-502
+- **Where expired lots are part of a place's shortfall, the refusal says
+  how many:** "Only 44 of CALM-90 can ship: 6 here have expired.", and
+  the same for a run's release, top-up and close, saying what to do next.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses too little, saying how many here have expired, and moves nothing" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
+  MC-608 · MC-514
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

@@ -93,7 +93,10 @@ export class ProductionOrderEnvelope {
   productionOrder!: RunDetail;
 }
 
-/** A lot at the source, with what earliest-expiry-first would take. */
+/**
+ * A lot at the source, with what earliest-expiry-first would take, the
+ * expired last (ADR-097).
+ */
 export class IssuePlanLot {
   lotId!: string;
   code!: string;
@@ -104,6 +107,11 @@ export class IssuePlanLot {
   onHand!: string;
   take!: string;
   taken!: boolean;
+  /**
+   * Expired by the organization's today: listed so it is seen, never
+   * taken, and refused when chosen by hand (ADR-097, R1).
+   */
+  expired!: boolean;
 }
 
 /** One recipe line as release would issue it, before anything moves. */

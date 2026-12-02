@@ -16,7 +16,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { assertTakeable, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
-import { allocateFefo } from '../stock/lot-allocation';
+import { allocateFefo, assertPickedLots } from '../stock/lot-allocation';
 import { StockService } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
 import type {
@@ -400,12 +400,8 @@ export class ProductionExecutionService {
 
   /**
    * The lots one tracked line is issued from: the person's pick if they made
-   * one, otherwise earliest expiry first.
-   *
-   * A pick must add up to exactly what the line needs. Checked in SQL,
-   * because summing decimal strings in JavaScript is the drift ADR-025 exists
-   * to prevent. Whether each lot belongs to the component and holds enough at
-   * the source is left to the stock service, which already refuses both.
+   * one, checked as Ship's is, adding up and none expired (ADR-097, S12),
+   * otherwise earliest expiry first, the expired left out.
    */
   private async lotsToIssue(
     tx: Tx,
@@ -421,39 +417,17 @@ export class ProductionExecutionService {
         locationId: sourceLocationId,
         quantity: line.quantityPlanned,
         sku: line.sku,
+        takenFor: 'run',
       });
     }
 
-    const values = sql.join(
-      picked.map((entry) => sql`(${entry.quantity}::numeric)`),
-      sql`, `,
+    await assertPickedLots(
+      tx,
+      organizationId,
+      picked,
+      line.quantityPlanned,
+      line.sku,
     );
-
-    const result = await tx.execute(sql`
-      select
-        sum(v.q) = ${line.quantityPlanned}::numeric as matches,
-        sum(v.q)::text as total
-      from (values ${values}) as v(q)
-    `);
-
-    const [check] = result.rows as { matches: boolean; total: string }[];
-
-    if (!check.matches) {
-      throw new BadRequestException(
-        t(
-          {
-            id: 'production.lotsChosenSkuAdd',
-            defaultMessage:
-              'The lots chosen for {sku} add up to {total}, but the run needs {quantityPlanned}',
-          },
-          {
-            sku: line.sku,
-            total: check.total,
-            quantityPlanned: line.quantityPlanned,
-          },
-        ),
-      );
-    }
 
     return picked;
   }

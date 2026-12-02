@@ -298,6 +298,11 @@ export class ProductionOrdersService {
    * than trusting what the dialog saw. Scaling is scaledQuantity, which
    * release uses, so the numbers agree.
    *
+   * Expired lots are listed and never taken, as release takes none
+   * (ADR-097), and a line's shortfall leaves them out: for a run made where
+   * its components sit too, whose close is the first pick from the shelf,
+   * so the dialog says it before production starts (S1a).
+   *
    * With it, what release would do with the recipe's licence (ADR-050), from
    * the same check release runs, so the dialog can show a refusal or ask
    * for a reason before Release is pressed. Unlocked, like the rest.

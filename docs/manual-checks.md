@@ -1179,11 +1179,19 @@ a second organization.
 - **MC-501** A recipe (BOM): draft, add lines, promote. A promoted recipe
   cannot be edited; a new version is a duplicate.
 - **MC-502** Plan a run from the recipe. Release: the dialog previews which
-  lots it will take, earliest expiry first, before anything moves.
+  lots it will take, earliest expiry first, before anything moves. With a
+  lot of a component expired on the source shelf *(ADR-097, R1)*, it is
+  listed last and takes nothing, and the run is released from the good
+  lots; chosen by hand in Choose lots, Release is refused, naming the lot
+  and saying to write it off on Inventory with Correct the count or send
+  it back to its supplier. With too few good lots there, the refusal says
+  how many there have expired.
 - **MC-503** Record output into a new batch number. A second recording
   offers the batch by its code.
 - **MC-504** Close over plan: the top-up comes from the shelf, and the
-  variance is flagged and notified.
+  variance is flagged and notified. A lot that expired after release is
+  passed over by the top-up, even one release took *(ADR-097)*, and
+  still consumed where the run was issued it.
 - **MC-505** The run's cost panel shows the material cost posted to the
   batch, and its unit cost.
 - **MC-506** A licence on the recipe shows on the run as it stood at
@@ -1230,6 +1238,13 @@ a second organization.
   from the lot made at the start, at the run's place, and from no other
   lot there; the run's cost panel shows the component at that lot's
   cost.
+- **MC-514** *(ADR-097, S1a)* A run made where its components sit, with
+  an expired lot of a component on that shelf beside good ones. Release
+  from the run's own place, then close: the good lots are consumed, the
+  expired one is left on the shelf. With fewer good lots there than the
+  run needs, the issue plan the release dialog reads gives the shortfall
+  before release, and close is refused, saying how many there have
+  expired, and nothing is consumed.
 
 ## 6. Selling
 
@@ -1250,7 +1265,12 @@ a second organization.
   a run made where the item is kept: on hand grows, but nothing more is
   held and Free stays as it was (ADR-093).
 - **MC-608** Ship part of a sale without choosing lots: earliest expiry goes
-  first. Ship the rest choosing a lot by hand.
+  first, and an expired lot never *(ADR-097, R1)*: with 6 expired beside 60
+  good and 50 to ship, all 50 leave the good lot. Ship the rest choosing a
+  lot by hand; an expired lot chosen is refused, naming it and saying to
+  write it off on Inventory with Correct the count or send it back to its
+  supplier, and nothing moves. With 6 expired beside 44 good and 50 to
+  ship, Ship is refused: only 44 can ship, 6 here have expired.
 - **MC-609** Shipping cannot take stock held for an earlier order. With an
   expired lot on the shelf, shipping the later order more than it holds is
   refused, saying how many are expired or issued and that the item's Where
@@ -1258,8 +1278,9 @@ a second organization.
 - **MC-610** Void a shipment: its stock returns to the shelf, the order's
   shipped quantity goes back down, and the shipment shows as voided.
 - **MC-611** The shipment dialog previews the lots before anything moves,
-  earliest expiry first. The shipments list and the packing slip name each
-  code and lot (demo: SO-DEMO-1).
+  earliest expiry first, an expired lot last and taking nothing (ADR-097).
+  The shipments list and the packing slip name each code and lot (demo:
+  SO-DEMO-1).
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8284,3 +8305,6 @@ first.
   under it, says to refresh it: MC-R117 added.
 - 2026-12-02: #731, seed:volume refuses to replace another database's
   manifest unless told to, and keeps the one it replaces: MC-R118 added.
+- 2026-12-02: ADR-097, picking never takes an expired lot, nor by hand,
+  and a shortfall says how many have expired: MC-502, MC-504, MC-608 and
+  MC-611 extended, MC-514 added.

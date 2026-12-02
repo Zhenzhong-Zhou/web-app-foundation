@@ -111,7 +111,10 @@ export class ShipmentEnvelope {
   shipment!: PackingSlip;
 }
 
-/** A lot the plan would ship from, earliest expiry first. */
+/**
+ * A lot the plan would ship from, earliest expiry first, the expired last
+ * (ADR-097).
+ */
 export class ShipmentPlanLot {
   lotId!: string;
   code!: string;
@@ -127,6 +130,11 @@ export class ShipmentPlanLot {
   /** What earliest-expiry-first takes from this lot; "0" when none. */
   take!: string;
   taken!: boolean;
+  /**
+   * Expired by the organization's today: listed so it is seen, never
+   * taken, and refused when chosen by hand (ADR-097, R1).
+   */
+  expired!: boolean;
 }
 
 export class ShipmentPlanLine {

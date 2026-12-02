@@ -863,7 +863,8 @@ describe('Reorder points (e2e)', () => {
       });
       await point(alpha.agent, bottle, '100');
       const bomId = await recipe(alpha.agent, focus, bottle, '1');
-      // Earliest expiry first takes the expired lot first, then 60 more.
+      // Release takes 100 good ones, the expired 40 left on the shelf
+      // (ADR-097, R1).
       await run(
         alpha.agent,
         { outputId: focus, bomId, locationId: kitchen, quantityPlanned: '100' },
@@ -875,11 +876,11 @@ describe('Reorder points (e2e)', () => {
       expect(detail).toMatchObject({
         usable: [
           { locationName: 'KITCHEN', usable: '0.0000' },
-          { locationName: 'SHELF', usable: '440.0000' },
+          { locationName: 'SHELF', usable: '400.0000' },
         ],
         // Left out at every location, in all.
         expired: '40.0000',
-        issued: '60.0000',
+        issued: '100.0000',
       });
       // Only what the opened row shows: no field it does not read.
       expect(Object.keys(detail.usable[0]).sort()).toEqual([
@@ -890,7 +891,7 @@ describe('Reorder points (e2e)', () => {
       expect(detail).not.toHaveProperty('drafts');
       // The row's usable is what the lines add up to.
       const [row] = (await listed(alpha)).entries;
-      expect(row.position).toBe('440.0000');
+      expect(row.position).toBe('400.0000');
     });
 
     it('names no place to a reader without locations.view: the row’s usable stands alone', async () => {

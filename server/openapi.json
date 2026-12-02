@@ -16070,6 +16070,9 @@
           },
           "taken": {
             "type": "boolean"
+          },
+          "expired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -16079,7 +16082,8 @@
           "expiresAt",
           "onHand",
           "take",
-          "taken"
+          "taken",
+          "expired"
         ]
       },
       "IssuePlanLine": {
@@ -23887,6 +23891,9 @@
           },
           "taken": {
             "type": "boolean"
+          },
+          "expired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23896,7 +23903,8 @@
           "expiresAt",
           "onHand",
           "take",
-          "taken"
+          "taken",
+          "expired"
         ]
       },
       "ShipmentPlanLine": {

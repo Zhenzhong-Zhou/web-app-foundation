@@ -38,7 +38,8 @@ class ShipLineDto {
 
   /**
    * Hand-picked lots, replacing earliest-expiry-first for this line only. They
-   * must add up to `quantity`; the server checks, in SQL.
+   * must add up to `quantity`, and none may have expired (ADR-097); the
+   * server checks, in SQL.
    */
   @IsOptional()
   @IsArray()
