@@ -30,6 +30,12 @@
   or it comes back with the next edit of its lines.
 - **No screenshot with a password field unmasked** (2 December 2026):
   one showed a real password, which was changed the next day.
+- **When GitHub loses events** (2 December 2026, its Webhooks and
+  Actions incident): a line that watches a pull request's checks and
+  then merges is run only once the CI checks are listed; a pull request
+  whose events were lost is closed and reopened; a merge refused with
+  every required check green is cleared by a new commit; and code
+  scanning's result is not a required check and cannot be run again.
 
 ## Issues and labels
 

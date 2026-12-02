@@ -27,8 +27,9 @@ On 2 December 2026:
 - **Expired lots and the pick list, ADR-097** ([#333], [#670], [#156]),
   with [its ADR](adr/0097-expired-lots-and-the-pick-list.md): planned on
   2 December on `adr-097-expired-lots-pick-list`, from `main` at
-  f906c9d0, its requirements confirmed before drafting and its
-  questions answered 1a to 8a. Picking never takes an expired lot, by
+  f906c9d0, `main` at 5407914f merged in the same day (0b73c38e), its
+  requirements confirmed before drafting and its questions answered 1a
+  to 8a. Picking never takes an expired lot, by
   the usable-stock test, on Ship, a release and a top-up, by the rule
   or by hand; Ship takes from a whole site, each lot from its own
   shelf, and Ship from lists only the places that hold the goods; a
@@ -98,7 +99,8 @@ On 2 December 2026:
   scheduled workflows off the hour and the half hour; [#773] ([#648]),
   a list that changed under Show more saying to refresh it; and [#774]
   ([#656]), Performance's median job named without an expression.
-  [#775] ([#731]) is open on 2 December at noon, its checks awaited.
+  [#775] ([#731]), `seed:volume` refusing to replace another
+  database's manifest, merged on 2 December (5407914f), squashed.
   `/triage` ran on 1 December: [#769] filed, what ADR-096 left; [#770]
   filed, the lock files' indirect packages, `when-touched`; [#723]
   moved to `fix-now`; and seven comments. [#598] is parked by decision
@@ -108,7 +110,9 @@ On 2 December 2026:
   fifth item, the leaked-password check on a throwaway account. The
   credit month from 9 November stands at 47.51 of its 100 US dollars
   on 2 December, over 46 runs, by the runner's own estimate, the run
-  for [#731] among them (39 minutes, 1.42 US dollars).
+  for [#731] among them (39 minutes, 1.42 US dollars). The session
+  that ran the last of them counts about 18.08 US dollars for its own
+  picks, over seventeen runs and one probe.
 - **Drawn on the canvas and not built:** the rows "Orders v1" and
   "Orders v3" (the pick list, Ship from a whole site, expired lots, the
   flow and the states) wait for `adr-097-expired-lots-pick-list`, which
@@ -585,8 +589,8 @@ On 2 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 2 December, the fix runner's [#774],
-  squashed, `main` then at f906c9d0. Late on 1 December, [#767] (a new
+- **The last merges:** on 2 December, the fix runner's [#774] and
+  then [#775], each squashed, `main` then at 5407914f. Late on 1 December, [#767] (a new
   password, ADR-096) as a merge commit (9534a74b), then the fix
   runner's [#768], [#771], [#772] and [#773], each squashed. Earlier
   on 1 December, the fix runner's [#754],
@@ -888,7 +892,9 @@ On 2 December 2026:
   December the planning skill's uploaded copy was compared with
   `main`'s, the two matching, and the maintainer's password on the live
   site was changed, a screenshot of 1 December having shown the old
-  one. Still to do: check 4, the error tracker read for "the password
+  one; both test passwords were refused there that day, so the lookup
+  had not failed open. For the next `/triage`: the two leftovers in
+  [#775]'s comment of 2 December. Still to do: check 4, the error tracker read for "the password
   leak lookup", none expected; the planning skill's evals; Project
   knowledge re-synced, last synced before [#768]; the secret scanner's
   matches 42533594, 42533593 and 42533595 set to ignored on its
