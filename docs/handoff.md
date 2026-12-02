@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 1 December 2026
+# web-app-foundation — handoff, 2 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,8 +13,32 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 1 December 2026:
+On 2 December 2026:
 
+- **The maintainer leaves the company at the end of December 2026,**
+  and December's plan, decided on 1 December and confirmed on 2
+  December, replaces the order under Still to do, in code: five feature
+  branches, then [#553] and [#724] if days are left, a freeze from 24
+  December, and a short handover guide in the last week. The company
+  does not use the application for real work yet, and nobody keeps it
+  running afterwards: it is handed over shown working, on a free
+  database that lasts a month. The plan's table is under Still to do,
+  in code, and its dates under Dates.
+- **Expired lots and the pick list, ADR-097** ([#333], [#670], [#156]),
+  with [its ADR](adr/0097-expired-lots-and-the-pick-list.md): planned on
+  2 December on `adr-097-expired-lots-pick-list`, from `main` at
+  f906c9d0, its requirements confirmed before drafting and its
+  questions answered 1a to 8a. Picking never takes an expired lot, by
+  the usable-stock test, on Ship, a release and a top-up, by the rule
+  or by hand; Ship takes from a whole site, each lot from its own
+  shelf, and Ship from lists only the places that hold the goods; a
+  pick list is printed, stored, and followed by Ship; an order gains an
+  internal picking note. Six smaller steps may drop when the branch
+  runs past 6 December: [#698], a customer's minimum shelf life,
+  [#696], the orders rules file ([#652]), Record output's two expiry
+  rules ([#331], [#442]) and a value printed once ([#747]). Its boards
+  are the canvas's row "订单 第三版 · Orders v3". **Next:** its build,
+  by its brief in the ignored `tmp/adr-097-expired-lots-pick-list/`.
 - **A new password, ADR-096** ([#725]), with
   [its ADR and its as-built](adr/0096-a-new-password.md): planned on 30
   November and built on 1 December on `fix-725-leaked-passwords`, from
@@ -34,10 +58,9 @@ On 1 December 2026:
   7. Its reviews walked `join` and `set-up`, every task finished, and
   left 32 findings: 16 mended, [#764] and [#765] filed, [#622]
   commented. The full verify passed at 28c95d13 on 1 December, and
-  `main` came in last at c244acca. **Left:** every browser's run on
-  GitHub read green, the merge, and what follows it (Still to do, by
-  hand). **Next:** expired lots with the pick list (Still to do, in
-  code).
+  `main` came in last at c244acca. Merged on 1 December as a merge
+  commit (9534a74b) and deployed. **Left:** what follows the merge
+  (Still to do, by hand). **Next:** the branch above.
 - **The fix runner, 30 November and 1 December:** on 30 November six
   fixes merged, each squashed:
   [#741] ([#740]), a ship dialog's test setting its own clock; [#738]
@@ -61,19 +84,38 @@ On 1 December 2026:
   day Dependabot's [#756] took the Agent SDK to 0.3.331, on which the
   runner has since fixed [#729], and its [#761] and [#762] closed
   Dependabot alerts 19, 21 and 22 (Dates); no alert is open. [#766]
-  ([#750]) is open and not merged: its first run on CI failed on the
+  ([#750]) was closed unmerged: its first run on CI failed on the
   test it set out to steady, as [#750]'s comment of 1 December says,
   and the failed run's report is kept to 8 December. `/triage` ran on
   30 November: [#750], [#751] and [#752] filed, and [#753] for what
-  that day left. Only `main`, `release/v0.4`, [#766]'s branch and
-  [#767]'s remain on GitHub. Waiting for the runner: [#598]. [#751],
-  the weekly Performance run judging nothing, wants a look before the
-  pick-list branch, and is too wide for the runner.
-- **Drawn on the canvas and not built:** the row "Orders v1", the pick
-  list with a sale's returns, waits for the expired-lots and pick-list
-  branch ([#333], [#670]). Of "Orders v2", the packing slip's signing
-  block is built ([#746]). Ship from ([#156]) and a value printed once
-  ([#747]) are still to draw, in that branch's planning.
+  that day left. No pick is left for the runner (below). [#751],
+  the weekly Performance run judging nothing, is too wide for the
+  runner: ADR-097's branch takes its first half, the run judging again.
+- **The fix runner and the triage, 1 and 2 December:** after [#766]
+  closed, five more merged, each squashed: [#768] ([#750]), Plan a
+  run's test waiting for the Uses list; [#771] ([#659]), the probe
+  asking only which model it runs on; [#772] (part of [#723]), the
+  scheduled workflows off the hour and the half hour; [#773] ([#648]),
+  a list that changed under Show more saying to refresh it; and [#774]
+  ([#656]), Performance's median job named without an expression.
+  [#775] ([#731]) is open on 2 December at noon, its checks awaited.
+  `/triage` ran on 1 December: [#769] filed, what ADR-096 left; [#770]
+  filed, the lock files' indirect packages, `when-touched`; [#723]
+  moved to `fix-now`; and seven comments. [#598] is parked by decision
+  598c: `when-touched`, waiting for [#764]'s design decision. Two
+  comments of 2 December: on [#764], that a test can measure layout
+  shift, and a Try again button that cannot help; and on [#769], a
+  fifth item, the leaked-password check on a throwaway account. The
+  credit month from 9 November stands at 47.51 of its 100 US dollars
+  on 2 December, over 46 runs, by the runner's own estimate, the run
+  for [#731] among them (39 minutes, 1.42 US dollars).
+- **Drawn on the canvas and not built:** the rows "Orders v1" and
+  "Orders v3" (the pick list, Ship from a whole site, expired lots, the
+  flow and the states) wait for `adr-097-expired-lots-pick-list`, which
+  builds them. The returns board of "Orders v1" ([#671]) waits for the
+  branch after it, returns to a supplier ([#262]). Of "Orders v2", the
+  packing slip's signing block is built ([#746]). A value printed once
+  ([#747]) is still to draw, before its step.
 - **The counts kept ready, ADR-095** ([#716], [#625]), with
   [its ADR and its as-built](adr/0095-the-counts-kept-ready.md): built
   from 27 to 29 November on `adr-095-counts-kept-ready`, from `main` at
@@ -543,7 +585,11 @@ On 1 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 1 December, the fix runner's [#754],
+- **The last merges:** on 2 December, the fix runner's [#774],
+  squashed, `main` then at f906c9d0. Late on 1 December, [#767] (a new
+  password, ADR-096) as a merge commit (9534a74b), then the fix
+  runner's [#768], [#771], [#772] and [#773], each squashed. Earlier
+  on 1 December, the fix runner's [#754],
   [#749], [#755], [#757], [#759], [#760] and [#763], each squashed,
   and Dependabot's [#756], [#762] and [#761], `main` then at 94750bb4.
   On 30 November, the fix runner's [#741],
@@ -809,13 +855,50 @@ On 1 December 2026:
   Render deletes the old one
   about 19 December. Record the new dates here. A free Render database lasts 30
   days, so until a paid one this comes back monthly; Neon and Supabase
-  are free candidates for the replacement.
+  are free candidates for the replacement. Not done on 2 December: it
+  is the first job by hand.
+- **Each evening to 9 December:** the scheduled backup is read, and
+  where none came that day it is run by hand, `gh workflow run
+  backup.yml`. The last by hand was run 46924391604, on 2 December at
+  09:19; that day's scheduled run, set for 3:07 am, had not come by
+  then.
 - **9 December:** the API credit's month ends (Where things stand,
-  "Small fixes on the API credit").
+  "Small fixes on the API credit"). The same day a week of scheduled
+  runs is read, with one comment on [#723]: if runs are still dropped,
+  moving the minutes was not the cure.
+- **14 December:** Dependabot offers Playwright 1.65.2, which is not
+  merged ([#521]): its pull request is closed, or a one-line patch adds
+  it to Dependabot's ignore list.
+- **19 December:** [#553] is decided. The rename starts only if its
+  second deploy can land by 23 December; otherwise it is left out, its
+  reason in the handover guide.
+- **24 December:** the freeze. After it only the docs, the handover
+  guide and the database change.
+- **The last days of December:** a new free database, so the
+  application runs a month after the maintainer has left; the handover
+  guide; and the company's own copy of the repository, a fork at a
+  tagged release, in an account the company can sign in to.
 
 ## Still to do, by hand
 
-- **After [#767]'s merge,** none of it done yet: the merge, as a merge
+- **After [#767]'s merge, as it stands on 2 December:** done on 1
+  December: the merge, as a merge commit; `main`'s Deploy; the by-hand
+  checks 2 and 3 on the live site, the start line in Render's log and a
+  leaked password refused; and `/triage` (Where things stand). On 2
+  December the planning skill's uploaded copy was compared with
+  `main`'s, the two matching, and the maintainer's password on the live
+  site was changed, a screenshot of 1 December having shown the old
+  one. Still to do: check 4, the error tracker read for "the password
+  leak lookup", none expected; the planning skill's evals; Project
+  knowledge re-synced, last synced before [#768]; the secret scanner's
+  matches 42533594, 42533593 and 42533595 set to ignored on its
+  dashboard, since its Skip covers one scan; the dry-run list of
+  `scripts/clean-local.sh` read before `--yes`, the ignored
+  `tmp/from-096` holding ADR-096's folder; MC-R111 on the live site;
+  and at the next `org:invite` run, "encrypted, server checked" printed
+  before it asks.
+- **After [#767]'s merge, as written before it,** the bullet above
+  saying what is done since: the merge, as a merge
   commit; `main`'s Deploy read green, `/api/health` still saying
   `apiRevision: 7`; then the four checks under "By hand, after the
   deploy" in [ADR-096's as-built](adr/0096-a-new-password.md), the
@@ -1096,8 +1179,35 @@ On 1 December 2026:
 
 ## Still to do, in code
 
-The order (27 October 2026, revised 1 November), each item a pull
-request or a set of them:
+**December's plan** (decided on 1 December 2026, confirmed on 2
+December) is the order until the maintainer leaves. A branch takes one
+to three days; the days are a guess, corrected as branches finish.
+
+| # | Branch | Issues | Days |
+| --- | --- | --- | --- |
+| 1 | Expired lots with the pick list, ADR-097 (Where things stand) | [#333], [#670], [#156] | 2 to 6 December |
+| 2 | Return to a supplier, with [#671] | [#262] | 7 to 9 December |
+| 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
+| 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
+| 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
+| 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
+| 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
+
+- **3 and 4 are one ADR and one canvas row,** stock at another party's
+  place, built as two branches in a row, on the partner-owned sites
+  the application has for contract manufacturers (ADR-030).
+- **Three guard rails:** the freeze from 24 December; [#553] decided
+  on 19 December (Dates); and a rider marked "may drop" in a branch's
+  playback left whole when the branch has not reached its review step
+  by its last planned day.
+- **Left out of December:** the data import ([#552]), consignment in,
+  reports, barcodes and labels ([#441]), [#310]'s dialogs, Orders
+  rebuilt to the design language, the audit log ([#133], [#168]) and
+  TypeScript 7 ([#336]).
+
+The order as it stood before (27 October 2026, revised 1 November),
+kept for what December leaves out, each item a pull request or a set of
+them:
 
 1. **`docs-start-here`,** [#291]: merged 28 October.
 2. **Triage:** done 28 October (above).
@@ -1594,6 +1704,7 @@ Not repeated here; each list has one home:
 [#644]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/644
 [#646]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/646
 [#647]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/647
+[#648]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/648
 [#650]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/650
 [#652]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/652
 [#653]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/653
@@ -1636,6 +1747,8 @@ Not repeated here; each list has one home:
 [#693]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/693
 [#694]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/694
 [#695]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/695
+[#696]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/696
+[#698]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/698
 [#701]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/701
 [#714]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/714
 [#715]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/715
@@ -1689,3 +1802,11 @@ Not repeated here; each list has one home:
 [#765]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/765
 [#766]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/766
 [#767]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/767
+[#768]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/768
+[#769]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/769
+[#770]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/770
+[#771]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/771
+[#772]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/772
+[#773]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/773
+[#774]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/774
+[#775]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/775

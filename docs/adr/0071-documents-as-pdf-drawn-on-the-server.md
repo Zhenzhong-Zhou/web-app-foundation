@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-16
 areas: [invoices, orders, documents]
 amends: [ADR-046, ADR-054, ADR-055, ADR-070]
-amended-by: [ADR-051, ADR-072, ADR-073, ADR-080]
+amended-by: [ADR-051, ADR-072, ADR-073, ADR-080, ADR-097]
 ---
 
 # ADR-071 — Documents as PDF, drawn on the server (amends ADR-046, ADR-054, ADR-055 and ADR-070)
@@ -596,3 +596,11 @@ budget is 1,200 ms, from a first median of 931 ms at small on GitHub's
 runners, the line ten requests make on the server's one thread, where
 one alone takes 43 to 48 ms on the Mac; ADR-051's Watch keeps that
 thread.
+
+## Amendment (December 2026) — a seventh document, the pick list (ADR-097)
+
+The pick list is drawn by the same renderer and is the first document
+that is not a customer's: it prints in one language, that of whoever
+prints it, and is never listed with an order's invoices and slips. It
+is the next new document #278 waited for, so the document text takes
+the organization's time zone as a required argument from here on.

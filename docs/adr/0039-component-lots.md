@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-22
 areas: [production-orders, stock]
+amended-by: [ADR-097]
 ---
 
 # ADR-039 — Component lots: earliest expiry first, with a hand-picked override
@@ -71,3 +72,14 @@ The run page lists the lots per component: issued while the
 run is open, consumed once it closes. Untracked components are unchanged, one
 transfer and one consumption each. Revisit when a real case needs hand-picked
 lots at close, or reservations that hold a preview's allocation until release.
+
+## Amendment (December 2026) — an expired lot is never picked (ADR-097)
+
+Earliest expiry first had no lower bound, so a lot past its day was the
+first one taken (#333). From ADR-097 the candidates leave out a lot
+whose day is before the organization's today, by the one test usable
+stock reads; a lot with no day, or with its expiry still to add, stays.
+The order among the rest is unchanged. A lot picked by hand is refused
+when it has expired, at a release as at a shipment. Close is unchanged:
+it consumes the lots the run was issued, expired or not, since that
+stock left its shelf at release.
