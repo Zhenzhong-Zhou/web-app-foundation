@@ -282,7 +282,8 @@ a second organization.
   Category reads it by its path. Choosing Vitamins and minerals lists its items
   and those of the categories under it, a chip names it, and its × shows
   every category again. Once the last uncategorised item is moved,
-  Uncategorised says every item has a category, with Show all items. A search reads each tab's count again; with none
+  Uncategorised says every item of the open tab's type has a category
+  (on All, every item), with Show all items. A search reads each tab's count again; with none
   on the open tab, the list says how many match on another tab, with
   "See in …" opening it and Clear search.
 - **MC-211** Items' list, past fifty (the volume database's): Showing 50
@@ -5469,6 +5470,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R119** *(On a type's tab, Uncategorised emptied said "Every item has
+  a category." while other types still held items with none, #591)* On
+  Items' Raw materials tab, with every raw material in a category and a
+  product without one, choose Uncategorised: the list reads "Every raw
+  material has a category.", with Show all items. On All, with the
+  product still uncategorised, it lists the product; once the product has
+  a category, it reads "Every item has a category." The same in Français
+  and 简体中文.
+
 - **MC-R118** *(seed:volume, run against a spare database, replaced the
   real volume database's manifest, so perf read another database's
   organizations, #731)* With `server/perf/volume-small.json` written for
@@ -8284,3 +8294,5 @@ first.
   under it, says to refresh it: MC-R117 added.
 - 2026-12-02: #731, seed:volume refuses to replace another database's
   manifest unless told to, and keeps the one it replaces: MC-R118 added.
+- 2026-12-02: #591, Uncategorised emptied on a type's tab names that
+  type, and only All says every item has a category: MC-R119 added.

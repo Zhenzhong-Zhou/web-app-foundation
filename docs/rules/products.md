@@ -375,14 +375,15 @@ How this file is kept is in the [README](README.md).
   for whoever may not add, only that there are none, and whom to ask; a search with no match on the open
   tab says so, and where the matches are when another tab holds them;
   filters matching nothing offer Show all items, and Uncategorised once
-  emptied says every item has a category. Loading, its rows are placeholders after 250 ms, the head, tabs and
+  emptied says every item of the open tab's type has a category, on All every item. Loading, its rows are placeholders after 250 ms, the head, tabs and
   filters kept. Failed, only the list's part says it could not be read,
   with Try again, the tabs' counts reading "—". Show 50 more failing keeps
   the rows shown and says the next 50 could not be loaded, with Try again.
   [ADR-092](../adr/0092-items.md#decision--how-it-behaves) ·
   [test](../../client/src/products/products-page.test.tsx) "says no items yet for an empty catalogue, and nothing matches for an empty search" ·
   [test](../../client/src/products/products-page.test.tsx) "says where a search’s matches are when this tab has none, with a button there" ·
-  [test](../../client/src/products/products-page.test.tsx) "says every item has a category once Uncategorised is empty, with Show all items" ·
+  [test](../../client/src/products/products-page.test.tsx) "says every item of the tab’s type has a category once Uncategorised is empty, with Show all items" ·
+  [test](../../client/src/products/products-page.test.tsx) "says every item has a category on All once Uncategorised is empty" ·
   [test](../../client/src/products/products-page.test.tsx) "says whom to ask where Add item would be, for a role that cannot add" ·
   [test](../../client/src/products/products-page.test.tsx) "tells a role that cannot add only that there are no items yet" ·
   [test](../../client/src/products/products-page.test.tsx) "says the list could not be read, with Try again, the tabs’ counts unknown" ·

@@ -1963,7 +1963,7 @@
   "products.edit.typeHelp": "It then shows under its new type. Its stock, lots and History stay as they are.",
   "products.editItem": "Edit item",
   "products.empty": "No items yet. Add what you sell first, or the raw materials you make it from.",
-  "products.empty.allCategorised": "Every item has a category.",
+  "products.empty.allCategorised": "{type, select, good {Every product has a category.} material {Every raw material has a category.} packaging {All packaging has a category.} supply {Every supply has a category.} sample {Every sample has a category.} equipment {All equipment has a category.} other {Every item has a category.}}",
   "products.empty.clearSearch": "Clear search",
   "products.empty.elsewhere": "Nothing in {tab} matches “{search}”. {count, plural, one {# item} other {# items}} in {other} {count, plural, one {matches} other {match}}.",
   "products.empty.filtered": "No items match these filters.",
