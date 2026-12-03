@@ -3639,6 +3639,11 @@ export type VoidShipmentDto = {
   reason: string;
 };
 
+export type UpdateShipmentDto = {
+  carrier?: string;
+  trackingNumber?: string;
+};
+
 export type OrderReturn = {
   id: string;
   toLocationId: string;
@@ -4176,6 +4181,7 @@ export const AuditAction = {
   ORDER_LINE_RECEIVED: 'order.line_received',
   ORDER_SHIPPED: 'order.shipped',
   ORDER_SHIPMENT_VOIDED: 'order.shipment_voided',
+  ORDER_SHIPMENT_UPDATED: 'order.shipment_updated',
   ORDER_PICK_LIST_PRINTED: 'order.pick_list_printed',
   ORDER_RETURN_RECEIVED: 'order.return_received',
   ORDER_LINE_ADDED: 'order.line_added',
@@ -4850,6 +4856,7 @@ export type AuditControllerListV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.shipment_updated'
       | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
@@ -4970,6 +4977,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.shipment_updated'
       | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
@@ -5302,6 +5310,7 @@ export type WorkControllerActivityV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.shipment_updated'
       | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
@@ -5422,6 +5431,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.shipment_updated'
       | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
@@ -8226,6 +8236,23 @@ export type ShipmentsControllerSlipV1Responses = {
 
 export type ShipmentsControllerSlipV1Response =
   ShipmentsControllerSlipV1Responses[keyof ShipmentsControllerSlipV1Responses];
+
+export type ShipmentsControllerUpdateDetailsV1Data = {
+  body: UpdateShipmentDto;
+  path: {
+    id: string;
+    shipmentId: string;
+  };
+  query?: never;
+  url: '/v1/orders/{id}/shipments/{shipmentId}';
+};
+
+export type ShipmentsControllerUpdateDetailsV1Responses = {
+  200: ShipmentEnvelope;
+};
+
+export type ShipmentsControllerUpdateDetailsV1Response =
+  ShipmentsControllerUpdateDetailsV1Responses[keyof ShipmentsControllerUpdateDetailsV1Responses];
 
 export type ShipmentsControllerPdfV1Data = {
   body?: never;

@@ -180,3 +180,54 @@ test('ships a sale in two parts, by lot, and closes the order', async ({
     page.getByRole('button', { name: 'Ship', exact: true }),
   ).toBeHidden();
 });
+
+/**
+ * Edit shipment details (ADR-097, S15a): Ship takes the carrier and the
+ * tracking number as optional and says they can come later; the Shipments
+ * tab takes them afterwards, focus back on the button that opened the
+ * dialog, and the shipment's heading reads them.
+ */
+test('ships with neither carrier nor tracking, adds both afterwards, and reads them on the Shipments tab', async ({
+  page,
+  freshOrg,
+}) => {
+  const { orderId } = await seedSale(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${orderId}`);
+
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await expect(ship.getByLabel('Ship E2E-SHIP-SCOOP')).toHaveValue('10.0000');
+  await expect(ship).toContainText(
+    'No carrier or tracking yet? You can add them after shipping.',
+  );
+  await ship.getByLabel('Ship E2E-SHIP-FOCUS').fill('0');
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+
+  const shipments = page.getByRole('tabpanel');
+  const heading = shipments.getByRole('heading', { level: 3 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).not.toContainText('Canada Post');
+
+  const edit = shipments.getByRole('button', { name: 'Edit shipment details' });
+  await edit.click();
+  const details = page.getByRole('dialog', { name: 'Edit shipment details' });
+  await details.getByLabel('Carrier').fill('Canada Post');
+  await details.getByLabel('Tracking number').fill('7023 4455 01');
+  await details.getByRole('button', { name: 'Save' }).click();
+
+  await expect(details).toBeHidden();
+  await expect(page.getByRole('status')).toContainText(
+    'Shipment details saved',
+  );
+  await expect(edit).toBeFocused();
+  await expect(heading).toContainText('Canada Post · 7023 4455 01');
+
+  // The order read again, as a reload does: the shipment keeps them.
+  await page.reload();
+  await page.getByRole('tab', { name: /Shipments/ }).click();
+  await expect(
+    page.getByRole('tabpanel').getByRole('heading', { level: 3 }),
+  ).toContainText('Canada Post · 7023 4455 01');
+});

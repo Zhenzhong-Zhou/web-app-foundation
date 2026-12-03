@@ -274,6 +274,10 @@ const NO_FACTS = new Map<string, string>([
   ['ReturnAuthorizationsController.raiseReplacement', RMA],
   ['ReturnAuthorizationsController.update', RMA],
   ['ShipmentsController.preview', READS_ONLY],
+  [
+    'ShipmentsController.updateDetails',
+    'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
+  ],
 ]);
 
 describe('code facts coverage', () => {

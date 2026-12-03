@@ -1349,6 +1349,18 @@ a second organization.
   Ship shows it at its top, and the next pick list prints it at its top.
   The packing slip, the invoice and the pro forma never show it, and the
   Activity log's entry for the change does not hold its words.
+- **MC-618** *(ADR-097, S15a)* As the demo Owner, open Ship on
+  SO-DEMO-2: under Carrier and Tracking number a line reads "No carrier
+  or tracking yet? You can add them after shipping."; close it. On
+  SO-DEMO-1's Shipments, its shipment has Edit shipment details. Press
+  it: Carrier reads Canada Post and Tracking number DEMO123456789CA.
+  Change the number to DEMO987654321CA and Save: "Shipment details
+  saved", focus back on Edit shipment details, the shipment's heading
+  reads the new number, and its Packing slip prints it. Empty Carrier and
+  Save: the heading and the slip show no carrier. The order's Activity
+  log shows "Shipment details changed" with each field from and to. Put
+  both back as they were. A voided shipment has no Edit shipment
+  details, and Fatima Haddad (Sales), who may not ship, sees it on none.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8397,3 +8409,6 @@ first.
   line saying when and which print, Ship following the latest print
   with a changed shelf named in amber, and the picking note on the
   order's form, its page and Ship: MC-616 and MC-617 added.
+- 2026-12-02: ADR-097, S15a, a shipment's carrier and tracking number
+  given or corrected after Ship by Edit shipment details on the Shipments
+  tab, and Ship saying they can come later: MC-618 added.

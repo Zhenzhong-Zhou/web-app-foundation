@@ -408,6 +408,19 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.country', defaultMessage: 'Country' }),
     read: 'country',
   },
+  // A shipment's, as typed (ADR-097, S15a): a carrier's name and its
+  // number, as an order's reference is kept, never a note.
+  carrier: {
+    name: t({ id: 'audit.field.carrier', defaultMessage: 'Carrier' }),
+    read: 'text',
+  },
+  trackingNumber: {
+    name: t({
+      id: 'audit.field.trackingNumber',
+      defaultMessage: 'Tracking number',
+    }),
+    read: 'text',
+  },
   taxRegistrationNumber: {
     name: t({
       id: 'audit.field.taxRegistrationNumber',

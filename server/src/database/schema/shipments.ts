@@ -33,12 +33,15 @@ import { users } from './users';
  * record of stock leaving (ADR-023) and a recall — which customers received
  * lot X — reads straight from it.
  *
- * Immutable, like a movement, with one exception: a shipment recorded before
+ * Immutable, like a movement, with two exceptions. A shipment recorded before
  * the box actually left can be voided (ADR-041). Voiding writes the three
  * void columns once and never deletes the row — the shipment, its packing
- * slip and its movements stay, and reversing movements reference it. There is
- * still no updated_at: the void columns are the only change a shipment ever
- * sees, and they say when it happened themselves.
+ * slip and its movements stay, and reversing movements reference it. And
+ * while it stands, its carrier and tracking number may be given or corrected
+ * after Ship, since a number often comes once the goods are packed (ADR-097,
+ * S15a). There is still no updated_at: the void columns say when they were
+ * written themselves, and the Activity log keeps when a carrier or tracking
+ * number changed, from what to what.
  */
 export const shipments = pgTable(
   'shipments',

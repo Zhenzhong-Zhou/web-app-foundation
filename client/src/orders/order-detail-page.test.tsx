@@ -572,6 +572,46 @@ describe('OrderDetailPage lines', () => {
     });
 
     /**
+     * The carrier and tracking number after Ship (ADR-097, S15a): on each
+     * shipment that stands, for whoever may ship; a voided one keeps them,
+     * and the server refuses it, so it offers none.
+     */
+    it('offers Edit shipment details on a shipment that stands, for whoever may ship, and none on a voided one', async () => {
+      serveSale();
+      server.use(
+        http.get('/api/v1/orders/:id/shipments', () =>
+          HttpResponse.json([
+            { ...shipment, carrier: 'Purolator' },
+            {
+              ...shipment,
+              id: 'shipment-2',
+              carrier: 'Canpar',
+              voidedAt: '2026-09-25T17:00:00.000Z',
+              voidReason: 'Packed the wrong box',
+            },
+          ]),
+        ),
+      );
+      const { unmount } = renderPage(SALE_PERMISSIONS, SHIPMENTS_TAB);
+
+      expect(
+        await screen.findAllByRole('button', { name: 'Edit shipment details' }),
+      ).toHaveLength(1);
+      unmount();
+
+      renderPage(
+        SALE_PERMISSIONS.filter((key) => key !== 'orders.ship'),
+        SHIPMENTS_TAB,
+      );
+      expect(
+        await screen.findByRole('heading', { level: 3, name: /Purolator/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Edit shipment details' }),
+      ).not.toBeInTheDocument();
+    });
+
+    /**
      * Each shipment is a part of the tab, so its header is a heading one
      * level under the tab's, not the h6 its look would make it (#171).
      */

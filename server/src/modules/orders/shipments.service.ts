@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
+import { recordContext, recordUnchanged } from '../../core/audit/audit-context';
 import { sellerOf, siteOf } from '../../core/documents/parties';
 import { shipments } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -14,10 +19,13 @@ import type {
   Shipment,
   ShipmentShelf,
 } from './dto/shipment-response.dto';
+import type { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
 
 /**
- * Reading shipments: an order's list and one shipment's packing slip.
+ * Reading shipments: an order's list and one shipment's packing slip; and
+ * the one change to a shipment's own row that moves nothing, its carrier
+ * and tracking number (ADR-097, S15a).
  *
  * Shipping is ShippingService and voiding ShipmentVoidsService; this keeps
  * the reads, as InvoicesService does beside the services that write
@@ -289,6 +297,114 @@ export class ShipmentsService {
           : null,
         items: items.get(shipmentId) ?? [],
       };
+    });
+  }
+
+  /**
+   * Edit shipment details (ADR-097, S15a): the carrier and the tracking
+   * number, which often come after the goods are packed. Each one sent
+   * changes, an empty one clearing it; one left out stays. Nothing moves,
+   * and the packing slip reads the row, so printed again it shows them.
+   *
+   * A voided shipment is refused: its record stays as it was when it was
+   * voided. Read for update, so a void at the same moment waits for this
+   * save, or this one sees the void.
+   *
+   * Recorded under the order, beside Order shipped, with the shipment by
+   * reference and each field that changed, from and to: a carrier's name
+   * and a tracking number are what was typed, as an order's reference is
+   * (ADR-018, ADR-076), and no note. A save that changes nothing records
+   * nothing.
+   */
+  async updateDetails(
+    orderId: string,
+    shipmentId: string,
+    input: UpdateShipmentDto,
+  ): Promise<void> {
+    await this.tenantDb.transaction(async (tx, organizationId) => {
+      const [shipment] = await tx
+        .select({
+          carrier: shipments.carrier,
+          trackingNumber: shipments.trackingNumber,
+          voidedAt: shipments.voidedAt,
+        })
+        .from(shipments)
+        .where(
+          and(
+            eq(shipments.organizationId, organizationId),
+            eq(shipments.orderId, orderId),
+            eq(shipments.id, shipmentId),
+          ),
+        )
+        .for('update');
+
+      if (!shipment) {
+        throw new NotFoundException(
+          t({
+            id: 'orders.suchShipmentOrder',
+            defaultMessage: 'No such shipment on this order',
+          }),
+        );
+      }
+
+      if (shipment.voidedAt) {
+        throw new ConflictException(
+          t({
+            id: 'orders.shipmentVoidedDetails',
+            defaultMessage:
+              'That shipment has been voided, so its details stay as they were. Give the carrier and tracking number on a shipment that stands.',
+          }),
+        );
+      }
+
+      // Empty, or null as an API caller may send it, clears it; the DTO
+      // has trimmed it.
+      const carrier =
+        input.carrier === undefined ? undefined : input.carrier || null;
+      const trackingNumber =
+        input.trackingNumber === undefined
+          ? undefined
+          : input.trackingNumber || null;
+
+      const changes: Partial<typeof shipments.$inferInsert> = {
+        ...(carrier !== undefined && carrier !== shipment.carrier
+          ? { carrier }
+          : {}),
+        ...(trackingNumber !== undefined &&
+        trackingNumber !== shipment.trackingNumber
+          ? { trackingNumber }
+          : {}),
+      };
+
+      if (Object.keys(changes).length === 0) {
+        recordUnchanged();
+        return;
+      }
+
+      await tx
+        .update(shipments)
+        .set(changes)
+        .where(
+          and(
+            eq(shipments.organizationId, organizationId),
+            eq(shipments.id, shipmentId),
+          ),
+        );
+
+      recordContext({
+        shipmentId,
+        ...(changes.carrier !== undefined
+          ? { carrier: { from: shipment.carrier, to: changes.carrier } }
+          : {}),
+        ...(changes.trackingNumber !== undefined
+          ? {
+              trackingNumber: {
+                from: shipment.trackingNumber,
+                to: changes.trackingNumber,
+              },
+            }
+          : {}),
+      });
     });
   }
 }

@@ -36,6 +36,8 @@ On a purchase, **Receipts** lists each delivery with its lot and who received it
 
 Everything listed ships together, or nothing does: set a line to 0 to leave it for later. The packing slip and the invoice start from the shipment, on **Shipments**.
 
+No carrier or tracking number yet? Ship without them. Once you have them, press **Edit shipment details** on the shipment, on **Shipments**: an emptied field clears it, and its packing slip prints what you saved. A voided shipment keeps them as they were.
+
 > Only someone who may receive goods sees **Receive**, and only someone who may ship sees **Ship**. To do either, ask someone who may change roles.
 
 ## Finish an order {#finish}

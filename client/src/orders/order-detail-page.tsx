@@ -816,6 +816,9 @@ export function OrderDetailPage() {
                           (order.status === 'confirmed' ||
                             order.status === 'fulfilled')
                         }
+                        // A shipment's carrier and tracking number, at any
+                        // status: the server refuses only a voided one.
+                        canEditDetails={canShip}
                         orderClosed={order.status === 'fulfilled'}
                         canViewInvoices={canViewInvoices}
                         canInvoice={canInvoice && !order.isSample}

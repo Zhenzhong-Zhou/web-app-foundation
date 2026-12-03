@@ -26,6 +26,7 @@ import { packingSlipDocument } from '../src/modules/orders/packing-slip-document
 import { wordsOf } from './utils/document-words';
 import {
   addMember,
+  addViewer,
   body,
   createE2eApp,
   createLocation,
@@ -2303,6 +2304,188 @@ describe('Shipments (e2e)', () => {
         .post(voidOf(s.order.id, shipment.id))
         .send({ reason: REASON })
         .expect(404);
+    });
+  });
+
+  /**
+   * Edit shipment details (ADR-097, S15a): Ship takes the carrier and the
+   * tracking number as optional, since a number often comes once the goods
+   * are packed, and they are given or corrected afterwards on a shipment
+   * that stands.
+   */
+  describe('shipment details', () => {
+    /** All 10 of the scoop, with neither a carrier nor a tracking number. */
+    async function shipBare(org: Org, s: Awaited<ReturnType<typeof scenario>>) {
+      return body<{ shipment: PackingSlip }>(
+        await org.agent
+          .post(`/v1/orders/${s.order.id}/shipments`)
+          .send({
+            fromLocationId: s.shelf,
+            lines: [{ lineId: s.bottleLine, quantity: '10' }],
+          })
+          .expect(201),
+      ).shipment;
+    }
+
+    function detailsOf(orderId: string, shipmentId: string) {
+      return `/v1/orders/${orderId}/shipments/${shipmentId}`;
+    }
+
+    async function updates() {
+      return db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(eq(auditLog.action, 'order.shipment_updated'));
+    }
+
+    it('adds the carrier and tracking number after Ship, trimmed, the packing slip printed again showing them, the Activity log keeping each from and to', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const shipped = await shipBare(alpha, s);
+      expect(shipped.carrier).toBeNull();
+      expect(shipped.trackingNumber).toBeNull();
+
+      const { shipment } = body<{ shipment: PackingSlip }>(
+        await alpha.agent
+          .patch(detailsOf(s.order.id, shipped.id))
+          .send({ carrier: '  Canada Post ', trackingNumber: '7023 4455 01' })
+          .expect(200),
+      );
+      expect(shipment.id).toBe(shipped.id);
+      expect(shipment.carrier).toBe('Canada Post');
+      expect(shipment.trackingNumber).toBe('7023 4455 01');
+
+      // The Shipments tab reads them, and so does the slip printed again.
+      const [listed] = body<
+        { carrier: string | null; trackingNumber: string | null }[]
+      >(
+        await alpha.agent.get(`/v1/orders/${s.order.id}/shipments`).expect(200),
+      );
+      expect(listed).toMatchObject({
+        carrier: 'Canada Post',
+        trackingNumber: '7023 4455 01',
+      });
+      const slip = body<PackingSlip>(
+        await alpha.agent.get(detailsOf(s.order.id, shipped.id)).expect(200),
+      );
+      const words = wordsOf(
+        packingSlipDocument(slip, documentText('en', null, 'CA', 'UTC')),
+      );
+      expect(words).toContain('Carrier: Canada Post');
+      expect(words).toContain('Tracking: 7023 4455 01');
+
+      // Under the order, the shipment by reference, each field from and to.
+      const [logged] = await updates();
+      expect(logged.payload).toEqual({
+        shipmentId: {
+          id: shipped.id,
+          label: expect.stringContaining('7023 4455 01') as unknown,
+          orderId: s.order.id,
+        },
+        carrier: { from: null, to: 'Canada Post' },
+        trackingNumber: { from: null, to: '7023 4455 01' },
+      });
+
+      // One field corrected: only it is recorded; the same again, nothing.
+      await alpha.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ trackingNumber: '7023 4455 02' })
+        .expect(200);
+      await alpha.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ carrier: 'Canada Post', trackingNumber: '7023 4455 02' })
+        .expect(200);
+      const logs = await updates();
+      expect(logs).toHaveLength(2);
+      expect(logs.map((row) => row.payload)).toContainEqual(
+        expect.objectContaining({
+          trackingNumber: { from: '7023 4455 01', to: '7023 4455 02' },
+        }),
+      );
+      expect(
+        logs.filter((row) => (row.payload as Record<string, unknown>).carrier),
+      ).toHaveLength(1);
+    });
+
+    it('clears a value sent empty, leaves one left out as it was, and refuses one over 100 characters', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const shipped = await shipBare(alpha, s);
+      await alpha.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ carrier: 'Purolator', trackingNumber: 'PUR-1' })
+        .expect(200);
+
+      const { shipment } = body<{ shipment: PackingSlip }>(
+        await alpha.agent
+          .patch(detailsOf(s.order.id, shipped.id))
+          .send({ carrier: '   ' })
+          .expect(200),
+      );
+      expect(shipment.carrier).toBeNull();
+      expect(shipment.trackingNumber).toBe('PUR-1');
+
+      expect((await updates()).map((row) => row.payload)).toContainEqual(
+        expect.objectContaining({ carrier: { from: 'Purolator', to: null } }),
+      );
+
+      await alpha.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ trackingNumber: 'x'.repeat(101) })
+        .expect(400);
+      const [row] = await db
+        .select({ trackingNumber: shipments.trackingNumber })
+        .from(shipments)
+        .where(eq(shipments.id, shipped.id));
+      expect(row.trackingNumber).toBe('PUR-1');
+    });
+
+    it('refuses a voided shipment, saying why, and changes nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const shipped = await shipBare(alpha, s);
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments/${shipped.id}/void`)
+        .send({ reason: 'Recorded on the wrong order' })
+        .expect(204);
+
+      const refused = await alpha.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ carrier: 'Canada Post' })
+        .expect(409);
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'orders.shipmentVoidedDetails'),
+      );
+
+      const [row] = await db
+        .select({ carrier: shipments.carrier })
+        .from(shipments)
+        .where(eq(shipments.id, shipped.id));
+      expect(row.carrier).toBeNull();
+      expect(await updates()).toHaveLength(0);
+    });
+
+    it('refuses a Viewer, who may not ship, and finds no other organization’s shipment', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await scenario(alpha);
+      const shipped = await shipBare(alpha, s);
+      const viewer = await addViewer(app, alpha, 'viewer@alpha.example.com');
+
+      await viewer
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ carrier: 'Canada Post' })
+        .expect(403);
+      await beta.agent
+        .patch(detailsOf(s.order.id, shipped.id))
+        .send({ carrier: 'Canada Post' })
+        .expect(404);
+
+      const [row] = await db
+        .select({ carrier: shipments.carrier })
+        .from(shipments)
+        .where(eq(shipments.id, shipped.id));
+      expect(row.carrier).toBeNull();
     });
   });
 });

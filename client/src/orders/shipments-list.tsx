@@ -19,6 +19,7 @@ import { api, ApiError, messageFor } from '../lib/api';
 import { formatDate, formatDay, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
+import { EditShipmentDialog } from './edit-shipment-dialog';
 import { LotItemsTable } from './lot-items-table';
 import { useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
@@ -43,6 +44,11 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * in ADR-097's interaction table lands; each lot names the shelf it left
  * (S6).
  *
+ * A shipment that stands takes its carrier and tracking number after Ship,
+ * by Edit shipment details, for whoever may ship (ADR-097, S15a): a
+ * number often comes once the goods are packed. A voided one keeps them as
+ * they were.
+ *
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
  * links to it instead, and offers no Void — the server refuses a void while
@@ -54,6 +60,7 @@ export function ShipmentsList({
   arrived = null,
   onArrived,
   canVoid,
+  canEditDetails,
   orderClosed,
   canViewInvoices,
   canInvoice,
@@ -67,6 +74,8 @@ export function ShipmentsList({
   onArrived?: () => void;
   /** orders.ship on a confirmed or closed order; the server refuses anything else. */
   canVoid: boolean;
+  /** orders.ship: Edit shipment details on each shipment that stands. */
+  canEditDetails: boolean;
   /** Voiding a closed order's shipment reopens it, and the dialog says so. */
   orderClosed: boolean;
   /** invoices.view: whether to look up which shipments are billed. */
@@ -83,6 +92,7 @@ export function ShipmentsList({
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [voiding, setVoiding] = useState<Shipment | null>(null);
+  const [editing, setEditing] = useState<Shipment | null>(null);
   const [invoicing, setInvoicing] = useState<string | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   /** Which refreshKey the list was last read for, answered or failed. */
@@ -205,7 +215,14 @@ export function ShipmentsList({
 
         return (
           <Paper key={shipment.id} variant="outlined" sx={{ p: 2 }}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline' }}>
+            {/* Wrapping, so on a phone its actions go under the heading
+                rather than past the page's edge. */}
+            <Stack
+              direction="row"
+              spacing={2}
+              useFlexGap
+              sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}
+            >
               <Typography
                 variant="subtitle2"
                 component="h3"
@@ -238,6 +255,19 @@ export function ShipmentsList({
                   })}
                   size="small"
                 />
+              )}
+
+              {canEditDetails && !voided && (
+                <Button
+                  variant="text"
+                  size="small"
+                  onClick={openDialog(() => setEditing(shipment))}
+                >
+                  {intl.formatMessage({
+                    id: 'orders.shipments.editDetails',
+                    defaultMessage: 'Edit shipment details',
+                  })}
+                </Button>
               )}
 
               {/* Before the slip link, so the destructive action is not
@@ -360,6 +390,30 @@ export function ShipmentsList({
           </Paper>
         );
       })}
+
+      {/* Keyed on the shipment, so its fields start from it each time.
+          What was saved is what its packing slip reads now. */}
+      <EditShipmentDialog
+        key={`edit-${editing?.id ?? 'none'}`}
+        open={editing !== null}
+        orderId={orderId}
+        shipment={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(saved) =>
+          setShipments(
+            (rows) =>
+              rows?.map((row) =>
+                row.id === saved.id
+                  ? {
+                      ...row,
+                      carrier: saved.carrier,
+                      trackingNumber: saved.trackingNumber,
+                    }
+                  : row,
+              ) ?? rows,
+          )
+        }
+      />
 
       {/* Keyed on the shipment, so the reason starts empty each time. */}
       <VoidShipmentDialog

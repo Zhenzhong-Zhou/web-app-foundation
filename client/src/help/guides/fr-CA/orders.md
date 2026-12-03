@@ -36,6 +36,8 @@ Sur un achat, **Réceptions** liste chaque livraison avec son lot et la personne
 
 Tout ce qui est listé part ensemble, ou rien ne part : mettez une ligne à 0 pour la laisser à plus tard. Le bordereau d’expédition et la facture partent de l’expédition, sous **Expéditions**.
 
+Pas encore de transporteur ni de numéro de suivi? Expédiez sans eux. Une fois que vous les avez, appuyez sur **Modifier les détails de l’expédition** sur l’expédition, sous **Expéditions** : un champ vidé est effacé, et son bordereau d’expédition imprime ce que vous avez enregistré. Une expédition annulée les garde tels qu’ils étaient.
+
 > Seule une personne qui peut recevoir des marchandises voit **Recevoir**, et seule une personne qui peut expédier voit **Expédier**. Pour l’un ou l’autre, demandez à quelqu’un qui peut changer les rôles.
 
 ## Terminer une commande {#finish}

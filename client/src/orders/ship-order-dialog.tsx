@@ -1233,6 +1233,17 @@ export function ShipOrderDialog({
                   />
                 </Stack>
 
+                {/* Both stay optional: a number often comes once the goods
+                    are packed, and Edit shipment details takes it on the
+                    Shipments tab (ADR-097, S15a). */}
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {intl.formatMessage({
+                    id: 'orders.ship.detailsLater',
+                    defaultMessage:
+                      'No carrier or tracking yet? You can add them after shipping.',
+                  })}
+                </Typography>
+
                 <TextField
                   id="ship-note"
                   label={intl.formatMessage({

@@ -921,6 +921,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
                 "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
@@ -1111,6 +1112,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
                 "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
@@ -1682,6 +1684,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
                 "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
@@ -1872,6 +1875,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
                 "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
@@ -8774,6 +8778,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PackingSlip"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shipments"
+        ]
+      },
+      "patch": {
+        "operationId": "ShipmentsController_updateDetails_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShipmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentEnvelope"
                 }
               }
             }
@@ -24561,6 +24611,19 @@
           "reason"
         ]
       },
+      "UpdateShipmentDto": {
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
       "OrderReturn": {
         "type": "object",
         "properties": {
@@ -26583,6 +26646,7 @@
           "order.line_received",
           "order.shipped",
           "order.shipment_voided",
+          "order.shipment_updated",
           "order.pick_list_printed",
           "order.return_received",
           "order.line_added",

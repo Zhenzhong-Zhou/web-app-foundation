@@ -156,6 +156,10 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.orderShipped',
     defaultMessage: 'Order shipped',
   }),
+  'order.shipment_updated': t({
+    id: 'audit.action.orderShipmentUpdated',
+    defaultMessage: 'Shipment details changed',
+  }),
   'order.pick_list_printed': t({
     id: 'audit.action.orderPickListPrinted',
     defaultMessage: 'Pick list printed',

@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Res,
 } from '@nestjs/common';
@@ -34,6 +35,7 @@ import type {
   ShipmentEnvelope,
   ShipmentPlan,
 } from './dto/shipment-response.dto';
+import { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { VoidShipmentDto } from './dto/void-shipment.dto';
 import { printablePackingSlip } from './packing-slip-document';
 import { ShipmentVoidsService } from './shipment-voids.service';
@@ -201,6 +203,29 @@ export class ShipmentsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.voids.void(id, shipmentId, dto, user.userId);
+  }
+
+  /**
+   * Edit shipment details (ADR-097, S15a): the carrier and tracking number
+   * after Ship, since a number often comes once the goods are packed.
+   * orders.ship, as the shipment was written by. Returns the shipment as
+   * its packing slip reads, the one read of a single shipment, as Ship
+   * does. Audited under the order, beside the shipment it changes.
+   */
+  @Patch(':shipmentId')
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  @Audited({
+    action: AUDIT_ACTIONS.ORDER_SHIPMENT_UPDATED,
+    resourceType: 'order',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async updateDetails(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('shipmentId', ParseUUIDPipe) shipmentId: string,
+    @Body() dto: UpdateShipmentDto,
+  ): Promise<ShipmentEnvelope> {
+    await this.shipments.updateDetails(id, shipmentId, dto);
+    return { shipment: await this.shipments.slip(id, shipmentId) };
   }
 
   /** Whether the reader may see places, and so their names (ADR-080). */
