@@ -311,6 +311,30 @@ export function ProductsPage() {
     onToggle: () => setFilters({ low: !low }),
   };
 
+  const categoryLabel =
+    category === UNCATEGORISED
+      ? intl.formatMessage({
+          id: 'products.category.none',
+          defaultMessage: 'Uncategorised',
+        })
+      : chosenCategory
+        ? pathName(chosenCategory.path)
+        : intl.formatMessage({
+            id: 'products.category',
+            defaultMessage: 'Category',
+          });
+  const discontinuedIncludedLabel = intl.formatMessage({
+    id: 'products.discontinuedIncluded',
+    defaultMessage: 'Discontinued included',
+  });
+  // What No results names (#569): every filter on, as its chip or pill.
+  const filterNames = [
+    category !== '' && categoryLabel,
+    discontinued === 'only' && discontinuedLabel,
+    discontinued === 'include' && discontinuedIncludedLabel,
+    low && lowLabel,
+  ].filter((name): name is string => !!name);
+
   return (
     <Stack spacing={3}>
       <PageHeader
@@ -439,26 +463,12 @@ export function ProductsPage() {
         chips={[
           category !== '' && {
             id: 'category',
-            label:
-              category === UNCATEGORISED
-                ? intl.formatMessage({
-                    id: 'products.category.none',
-                    defaultMessage: 'Uncategorised',
-                  })
-                : chosenCategory
-                  ? pathName(chosenCategory.path)
-                  : intl.formatMessage({
-                      id: 'products.category',
-                      defaultMessage: 'Category',
-                    }),
+            label: categoryLabel,
             onRemove: () => setFilters({ category: '' }),
           },
           discontinued === 'include' && {
             id: 'discontinued-included',
-            label: intl.formatMessage({
-              id: 'products.discontinuedIncluded',
-              defaultMessage: 'Discontinued included',
-            }),
+            label: discontinuedIncludedLabel,
             onRemove: () => setFilters({ discontinued: '' }),
           },
           phone &&
@@ -535,11 +545,12 @@ export function ProductsPage() {
           ) : (
             <ItemsEmpty
               search={search}
-              filtered={filtersOn > 0}
+              filters={filterNames}
               uncategorised={category === UNCATEGORISED}
-              onShowAll={() =>
-                setFilters({ category: '', discontinued: '', low: false })
-              }
+              onShowAll={() => {
+                setText('');
+                setFilters({ category: '', discontinued: '', low: false });
+              }}
               tab={tab}
               counts={counts}
               onTab={setTab}
@@ -601,12 +612,13 @@ export function ProductsPage() {
  * a search with no match on this tab, saying where the matches are with
  * a button there; or nothing matching the filters, speaking of a search
  * only when there is one (#306's 34), with Show all items as its way
- * out. Uncategorised emptied by the last item moved says so, of the
- * open tab's type.
+ * out. A search with filters on names them, and Show all items clears
+ * the search with them (#569). Uncategorised emptied by the last item
+ * moved says so, of the open tab's type.
  */
 function ItemsEmpty({
   search,
-  filtered,
+  filters,
   uncategorised,
   onShowAll,
   tab,
@@ -617,7 +629,8 @@ function ItemsEmpty({
   add,
 }: {
   search: string;
-  filtered: boolean;
+  /** The names of the filters on, each as its chip or pill shows it. */
+  filters: string[];
   uncategorised: boolean;
   onShowAll: () => void;
   tab: ItemTab;
@@ -633,6 +646,8 @@ function ItemsEmpty({
     search && counts
       ? TYPE_TABS.find((other) => other !== tab && countOf(counts, other) > 0)
       : undefined;
+  const filtered = filters.length > 0;
+  const named = intl.formatList(filters, { type: 'conjunction' });
 
   if (search) {
     return (
@@ -650,33 +665,66 @@ function ItemsEmpty({
                 )}
               </Button>
             )}
-            <Button variant="text" onClick={onClearSearch}>
-              {intl.formatMessage({
-                id: 'products.empty.clearSearch',
-                defaultMessage: 'Clear search',
-              })}
-            </Button>
+            {filtered ? (
+              <Button variant="text" onClick={onShowAll}>
+                {intl.formatMessage({
+                  id: 'products.empty.showAll',
+                  defaultMessage: 'Show all items',
+                })}
+              </Button>
+            ) : (
+              <Button variant="text" onClick={onClearSearch}>
+                {intl.formatMessage({
+                  id: 'products.empty.clearSearch',
+                  defaultMessage: 'Clear search',
+                })}
+              </Button>
+            )}
           </>
         }
       >
-        {elsewhere && counts
+        {elsewhere && counts && filtered
           ? intl.formatMessage(
               {
-                id: 'products.empty.elsewhere',
+                id: 'products.empty.elsewhereFiltered',
                 defaultMessage:
-                  'Nothing in {tab} matches “{search}”. {count, plural, one {# item} other {# items}} in {other} {count, plural, one {matches} other {match}}.',
+                  'Nothing in {tab} matches “{search}” with {filters} on. {count, plural, one {# item} other {# items}} in {other} {count, plural, one {matches} other {match}}.',
               },
               {
                 tab: itemTabLabel(tab, intl),
                 search,
+                filters: named,
                 count: countOf(counts, elsewhere),
                 other: itemTabLabel(elsewhere, intl),
               },
             )
-          : intl.formatMessage({
-              id: 'products.empty.noMatch',
-              defaultMessage: 'Nothing matches that search.',
-            })}
+          : elsewhere && counts
+            ? intl.formatMessage(
+                {
+                  id: 'products.empty.elsewhere',
+                  defaultMessage:
+                    'Nothing in {tab} matches “{search}”. {count, plural, one {# item} other {# items}} in {other} {count, plural, one {matches} other {match}}.',
+                },
+                {
+                  tab: itemTabLabel(tab, intl),
+                  search,
+                  count: countOf(counts, elsewhere),
+                  other: itemTabLabel(elsewhere, intl),
+                },
+              )
+            : filtered
+              ? intl.formatMessage(
+                  {
+                    id: 'products.empty.noMatchFiltered',
+                    defaultMessage:
+                      'Nothing matches “{search}” with {filters} on.',
+                  },
+                  { search, filters: named },
+                )
+              : intl.formatMessage({
+                  id: 'products.empty.noMatch',
+                  defaultMessage: 'Nothing matches that search.',
+                })}
       </EmptyState>
     );
   }
