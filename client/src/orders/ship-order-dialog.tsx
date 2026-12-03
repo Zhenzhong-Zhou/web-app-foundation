@@ -32,10 +32,11 @@ import type {
   ShipFromLine,
   ShipFromPlace,
   ShipFromPlaces,
-  ShipmentEnvelope,
   ShipmentPlan,
   ShipmentPlanLine,
   ShipmentPlanLot,
+  ShippedCounts,
+  ShippedEnvelope,
 } from '../api/types.gen';
 import { useAuth } from '../auth/use-auth';
 import { DialogFooter } from '../components/dialog-footer';
@@ -187,7 +188,10 @@ export function ShipOrderDialog({
   locations: Location[];
   onClose: () => void;
   /** With the shipment made, which the page shows on its Shipments tab. */
-  onShipped: (shipmentId: string) => Promise<void> | void;
+  onShipped: (
+    shipmentId: string,
+    counts: ShippedCounts,
+  ) => Promise<void> | void;
   /** A pick list printed from here, for the page to read it again. */
   onPrinted: () => Promise<void> | void;
 }) {
@@ -277,10 +281,10 @@ export function ShipOrderDialog({
   const focusAlert = useRef(false);
 
   const { submitting, error, errorCode, errorDetails, reset, submit } =
-    useSubmit<ShipmentEnvelope>(async ({ shipment }) => {
+    useSubmit<ShippedEnvelope>(async ({ shipment, counts }) => {
       close();
       // The page says what left, from its Shipments tab.
-      await onShipped(shipment.id);
+      await onShipped(shipment.id, counts);
     });
   // It differs, and the organization needs a reason (R15): said at the
   // field, with the focus there.
@@ -552,7 +556,7 @@ export function ShipOrderDialog({
 
     void submit(async () => {
       try {
-        return await api<ShipmentEnvelope>(`/orders/${order.id}/shipments`, {
+        return await api<ShippedEnvelope>(`/orders/${order.id}/shipments`, {
           method: 'POST',
           body: JSON.stringify({
             fromLocationId,

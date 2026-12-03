@@ -4,8 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { Shipment, ShipmentPickList } from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
 import { server } from '../test/setup';
 import { ShipmentsList } from './shipments-list';
+import type { Arrived } from './use-arrived-shipment';
 
 function shipment(
   id: string,
@@ -47,19 +49,22 @@ function serve(shipments: Shipment[]) {
   );
 }
 
-function renderList() {
+function renderList(arrived: Arrived | null = null) {
   render(
     <MemoryRouter>
-      <ShipmentsList
-        orderId="order-1"
-        refreshKey={0}
-        canVoid={false}
-        canEditDetails={false}
-        orderClosed={false}
-        canViewInvoices={false}
-        canInvoice={false}
-        onVoided={() => undefined}
-      />
+      <ToastProvider>
+        <ShipmentsList
+          orderId="order-1"
+          arrived={arrived}
+          refreshKey={0}
+          canVoid={false}
+          canEditDetails={false}
+          orderClosed={false}
+          canViewInvoices={false}
+          canInvoice={false}
+          onVoided={() => undefined}
+        />
+      </ToastProvider>
     </MemoryRouter>,
   );
 }
@@ -72,6 +77,27 @@ async function card() {
 }
 
 describe('ShipmentsList', () => {
+  /**
+   * A shipment just made: what left, as Ship's answer counted it, order
+   * lines and shelves (ADR-055), never counted by the screen (review 39).
+   */
+  it('says the order lines and shelves Ship counted for a shipment just made, and focuses it', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList({ id: 'shipment-1', counts: { orderLines: 2, shelves: 3 } });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Shipped. 2 lines from 3 shelves.',
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveFocus();
+  });
+
+  it('says Shipped alone where Ship counted nothing', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList({ id: 'shipment-1', counts: { orderLines: 0, shelves: 0 } });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Shipped$/);
+  });
+
   /**
    * A shipment's record of its list (ADR-097, R15), in the board's three
    * looks: none followed, as printed, and differing, with each difference

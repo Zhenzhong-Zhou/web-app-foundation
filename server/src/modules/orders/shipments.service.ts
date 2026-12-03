@@ -20,6 +20,7 @@ import type {
   Shipment,
   ShipmentPickList,
   ShipmentShelf,
+  ShippedCounts,
 } from './dto/shipment-response.dto';
 import type { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
@@ -363,6 +364,34 @@ export class ShipmentsService {
    * catalogue, which is right for a slip — it is read by a person unpacking a
    * box, not kept as a record — while the SKU beside them is the snapshot.
    */
+  /**
+   * What a shipment moved, for Ship's message (ADR-055): the order lines
+   * something left for, and the places it left from, from its own
+   * movements, never a void's.
+   */
+  async counts(orderId: string, shipmentId: string): Promise<ShippedCounts> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const org = sql`${organizationId}::uuid`;
+      const [row] = (
+        await tx.execute<{ order_lines: number; shelves: number }>(sql`
+          select
+            count(distinct ol.id)::int as order_lines,
+            count(distinct sm.from_location_id)::int as shelves
+          from stock_movements sm
+          join order_lines ol
+            on ol.organization_id = ${org}
+            and ol.order_id = ${orderId}::uuid
+            and ol.variant_id = sm.variant_id
+          where sm.organization_id = ${org}
+            and sm.reference_type = 'shipment'
+            and sm.reference_id = ${shipmentId}::uuid
+            and sm.reason = 'shipment'
+        `)
+      ).rows;
+      return { orderLines: row.order_lines, shelves: row.shelves };
+    });
+  }
+
   async slip(orderId: string, shipmentId: string): Promise<PackingSlip> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [row] = (

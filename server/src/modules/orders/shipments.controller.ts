@@ -34,6 +34,7 @@ import type {
   Shipment,
   ShipmentEnvelope,
   ShipmentPlan,
+  ShippedEnvelope,
 } from './dto/shipment-response.dto';
 import { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { VoidShipmentDto } from './dto/void-shipment.dto';
@@ -183,10 +184,14 @@ export class ShipmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ShipOrderDto,
     @CurrentUser() user: RequestContext,
-  ): Promise<ShipmentEnvelope> {
+  ): Promise<ShippedEnvelope> {
     const shipment = await this.shipping.ship(id, dto, user.userId);
-    // As its packing slip reads, the one read of a single shipment.
-    return { shipment: await this.shipments.slip(id, shipment.id) };
+    // As its packing slip reads, the one read of a single shipment, and
+    // what it moved, counted for the message that says so.
+    return {
+      shipment: await this.shipments.slip(id, shipment.id),
+      counts: await this.shipments.counts(id, shipment.id),
+    };
   }
 
   /**

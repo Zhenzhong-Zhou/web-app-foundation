@@ -59,6 +59,7 @@ import { placesAbove, placesOffered, startingPlace } from './ship-from';
 import { ShipOrderDialog } from './ship-order-dialog';
 import { ShipmentsList } from './shipments-list';
 import { fulfillmentLabel, orderStatusLabel, transitionLabel } from './status';
+import type { Arrived } from './use-arrived-shipment';
 import { usePrintPickList } from './use-print-pick-list';
 
 /**
@@ -125,7 +126,7 @@ export function OrderDetailPage() {
    * The shipment just made, which the Shipments tab says and focuses once
    * it has read it (ADR-097's interaction table).
    */
-  const [arrived, setArrived] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<Arrived | null>(null);
 
   /** The same, for returns. */
   const [returns, setReturns] = useState(0);
@@ -968,11 +969,11 @@ export function OrderDetailPage() {
         onClose={() => setShipping(false)}
         // Printed from Ship: the page's line says it too.
         onPrinted={load}
-        onShipped={async (shipmentId) => {
+        onShipped={async (shipmentId, counts) => {
           await load();
           // Lands on the Shipments tab, which says what left and focuses
           // the new shipment.
-          setArrived(shipmentId);
+          setArrived({ id: shipmentId, counts });
           setTab('shipments');
           setShipments((count) => count + 1);
         }}

@@ -1365,7 +1365,7 @@ a second organization.
   (SHELF), and the amber line reads "Shelf (SHELF) holds 300 of the 338.
   Choose Main to take the rest from Blending room (BLENDING)." Choose
   Main again and Ship: the Shipments tab opens with focus on the new
-  shipment, the message reads "Shipped. 2 lines from 2 shelves.", and
+  shipment, the message reads "Shipped. 1 line from 2 shelves.", and
   its rows name Main › Blending room and Main › Shelf under From. The
   browser's Back goes to the page before the order. Void the shipment
   afterwards, so the demo stays as described. Escape, on a fresh Ship,

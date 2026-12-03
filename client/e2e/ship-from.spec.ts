@@ -135,7 +135,8 @@ test('Ship lands on the Shipments tab, focus on the new shipment, saying how man
   await expect(ship).toBeHidden();
 
   await expect(page.getByRole('status')).toContainText(
-    'Shipped. 3 lines from 2 shelves.',
+    // Its two order lines, three lots from two shelves.
+    'Shipped. 2 lines from 2 shelves.',
   );
   await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
     'aria-selected',

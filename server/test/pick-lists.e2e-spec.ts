@@ -1241,6 +1241,21 @@ describe('Pick lists (e2e)', () => {
       return list;
     }
 
+    it('answers Ship with the order lines and the shelves it moved, counted by the server (ADR-055)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      // CALM-90 from A1, A2 and B1, its lots; SCOOP from among them.
+      const res = await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '35' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(201);
+      expect(body<{ counts: unknown }>(res).counts).toEqual({
+        orderLines: 2,
+        shelves: 3,
+      });
+    });
+
     it('keeps no list for a shipment that follows none, nor a reason sent with it, and sends no one as who shipped', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const w = await warehouse(alpha);

@@ -998,6 +998,8 @@ export {
   type ShipmentsControllerVoidV1Responses,
   type ShipmentShelf,
   type ShipOrderDto,
+  type ShippedCounts,
+  type ShippedEnvelope,
   type ShippedItem,
   type SiteAddress,
   type SiteAddressDto,

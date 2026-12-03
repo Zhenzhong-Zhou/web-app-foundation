@@ -8717,7 +8717,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShipmentEnvelope"
+                  "$ref": "#/components/schemas/ShippedEnvelope"
                 }
               }
             }
@@ -24911,14 +24911,33 @@
           "lines"
         ]
       },
-      "ShipmentEnvelope": {
+      "ShippedCounts": {
         "type": "object",
         "properties": {
+          "orderLines": {
+            "type": "number"
+          },
+          "shelves": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderLines",
+          "shelves"
+        ]
+      },
+      "ShippedEnvelope": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ShippedCounts"
+          },
           "shipment": {
             "$ref": "#/components/schemas/PackingSlip"
           }
         },
         "required": [
+          "counts",
           "shipment"
         ]
       },
@@ -24955,6 +24974,17 @@
             "maxLength": 100
           }
         }
+      },
+      "ShipmentEnvelope": {
+        "type": "object",
+        "properties": {
+          "shipment": {
+            "$ref": "#/components/schemas/PackingSlip"
+          }
+        },
+        "required": [
+          "shipment"
+        ]
       },
       "OrderReturn": {
         "type": "object",

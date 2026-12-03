@@ -35,7 +35,7 @@ import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
 import { EditShipmentDialog } from './edit-shipment-dialog';
 import { LotItemsTable } from './lot-items-table';
-import { useArrivedShipment } from './use-arrived-shipment';
+import { type Arrived, useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
 
 /**
@@ -54,7 +54,8 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * possibly printed already — impossible to explain.
  *
  * A shipment just made (`arrived`) is said once the list has read it, how
- * many lines left from how many shelves, and focused, as Ship's last row
+ * many order lines left from how many shelves, as Ship counted them, and
+ * focused, as Ship's last row
  * in ADR-097's interaction table lands; each lot names the shelf it left
  * (S6).
  *
@@ -93,7 +94,7 @@ export function ShipmentsList({
   orderId: string;
   refreshKey: number;
   /** The shipment just made, said and focused once read. */
-  arrived?: string | null;
+  arrived?: Arrived | null;
   /** Once it has been, so a later read says nothing. */
   onArrived?: () => void;
   /** orders.ship on a confirmed or closed order; the server refuses anything else. */

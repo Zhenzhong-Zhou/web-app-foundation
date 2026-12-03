@@ -193,7 +193,10 @@ describe('ShipOrderDialog', () => {
       http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
         sent.push((await request.json()) as (typeof sent)[number]);
         return HttpResponse.json(
-          { shipment: { id: 'shipment-1' } },
+          {
+            shipment: { id: 'shipment-1' },
+            counts: { orderLines: 1, shelves: 1 },
+          },
           { status: 201 },
         );
       }),
@@ -219,7 +222,10 @@ describe('ShipOrderDialog', () => {
       fromLocationId: 'loc-shelf',
       lines: [{ lineId: 'l1', quantity: '25.0000' }],
     });
-    await expect.poll(() => onShipped.mock.calls).toEqual([['shipment-1']]);
+    // With what the server counted it moved, for the tab's message.
+    await expect
+      .poll(() => onShipped.mock.calls)
+      .toEqual([['shipment-1', { orderLines: 1, shelves: 1 }]]);
   });
 
   it('brings a refusal that names no line into view above the form, with the focus there', async () => {
@@ -423,7 +429,10 @@ describe('ShipOrderDialog', () => {
       http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
         sent.push((await request.json()) as (typeof sent)[number]);
         return HttpResponse.json(
-          { shipment: { id: 'shipment-1' } },
+          {
+            shipment: { id: 'shipment-1' },
+            counts: { orderLines: 1, shelves: 1 },
+          },
           { status: 201 },
         );
       }),
@@ -526,7 +535,10 @@ describe('ShipOrderDialog', () => {
       http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
         sent.push((await request.json()) as (typeof sent)[number]);
         return HttpResponse.json(
-          { shipment: { id: 'shipment-1' } },
+          {
+            shipment: { id: 'shipment-1' },
+            counts: { orderLines: 1, shelves: 1 },
+          },
           { status: 201 },
         );
       }),
@@ -633,7 +645,10 @@ describe('ShipOrderDialog', () => {
       http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
         sent.push((await request.json()) as (typeof sent)[number]);
         return HttpResponse.json(
-          { shipment: { id: 'shipment-1' } },
+          {
+            shipment: { id: 'shipment-1' },
+            counts: { orderLines: 1, shelves: 1 },
+          },
           { status: 201 },
         );
       }),
@@ -1388,7 +1403,9 @@ describe('ShipOrderDialog', () => {
       await user.click(ship);
       await expect.poll(() => sent.length).toBe(2);
       expect(sent[1].differsReason).toBe('Two of SCOOP came from B1.');
-      await waitFor(() => expect(onShipped).toHaveBeenCalledWith('shipment-1'));
+      await waitFor(() =>
+        expect(onShipped.mock.calls[0]?.[0]).toBe('shipment-1'),
+      );
     });
   });
 
@@ -1673,7 +1690,9 @@ describe('ShipOrderDialog', () => {
         pickedBy: 'Sam Wu',
         checkedBy: 'Dana Lee',
       });
-      await waitFor(() => expect(onShipped).toHaveBeenCalledWith('shipment-1'));
+      await waitFor(() =>
+        expect(onShipped.mock.calls[0]?.[0]).toBe('shipment-1'),
+      );
     });
 
     it('says a refused name under its field, with the focus there, the dialog staying', async () => {

@@ -231,6 +231,22 @@ export class ShipmentEnvelope {
 }
 
 /**
+ * What Ship moved, counted by the server for the message that says so
+ * (ADR-055): "Shipped. 2 lines from 3 shelves."
+ */
+export class ShippedCounts {
+  /** The order lines something left for. */
+  orderLines!: number;
+  /** The places it left from, each lot's own shelf. */
+  shelves!: number;
+}
+
+/** POST /orders/:id/shipments: the shipment, and what it moved. */
+export class ShippedEnvelope extends ShipmentEnvelope {
+  counts!: ShippedCounts;
+}
+
+/**
  * A lot on a shelf the plan would ship from, earliest expiry first, the
  * expired last (ADR-097).
  */

@@ -3696,7 +3696,13 @@ export type ShipOrderDto = {
   checkedBy?: string;
 };
 
-export type ShipmentEnvelope = {
+export type ShippedCounts = {
+  orderLines: number;
+  shelves: number;
+};
+
+export type ShippedEnvelope = {
+  counts: ShippedCounts;
   shipment: PackingSlip;
 };
 
@@ -3709,6 +3715,10 @@ export type UpdateShipmentDto = {
   trackingNumber?: string;
   pickedBy?: string;
   checkedBy?: string;
+};
+
+export type ShipmentEnvelope = {
+  shipment: PackingSlip;
 };
 
 export type OrderReturn = {
@@ -8274,7 +8284,7 @@ export type ShipmentsControllerShipV1Data = {
 };
 
 export type ShipmentsControllerShipV1Responses = {
-  201: ShipmentEnvelope;
+  201: ShippedEnvelope;
 };
 
 export type ShipmentsControllerShipV1Response =
