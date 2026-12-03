@@ -750,25 +750,7 @@ export function ShipOrderDialog({
     const said = (quantity: string) =>
       isNothing(quantity) ? 'none' : displayQuantity(quantity);
     const expired = said(figures.expired);
-    const rest = restAbove(line);
-
-    if (rest && from) {
-      return intl.formatMessage(
-        {
-          id: 'orders.ship.restAbove',
-          defaultMessage:
-            '{place} holds {canShip} of the {most}. Choose {better} to take the rest from {others}.{expired, select, none {} other { {expired} here have expired.}}',
-        },
-        {
-          place: ownName(from),
-          canShip: displayQuantity(figures.canShip),
-          most: displayQuantity(canShipAt(rest.better, line.id)),
-          better: ownName(rest.better),
-          others: intl.formatList(rest.others, { type: 'conjunction' }),
-          expired,
-        },
-      );
-    }
+    const rest = from ? restAbove(line) : null;
 
     const reasons = {
       item: line.description,
@@ -780,6 +762,8 @@ export function ShipOrderDialog({
       days: minDaysLeft,
     };
     if (isNothing(figures.canShip)) {
+      // Why nothing can ship here first, then the place that ships it
+      // all, where there is one (review 40).
       return (
         <>
           {intl.formatMessage(
@@ -790,8 +774,41 @@ export function ShipOrderDialog({
             },
             reasons,
           )}{' '}
+          {rest && (
+            <>
+              {intl.formatMessage(
+                {
+                  id: 'orders.ship.restAboveAll',
+                  defaultMessage:
+                    'Choose {better} to ship all {most} from {others}.',
+                },
+                {
+                  better: ownName(rest.better),
+                  most: displayQuantity(canShipAt(rest.better, line.id)),
+                  others: intl.formatList(rest.others, { type: 'conjunction' }),
+                },
+              )}{' '}
+            </>
+          )}
           {where}
         </>
+      );
+    }
+    if (rest && from) {
+      return intl.formatMessage(
+        {
+          id: 'orders.ship.restAbove',
+          defaultMessage:
+            '{place} can ship {canShip} of the {most}. Choose {better} to take the rest from {others}.{expired, select, none {} other { {expired} here have expired.}}',
+        },
+        {
+          place: ownName(from),
+          canShip: displayQuantity(figures.canShip),
+          most: displayQuantity(canShipAt(rest.better, line.id)),
+          better: ownName(rest.better),
+          others: intl.formatList(rest.others, { type: 'conjunction' }),
+          expired,
+        },
       );
     }
     return intl.formatMessage(

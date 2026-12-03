@@ -1362,7 +1362,7 @@ a second organization.
   after changing the quantities, each brings focus back to Choose lots,
   the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
   from: Ship reads 300.0000, a line says it was read again for Shelf
-  (SHELF), and the amber line reads "Shelf (SHELF) holds 300 of the 338.
+  (SHELF), and the amber line reads "Shelf (SHELF) can ship 300 of the 338.
   Choose Main to take the rest from Blending room (BLENDING)." Choose
   Main again and Ship: the Shipments tab opens with focus on the new
   shipment, the message reads "Shipped. 1 line from 2 shelves.", and

@@ -368,8 +368,9 @@ describe('ShipOrderDialog', () => {
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
     ).toEqual([
-      'Shelf 1-A holds 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 here have expired.',
-      'Shelf 1-A holds 0 of the 6. Choose Main warehouse to take the rest from Shelf 1-B.',
+      'Shelf 1-A can ship 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 here have expired.',
+      // Nothing can ship here: why first, then the place that ships it all.
+      'Nothing of Item BOX-S can ship from here. 6 is not in stock here. Choose Main warehouse to ship all 6 from Shelf 1-B. See where it stands',
     ]);
   });
 
