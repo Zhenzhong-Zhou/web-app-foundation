@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import type { Tx } from '../stock/stock.service';
+import { carriedSinceThePrint } from './pick-lists';
 
 /**
  * One way a shipment differs from the pick list it followed (ADR-097,
@@ -32,8 +33,10 @@ export interface Difference {
  * a lot at a place the list does not have, and a printed lot at a place
  * it did not leave. Stock with no lot is compared by its place alone. A
  * row the list could not pick, with no place, is no difference, and
- * neither is a line the shipment leaves out. Decimal strings, compared
- * in SQL (ADR-025).
+ * neither is a line the shipment leaves out, nor one that another
+ * shipment standing since the print carried before it: that line was
+ * done with the list, and this shipment picked it afresh
+ * (carriedSinceThePrint). Decimal strings, compared in SQL (ADR-025).
  *
  * A shipment that followed no list has no entry; nor has one that left
  * as printed.
@@ -58,7 +61,7 @@ export async function differencesOf(
     printed: string | null;
   }>(sql`
     with followed as (
-      select s.id, s.order_id, s.pick_list_id
+      select s.id, s.order_id, s.pick_list_id, s.created_at
       from shipments s
       where s.organization_id = ${org}
         and s.id in (${sql.join(
@@ -88,10 +91,16 @@ export async function differencesOf(
         on ol.organization_id = ${org}
         and ol.order_id = f.order_id
         and ol.variant_id = sm.variant_id
+      where not ${carriedSinceThePrint(organizationId, {
+        orderId: sql`f.order_id`,
+        variantId: sql`ol.variant_id`,
+        printId: sql`f.pick_list_id`,
+        before: sql`f.created_at`,
+      })}
       group by f.id, ol.id, sm.lot_id, sm.from_location_id
     ),
-    -- What the list printed for the lines that left, each picked row:
-    -- one with no place is what could not be picked.
+    -- What the list printed for the lines that left and are judged,
+    -- each picked row: one with no place is what could not be picked.
     printed as (
       select
         f.id as shipment_id,

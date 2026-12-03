@@ -531,10 +531,13 @@ follows is what the order itself allows.
   ships, fewer or more of a lot at a place than printed, a lot at a place
   the list does not have, and a printed lot at a place it did not leave.
   Stock with no lot is compared by its place alone. What the list could
-  not pick, and a line the shipment leaves out, are no difference. A
-  lot's code corrected or a place renamed later changes nothing.
+  not pick, and a line the shipment leaves out, are no difference; so is
+  a line another shipment standing since the print carried before it,
+  which was done with the list and picked afresh. A lot's code corrected
+  or a place renamed later changes nothing.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads a line the shipment leaves out as no difference" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "judges no line a shipment standing since the print carried before, so a second shipment beside a covered line reads as it left, while the switch is off" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads fewer of a printed lot, a lot not on the list and a printed lot left behind, each as its difference, with the reason given" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "leaves the differences as they were when a lot’s code is corrected and a place renamed after Ship, by their ids" ·

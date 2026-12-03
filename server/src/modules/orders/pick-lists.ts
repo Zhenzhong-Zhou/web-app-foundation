@@ -97,12 +97,44 @@ export interface FollowedLot {
 }
 
 /**
+ * Whether a shipment standing since the print has carried the order's
+ * item (ADR-097, R8, R14), and, given `before`, one made before then: the
+ * one "since the print" test. Such a line is done with the print, so the
+ * next Ship of what is left of it picks afresh, or by a new print, and
+ * what that shipment differs from the print is not judged for it
+ * (differencesOf). Each argument is SQL, so a query may pass its own
+ * columns. Its aliases, `s`, `sm` and `p`, are its own.
+ */
+export function carriedSinceThePrint(
+  organizationId: string,
+  of: { orderId: SQL; variantId: SQL; printId: SQL; before?: SQL },
+): SQL {
+  const org = sql`${organizationId}::uuid`;
+  return sql`exists (
+    select 1
+    from shipments s
+    join stock_movements sm
+      on sm.organization_id = ${org}
+      and sm.reference_type = 'shipment'
+      and sm.reference_id = s.id
+      and sm.variant_id = ${of.variantId}
+    where s.organization_id = ${org}
+      and s.order_id = ${of.orderId}
+      and s.created_at > (
+        select p.created_at from pick_lists p
+        where p.organization_id = ${org}
+          and p.id = ${of.printId}
+      )
+      and s.voided_at is null
+      ${of.before ? sql`and s.created_at < ${of.before}` : sql``}
+  )`;
+}
+
+/**
  * A print's rows for the lines it still holds (ADR-097, R8, R14): each
  * row of the print joined to its order line as `pll` and `ol`, where no
- * shipment standing since the print has carried the line's item. Such a
- * line is done with the print, so the next Ship of what is left of it
- * picks afresh, or by a new print. The one "since the print" test, read
- * by followedLines and coveredLines alike.
+ * shipment standing since the print has carried the line's item
+ * (carriedSinceThePrint). Read by followedLines and coveredLines alike.
  */
 function sinceThePrint(
   organizationId: string,
@@ -117,23 +149,11 @@ function sinceThePrint(
       and ol.organization_id = ${org}
     where pll.organization_id = ${org}
       and pll.pick_list_id = ${printId}::uuid
-      and not exists (
-        select 1
-        from shipments s
-        join stock_movements sm
-          on sm.organization_id = ${org}
-          and sm.reference_type = 'shipment'
-          and sm.reference_id = s.id
-          and sm.variant_id = ol.variant_id
-        where s.organization_id = ${org}
-          and s.order_id = ${orderId}::uuid
-          and s.created_at > (
-            select p.created_at from pick_lists p
-            where p.organization_id = ${org}
-              and p.id = ${printId}::uuid
-          )
-          and s.voided_at is null
-      )
+      and not ${carriedSinceThePrint(organizationId, {
+        orderId: sql`${orderId}::uuid`,
+        variantId: sql`ol.variant_id`,
+        printId: sql`${printId}::uuid`,
+      })}
   `;
 }
 

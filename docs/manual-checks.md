@@ -1524,7 +1524,10 @@ a second organization.
   naming it ends with "See what moved", which opens Movements in a new
   tab for FOC-2609-01 at Blending room since Print 1's day, the
   correction among its rows, while Ship keeps what was typed; correct the
-  count back up. In Français the field reads "Pourquoi elle diffère de
+  count back up. On a sale of two lines printed together, ship part of
+  one by Choose lots, then the rest of it beside the other: the second
+  shipment reads "As Print 1", the first's lots never counted against
+  it. In Français the field reads "Pourquoi elle diffère de
   l’impression 1" and the link "Diffère de l’impression 1", in 中文
   "为什么与第 1 次打印不同" and "与第 1 次打印不同".
 - **MC-623** *(ADR-097, R16)* As the demo Owner, open Ship on

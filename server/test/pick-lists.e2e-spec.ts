@@ -1310,6 +1310,35 @@ describe('Pick lists (e2e)', () => {
       });
     });
 
+    it('judges no line a shipment standing since the print carried before, so a second shipment beside a covered line reads as it left, while the switch is off', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+
+      // Part of CALM-90 first, by hand: done with Print 1 from here.
+      await ship(alpha, w, [
+        {
+          lineId: w.calmLine,
+          quantity: '10',
+          lots: [
+            { lotId: await lotId('EARLY'), quantity: '10', locationId: w.a2 },
+          ],
+        },
+      ]).expect(201);
+      // The rest beside SCOOP, which Print 1 still covers.
+      await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '25' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(201);
+
+      const [second] = await shipmentsOf(alpha, w);
+      expect(second.pickList).toMatchObject({
+        number: 1,
+        asPrinted: true,
+        differences: [],
+      });
+    });
+
     it('reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const w = await warehouse(alpha);
