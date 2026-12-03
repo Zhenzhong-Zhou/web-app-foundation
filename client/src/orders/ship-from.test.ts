@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Location, ShipFromPlace } from '../api/types.gen';
-import { placesAbove, placesShown } from './ship-from';
+import {
+  placesAbove,
+  placesOffered,
+  placesShown,
+  startingPlace,
+} from './ship-from';
 
 /** A place of the tree, available and active. */
 function place(id: string, type: string, parentId: string | null): Location {
@@ -101,5 +106,37 @@ describe('placesShown (ADR-097, S14)', () => {
         placesAbove([]),
       ).map((each) => each.locationId),
     ).toEqual(['main', 'shelf-a']);
+  });
+});
+
+// ADR-097, R8: Ship follows the latest pick list from the place it was
+// printed from, so that place is offered and chosen first, though S14
+// would leave it out.
+describe('placesOffered and startingPlace (ADR-097, R8)', () => {
+  const above = placesAbove(TREE);
+  const places = [
+    offered('main', true, ['338.0000']),
+    offered('aisle', true, ['338.0000']),
+    offered('shelf-b', false, ['300.0000']),
+  ];
+  const ids = (offeredPlaces: ShipFromPlace[]) =>
+    offeredPlaces.map((each) => each.locationId);
+
+  it('offers the place the latest list was printed from, where S14 would leave it out, and starts there', () => {
+    const shown = placesOffered(places, above, 'aisle');
+    expect(ids(shown)).toEqual(['main', 'aisle', 'shelf-b']);
+    expect(startingPlace(shown, 'aisle')?.locationId).toBe('aisle');
+  });
+
+  it('starts at the place that ships the most with no list, or one printed from a place that no longer holds the order', () => {
+    expect(ids(placesOffered(places, above, null))).toEqual([
+      'main',
+      'shelf-b',
+    ]);
+    expect(
+      startingPlace(placesOffered(places, above, 'office'), 'office')
+        ?.locationId,
+    ).toBe('main');
+    expect(startingPlace([], null)).toBeNull();
   });
 });

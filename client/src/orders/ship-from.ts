@@ -71,3 +71,39 @@ export function placesShown(
     );
   });
 }
+
+/**
+ * The places Ship from offers (S14, `placesShown`), and beside them the
+ * place the order's latest pick list was printed from, wherever the read
+ * still gives it, so Ship can follow the print (ADR-097, R8) though a
+ * place above it ships the same.
+ */
+export function placesOffered(
+  places: readonly ShipFromPlace[],
+  above: (id: string) => string[],
+  printedFrom: string | null,
+): ShipFromPlace[] {
+  const shown = new Set(
+    placesShown(places, above).map((place) => place.locationId),
+  );
+  return places.filter(
+    (place) => shown.has(place.locationId) || place.locationId === printedFrom,
+  );
+}
+
+/**
+ * Where Ship from starts, and where a sale's own Pick list prints from:
+ * the place the latest pick list was printed from, while it still holds
+ * some of the order, so Ship follows that print; else the place that
+ * ships the most, the first offered (ADR-097, R5 and R8).
+ */
+export function startingPlace(
+  offered: readonly ShipFromPlace[],
+  printedFrom: string | null,
+): ShipFromPlace | null {
+  return (
+    offered.find((place) => place.locationId === printedFrom) ??
+    offered[0] ??
+    null
+  );
+}

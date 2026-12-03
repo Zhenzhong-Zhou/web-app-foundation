@@ -8,6 +8,8 @@ import type {
   Location,
   OrderDetail,
   OrderLine,
+  PickList,
+  PrintedLot,
   ShipFromPlace,
   ShipmentPlanLot,
 } from '../api/types.gen';
@@ -112,8 +114,28 @@ function lot(
   };
 }
 
+/** A lot of the latest print, at its shelf, still as printed. */
+function printedLot(code: string, over: Partial<PrintedLot> = {}): PrintedLot {
+  return {
+    lotId: `lot-${code}`,
+    code,
+    expiresAt: '2027-03-01',
+    expiry: 'date',
+    locationId: 'shelf-1',
+    locationName: 'Shelf A',
+    locationCode: null,
+    locationPath: ['East warehouse'],
+    quantity: '20.0000',
+    onHand: '20.0000',
+    shortBy: null,
+    expired: false,
+    ...over,
+  };
+}
+
 function renderDialog(order: OrderDetail, locations: Location[] = []) {
   const onShipped = vi.fn();
+  const onPrinted = vi.fn();
   render(
     <MemoryRouter>
       <ShipOrderDialog
@@ -122,10 +144,11 @@ function renderDialog(order: OrderDetail, locations: Location[] = []) {
         locations={locations}
         onClose={() => undefined}
         onShipped={onShipped}
+        onPrinted={onPrinted}
       />
     </MemoryRouter>,
   );
-  return { onShipped };
+  return { onShipped, onPrinted };
 }
 
 describe('ShipOrderDialog', () => {
@@ -495,5 +518,223 @@ describe('ShipOrderDialog', () => {
     expect(sent[0].lines[0].lots).toEqual([
       { lotId: 'lot-CALM-2609', locationId: 'shelf-3', quantity: '50' },
     ]);
+  });
+
+  // ADR-097, R8: the latest pick list, printed from East warehouse. Ship
+  // from starts there, though Main ships the most; each line it lists
+  // takes its printed lots, and a lot short on its shelf since is named
+  // with the gap before Ship.
+  describe('following the latest pick list', () => {
+    const PRINT: PickList = {
+      id: 'pick-list-1',
+      number: 1,
+      printedAt: '2026-12-02T22:20:00.000Z',
+      locationId: 'east',
+      locationName: 'East warehouse',
+      locationPath: [],
+    };
+    const order = {
+      ...ORDER,
+      pickList: PRINT,
+      pickingNote: 'Full cases only.',
+      lines: [line('l1', 'CALM-90', '40.0000', true)],
+    } as OrderDetail;
+
+    /** The places, the plan as Ship follows the print, and Ship itself. */
+    function serveFollowing(
+      ship: () => Response | Promise<Response> = () =>
+        HttpResponse.json({ shipment: { id: 'shipment-1' } }, { status: 201 }),
+    ) {
+      const sent: { fromLocationId: string; lines: unknown[] }[] = [];
+      const previews: unknown[] = [];
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () =>
+          HttpResponse.json({
+            places: [
+              offered('main', 'Main warehouse', [], 'site', [
+                figures('l1', '40.0000', '40.0000'),
+              ]),
+              offered('east', 'East warehouse', [], 'site', [
+                figures('l1', '40.0000', '30.0000', '0.0000', '10.0000'),
+              ]),
+            ],
+          }),
+        ),
+        http.post(
+          '/api/v1/orders/order-1/shipments/preview',
+          async ({ request }) => {
+            const asked = (await request.json()) as { fromLocationId: string };
+            previews.push(asked);
+            return HttpResponse.json({
+              lines: [
+                {
+                  lineId: 'l1',
+                  sku: 'CALM-90',
+                  quantity: '30.0000',
+                  tracksLots: true,
+                  lots: [
+                    lot('EARLY', {
+                      onHand: '20.0000',
+                      take: '20.0000',
+                      taken: true,
+                    }),
+                    lot('LATE', {
+                      locationId: 'shelf-2',
+                      locationName: 'Shelf B',
+                      onHand: '10.0000',
+                      take: '10.0000',
+                      taken: true,
+                    }),
+                  ],
+                  shortBy: null,
+                  exceedsOutstanding: false,
+                  printed:
+                    asked.fromLocationId === 'east'
+                      ? [
+                          printedLot('EARLY'),
+                          printedLot('LATE', {
+                            locationId: 'shelf-2',
+                            locationName: 'Shelf B',
+                            onHand: '10.0000',
+                            shortBy: '10.0000',
+                          }),
+                        ]
+                      : [],
+                },
+              ],
+              pickList: asked.fromLocationId === 'east' ? PRINT : null,
+            });
+          },
+        ),
+        http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+          sent.push((await request.json()) as (typeof sent)[number]);
+          return ship();
+        }),
+      );
+      return { sent, previews };
+    }
+
+    it('starts at the print’s place, takes its lots as printed, names a lot short on its shelf, and shows the picking note', async () => {
+      const user = userEvent.setup();
+      const { sent } = serveFollowing();
+      renderDialog(order);
+
+      expect(
+        await screen.findByRole('combobox', { name: /Ship from/ }),
+      ).toHaveTextContent('East warehouse · whole site');
+      expect(
+        await screen.findByText(/^Lots as on Print 1, .+\. Change a line only/),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Full cases only.')).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          (_, element) =>
+            element?.tagName === 'P' &&
+            !!element.textContent?.startsWith('EARLY'),
+        ),
+      ).toHaveTextContent(
+        'EARLY (expires Mar 1, 2027): 20 from Shelf A · LATE (expires Mar 1, 2027): 20 from Shelf B',
+      );
+      expect(
+        screen.getAllByRole('alert').map((alert) => alert.textContent),
+      ).toContain(
+        'LATE now has 10 on Shelf B, where the list says 20: 10 short. Choose lots for Item CALM-90, or print the list again.',
+      );
+
+      // Sent with no lots: the server takes the print's.
+      const ship = screen.getByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      await user.click(ship);
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0]).toMatchObject({
+        fromLocationId: 'east',
+        lines: [{ lineId: 'l1', quantity: '30.0000' }],
+      });
+      expect(sent[0].lines[0]).not.toHaveProperty('lots');
+    });
+
+    it('reads the line again after Ship is refused for the changed shelf, focus on its Choose lots, which starts from what the shelves hold', async () => {
+      const user = userEvent.setup();
+      const { previews } = serveFollowing(() =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message:
+              'Lot LATE has 10 left on its shelf, where print 1 says 20: 10 short. Choose lots for CALM-90, or print the list again.',
+            requestId: 'test-request',
+            code: 'pick_list_changed',
+            details: { lineId: 'l1' },
+          },
+          { status: 409 },
+        ),
+      );
+      renderDialog(order);
+
+      const ship = await screen.findByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      const asked = previews.length;
+      await user.click(ship);
+
+      expect(
+        await screen.findByText(/^Lot LATE has 10 left on its shelf/),
+      ).toBeInTheDocument();
+      await expect.poll(() => previews.length).toBeGreaterThan(asked);
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Choose lots' }),
+        ).toHaveFocus(),
+      );
+
+      // As printed, each lot at what its shelf still holds.
+      await user.click(screen.getByRole('button', { name: 'Choose lots' }));
+      expect(screen.getByLabelText('Ship from lot EARLY')).toHaveValue(
+        '20.0000',
+      );
+      expect(screen.getByLabelText('Ship from lot LATE')).toHaveValue(
+        '10.0000',
+      );
+      await user.click(screen.getByRole('button', { name: 'Use these lots' }));
+      expect(
+        screen.getByRole('button', { name: 'Use the lots as printed' }),
+      ).toBeInTheDocument();
+    });
+
+    it('prints a list from the place chosen, opens its PDF in the tab it opened, and follows the new print', async () => {
+      const user = userEvent.setup();
+      const { previews } = serveFollowing();
+      const printed: unknown[] = [];
+      server.use(
+        http.post('/api/v1/orders/order-1/pick-lists', async ({ request }) => {
+          printed.push(await request.json());
+          return HttpResponse.json(
+            { pickList: { ...PRINT, id: 'pick-list-2', number: 2 } },
+            { status: 201 },
+          );
+        }),
+      );
+      const tab = {
+        opener: {} as unknown,
+        document: { title: '' },
+        location: { href: '' },
+        close: vi.fn(),
+      };
+      const open = vi
+        .spyOn(window, 'open')
+        .mockReturnValue(tab as unknown as Window);
+      const { onPrinted } = renderDialog(order);
+
+      await screen.findByText(/^Lots as on Print 1/);
+      const asked = previews.length;
+      await user.click(screen.getByRole('button', { name: 'Print pick list' }));
+
+      expect(open).toHaveBeenCalledWith('', '_blank');
+      await expect.poll(() => printed).toEqual([{ fromLocationId: 'east' }]);
+      await expect
+        .poll(() => tab.location.href)
+        .toMatch(/\/pick-lists\/pick-list-2\/pdf\?locale=en$/);
+      await expect.poll(() => onPrinted.mock.calls.length).toBe(1);
+      await expect.poll(() => previews.length).toBeGreaterThan(asked);
+      open.mockRestore();
+    });
   });
 });

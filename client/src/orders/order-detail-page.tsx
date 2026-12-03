@@ -18,6 +18,7 @@ import type {
   Location,
   OrderDetail,
   OrderLine,
+  ShipFromPlaces,
 } from '../api/types.gen';
 import { HistoryEntries } from '../audit/history-entries';
 import { useCan } from '../auth/permissions';
@@ -35,6 +36,7 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useTab } from '../lib/use-tab';
 import { leavesOf } from '../locations/tree';
 import { RaiseRmaDialog } from '../rmas/raise-rma-dialog';
+import { rem } from '../theme/rem';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { AddOrderLineDialog } from './add-order-line-dialog';
 import { CloseLineDialog } from './close-line-dialog';
@@ -47,14 +49,17 @@ import { OrderLinesSection } from './order-lines-section';
 import { AllMovementsOf, OrderReceipts } from './order-receipts';
 import { OrderStatusActions } from './order-status-actions';
 import { OrderSummary } from './order-summary';
+import { PickingNote, PrintedPickList } from './pick-list';
 import { showsPrices } from './prices';
 import { ProFormaDialog } from './pro-forma-dialog';
 import { ReceiveLineDialog } from './receive-line-dialog';
 import { ReturnOrderDialog } from './return-order-dialog';
 import { ReturnsList } from './returns-list';
+import { placesAbove, placesOffered, startingPlace } from './ship-from';
 import { ShipOrderDialog } from './ship-order-dialog';
 import { ShipmentsList } from './shipments-list';
 import { fulfillmentLabel, orderStatusLabel, transitionLabel } from './status';
+import { usePrintPickList } from './use-print-pick-list';
 
 /**
  * The order's sections, in the order they happen (ADR-055). Receipts are
@@ -210,6 +215,12 @@ export function OrderDetailPage() {
       ignore = true;
     };
   }, [canSeeLocations]);
+
+  // A sale's pick list (ADR-097, R6): made, its PDF opened, and the page
+  // read again for its line; focus back on Pick list once it is made,
+  // when the button can take it again.
+  const refocusPickList = useRef(false);
+  const pickList = usePrintPickList(id ?? '', () => load());
 
   useEffect(() => {
     if (!order || order.direction !== 'sale' || order.status !== 'confirmed') {
@@ -381,20 +392,86 @@ export function OrderDetailPage() {
   const closedShort = order.lines.some((line) => line.isClosedShort);
 
   /**
-   * The page's main act (ADR-055): Ship, when anything can, or Close
-   * order, once everything is in.
+   * Pick list beside Ship, for whoever may ship, who sees the places it
+   * names (ADR-097, R6; S13a): printed from where Ship from would start,
+   * the latest print's place while it holds some of the order, else the
+   * place that ships the most.
+   */
+  const printable = shippable && canSeeLocations;
+  const latest = order.pickList ?? null;
+
+  function printPickList() {
+    refocusPickList.current = true;
+    void pickList.print(async () => {
+      const { places } = await api<ShipFromPlaces>(
+        `/orders/${order!.id}/shipments/places`,
+      );
+      const printedFrom = latest?.locationId ?? null;
+      return (
+        startingPlace(
+          placesOffered(places, placesAbove(locations), printedFrom),
+          printedFrom,
+        )?.locationId ?? null
+      );
+    });
+  }
+
+  /**
+   * The page's main act (ADR-055): Ship, when anything can, with Pick list
+   * beside it, or Close order, once everything is in.
    */
   const primary = shippable ? (
-    <Button
-      fullWidth
-      disabled={working}
-      onClick={openDialog(() => setShipping(true))}
-    >
-      {intl.formatMessage({
-        id: 'orders.lines.ship',
-        defaultMessage: 'Ship',
-      })}
-    </Button>
+    <Stack spacing={1}>
+      {/* Side by side, or one above the other where both do not fit. */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${rem(128)}), 1fr))`,
+          gap: 1,
+        }}
+      >
+        {printable && (
+          <Button
+            ref={(button) => {
+              // Quiet while the list is made, which takes its focus;
+              // back on it once it can take it again.
+              if (button && !button.disabled && refocusPickList.current) {
+                refocusPickList.current = false;
+                button.focus();
+              }
+            }}
+            variant="outlined"
+            fullWidth
+            disabled={working || pickList.printing}
+            onClick={printPickList}
+          >
+            {pickList.printing
+              ? intl.formatMessage({
+                  id: 'orders.pickList.making',
+                  defaultMessage: 'Making the list…',
+                })
+              : intl.formatMessage({
+                  id: 'orders.pickList.action',
+                  defaultMessage: 'Pick list',
+                })}
+          </Button>
+        )}
+        <Button
+          fullWidth
+          disabled={working}
+          onClick={openDialog(() => setShipping(true))}
+        >
+          {intl.formatMessage({
+            id: 'orders.lines.ship',
+            defaultMessage: 'Ship',
+          })}
+        </Button>
+      </Box>
+      {pickList.error && <Alert severity="error">{pickList.error}</Alert>}
+      {printable && latest && (
+        <PrintedPickList orderId={order.id} pickList={latest} />
+      )}
+    </Stack>
   ) : closeOffered ? (
     <Stack spacing={1}>
       <Typography id="order-close-line" variant="body2">
@@ -638,6 +715,14 @@ export function OrderDetailPage() {
         </Paper>
       )}
 
+      {/* For whoever picks it, never on a customer's document (ADR-097,
+          R7). */}
+      {order.direction === 'sale' && order.pickingNote && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <PickingNote note={order.pickingNote} />
+        </Paper>
+      )}
+
       <DetailLayout<OrderTab>
         label={intl.formatMessage({
           id: 'orders.sections',
@@ -878,6 +963,8 @@ export function OrderDetailPage() {
         // The whole tree: which place is inside which (ADR-097, S14).
         locations={locations}
         onClose={() => setShipping(false)}
+        // Printed from Ship: the page's line says it too.
+        onPrinted={load}
         onShipped={async (shipmentId) => {
           await load();
           // Lands on the Shipments tab, which says what left and focuses

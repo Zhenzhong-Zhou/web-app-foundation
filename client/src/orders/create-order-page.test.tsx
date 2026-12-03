@@ -154,6 +154,34 @@ describe('CreateOrderPage Deliver to', () => {
  * page's read is (ADR-081): why, in the form's place, never "Could not load
  * partners and products".
  */
+// ADR-097, R7: a sale's picking note, for whoever picks it. A purchase is
+// received, not picked, so it is never offered there.
+describe('CreateOrderPage Picking note', () => {
+  it('raises a sale with its picking note, and offers none on a purchase', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Buying/ }));
+    expect(
+      screen.queryByRole('textbox', { name: 'Picking note' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+    const note = screen.getByRole('textbox', { name: 'Picking note' });
+    expect(note).toHaveAccessibleDescription(
+      'For your own people: printed on the pick list and shown in Ship. Never on a customer’s document.',
+    );
+    await user.type(note, '  Full cases only.  ');
+    await raise(user);
+
+    expect(sent.body).toMatchObject({
+      direction: 'sale',
+      pickingNote: 'Full cases only.',
+    });
+  });
+});
+
 describe('CreateOrderPage refused as outdated', () => {
   it('says a new version is ready once it is out, with Reload', async () => {
     server.use(http.get('/api/v1/partners', () => outdatedRefusal()));

@@ -1321,6 +1321,34 @@ a second organization.
   gives focus back to Ship. As Fatima Haddad (Sales), who may not ship,
   SO-DEMO-2 shows in Ship's place "Your role does not include shipping.
   To do more, ask …", naming who can grant it.
+- **MC-616** *(ADR-097, R6 and R8)* As the demo Owner, on SO-DEMO-2,
+  Pick list sits beside Ship, outlined. Press it: it reads "Making the
+  list…" and cannot be pressed twice, and a new tab opens the pick
+  list's PDF in English, from Main, whole site. Close the tab: the page
+  is as it was, focus on Pick list, and under the two buttons a line
+  reads "Pick list printed … · Print 1 · from Main", with Open it again,
+  which opens the same PDF. Switch the app to 中文 and press Pick list
+  again: the PDF is in Chinese, and the line says 第 2 次打印. Open
+  Ship: Ship from is Main, a note reads "Lots as on Print 2, …", and
+  Focus 60ct's lots are those the list printed. Close it, correct the
+  count of FOC-2609-01 in Blending room down by 10 on Inventory, and
+  open Ship again: an amber line under Focus 60ct names FOC-2609-01,
+  what Blending room holds now, what the list says, and 10 short.
+  Press Ship: it is refused and nothing moves, the message says the
+  same, and focus is on Focus 60ct's Choose lots, which starts from what
+  each shelf holds; make the lots add up and Use these lots, and Ship
+  goes. Void that shipment and correct the count back up, so the demo
+  stays as described. Print pick list in Ship prints from the place
+  chosen there, and the lines then follow the new print. A draft, a
+  cancelled or a fully shipped sale has no Pick list, and Fatima Haddad
+  (Sales) sees neither it nor Ship.
+- **MC-617** *(ADR-097, R7)* Raise an order as Selling: a Picking note
+  field sits under Note, saying it is printed on the pick list and shown
+  in Ship, never on a customer's document; as Buying there is none.
+  Give SO-DEMO-2 one with Edit: the page shows it under "Picking note",
+  Ship shows it at its top, and the next pick list prints it at its top.
+  The packing slip, the invoice and the pro forma never show it, and the
+  Activity log's entry for the change does not hold its words.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8365,3 +8393,7 @@ first.
   draws, an expired lot taking no quantity with the line under it saying
   why, and the shortfall said before release, for a run made where its
   components sit too: MC-502, MC-514 and MC-615 extended.
+- 2026-12-02: ADR-097, the pick list on a sale's page and in Ship, its
+  line saying when and which print, Ship following the latest print
+  with a changed shelf named in amber, and the picking note on the
+  order's form, its page and Ship: MC-616 and MC-617 added.

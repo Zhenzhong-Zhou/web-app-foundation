@@ -1052,13 +1052,42 @@ file is kept is in the [README](README.md).
   [test](../../server/test/pick-lists.e2e-spec.ts) "ships the printed lots exactly, never a lot received since that expires sooner" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "follows no print made from another place, picking afresh"
+- **Pick list sits beside Ship on a confirmed sale with something
+  still to ship, for whoever may ship,** and prints from the place Ship
+  from would start at; Print pick list in Ship prints from the place
+  chosen there. The list's PDF opens in a new tab, in the app's
+  language, and the page then says when the latest was printed, which
+  print and from where, with Open it again. A draft, a cancelled or a
+  fully shipped sale has no Pick list, nor has a role that may not ship;
+  a print refused or failed stores nothing and says why.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-pick-list-a-seventh-document-internal-in-one-language-r6-5a) ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers Pick list beside Ship on a confirmed sale, for whoever may ship, and none on a draft or without shipping" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says why a list could not be made, nothing stored, and closes the tab it opened" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Pick list makes the list and opens its PDF in a new tab, and the page says when it was printed and which print" ·
+  MC-616
+- **Ship from starts at the place the latest pick list was printed
+  from,** while it still holds some of the order, offered there even
+  where a place above it ships the same; else at the place that ships
+  the most. Each line the print lists then reads "Lots as on Print N"
+  with the printed lots, filled with what can ship; a printed lot that
+  has left its shelf or expired since is named in amber with the gap
+  before Ship, and a Ship refused for it gives focus to that line's
+  Choose lots, which starts from what each shelf still holds.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-from.test.ts) "offers the place the latest list was printed from, where S14 would leave it out, and starts there" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "starts at the print’s place, takes its lots as printed, names a lot short on its shelf, and shows the picking note" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship after the shelf changed since the print is refused, nothing moved, the amber line naming the lot and the gap, focus on its Choose lots" ·
+  MC-616
 - **A sale's picking note is for its own people:** on its pick list,
   never on the packing slip, the invoice, the credit note, the pro
   forma, the RMA or the purchase order, and kept out of the Activity log
-  as free text. A purchase is refused one.
+  as free text; shown on the order's page and at the top of Ship. A
+  purchase is refused one, and its form offers none.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-picking-note-on-the-order-r7) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps a note on a sale, changes and clears it, out of the audit payload, and refuses one on a purchase" ·
-  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets"
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets" ·
+  [test](../../client/e2e/pick-list.spec.ts) "a picking note typed on the order’s form is saved with it and shown on its page" ·
+  MC-617
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

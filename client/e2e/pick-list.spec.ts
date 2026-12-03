@@ -1,0 +1,211 @@
+import type { Page, Request } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { created, createLocation, signInAs } from './support/api';
+import { demoSale } from './support/demo-sale';
+import { saidBy, saidOn } from './support/said';
+import { moveLot } from './support/stock';
+
+/**
+ * The pick list as ADR-097 draws it, rows 1, 6 and 7 of its interaction
+ * table, each a test: Pick list on a sale's page makes the list and opens
+ * its PDF in a new tab, the page saying when and which print; Ship after
+ * the shelf changed since the print is refused, nothing moved, the amber
+ * line naming the lot and the gap, focus on that line's Choose lots; a
+ * picking note typed on the order's form is saved with it and shown on
+ * its page. On the demo sale of 500 (demoSale).
+ */
+
+/** A message with one value left to match anything, as a pattern. */
+function matching(said: string, any: string): RegExp {
+  return new RegExp(
+    said
+      .split(any)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.+'),
+  );
+}
+
+/** The request a pick list's tab makes for its PDF. */
+function pdfAsked(page: Page): Promise<Request> {
+  return page
+    .context()
+    .waitForEvent('request', (request) =>
+      /\/orders\/[^/]+\/pick-lists\/[^/]+\/pdf/.test(request.url()),
+    );
+}
+
+test('Pick list makes the list and opens its PDF in a new tab, and the page says when it was printed and which print', async ({
+  page,
+  freshOrg,
+}) => {
+  const { orderId } = await demoSale(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${orderId}`);
+  const pickList = page.getByRole('button', {
+    name: saidOn('en', 'orders.pickList.action'),
+  });
+
+  const opened = page.waitForEvent('popup');
+  const asked = pdfAsked(page);
+  await pickList.click();
+  const tab = await opened;
+
+  // The PDF, in the app's language, from the place that ships the most.
+  const pdf = await asked;
+  expect(new URL(pdf.url()).searchParams.get('locale')).toBe('en');
+  const file = await page.request.get(pdf.url());
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-type']).toContain('application/pdf');
+
+  const printed = (number: number) =>
+    page.getByText(
+      matching(
+        saidOn('en', 'orders.pickList.printed', {
+          when: '§',
+          number,
+          place: 'Main warehouse',
+        }),
+        '§',
+      ),
+    );
+  await expect(printed(1)).toBeVisible();
+  const again = page.getByRole('link', {
+    name: saidOn('en', 'orders.pickList.openAgain'),
+  });
+  await expect(again).toHaveAttribute(
+    'href',
+    new URL(pdf.url()).pathname + new URL(pdf.url()).search,
+  );
+  await expect(again).toHaveAttribute('target', '_blank');
+
+  // Closing the tab leaves the page as it was, focus on Pick list.
+  await tab.close();
+  await expect(pickList).toBeFocused();
+
+  // A second print says it is the second.
+  const second = page.waitForEvent('popup');
+  await pickList.click();
+  await (await second).close();
+  await expect(printed(2)).toBeVisible();
+});
+
+test('Ship after the shelf changed since the print is refused, nothing moved, the amber line naming the lot and the gap, focus on its Choose lots', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, focus, site, shelfA, f2609 } = await demoSale(api);
+  // Printed from Main warehouse: F-2609, 200 on Shelf 1-A, F-2611, 138 on
+  // Shelf 1-B, and the boxes.
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  // Then 10 of F-2609 leave Shelf 1-A for another site.
+  const overflow = await createLocation(api, { name: 'Overflow' });
+  await moveLot(api, focus, f2609, shelfA, overflow, '10');
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+
+  await expect(ship.getByRole('combobox', { name: /Ship from/ })).toHaveText(
+    'Main warehouse · whole site',
+  );
+  await expect(
+    ship.getByRole('note').filter({
+      hasText: saidOn('en', 'orders.ship.asPrinted', {
+        number: 1,
+        when: '§',
+      }).split('§')[0],
+    }),
+  ).toBeVisible();
+  const gap = saidOn('en', 'orders.ship.printedShort', {
+    code: 'F-2609',
+    onHand: '190',
+    shelf: 'Shelf 1-A',
+    quantity: '200',
+    shortBy: '10',
+    item: 'Focus 60ct',
+  });
+  await expect(ship.getByRole('alert').filter({ hasText: gap })).toBeVisible();
+
+  const send = ship.getByRole('button', { name: 'Ship', exact: true });
+  await expect(send).toBeEnabled();
+  await send.click();
+
+  // Refused, nothing moved: the dialog stays, saying why, focus on the
+  // line's Choose lots.
+  await expect(
+    ship.getByText(
+      saidBy('en', 'orders.pickList.lotShort', {
+        code: 'F-2609',
+        onHand: '190',
+        number: 1,
+        quantity: '200',
+        shortBy: '10',
+        sku: 'E2E-FOCUS',
+      }),
+    ),
+  ).toBeVisible();
+  const choose = ship.getByRole('button', { name: 'Choose lots' });
+  await expect(choose).toBeFocused();
+  const shipments = await api.get(`/v1/orders/${orderId}/shipments`);
+  expect(await shipments.json()).toEqual([]);
+
+  // Settled by choosing the lots: what Shelf 1-A holds now, the rest from
+  // Shelf 1-B.
+  await choose.click();
+  await expect(ship.getByLabel('Ship from lot F-2609')).toHaveValue('190.0000');
+  await ship.getByLabel('Ship from lot F-2611').fill('148');
+  await ship.getByRole('button', { name: 'Use these lots' }).click();
+  await expect(ship.getByRole('alert').filter({ hasText: gap })).toHaveCount(0);
+  await send.click();
+  await expect(ship).toBeHidden();
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('a picking note typed on the order’s form is saved with it and shown on its page', async ({
+  page,
+  freshOrg,
+}) => {
+  const { orderId } = await demoSale(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form
+    .getByRole('textbox', { name: saidOn('en', 'orders.pickingNote') })
+    .fill('Full cases only. Leave at the side door.');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toBeHidden();
+
+  await expect(
+    page.getByText('Full cases only. Leave at the side door.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText(saidOn('en', 'orders.pickingNote'), { exact: true }),
+  ).toBeVisible();
+
+  // In Ship too, for whoever picks it.
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('note')
+      .filter({ hasText: 'Full cases only. Leave at the side door.' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/orders(\?.*)?$/);
+});

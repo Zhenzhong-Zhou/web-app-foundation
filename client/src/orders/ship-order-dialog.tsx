@@ -1,5 +1,6 @@
 import {
   Alert,
+  Box,
   Button,
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ import type {
   Location,
   OrderDetail,
   OrderLine,
+  PrintedLot,
   ShipFromLine,
   ShipFromPlace,
   ShipFromPlaces,
@@ -42,10 +44,11 @@ import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, hasCode } from '../lib/api';
 import {
   displayQuantity,
   formatQuantity,
+  formatWhen,
   groupedNumberMessage,
   nameAndCode,
   SEPARATOR,
@@ -59,7 +62,14 @@ import { useSubmit } from '../lib/use-submit';
 import { leavesOf } from '../locations/tree';
 import { displayWithUnit } from '../products/units';
 import { rem } from '../theme/rem';
-import { canShipAt, placesAbove, placesShown } from './ship-from';
+import { PickingNote } from './pick-list';
+import {
+  canShipAt,
+  placesAbove,
+  placesOffered,
+  startingPlace,
+} from './ship-from';
+import { usePrintPickList } from './use-print-pick-list';
 
 /**
  * A quantity of nothing, recognised as text rather than parsed: "", "0",
@@ -77,13 +87,18 @@ function pickKey(lot: Pick<ShipmentPlanLot, 'lotId' | 'locationId'>): string {
 
 /**
  * The lots a line will take whose expiry is not known yet (ADR-094, D2):
- * those the plan takes, or those given a quantity once lots are chosen.
+ * those the plan takes, those the pick list printed where Ship follows it,
+ * or those given a quantity once lots are chosen.
  */
 function expiryToAdd(
   entry: ShipmentPlanLine | undefined,
   picking: Record<string, string> | undefined,
-): ShipmentPlanLine['lots'] {
+  followed: PrintedLot[],
+): Pick<ShipmentPlanLot, 'lotId' | 'locationId' | 'code'>[] {
   if (!entry?.tracksLots) return [];
+  if (!picking && followed.length > 0) {
+    return followed.filter((lot) => lot.expiry === 'unknown');
+  }
   return entry.lots.filter(
     (lot) =>
       lot.expiry === 'unknown' &&
@@ -112,6 +127,13 @@ function expiryToAdd(
  * Choose lots, where an expired lot is listed and takes nothing (R3). The
  * preview is advice: the server allocates again at ship time against the
  * shelf as it is then.
+ *
+ * Where the order's latest pick list was printed from the place chosen,
+ * which Ship from then starts at, each line it lists takes its printed
+ * lots, "Lots as on Print 2" (R8): a lot that has left its shelf or
+ * expired since is named with the gap, in amber, and Ship, refused for
+ * it, gives focus to that line's Choose lots. Print pick list prints
+ * from the place chosen, and the lines follow the new print.
  */
 export function ShipOrderDialog({
   open,
@@ -119,6 +141,7 @@ export function ShipOrderDialog({
   locations,
   onClose,
   onShipped,
+  onPrinted,
 }: {
   open: boolean;
   order: OrderDetail;
@@ -130,6 +153,8 @@ export function ShipOrderDialog({
   onClose: () => void;
   /** With the shipment made, which the page shows on its Shipments tab. */
   onShipped: (shipmentId: string) => Promise<void> | void;
+  /** A pick list printed from here, for the page to read it again. */
+  onPrinted: () => Promise<void> | void;
 }) {
   const intl = useIntl();
   // Set when a quantity is typed with a thousands separator (ADR-054).
@@ -144,9 +169,12 @@ export function ShipOrderDialog({
     open ? `/orders/${order.id}/shipments/places` : null,
   );
   const above = useMemo(() => placesAbove(locations), [locations]);
+  // The place the latest pick list was printed from, which Ship follows.
+  const printedFrom = order.pickList?.locationId ?? null;
   const places = useMemo(
-    () => (read.data ? placesShown(read.data.places, above) : []),
-    [read.data, above],
+    () =>
+      read.data ? placesOffered(read.data.places, above, printedFrom) : [],
+    [read.data, above, printedFrom],
   );
   const readingPlaces = open && read.data === null && read.failure === null;
   const greyPlaces = useDelayedFlag(readingPlaces);
@@ -162,7 +190,8 @@ export function ShipOrderDialog({
 
   const [chosen, setChosen] = useState<string | null>(null);
   const from =
-    places.find((place) => place.locationId === chosen) ?? places[0] ?? null;
+    places.find((place) => place.locationId === chosen) ??
+    startingPlace(places, printedFrom);
   const fromLocationId = from?.locationId ?? '';
   // Set once Ship from is changed, for the line that says what that did.
   const [changed, setChanged] = useState(false);
@@ -238,6 +267,9 @@ export function ShipOrderDialog({
   const shelf =
     checked?.question.fromLocationId === fromLocationId ? checked : null;
   const plan = shelf?.value?.lines ?? null;
+  // The pick list Ship follows from this place, where one was printed
+  // from it (ADR-097, R8).
+  const following = shelf?.value?.pickList ?? null;
   // No answer yet for this place: its lots show grey, and Ship waits.
   const lotsPending = asking && (!shelf || shelf.question.attempt !== attempt);
   const planFailure =
@@ -254,6 +286,25 @@ export function ShipOrderDialog({
   function planFor(line: OrderLine): ShipmentPlanLine | undefined {
     return plan?.find((entry) => entry.lineId === line.id);
   }
+
+  /**
+   * The printed lots a line takes, where Ship follows a print that lists
+   * it and no lots were chosen for it; none otherwise.
+   */
+  function followedOf(lineId: string): PrintedLot[] {
+    if (!following || picks[lineId]) return [];
+    return plan?.find((entry) => entry.lineId === lineId)?.printed ?? [];
+  }
+
+  // Printed from here: each line follows the new print, filled with what
+  // can ship, and the page reads it again for its own line.
+  const pickList = usePrintPickList(order.id, async () => {
+    setTyped({});
+    setPicks({});
+    setChoosing(null);
+    setAttempt((count) => count + 1);
+    await onPrinted();
+  });
 
   function setQuantity(lineId: string, value: string) {
     setTyped((current) => ({ ...current, [lineId]: value }));
@@ -279,16 +330,28 @@ export function ShipOrderDialog({
 
   function startChoosing(entry: ShipmentPlanLine) {
     const kept = picks[entry.lineId];
+    const followed = followedOf(entry.lineId);
     setChoosing({
       lineId: entry.lineId,
       draft:
         kept ??
-        Object.fromEntries(
-          entry.lots.map((lot) => [
-            pickKey(lot),
-            lot.taken ? formatQuantity(lot.take) : '',
-          ]),
-        ),
+        // As printed, each lot at what its shelf still holds of it, an
+        // expired one at nothing; else as the plan takes them.
+        (followed.length > 0
+          ? Object.fromEntries(
+              followed
+                .filter((lot) => !lot.expired)
+                .map((lot) => [
+                  pickKey(lot),
+                  formatQuantity(lot.shortBy ? lot.onHand : lot.quantity),
+                ]),
+            )
+          : Object.fromEntries(
+              entry.lots.map((lot) => [
+                pickKey(lot),
+                lot.taken ? formatQuantity(lot.take) : '',
+              ]),
+            )),
     });
   }
 
@@ -355,22 +418,36 @@ export function ShipOrderDialog({
     }
     setNumberError(null);
 
-    void submit(() =>
-      api<ShipmentEnvelope>(`/orders/${order.id}/shipments`, {
-        method: 'POST',
-        body: JSON.stringify({
-          fromLocationId,
-          carrier: carrier.trim() || undefined,
-          trackingNumber: trackingNumber.trim() || undefined,
-          note: note.trim() || undefined,
-          lines: lines.map((line) => ({
-            lineId: line.lineId,
-            quantity: line.quantity,
-            lots: line.lots.length > 0 ? line.lots : undefined,
-          })),
-        }),
-      }),
-    );
+    void submit(async () => {
+      try {
+        return await api<ShipmentEnvelope>(`/orders/${order.id}/shipments`, {
+          method: 'POST',
+          body: JSON.stringify({
+            fromLocationId,
+            carrier: carrier.trim() || undefined,
+            trackingNumber: trackingNumber.trim() || undefined,
+            note: note.trim() || undefined,
+            lines: lines.map((line) => ({
+              lineId: line.lineId,
+              quantity: line.quantity,
+              lots: line.lots.length > 0 ? line.lots : undefined,
+            })),
+          }),
+        });
+      } catch (caught) {
+        // The shelf changed since the print (R8): its line's lots read
+        // again, with the gap in amber, and focus on its Choose lots.
+        if (
+          caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'pick_list_changed') &&
+          caught.details?.lineId
+        ) {
+          backTo.current = caught.details.lineId;
+          setAttempt((count) => count + 1);
+        }
+        throw caught;
+      }
+    });
   }
 
   /** A place's own name, with its code: "Shelf 1-A". */
@@ -541,9 +618,13 @@ export function ShipOrderDialog({
     );
   }
 
-  /** The lots a line will take, each with its shelf from a whole site. */
+  /**
+   * The lots a line will take, each with its shelf from a whole site: those
+   * chosen, those printed where Ship follows a print, or the plan's.
+   */
   function lotsTaken(entry: ShipmentPlanLine): ReactNode {
     const kept = picks[entry.lineId];
+    const followed = followedOf(entry.lineId);
     const taking = kept
       ? entry.lots.flatMap((lot) => {
           const quantity = kept[pickKey(lot)] ?? '';
@@ -551,7 +632,9 @@ export function ShipOrderDialog({
             ? []
             : [{ ...lot, take: toApiDecimal(quantity) ?? quantity }];
         })
-      : entry.lots.filter((lot) => lot.taken);
+      : followed.length > 0
+        ? followed.map((lot) => ({ ...lot, take: lot.quantity }))
+        : entry.lots.filter((lot) => lot.taken);
 
     if (taking.length === 0) {
       return intl.formatMessage({
@@ -613,6 +696,13 @@ export function ShipOrderDialog({
           <Stack spacing={2} sx={{ pt: 1 }}>
             {(numberError ?? error) && (
               <FormError message={(numberError ?? error)!} />
+            )}
+
+            {/* For whoever picks it (ADR-097, R7). */}
+            {order.pickingNote && (
+              <Alert severity="info" icon={false} role="note">
+                <PickingNote note={order.pickingNote} />
+              </Alert>
             )}
 
             {read.failure !== null && (
@@ -742,7 +832,48 @@ export function ShipOrderDialog({
                       { place: ownName(from) },
                     )}
                 </Typography>
+
+                {/* A list to carry to the shelf, from the place chosen
+                    (R6); the lines then follow it. */}
+                <Box>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    disabled={pickList.printing || submitting}
+                    onClick={() => void pickList.print(() => fromLocationId)}
+                  >
+                    {pickList.printing
+                      ? intl.formatMessage({
+                          id: 'orders.pickList.making',
+                          defaultMessage: 'Making the list…',
+                        })
+                      : intl.formatMessage({
+                          id: 'orders.pickList.printFromShip',
+                          defaultMessage: 'Print pick list',
+                        })}
+                  </Button>
+                </Box>
+                {pickList.error && (
+                  <Alert severity="error">{pickList.error}</Alert>
+                )}
               </Stack>
+            )}
+
+            {/* The print Ship follows from here (R8). */}
+            {following && (
+              <Alert severity="info" role="note">
+                {intl.formatMessage(
+                  {
+                    id: 'orders.ship.asPrinted',
+                    defaultMessage:
+                      'Lots as on Print {number}, {when}. Change a line only where another lot or quantity was taken.',
+                  },
+                  {
+                    number: following.number,
+                    when: formatWhen(following.printedAt),
+                  },
+                )}
+              </Alert>
             )}
 
             {nothingHere && (
@@ -879,20 +1010,63 @@ export function ShipOrderDialog({
                       </Alert>
                     )}
 
+                    {/* A printed lot no longer as printed: named with the
+                        gap, before Ship (R8). */}
+                    {followedOf(line.id).map((lot) =>
+                      lot.expired ? (
+                        <Alert key={pickKey(lot)} severity="warning">
+                          {intl.formatMessage(
+                            {
+                              id: 'orders.ship.printedExpired',
+                              defaultMessage:
+                                '{code} has expired since the list was printed. Choose lots for {item}, or print the list again.',
+                            },
+                            {
+                              code: <Reference>{lot.code}</Reference>,
+                              item: line.description,
+                            },
+                          )}
+                        </Alert>
+                      ) : lot.shortBy ? (
+                        <Alert key={pickKey(lot)} severity="warning">
+                          {intl.formatMessage(
+                            {
+                              id: 'orders.ship.printedShort',
+                              defaultMessage:
+                                '{code} now has {onHand} on {shelf}, where the list says {quantity}: {shortBy} short. Choose lots for {item}, or print the list again.',
+                            },
+                            {
+                              code: <Reference>{lot.code}</Reference>,
+                              onHand: displayQuantity(lot.onHand),
+                              shelf: nameAndCode(
+                                lot.locationName ?? '',
+                                lot.locationCode,
+                              ),
+                              quantity: displayQuantity(lot.quantity),
+                              shortBy: displayQuantity(lot.shortBy),
+                              item: line.description,
+                            },
+                          )}
+                        </Alert>
+                      ) : null,
+                    )}
+
                     {/* Shipped all the same: its slip reads the lot as it
                         is when printed (ADR-094, D2). */}
-                    {expiryToAdd(entry, picking).map((lot) => (
-                      <Alert key={pickKey(lot)} severity="warning">
-                        {intl.formatMessage(
-                          {
-                            id: 'orders.ship.expiryToAdd',
-                            defaultMessage:
-                              'Lot {code}’s expiry has not been entered. The packing slip will show none until it is.',
-                          },
-                          { code: <Reference>{lot.code}</Reference> },
-                        )}
-                      </Alert>
-                    ))}
+                    {expiryToAdd(entry, picking, followedOf(line.id)).map(
+                      (lot) => (
+                        <Alert key={pickKey(lot)} severity="warning">
+                          {intl.formatMessage(
+                            {
+                              id: 'orders.ship.expiryToAdd',
+                              defaultMessage:
+                                'Lot {code}’s expiry has not been entered. The packing slip will show none until it is.',
+                            },
+                            { code: <Reference>{lot.code}</Reference> },
+                          )}
+                        </Alert>
+                      ),
+                    )}
 
                     {line.tracksLots &&
                       !isChoosing &&
@@ -935,10 +1109,18 @@ export function ShipOrderDialog({
                                 size="small"
                                 onClick={() => dropPicks(line.id)}
                               >
-                                {intl.formatMessage({
-                                  id: 'orders.ship.earliestExpiry',
-                                  defaultMessage: 'Use earliest expiry',
-                                })}
+                                {/* The way back: to the print where Ship
+                                    follows one, else to the automatic
+                                    pick. */}
+                                {following && entry.printed.length > 0
+                                  ? intl.formatMessage({
+                                      id: 'orders.ship.asPrintedLots',
+                                      defaultMessage: 'Use the lots as printed',
+                                    })
+                                  : intl.formatMessage({
+                                      id: 'orders.ship.earliestExpiry',
+                                      defaultMessage: 'Use earliest expiry',
+                                    })}
                               </Button>
                             )}
                           </Stack>
