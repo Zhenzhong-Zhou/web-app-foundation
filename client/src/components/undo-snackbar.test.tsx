@@ -1,8 +1,10 @@
+import { ThemeProvider } from '@mui/material';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { themeFor } from '../theme';
 import { UndoSnackbar } from './undo-snackbar';
 
 /** A removal's message with its Undo, and a button elsewhere on the page. */
@@ -18,11 +20,8 @@ function Removed({ onClose }: { onClose: (reason: string) => void }) {
         autoHideDuration={5000}
         onClose={(_event, reason) => onClose(reason)}
         message="Image removed"
-        action={
-          <button type="button" onClick={() => setOpen(false)}>
-            Undo
-          </button>
-        }
+        undoLabel="Undo"
+        onUndo={() => setOpen(false)}
       />
     </>
   );
@@ -93,5 +92,18 @@ describe('UndoSnackbar', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     await wait(5000);
     expect(onClose).toHaveBeenCalledWith('timeout');
+  });
+
+  // The theme's filled default was under AA under the message's light
+  // words (#545); the ring's colour is measured by the accessibility suite.
+  it('draws its Undo as a text button in the message’s own colour', () => {
+    render(
+      <ThemeProvider theme={themeFor('en')}>
+        <Removed onClose={vi.fn()} />
+      </ThemeProvider>,
+    );
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    expect(undo).toHaveClass('MuiButton-text', 'MuiButton-colorInherit');
+    expect(undo).not.toHaveClass('MuiButton-contained');
   });
 });

@@ -1242,6 +1242,8 @@ Use these rather than writing the thing again on a page:
 - **`UndoSnackbar`** for the message after something that can be undone: its
   timer waits while focus or the pointer is on it, and runs again only once
   both have left (WCAG 2.2.1). MUI's `Snackbar` runs again when either does.
+  It draws the Undo itself, text in the message's colours with its ring in
+  them, from the caller's `undoLabel`, `onUndo` and `undoRef` (#545).
 - **`ActionsMenu`** for a row's actions: a button reading Actions with a
   small down arrow after it, named for its row, "Actions for VITC-100", opening a menu of what the reader
   may do there, each choice run once the menu has closed; nothing to

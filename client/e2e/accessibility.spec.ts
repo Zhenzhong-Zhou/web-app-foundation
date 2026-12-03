@@ -172,6 +172,60 @@ async function expectRingOnRail(button: Locator, railGround: string) {
 }
 
 /**
+ * A message's Undo under the keyboard, and its ring at 3 : 1 or more on the
+ * message, as WCAG 2.2's 1.4.11 asks: the accent's was under it on the dark
+ * message (#545). axe does not measure a ring.
+ */
+async function expectRingOnMessage(undo: Locator) {
+  await expect(undo).toBeFocused();
+  await expect(undo).toHaveClass(/Mui-focusVisible/);
+  const { style, ring, ground } = await undo.evaluate((element) => {
+    let box = element.parentElement;
+    while (
+      box &&
+      getComputedStyle(box).backgroundColor === 'rgba(0, 0, 0, 0)'
+    ) {
+      box = box.parentElement;
+    }
+    return {
+      style: getComputedStyle(element).outlineStyle,
+      ring: getComputedStyle(element).outlineColor,
+      ground: getComputedStyle(box ?? document.body).backgroundColor,
+    };
+  });
+  expect(style).toBe('solid');
+  // The message's words, so its ring, are translucent black in dark mode:
+  // laid on the message first, as a person sees them.
+  const seen = onGround(ring, ground);
+  const [light, dark] = [luminance(seen), luminance(ground)].sort(
+    (x, y) => y - x,
+  );
+  expect(
+    (light + 0.05) / (dark + 0.05),
+    `${ring} on ${ground}`,
+  ).toBeGreaterThanOrEqual(3);
+}
+
+/** A colour, `rgba()` or `rgb()`, as it shows on an opaque `rgb()` ground. */
+function onGround(colour: string, ground: string): string {
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(colour);
+  if (!rgba) return colour;
+  const below = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(ground);
+  if (!below) throw new Error(`Translucent, or not rgb(): ${ground}`);
+  const alpha = Number(rgba[4]);
+  const [r, g, b] = [1, 2, 3].map((at) =>
+    Math.round(Number(rgba[at]) * alpha + Number(below[at]) * (1 - alpha)),
+  );
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** A 2 × 2 PNG, as small as a valid photo gets. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPQyNsCRAwQCgAh9gUpSr06YAAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/**
  * The screens before sign-in, the product's own (ADR-082): its mark and
  * name above, the © line below.
  */
@@ -1354,6 +1408,64 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       expect(await violations(page)).toEqual([]);
       await newcomer.dispose();
+    });
+
+    // The one Undo every message draws (#545): the gallery's and Home's were
+    // the theme's filled button, their ring the accent.
+    test.describe('a message’s Undo meets WCAG 2.2 AA, its ring at 3 : 1', () => {
+      test('Image removed, on an item’s page', async ({ page, freshOrg }) => {
+        const product = await createProduct(freshOrg.api);
+        await signInAs(page, freshOrg.api);
+        await page.goto(`/items/${product.id}`);
+        await page.locator('input[type="file"]').setInputFiles({
+          name: 'front.png',
+          mimeType: 'image/png',
+          buffer: PNG,
+        });
+        await page
+          .getByRole('button', {
+            name: `Options for ${product.name}, image 1 of 1, the cover`,
+            exact: true,
+          })
+          .click();
+        await page
+          .getByRole('menuitem', { name: 'Remove', exact: true })
+          .click();
+        const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        await expect(undo).toBeFocused();
+        // Focus put there by the page, not the keyboard: Tab away and back
+        // so the ring shows.
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+
+        await expectRingOnMessage(undo);
+        expect(await violations(page)).toEqual([]);
+      });
+
+      test('Welcome card hidden, on Home', async ({ page, freshOrg }) => {
+        await confirmEmailInDatabase(freshOrg.email);
+        const { token } = await inviteByLink(
+          freshOrg.api,
+          uniqueEmail('a11y-undo'),
+          'Viewer',
+        );
+        const newcomer = await joinByLink(token, 'E2E Newcomer');
+        await signInAs(page, newcomer);
+        await page.goto('/');
+        await page
+          .getByRole('button', {
+            name: 'Dismiss the welcome card',
+            exact: true,
+          })
+          .click();
+        // From the heading Dismiss put focus on, the next Tab is Undo.
+        await page.keyboard.press('Tab');
+        const undo = page.getByRole('button', { name: 'Undo', exact: true });
+
+        await expectRingOnMessage(undo);
+        expect(await violations(page)).toEqual([]);
+        await newcomer.dispose();
+      });
     });
 
     test('an order with a voided shipment meets WCAG 2.2 AA', async ({

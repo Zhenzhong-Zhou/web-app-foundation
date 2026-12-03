@@ -283,23 +283,12 @@ export function SeveralAtOnce({
           if (reason !== 'clickaway') setChanged(null);
         }}
         message={changed?.message}
-        action={
-          // Text, not the theme's filled default, whose grey under the
-          // message's light words was under AA; its ring in those words
-          // too, as the accent's is under 3 : 1 on the dark message.
-          <Button
-            ref={undoButton}
-            variant="text"
-            color="inherit"
-            onClick={undo}
-            sx={{ '&.Mui-focusVisible': { outlineColor: 'currentColor' } }}
-          >
-            {intl.formatMessage({
-              id: 'products.bulk.undo',
-              defaultMessage: 'Undo',
-            })}
-          </Button>
-        }
+        undoLabel={intl.formatMessage({
+          id: 'products.bulk.undo',
+          defaultMessage: 'Undo',
+        })}
+        onUndo={undo}
+        undoRef={undoButton}
         slotProps={{ content: { role: 'status' } }}
       />
     </>

@@ -352,14 +352,11 @@ function OrganizationHome() {
         defaultMessage:
           'Welcome card hidden. What you can do here stays on Your account.',
       })}
-      action={
-        <Button color="inherit" onClick={() => void undoWelcome()}>
-          {intl.formatMessage({
-            id: 'home.welcome.undo',
-            defaultMessage: 'Undo',
-          })}
-        </Button>
-      }
+      undoLabel={intl.formatMessage({
+        id: 'home.welcome.undo',
+        defaultMessage: 'Undo',
+      })}
+      onUndo={() => void undoWelcome()}
       slotProps={{ content: { role: 'status' } }}
     />
   );
