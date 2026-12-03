@@ -200,6 +200,13 @@ describe('ShipmentsList', () => {
         'Why: 10 bottles of F-2609 had crushed caps.',
       ]),
     );
+    // Each lot code and SKU kept whole, as a reference (review 45).
+    for (const code of ['F-2609', 'F-2610', 'SCOOP']) {
+      expect(within(differed).getByText(code)).toHaveAttribute(
+        'translate',
+        'no',
+      );
+    }
   });
 
   /**

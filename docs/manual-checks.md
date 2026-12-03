@@ -1522,7 +1522,8 @@ a second organization.
   and Ship. The shipment reads "Differs from Print 1", and an amber block
   under its lots reads "Differs from Print 1", "FOC-2609-01, Blending
   room (BLENDING): 228 shipped, 238 printed.", "FOC-TEST, Shelf (SHELF):
-  10 shipped, not on the list." and "Why: 10 bottles had crushed caps.";
+  10 shipped, not on the list." and "Why: 10 bottles had crushed caps.",
+  each lot code kept whole on a phone, never broken at its hyphen;
   its Activity log entry reads As printed No, Differences 2 and Reason
   given Yes, and never the reason's words. Void it and correct FOC-TEST's
   10 away, so the demo stays as described. Correct the count of

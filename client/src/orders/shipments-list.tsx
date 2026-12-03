@@ -9,7 +9,14 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
@@ -540,7 +547,7 @@ function ListFollowed({
 function WhatDiffered({ list }: { list: ShipmentPickList }) {
   const intl = useIntl();
 
-  function said(difference: ShipmentDifference): string {
+  function said(difference: ShipmentDifference): ReactNode {
     return intl.formatMessage(
       {
         id: 'orders.shipments.difference',
@@ -548,7 +555,7 @@ function WhatDiffered({ list }: { list: ShipmentPickList }) {
           '{what}, {place}: {kind, select, notOnList {{shipped} shipped, not on the list.} notShipped {{printed} printed, none shipped.} other {{shipped} shipped, {printed} printed.}}',
       },
       {
-        what: difference.lotCode ?? difference.sku,
+        what: <Reference>{difference.lotCode ?? difference.sku}</Reference>,
         place: nameAndCode(
           difference.locationName ?? '',
           difference.locationCode,
