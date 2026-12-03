@@ -921,6 +921,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1110,6 +1111,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1561,8 +1563,8 @@
               "pattern": "^(thumb|full)$",
               "type": "string",
               "enum": [
-                "thumb",
-                "full"
+                "full",
+                "thumb"
               ]
             }
           },
@@ -1680,6 +1682,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1869,6 +1872,7 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -9096,6 +9100,109 @@
         },
         "tags": [
           "OrderDocuments"
+        ]
+      }
+    },
+    "/v1/orders/{id}/pick-lists": {
+      "post": {
+        "operationId": "PickListsController_print_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintPickListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PickLists"
+        ]
+      }
+    },
+    "/v1/orders/{id}/pick-lists/{pickListId}/pdf": {
+      "get": {
+        "operationId": "PickListsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pickListId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PickLists"
         ]
       }
     },
@@ -22453,6 +22560,41 @@
           "line"
         ]
       },
+      "PickList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "printedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "printedAt",
+          "locationId",
+          "locationName",
+          "locationPath"
+        ]
+      },
       "ChosenSite": {
         "type": "object",
         "properties": {
@@ -22870,6 +23012,22 @@
               "null"
             ]
           },
+          "pickingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "deliverTo": {
             "anyOf": [
               {
@@ -22946,6 +23104,7 @@
           "reference",
           "expectedAt",
           "note",
+          "pickingNote",
           "deliverTo",
           "unsettledReturns",
           "counts",
@@ -23159,6 +23318,10 @@
             "type": "string",
             "maxLength": 1000
           },
+          "pickingNote": {
+            "type": "string",
+            "maxLength": 1000
+          },
           "deliverToId": {
             "type": [
               "string",
@@ -23223,6 +23386,10 @@
             "type": "string"
           },
           "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "pickingNote": {
             "type": "string",
             "maxLength": 1000
           },
@@ -24144,6 +24311,81 @@
           "locationPath"
         ]
       },
+      "PrintedLot": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none"
+            ],
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "shortBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiry",
+          "lotId",
+          "code",
+          "expiresAt",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "quantity",
+          "onHand",
+          "shortBy",
+          "expired"
+        ]
+      },
       "ShipmentPlanLine": {
         "type": "object",
         "properties": {
@@ -24173,6 +24415,12 @@
           },
           "exceedsOutstanding": {
             "type": "boolean"
+          },
+          "printed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintedLot"
+            }
           }
         },
         "required": [
@@ -24182,7 +24430,8 @@
           "tracksLots",
           "lots",
           "shortBy",
-          "exceedsOutstanding"
+          "exceedsOutstanding",
+          "printed"
         ]
       },
       "ShipmentPlan": {
@@ -24193,10 +24442,21 @@
             "items": {
               "$ref": "#/components/schemas/ShipmentPlanLine"
             }
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "lines"
+          "lines",
+          "pickList"
         ]
       },
       "ShipLotDto": {
@@ -24548,6 +24808,29 @@
         },
         "required": [
           "orderReturn"
+        ]
+      },
+      "PrintPickListDto": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fromLocationId"
+        ]
+      },
+      "PickListEnvelope": {
+        "type": "object",
+        "properties": {
+          "pickList": {
+            "$ref": "#/components/schemas/PickList"
+          }
+        },
+        "required": [
+          "pickList"
         ]
       },
       "ReturnAuthorizationSummary": {
@@ -26300,6 +26583,7 @@
           "order.line_received",
           "order.shipped",
           "order.shipment_voided",
+          "order.pick_list_printed",
           "order.return_received",
           "order.line_added",
           "order.line_updated",
@@ -26399,7 +26683,8 @@
           "stock_not_usable",
           "lot_code_in_use",
           "lot_code_former",
-          "password_refused"
+          "password_refused",
+          "pick_list_changed"
         ]
       },
       "ApiVocabulary": {
@@ -26475,6 +26760,10 @@
           },
           "lotCode": {
             "type": "string"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

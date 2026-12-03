@@ -1,0 +1,283 @@
+import { ConflictException } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
+
+import { ERROR_CODES, withCode } from '../../common/error-codes';
+import { readableQuantity } from '../../common/readable-quantity';
+import type { LotExpiry } from '../../database/schema';
+import { t } from '../../i18n/translate';
+import { notExpired } from '../stock/not-expired';
+import { pathsOf } from '../stock/place-paths';
+import type { Tx } from '../stock/stock.service';
+import type { PickList } from './dto/pick-list-response.dto';
+
+/** A print as stored: which of its order, when, and from where. */
+export interface PrintHeader {
+  id: string;
+  number: number;
+  createdAt: Date;
+  locationId: string;
+}
+
+/**
+ * The order's latest pick list (ADR-097, R8), by its number, or null when
+ * none was printed. Read through the order's own index of its prints.
+ */
+export async function latestPrint(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+): Promise<PrintHeader | null> {
+  const [print] = (
+    await tx.execute<{
+      id: string;
+      number: number;
+      created_at: string;
+      location_id: string;
+    }>(sql`
+      select pl.id, pl.number, pl.created_at, pl.location_id
+      from pick_lists pl
+      where pl.organization_id = ${organizationId}::uuid
+        and pl.order_id = ${orderId}::uuid
+      order by pl.number desc
+      limit 1
+    `)
+  ).rows;
+
+  return print
+    ? {
+        id: print.id,
+        number: print.number,
+        createdAt: new Date(print.created_at),
+        locationId: print.location_id,
+      }
+    : null;
+}
+
+/**
+ * A print as the API gives it: its place by name and path, for whoever
+ * may ship, who may see places (S13a).
+ */
+export async function pickListOf(
+  tx: Tx,
+  organizationId: string,
+  print: PrintHeader,
+): Promise<PickList> {
+  const [place] = (
+    await tx.execute<{ name: string }>(sql`
+      select l.name from locations l
+      where l.organization_id = ${organizationId}::uuid
+        and l.id = ${print.locationId}::uuid
+    `)
+  ).rows;
+  const paths = await pathsOf(tx, organizationId, [print.locationId]);
+
+  return {
+    id: print.id,
+    number: print.number,
+    printedAt: print.createdAt,
+    locationId: print.locationId,
+    locationName: place.name,
+    locationPath: paths.get(print.locationId) ?? [],
+  };
+}
+
+/** A lot the print takes for one line, and what its shelf holds now. */
+export interface FollowedLot {
+  lineId: string;
+  lotId: string;
+  code: string;
+  expiresAt: string | null;
+  expiry: LotExpiry;
+  locationId: string;
+  quantity: string;
+  onHand: string;
+  shortBy: string | null;
+  expired: boolean;
+}
+
+/**
+ * The lots of a print that Ship still follows (ADR-097, R8): each lot on
+ * its shelf, in printed order, with what the shelf holds of it now, the
+ * gap where it holds less, and whether it has expired since, by usable
+ * stock's own test (notExpired).
+ *
+ * A line that a shipment standing since the print has carried is done
+ * with it, so its lots are not followed again: the next Ship of what is
+ * left of it picks afresh, or by a new print. Stock with no lot is
+ * printed and never followed: it is taken shelf by shelf in path order,
+ * as the print listed it, and no recall reads which.
+ */
+export async function lotsToFollow(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+  print: PrintHeader,
+  today: string,
+): Promise<FollowedLot[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string;
+    code: string;
+    expires_at: string | null;
+    expiry: LotExpiry;
+    location_id: string;
+    quantity: string;
+    on_hand: string;
+    short_by: string | null;
+    expired: boolean;
+  }>(sql`
+    select
+      pll.order_line_id as line_id,
+      pll.lot_id,
+      lt.code,
+      lt.expires_at,
+      lt.expiry,
+      pll.location_id,
+      pll.quantity::text as quantity,
+      coalesce(sl.quantity, 0)::numeric(18, 4)::text as on_hand,
+      case when coalesce(sl.quantity, 0) < pll.quantity
+        then (pll.quantity - coalesce(sl.quantity, 0))::numeric(18, 4)::text
+      end as short_by,
+      not ${notExpired(today)} as expired
+    from pick_list_lines pll
+    join order_lines ol
+      on ol.id = pll.order_line_id
+      and ol.organization_id = ${org}
+    join lots lt
+      on lt.id = pll.lot_id
+      and lt.organization_id = ${org}
+    left join stock_levels sl
+      on sl.organization_id = ${org}
+      and sl.variant_id = ol.variant_id
+      and sl.location_id = pll.location_id
+      and sl.lot_id = pll.lot_id
+    where pll.organization_id = ${org}
+      and pll.pick_list_id = ${print.id}::uuid
+      and pll.lot_id is not null
+      and not exists (
+        select 1
+        from shipments s
+        join stock_movements sm
+          on sm.organization_id = ${org}
+          and sm.reference_type = 'shipment'
+          and sm.reference_id = s.id
+          and sm.variant_id = ol.variant_id
+        where s.organization_id = ${org}
+          and s.order_id = ${orderId}::uuid
+          and s.created_at > (
+            select p.created_at from pick_lists p
+            where p.organization_id = ${org}
+              and p.id = ${print.id}::uuid
+          )
+          and s.voided_at is null
+      )
+    order by pll.position
+  `);
+
+  return rows.map((row) => ({
+    lineId: row.line_id,
+    lotId: row.lot_id,
+    code: row.code,
+    expiresAt: row.expires_at,
+    expiry: row.expiry,
+    locationId: row.location_id,
+    quantity: row.quantity,
+    onHand: row.on_hand,
+    shortBy: row.short_by,
+    expired: row.expired,
+  }));
+}
+
+/**
+ * The lots Ship takes for a line sent with none chosen, where the print
+ * it follows lists the line (ADR-097, R8): exactly the print's, each from
+ * its shelf, never another silently. Refused, nothing moved, where a lot
+ * has expired since or its shelf holds less than printed, naming the lot
+ * and the gap, and where the quantity sent is not what the print lists
+ * for the line; lots chosen by hand settle either. The refusal carries
+ * the line, for the dialog to open its Choose lots.
+ */
+export async function printedPick(
+  tx: Tx,
+  print: PrintHeader,
+  line: { id: string; sku: string },
+  quantity: string,
+  lots: FollowedLot[],
+): Promise<{ lotId: string; quantity: string; locationId: string }[]> {
+  const changed = (message: ReturnType<typeof t>) =>
+    new ConflictException(
+      withCode(message, ERROR_CODES.pickListChanged, { lineId: line.id }),
+    );
+
+  for (const lot of lots) {
+    if (lot.expired) {
+      throw changed(
+        t(
+          {
+            id: 'orders.pickList.lotExpired',
+            defaultMessage:
+              'Lot {code} has expired since print {number} was made. Choose lots for {sku}, or print the list again.',
+          },
+          { code: lot.code, number: print.number, sku: line.sku },
+        ),
+      );
+    }
+    if (lot.shortBy !== null) {
+      throw changed(
+        t(
+          {
+            id: 'orders.pickList.lotShort',
+            defaultMessage:
+              'Lot {code} has {onHand} left on its shelf, where print {number} says {quantity}: {shortBy} short. Choose lots for {sku}, or print the list again.',
+          },
+          {
+            code: lot.code,
+            onHand: readableQuantity(lot.onHand),
+            number: print.number,
+            quantity: readableQuantity(lot.quantity),
+            shortBy: readableQuantity(lot.shortBy),
+            sku: line.sku,
+          },
+        ),
+      );
+    }
+  }
+
+  const values = sql.join(
+    lots.map((lot) => sql`(${lot.quantity}::numeric)`),
+    sql`, `,
+  );
+  const [total] = (
+    await tx.execute<{ printed: string; matches: boolean }>(sql`
+      select
+        sum(v.q)::numeric(18, 4)::text as printed,
+        sum(v.q) = ${quantity}::numeric as matches
+      from (values ${values}) as v(q)
+    `)
+  ).rows;
+
+  if (!total.matches) {
+    throw changed(
+      t(
+        {
+          id: 'orders.pickList.otherQuantity',
+          defaultMessage:
+            'Print {number} lists {printed} of {sku}, not {quantity}. Ship {printed}, choose lots for {quantity}, or print the list again.',
+        },
+        {
+          number: print.number,
+          printed: readableQuantity(total.printed),
+          sku: line.sku,
+          quantity: readableQuantity(quantity),
+        },
+      ),
+    );
+  }
+
+  return lots.map((lot) => ({
+    lotId: lot.lotId,
+    quantity: lot.quantity,
+    locationId: lot.locationId,
+  }));
+}

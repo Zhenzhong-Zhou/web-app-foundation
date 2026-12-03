@@ -3190,6 +3190,15 @@ export type Delivery = {
   line: DeliveryLine;
 };
 
+export type PickList = {
+  id: string;
+  number: number;
+  printedAt: string;
+  locationId: string;
+  locationName: string;
+  locationPath: Array<string>;
+};
+
 export type ChosenSite = {
   id: string;
   name: string;
@@ -3290,6 +3299,8 @@ export type OrderDetail = {
   reference: string | null;
   expectedAt: string | null;
   note: string | null;
+  pickingNote: string | null;
+  pickList?: PickList | null;
   deliverTo: ChosenSite | null;
   totals?: Array<OrderTotal>;
   totalsComplete?: boolean;
@@ -3343,6 +3354,7 @@ export type CreateOrderDto = {
   reference?: string;
   expectedAt?: string;
   note?: string;
+  pickingNote?: string;
   deliverToId?: string | null;
   lines: Array<CreateOrderLineDto>;
 };
@@ -3361,6 +3373,7 @@ export type UpdateOrderDto = {
   reference?: string;
   expectedAt?: string;
   note?: string;
+  pickingNote?: string;
   deliverToId?: string | null;
 };
 
@@ -3567,6 +3580,21 @@ export type ShipmentPlanLot = {
   locationPath: Array<string>;
 };
 
+export type PrintedLot = {
+  expiry: 'date' | 'unknown' | 'none';
+  lotId: string;
+  code: string;
+  expiresAt: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  quantity: string;
+  onHand: string;
+  shortBy: string | null;
+  expired: boolean;
+};
+
 export type ShipmentPlanLine = {
   lineId: string;
   sku: string;
@@ -3575,10 +3603,12 @@ export type ShipmentPlanLine = {
   lots: Array<ShipmentPlanLot>;
   shortBy: string | null;
   exceedsOutstanding: boolean;
+  printed: Array<PrintedLot>;
 };
 
 export type ShipmentPlan = {
   lines: Array<ShipmentPlanLine>;
+  pickList: PickList | null;
 };
 
 export type ShipLotDto = {
@@ -3667,6 +3697,14 @@ export type ReturnOrderDto = {
 
 export type OrderReturnEnvelope = {
   orderReturn: OrderReturn;
+};
+
+export type PrintPickListDto = {
+  fromLocationId: string;
+};
+
+export type PickListEnvelope = {
+  pickList: PickList;
 };
 
 export type ReturnAuthorizationSummary = {
@@ -4138,6 +4176,7 @@ export const AuditAction = {
   ORDER_LINE_RECEIVED: 'order.line_received',
   ORDER_SHIPPED: 'order.shipped',
   ORDER_SHIPMENT_VOIDED: 'order.shipment_voided',
+  ORDER_PICK_LIST_PRINTED: 'order.pick_list_printed',
   ORDER_RETURN_RECEIVED: 'order.return_received',
   ORDER_LINE_ADDED: 'order.line_added',
   ORDER_LINE_UPDATED: 'order.line_updated',
@@ -4239,6 +4278,7 @@ export const ErrorCode = {
   LOT_CODE_IN_USE: 'lot_code_in_use',
   LOT_CODE_FORMER: 'lot_code_former',
   PASSWORD_REFUSED: 'password_refused',
+  PICK_LIST_CHANGED: 'pick_list_changed',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -4259,6 +4299,7 @@ export type ErrorDetails = {
   productId?: string;
   lotId?: string;
   lotCode?: string;
+  lineId?: string;
 };
 
 export type ErrorBody = {
@@ -4809,6 +4850,7 @@ export type AuditControllerListV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
       | 'order.line_updated'
@@ -4928,6 +4970,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
       | 'order.line_updated'
@@ -5180,7 +5223,7 @@ export type PeopleControllerPhotoV1Data = {
     userId: string;
   };
   query?: {
-    size?: 'thumb' | 'full';
+    size?: 'full' | 'thumb';
     v?: string;
   };
   url: '/v1/people/{userId}/photo';
@@ -5259,6 +5302,7 @@ export type WorkControllerActivityV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
       | 'order.line_updated'
@@ -5378,6 +5422,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'order.line_received'
       | 'order.shipped'
       | 'order.shipment_voided'
+      | 'order.pick_list_printed'
       | 'order.return_received'
       | 'order.line_added'
       | 'order.line_updated'
@@ -8307,6 +8352,42 @@ export type OrderDocumentsControllerPdfV1Responses = {
 
 export type OrderDocumentsControllerPdfV1Response =
   OrderDocumentsControllerPdfV1Responses[keyof OrderDocumentsControllerPdfV1Responses];
+
+export type PickListsControllerPrintV1Data = {
+  body: PrintPickListDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/orders/{id}/pick-lists';
+};
+
+export type PickListsControllerPrintV1Responses = {
+  201: PickListEnvelope;
+};
+
+export type PickListsControllerPrintV1Response =
+  PickListsControllerPrintV1Responses[keyof PickListsControllerPrintV1Responses];
+
+export type PickListsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+    pickListId: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/orders/{id}/pick-lists/{pickListId}/pdf';
+};
+
+export type PickListsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type PickListsControllerPdfV1Response =
+  PickListsControllerPdfV1Responses[keyof PickListsControllerPdfV1Responses];
 
 export type ReturnAuthorizationsControllerListV1Data = {
   body?: never;

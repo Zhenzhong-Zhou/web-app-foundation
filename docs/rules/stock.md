@@ -1019,6 +1019,46 @@ file is kept is in the [README](README.md).
   told that shipping needs it and whom to ask.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses a reader who may ship and may not see places, saying shipping needs Locations as well and whom to ask (S9a)"
+- **A pick list is printed from one place for a confirmed sale with
+  something still to ship,** worked out as Ship works it: what the order
+  may take there of each line, its lots earliest expiry first, the
+  expired never, one lot on one shelf a line, then stock with no lot
+  shelf by shelf, all in shelf order; what cannot be picked is said at
+  its top. Every print is kept, numbered within its order, and a later
+  one names the print it replaces. A draft, a cancelled or a fully
+  shipped order, a purchase, and a place holding none of the order are
+  refused, saying why. Only whoever may ship, and so see places, prints
+  or opens one; it prints in the language of whoever opens it, its
+  items named in that language or else their own, and the Activity log
+  keeps its number and place, never its lines.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-pick-list-a-seventh-document-internal-in-one-language-r6-5a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints what can ship now from a whole site, one lot on one shelf a line in shelf order, and says at its top what cannot (R6)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "numbers a second print 2 and names the first it replaces, every print kept" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints in the language of whoever opens it, never the customer’s (5a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a draft, a cancelled, a fully shipped order and a purchase, saying why" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a place holding none of the order, and another organization’s order and print"
+- **Ship follows the latest pick list printed from the place it takes
+  from:** a line the print lists, sent with no lots chosen, takes the
+  printed lots exactly, each from its shelf, never another lot, even one
+  received since that expires sooner. Where a printed lot has left its
+  shelf or expired since, or the quantity sent is not the print's, Ship
+  is refused and nothing moves, the refusal naming the lot and the gap
+  and the line (the code `pick_list_changed`); lots chosen by hand
+  settle the line. A line a shipment has carried since the print, a
+  print from another place, and an order with none are picked afresh.
+  Stock with no lot is taken shelf by shelf as before, as the print
+  listed it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "ships the printed lots exactly, never a lot received since that expires sooner" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "follows no print made from another place, picking afresh"
+- **A sale's picking note is for its own people:** on its pick list,
+  never on the packing slip, the invoice, the credit note, the pro
+  forma, the RMA or the purchase order, and kept out of the Activity log
+  as free text. A purchase is refused one.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-picking-note-on-the-order-r7) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps a note on a sale, changes and clears it, out of the audit payload, and refuses one on a purchase" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets"
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

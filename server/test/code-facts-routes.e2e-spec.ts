@@ -230,6 +230,10 @@ const NO_FACTS = new Map<string, string>([
   ['OrdersController.duplicate', DRAFT],
   ['OrdersController.removeLine', DRAFT],
   ['OrdersController.useListPrice', PRICE],
+  [
+    'PickListsController.print',
+    'A pick list printed: its own tables, which no fact reads, and no hold (ADR-097)',
+  ],
   ['ProductionOrdersController.create', DRAFT],
   ['ProductionOrdersController.update', DRAFT],
   ['PartnerAddressesController.create', PARTNER],

@@ -44,7 +44,11 @@ export function documentText(
   language: Locale,
   secondLanguage: Locale | null,
   country: string | null,
-  timeZone = 'UTC',
+  /**
+   * The organization's, which every caller passes (#278): no default, so
+   * no document reads a moment's day in UTC by leaving it out.
+   */
+  timeZone: string,
 ): DocumentText {
   const languages =
     secondLanguage && secondLanguage !== language

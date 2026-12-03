@@ -37,6 +37,7 @@ function order(over: Partial<OrderDetail> = {}): OrderDetail {
     reference: null,
     expectedAt: null,
     note: null,
+    pickingNote: null,
     duplicatedFromId: null,
     deliverTo: null,
     fullyFulfilled: false,

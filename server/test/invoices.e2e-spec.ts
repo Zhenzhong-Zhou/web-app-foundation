@@ -653,7 +653,7 @@ describe('Invoices (e2e)', () => {
     it('words a draft, a voided invoice and its credit note so none passes for another', async () => {
       const org = await registerOrganization(app, 'alpha');
       const r = await ready(org);
-      const english = documentText('en', null, 'CA');
+      const english = documentText('en', null, 'CA', 'UTC');
       const invoice = async () =>
         body<{ invoice: InvoiceDetail }>(
           await org.agent.get(`/v1/invoices/${r.invoice.id}`).expect(200),
@@ -715,7 +715,7 @@ describe('Invoices (e2e)', () => {
       ).invoice;
 
       const words = wordsOf(
-        invoiceDocument(invoice, documentText('fr-CA', 'en', 'CA')),
+        invoiceDocument(invoice, documentText('fr-CA', 'en', 'CA', 'UTC')),
       );
       expect(words).toContain('Facture / Invoice');
       // A party's heading is drawn in capitals, as the print page showed it.

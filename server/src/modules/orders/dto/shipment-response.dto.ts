@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import type { Locale } from '../../../common/locales';
 import { LOT_EXPIRIES, type LotExpiry } from '../../../database/schema';
+import type { PickList, PrintedLot } from './pick-list-response.dto';
 
 /**
  * An order's shipments, returns and their plans as the API returns them
@@ -202,11 +203,24 @@ export class ShipmentPlanLine {
   shortBy!: string | null;
   /** More than the line still has outstanding: the ship would be refused. */
   exceedsOutstanding!: boolean;
+  /**
+   * The lots the latest pick list printed for this line, each on its
+   * shelf, which Ship takes when no lots are chosen (ADR-097, R8); empty
+   * where the plan's `pickList` is null, the line is not on it, or it has
+   * shipped since.
+   */
+  printed!: PrintedLot[];
 }
 
 /** POST /orders/:id/shipments/preview. */
 export class ShipmentPlan {
   lines!: ShipmentPlanLine[];
+  /**
+   * The order's latest pick list, where it was printed from the place
+   * asked about: Ship follows its lots (ADR-097, R8). Null with none, or
+   * where the latest was printed from another place.
+   */
+  pickList!: PickList | null;
 }
 
 /**

@@ -39,6 +39,17 @@ export class UpdateOrderDto {
   note?: string;
 
   /**
+   * For whoever picks a sale (ADR-097, R7): printed at the top of its pick
+   * list and shown in Ship, never on a customer's document. A sale's
+   * alone; empty clears it.
+   */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(1000)
+  pickingNote?: string;
+
+  /**
    * Where a purchase is delivered, one of our sites (ADR-071, amended);
    * null for none, so the purchase order prints the registered address.
    * Left out, unchanged.

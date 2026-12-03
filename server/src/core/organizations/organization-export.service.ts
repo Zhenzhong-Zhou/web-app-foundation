@@ -585,6 +585,11 @@ const GLOSSARY = [
       'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',
   }),
   t({
+    id: 'organization.export.glossary.pickLists',
+    defaultMessage:
+      'In pick_lists.csv, each pick list printed for a sale: number, which print of its order; location_id, the place picked from; created_by and created_at, who printed it and when. Its lines are in pick_list_lines.csv: what to take of an order line, lot_id the lot and location_id the shelf, in the printed order, position. A line with no location_id is what of the order line could not be picked when it was printed.',
+  }),
+  t({
     id: 'organization.export.glossary.audit',
     defaultMessage:
       'action, resource_type, resource_id, payload — in audit_log.csv, what happened, named for the thing and then the event (user.created, invoice.issued), what it happened to, and its details as JSON. The app’s Audit log shows each in words.',

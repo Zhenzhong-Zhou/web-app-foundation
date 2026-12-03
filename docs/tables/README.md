@@ -32,7 +32,7 @@ in `server/src/cli/table-diagrams.ts`, named as the ADRs' areas are.
 | [invoices](invoices.md) | `credit_note_lines`, `credit_note_taxes`, `credit_notes`, `invoice_line_taxes`, `invoice_lines`, `invoice_taxes`, `invoices` |
 | [locations](locations.md) | `locations` |
 | [numbering](numbering.md) | `document_numbering`, `document_sequences` |
-| [orders](orders.md) | `order_lines`, `order_returns`, `orders`, `shipments` |
+| [orders](orders.md) | `order_lines`, `order_returns`, `orders`, `pick_list_lines`, `pick_lists`, `shipments` |
 | [partners](partners.md) | `addresses`, `contacts`, `partners` |
 | [price-lists](price-lists.md) | `price_list_items`, `price_lists` |
 | [product-licences](product-licences.md) | `product_licences` |

@@ -190,6 +190,13 @@ export const ERROR_CODES = {
    * password field, as for password_incorrect (#120).
    */
   passwordRefused: 'password_refused',
+  /**
+   * Ship follows the latest pick list, and a line's printed lot has left
+   * its shelf, expired since, or the quantity sent is not the print's
+   * (ADR-097, R8): nothing moved, the message names the lot and the gap,
+   * and `details.lineId` is the line, whose Choose lots the dialog opens.
+   */
+  pickListChanged: 'pick_list_changed',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -223,6 +230,8 @@ export interface ErrorDetails {
    */
   lotId?: string;
   lotCode?: string;
+  /** The order line a refusal is about (ADR-097, R8). */
+  lineId?: string;
 }
 
 /**

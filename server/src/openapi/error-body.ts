@@ -42,6 +42,14 @@ export class ErrorDetails {
 
   @ApiPropertyOptional()
   lotCode?: string;
+
+  /**
+   * The order line a refusal is about: the one whose printed lots Ship
+   * can no longer follow (ADR-097, R8), whose Choose lots the dialog
+   * opens.
+   */
+  @ApiPropertyOptional({ format: 'uuid' })
+  lineId?: string;
 }
 
 /**

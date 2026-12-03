@@ -546,7 +546,7 @@ describe('Shipments (e2e)', () => {
         return {
           slip,
           words: wordsOf(
-            packingSlipDocument(slip, documentText('en', null, 'CA')),
+            packingSlipDocument(slip, documentText('en', null, 'CA', 'UTC')),
           ),
         };
       };
@@ -601,7 +601,7 @@ describe('Shipments (e2e)', () => {
         return wordsOf({ content: content.at(-1) ?? [] });
       };
 
-      const two = block(documentText('en', 'zh-Hans', 'CA'));
+      const two = block(documentText('en', 'zh-Hans', 'CA', 'UTC'));
       for (const label of [
         'Received by (print name)',
         '签收人（正楷姓名）',
@@ -617,7 +617,7 @@ describe('Shipments (e2e)', () => {
       expect(two).not.toContain('Signature /');
       expect(two).not.toContain('Date /');
 
-      const one = block(documentText('fr-CA', null, 'CA'));
+      const one = block(documentText('fr-CA', null, 'CA', 'UTC'));
       for (const label of [
         'Reçu par (nom en lettres moulées)',
         'Signature',
@@ -629,7 +629,7 @@ describe('Shipments (e2e)', () => {
       const voided = wordsOf(
         packingSlipDocument(
           { ...slip, voidedAt: new Date(), voidReason: 'Wrong' },
-          documentText('en', 'zh-Hans', 'CA'),
+          documentText('en', 'zh-Hans', 'CA', 'UTC'),
         ),
       );
       for (const label of ['Received by', '签收人', 'Signature', '签名']) {
@@ -1399,7 +1399,7 @@ describe('Shipments (e2e)', () => {
       expect(shipment.fromLocationName).toBe('Burnaby Warehouse');
       expect(shipment.shippedFrom.siteName).toBe('Burnaby Warehouse');
       const words = wordsOf(
-        packingSlipDocument(shipment, documentText('en', null, 'CA')),
+        packingSlipDocument(shipment, documentText('en', null, 'CA', 'UTC')),
       );
       expect(words).toContain('SHIPPED FROM');
       expect(words).toContain('Burnaby Warehouse');

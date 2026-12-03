@@ -29,6 +29,7 @@ import { placesToPick } from '../stock/pick-places';
 import { pathsOf, type PlaceSeen, placesSeen } from '../stock/place-paths';
 import { StockService, type Tx } from '../stock/stock.service';
 import { trackedVariants } from '../stock/tracked-variants';
+import type { PrintedLot } from './dto/pick-list-response.dto';
 import type { PreviewShipmentDto, ShipOrderDto } from './dto/ship-order.dto';
 import type {
   ShipFromPlace,
@@ -36,6 +37,14 @@ import type {
 } from './dto/shipment-response.dto';
 import { loadOrder } from './load-order';
 import { lineFor, type OrderLine, requestedLines } from './order-line-lookup';
+import {
+  type FollowedLot,
+  latestPrint,
+  lotsToFollow,
+  pickListOf,
+  printedPick,
+  type PrintHeader,
+} from './pick-lists';
 import { shipFromRows } from './ship-from';
 
 /** One line as a shipment would send it, lots included (ADR-041). */
@@ -54,6 +63,17 @@ export interface ShipmentPlanLine {
   shortBy: string | null;
   /** More than the line still has outstanding — the ship would be refused. */
   exceedsOutstanding: boolean;
+  /**
+   * The latest pick list's lots for this line, which Ship takes when none
+   * are chosen, each with what its shelf holds now (ADR-097, R8).
+   */
+  printed: PrintedLot[];
+}
+
+/** The print Ship follows from a place, and its lots still followed. */
+interface Following {
+  print: PrintHeader;
+  lots: FollowedLot[];
 }
 
 /**
@@ -96,6 +116,12 @@ export class ShippingService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadShippable(tx, organizationId, orderId);
       await placesToPick(tx, organizationId, input.fromLocationId);
+      const following = await this.following(
+        tx,
+        organizationId,
+        orderId,
+        input.fromLocationId,
+      );
 
       const lines = await requestedLines(
         tx,
@@ -136,6 +162,7 @@ export class ShippingService {
           lots: [],
           shortBy: null,
           exceedsOutstanding: outstanding.exceeds,
+          printed: [],
         };
 
         if (tracksLots) {
@@ -164,12 +191,16 @@ export class ShippingService {
         plan.push(entry);
       }
 
+      const followed = following?.lots ?? [];
       const seen = await placesSeen(
         tx,
         organizationId,
-        placed.flatMap(({ candidates }) =>
-          candidates.map((candidate) => candidate.locationId),
-        ),
+        [
+          ...placed.flatMap(({ candidates }) =>
+            candidates.map((candidate) => candidate.locationId),
+          ),
+          ...followed.map((lot) => lot.locationId),
+        ],
         seesPlaces,
       );
       for (const { entry, candidates } of placed) {
@@ -178,8 +209,23 @@ export class ShippingService {
           ...seen(candidate.locationId),
         }));
       }
+      for (const entry of plan) {
+        entry.printed = followed
+          .filter((lot) => lot.lineId === entry.lineId)
+          .map(({ lineId: _line, ...lot }) => ({
+            ...lot,
+            ...seen(lot.locationId),
+          }));
+      }
 
-      return { lines: plan };
+      return {
+        lines: plan,
+        // Its place by name, for a reader who may see places (96a).
+        pickList:
+          following && seesPlaces
+            ? await pickListOf(tx, organizationId, following.print)
+            : null,
+      };
     });
   }
 
@@ -286,6 +332,15 @@ export class ShippingService {
         lines.map((line) => line.variantId),
       );
 
+      // The latest pick list from this place, read before this shipment
+      // exists, so its lines are followed (ADR-097, R8).
+      const following = await this.following(
+        tx,
+        organizationId,
+        orderId,
+        input.fromLocationId,
+      );
+
       // The packing slip's languages, fixed as the box leaves (ADR-054).
       const languages = await documentLanguages(
         tx,
@@ -342,7 +397,7 @@ export class ShippingService {
         };
         // Each lot, and stock with no lot, from its own shelf (ADR-097, R4).
         const allocations = tracked.has(line.variantId)
-          ? await this.lotsToShip(tx, from, line, requested)
+          ? await this.lotsToShip(tx, from, line, requested, following)
           : (
               await allocateUntracked(tx, {
                 ...from,
@@ -465,9 +520,35 @@ export class ShippingService {
   }
 
   /**
+   * The latest pick list, where it was printed from the place Ship takes
+   * from, with its lots still followed (ADR-097, R8); null otherwise, and
+   * Ship picks afresh.
+   */
+  private async following(
+    tx: Tx,
+    organizationId: string,
+    orderId: string,
+    fromLocationId: string,
+  ): Promise<Following | null> {
+    const print = await latestPrint(tx, organizationId, orderId);
+    if (!print || print.locationId !== fromLocationId) return null;
+    return {
+      print,
+      lots: await lotsToFollow(
+        tx,
+        organizationId,
+        orderId,
+        print,
+        await todayOf(tx, organizationId),
+      ),
+    };
+  }
+
+  /**
    * The person's pick if they made one, none expired, each from the shelf
-   * it names or its shelves in path order (S3); otherwise earliest expiry
-   * first, the expired left out (ADR-097).
+   * it names or its shelves in path order (S3); else the latest pick
+   * list's lots for the line, exactly as printed (R8); otherwise earliest
+   * expiry first, the expired left out (ADR-097).
    */
   private async lotsToShip(
     tx: Tx,
@@ -479,16 +560,31 @@ export class ShippingService {
     },
     line: OrderLine,
     requested: ShipOrderDto['lines'][number],
+    following: Following | null,
   ): Promise<{ lotId: string; locationId: string; quantity: string }[]> {
-    if (requested.lots) {
+    const printed =
+      following?.lots.filter((lot) => lot.lineId === line.id) ?? [];
+    const picked =
+      requested.lots ??
+      (following && printed.length
+        ? await printedPick(
+            tx,
+            following.print,
+            line,
+            requested.quantity,
+            printed,
+          )
+        : null);
+
+    if (picked) {
       await assertPickedLots(
         tx,
         from.organizationId,
-        requested.lots,
+        picked,
         requested.quantity,
         line.sku,
       );
-      return placePickedLots(tx, from, requested.lots);
+      return placePickedLots(tx, from, picked);
     }
 
     return allocateFefo(tx, {

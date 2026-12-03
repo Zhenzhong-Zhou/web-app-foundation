@@ -6,7 +6,7 @@ import { formatDay, formatMoney, formatQuantity } from './format';
 
 describe('documentText', () => {
   it('says a label in each language, first first', () => {
-    const doc = documentText('fr-CA', 'en', 'CA');
+    const doc = documentText('fr-CA', 'en', 'CA', 'UTC');
 
     expect(
       doc.label(t({ id: 'documents.invoice', defaultMessage: 'Invoice' })),
@@ -15,7 +15,7 @@ describe('documentText', () => {
   });
 
   it('says it once when both languages say the same', () => {
-    const doc = documentText('zh-Hans', 'en', 'CN');
+    const doc = documentText('zh-Hans', 'en', 'CN', 'UTC');
 
     expect(
       doc.label(() =>
@@ -56,7 +56,7 @@ describe('format', () => {
     expect(
       documentText('en', null, 'CA', 'America/Vancouver').dayOf(shipped),
     ).toBe(formatDay('2026-10-16', 'en-CA'));
-    expect(documentText('en', null, 'CA').dayOf(shipped)).toBe(
+    expect(documentText('en', null, 'CA', 'UTC').dayOf(shipped)).toBe(
       formatDay('2026-10-17', 'en-CA'),
     );
   });

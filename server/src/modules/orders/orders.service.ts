@@ -47,6 +47,7 @@ import type {
   OrderQuantities,
 } from './dto/order-response.dto';
 import type { OrderFulfillment } from './order-fulfillment';
+import { latestPrint, pickListOf } from './pick-lists';
 
 const DEFAULT_LIMIT = 25;
 
@@ -60,12 +61,18 @@ const DEFAULT_LIMIT = 25;
 export interface OrderSight {
   prices: boolean;
   invoices: boolean;
+  /**
+   * A sale's pick lists, for whoever may ship and see the places they
+   * name (ADR-097, R6; S13a).
+   */
+  pickLists: boolean;
 }
 
 export function sightOf(held: ReadonlySet<Permission>): OrderSight {
   return {
     prices: held.has('orders.view_prices'),
     invoices: held.has('invoices.view'),
+    pickLists: held.has('orders.ship') && held.has('locations.view'),
   };
 }
 
@@ -350,6 +357,7 @@ export class OrdersService {
           reference: orders.reference,
           expectedAt: orders.expectedAt,
           note: orders.note,
+          pickingNote: orders.pickingNote,
           duplicatedFromId: orders.duplicatedFromId,
           deliverToId: orders.deliverToId,
           deliverToName: locations.name,
@@ -763,6 +771,11 @@ export class OrdersService {
         ...rest
       } = order;
       const sale = order.direction === 'sale' && !order.isSample;
+      // A sample is picked and shipped as a sale is (ADR-042).
+      const print =
+        sight.pickLists && order.direction === 'sale'
+          ? await latestPrint(tx, organizationId, orderId)
+          : null;
 
       // Named from the catalogue beside the snapshot SKU, as the packing slip
       // does: read by a person, not kept as a record.
@@ -773,6 +786,13 @@ export class OrdersService {
             ? { id: deliverToId, name: deliverToName }
             : null,
         ...(sight.prices ? { totals, totalsComplete } : {}),
+        ...(sight.pickLists
+          ? {
+              pickList: print
+                ? await pickListOf(tx, organizationId, print)
+                : null,
+            }
+          : {}),
         ...(sight.invoices
           ? {
               money: sale

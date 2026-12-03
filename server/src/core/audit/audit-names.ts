@@ -156,6 +156,10 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.orderShipped',
     defaultMessage: 'Order shipped',
   }),
+  'order.pick_list_printed': t({
+    id: 'audit.action.orderPickListPrinted',
+    defaultMessage: 'Pick list printed',
+  }),
   'order.pro_forma_made': t({
     id: 'audit.action.orderProFormaMade',
     defaultMessage: 'Pro forma invoice made',

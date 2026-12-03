@@ -71,6 +71,26 @@ export function formatDay(value: string | Date, tag: string): string {
 }
 
 /**
+ * A moment with its time, in the organization's zone (ADR-072): what
+ * tells two prints of one day apart, "Dec 2, 2026, 2:20 PM".
+ */
+export function formatMoment(
+  value: string | Date,
+  tag: string,
+  timeZone: string,
+): string {
+  return cached(
+    `moment\u0000${tag}\u0000${timeZone}`,
+    () =>
+      new Intl.DateTimeFormat(tag, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone,
+      }),
+  ).format(new Date(value));
+}
+
+/**
  * A quantity or a rate as read: no padding zeros, the language's decimal
  * mark. "600.0000" reads "600", "9.9750" "9,975" in French. String work,
  * not a number, so nothing is rounded.
