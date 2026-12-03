@@ -23,6 +23,7 @@ import {
   present,
   raisedByLine,
   run,
+  said,
   sideBySide,
 } from '../../core/documents/sheet';
 import type { ReturnResolution } from '../../database/schema';
@@ -52,6 +53,8 @@ export function returnAuthorizationDocument(
   doc: DocumentText,
 ): Drawing {
   const content: Content[] = [];
+  // When it was raised, in the organization's zone (ADR-072).
+  const raised = doc.dayOf(rma.createdAt);
 
   if (rma.status === 'cancelled') {
     content.push(
@@ -70,29 +73,37 @@ export function returnAuthorizationDocument(
 
   content.push(
     masthead(doc.label(TITLE), run(rma.number, { fontSize: 15, bold: true }), [
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.dateOn', defaultMessage: 'Date {date}' },
-          // When it was raised, in the organization's zone (ADR-072).
-          { date: doc.dayOf(rma.createdAt) },
+          { date: raised },
         ),
-      ),
-      doc.label(
-        t(
+        label: t({ id: 'documents.date', defaultMessage: 'Date' }),
+        value: raised,
+      }),
+      doc.labelled({
+        phrase: t(
           { id: 'documents.orderNumber', defaultMessage: 'Order {number}' },
           { number: rma.orderNumber },
         ),
-      ),
+        label: t({
+          id: 'documents.orderNumber.label',
+          defaultMessage: 'Order',
+        }),
+        value: rma.orderNumber,
+      }),
       rma.invoiceNumber &&
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             {
               id: 'documents.invoiceNumber',
               defaultMessage: 'Invoice {number}',
             },
             { number: rma.invoiceNumber },
           ),
-        ),
+          label: t({ id: 'documents.invoice', defaultMessage: 'Invoice' }),
+          value: rma.invoiceNumber,
+        }),
     ]),
   );
 
@@ -163,12 +174,15 @@ export function returnAuthorizationDocument(
   }
   content.push(
     paragraph(
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.reason', defaultMessage: 'Reason: {reason}' },
           { reason: rma.reason },
         ),
-      ),
+        label: t({ id: 'documents.reason.label', defaultMessage: 'Reason:' }),
+        value: rma.reason,
+        typed: true,
+      }),
     ),
   );
 
@@ -271,16 +285,22 @@ function cutOutLabel(
                     bold: true,
                     margin: [0, 10, 0, 4],
                   }),
-                  run(
-                    doc.label(
-                      t(
+                  said(
+                    doc.labelled({
+                      phrase: t(
                         {
                           id: 'documents.fromCustomer',
                           defaultMessage: 'From {name}',
                         },
                         { name: rma.customerName },
                       ),
-                    ),
+                      label: t({
+                        id: 'documents.fromCustomer.label',
+                        defaultMessage: 'From',
+                      }),
+                      value: rma.customerName,
+                      typed: true,
+                    }),
                     { fontSize: 10.5 },
                   ),
                 ],

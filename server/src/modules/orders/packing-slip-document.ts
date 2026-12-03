@@ -6,7 +6,7 @@ import type {
   Drawing,
   Printable,
 } from '../../core/documents/documents.service';
-import { formatDay, NO_VALUE } from '../../core/documents/format';
+import { NO_VALUE } from '../../core/documents/format';
 import { addressParts } from '../../core/documents/parties';
 import {
   addressLines,
@@ -45,7 +45,6 @@ export function packingSlipDocument(
   slip: PackingSlip,
   doc: DocumentText,
 ): Drawing {
-  const day = (value: string) => formatDay(value, doc.locale);
   const small = (text: string) => run(text, { fontSize: 10.5 });
   const title = doc.label(TITLE);
 
@@ -75,31 +74,47 @@ export function packingSlipDocument(
     );
   }
 
+  const shipped = doc.dayOf(slip.createdAt);
   content.push(
     masthead(title, small(slip.organizationName), [
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.shippedOn', defaultMessage: 'Shipped {date}' },
-          { date: doc.dayOf(slip.createdAt) },
+          { date: shipped },
         ),
-      ),
+        label: t({
+          id: 'documents.shippedOn.label',
+          defaultMessage: 'Shipped',
+        }),
+        value: shipped,
+      }),
       // Ours, which the slip is filed and asked about by, then theirs.
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.orderNumber', defaultMessage: 'Order {number}' },
           { number: slip.order.number },
         ),
-      ),
+        label: t({
+          id: 'documents.orderNumber.label',
+          defaultMessage: 'Order',
+        }),
+        value: slip.order.number,
+      }),
       slip.order.reference &&
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             {
               id: 'documents.yourOrder',
               defaultMessage: 'Your order {reference}',
             },
             { reference: slip.order.reference },
           ),
-        ),
+          label: t({
+            id: 'documents.yourOrder.label',
+            defaultMessage: 'Your order',
+          }),
+          value: slip.order.reference,
+        }),
     ]),
   );
 
@@ -140,25 +155,37 @@ export function packingSlipDocument(
               ),
               [
                 slip.carrier &&
-                  doc.label(
-                    t(
+                  doc.labelled({
+                    phrase: t(
                       {
                         id: 'documents.carrier',
                         defaultMessage: 'Carrier: {carrier}',
                       },
                       { carrier: slip.carrier },
                     ),
-                  ),
+                    label: t({
+                      id: 'documents.carrier.label',
+                      defaultMessage: 'Carrier:',
+                    }),
+                    value: slip.carrier,
+                    typed: true,
+                  }),
                 slip.trackingNumber &&
-                  doc.label(
-                    t(
+                  doc.labelled({
+                    phrase: t(
                       {
                         id: 'documents.tracking',
                         defaultMessage: 'Tracking: {number}',
                       },
                       { number: slip.trackingNumber },
                     ),
-                  ),
+                    label: t({
+                      id: 'documents.tracking.label',
+                      defaultMessage: 'Tracking:',
+                    }),
+                    // Kept whole: two halves are copied wrong.
+                    value: slip.trackingNumber,
+                  }),
               ],
             ),
           ]
@@ -181,7 +208,7 @@ export function packingSlipDocument(
     cell(item.sku),
     cell(item.description),
     cell(item.lotCode ?? NO_VALUE),
-    cell(item.expiresAt ? day(item.expiresAt) : NO_VALUE),
+    cell(item.expiresAt ? doc.day(item.expiresAt) : NO_VALUE),
     cell(quantityWithUnit(doc, item.quantity, item.unitOfMeasure), 'right'),
   ]);
 

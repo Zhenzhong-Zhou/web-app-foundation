@@ -1,0 +1,49 @@
+贷项通知单
+CN-000004
+日期 2026年12月2日
+冲减发票 INV-000012（日期：2026年11月12日）
+出具方
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+税号 123456789 RT0001
+接收方
+Northside Pharmacy
+9 Harbour Rd
+Burnaby, BC, V5C 1A1
+CA
+原因：Damaged in transit
+编码
+物品
+数量
+单价
+税
+金额
+B12-60CT
+Vitamin B12 500 mcg, 60 capsules
+10
+CA$6.25
+GST
+CA$62.50
+FOCUS-60CT
+Focus capsules
+5
+CA$12.50
+GST
+CA$62.50
+SCOOP
+Scoop
+1
+CA$12.50
+—
+CA$12.50
+
+小计
+CA$137.50
+GST 5%（计税金额 CA$125.00）
+CA$6.25
+贷项总额（CAD）
+CA$143.75
+Packing slip · SO-000017
+第 1 页，共 2 页

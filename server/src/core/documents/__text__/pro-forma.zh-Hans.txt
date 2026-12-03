@@ -1,0 +1,50 @@
+形式发票
+不是税务发票
+订单 SO-000017
+出具于 2026年11月30日
+贵方订单 PO-4471
+出具方
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+税号 123456789 RT0001
+账单寄至
+Northside Pharmacy
+9 Harbour Rd
+Vancouver, BC, V5K 0A1
+CA
+编码
+物品
+数量
+单价
+税
+金额
+B12-60CT
+Vitamin B12 500 mcg, 60 capsules
+10
+CA$6.25
+GST
+CA$62.50
+FOCUS-60CT
+Focus capsules
+5
+CA$12.50
+GST
+CA$62.50
+SCOOP
+Scoop
+1
+CA$12.50
+—
+CA$12.50
+
+小计
+CA$137.50
+GST 5%（计税金额 CA$125.00）
+CA$6.25
+合计（CAD）
+CA$143.75
+这不是税务发票，无需据此付款。它反映订单在出具当天的状态；货物发出时将开具正式发票。
+Packing slip · SO-000017
+第 1 页，共 2 页

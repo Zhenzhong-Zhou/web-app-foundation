@@ -1,0 +1,41 @@
+采购订单
+PO-000045
+日期 2026年11月30日
+交货日期 2026年12月14日
+贵方编号 Q-2026-118
+出具方
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+税号 123456789 RT0001
+接收方
+Pacific Capsule Supply
+77 Industrial Way
+Vancouver, BC, V5K 0A1
+CA
+送货至
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+编码
+物品
+数量
+单价
+金额
+GEL-00
+Gelatin capsules
+20 盒
+CA$45.00
+CA$900.00
+
+已标价项目合计（CAD）
+CA$900.00
+税前
+备注：Deliver to dock 3
+请在送货单和发票上注明 PO-000045。
+经办人：Wei Chen，Purchasing · 604-555-0100
+Packing slip · SO-000017
+第 1 页，共 2 页

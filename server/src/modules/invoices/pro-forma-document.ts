@@ -37,6 +37,8 @@ export function proFormaDocument(
   doc: DocumentText,
 ): Drawing {
   const title = doc.label(TITLE);
+  // When it was made, in the organization's zone (ADR-072).
+  const made = doc.dayOf(proForma.madeAt);
   const content: Content[] = [];
 
   content.push(
@@ -52,29 +54,40 @@ export function proFormaDocument(
         { fontSize: 12, bold: true },
       ),
       [
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             { id: 'documents.orderNumber', defaultMessage: 'Order {number}' },
             { number: proForma.orderNumber },
           ),
-        ),
-        doc.label(
-          t(
+          label: t({
+            id: 'documents.orderNumber.label',
+            defaultMessage: 'Order',
+          }),
+          value: proForma.orderNumber,
+        }),
+        doc.labelled({
+          phrase: t(
             { id: 'documents.madeOn', defaultMessage: 'Made {date}' },
-            // When it was made, in the organization's zone (ADR-072).
-            { date: doc.dayOf(proForma.madeAt) },
+            { date: made },
           ),
-        ),
+          label: t({ id: 'documents.madeOn.label', defaultMessage: 'Made' }),
+          value: made,
+        }),
         proForma.orderReference &&
-          doc.label(
-            t(
+          doc.labelled({
+            phrase: t(
               {
                 id: 'documents.yourOrder',
                 defaultMessage: 'Your order {reference}',
               },
               { reference: proForma.orderReference },
             ),
-          ),
+            label: t({
+              id: 'documents.yourOrder.label',
+              defaultMessage: 'Your order',
+            }),
+            value: proForma.orderReference,
+          }),
       ],
     ),
   );

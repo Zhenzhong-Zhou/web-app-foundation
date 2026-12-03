@@ -137,10 +137,14 @@ Every document is a PDF the server draws (ADR-071), in the same few pieces.
   raised it, come from `core/documents/parties.ts`, read in the
   document's own transaction.
 - **Its words** are server messages in all three catalogues, through
-  `doc.label` and `doc.lines`; its figures go through `format.ts`, money
+  `doc.label` and `doc.lines`; a label holding a value, "Shipped
+  {date}", goes through `doc.labelled`, the phrase for one language and
+  the label alone for two, drawn by `said`, so the value prints once
+  (ADR-054, amended for #747). Its figures go through `format.ts`, money
   and unit prices from their strings. A calendar day, an invoice's date,
-  is written as it is; a moment's day, when a slip shipped, goes through
-  `doc.dayOf`, in the organization's time zone (ADR-072).
+  goes through `doc.day`; a moment's day, when a slip shipped, through
+  `doc.dayOf`, in the organization's time zone (ADR-072); both write
+  YYYY-MM-DD on a document in two languages.
 
 ## A new email
 

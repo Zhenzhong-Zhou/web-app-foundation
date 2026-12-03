@@ -11,7 +11,7 @@ import type {
 import type { Locale } from '../../common/locales';
 import { UNIT_WORDS } from '../../common/units';
 import { t, type Translatable, translate } from '../../i18n/translate';
-import type { DocumentText } from './document-text';
+import type { DocumentText, Said } from './document-text';
 import { piecesOf } from './fonts';
 import {
   formatMoney,
@@ -46,14 +46,17 @@ const millimetres = (mm: number) => (mm / 25.4) * 72;
 /** 16 mm, the margin the print pages had, in points. */
 export const MARGIN = millimetres(16);
 
-/** Between a document's kind and its number, at its foot. */
-const DOT = ' \u00b7 ';
+/**
+ * Between a document's kind and its number, at its foot, and between two
+ * values of one label: an invoice and its day.
+ */
+export const DOT = ' \u00b7 ';
 
 /** The parts that are there: no null, no empty string. */
-export function present(
-  parts: (string | null | false | undefined)[],
-): string[] {
-  return parts.filter((part): part is string => Boolean(part));
+export function present<Part>(
+  parts: (Part | null | false | undefined)[],
+): Part[] {
+  return parts.filter((part): part is Part => Boolean(part));
 }
 
 /**
@@ -67,9 +70,38 @@ export function run(text: string, style: Style = {}): ContentText {
     : { text: pieces, ...style };
 }
 
+/** A space a line never breaks at. */
+const NO_BREAK = '\u00a0';
+
+/**
+ * A line as a document says it (#747): a phrase, as a run; or a label and
+ * its value, the label in each language in the quieter colour, the value
+ * once in the text's own.
+ *
+ * A value a person did not type is kept whole: its spaces do not break, so
+ * where the line is too short the value moves to the next whole, as a word
+ * does, and a tax number or a tracking number is never split in its middle
+ * while it fits a line. One longer than a whole line is broken where the
+ * line ends rather than run off the paper. Typed text wraps as text does.
+ */
+export function said(text: Said, style: Style = {}): ContentText {
+  if (typeof text === 'string') return run(text, style);
+  const pieces = (part: string, own: Style = {}) =>
+    part ? piecesOf(part).map((piece) => ({ ...piece, ...own })) : [];
+  return {
+    text: [
+      ...(text.lead ? pieces(`${text.lead} `) : []),
+      ...pieces(text.label, { color: QUIET }),
+      ...pieces(text.gap),
+      ...pieces(text.typed ? text.value : text.value.replaceAll(' ', NO_BREAK)),
+    ],
+    ...style,
+  };
+}
+
 /** A sentence of the sheet's own, with a part's space beneath it. */
-export function paragraph(text: string): ContentText {
-  return run(text, { fontSize: 10.5, margin: [0, 0, 0, GAP] });
+export function paragraph(text: Said): ContentText {
+  return said(text, { fontSize: 10.5, margin: [0, 0, 0, GAP] });
 }
 
 /** The organization's logo, at most 60 mm wide and 18 mm tall (ADR-060). */
@@ -123,7 +155,7 @@ export function banner(title: string, detail: string[]): Content {
 export function masthead(
   title: string,
   beneath: Content | null,
-  facts: (string | null | false | undefined)[],
+  facts: (Said | null | false | undefined)[],
 ): Content {
   return {
     columns: [
@@ -134,7 +166,7 @@ export function masthead(
       {
         width: 'auto',
         stack: present(facts).map((fact) =>
-          run(fact, { fontSize: 10.5, alignment: 'right' }),
+          said(fact, { fontSize: 10.5, alignment: 'right' }),
         ),
       },
     ],
@@ -150,7 +182,7 @@ export function sideBySide(blocks: Content[]): Content {
 /** A heading, then one line for each part there is. */
 export function block(
   heading: string,
-  lines: (string | null | undefined)[],
+  lines: (Said | null | false | undefined)[],
   extra: Content[] = [],
 ): Content {
   return {
@@ -160,7 +192,7 @@ export function block(
         characterSpacing: 0.75,
         margin: [0, 0, 0, 2],
       }),
-      ...present(lines).map((line) => run(line, { fontSize: 12 })),
+      ...present(lines).map((line) => said(line, { fontSize: 12 })),
       ...extra,
     ],
   };
@@ -210,16 +242,21 @@ export function sellerParty(
     lines,
     taxNumber
       ? [
-          run(
-            doc.label(
-              t(
+          said(
+            doc.labelled({
+              phrase: t(
                 {
                   id: 'documents.taxRegistration',
                   defaultMessage: 'Tax registration {number}',
                 },
                 { number: taxNumber },
               ),
-            ),
+              label: t({
+                id: 'documents.taxRegistration.label',
+                defaultMessage: 'Tax registration',
+              }),
+              value: taxNumber,
+            }),
             { fontSize: 10.5 },
           ),
         ]
@@ -353,15 +390,17 @@ export interface SheetTax {
   amount: string;
 }
 
+/** A rate as a message, its figure in a language's own way. */
+function rateOf(rate: string, tag: string): Translatable {
+  return t(
+    { id: 'documents.rate', defaultMessage: '{value}%' },
+    { value: formatQuantity(rate, tag) },
+  );
+}
+
 /** "9.975%" in English, "9,975 %" in French: a rate in one language. */
 function rateIn(rate: string, language: Locale, tag: string): string {
-  return translate(
-    t(
-      { id: 'documents.rate', defaultMessage: '{value}%' },
-      { value: formatQuantity(rate, tag) },
-    ),
-    language,
-  );
+  return translate(rateOf(rate, tag), language);
 }
 
 /**
@@ -380,8 +419,8 @@ export function totals(
 ): Content {
   const money = (amount: string | null) =>
     formatMoney(amount, currency, doc.locale);
-  const row = (label: string, amount: string, bold = false): TableCell[] => [
-    run(label, { fontSize: 10.5, bold }),
+  const row = (label: Said, amount: string, bold = false): TableCell[] => [
+    said(label, { fontSize: 10.5, bold }),
     run(amount, { fontSize: 10.5, bold, alignment: 'right', noWrap: true }),
   ];
 
@@ -392,29 +431,36 @@ export function totals(
     ),
     ...taxes.map((tax) =>
       row(
-        doc.label((language, tag) =>
-          t(
-            {
-              id: 'documents.taxOn',
-              defaultMessage: '{tax} {rate} on {amount}',
-            },
-            {
-              tax: tax.name,
-              rate: rateIn(tax.rate, language, tag),
-              amount: money(tax.taxableAmount),
-            },
-          ),
-        ),
+        doc.labelled({
+          phrase: (language, tag) =>
+            t(
+              {
+                id: 'documents.taxOn',
+                defaultMessage: '{tax} {rate} on {amount}',
+              },
+              {
+                tax: tax.name,
+                rate: rateIn(tax.rate, language, tag),
+                amount: money(tax.taxableAmount),
+              },
+            ),
+          // The tax's name and rate once, then "on" in each language.
+          lead: `${tax.name} ${doc.once((_language, tag) => rateOf(tax.rate, tag))}`,
+          label: t({ id: 'documents.taxOn.label', defaultMessage: 'on' }),
+          value: money(tax.taxableAmount),
+        }),
         money(tax.amount),
       ),
     ),
     row(
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.totalIn', defaultMessage: '{total} ({currency})' },
           { total: totalLabel, currency },
         ),
-      ),
+        label: totalLabel,
+        value: `(${currency})`,
+      }),
       money(total),
       true,
     ),
@@ -449,16 +495,19 @@ export function pageFooter(doc: DocumentText, which: string): DynamicContent {
   return (page: number, count: number) => ({
     columns: [
       run(which, { fontSize: 8.5, color: QUIET }),
-      run(
-        doc.label(
-          t(
+      said(
+        doc.labelled({
+          phrase: t(
             {
               id: 'documents.pageOf',
               defaultMessage: 'Page {page} of {count}',
             },
             { page, count },
           ),
-        ),
+          label: t({ id: 'documents.pageOf.label', defaultMessage: 'Page' }),
+          // "1 / 2", which a reader of either language follows.
+          value: `${page} / ${count}`,
+        }),
         { fontSize: 8.5, color: QUIET, alignment: 'right' },
       ),
     ],
@@ -535,22 +584,36 @@ export function raisedByLine(
 ): Content[] {
   if (!person) return [];
   // The parts as values, so each language punctuates them its own way.
+  const parts = {
+    name: person.name,
+    jobTitle: person.jobTitle || 'none',
+    phone: person.workPhone || 'none',
+  };
   return [
     paragraph(
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           {
             id: 'documents.raisedBy',
             defaultMessage:
               'Raised by {name}{jobTitle, select, none {} other {, {jobTitle}}}{phone, select, none {} other { · {phone}}}',
           },
-          {
-            name: person.name,
-            jobTitle: person.jobTitle || 'none',
-            phone: person.workPhone || 'none',
-          },
+          parts,
         ),
-      ),
+        label: t({
+          id: 'documents.raisedBy.label',
+          defaultMessage: 'Raised by',
+        }),
+        value: t(
+          {
+            id: 'documents.raisedBy.who',
+            defaultMessage:
+              '{name}{jobTitle, select, none {} other {, {jobTitle}}}{phone, select, none {} other { · {phone}}}',
+          },
+          parts,
+        ),
+        typed: true,
+      }),
     ),
   ];
 }

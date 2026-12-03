@@ -334,6 +334,22 @@ is the organization's, on Organization → Documents.
   [test](../../server/test/languages.e2e-spec.ts) "credits in the invoice languages, even after the partner changed" ·
   [test](../../server/test/languages.e2e-spec.ts) "voids in the invoice languages, even after the organization changed" ·
   [test](../../server/test/invoices.e2e-spec.ts) "labels a bilingual invoice in both languages, its figures once"
+- **In two languages, a label prints in each and its value once, and
+  every date reads YYYY-MM-DD:** "Date / 日期 2026-11-30", "Credits
+  invoice / 冲减发票 INV-000012 · 2026-11-12", "Reason / 原因: Damaged in
+  transit", "Total / 合计 (CAD)" and "Page / 页码 1 / 2", on the invoice,
+  the credit note and the pro forma. A colon stays only where the first
+  language's phrase has one, the first language's way, and a value too
+  long for its line moves to the next whole. In one language each prints
+  as before.
+  [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the six once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the six as before, in English and in Chinese" ·
+  MC-R124
 - **The paper is the organization's choice, or else follows the seller's
   country as the invoice copied it:** Letter in Canada and the United
   States, A4 elsewhere.

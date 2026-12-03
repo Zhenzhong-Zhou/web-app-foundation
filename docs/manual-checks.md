@@ -3368,7 +3368,8 @@ await fetch(`${api}/v1/files/product-image`, {
   it again: no box points to a label, and there is none.
 - **MC-2512** *(ADR-071)* Every page's foot. On each of the six documents,
   the foot of every page says what it is and its number, as Purchase
-  order · PO-000045, and Page 1 of 2. Add lines to an order until its
+  order · PO-000045, and Page 1 of 2; for a customer in two languages,
+  Page / 页码 1 / 2 (#747). Add lines to an order until its
   purchase order runs to a second page: both pages say so.
 - **MC-2504** *(ADR-071)* Settings → Organization → Documents has Paper
   size, set to Automatic. With a Canadian registered address, an invoice's
@@ -5670,6 +5671,27 @@ site, after a deploy that changes the setting, the route or the relay.
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R124** *(A document in two languages printed each value once for
+  each language, its dates the first language's way, #747)* Set a
+  customer's Document languages to English then 简体中文. Ship one of its
+  sales with Carrier UPS and tracking number 1Z999AA10123456784,
+  invoice it and issue, credit part of it with a reason, make its pro
+  forma, and authorize a return with a reason; print a purchase order
+  for a supplier set the same way, with Deliver by, a reference and a
+  note. On each of the six PDFs a label reads in both languages, in grey,
+  and its value once, in black: Shipped / 发货日期, Order / 订单, Carrier /
+  承运商: UPS with one colon, the tracking number on a line of its own,
+  whole, Credits invoice / 冲减发票 INV-… · its day, Reason / 原因: as
+  typed, Raised by / 经办人 and your name once, Tax registration / 税号,
+  Total / 合计 (CAD), and Page / 页码 1 / 2 at every page's foot. Every
+  date, the lots' Expires and a due day included, reads like 2026-12-03.
+  Printed in black and white, a label with a colon still reads apart from
+  its value. Set the customer to 简体中文 then English and ship again:
+  承运商 / Carrier：UPS, with the Chinese colon and no space after it.
+  French then English: the foot reads Page 1 / 2, Page once. A customer
+  in English alone: Shipped Dec 3, 2026, Carrier: UPS and Page 1 of 2,
+  as before.
 
 - **MC-R123** *(Open listed purchases already received in full, and
   Fulfilled pressed was empty with no way on, #698)* On Orders, Open does
@@ -8593,3 +8615,7 @@ first.
   before, but for a lot already expired: MC-515 added. The demo's
   FOC-2609-01 and SLP-001 are dated by the rule, a year off: MC-1519
   changed.
+- 2026-12-03: #747, a document in two languages prints a label in each
+  language and its value once, every date YYYY-MM-DD, a colon only where
+  the first language's phrase has one; a document in one language prints
+  as before: MC-R124 added, MC-2512 extended.

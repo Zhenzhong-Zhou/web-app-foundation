@@ -6,7 +6,6 @@ import type {
   Printable,
 } from '../../core/documents/documents.service';
 import { fontFor } from '../../core/documents/fonts';
-import { formatDay } from '../../core/documents/format';
 import {
   banner,
   kindAndNumber,
@@ -40,7 +39,6 @@ export function invoiceDocument(
   doc: DocumentText,
 ): Drawing {
   const isDraft = invoice.status === 'draft';
-  const day = (value: string) => formatDay(value, doc.locale);
 
   const content: Content[] = [];
 
@@ -102,29 +100,38 @@ export function invoiceDocument(
       invoice.number ? run(invoice.number, { fontSize: 15, bold: true }) : null,
       [
         invoice.invoiceDate &&
-          doc.label(
-            t(
+          doc.labelled({
+            phrase: t(
               { id: 'documents.dateOn', defaultMessage: 'Date {date}' },
-              { date: day(invoice.invoiceDate) },
+              { date: doc.day(invoice.invoiceDate) },
             ),
-          ),
+            label: t({ id: 'documents.date', defaultMessage: 'Date' }),
+            value: doc.day(invoice.invoiceDate),
+          }),
         invoice.dueDate &&
-          doc.label(
-            t(
+          doc.labelled({
+            phrase: t(
               { id: 'documents.dueOn', defaultMessage: 'Due {date}' },
-              { date: day(invoice.dueDate) },
+              { date: doc.day(invoice.dueDate) },
             ),
-          ),
+            label: t({ id: 'documents.dueOn.label', defaultMessage: 'Due' }),
+            value: doc.day(invoice.dueDate),
+          }),
         invoice.orderReference &&
-          doc.label(
-            t(
+          doc.labelled({
+            phrase: t(
               {
                 id: 'documents.yourOrder',
                 defaultMessage: 'Your order {reference}',
               },
               { reference: invoice.orderReference },
             ),
-          ),
+            label: t({
+              id: 'documents.yourOrder.label',
+              defaultMessage: 'Your order',
+            }),
+            value: invoice.orderReference,
+          }),
       ],
     ),
   );
