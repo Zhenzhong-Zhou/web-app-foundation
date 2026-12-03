@@ -1450,6 +1450,11 @@ names.
   days (the square logo's step 2, 25 October 2026). A security fix is
   taken at once, its publisher and diff looked at first; any other
   exception is Bob's, named in its commit message.
+- **The Dependabot alerts too:** the same step reads the Dependabot
+  alerts page for every lock file, those of `server/`, `client/` and
+  `scripts/fix-issue/`, since `npm audit` lags behind it and named none
+  of Dependabot alerts 19, 21 and 22 when they opened (2 December 2026,
+  [engineering.md](engineering.md#how-code-is-delivered)).
 - **A new tool or package** is pinned to a release at least 14 days old.
 - **A high advisory in what ships, with no fixed release yet,** fails
   CI's audit (#268, ADR-084), and with it every deploy, a hotfix's too,
