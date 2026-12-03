@@ -430,6 +430,10 @@ describe('Organization deletion (e2e)', () => {
       expect(readme).toContain('在 shipments.csv 中，发货时选择的库位');
       // A print's lines, those with no shelf what could not be picked.
       expect(readme).toContain('在 pick_lists.csv 中，为销售订单打印的');
+      // A shipment's list, its reason and the two typed names (R15, R16),
+      // said to be names and not members.
+      expect(readme).toContain('picked_by、checked_by —— 在 shipments.csv 中');
+      expect(readme).toContain('是名字，不是成员');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');

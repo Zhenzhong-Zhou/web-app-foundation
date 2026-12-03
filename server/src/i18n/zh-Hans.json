@@ -947,6 +947,7 @@
   "organization.export.glossary.reference": "reference —— 订单上客户或供应商自己的单号。",
   "organization.export.glossary.roles": "在 roles.csv 中，每个角色包含：name，组织设置的名称（三个内置角色使用英文名称 Owner、Admin、Viewer）；description，角色用途（内置角色的说明使用本 README 的语言）；updated_by，最后保存本组织创建的角色的用户 ID（user_id）。各角色的权限见 role_permissions.csv。",
   "organization.export.glossary.shipmentPlace": "from_location_id —— 在 shipments.csv 中，发货时选择的库位：一个货架，或从其货架拣货的站点或区域。每个批次离开的货架，是 stock_movements.csv 中 reference_id 为该发货的那一行的 from_location_id。",
+  "organization.export.glossary.shipmentRecord": "pick_list_id、differs_reason、picked_by、checked_by —— 在 shipments.csv 中，发货照着的拣货单，即它在 pick_lists.csv 中的 id；发货与拣货单不一样时的原因；以及拣货人和复核人在拣货单上签的名字，照签名录入：是名字，不是成员，所以不像其他 *_by 列那样是 user_id。",
   "organization.export.glossary.sku": "sku —— 规格的编码（应用里叫“编码”），即组织自己的编码，在组织内唯一，不是条码。",
   "organization.export.glossary.status": "status —— 记录所处的状态，例如 draft（草稿）、confirmed（已确认）、issued（已开具）或 voided（已作废）。",
   "organization.export.glossary.title": "术语表：各列的含义",
