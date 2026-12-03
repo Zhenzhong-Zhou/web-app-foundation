@@ -1389,6 +1389,7 @@ describe('OrderDetailPage, the pick list (ADR-097, R6 and R7)', () => {
           heldForOthers: '0.0000',
           notHere: '0.0000',
           expired: '0.0000',
+          shortDated: '0.0000',
         },
       ],
     };

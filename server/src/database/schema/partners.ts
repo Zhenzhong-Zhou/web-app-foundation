@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   pgTable,
   text,
   uniqueIndex,
@@ -93,6 +94,14 @@ export const partners = pgTable(
     documentLanguage: text('document_language').$type<Locale>(),
     documentSecondLanguage: text('document_second_language').$type<Locale>(),
 
+    /**
+     * The days a lot must have left on the day it ships, for a customer
+     * who refuses stock nearer its expiry (ADR-097, 2a; ADR-052): picking
+     * for its sales leaves out a lot with fewer, though one can still be
+     * chosen by hand (A8). Null for none, as before.
+     */
+    minDaysLeft: integer('min_days_left'),
+
     ...timestamps,
 
     /**
@@ -135,5 +144,6 @@ export const partners = pgTable(
       'partners_document_languages_differ_check',
       languagesDiffer(t.documentLanguage, t.documentSecondLanguage),
     ),
+    check('partners_min_days_left_check', sql`${t.minDaysLeft} > 0`),
   ],
 );

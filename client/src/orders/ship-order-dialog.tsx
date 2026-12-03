@@ -180,6 +180,8 @@ export function ShipOrderDialog({
       read.data ? placesOffered(read.data.places, above, printedFrom) : [],
     [read.data, above, printedFrom],
   );
+  // The customer's minimum shelf life, which picking keeps to (2a).
+  const minDaysLeft = read.data?.minDaysLeft ?? null;
   const readingPlaces = open && read.data === null && read.failure === null;
   const greyPlaces = useDelayedFlag(readingPlaces);
   // Of the places stock may sit in, those that hold none of the order.
@@ -293,6 +295,33 @@ export function ShipOrderDialog({
 
   function planFor(line: OrderLine): ShipmentPlanLine | undefined {
     return plan?.find((entry) => entry.lineId === line.id);
+  }
+
+  /**
+   * The lots a line will take that have fewer days left than the
+   * customer needs (2a): chosen by hand, in its table or kept, or else
+   * printed where Ship follows a print. Allowed, as a person picked them,
+   * and each said once in amber (ADR-097, A8).
+   */
+  function chosenShortDated(
+    entry: ShipmentPlanLine,
+  ): Pick<ShipmentPlanLot, 'lotId' | 'code'>[] {
+    const chosenNow =
+      choosing?.lineId === entry.lineId ? choosing.draft : picks[entry.lineId];
+    if (!chosenNow) {
+      const printed = followedOf(entry.lineId).filter((lot) => lot.shortDated);
+      return printed.filter(
+        (lot, index) =>
+          printed.findIndex((each) => each.lotId === lot.lotId) === index,
+      );
+    }
+    const chosen = entry.lots.filter(
+      (lot) => lot.shortDated && !isNothing(chosenNow[pickKey(lot)] ?? ''),
+    );
+    return chosen.filter(
+      (lot, index) =>
+        chosen.findIndex((each) => each.lotId === lot.lotId) === index,
+    );
   }
 
   /**
@@ -601,6 +630,9 @@ export function ShipOrderDialog({
       held: said(figures.heldForOthers),
       notHere: said(figures.notHere),
       expired,
+      // Short of the customer's minimum shelf life (2a).
+      short: said(figures.shortDated),
+      days: minDaysLeft,
     };
     if (isNothing(figures.canShip)) {
       return (
@@ -609,7 +641,7 @@ export function ShipOrderDialog({
             {
               id: 'orders.ship.nothingHere',
               defaultMessage:
-                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}',
+                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days} days left: {short} here have fewer.}}',
             },
             reasons,
           )}{' '}
@@ -621,7 +653,7 @@ export function ShipOrderDialog({
       {
         id: 'orders.ship.canShipNow',
         defaultMessage:
-          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}} The rest stays on the order for a later shipment.',
+          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days} days left: {short} here have fewer.}} The rest stays on the order for a later shipment.',
       },
       { ...reasons, canShip: displayQuantity(figures.canShip) },
     );
@@ -1242,7 +1274,22 @@ export function ShipOrderDialog({
                           }
                           // Focus on its first quantity, as it opens.
                           focusFirst
+                          minDaysLeft={minDaysLeft}
                         />
+
+                        {minDaysLeft !== null &&
+                          entry.lots.some((lot) => lot.shortDated) && (
+                            <Typography variant="body2">
+                              {intl.formatMessage(
+                                {
+                                  id: 'orders.ship.minDaysLeft',
+                                  defaultMessage:
+                                    'Customer needs {days} days left: a lot with fewer is not taken unless you choose it.',
+                                },
+                                { days: minDaysLeft },
+                              )}
+                            </Typography>
+                          )}
 
                         <Typography
                           variant="caption"
@@ -1285,6 +1332,24 @@ export function ShipOrderDialog({
                         </Stack>
                       </>
                     )}
+
+                    {minDaysLeft !== null &&
+                      entry &&
+                      chosenShortDated(entry).map((lot) => (
+                        <Alert key={lot.lotId} severity="warning">
+                          {intl.formatMessage(
+                            {
+                              id: 'orders.ship.chosenShortDated',
+                              defaultMessage:
+                                '{code} has fewer than {days} days left, which the customer needs. Ship it only if the customer agrees.',
+                            },
+                            {
+                              code: <Reference>{lot.code}</Reference>,
+                              days: minDaysLeft,
+                            },
+                          )}
+                        </Alert>
+                      ))}
                   </Stack>
                 );
               })}

@@ -28,7 +28,7 @@ import type { PickList } from './dto/pick-list-response.dto';
 import { loadOrder } from './load-order';
 import { requestedLines } from './order-line-lookup';
 import { pickListOf } from './pick-lists';
-import { shipFromRows } from './ship-from';
+import { minDaysLeftOf, shipFromRows } from './ship-from';
 
 /** A print as its PDF draws it (ADR-097, R6). */
 export interface PickListPrint {
@@ -37,7 +37,17 @@ export interface PickListPrint {
   printedAt: Date;
   /** Whoever prints it reads it: one language, theirs (5a). */
   language: Locale;
-  order: { number: string; partnerName: string; pickingNote: string | null };
+  order: {
+    number: string;
+    partnerName: string;
+    pickingNote: string | null;
+    /**
+     * The customer's minimum shelf life in days, as it stands when the
+     * list is drawn, as the picking note is read (ADR-097, 2a); null for
+     * none.
+     */
+    minDaysLeft: number | null;
+  };
   /** The place picked from, its path above it, and whether it is a site. */
   place: { name: string; path: string[]; hasPlacesInside: boolean };
   /** The print before it, which this one replaces; null for the first. */
@@ -77,7 +87,8 @@ export class PickListsService {
    * A print of what can ship now from the place chosen (ADR-097, R6),
    * worked out as Ship works it: what this order may take there of each
    * line still to ship (shipFromRows, Ship from's own figures), its lots
-   * earliest expiry first, the expired never, each on its own shelf in
+   * earliest expiry first, the expired never, nor one under the
+   * customer's minimum shelf life (2a), each on its own shelf in
    * path order (placedLotCandidates), and stock with no lot shelf by
    * shelf (untrackedByPlace). What of a line cannot be picked is stored
    * beside it, for the list to say at its top.
@@ -102,9 +113,18 @@ export class PickListsService {
         input.fromLocationId,
       );
       const today = await todayOf(tx, organizationId);
+      // No lot under the customer's minimum is listed (ADR-097, 2a).
+      const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
       // A new print lists what can ship now, whatever the last one said.
       const rows = (
-        await shipFromRows(tx, organizationId, orderId, today, null)
+        await shipFromRows(
+          tx,
+          organizationId,
+          orderId,
+          today,
+          null,
+          minDaysLeft,
+        )
       ).filter((row) => row.location_id === input.fromLocationId);
 
       if (rows.length === 0) throw nothingToPick();
@@ -140,6 +160,7 @@ export class PickListsService {
           variantId: line.variantId,
           locationId: input.fromLocationId,
           walk: true,
+          minDaysLeft,
           quantity: figure.canShip,
         };
 
@@ -252,6 +273,7 @@ export class PickListsService {
           order_number: string;
           partner_name: string;
           picking_note: string | null;
+          min_days_left: number | null;
           replaces_number: number | null;
           replaces_at: string | null;
         }>(sql`
@@ -266,6 +288,7 @@ export class PickListsService {
             o.number as order_number,
             p.name as partner_name,
             o.picking_note,
+            p.min_days_left,
             before.number as replaces_number,
             before.created_at as replaces_at
           from pick_lists pl
@@ -406,6 +429,7 @@ export class PickListsService {
           number: header.order_number,
           partnerName: header.partner_name,
           pickingNote: header.picking_note,
+          minDaysLeft: header.min_days_left,
         },
         place: {
           name: header.place_name,

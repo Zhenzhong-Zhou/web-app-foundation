@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 
 import { takeableFor } from '../stock/availability';
+import { notExpired, shortDated } from '../stock/not-expired';
 import type { Tx } from '../stock/stock.service';
-import { usableByLocation } from '../stock/usable-stock';
+import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
 import { followedLines, type PrintHeader } from './pick-lists';
 
 /**
@@ -21,6 +22,7 @@ export type ShipFromRow = {
   held_for_others: string;
   not_here: string;
   expired: string;
+  short_dated: string;
   /** At the latest print's place, for a line it covers; else null. */
   printed: string | null;
   more_than_printed: string | null;
@@ -41,6 +43,13 @@ export type ShipFromRow = {
  * ship. `expired` is what is there and expired, never taken (R1), said
  * beside them. An order has one line per item.
  *
+ * With the customer's minimum shelf life, `minDaysLeft` (2a), usable
+ * stock with fewer days left today (shortDated) is not what can ship:
+ * `short_dated`, what of the line it would have covered, joins the three
+ * above in the sum. Taken from the usable as a whole, as though what
+ * released runs were issued there had days enough, so it is never more
+ * than a pick there leaves out. "0.0000" without a minimum.
+ *
  * At the place the latest print was made from, each line that print
  * covers, as Ship follows it (followedLines), gains `printed`, what the
  * print lists, and `more_than_printed`, how much more than that can ship
@@ -60,6 +69,7 @@ export async function shipFromRows(
   orderId: string,
   today: string,
   print: PrintHeader | null,
+  minDaysLeft: number | null,
 ): Promise<ShipFromRow[]> {
   const org = sql`${organizationId}::uuid`;
   const variants = sql`(select ln.variant_id from lines ln)`;
@@ -112,6 +122,31 @@ export async function shipFromRows(
       where u.usable > 0 or u.expired > 0
       group by p.id, u.variant_id
     ),
+    short_at_place as (
+      ${
+        minDaysLeft
+          ? sql`
+            select p.id as place_id, sl.variant_id, sum(sl.quantity) as quantity
+            from stock_levels sl
+            join lots lt
+              on lt.id = sl.lot_id
+              and lt.organization_id = ${org}
+            join locations loc
+              on loc.id = sl.location_id
+              and loc.organization_id = ${org}
+              and ${AVAILABLE}
+            join tree leaf on leaf.id = sl.location_id
+            cross join unnest(leaf.ids) as p(id)
+            where sl.organization_id = ${org}
+              and sl.variant_id in ${variants}
+              and sl.quantity > 0
+              and ${notExpired(today)}
+              and ${shortDated(today, minDaysLeft)}
+            group by p.id, sl.variant_id
+          `
+          : sql`select null::uuid as place_id, null::uuid as variant_id, null::numeric as quantity where false`
+      }
+    ),
     figures as (
       select
         pl.place_id,
@@ -119,9 +154,14 @@ export async function shipFromRows(
         ln.created_at,
         ln.outstanding,
         least(ln.outstanding, coalesce(a.usable, 0)) as here,
+        -- What the customer's minimum leaves of it: all of it without one.
         least(
           ln.outstanding,
-          coalesce(a.usable, 0),
+          greatest(coalesce(a.usable, 0) - coalesce(sh.quantity, 0), 0)
+        ) as long_enough,
+        least(
+          ln.outstanding,
+          greatest(coalesce(a.usable, 0) - coalesce(sh.quantity, 0), 0),
           coalesce(tk.takeable, 0)
         ) as can_ship,
         coalesce(a.expired, 0) as expired
@@ -130,6 +170,9 @@ export async function shipFromRows(
       left join at_place a
         on a.place_id = pl.place_id
         and a.variant_id = ln.variant_id
+      left join short_at_place sh
+        on sh.place_id = pl.place_id
+        and sh.variant_id = ln.variant_id
       left join takeable tk on tk.variant_id = ln.variant_id
     )
     select
@@ -145,9 +188,10 @@ export async function shipFromRows(
       f.line_id,
       f.outstanding::numeric(18, 4)::text as outstanding,
       f.can_ship::numeric(18, 4)::text as can_ship,
-      (f.here - f.can_ship)::numeric(18, 4)::text as held_for_others,
+      (f.long_enough - f.can_ship)::numeric(18, 4)::text as held_for_others,
       (f.outstanding - f.here)::numeric(18, 4)::text as not_here,
       f.expired::numeric(18, 4)::text as expired,
+      (f.here - f.long_enough)::numeric(18, 4)::text as short_dated,
       pr.quantity::numeric(18, 4)::text as printed,
       -- greatest() passes over a null, so none where nothing is printed.
       case when pr.quantity is not null
@@ -170,4 +214,27 @@ export async function shipFromRows(
   `);
 
   return rows;
+}
+
+/**
+ * The days a lot must have left to ship on this sale, its customer's
+ * minimum shelf life (ADR-097, 2a); null for none.
+ */
+export async function minDaysLeftOf(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+): Promise<number | null> {
+  const [row] = (
+    await tx.execute<{ min_days_left: number | null }>(sql`
+      select p.min_days_left
+      from orders o
+      join partners p
+        on p.id = o.partner_id
+        and p.organization_id = ${organizationId}::uuid
+      where o.organization_id = ${organizationId}::uuid
+        and o.id = ${orderId}::uuid
+    `)
+  ).rows;
+  return row?.min_days_left ?? null;
 }

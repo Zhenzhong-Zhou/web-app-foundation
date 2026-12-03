@@ -19,6 +19,7 @@ function partner(name: string): Partner {
     purchasePriceListId: null,
     documentLanguage: null,
     documentSecondLanguage: null,
+    minDaysLeft: null,
     notes: null,
     isActive: true,
   };

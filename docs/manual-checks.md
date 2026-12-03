@@ -1410,6 +1410,27 @@ a second organization.
   纸和货架不一致时, the pick list reading Liste de prélèvement and 拣货单,
   the picking note Note de prélèvement and 拣货说明, as the glossary has
   them, a no-break space inside « » and before a colon.
+- **MC-620** *(ADR-097, 2a and A8)* As the demo Owner, open Harbour
+  Health, SO-DEMO-2's customer: its page says nothing of days left. Edit:
+  Days left needed on a lot is empty, its line under it saying a lot with
+  fewer days left is not picked for its orders. Type 800 and Save: the
+  page reads "Customer needs 800 days left on each lot it is sent. A lot
+  with fewer is not picked for its orders." Open Ship on SO-DEMO-2 and
+  choose Shelf (SHELF) as Ship from: Focus 60ct's Ship reads 0.0000 and
+  the amber line reads "Nothing of Focus 60ct can ship from here. 200 is
+  not in stock here. Customer needs 800 days left: 300 here have fewer."
+  Type 100 and press Choose lots: FOC-2609-01 reads "Fewer than 800 days
+  left" under its expiry and has a field, and a line under the table
+  reads "Customer needs 800 days left: a lot with fewer is not taken
+  unless you choose it." Type 100 into its field: an amber line reads
+  "FOC-2609-01 has fewer than 800 days left, which the customer needs.
+  Ship it only if the customer agrees.", and stays after Use these lots.
+  Choose Main again, the print's place: FOC-2609-01, as printed, is said
+  once in the same amber line. Cancel, shipping nothing. Back on
+  Harbour Health, Edit, empty the field and Save: the page's line is
+  gone, and Ship on SO-DEMO-2 reads as MC-615 says. In Français the field
+  reads Jours restants exigés sur un lot, in 中文 批次所需剩余天数, and the
+  partner's History names the change "Days left needed on a lot".
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8536,3 +8557,8 @@ first.
 - 2026-12-02: #698, a confirmed order received or shipped in full is
   under Fulfilled, not Open, and a list the filters leave empty names
   them, with Show all orders: MC-1525 and MC-1527 changed, MC-R123 added.
+- 2026-12-02: ADR-097, 2a, a customer's minimum shelf life: Days left
+  needed on a lot on a partner's Edit and page, Ship and the pick list
+  leaving out a lot with fewer, Ship from saying how many, and a lot with
+  fewer chosen by hand or followed from a print said in amber: MC-620
+  added.

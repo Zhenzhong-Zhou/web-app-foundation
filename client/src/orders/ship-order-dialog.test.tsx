@@ -70,8 +70,17 @@ function figures(
   heldForOthers = '0.0000',
   notHere = '0.0000',
   expired = '0.0000',
+  shortDated = '0.0000',
 ) {
-  return { lineId, outstanding, canShip, heldForOthers, notHere, expired };
+  return {
+    lineId,
+    outstanding,
+    canShip,
+    heldForOthers,
+    notHere,
+    expired,
+    shortDated,
+  };
 }
 
 function offered(
@@ -106,6 +115,7 @@ function lot(
     take: '0',
     taken: false,
     expired: false,
+    shortDated: false,
     locationId: 'shelf-1',
     locationName: 'Shelf A',
     locationCode: null,
@@ -129,6 +139,7 @@ function printedLot(code: string, over: Partial<PrintedLot> = {}): PrintedLot {
     onHand: '20.0000',
     shortBy: null,
     expired: false,
+    shortDated: false,
     ...over,
   };
 }
@@ -521,6 +532,117 @@ describe('ShipOrderDialog', () => {
     ]);
   });
 
+  // ADR-097, 2a and A8: a customer who needs 180 days left on each lot.
+  it('says the customer’s days before Ship, marks a lot with fewer in Choose lots, and says in amber when one is chosen by hand', async () => {
+    const user = userEvent.setup();
+    const sent: {
+      lines: { lots?: { lotId: string; quantity: string }[] }[];
+    }[] = [];
+
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          minDaysLeft: 180,
+          places: [
+            offered('shelf-1', 'Shelf A', [], 'bin', [
+              figures(
+                'l1',
+                '80.0000',
+                '60.0000',
+                '0.0000',
+                '0.0000',
+                '0.0000',
+                '20.0000',
+              ),
+            ]),
+          ],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments/preview', () =>
+        HttpResponse.json({
+          minDaysLeft: 180,
+          pickList: null,
+          lines: [
+            {
+              lineId: 'l1',
+              sku: 'CALM-90',
+              quantity: '60.0000',
+              tracksLots: true,
+              lots: [
+                lot('CALM-2709', {
+                  expiresAt: '2028-09-30',
+                  onHand: '60.0000',
+                  take: '60.0000',
+                  taken: true,
+                }),
+                lot('CALM-2603', {
+                  expiresAt: '2027-03-15',
+                  onHand: '40.0000',
+                  shortDated: true,
+                }),
+              ],
+              shortBy: null,
+              exceedsOutstanding: false,
+              printed: [],
+            },
+          ],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+        sent.push((await request.json()) as (typeof sent)[number]);
+        return HttpResponse.json(
+          { shipment: { id: 'shipment-1' } },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderDialog({
+      ...ORDER,
+      lines: [line('l1', 'CALM-90', '80.0000', true)],
+    } as OrderDetail);
+
+    // Why 20 cannot ship, before Ship.
+    expect(
+      (await screen.findAllByRole('alert')).map((alert) => alert.textContent),
+    ).toContain(
+      '60 of Item CALM-90 can ship now. Customer needs 180 days left: 20 here have fewer. The rest stays on the order for a later shipment.',
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Choose lots' }),
+    );
+    expect(screen.getByText('Fewer than 180 days left')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Customer needs 180 days left: a lot with fewer is not taken unless you choose it.',
+      ),
+    ).toBeVisible();
+    const chosenShort =
+      'CALM-2603 has fewer than 180 days left, which the customer needs. Ship it only if the customer agrees.';
+    expect(screen.queryByText(chosenShort)).not.toBeInTheDocument();
+
+    // Chosen by hand, it may still ship, said once in amber.
+    await user.clear(screen.getByLabelText('Ship from lot CALM-2709'));
+    await user.type(screen.getByLabelText('Ship from lot CALM-2709'), '40');
+    await user.type(screen.getByLabelText('Ship from lot CALM-2603'), '20');
+    expect(
+      screen.getAllByRole('alert').map((alert) => alert.textContent),
+    ).toContain(chosenShort);
+
+    await user.click(screen.getByRole('button', { name: 'Use these lots' }));
+    expect(
+      screen.getAllByRole('alert').map((alert) => alert.textContent),
+    ).toContain(chosenShort);
+
+    await user.click(screen.getByRole('button', { name: 'Ship' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].lines[0].lots).toEqual([
+      { lotId: 'lot-CALM-2709', locationId: 'shelf-1', quantity: '40' },
+      { lotId: 'lot-CALM-2603', locationId: 'shelf-1', quantity: '20' },
+    ]);
+  });
+
   // ADR-097, R8: the latest pick list, printed from East warehouse. Ship
   // from starts there, though Main ships the most; each line it lists
   // takes its printed lots, and a lot short on its shelf since is named
@@ -669,6 +791,71 @@ describe('ShipOrderDialog', () => {
         lines: [{ lineId: 'l1', quantity: '40.0000' }],
       });
       expect(sent[0].lines[0]).not.toHaveProperty('lots');
+    });
+
+    // 2a, A8: printed before the customer's days were set, or since.
+    it('says in amber a printed lot that now has fewer days left than the customer needs, and still ships it as printed', async () => {
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () =>
+          HttpResponse.json({
+            minDaysLeft: 180,
+            places: [
+              offered('east', 'East warehouse', [], 'site', [
+                {
+                  ...figures(
+                    'l1',
+                    '40.0000',
+                    '0.0000',
+                    '0.0000',
+                    '0.0000',
+                    '0.0000',
+                    '40.0000',
+                  ),
+                  printed: '40.0000',
+                  moreThanPrinted: '0.0000',
+                },
+              ]),
+            ],
+          }),
+        ),
+        http.post('/api/v1/orders/order-1/shipments/preview', () =>
+          HttpResponse.json({
+            minDaysLeft: 180,
+            pickList: PRINT,
+            lines: [
+              {
+                lineId: 'l1',
+                sku: 'CALM-90',
+                quantity: '40.0000',
+                tracksLots: true,
+                lots: [lot('EARLY', { onHand: '40.0000', shortDated: true })],
+                shortBy: '40.0000',
+                exceedsOutstanding: false,
+                asPrinted: true,
+                printed: [
+                  printedLot('EARLY', {
+                    quantity: '40.0000',
+                    onHand: '40.0000',
+                    shortDated: true,
+                  }),
+                ],
+              },
+            ],
+          }),
+        ),
+      );
+      renderDialog(order);
+
+      expect(await screen.findByLabelText('Ship CALM-90')).toHaveValue(
+        '40.0000',
+      );
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole('alert').map((alert) => alert.textContent),
+        ).toContain(
+          'EARLY has fewer than 180 days left, which the customer needs. Ship it only if the customer agrees.',
+        ),
+      );
     });
 
     it('reads the line again after Ship is refused for the changed shelf, focus on its Choose lots, which starts from what the shelves hold', async () => {

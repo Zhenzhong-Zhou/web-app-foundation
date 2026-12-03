@@ -51,4 +51,10 @@ export class PrintedLot {
   shortBy!: string | null;
   /** Expired since it was printed: refused as well (ADR-097, R1). */
   expired!: boolean;
+  /**
+   * Fewer days left than the customer needs, the plan's `minDaysLeft`
+   * (2a): since it was printed, or since the customer's days were set.
+   * Still shipped as printed, as a lot chosen by hand is (A8), and said.
+   */
+  shortDated!: boolean;
 }

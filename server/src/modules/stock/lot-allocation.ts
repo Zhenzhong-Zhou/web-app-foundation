@@ -6,7 +6,7 @@ import { todayOf } from '../../core/organizations/time-zone';
 import type { LotExpiry } from '../../database/schema';
 import type { TenantDb } from '../../database/tenant-db.service';
 import { t, type Translatable } from '../../i18n/translate';
-import { notExpired } from './not-expired';
+import { notExpired, shortDated } from './not-expired';
 import { pickPlaces } from './pick-places';
 import { TRACKING_STARTED } from './start-lot';
 
@@ -37,6 +37,13 @@ export interface LotCandidate {
 export interface PlacedLotCandidate extends LotCandidate {
   /** The place, one with nothing inside it, that holds `onHand` of it. */
   locationId: string;
+  /**
+   * Fewer days left than the customer needs (ADR-097, 2a): kept in the
+   * list after the lots that are taken, never taken by the rule, and
+   * still allowed by hand (A8). Never true without `minDaysLeft`, nor
+   * for a lot that has expired, which `expired` says.
+   */
+  shortDated: boolean;
 }
 
 /** Where a pick draws from. */
@@ -53,6 +60,12 @@ interface PickFrom {
    * until #667 builds a release from a whole site.
    */
   walk?: boolean;
+  /**
+   * A sale's customer's minimum shelf life, in days (ADR-097, 2a): a lot
+   * with fewer left today is not taken, as `shortDated`. Null or absent
+   * for none, and for every pick that is not a sale's.
+   */
+  minDaysLeft?: number | null;
 }
 
 export interface CandidateQuery extends PickFrom {
@@ -98,6 +111,12 @@ export interface CandidateQuery extends PickFrom {
  * release (A2). A close with none, a run made where its components sit,
  * is the first pick from the shelf, and is filtered like any other (S1a).
  *
+ * A sale's pick with its customer's `minDaysLeft` leaves out, the same
+ * way, a lot with fewer days left today (shortDated; ADR-097, 2a): listed
+ * after those taken, never taken by the rule, and out of the shortfall,
+ * which says the customer's days and how much has fewer. A lot with no
+ * day is always taken. One chosen by hand is still allowed (A8).
+ *
  * A pick that walks a place (`walk`) draws on every place inside it marked
  * available (ADR-097, R4, A4): the one order above across all of them, and
  * one lot on two shelves in path order (A5), a candidate on each shelf.
@@ -125,9 +144,10 @@ export async function placedLotCandidates(
   const picked = await candidatesOf(tx, query);
   return {
     ...picked,
-    candidates: picked.candidates.map(({ row, locationId }) => ({
+    candidates: picked.candidates.map(({ row, locationId, short }) => ({
       ...row,
       locationId,
+      shortDated: short,
     })),
   };
 }
@@ -135,27 +155,34 @@ export async function placedLotCandidates(
 interface Picked<Candidate> {
   candidates: Candidate[];
   shortBy: string | null;
-  /** What may be taken there, the expired left out. */
+  /** What may be taken there, the expired and the short-dated left out. */
   usable: string;
   /** What is there and expired, left out; null when none. */
   expired: string | null;
+  /**
+   * What is there with fewer days left than the customer needs, left
+   * out; null when none, and always without `minDaysLeft`.
+   */
+  shortDated: string | null;
 }
 
 async function candidatesOf(
   tx: Tx,
   query: CandidateQuery,
-): Promise<Picked<{ row: LotCandidate; locationId: string }>> {
+): Promise<Picked<{ row: LotCandidate; locationId: string; short: boolean }>> {
   const scope = candidateScope(query, await todayOf(tx, query.organizationId));
-  const order = sql`expired asc, preferred desc, expires_at asc nulls last, created_at asc, lot_id asc, place_order asc`;
+  // Those taken first, then the short-dated, then the expired: each
+  // listed so it is seen, neither taken (ADR-097, R1, 2a).
+  const order = sql`expired asc, short_dated asc, preferred desc, expires_at asc nulls last, created_at asc, lot_id asc, place_order asc`;
 
   const rows = await tx.execute(sql`
     with candidates as (${scope}),
     ordered as (
       select
         lot_id, location_id, place_order, code, expires_at, expiry, created_at,
-        quantity, preferred, expired,
+        quantity, preferred, expired, short_dated,
         coalesce(
-          sum(case when expired then 0 else quantity end) over (
+          sum(case when expired or short_dated then 0 else quantity end) over (
             order by ${order}
             rows between unbounded preceding and 1 preceding
           ),
@@ -170,27 +197,31 @@ async function candidatesOf(
       expires_at,
       expiry,
       expired,
+      short_dated,
       quantity::text as on_hand,
       (case
-        when expired then 0
+        when expired or short_dated then 0
         else greatest(least(quantity, ${query.quantity}::numeric - before), 0)
       end)::text as take,
-      not expired and least(quantity, ${query.quantity}::numeric - before) > 0 as taken
+      not expired and not short_dated
+        and least(quantity, ${query.quantity}::numeric - before) > 0 as taken
     from ordered
     order by ${order}
   `);
 
+  const takeable = sql`not expired and not short_dated`;
   const shortfall = await tx.execute(sql`
     with candidates as (${scope})
     select
       greatest(
-        ${query.quantity}::numeric - coalesce(sum(quantity) filter (where not expired), 0),
+        ${query.quantity}::numeric - coalesce(sum(quantity) filter (where ${takeable}), 0),
         0
       )::text as short_by,
-      coalesce(sum(quantity) filter (where not expired), 0)
+      coalesce(sum(quantity) filter (where ${takeable}), 0)
         < ${query.quantity}::numeric as short,
-      coalesce(sum(quantity) filter (where not expired), 0)::text as usable,
-      sum(quantity) filter (where expired)::text as expired
+      coalesce(sum(quantity) filter (where ${takeable}), 0)::text as usable,
+      sum(quantity) filter (where expired)::text as expired,
+      sum(quantity) filter (where short_dated)::text as short_dated
     from candidates
   `);
 
@@ -199,6 +230,7 @@ async function candidatesOf(
     short: boolean;
     usable: string;
     expired: string | null;
+    short_dated: string | null;
   }[];
 
   return {
@@ -214,10 +246,12 @@ async function candidatesOf(
         expired: row.expired as boolean,
       },
       locationId: row.location_id as string,
+      short: row.short_dated as boolean,
     })),
     shortBy: summary.short ? summary.short_by : null,
     usable: summary.usable,
     expired: summary.expired,
+    shortDated: summary.short_dated,
   };
 }
 
@@ -239,14 +273,12 @@ export async function allocateFefo(
 ): Promise<{ lotId: string; locationId: string; quantity: string }[]> {
   await lockPiles(tx, query, sql`sl.lot_id is not null`);
 
-  const { candidates, shortBy, usable, expired } = await placedLotCandidates(
-    tx,
-    query,
-  );
+  const { candidates, shortBy, usable, expired, shortDated } =
+    await placedLotCandidates(tx, query);
 
   if (shortBy !== null) {
     throw new ConflictException(
-      shortRefusal(query, { shortBy, usable, expired }),
+      shortRefusal(query, { shortBy, usable, expired, shortDated }),
     );
   }
 
@@ -495,7 +527,12 @@ async function lotCode(
 /** Why the location cannot cover a request, and what to do. */
 function shortRefusal(
   query: CandidateQuery & { sku: string; takenFor: 'shipment' | 'run' },
-  gap: { shortBy: string; usable: string; expired: string | null },
+  gap: {
+    shortBy: string;
+    usable: string;
+    expired: string | null;
+    shortDated: string | null;
+  },
 ): Translatable {
   if (query.fromRunId) {
     return t(
@@ -505,6 +542,25 @@ function shortRefusal(
           'Not enough {sku} was issued to this run to consume {quantity}: {shortBy} short. Move the missing units to the run’s location first.',
       },
       { sku: query.sku, quantity: query.quantity, shortBy: gap.shortBy },
+    );
+  }
+
+  // Short of what the customer needs, a sale's alone (ADR-097, 2a).
+  if (gap.shortDated !== null && query.minDaysLeft) {
+    const values = {
+      sku: query.sku,
+      usable: readableQuantity(gap.usable),
+      days: query.minDaysLeft,
+      shortDated: readableQuantity(gap.shortDated),
+      expired: gap.expired === null ? 'none' : readableQuantity(gap.expired),
+    };
+    return t(
+      {
+        id: 'stock.lots.shipShortDated',
+        defaultMessage:
+          'Only {usable} of {sku} can ship: the customer needs {days} days left, and {shortDated} here have fewer.{expired, select, none {} other { {expired} here have expired.}} Ship {usable} now, choose lots by hand if the customer agrees, or receive more first.',
+      },
+      values,
     );
   }
 
@@ -588,6 +644,10 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
 
   // A close of what the run was issued takes it expired or not (A2).
   const expired = query.fromRunId ? sql`false` : sql`not ${notExpired(today)}`;
+  // A sale's customer's minimum, a lot already expired said as that (2a).
+  const short = query.minDaysLeft
+    ? sql`(${notExpired(today)} and ${shortDated(today, query.minDaysLeft)})`
+    : sql`false`;
 
   // An exact place as before; a walk's places by a join (ADR-097, R4).
   const places = query.walk
@@ -603,7 +663,8 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
       sl.lot_id, sl.location_id, ${query.walk ? sql`pl.place_order` : sql`1`} as place_order,
       sl.quantity, lt.code, lt.expires_at, lt.expiry, lt.created_at,
       ${preferred} as preferred,
-      ${expired} as expired
+      ${expired} as expired,
+      ${short} as short_dated
     from stock_levels sl
     join lots lt on lt.id = sl.lot_id
     ${places}

@@ -638,6 +638,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'language',
   },
+  // A customer's, in days (ADR-097, 2a): a number as typed.
+  minDaysLeft: {
+    name: t({
+      id: 'audit.field.minDaysLeft',
+      defaultMessage: 'Days left needed on a lot',
+    }),
+    read: 'text',
+  },
   requiredNameLanguages: {
     name: t({
       id: 'audit.field.requiredNameLanguages',

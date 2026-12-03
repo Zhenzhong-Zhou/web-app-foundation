@@ -50,6 +50,7 @@ erDiagram
     uuid purchase_price_list_id FK
     text document_language
     text document_second_language
+    integer min_days_left
     timestamptz created_at
     timestamptz updated_at
     text name_pinyin

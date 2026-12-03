@@ -953,6 +953,31 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
   [Help](../../client/src/help/guides/en/orders.md#an-expired-lot-expired) ·
   MC-608 · MC-514
+- **A customer's minimum shelf life leaves out a lot with fewer days
+  left,** for that customer's sales alone: a number of days on the
+  partner, empty for none. Days left are a lot's printed day less the
+  organization's today, so a lot with exactly that many still ships, and
+  one with no day or its expiry still to add is always taken. Ship's own
+  pick, its preview and the pick list take earliest expiry first among
+  the lots with days enough, listing a lot with fewer after them, taking
+  nothing; Ship from says how much of a line such lots would have
+  covered, beside what can ship; a shortfall says the customer's days and
+  how many here have fewer; the pick list says the days at its top. A lot
+  with fewer chosen by hand still ships, with one amber line, and so does
+  one Ship follows from the latest print. A release, a top-up and a run's
+  close read no customer.
+  [ADR-052, amended](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#amendment-december-2026--a-customers-minimum-shelf-life-built-adr-097) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a lot with 103 days left for a customer who needs 180, takes the one with 668, and says what it leaves out" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses more than the lots with days enough, saying the customer’s days and how many have fewer, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships a lot under the minimum chosen by hand (A8)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "picks earliest expiry first with no minimum, as before" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "always takes a lot with no day, or with its expiry still to add" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "lists no lot with fewer days left than the customer needs, and says their days at its top (2a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "marks a printed lot with fewer days left than the customer now needs, and still ships it as printed (2a, A8)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says the customer’s days before Ship, marks a lot with fewer in Choose lots, and says in amber when one is chosen by hand" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says in amber a printed lot that now has fewer days left than the customer needs, and still ships it as printed" ·
+  [Help](../../client/src/help/guides/en/orders.md#a-customer-who-needs-days-left-days-left) ·
+  MC-620
 - **Ship takes from an exact place, or from one with places inside it,**
   a site or a zone. From an exact place, only its own stock, as before.
   From a site or zone, every place inside it marked available, by usable

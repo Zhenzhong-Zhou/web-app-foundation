@@ -7,6 +7,7 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
@@ -18,11 +19,14 @@ import { Reference } from '../components/reference';
 import { displayQuantity, NO_VALUE } from '../lib/format';
 import { rem } from '../theme/rem';
 
-/** What the table reads of a lot: Ship's preview and Release's plan alike. */
+/**
+ * What the table reads of a lot: Ship's preview and Release's plan alike;
+ * Ship's alone says whether it is short of the customer's days (2a).
+ */
 type PickableLot = Pick<
   IssuePlanLot,
   'lotId' | 'code' | 'expiresAt' | 'expiry' | 'onHand' | 'expired'
->;
+> & { shortDated?: boolean };
 
 /**
  * Choose lots, as Ship and Release both draw it (#282): a line's lots, each
@@ -32,7 +36,9 @@ type PickableLot = Pick<
  * takes no quantity, and the line under the table says why and what to do
  * (ADR-097, R3). Whether a lot has expired is the server's `expired`, never
  * a day count of the screen's own, so the dialog and what the server takes
- * cannot disagree.
+ * cannot disagree. A lot with fewer days left than the customer needs,
+ * the server's `shortDated`, says so under its expiry and may still be
+ * taken (2a, A8).
  */
 export function LotPickTable<L extends PickableLot>({
   lots,
@@ -43,6 +49,7 @@ export function LotPickTable<L extends PickableLot>({
   column,
   fieldLabel,
   focusFirst = false,
+  minDaysLeft = null,
 }: {
   lots: L[];
   /** What a lot's quantity is kept under: its id, or its id and shelf. */
@@ -61,6 +68,8 @@ export function LotPickTable<L extends PickableLot>({
   fieldLabel: (lot: L) => string;
   /** The first lot that may be taken has focus as the table opens. */
   focusFirst?: boolean;
+  /** The customer's minimum shelf life, for a sale's lots (2a). */
+  minDaysLeft?: number | null;
 }) {
   const intl = useIntl();
   const firstOpen = lots.find((lot) => !lot.expired);
@@ -115,6 +124,21 @@ export function LotPickTable<L extends PickableLot>({
                 {shelf && <TableCell>{shelf(lot)}</TableCell>}
                 <TableCell>
                   <ExpiryChip expiresAt={lot.expiresAt} expiry={lot.expiry} />
+                  {lot.shortDated && minDaysLeft !== null && (
+                    <Typography
+                      variant="caption"
+                      component="div"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {intl.formatMessage(
+                        {
+                          id: 'orders.ship.fewerDaysLeft',
+                          defaultMessage: 'Fewer than {days} days left',
+                        },
+                        { days: minDaysLeft },
+                      )}
+                    </Typography>
+                  )}
                 </TableCell>
                 <TableCell align="right">
                   {displayQuantity(lot.onHand)}

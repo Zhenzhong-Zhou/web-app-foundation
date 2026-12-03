@@ -27,6 +27,7 @@ const PARTNER: Partner = {
   purchasePriceListId: null,
   documentLanguage: null,
   documentSecondLanguage: null,
+  minDaysLeft: null,
   notes: null,
   isActive: true,
 };

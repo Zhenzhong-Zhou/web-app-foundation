@@ -183,6 +183,19 @@ export function PartnerDetailPage() {
 
       {error && <Alert severity="error">{error}</Alert>}
 
+      {partner.minDaysLeft !== null && (
+        <Typography variant="body2">
+          {intl.formatMessage(
+            {
+              id: 'partners.minDaysLeft.shown',
+              defaultMessage:
+                'Customer needs {days} days left on each lot it is sent. A lot with fewer is not picked for its orders.',
+            },
+            { days: partner.minDaysLeft },
+          )}
+        </Typography>
+      )}
+
       {partner.notes && (
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>

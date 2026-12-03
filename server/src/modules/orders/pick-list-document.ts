@@ -37,10 +37,10 @@ const PATH = ' › ';
  * it: in one language, of whoever prints it (5a), never the order's
  * document languages. Which print it is and when, and which it replaces,
  * so two papers on the floor can be told apart; the picking note; what
- * could not be picked, at the top; then one lot on one shelf a line, in
- * shelf order, with a blank for what was picked, a box to tick and a
- * blank for another lot taken; the rule that chose the lots; Picked by
- * and Checked by.
+ * could not be picked and the customer's minimum shelf life, at the top;
+ * then one lot on one shelf a line, in shelf order, with a blank for what
+ * was picked, a box to tick and a blank for another lot taken; the rule
+ * that chose the lots; Picked by and Checked by.
  */
 export function pickListDocument(
   print: PickListPrint,
@@ -150,6 +150,27 @@ export function pickListDocument(
                 defaultMessage: 'Picking note: {note}',
               },
               { note: print.order.pickingNote },
+            ),
+          ),
+        ],
+        true,
+      ),
+    );
+  }
+
+  // The customer's minimum shelf life, which chose the lots (2a).
+  if (print.order.minDaysLeft) {
+    content.push(
+      notice(
+        [
+          say(
+            t(
+              {
+                id: 'documents.pickList.minDaysLeft',
+                defaultMessage:
+                  'Customer needs {days} days left: no lot with fewer is listed. Take no other lot with fewer.',
+              },
+              { days: print.order.minDaysLeft },
             ),
           ),
         ],

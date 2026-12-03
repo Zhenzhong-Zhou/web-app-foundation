@@ -21885,6 +21885,12 @@
               null
             ]
           },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "notes": {
             "type": [
               "string",
@@ -21904,6 +21910,7 @@
           "purchasePriceListId",
           "documentLanguage",
           "documentSecondLanguage",
+          "minDaysLeft",
           "notes",
           "isActive"
         ]
@@ -22086,6 +22093,12 @@
               "null"
             ]
           },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "notes": {
             "type": [
               "string",
@@ -22117,6 +22130,7 @@
           "purchasePriceListId",
           "documentLanguage",
           "documentSecondLanguage",
+          "minDaysLeft",
           "notes",
           "isActive",
           "addresses",
@@ -22166,6 +22180,14 @@
               "zh-Hans",
               null
             ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
           }
         },
         "required": [
@@ -22243,6 +22265,14 @@
               "zh-Hans",
               null
             ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
           }
         }
       },
@@ -23877,6 +23907,9 @@
           "expired": {
             "type": "string"
           },
+          "shortDated": {
+            "type": "string"
+          },
           "printed": {
             "type": "string"
           },
@@ -23890,7 +23923,8 @@
           "canShip",
           "heldForOthers",
           "notHere",
-          "expired"
+          "expired",
+          "shortDated"
         ]
       },
       "ShipFromPlace": {
@@ -23945,10 +23979,17 @@
             "items": {
               "$ref": "#/components/schemas/ShipFromPlace"
             }
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
-          "places"
+          "places",
+          "minDaysLeft"
         ]
       },
       "SlipAddress": {
@@ -24334,6 +24375,9 @@
           "expired": {
             "type": "boolean"
           },
+          "shortDated": {
+            "type": "boolean"
+          },
           "locationId": {
             "type": "string"
           },
@@ -24365,6 +24409,7 @@
           "take",
           "taken",
           "expired",
+          "shortDated",
           "locationId",
           "locationName",
           "locationCode",
@@ -24429,6 +24474,9 @@
           },
           "expired": {
             "type": "boolean"
+          },
+          "shortDated": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -24443,7 +24491,8 @@
           "quantity",
           "onHand",
           "shortBy",
-          "expired"
+          "expired",
+          "shortDated"
         ]
       },
       "ShipmentPlanLine": {
@@ -24515,11 +24564,18 @@
                 "type": "null"
               }
             ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
           "lines",
-          "pickList"
+          "pickList",
+          "minDaysLeft"
         ]
       },
       "ShipLotDto": {

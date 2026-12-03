@@ -48,12 +48,17 @@ Ship fills each line with what can ship from the place chosen, which may be less
 - Other orders hold it: confirmed sales ahead of this one hold their stock, and this order does not take it.
 - It is not in stock there: it sits at another place, or has not come in yet.
 - It has expired there: see below.
+- The customer needs more days left on a lot than it has: see below.
 
 Where a place above this one ships more, the line says which to choose, to take the rest from the shelves inside it. Choosing another place fills every line again and says what changed. The rest stays on the order for a later shipment, and nothing is refused after **Ship** for it. With nothing able to ship from the place, **Ship** is off, and **See where it stands** opens the item.
 
 ## An expired lot {#expired}
 
 A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**, or send it back to its supplier. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
+
+## A customer who needs days left {#days-left}
+
+Some customers refuse stock near its expiry. On their partner’s page, **Edit** and **Days left needed on a lot** set how many days a lot must have left on the day it ships. Ship and the pick list then leave out a lot with fewer, and the line before **Ship** says how many have fewer. In **Choose lots** such a lot reads “Fewer than 180 days left” and takes nothing unless you type a quantity: if the customer agrees to it, choose it, and it ships with an amber line saying so. A lot with no expiry is always taken, and a pick list says the customer’s days at its top.
 
 ## Print a pick list {#pick-list}
 

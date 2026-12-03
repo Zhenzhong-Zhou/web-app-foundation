@@ -63,6 +63,7 @@ interface PlanResponse {
       onHand: string;
       shortBy: string | null;
       expired: boolean;
+      shortDated: boolean;
     }[];
   }[];
 }
@@ -186,6 +187,7 @@ describe('Pick lists (e2e)', () => {
       order.lines.find((line) => line.variantId === variantId)!.id;
 
     return {
+      partnerId,
       site,
       zoneA,
       a1,
@@ -328,6 +330,44 @@ describe('Pick lists (e2e)', () => {
         number: '1',
         locationId: { id: w.site, label: 'Main warehouse' },
       });
+    });
+
+    it('lists no lot with fewer days left than the customer needs, and says their days at its top (2a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await alpha.agent
+        .patch(`/v1/partners/${w.partnerId}`)
+        .send({ minDaysLeft: 60 })
+        .expect(204);
+
+      // EARLY, 30 days left, is left out: 20 of LATE alone for CALM-90.
+      const list = await printed(alpha, w);
+      const lines = await db
+        .select({
+          lot: pickListLines.lotId,
+          shelf: pickListLines.locationId,
+          quantity: pickListLines.quantity,
+        })
+        .from(pickListLines)
+        .where(eq(pickListLines.pickListId, list.id))
+        .orderBy(asc(pickListLines.position));
+      expect(
+        lines.map(({ lot, shelf, quantity }) => [lot, shelf, quantity]),
+      ).toEqual([
+        [null, w.a2, '4.0000'],
+        [await lotId('LATE'), w.b1, '20.0000'],
+        [null, w.b1, '2.0000'],
+        [null, null, '20.0000'],
+      ]);
+
+      const words = await drawn(alpha, pdfOf(w, list));
+      expect(words).toContain(
+        said('en', 'documents.pickList.minDaysLeft', { days: 60 }),
+      );
+      expect(words).toContain(
+        'CALM-90 Calm 90ct bottle: the list covers 20 of 40',
+      );
+      expect(words).not.toContain('EARLY');
     });
 
     it('numbers a second print 2 and names the first it replaces, every print kept', async () => {
@@ -544,6 +584,43 @@ describe('Pick lists (e2e)', () => {
           .expect(200),
       );
       expect(after.lines[0].printed).toEqual([]);
+    });
+
+    it('marks a printed lot with fewer days left than the customer now needs, and still ships it as printed (2a, A8)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      // Set after the print: EARLY, 30 days left, is short of 60.
+      await alpha.agent
+        .patch(`/v1/partners/${w.partnerId}`)
+        .send({ minDaysLeft: 60 })
+        .expect(204);
+
+      const plan = body<PlanResponse>(
+        await alpha.agent
+          .post(`/v1/orders/${w.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: w.site,
+            lines: [{ lineId: w.calmLine, quantity: '35' }],
+          })
+          .expect(200),
+      );
+      expect(
+        plan.lines[0].printed.map((lot) => [lot.code, lot.shortDated]),
+      ).toEqual([
+        ['EARLY', true],
+        ['EARLY', true],
+        ['LATE', false],
+      ]);
+
+      await ship(alpha, w, [{ lineId: w.calmLine, quantity: '35' }]).expect(
+        201,
+      );
+      expect(await shippedLots()).toEqual([
+        ['EARLY', w.a1, '5.0000'],
+        ['EARLY', w.a2, '10.0000'],
+        ['LATE', w.b1, '20.0000'],
+      ]);
     });
 
     it('names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen', async () => {

@@ -17,6 +17,7 @@ export function partnerOf(row: Partner): Partner {
     purchasePriceListId: row.purchasePriceListId,
     documentLanguage: row.documentLanguage,
     documentSecondLanguage: row.documentSecondLanguage,
+    minDaysLeft: row.minDaysLeft,
     notes: row.notes,
     isActive: row.isActive,
   };

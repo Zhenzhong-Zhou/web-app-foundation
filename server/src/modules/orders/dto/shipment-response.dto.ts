@@ -175,6 +175,13 @@ export class ShipmentPlanLot {
    */
   expired!: boolean;
   /**
+   * Fewer days left today than the customer needs, the plan's
+   * `minDaysLeft` (ADR-097, 2a): listed after the lots taken, never taken
+   * by the rule, and allowed when chosen by hand (A8). False without a
+   * minimum, and for a lot that has expired.
+   */
+  shortDated!: boolean;
+  /**
    * The shelf it sits on: Ship from itself, or a place inside it marked
    * available. One lot on two shelves is two entries, in path order
    * (ADR-097, R4, A5).
@@ -227,12 +234,17 @@ export class ShipmentPlan {
    * where the latest was printed from another place.
    */
   pickList!: PickList | null;
+  /**
+   * The days a lot must have left to ship to this order's customer, its
+   * minimum shelf life (ADR-097, 2a); null for none.
+   */
+  minDaysLeft!: number | null;
 }
 
 /**
  * What one line of the order can ship from one place, and why the rest
- * cannot (ADR-097, R5). `canShip`, `heldForOthers` and `notHere` add up
- * to `outstanding`.
+ * cannot (ADR-097, R5). `canShip`, `heldForOthers`, `notHere` and
+ * `shortDated` add up to `outstanding`.
  */
 export class ShipFromLine {
   lineId!: string;
@@ -252,6 +264,12 @@ export class ShipFromLine {
    * not part of it.
    */
   expired!: string;
+  /**
+   * Usable there, but with fewer days left than the customer needs
+   * (ADR-097, 2a): what of the line it would cover, not taken. "0.0000"
+   * where the customer has no minimum.
+   */
+  shortDated!: string;
   /**
    * What the order's latest pick list lists for the line, its lots
    * summed, which Ship fills and takes as printed (ADR-097, R8; S17a,
@@ -295,6 +313,11 @@ export class ShipFromPlace {
  */
 export class ShipFromPlaces {
   places!: ShipFromPlace[];
+  /**
+   * The days a lot must have left to ship to this order's customer, its
+   * minimum shelf life (ADR-097, 2a); null for none.
+   */
+  minDaysLeft!: number | null;
 }
 
 /** A return as its order page lists it: the header and what came back. */

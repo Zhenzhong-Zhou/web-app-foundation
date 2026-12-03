@@ -136,6 +136,7 @@ export class PartnersService {
           notes: input.notes,
           documentLanguage: input.documentLanguage ?? null,
           documentSecondLanguage: input.documentSecondLanguage ?? null,
+          minDaysLeft: input.minDaysLeft ?? null,
         })
         .returning();
 

@@ -5,7 +5,7 @@ import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { readableQuantity } from '../../common/readable-quantity';
 import type { LotExpiry } from '../../database/schema';
 import { t } from '../../i18n/translate';
-import { notExpired } from '../stock/not-expired';
+import { notExpired, shortDated } from '../stock/not-expired';
 import { pathsOf } from '../stock/place-paths';
 import type { Tx } from '../stock/stock.service';
 import type { PickList } from './dto/pick-list-response.dto';
@@ -93,6 +93,7 @@ export interface FollowedLot {
   onHand: string;
   shortBy: string | null;
   expired: boolean;
+  shortDated: boolean;
 }
 
 /**
@@ -154,7 +155,9 @@ export function followedLines(
  * The lots of a print that Ship still follows (followedLines): each lot
  * on its shelf, in printed order, with what the shelf holds of it now,
  * the gap where it holds less, and whether it has expired since, by
- * usable stock's own test (notExpired).
+ * usable stock's own test (notExpired); and, with the customer's minimum
+ * shelf life, whether it has fewer days left than that now (shortDated;
+ * 2a), which Ship still takes as printed, as a lot chosen by hand (A8).
  */
 export async function lotsToFollow(
   tx: Tx,
@@ -162,6 +165,7 @@ export async function lotsToFollow(
   orderId: string,
   print: PrintHeader,
   today: string,
+  minDaysLeft: number | null,
 ): Promise<FollowedLot[]> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
@@ -175,6 +179,7 @@ export async function lotsToFollow(
     on_hand: string;
     short_by: string | null;
     expired: boolean;
+    short_dated: boolean;
   }>(sql`
     select
       pll.order_line_id as line_id,
@@ -188,7 +193,12 @@ export async function lotsToFollow(
       case when coalesce(sl.quantity, 0) < pll.quantity
         then (pll.quantity - coalesce(sl.quantity, 0))::numeric(18, 4)::text
       end as short_by,
-      not ${notExpired(today)} as expired
+      not ${notExpired(today)} as expired,
+      ${
+        minDaysLeft
+          ? sql`${notExpired(today)} and ${shortDated(today, minDaysLeft)}`
+          : sql`false`
+      } as short_dated
     from (${followedLines(organizationId, orderId, print.id)}) pll
     join lots lt
       on lt.id = pll.lot_id
@@ -212,6 +222,7 @@ export async function lotsToFollow(
     onHand: row.on_hand,
     shortBy: row.short_by,
     expired: row.expired,
+    shortDated: row.short_dated,
   }));
 }
 

@@ -48,12 +48,17 @@ Dans **Expédier**, chaque ligne est remplie avec ce qui peut partir de l’empl
 - D’autres commandes le réservent : les ventes confirmées qui passent avant celle-ci gardent leur stock, et cette commande n’y touche pas.
 - Il n’est pas en stock à cet endroit : il se trouve à un autre emplacement, ou n’est pas encore arrivé.
 - Il est périmé à cet endroit : voir ci-dessous.
+- Le client exige plus de jours restants que le lot n’en a : voir ci-dessous.
 
 Quand un emplacement plus haut expédie davantage, la ligne dit lequel choisir pour prendre le reste sur les tablettes qu’il contient. Choisir un autre emplacement remplit de nouveau chaque ligne et dit ce qui a changé. Le reste demeure sur la commande pour une prochaine expédition, et rien n’est refusé après **Expédier** à ce sujet. Quand rien ne peut partir de l’emplacement, **Expédier** est désactivé, et **Voir l’état du stock** ouvre l’article.
 
 ## Un lot périmé {#expired}
 
 Un lot est périmé après son dernier jour : le jour même, il part encore. L’expédition et le lancement d’un ordre ne prennent jamais un lot périmé, qu’ils choisissent les lots eux-mêmes ou que vous les choisissiez, et un lot sans date de péremption, ou dont la date reste à ajouter, n’est jamais périmé. Dans **Choisir les lots**, un lot périmé est listé pour que vous le voyiez, indique **Expiré depuis 35 jours**, et n’accepte aucune quantité. La ligne sous le tableau dit quoi en faire : le retirer du stock dans Inventaire avec **Corriger le compte**, ou le renvoyer à son fournisseur. Quand il reste trop peu de bon stock, la ligne avant **Expédier** et le refus disent combien sont périmés. Les actions propres à l’Inventaire, **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**, prennent encore n’importe quel lot : c’est ainsi que le stock périmé sort.
+
+## Un client qui exige des jours restants {#days-left}
+
+Certains clients refusent le stock proche de sa péremption. Sur la page du partenaire, **Modifier** et **Jours restants exigés sur un lot** fixent combien de jours un lot doit encore avoir le jour où il part. L’expédition et la liste de prélèvement laissent alors de côté un lot qui en a moins, et la ligne avant **Expédier** dit combien en ont moins. Dans **Choisir les lots**, un tel lot indique « Moins de 180 jours restants » et ne prend rien à moins que vous tapiez une quantité : si le client l’accepte, choisissez-le, et il part avec une ligne ambre qui le dit. Un lot sans date de péremption est toujours pris, et une liste de prélèvement indique en haut les jours qu’exige le client.
 
 ## Imprimer une liste de prélèvement {#pick-list}
 

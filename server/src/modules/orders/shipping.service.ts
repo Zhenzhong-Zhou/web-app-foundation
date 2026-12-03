@@ -46,7 +46,7 @@ import {
   printedTotal,
   type PrintHeader,
 } from './pick-lists';
-import { shipFromRows } from './ship-from';
+import { minDaysLeftOf, shipFromRows } from './ship-from';
 
 /** One line as a shipment would send it, lots included (ADR-041). */
 export interface ShipmentPlanLine {
@@ -122,11 +122,14 @@ export class ShippingService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadShippable(tx, organizationId, orderId);
       await placesToPick(tx, organizationId, input.fromLocationId);
+      // The customer's minimum shelf life, which the pick reads (2a).
+      const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
       const following = await this.following(
         tx,
         organizationId,
         orderId,
         input.fromLocationId,
+        minDaysLeft,
       );
 
       const lines = await requestedLines(
@@ -187,6 +190,7 @@ export class ShippingService {
             variantId: line.variantId,
             locationId: input.fromLocationId,
             walk: true,
+            minDaysLeft,
             quantity: requested.quantity,
           });
 
@@ -236,6 +240,7 @@ export class ShippingService {
 
       return {
         lines: plan,
+        minDaysLeft,
         // Its place by name, for a reader who may see places (96a).
         pickList:
           following && seesPlaces
@@ -257,6 +262,7 @@ export class ShippingService {
   async places(orderId: string): Promise<ShipFromPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadShippable(tx, organizationId, orderId);
+      const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
 
       const rows = await shipFromRows(
         tx,
@@ -264,6 +270,7 @@ export class ShippingService {
         orderId,
         await todayOf(tx, organizationId),
         await latestPrint(tx, organizationId, orderId),
+        minDaysLeft,
       );
       const paths = await pathsOf(
         tx,
@@ -291,6 +298,7 @@ export class ShippingService {
           heldForOthers: row.held_for_others,
           notHere: row.not_here,
           expired: row.expired,
+          shortDated: row.short_dated,
           // Absent where the print does not cover the line, as the
           // document describes them.
           ...(row.printed !== null && row.more_than_printed !== null
@@ -299,7 +307,7 @@ export class ShippingService {
         });
       }
 
-      return { places: [...places.values()] };
+      return { places: [...places.values()], minDaysLeft };
     });
   }
 
@@ -356,6 +364,9 @@ export class ShippingService {
         organizationId,
         lines.map((line) => line.variantId),
       );
+      // The customer's minimum shelf life, which the rule's pick keeps
+      // to; lots chosen by hand may go under it (ADR-097, 2a, A8).
+      const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
 
       // The latest pick list from this place, read before this shipment
       // exists, so its lines are followed (ADR-097, R8).
@@ -364,6 +375,7 @@ export class ShippingService {
         organizationId,
         orderId,
         input.fromLocationId,
+        minDaysLeft,
       );
 
       // The packing slip's languages, fixed as the box leaves (ADR-054).
@@ -419,6 +431,7 @@ export class ShippingService {
           variantId: line.variantId,
           locationId: input.fromLocationId,
           walk: true,
+          minDaysLeft,
         };
         // Each lot, and stock with no lot, from its own shelf (ADR-097, R4).
         const allocations = tracked.has(line.variantId)
@@ -554,6 +567,7 @@ export class ShippingService {
     organizationId: string,
     orderId: string,
     fromLocationId: string,
+    minDaysLeft: number | null,
   ): Promise<Following | null> {
     const print = await latestPrint(tx, organizationId, orderId);
     if (!print || print.locationId !== fromLocationId) return null;
@@ -565,15 +579,17 @@ export class ShippingService {
         orderId,
         print,
         await todayOf(tx, organizationId),
+        minDaysLeft,
       ),
     };
   }
 
   /**
    * The person's pick if they made one, none expired, each from the shelf
-   * it names or its shelves in path order (S3); else the latest pick
-   * list's lots for the line, exactly as printed (R8); otherwise earliest
-   * expiry first, the expired left out (ADR-097).
+   * it names or its shelves in path order (S3), a lot under the
+   * customer's minimum allowed (A8); else the latest pick list's lots for
+   * the line, exactly as printed (R8); otherwise earliest expiry first,
+   * the expired left out, and a lot under the customer's minimum (2a).
    */
   private async lotsToShip(
     tx: Tx,
@@ -582,6 +598,7 @@ export class ShippingService {
       variantId: string;
       locationId: string;
       walk: boolean;
+      minDaysLeft: number | null;
     },
     line: OrderLine,
     requested: ShipOrderDto['lines'][number],

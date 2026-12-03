@@ -2,10 +2,10 @@
 status: accepted
 date: 2026-12-02
 areas: [orders, stock, documents]
-amends: [ADR-039, ADR-041, ADR-071]
+amends: [ADR-039, ADR-041, ADR-052, ADR-071]
 ---
 
-# ADR-097 — Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf (amends ADR-039, ADR-041, ADR-071)
+# ADR-097 — Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf (amends ADR-039, ADR-041, ADR-052, ADR-071)
 
 ## Context
 

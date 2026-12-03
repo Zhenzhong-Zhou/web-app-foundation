@@ -3024,6 +3024,7 @@ export type Partner = {
   purchasePriceListId: string | null;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
+  minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
 };
@@ -3063,6 +3064,7 @@ export type PartnerDetail = {
   purchasePriceListId: string | null;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
+  minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
   addresses: Array<Address>;
@@ -3076,6 +3078,7 @@ export type CreatePartnerDto = {
   notes?: string;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
+  minDaysLeft?: number | null;
 };
 
 export type PartnerEnvelope = {
@@ -3092,6 +3095,7 @@ export type UpdatePartnerDto = {
   isActive?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
+  minDaysLeft?: number | null;
 };
 
 export type CreateAddressDto = {
@@ -3481,6 +3485,7 @@ export type ShipFromLine = {
   heldForOthers: string;
   notHere: string;
   expired: string;
+  shortDated: string;
   printed?: string;
   moreThanPrinted?: string;
 };
@@ -3497,6 +3502,7 @@ export type ShipFromPlace = {
 
 export type ShipFromPlaces = {
   places: Array<ShipFromPlace>;
+  minDaysLeft: number | null;
 };
 
 export type SlipAddress = {
@@ -3577,6 +3583,7 @@ export type ShipmentPlanLot = {
   take: string;
   taken: boolean;
   expired: boolean;
+  shortDated: boolean;
   locationId: string;
   locationName: string | null;
   locationCode: string | null;
@@ -3596,6 +3603,7 @@ export type PrintedLot = {
   onHand: string;
   shortBy: string | null;
   expired: boolean;
+  shortDated: boolean;
 };
 
 export type ShipmentPlanLine = {
@@ -3613,6 +3621,7 @@ export type ShipmentPlanLine = {
 export type ShipmentPlan = {
   lines: Array<ShipmentPlanLine>;
   pickList: PickList | null;
+  minDaysLeft: number | null;
 };
 
 export type ShipLotDto = {

@@ -1081,6 +1081,301 @@ describe('Shipments (e2e)', () => {
   });
 
   /**
+   * A customer's minimum shelf life (ADR-097, 2a): picking for its sales
+   * leaves out a lot with fewer days left today, listed but never taken
+   * by the rule; Ship from says how much that leaves out; a lot under it
+   * chosen by hand still ships (A8). No minimum picks as before, and a
+   * lot with no day is always taken.
+   */
+  describe('a customer’s minimum shelf life', () => {
+    interface ShortPlan {
+      minDaysLeft: number | null;
+      lines: {
+        shortBy: string | null;
+        lots: {
+          code: string;
+          take: string;
+          taken: boolean;
+          shortDated: boolean;
+        }[];
+      }[];
+    }
+
+    interface ShortPlaces {
+      minDaysLeft: number | null;
+      places: {
+        locationId: string;
+        lines: {
+          outstanding: string;
+          canShip: string;
+          heldForOthers: string;
+          notHere: string;
+          expired: string;
+          shortDated: string;
+        }[];
+      }[];
+    }
+
+    /** CALM-90 in these lots on one shelf, and a confirmed sale of it. */
+    async function sale(
+      org: Org,
+      minDaysLeft: number | null,
+      ordered: string,
+      lotsOnShelf: {
+        code: string;
+        quantity: string;
+        expiresAt?: string;
+        expiry?: 'unknown';
+      }[],
+    ) {
+      const partner = body<{ partner: { id: string; minDaysLeft: unknown } }>(
+        await org.agent
+          .post('/v1/partners')
+          .send({ name: 'Harbour Health', minDaysLeft })
+          .expect(201),
+      ).partner;
+      expect(partner.minDaysLeft).toBe(minDaysLeft);
+      const shelf = await createLocation(org.agent, {
+        type: 'site',
+        name: 'Shelf',
+      });
+      const calm = await variant(org, 'CALM-90', true);
+      for (const { quantity, ...lot } of lotsOnShelf) {
+        await receive(org, calm, shelf, quantity, lot);
+      }
+
+      const order = body<{ order: OrderResponse }>(
+        await org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: partner.id,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: calm,
+                quantityOrdered: ordered,
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await org.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+
+      const preview = async (quantity: string) =>
+        body<ShortPlan>(
+          await org.agent
+            .post(`/v1/orders/${order.id}/shipments/preview`)
+            .send({
+              fromLocationId: shelf,
+              lines: [{ lineId: order.lines[0].id, quantity }],
+            })
+            .expect(200),
+        );
+      const places = async () =>
+        body<ShortPlaces>(
+          await org.agent
+            .get(`/v1/orders/${order.id}/shipments/places`)
+            .expect(200),
+        );
+
+      return {
+        calm,
+        shelf,
+        order,
+        lineId: order.lines[0].id,
+        preview,
+        places,
+      };
+    }
+
+    const SHORT_AND_LONG = [
+      { code: 'CALM-2603', quantity: '40', expiresAt: inDays(103) },
+      { code: 'CALM-2709', quantity: '60', expiresAt: inDays(668) },
+    ];
+
+    it('leaves out a lot with 103 days left for a customer who needs 180, takes the one with 668, and says what it leaves out', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, 180, '80', SHORT_AND_LONG);
+
+      const plan = await s.preview('60');
+      expect(plan.minDaysLeft).toBe(180);
+      expect(plan.lines[0].shortBy).toBeNull();
+      // The short-dated lot after the one taken, taking nothing.
+      expect(
+        plan.lines[0].lots.map((lot) => [
+          lot.code,
+          lot.take,
+          lot.taken,
+          lot.shortDated,
+        ]),
+      ).toEqual([
+        ['CALM-2709', '60.0000', true, false],
+        ['CALM-2603', '0', false, true],
+      ]);
+
+      // 60 can ship; the 20 more the 103-day lot would cover is said.
+      const { minDaysLeft, places } = await s.places();
+      expect(minDaysLeft).toBe(180);
+      expect(places[0].lines[0]).toEqual({
+        lineId: s.lineId,
+        outstanding: '80.0000',
+        canShip: '60.0000',
+        heldForOthers: '0.0000',
+        notHere: '0.0000',
+        expired: '0.0000',
+        shortDated: '20.0000',
+      });
+
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [{ lineId: s.lineId, quantity: '60' }],
+        })
+        .expect(201);
+      expect(await byLot(s.calm, s.shelf)).toEqual({
+        'CALM-2603': '40.0000',
+        'CALM-2709': '0.0000',
+      });
+    });
+
+    it('refuses more than the lots with days enough, saying the customer’s days and how many have fewer, and moves nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, 180, '80', [
+        ...SHORT_AND_LONG,
+        { code: 'CALM-2410', quantity: '6', expiresAt: inDays(-35) },
+      ]);
+
+      expect((await s.preview('80')).lines[0].shortBy).toBe('20.0000');
+
+      const refused = await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [{ lineId: s.lineId, quantity: '80' }],
+        })
+        .expect(409);
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.shipShortDated', {
+          usable: '60',
+          sku: 'CALM-90',
+          days: 180,
+          shortDated: '40',
+          expired: '6',
+        }),
+      );
+      expect(await shipmentMovements()).toHaveLength(0);
+    });
+
+    it('ships a lot under the minimum chosen by hand (A8)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, 180, '80', SHORT_AND_LONG);
+      const [short] = await db
+        .select()
+        .from(lots)
+        .where(eq(lots.code, 'CALM-2603'));
+
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [
+            {
+              lineId: s.lineId,
+              quantity: '40',
+              lots: [{ lotId: short.id, quantity: '40' }],
+            },
+          ],
+        })
+        .expect(201);
+      expect(await byLot(s.calm, s.shelf)).toEqual({
+        'CALM-2603': '0.0000',
+        'CALM-2709': '60.0000',
+      });
+    });
+
+    it('picks earliest expiry first with no minimum, as before', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, null, '80', SHORT_AND_LONG);
+
+      const plan = await s.preview('80');
+      expect(plan.minDaysLeft).toBeNull();
+      expect(
+        plan.lines[0].lots.map((lot) => [lot.code, lot.take, lot.shortDated]),
+      ).toEqual([
+        ['CALM-2603', '40.0000', false],
+        ['CALM-2709', '40.0000', false],
+      ]);
+      const { minDaysLeft, places } = await s.places();
+      expect(minDaysLeft).toBeNull();
+      expect(places[0].lines[0]).toMatchObject({
+        canShip: '80.0000',
+        shortDated: '0.0000',
+      });
+    });
+
+    it('always takes a lot with no day, or with its expiry still to add', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, 180, '20', [
+        { code: 'SOON', quantity: '10', expiresAt: inDays(103) },
+        { code: 'NEVER', quantity: '10' },
+        { code: 'TO-ADD', quantity: '10', expiry: 'unknown' },
+      ]);
+
+      const plan = await s.preview('20');
+      expect(plan.lines[0].shortBy).toBeNull();
+      expect(
+        plan.lines[0].lots.map((lot) => [lot.code, lot.taken, lot.shortDated]),
+      ).toEqual([
+        ['NEVER', true, false],
+        ['TO-ADD', true, false],
+        ['SOON', false, true],
+      ]);
+    });
+
+    it('keeps the days on a customer, clears them, and refuses none or a fraction', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const partnerId = await createPartner(alpha.agent, {
+        name: 'Harbour Health',
+      });
+      const read = async () =>
+        body<{ minDaysLeft: number | null }>(
+          await alpha.agent.get(`/v1/partners/${partnerId}`).expect(200),
+        ).minDaysLeft;
+
+      expect(await read()).toBeNull();
+      await alpha.agent
+        .patch(`/v1/partners/${partnerId}`)
+        .send({ minDaysLeft: 180 })
+        .expect(204);
+      expect(await read()).toBe(180);
+      // Another field saved leaves it as it is.
+      await alpha.agent
+        .patch(`/v1/partners/${partnerId}`)
+        .send({ name: 'Harbour Health West' })
+        .expect(204);
+      expect(await read()).toBe(180);
+      await alpha.agent
+        .patch(`/v1/partners/${partnerId}`)
+        .send({ minDaysLeft: null })
+        .expect(204);
+      expect(await read()).toBeNull();
+
+      for (const minDaysLeft of [0, -5, 1.5, '180', 3651]) {
+        await alpha.agent
+          .patch(`/v1/partners/${partnerId}`)
+          .send({ minDaysLeft })
+          .expect(400);
+      }
+    });
+  });
+
+  /**
    * Void undoes a shipment recorded before the box left (ADR-041). Nothing is
    * deleted: the shipment and its movements stay, adjustments put each lot
    * back where it left, and the lines reopen.

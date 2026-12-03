@@ -1,15 +1,19 @@
 import {
   IsBoolean,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
 import { IsLocale } from '../../../common/dto/locale';
 import { trim } from '../../../common/dto/trim';
 import type { Locale } from '../../../common/locales';
+import { MAX_DAYS_LEFT } from './create-partner.dto';
 
 /**
  * Not PartialType(CreatePartnerDto): isActive belongs here and nowhere else. A
@@ -69,4 +73,14 @@ export class UpdatePartnerDto {
   @IsOptional()
   @IsLocale()
   documentSecondLanguage?: Locale | null;
+
+  /**
+   * The days a lot must have left on the day it ships to this customer
+   * (ADR-097, 2a). Null clears it; left out, it stays as it is.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DAYS_LEFT)
+  minDaysLeft?: number | null;
 }
