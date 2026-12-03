@@ -16309,6 +16309,9 @@
               "string",
               "null"
             ]
+          },
+          "expired": {
+            "type": "string"
           }
         },
         "required": [
@@ -16319,7 +16322,8 @@
           "supplyType",
           "quantity",
           "lots",
-          "shortBy"
+          "shortBy",
+          "expired"
         ]
       },
       "CheckedLicence": {

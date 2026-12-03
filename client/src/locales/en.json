@@ -1943,7 +1943,7 @@
   "production.release.recipeArchived": "v{version} — archived, makes {quantity} per batch",
   "production.release.recipeNotYours": "This run was planned without a recipe, and attaching one is for whoever may plan runs, which your roles don’t include. Once one of them has attached it, you can release the run.",
   "production.release.short": "This location is {amount} short across all its lots.",
-  "production.release.shortExpired": "This location is {amount} short across its lots still in date: {lots} here {count, plural, one {has} other {have}} expired.",
+  "production.release.shortExpired": "This location is {amount} short across its lots still in date: {expired} here have expired.",
   "production.release.shortWhereMade": "{short} The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.",
   "production.release.source": "Pick components from",
   "production.release.title": "Release this run",

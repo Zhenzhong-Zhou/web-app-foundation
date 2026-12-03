@@ -1943,7 +1943,7 @@
   "production.release.recipeArchived": "v{version} —— 已归档，每批产出 {quantity}",
   "production.release.recipeNotYours": "此生产订单计划时没有配方，而关联配方需要计划生产的权限，您的角色不包含此权限。待有此权限的人关联配方后，您就可以下达。",
   "production.release.short": "此库位所有批次合计短缺 {amount}。",
-  "production.release.shortExpired": "此库位未过期的批次合计短缺 {amount}：{count, plural, other {此处的 {lots} 已过期}}。",
+  "production.release.shortExpired": "此库位未过期的批次合计短缺 {amount}：此处有 {expired} 已过期。",
   "production.release.shortWhereMade": "{short}此生产订单就在此处生产，下达时不移动任何物料，关闭时从此处取用物料：请在开始生产前收货补足。",
   "production.release.source": "物料取自",
   "production.release.title": "下达此生产订单",

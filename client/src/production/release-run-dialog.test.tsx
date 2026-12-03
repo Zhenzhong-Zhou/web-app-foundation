@@ -445,9 +445,9 @@ describe('ReleaseRunDialog without a recipe', () => {
  * Release's lots as ADR-097 draws them: Choose lots is the one table Ship
  * draws too (#282), where an expired lot is listed so it is seen, takes no
  * quantity and the line under the table says why (R3); and the shortfall
- * the plan gives is said before release, the expired lots named, and for
- * a run made where its components sit, that close takes them from there
- * (S1a).
+ * the plan gives is said before release, with how much there has expired
+ * (S16), and for a run made where its components sit, that close takes
+ * them from there (S1a).
  */
 describe('ReleaseRunDialog lots', () => {
   const EXPIRED = {
@@ -469,6 +469,7 @@ describe('ReleaseRunDialog lots', () => {
     supplyType: 'stocked',
     quantity: '30.0000',
     shortBy: null,
+    expired: '6.0000',
     lots: [
       {
         lotId: 'lot-good',
@@ -584,7 +585,7 @@ describe('ReleaseRunDialog lots', () => {
     ]);
   });
 
-  it('says the shortfall before release, naming the expired lots, and where the run is made, that close takes them from there (S1a)', async () => {
+  it('says the shortfall before release, how much there has expired, and where the run is made, that close takes them from there (S1a, S16)', async () => {
     serveLots({
       ...LINE,
       shortBy: '24.0000',
@@ -595,12 +596,28 @@ describe('ReleaseRunDialog lots', () => {
 
     await pickFrom(user, 'BLENDING');
     expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
-      'This location is 24.0000 kg short across its lots still in date: BLEND-1910 here has expired. The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
+      'This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired. The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
     );
 
     await pickFrom(user, 'SHELF');
     expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
-      /^This location is 24.0000 kg short across its lots still in date: BLEND-1910 here has expired\.$/,
+      /^This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired\.$/,
+    );
+  });
+
+  it('says the shortfall across all its lots where none there has expired', async () => {
+    serveLots({
+      ...LINE,
+      shortBy: '24.0000',
+      expired: '0',
+      lots: [{ ...LINE.lots[0], onHand: '6.0000', take: '6.0000' }],
+    });
+    const user = userEvent.setup();
+    open();
+
+    await pickFrom(user, 'SHELF');
+    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
+      /^This location is 24.0000 kg short across all its lots\.$/,
     );
   });
 });

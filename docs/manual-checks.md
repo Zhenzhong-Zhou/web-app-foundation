@@ -1191,8 +1191,8 @@ a second organization.
   earliest expiry closes the table. Sent by hand anyway, Release is
   refused, naming the lot and saying the same. With too few good lots
   there, the dialog says before Release how short the place is across
-  its lots still in date, naming the expired ones, and the refusal says
-  how many there have expired.
+  its lots still in date and how much there has expired, as Ship says
+  it *(S16)*, and the refusal says how many there have expired.
 - **MC-503** Record output into a new batch number. A second recording
   offers the batch by its code.
 - **MC-504** Close over plan: the top-up comes from the shelf, and the
@@ -1250,7 +1250,7 @@ a second organization.
   from the run's own place, then close: the good lots are consumed, the
   expired one is left on the shelf. With fewer good lots there than the
   run needs, the release dialog says the shortfall before release,
-  naming the expired lots there, and that the run is made here, so
+  with how much there has expired, and that the run is made here, so
   Release moves nothing and close takes the components from there;
   close is then refused, saying how many there have expired, and nothing
   is consumed.
@@ -8412,3 +8412,6 @@ first.
 - 2026-12-02: ADR-097, S15a, a shipment's carrier and tracking number
   given or corrected after Ship by Edit shipment details on the Shipments
   tab, and Ship saying they can come later: MC-618 added.
+- 2026-12-02: ADR-097, S16, Release's shortfall says how much there has
+  expired, as Ship's does, where it named the expired lots: MC-502 and
+  MC-514 changed.

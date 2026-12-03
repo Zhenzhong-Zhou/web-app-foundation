@@ -32,7 +32,7 @@ import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
 import { placePaths } from '../inventory/stock-places';
 import { api } from '../lib/api';
-import { fromScaled, sumDecimals, toScaled } from '../lib/decimal';
+import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   formatDay,
@@ -239,39 +239,36 @@ export function ReleaseRunDialog({
   }
 
   /**
-   * What a line's shortfall says, the preview's own figure with no sum of
-   * the screen's (ADR-055): the expired lots there named, since none goes
-   * into a run (ADR-097, R3); and where the run is made here, that release
-   * moves nothing and close takes from this shelf, so the gap is said
-   * before production starts (S1a).
+   * What a line's shortfall says, the preview's own figures with no sum of
+   * the screen's (ADR-055): how much there has expired, since none goes
+   * into a run, as Ship says it (ADR-097, R3; S16); and where the run is
+   * made here, that release moves nothing and close takes from this
+   * shelf, so the gap is said before production starts (S1a).
    */
   function shortfall(line: IssuePlanLine, shortBy: string): string {
     const amount = withUnit(shortBy, line.unitOfMeasure, intl);
-    const expired = line.lots
-      .filter((lot) => lot.expired)
-      .map((lot) => lot.code);
-    const short =
-      expired.length > 0
-        ? intl.formatMessage(
-            {
-              id: 'production.release.shortExpired',
-              defaultMessage:
-                'This location is {amount} short across its lots still in date: {lots} here {count, plural, one {has} other {have}} expired.',
-            },
-            {
-              amount,
-              lots: intl.formatList(expired, { type: 'conjunction' }),
-              count: expired.length,
-            },
-          )
-        : intl.formatMessage(
-            {
-              id: 'production.release.short',
-              defaultMessage:
-                'This location is {amount} short across all its lots.',
-            },
-            { amount },
-          );
+    const short = !isZero(line.expired)
+      ? intl.formatMessage(
+          {
+            id: 'production.release.shortExpired',
+            defaultMessage:
+              'This location is {amount} short across its lots still in date: {expired} here have expired.',
+          },
+          {
+            amount,
+            // Written as the amount beside it is, padded until #160's
+            // Release half.
+            expired: withUnit(line.expired, line.unitOfMeasure, intl),
+          },
+        )
+      : intl.formatMessage(
+          {
+            id: 'production.release.short',
+            defaultMessage:
+              'This location is {amount} short across all its lots.',
+          },
+          { amount },
+        );
 
     // One message around the other, so each language joins the two its own
     // way, Chinese with no space between sentences.

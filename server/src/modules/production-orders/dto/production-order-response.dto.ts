@@ -125,6 +125,13 @@ export class IssuePlanLine {
   lots!: IssuePlanLot[];
   /** How much the source is missing, or null when it can cover the line. */
   shortBy!: string | null;
+  /**
+   * What of the component sits expired at the source, by usable stock's
+   * own test: never taken, and not part of `shortBy`, so the dialog says
+   * it beside the shortfall (ADR-097, R3). "0" when none, and for a line
+   * that tracks no lots or that the maker supplies.
+   */
+  expired!: string;
 }
 
 /** The licence a run would be released under. */

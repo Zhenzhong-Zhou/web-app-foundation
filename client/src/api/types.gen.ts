@@ -1676,6 +1676,7 @@ export type IssuePlanLine = {
   quantity: string;
   lots: Array<IssuePlanLot>;
   shortBy: string | null;
+  expired: string;
 };
 
 export type CheckedLicence = {

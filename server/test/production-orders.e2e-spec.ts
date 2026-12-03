@@ -542,6 +542,7 @@ describe('Production orders (e2e)', () => {
           expired: boolean;
         }[];
         shortBy: string | null;
+        expired: string;
       }[];
     }
 
@@ -1192,6 +1193,31 @@ describe('Production orders (e2e)', () => {
         LATE: '1500.0000',
         NEVER: '5000.0000',
       });
+    });
+
+    // S16: the count the dialog says beside the shortfall, as Ship says it.
+    it('gives how much at the source has expired, beside a good lot and where the run is made (R3, S16)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      const inPlace = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.shelf,
+        quantityPlanned: '1000',
+      });
+
+      expect((await issuePlanOf(alpha, s.run.id, s.shelf)).expired).toBe('0');
+
+      // Beside the good lots, which cover the 2400 needed.
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+      const beside = await issuePlanOf(alpha, s.run.id, s.shelf);
+      expect([beside.shortBy, beside.expired]).toEqual([null, '1000.0000']);
+
+      // Where the run is made, 1500 good of the 2400 needed.
+      await expireLot('LATE');
+      await expireLot('NEVER');
+      const here = await issuePlanOf(alpha, inPlace.id, s.shelf);
+      expect([here.shortBy, here.expired]).toEqual(['900.0000', '7500.0000']);
     });
   });
 

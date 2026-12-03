@@ -77,6 +77,8 @@ export interface IssuePlanLine {
   quantity: string;
   lots: LotCandidate[];
   shortBy: string | null;
+  /** What sits expired at the source, never taken; "0" when none. */
+  expired: string;
 }
 
 const DEFAULT_LIMIT = 25;
@@ -301,7 +303,9 @@ export class ProductionOrdersService {
    * Expired lots are listed and never taken, as release takes none
    * (ADR-097), and a line's shortfall leaves them out: for a run made where
    * its components sit too, whose close is the first pick from the shelf,
-   * so the dialog says it before production starts (S1a).
+   * so the dialog says it before production starts (S1a). Beside the
+   * shortfall, how much there has expired, by the same one test, so the
+   * dialog says the count as Ship does (R3, S16).
    *
    * With it, what release would do with the recipe's licence (ADR-050), from
    * the same check release runs, so the dialog can show a refusal or ask
@@ -342,10 +346,12 @@ export class ProductionOrdersService {
           quantity: row.quantity as string,
           lots: [],
           shortBy: null,
+          // Stock with no lot has no expiry, and an external line no stock.
+          expired: '0',
         };
 
         if (line.supplyType === 'stocked' && line.tracksLots) {
-          const { candidates, shortBy } = await lotCandidates(tx, {
+          const { candidates, shortBy, expired } = await lotCandidates(tx, {
             organizationId,
             variantId: line.componentVariantId,
             locationId: query.sourceLocationId,
@@ -354,6 +360,7 @@ export class ProductionOrdersService {
 
           line.lots = candidates;
           line.shortBy = shortBy;
+          line.expired = expired ?? '0';
         }
 
         lines.push(line);
