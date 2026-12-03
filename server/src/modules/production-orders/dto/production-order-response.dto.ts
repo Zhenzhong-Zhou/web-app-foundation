@@ -78,12 +78,35 @@ export class ComponentLot {
   consumed!: string;
 }
 
+/**
+ * The latest day a new batch of the run may expire, and the lot that gives
+ * it (ADR-032 amended, #331): the earliest among the lots release moved to
+ * the run and, made where its components sit, the first lot its close
+ * would take now.
+ */
+export class OutputExpiry {
+  /** YYYY-MM-DD (ADR-052). Record output fills Expires with it. */
+  expiresBy!: string;
+  lotId!: string;
+  code!: string;
+  /**
+   * The day is today or before, so a batch dated by it is expired as it is
+   * made: taken, and said in amber before Record (S28a).
+   */
+  expiredAsMade!: boolean;
+}
+
 /** GET /production-orders/:id. */
 export class RunDetail extends ProductionRun {
   /** Who overrode the licence policy at release, by name. */
   licenceOverriddenByName!: string | null;
   lines!: RunLine[];
   componentLots!: ComponentLot[];
+  /**
+   * Null for a run not released, or whose lots have no day: a new batch's
+   * day is then free, but for today or before.
+   */
+  outputExpiry!: OutputExpiry | null;
   /** Lot ids, read from the run's production movements (ADR-032). */
   outputLots!: string[];
 }

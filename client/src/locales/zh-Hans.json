@@ -1923,6 +1923,8 @@
   "production.output.batch": "批次 {code}",
   "production.output.batchWith": "批次 {code}，{expiry}",
   "production.output.existingBatch": "现有批次",
+  "production.output.expiredAsMade": "批次 {code} 的有效期 {day} 已到：本批次生产出来即已过期，不能发货，也不能用于生产。请先记录，再在库存中用“更正库存数量”将其报废。",
+  "production.output.expiresBy": "批次 {code} 的有效期至 {day}，因此本批次的有效期不能晚于这一天。",
   "production.output.newBatch": "开始新批次",
   "production.output.pending": "正在记录…",
   "production.output.quantity": "本次完成数量",

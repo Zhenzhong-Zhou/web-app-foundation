@@ -44,6 +44,7 @@ import type {
   IssuePlanQueryDto,
 } from './dto/transitions.dto';
 import { checkLicence } from './licence-check';
+import { outputExpiry } from './output-expiry';
 import { scaledQuantity } from './recipe-scaling';
 import {
   assertStatus,
@@ -183,7 +184,8 @@ export class ProductionOrdersService {
    * `outputLots` is read from the ledger rather than a column, because a run
    * can produce several and the movements already carry one each (ADR-030).
    * The output dialog needs them to offer joining an open lot instead of
-   * asking someone to retype a code.
+   * asking someone to retype a code, and `outputExpiry` to fill a new
+   * batch's day by the rule Record output refuses by (ADR-032 amended).
    */
   async findDetail(runId: string): Promise<RunDetail> {
     const run = await this.findById(runId);
@@ -212,6 +214,9 @@ export class ProductionOrdersService {
         : null,
       lines: lines.map(runLineOf),
       componentLots: await this.componentLots(run),
+      outputExpiry: await this.tenantDb.transaction((tx, organizationId) =>
+        outputExpiry(tx, organizationId, run),
+      ),
       outputLots: [
         ...new Set(
           outputLots

@@ -309,6 +309,34 @@ file is kept is in the [README](README.md).
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
   MC-503
+- **A new batch expires no later than the lots it is made from.** Its
+  latest day is the earliest among the lots release moved to the run,
+  expired or not, and, for a run made where its components sit, the
+  first lot its close would take now, a forecast until the close; a lot
+  with no day, or with its day still to add, counts for nothing. Record
+  output fills Expires with it and says which lot gives it. Refused under
+  Expires: a later day, naming the lot and its day; no day where there
+  is a latest day; and today or before, unless the latest day is itself
+  today or before, an issued lot expired since, when a day on or before
+  it is taken and the dialog says in amber that the batch is expired as
+  made. A batch joined, by its id or a code the item has, keeps its own
+  day.
+  [ADR-032, amended](../adr/0032-production-runs.md#amendment-december-2026--a-new-batch-expires-no-later-than-its-lots-331-adr-097) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives the earliest day of the lots release moved, and refuses a later one, naming the lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses no day where a lot is dated, and allows it where none is (S27a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes, for a run made where its components sit, the first lot its close would take (S26a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses today or before otherwise, with or without a dated lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "counts a lot with no day, and one with its day to add, for nothing" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "leaves a batch joined with its own day, by its id or its code" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "is not found from another organization" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "fills Expires with the day the run’s lots allow, saying which lot gives it, and sends it" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "says in amber before Record that a batch dated by an expired lot is expired as made" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "says the server’s refusal of a later day under Expires, focus there, once, and clears it when the day changes" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "leaves Expires empty, with no line, where the run’s lots have no day" ·
+  [test](../../client/e2e/production.spec.ts) "Record output fills Expires with the day of the run’s earliest lot and refuses a later one at its field" ·
+  [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
+  MC-515
 - **Output is never capped by the plan.** A run that makes more or less
   than planned is ordinary; only the flag at close says so.
   [ADR-032](../adr/0032-production-runs.md#decision--output-is-a-repeatable-event-closing-is-explicit) ·

@@ -69,7 +69,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-029] | A bill of materials is a header plus lines, and nesting is data | accepted | 2026-09-15 | | |
 | [ADR-030] | Who supplies a component is a property of the run | accepted | 2026-09-15 | | |
 | [ADR-031] | A duplicate re-resolves snapshots; it never copies history forward | accepted | 2026-09-15 | | |
-| [ADR-032] | Production runs: partial output, actual consumption, lot identity | accepted | 2026-09-15 | | |
+| [ADR-032] | Production runs: partial output, actual consumption, lot identity | accepted | 2026-09-15 | | [ADR-097] |
 | [ADR-033] | A line is editable until something depends on it | accepted | 2026-09-16 | | |
 | [ADR-034] | A short line is closed, not shrunk | accepted | 2026-09-16 | | |
 | [ADR-035] | A price and its currency belong to the line | accepted | 2026-09-16 | | [ADR-080] |
@@ -134,7 +134,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-094] | Lots at receipt: a code made for us, the supplier's lot later, tracking started with stock | accepted | 2026-11-21 | [ADR-023], [ADR-044], [ADR-048], [ADR-056], [ADR-073], [ADR-074], [ADR-076], [ADR-093] | |
 | [ADR-095] | The counts kept ready: facts for each code, written with the save | accepted | 2026-11-27 | [ADR-045], [ADR-051], [ADR-093] | |
 | [ADR-096] | A new password: fifteen characters, and never a leaked or obvious one | accepted | 2026-11-30 | [ADR-011] | |
-| [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-039], [ADR-041], [ADR-052], [ADR-071] | |
+| [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-071] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md

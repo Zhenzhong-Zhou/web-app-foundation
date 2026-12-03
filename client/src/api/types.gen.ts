@@ -1631,6 +1631,13 @@ export type ComponentLot = {
   consumed: string;
 };
 
+export type OutputExpiry = {
+  expiresBy: string;
+  lotId: string;
+  code: string;
+  expiredAsMade: boolean;
+};
+
 export type RunDetail = {
   id: string;
   outputVariantId: string;
@@ -1653,6 +1660,7 @@ export type RunDetail = {
   licenceOverriddenByName: string | null;
   lines: Array<RunLine>;
   componentLots: Array<ComponentLot>;
+  outputExpiry: OutputExpiry | null;
   outputLots: Array<string>;
 };
 
@@ -4299,6 +4307,7 @@ export const ErrorCode = {
   LOT_CODE_FORMER: 'lot_code_former',
   PASSWORD_REFUSED: 'password_refused',
   PICK_LIST_CHANGED: 'pick_list_changed',
+  OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

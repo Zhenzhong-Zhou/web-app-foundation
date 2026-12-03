@@ -1923,6 +1923,8 @@
   "production.output.batch": "Batch {code}",
   "production.output.batchWith": "Batch {code}, {expiry}",
   "production.output.existingBatch": "An existing batch",
+  "production.output.expiredAsMade": "Lot {code}’s expiry, {day}, has come: this batch is expired as it is made, so it can’t ship or go into a run. Record it, then write it off on Inventory with Correct the count.",
+  "production.output.expiresBy": "Lot {code} expires on {day}, so this batch can’t expire later.",
   "production.output.newBatch": "Start a new batch",
   "production.output.pending": "Recording…",
   "production.output.quantity": "Finished this time",

@@ -406,11 +406,13 @@ async function seedDemo(): Promise<void> {
         // Earliest expiry first picks BF-2609 — the only lot there (ADR-039).
         await execution.release(run.id, { sourceLocationId: shelf.id }, actor);
 
+        // Dated by BF-2609, the lot it is made from: a batch never expires
+        // after its lots (ADR-032 amended, #331).
         await execution.recordOutput(
           run.id,
           {
             quantity: '980',
-            lot: { code: 'FOC-2609-01', expiresAt: daysFromNow(730) },
+            lot: { code: 'FOC-2609-01', expiresAt: daysFromNow(365) },
           },
           actor,
         );

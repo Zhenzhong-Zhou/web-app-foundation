@@ -26,6 +26,7 @@ import type {
 type Tx = Parameters<Parameters<TenantDb['transaction']>[0]>[0];
 import { t } from '../../i18n/translate';
 import { checkLicence, settleLicence } from './licence-check';
+import { assertOutputExpiry, outputExpiry } from './output-expiry';
 import type { ProductionOrderLine } from './production-orders.service';
 import { scaledQuantity } from './recipe-scaling';
 import {
@@ -364,6 +365,35 @@ export class ProductionExecutionService {
       await lockCodes(tx, organizationId, [run.outputVariantId]);
 
       assertStatus(run.status, 'released', 'creditedWithOutput');
+
+      // A new batch's day, by the run's lots (ADR-032 amended, #331). A
+      // batch joined, by its id or a code the item has, keeps its own.
+      if (input.lot && !input.lotId) {
+        const [batch] = (
+          await tx.execute<{ tracks_lots: boolean; joined: boolean }>(sql`
+            select
+              pv.tracks_lots,
+              exists (
+                select 1 from lots lt
+                where lt.organization_id = ${organizationId}::uuid
+                  and lt.variant_id = pv.id
+                  and lt.code = ${input.lot.code}
+              ) as joined
+            from product_variants pv
+            where pv.organization_id = ${organizationId}::uuid
+              and pv.id = ${run.outputVariantId}::uuid
+          `)
+        ).rows;
+
+        if (batch?.tracks_lots && !batch.joined) {
+          await assertOutputExpiry(
+            tx,
+            organizationId,
+            await outputExpiry(tx, organizationId, run),
+            input.lot.expiresAt,
+          );
+        }
+      }
 
       const movement = await this.stock.recordWithin(
         tx,

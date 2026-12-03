@@ -1258,6 +1258,25 @@ a second organization.
   Release moves nothing and close takes the components from there;
   close is then refused, saying how many there have expired, and nothing
   is consumed.
+- **MC-515** *(ADR-032 amended, #331; ADR-097, 7a)* A new batch expires no
+  later than its lots. As the demo Owner, open CALM-RUN-01, in progress,
+  and press Record output: Expires is filled with THE-0812's day, 500
+  days from today, the earliest of the lots release moved to the run,
+  and the line under it reads "Lot THE-0812 expires on …, so this batch
+  can't expire later." Type 10 and a batch number, then a day after it,
+  and press Record: refused under Expires, focus there, "Lot THE-0812
+  expires on …, so a batch made from it can't expire later. Give a day
+  on or before …", nothing recorded. Empty Expires and Record: "A batch
+  made from lots that expire expires too: give a day on or before …".
+  Today's day: "A batch made today can't already be expired: give a day
+  after today." Cancel. On THE-0812's page, Edit lot details and set its
+  day to yesterday: Record output fills yesterday, and the line under
+  Expires reads in amber "Lot THE-0812's expiry, …, has come: this batch
+  is expired as it is made, …"; a day after yesterday is refused, and
+  yesterday or before would be taken. Cancel, and set THE-0812's day
+  back. On FOC-2609-01's trace, the batch expires on BF-2609's day, a
+  year off. In Français the line reads « Le lot THE-0812 se périme le
+  … », in 中文 "批次 THE-0812 的有效期至 …".
 
 ## 6. Selling
 
@@ -2341,7 +2360,7 @@ Paper is checked first because it must not change at all.
   the arrow keys move through it.
 - **MC-1519** On the Shipments and Returns tabs, a lot's quantity reads "400
   each", and a lot within 90 days of expiry shows its days left beside the
-  date (FOC-2609-01 is two years off, so the date alone).
+  date (FOC-2609-01 is a year off, so the date alone).
 - **MC-1520** On SO-DEMO-1, Ship is the one filled button, full width at the
   top of the summary, with Close order outlined under it and Edit and
   Duplicate side by side. On an order with nothing left to ship, Close order
@@ -8568,3 +8587,9 @@ first.
 - 2026-12-02: #696, a shipment made before its lot's code was corrected
   says "shipped as …" under the lot on the order's Shipments tab, as Who
   received it does: MC-911 extended.
+- 2026-12-03: #331 and #442's first point, Record output fills a new
+  batch's Expires with the earliest day of the lots it is made from and
+  refuses a later day, none where those lots have one, and today or
+  before, but for a lot already expired: MC-515 added. The demo's
+  FOC-2609-01 and SLP-001 are dated by the rule, a year off: MC-1519
+  changed.

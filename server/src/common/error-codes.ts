@@ -197,6 +197,13 @@ export const ERROR_CODES = {
    * and `details.lineId` is the line, whose Choose lots the dialog opens.
    */
   pickListChanged: 'pick_list_changed',
+  /**
+   * A new batch's Expires breaks Record output's rules (ADR-032 amended,
+   * #331): later than a lot the run is made from, none where those lots
+   * have a day, or today or before; the message says which and the day to
+   * give, and the dialog marks Expires.
+   */
+  outputExpiryRefused: 'output_expiry_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

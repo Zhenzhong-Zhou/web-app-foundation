@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-15
 areas: [production-orders, stock]
+amended-by: [ADR-097]
 ---
 
 # ADR-032 — Production runs: partial output, actual consumption, lot identity
@@ -134,3 +135,52 @@ No schema change beyond what ADR-030 already specified.
 Dropping `output_lot_id` is what makes several output lots per run expressible
 at all; each `production` movement carries its own `lot_id`, so one lot and
 several are the same table.
+
+## Amendment (December 2026) — a new batch expires no later than its lots (#331, ADR-097)
+
+Record output took a new batch's expiry as typed, or none, so a batch
+could outlive the lots it was made from, and a day already past was
+taken without a word (#331, #442's first point). Built by ADR-097's
+branch as its decision 7a, settled at its step 19 (S26a to S28a).
+
+- **The latest day:** the earliest day among the lots release moved to
+  the run, expired or not, and, for each lot-tracked line of a run made
+  where its components sit, the first lot its close would take now, by
+  the picking rule's own read at the run's place (ADR-097, S1a). A lot
+  with no day, or with its day still to add, counts for nothing; with no
+  dated lot there is no latest day. One helper in the production module,
+  `outputExpiry`, works it out in SQL; the run's detail gives it as
+  `outputExpiry`, with the lot, and Record output refuses by the same
+  helper.
+- **A run made in place is a forecast until its close:** at Record output
+  it has consumed nothing, so its day is that of the lot its close would
+  take first. If stock changes before the close, the day can be wrong,
+  and Help says so.
+- **Record output fills Expires** with that day and says under it which
+  lot gives it. Refused at the field, each saying what to give: a later
+  day, naming the lot and its day; no day where there is a latest day,
+  since a batch with no day never expires; and today or before, since a
+  batch made today cannot already be expired.
+- **But a lot the run was issued that has expired by then gives its
+  day:** a day on or before it is taken, and the dialog says in amber
+  before Record that the batch is expired as made. It reads as expired,
+  is never picked (ADR-097, R1), and is written off with Correct the
+  count. This decision's rule holds: the real event is recorded, not
+  refused.
+- **A batch joined,** by its id or by a code the item already has, keeps
+  its own day, as before: the rule dates a batch when it is made. Joining
+  is the default (above), so a forecast that moves between two outputs of
+  a run made in place never refuses the second.
+- **The API only gains fields:** `RunDetail.outputExpiry` and the code
+  `output_expiry_refused`, which the dialog marks Expires by.
+
+### Deferred
+
+- **A close or a top-up that takes a lot expiring before the batch's day
+  saying so.** Trigger: the first batch found dated later than a lot it
+  took.
+- **A later day allowed with a permission and a reason,** as ADR-050's
+  override is, for a maker who dates a batch by its own stability data.
+  A repack always keeps its source's day; for a batch that is made, many
+  makers hold this rule and no regulation asks it, so the refusal is the
+  house rule 7a chose. Trigger: the first such maker.

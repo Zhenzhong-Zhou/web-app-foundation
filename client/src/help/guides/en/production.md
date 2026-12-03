@@ -22,7 +22,7 @@ A production run consumes components and produces a finished item, made by you o
 
 ## Record output and close {#close}
 
-1. As finished units come off the line, press **Record output** and enter what was **Finished this time**, into the same batch or a new one. A batch made over several days is recorded a bit at a time.
+1. As finished units come off the line, press **Record output** and enter what was **Finished this time**, into the same batch or a new one. A batch made over several days is recorded a bit at a time. A new batch’s **Expires** is filled with the day of the earliest lot it is made from, and can’t be later: a batch never outlives its lots. For a run made where its components already sit, that is the lot its close would take first, so the day is a forecast until the close: if stock there changes before then, check it again.
 2. When the run is done, press **Close run** and enter what was **Actually used**. More than planned is fine; anything left over stays where the run is, to be put away by hand.
 
 > Only someone who may finish runs sees **Record output** and **Close run**.
@@ -40,6 +40,7 @@ A production run consumes components and produces a finished item, made by you o
 - A location short of a component cannot release the run. Before you press **Release**, the dialog says how much is short across its lots still in date, and how much there has expired: an expired lot is never taken, so write it off on Inventory with **Correct the count**, or send it back to its supplier. Move good stock there first, or pick from another location. Stock held for confirmed sales is not taken.
 - A run made where its components already sit moves nothing at **Release**, and **Close run** takes them from there. The dialog says the shortfall before production starts, and the close is refused, saying how many have expired, when too few good lots are left. A top-up at close never takes an expired lot, but the lots the run was issued are still used there, expired since or not: they left the shelf at release.
 - A licence that has expired, is not yet in force or was withdrawn can stop a release, as the [licence policy](/settings/organization#licences) says. Someone who may override it can release with a reason, kept on the run.
+- A new batch can’t expire after the lots it is made from, have no day when they have one, or expire today or before. Give the day **Expires** is filled with, or an earlier one. Where a lot the run was issued has already expired, its day is taken: the batch is expired as it is made, so write it off on Inventory with **Correct the count**.
 - Cancelling does not carry issued components back: somebody has to move them.
 
 See also [Items](/items) and [Trace a lot](/lots).

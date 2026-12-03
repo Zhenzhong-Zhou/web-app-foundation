@@ -338,3 +338,58 @@ test('Choose lots at release lists an expired lot taking no quantity, the line u
     release.getByRole('button', { name: 'Choose lots' }),
   ).toBeVisible();
 });
+
+/**
+ * A new batch expires no later than the lots it is made from (ADR-032
+ * amended, #331): Record output opens with Expires filled by the run's
+ * earliest lot, says which, and a later day is refused at the field.
+ */
+test('Record output fills Expires with the day of the run’s earliest lot and refuses a later one at its field', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedRecipe(freshOrg.api);
+  const { productionOrder: run } = await created<{
+    productionOrder: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: seeded.output,
+        bomId: seeded.bomId,
+        locationId: seeded.blending,
+        quantityPlanned: '1000',
+      },
+    }),
+  );
+  // EARLY-LOT and LATE-LOT go to Blending; EARLY-LOT is the earlier.
+  await created(
+    await freshOrg.api.post(`/v1/production-orders/${run.id}/release`, {
+      data: { sourceLocationId: seeded.shelf },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/production/${run.id}`);
+
+  await page.getByRole('button', { name: 'Record output' }).click();
+  const output = page.getByRole('dialog');
+  const expires = output.getByLabel('Expires');
+  await expect(expires).toHaveValue(daysFromNow(100));
+  await expect(expires).toHaveAccessibleDescription(
+    /^Lot EARLY-LOT expires on .+, so this batch can’t expire later\.$/,
+  );
+
+  await output.getByLabel('Finished this time').fill('980');
+  await output.getByLabel('Batch number').fill('E2E-BATCH-1');
+  await expires.fill(daysFromNow(101));
+  await output.getByRole('button', { name: 'Record' }).click();
+
+  await expect(expires).toHaveAccessibleDescription(
+    /^Lot EARLY-LOT expires on .+, so a batch made from it can’t expire later\. Give a day on or before .+\.$/,
+  );
+  await expect(expires).toHaveAttribute('aria-invalid', 'true');
+  await expect(expires).toBeFocused();
+
+  await expires.fill(daysFromNow(100));
+  await output.getByRole('button', { name: 'Record' }).click();
+  await expect(output).toBeHidden();
+});

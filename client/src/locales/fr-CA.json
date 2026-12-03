@@ -1923,6 +1923,8 @@
   "production.output.batch": "Lot {code}",
   "production.output.batchWith": "Lot {code}, {expiry}",
   "production.output.existingBatch": "Un lot existant",
+  "production.output.expiredAsMade": "La date de péremption du lot {code}, le {day}, est arrivée : ce lot est périmé dès sa fabrication et ne peut être ni expédié ni utilisé en fabrication. Enregistrez-le, puis retirez-le du stock dans Inventaire avec Corriger le compte.",
+  "production.output.expiresBy": "Le lot {code} se périme le {day}; ce lot ne peut donc pas se périmer plus tard.",
   "production.output.newBatch": "Commencer un nouveau lot",
   "production.output.pending": "Enregistrement…",
   "production.output.quantity": "Quantité produite cette fois",

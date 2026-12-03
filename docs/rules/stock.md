@@ -1307,6 +1307,14 @@ file is kept is in the [README](README.md).
   a tab that sends none read the code before its tracking started.
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--a-lot-change-is-one-movement-counted-in-neither-in-nor-out) ·
   [test](../../server/test/lots-at-receipt.e2e-spec.ts) "says lot tracking has started, to reload, where a write sends no lot"
+- **A run's new batch takes a day no later than the lots it is made
+  from,** none where they have one, and never today or before unless
+  that day has itself come; a batch joined keeps its own day
+  ([production orders' rules](production-orders.md#recording-output)).
+  [ADR-032, amended](../adr/0032-production-runs.md#amendment-december-2026--a-new-batch-expires-no-later-than-its-lots-331-adr-097) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives the earliest day of the lots release moved, and refuses a later one, naming the lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)" ·
+  MC-515
 
 ## Correcting a lot's details
 

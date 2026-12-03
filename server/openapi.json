@@ -16079,6 +16079,29 @@
           "consumed"
         ]
       },
+      "OutputExpiry": {
+        "type": "object",
+        "properties": {
+          "expiresBy": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiredAsMade": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiresBy",
+          "lotId",
+          "code",
+          "expiredAsMade"
+        ]
+      },
       "RunDetail": {
         "type": "object",
         "properties": {
@@ -16195,6 +16218,16 @@
               "$ref": "#/components/schemas/ComponentLot"
             }
           },
+          "outputExpiry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputExpiry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "outputLots": {
             "type": "array",
             "items": {
@@ -16223,6 +16256,7 @@
           "licenceOverriddenByName",
           "lines",
           "componentLots",
+          "outputExpiry",
           "outputLots"
         ]
       },
@@ -26824,7 +26858,8 @@
           "lot_code_in_use",
           "lot_code_former",
           "password_refused",
-          "pick_list_changed"
+          "pick_list_changed",
+          "output_expiry_refused"
         ]
       },
       "ApiVocabulary": {

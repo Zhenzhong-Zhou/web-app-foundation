@@ -580,6 +580,7 @@ export {
   type OrganizationStartControllerStartV1Response,
   type OrganizationStartControllerStartV1Responses,
   type OutputEnvelope,
+  type OutputExpiry,
   type OutputLotDto,
   type OutputVariance,
   type PackingSlip,

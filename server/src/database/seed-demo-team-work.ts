@@ -1190,9 +1190,11 @@ export async function addTeamWork(
     });
     // The blend is already in Mixing, where the run is: issued in place.
     await release(actor, sleepRun.id, { sourceLocationId: mixing.id });
+    // Dated by SLB-001, the blend its close takes first (ADR-032
+    // amended, S26a).
     const first = await output(actor, sleepRun.id, {
       quantity: '450',
-      lot: { code: 'SLP-001', expiresAt: daysFromNow(730) },
+      lot: { code: 'SLP-001', expiresAt: daysFromNow(365) },
     });
     await output(actor, sleepRun.id, {
       quantity: '520',

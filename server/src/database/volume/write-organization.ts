@@ -802,7 +802,7 @@ export class OrganizationWriter {
       const loss = this.random.int(0, Math.floor(planned * 0.03));
       const produced = planned - loss;
 
-      const lot = this.newLot(365, 1_000);
+      const lot = await this.batchLot(run.id);
       const output = await this.services.execution.recordOutput(
         run.id,
         { quantity: String(produced), lot },
@@ -1366,6 +1366,25 @@ export class OrganizationWriter {
       return { code: lot.code, expiry: 'unknown' };
     }
     return lot;
+  }
+
+  /**
+   * A run's new batch, dated by Record output's rule (ADR-032 amended,
+   * #331): the day its run's lots give, as the dialog fills it; with none,
+   * the day drawn, or none where that day is past, which the rule refuses.
+   * Drawn first all the same, so the random source stays in step.
+   */
+  private async batchLot(
+    runId: string,
+  ): Promise<{ code: string; expiresAt?: string }> {
+    const drawn = this.newLot(365, 1_000);
+    const { outputExpiry } = await this.services.runs.findDetail(runId);
+
+    if (outputExpiry)
+      return { code: drawn.code, expiresAt: outputExpiry.expiresBy };
+    return drawn.expiresAt && drawn.expiresAt > this.today
+      ? drawn
+      : { code: drawn.code };
   }
 
   /** A lot already expired on the seed's day, which no sale may hold. */
