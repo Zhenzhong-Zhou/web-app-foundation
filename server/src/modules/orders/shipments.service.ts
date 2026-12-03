@@ -87,11 +87,26 @@ export class ShipmentsService {
       const lists = seesPickLists
         ? await this.listsFollowed(tx, organizationId, rows, seesPlaces)
         : new Map<string, ShipmentPickList>();
+      // Who shipped goes only where the tab says it, beside a list
+      // followed or the names signed (ADR-063).
       const headers = rows.map(
-        ({ pickListId: _list, differsReason: _reason, ...header }) => ({
-          ...header,
-          pickList: lists.get(header.id) ?? null,
-        }),
+        ({
+          pickListId: _list,
+          differsReason: _reason,
+          shippedByName,
+          ...header
+        }) => {
+          const pickList = lists.get(header.id) ?? null;
+          const said =
+            pickList !== null ||
+            header.pickedBy !== null ||
+            header.checkedBy !== null;
+          return {
+            ...header,
+            shippedByName: said ? shippedByName : null,
+            pickList,
+          };
+        },
       );
 
       const listed = await withLotItems(

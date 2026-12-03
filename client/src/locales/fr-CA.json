@@ -1704,7 +1704,6 @@
   "orders.shipments.from": "Depuis",
   "orders.shipments.invoice": "Facture {number}",
   "orders.shipments.loadFailed": "Impossible de charger les expéditions.",
-  "orders.shipments.namesEntered": "Noms repris de la liste signée, saisis par {name}, le {when}",
   "orders.shipments.packingSlip": "Bordereau d’expédition",
   "orders.shipments.pickedBy": "Prélevé par {name}",
   "orders.shipments.shippedBy": "Expédiée par {name}",

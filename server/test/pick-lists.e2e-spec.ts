@@ -1148,7 +1148,7 @@ describe('Pick lists (e2e)', () => {
     interface ShipmentRead {
       id: string;
       voidedAt: string | null;
-      shippedByName: string;
+      shippedByName: string | null;
       pickList: {
         id: string;
         number: number;
@@ -1239,7 +1239,7 @@ describe('Pick lists (e2e)', () => {
       return list;
     }
 
-    it('keeps no list for a shipment that follows none, nor a reason sent with it, and says who shipped', async () => {
+    it('keeps no list for a shipment that follows none, nor a reason sent with it, and sends no one as who shipped', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const w = await warehouse(alpha);
 
@@ -1255,7 +1255,7 @@ describe('Pick lists (e2e)', () => {
 
       const [shipment] = await shipmentsOf(alpha, w);
       expect(shipment.pickList).toBeNull();
-      expect(shipment.shippedByName).toBe('Owner');
+      expect(shipment.shippedByName).toBeNull();
       const [row] = await db.select().from(shipments);
       expect(row).toMatchObject({ pickListId: null, differsReason: null });
       const [entry] = await shippedEntries();
@@ -1564,8 +1564,9 @@ describe('Pick lists (e2e)', () => {
       const [seen] = body<ShipmentRead[]>(
         await sales.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
       );
+      // Nor who shipped, which goes only beside a list or a name.
       expect(seen.pickList).toBeNull();
-      expect(seen.shippedByName).toBe('Owner');
+      expect(seen.shippedByName).toBeNull();
 
       // Another organization's order holds no shipment for it to read.
       expect(

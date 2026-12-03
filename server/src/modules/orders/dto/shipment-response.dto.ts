@@ -134,12 +134,16 @@ export class Shipment {
   voidedAt!: Date | null;
   voidReason!: string | null;
   createdAt!: Date;
-  /** Who pressed Ship, by name: Deleted User once anonymised (ADR-012). */
-  shippedByName!: string;
+  /**
+   * Who pressed Ship, by name: Deleted User once anonymised (ADR-012).
+   * Sent only with the list it followed or a name signed, where the
+   * Shipments tab says it; otherwise null (ADR-063).
+   */
+  shippedByName!: string | null;
   /**
    * The names signed on the pick list it followed, as typed at Ship or
    * corrected since (ADR-097, R16); null for none, and on a shipment that
-   * followed no list. Entered by whoever shipped, when it shipped.
+   * followed no list.
    */
   pickedBy!: string | null;
   checkedBy!: string | null;

@@ -24064,7 +24064,10 @@
             "type": "string"
           },
           "shippedByName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pickedBy": {
             "type": [

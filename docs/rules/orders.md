@@ -511,12 +511,13 @@ follows is what the order itself allows.
   changed: the latest list printed from the place chosen, where it
   covers at least one of the lines shipped, by the rule above; otherwise
   none. A voided shipment keeps it. The order's Shipments tab says who
-  shipped it and "As Print 1" or "Differs from Print 1", a link to the
-  stored list; a shipment that followed none says nothing more. The list
-  reaches only whoever may ship and see places, as the order's pick
-  lists do.
+  shipped it and when, and "As Print 1" or "Differs from Print 1", a
+  link to the stored list; a shipment that followed none says nothing
+  more. The list reaches only whoever may ship and see places, as the
+  order's pick lists do; who shipped is sent only with the list or a
+  name signed, where the tab says it.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
-  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no list for a shipment that follows none, nor a reason sent with it, and says who shipped" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no list for a shipment that follows none, nor a reason sent with it, and sends no one as who shipped" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps the list a shipment followed as printed, what could not be picked no difference, and no reason sent with it" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "still reads its list and what differed once voided" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "gives the list followed only to whoever may ship and see places, and reads no other organization’s list or shipment" ·
@@ -580,8 +581,9 @@ follows is what the order itself allows.
   shipment that follows no list are not kept. Ship shows both under one
   heading, each empty, a button beside each filling in the signed-in
   person's own name, "(optional)" only beside one that may be empty.
-  The order's Shipments tab says them to whoever may see the order, then
-  who entered them and when, which is who shipped it and when; no
+  The order's Shipments tab says them to whoever may see the order, with
+  who shipped it and when, never who entered them, since a name may be
+  typed later, by someone else, in Edit shipment details; no
   document a customer or supplier gets prints them. The shipment's
   Activity log entry holds both as given.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
@@ -592,7 +594,8 @@ follows is what the order itself allows.
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows the two fields only where Ship follows a list, each empty, (optional) beside each the organization lets be empty" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows neither field where Ship follows no list, and sends no names" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "fills in the signed-in person’s own name with the button beside each, and sends both names" ·
-  [test](../../client/src/orders/shipments-list.test.tsx) "says both names signed on the list, then who entered them and when" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says both names signed on the list, and who shipped it and when once, beside the list" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says who shipped it and when under the names, for a reader who sees no list" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "says the one name given, and nothing where neither was" ·
   [test](../../client/src/orders/shipments-list.test.tsx) "says no names for a shipment with neither" ·
   [test](../../client/e2e/pick-list.spec.ts) "names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there" ·

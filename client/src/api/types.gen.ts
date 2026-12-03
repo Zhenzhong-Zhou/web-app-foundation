@@ -3516,7 +3516,7 @@ export type Shipment = {
   voidedAt: string | null;
   voidReason: string | null;
   createdAt: string;
-  shippedByName: string;
+  shippedByName: string | null;
   pickedBy: string | null;
   checkedBy: string | null;
   pickList: ShipmentPickList | null;

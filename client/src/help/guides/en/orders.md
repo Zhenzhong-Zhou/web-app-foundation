@@ -90,7 +90,7 @@ Your organization may choose, under **Stock** on its settings, that every sale s
 
 ## When a shipment differs from its list {#differs}
 
-A shipment that follows a pick list keeps it. On the sale’s **Shipments** tab it says who shipped it and either **As Print 1** or **Differs from Print 1**, a link that opens the list as it was printed.
+A shipment that follows a pick list keeps it. On the sale’s **Shipments** tab it says who shipped it and when, and either **As Print 1** or **Differs from Print 1**, a link that opens the list as it was printed.
 
 - Where it differs, an amber block names each difference: fewer or more of a lot than printed, a lot not on the list, or a printed lot that did not leave. Stock with no lot is compared by its shelf. A line left for a later shipment is no difference.
 - When you choose lots by hand, type another quantity than the print’s, or ship a line the list does not cover, Ship asks **Why it differs from Print 1**. The app works out whether it really differs, and keeps the reason only then.
@@ -105,7 +105,7 @@ Whoever picks and whoever checks sign the pick list by hand. Where Ship follows 
 
 - **Picked by** may be empty, unless your organization ships from a printed pick list: then it is needed.
 - **Checked by** may be empty, unless your organization also chose that a second person checks each shipment: then it is needed, and must be another name than Picked by, whatever the capitals.
-- The sale’s **Shipments** tab shows the names, with who entered them and when. A name typed wrong is corrected in **Edit shipment details**, and the Activity log keeps the name before and after.
+- The sale’s **Shipments** tab shows the names, with who shipped it and when. A name typed wrong is corrected in **Edit shipment details**, and the Activity log keeps the name before and after.
 
 > Keep the signed paper: it is the original. The names in the app are a copy typed from it, and cannot prove who signed.
 

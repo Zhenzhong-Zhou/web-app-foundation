@@ -90,7 +90,7 @@ Votre organisation peut choisir, sous **Stock** dans ses paramètres, que chaque
 
 ## Quand une expédition diffère de sa liste {#differs}
 
-Une expédition qui suit une liste de prélèvement la garde. Dans l’onglet **Expéditions** de la vente, elle dit qui l’a expédiée, et **Comme l’impression 1** ou **Diffère de l’impression 1**, un lien qui ouvre la liste telle qu’elle a été imprimée.
+Une expédition qui suit une liste de prélèvement la garde. Dans l’onglet **Expéditions** de la vente, elle dit qui l’a expédiée et quand, et **Comme l’impression 1** ou **Diffère de l’impression 1**, un lien qui ouvre la liste telle qu’elle a été imprimée.
 
 - Si elle diffère, un bloc ambre nomme chaque écart : moins ou plus d’un lot qu’imprimé, un lot absent de la liste, ou un lot imprimé qui n’est pas parti. Le stock sans lot est comparé par sa tablette. Une ligne laissée pour une expédition ultérieure n’est pas un écart.
 - Quand vous choisissez les lots à la main, tapez une autre quantité que celle de l’impression, ou expédiez une ligne que la liste ne couvre pas, Expédier demande **Pourquoi elle diffère de l’impression 1**. L’application établit si elle diffère vraiment, et ne garde la raison que dans ce cas.
@@ -105,7 +105,7 @@ La personne qui prélève et celle qui vérifie signent la liste de prélèvemen
 
 - **Prélevé par** peut rester vide, sauf si votre organisation expédie d’après une liste de prélèvement imprimée : il est alors exigé.
 - **Vérifié par** peut rester vide, sauf si votre organisation a aussi choisi qu’une deuxième personne vérifie chaque expédition : il est alors exigé, et doit nommer une autre personne que Prélevé par, majuscules ou non.
-- L’onglet **Expéditions** de la vente montre les noms, avec qui les a saisis et quand. Un nom mal tapé se corrige dans **Modifier les détails de l’expédition**, et le journal d’activité garde le nom d’avant et celui d’après.
+- L’onglet **Expéditions** de la vente montre les noms, avec qui l’a expédiée et quand. Un nom mal tapé se corrige dans **Modifier les détails de l’expédition**, et le journal d’activité garde le nom d’avant et celui d’après.
 
 > Gardez le papier signé : c’est l’original. Les noms dans l’application en sont une copie tapée, et ne prouvent pas qui a signé.
 

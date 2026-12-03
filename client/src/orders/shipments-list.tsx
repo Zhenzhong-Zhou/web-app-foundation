@@ -375,7 +375,7 @@ export function ShipmentsList({
             {shipment.pickList && (
               <ListFollowed
                 orderId={orderId}
-                shippedBy={shipment.shippedByName}
+                shipment={shipment}
                 list={shipment.pickList}
               />
             )}
@@ -471,16 +471,40 @@ export function ShipmentsList({
 }
 
 /**
- * Who shipped, and the list it followed: "As Print 1" or "Differs from
- * Print 1", a link to the stored list's PDF in a new tab (ADR-097, R15).
+ * Who shipped and when, the server sending the name only where the tab
+ * says it (ADR-063): beside the list followed, or under the names signed
+ * where the reader sees no list.
+ */
+function ShippedBy({ shipment }: { shipment: Shipment }) {
+  const intl = useIntl();
+  if (shipment.shippedByName === null) return null;
+  return (
+    <>
+      {intl.formatMessage(
+        {
+          id: 'orders.shipments.shippedBy',
+          defaultMessage: 'Shipped by {name}',
+        },
+        { name: shipment.shippedByName },
+      )}
+      {SEPARATOR}
+      {formatWhen(shipment.createdAt)}
+    </>
+  );
+}
+
+/**
+ * Who shipped and when, and the list it followed: "As Print 1" or
+ * "Differs from Print 1", a link to the stored list's PDF in a new tab
+ * (ADR-097, R15).
  */
 function ListFollowed({
   orderId,
-  shippedBy,
+  shipment,
   list,
 }: {
   orderId: string;
-  shippedBy: string;
+  shipment: Shipment;
   list: ShipmentPickList;
 }) {
   const intl = useIntl();
@@ -488,14 +512,8 @@ function ListFollowed({
 
   return (
     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-      {intl.formatMessage(
-        {
-          id: 'orders.shipments.shippedBy',
-          defaultMessage: 'Shipped by {name}',
-        },
-        { name: shippedBy },
-      )}
-      {SEPARATOR}
+      <ShippedBy shipment={shipment} />
+      {shipment.shippedByName !== null && SEPARATOR}
       <Link
         href={links.print}
         target="_blank"
@@ -590,8 +608,10 @@ function WhatDiffered({ list }: { list: ShipmentPickList }) {
 
 /**
  * The names signed on the list a shipment followed, as typed at Ship or
- * corrected since, and who entered them, which is who shipped it, and
- * when (ADR-097, R16). The signed paper stays the original.
+ * corrected since (ADR-097, R16), then who shipped it and when where no
+ * list is shown above them. A name may have been typed later, by someone
+ * else, in Edit shipment details; the Activity log says who. The signed
+ * paper stays the original.
  */
 function SignedNamesLine({ shipment }: { shipment: Shipment }) {
   const intl = useIntl();
@@ -617,23 +637,15 @@ function SignedNamesLine({ shipment }: { shipment: Shipment }) {
   return (
     <Box>
       <Typography variant="body2">{said.join(SEPARATOR)}</Typography>
-      <Typography
-        variant="caption"
-        component="p"
-        sx={{ color: 'text.secondary' }}
-      >
-        {intl.formatMessage(
-          {
-            id: 'orders.shipments.namesEntered',
-            defaultMessage:
-              'Names from the signed list, entered by {name}, {when}',
-          },
-          {
-            name: shipment.shippedByName,
-            when: formatWhen(shipment.createdAt),
-          },
-        )}
-      </Typography>
+      {shipment.pickList === null && shipment.shippedByName !== null && (
+        <Typography
+          variant="caption"
+          component="p"
+          sx={{ color: 'text.secondary' }}
+        >
+          <ShippedBy shipment={shipment} />
+        </Typography>
+      )}
     </Box>
   );
 }

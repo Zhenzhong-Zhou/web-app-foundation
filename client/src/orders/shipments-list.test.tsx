@@ -178,9 +178,10 @@ describe('ShipmentsList', () => {
 
   /**
    * The names signed on the list (ADR-097, R16): both, one, and none,
-   * with who entered them and when, which is who shipped and when.
+   * beside who shipped and when, said once: never "entered by", since a
+   * name may be typed later by someone else.
    */
-  it('says both names signed on the list, then who entered them and when', async () => {
+  it('says both names signed on the list, and who shipped it and when once, beside the list', async () => {
     serve([
       shipment(
         'shipment-1',
@@ -195,9 +196,22 @@ describe('ShipmentsList', () => {
       within(one).getByText('Picked by Sam Wu · Checked by Dana Lee'),
     ).toBeInTheDocument();
     expect(
-      within(one).getByText(
-        /^Names from the signed list, entered by Dana Lee, Dec [34], 2026/,
-      ),
+      within(one).getByText(/^Shipped by Dana Lee · Dec [34], 2026/),
+    ).toBeInTheDocument();
+    expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
+    expect(within(one).queryByText(/entered by/)).not.toBeInTheDocument();
+  });
+
+  it('says who shipped it and when under the names, for a reader who sees no list', async () => {
+    serve([
+      shipment('shipment-1', null, { pickedBy: 'Sam Wu', checkedBy: null }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).getByText('Picked by Sam Wu')).toBeInTheDocument();
+    expect(
+      within(one).getByText(/^Shipped by Dana Lee · Dec [34], 2026/),
     ).toBeInTheDocument();
   });
 
@@ -229,8 +243,6 @@ describe('ShipmentsList', () => {
     expect(
       within(one).queryByText(/Picked by|Checked by/),
     ).not.toBeInTheDocument();
-    expect(
-      within(one).queryByText(/Names from the signed list/),
-    ).not.toBeInTheDocument();
+    expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
   });
 });

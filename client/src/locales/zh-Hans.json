@@ -1704,7 +1704,6 @@
   "orders.shipments.from": "来源库位",
   "orders.shipments.invoice": "发票 {number}",
   "orders.shipments.loadFailed": "无法加载发货记录。",
-  "orders.shipments.namesEntered": "名字照签过字的拣货单录入，录入人 {name}，{when}",
   "orders.shipments.packingSlip": "装箱单",
   "orders.shipments.pickedBy": "拣货人 {name}",
   "orders.shipments.shippedBy": "发货人 {name}",

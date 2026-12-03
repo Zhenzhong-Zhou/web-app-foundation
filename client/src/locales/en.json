@@ -1704,7 +1704,6 @@
   "orders.shipments.from": "From",
   "orders.shipments.invoice": "Invoice {number}",
   "orders.shipments.loadFailed": "Could not load shipments.",
-  "orders.shipments.namesEntered": "Names from the signed list, entered by {name}, {when}",
   "orders.shipments.packingSlip": "Packing slip",
   "orders.shipments.pickedBy": "Picked by {name}",
   "orders.shipments.shippedBy": "Shipped by {name}",

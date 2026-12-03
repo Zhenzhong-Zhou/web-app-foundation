@@ -1503,7 +1503,8 @@ a second organization.
 - **MC-622** *(ADR-097, R15)* As the demo Owner, open Ship on
   SO-DEMO-2: "Lots as on Print 1", Focus 60ct's Ship 338.0000, and no
   "Why it differs" field. Ship: on the Shipments tab, under the new
-  shipment's heading, "Shipped by Demo Owner · As Print 1", the link
+  shipment's heading, "Shipped by Demo Owner", today's date and time,
+  and "As Print 1", the link
   opening Print 1's PDF in a new tab, and no amber block; the order's
   Activity log entry for it reads Pick list 1, As printed Yes,
   Differences 0 and Reason given No. Void it. Receive 10 Focus 60ct into
@@ -1535,9 +1536,9 @@ a second organization.
   (optional) and Checked by (optional), each empty, each reading "Name
   as signed on the list", a "Demo Owner (you)" button beside each. Type
   "Sam Wu" in Picked by and press the button beside Checked by: it reads
-  Demo Owner. Ship: the new shipment reads "Picked by Sam Wu · Checked
-  by Demo Owner" and, under it, "Names from the signed list, entered by
-  Demo Owner," with today's date and time. Edit shipment details: Picked
+  Demo Owner. Ship: the new shipment reads "Shipped by Demo Owner ·"
+  with today's date and time, then "As Print 1", and under it "Picked by
+  Sam Wu · Checked by Demo Owner", with no "entered by". Edit shipment details: Picked
   by reads Sam Wu; make it "Sam Wong" and Save: the tab reads "Picked by
   Sam Wong". The order's Activity log has two entries: Order shipped,
   Picked by Sam Wu and Checked by Demo Owner; and the details changed,
