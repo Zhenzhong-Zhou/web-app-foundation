@@ -8,8 +8,8 @@ import type { SignedNameField, SignedNames } from './signed-names';
  * Picked by and Checked by, the names signed on the list a shipment
  * follows (ADR-097, R16), under one plain heading: typed as signed, never
  * chosen from the members, since a picker may have no account. Nothing is
- * filled in beforehand; where `ownName` is given, a button beside each
- * fills in the signed-in person's own. "(optional)" is written only beside
+ * filled in beforehand; where `ownName` is given, Use my name beside each
+ * fills in the signed-in person's own (review 6). "(optional)" is written only beside
  * a field the organization lets be empty, by the server's flags; the
  * server alone decides, and a refusal is said under its field, which
  * takes the focus once (`focus`).
@@ -97,7 +97,7 @@ export function SignedNamesFields({
             aria-label={intl.formatMessage(
               {
                 id: 'orders.signedNames.ownNameAs',
-                defaultMessage: '{name} (you), as {field}',
+                defaultMessage: 'Use my name, {name}, as {field}',
               },
               {
                 name: ownName,
@@ -115,13 +115,10 @@ export function SignedNamesFields({
             )}
             sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
           >
-            {intl.formatMessage(
-              {
-                id: 'orders.signedNames.ownName',
-                defaultMessage: '{name} (you)',
-              },
-              { name: ownName },
-            )}
+            {intl.formatMessage({
+              id: 'orders.signedNames.ownName',
+              defaultMessage: 'Use my name',
+            })}
           </Button>
         )}
       </Stack>

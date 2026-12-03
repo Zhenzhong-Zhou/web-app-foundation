@@ -1540,12 +1540,12 @@ a second organization.
 - **MC-623** *(ADR-097, R16)* As the demo Owner, open Ship on
   SO-DEMO-2: under the lines, "From the signed pick list" heads Picked by
   (optional) and Checked by (optional), each empty, each reading "Name
-  as signed on the list", a "Demo Owner (you)" button beside each. Type
-  "Sam Wu" in Picked by and press the button beside Checked by: it reads
-  Demo Owner. Ship: the new shipment reads "Shipped by Demo Owner ·"
+  as signed on the list", a "Use my name" button beside each. Type
+  "Sam Wu" in Picked by and press Use my name beside Checked by: it
+  reads Demo Owner. Ship: the new shipment reads "Shipped by Demo Owner ·"
   with today's date and time, then "As Print 1", and under it "Picked by
   Sam Wu · Checked by Demo Owner", with no "entered by". Edit shipment details: Picked
-  by reads Sam Wu; make it "Sam Wong" and Save: the tab reads "Picked by
+  by reads Sam Wu, Use my name beside each field; make it "Sam Wong" and Save: the tab reads "Picked by
   Sam Wong". The order's Activity log has two entries: Order shipped,
   Picked by Sam Wu and Checked by Demo Owner; and the details changed,
   Picked by from Sam Wu to Sam Wong. Void the shipment. On

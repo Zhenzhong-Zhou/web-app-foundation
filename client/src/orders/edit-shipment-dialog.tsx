@@ -5,10 +5,11 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { type SubmitEvent, useRef, useState } from 'react';
+import { type SubmitEvent, useContext, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type { Shipment } from '../api/types.gen';
+import { AuthContext } from '../auth/auth-context';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api, ApiError } from '../lib/api';
@@ -50,6 +51,8 @@ export function EditShipmentDialog({
   onSaved: (saved: Shipment) => void;
 }) {
   const intl = useIntl();
+  // Read where there is one, as useBranding does: Use my name needs it.
+  const ownName = useContext(AuthContext)?.session?.user.name ?? undefined;
   const [carrier, setCarrier] = useState(shipment?.carrier ?? '');
   const [trackingNumber, setTracking] = useState(
     shipment?.trackingNumber ?? '',
@@ -180,6 +183,7 @@ export function EditShipmentDialog({
                     : null
                 }
                 focus={focusName}
+                ownName={ownName}
               />
             )}
           </Stack>

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Shipment } from '../api/types.gen';
+import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { EditShipmentDialog } from './edit-shipment-dialog';
 
@@ -217,6 +218,32 @@ describe('EditShipmentDialog', () => {
       id: 'ship-1',
       checkedBy: 'Lee Chan',
     });
+  });
+
+  // Use my name, as Ship offers it (review 6).
+  it('fills in the signed-in person’s own name with Use my name', async () => {
+    const user = userEvent.setup();
+    renderWithAuth(
+      <EditShipmentDialog
+        open
+        orderId="order-1"
+        shipment={signed({ pickedBy: true, checkedBy: true })}
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />,
+      { user: { name: 'Lee Chan' } },
+    );
+
+    expect(
+      screen.getAllByRole('button', { name: /^Use my name/ }),
+    ).toHaveLength(2);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Use my name, Lee Chan, as Checked by',
+      }),
+    );
+    expect(screen.getByLabelText('Checked by')).toHaveValue('Lee Chan');
+    expect(screen.getByLabelText('Picked by')).toHaveValue('Sam Wu');
   });
 
   it('writes (optional) beside a name the organization lets be empty', () => {

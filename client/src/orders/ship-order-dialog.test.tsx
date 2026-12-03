@@ -1672,12 +1672,16 @@ describe('ShipOrderDialog', () => {
       const picked = await screen.findByLabelText('Picked by (optional)');
       const checked = screen.getByLabelText('Checked by (optional)');
       await user.click(
-        screen.getByRole('button', { name: 'Dana Lee (you), as Checked by' }),
+        screen.getByRole('button', {
+          name: 'Use my name, Dana Lee, as Checked by',
+        }),
       );
       expect(checked).toHaveValue('Dana Lee');
       expect(picked).toHaveValue('');
       await user.click(
-        screen.getByRole('button', { name: 'Dana Lee (you), as Picked by' }),
+        screen.getByRole('button', {
+          name: 'Use my name, Dana Lee, as Picked by',
+        }),
       );
       expect(picked).toHaveValue('Dana Lee');
       await user.clear(picked);
