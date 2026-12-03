@@ -5470,6 +5470,14 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R121** *(A search finding nothing with a category on offered Clear
+  search, which left the category on and the list still empty, #569)* On
+  Items, choose a category, then search for zzz: the list reads "Nothing
+  matches “zzz” with", the category's name, then "on.", with Show all
+  items and no Clear search. Press it: the search box empties, the
+  category chip goes, and every item of the tab shows. The same in
+  Français and 简体中文.
+
 - **MC-R120** *(History's side panel had no name, so a screen reader said
   "dialog" and nothing more, #549)* With VoiceOver on, open an item's page
   and press History: the panel is announced as "History, dialog". The same
@@ -8302,3 +8310,5 @@ first.
   screen reader: MC-R120 added.
 - 2026-12-02: #591, Uncategorised emptied on a type's tab names that
   type, and only All says every item has a category: MC-R119 added.
+- 2026-12-02: #569, a search finding nothing with filters on names them,
+  and Show all items clears the search with them: MC-R121 added.
