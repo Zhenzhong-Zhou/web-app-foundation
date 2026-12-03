@@ -9,6 +9,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { AppModule } from '../app.module';
 import type { Locale } from '../common/locales';
+import { AUDIT_ACTIONS } from '../core/audit/audit-actions';
 import { AuthService } from '../core/auth/auth.service';
 import { rolesOfMember } from '../core/authorization/member-roles';
 import { holdsOwner } from '../core/authorization/owner';
@@ -16,6 +17,7 @@ import { SYSTEM_ROLES } from '../core/authorization/permissions';
 import { FilesService } from '../core/files/files.service';
 import { OrganizationsService } from '../core/organizations/organizations.service';
 import { BomsService } from '../modules/boms/boms.service';
+import { CostsService } from '../modules/costs/costs.service';
 import { ExchangeRatesService } from '../modules/costs/exchange-rates.service';
 import { CreditNotesService } from '../modules/invoices/credit-notes.service';
 import { InvoiceDraftsService } from '../modules/invoices/invoice-drafts.service';
@@ -828,6 +830,10 @@ async function seedDemo(): Promise<void> {
           reference: 'SO-DEMO-2',
           // Due next week: a due date beside the late one on Home.
           expectedAt: daysFromNow(5),
+          // For whoever picks it (ADR-097, R7): on its page, in Ship and at
+          // the top of the pick list printed below.
+          pickingNote:
+            'Pallet jack by the Shelf. The Blending room is locked after 4 pm: ask the shift lead for the key.',
           lines: [
             {
               variantId: finished.variants[0].id,
@@ -870,6 +876,51 @@ async function seedDemo(): Promise<void> {
           },
           actor,
         );
+
+        /**
+         * The older batch costed, as a person would when they found it, so
+         * Stock value does not list it as waiting for one and it is the
+         * date, not a missing cost, that keeps it off the shelf. Below the
+         * newer batch's 1.318367 a bottle.
+         */
+        const costs = app.get(CostsService);
+        const unpriced = (await costs.needsCost({ limit: 100 }, 'en')).entries
+          .filter((entry) => entry.lotCode === 'FOC-2510-01')
+          .at(0);
+        if (!unpriced) {
+          throw new Error(
+            'The older batch FOC-2510-01 is not waiting for a cost',
+          );
+        }
+        await audited(
+          actor,
+          {
+            action: AUDIT_ACTIONS.STOCK_VALUATION_COST_SET,
+            type: 'stock_valuation',
+            id: unpriced.id,
+            body: { unitPrice: '1.2000', currency: 'CAD' },
+            fields: ['unitPrice', 'currency', 'exchangeRate'],
+          },
+          () =>
+            costs.setCost(
+              unpriced.id,
+              { unitPrice: '1.2000', currency: 'CAD' },
+              actor,
+            ),
+        );
+
+        /**
+         * Its pick list, printed from the whole site (ADR-097, R6): the
+         * first print, listing what can ship now, the 338 on both shelves
+         * and never the expired batch, which Ship then follows (R8). Last
+         * of the stock steps, since a print lists the shelves as they are.
+         */
+        const printed = await ordering.printPickList(second.id, {
+          fromLocationId: site.id,
+        });
+        if (printed.number !== 1) {
+          throw new Error('SO-DEMO-2 has no printed pick list');
+        }
 
         /**
          * Breadth for the screens: a fuller catalogue, a run in progress, an

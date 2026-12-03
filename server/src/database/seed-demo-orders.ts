@@ -3,6 +3,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { AUDIT_ACTIONS } from '../core/audit/audit-actions';
 import type { CloseLineDto } from '../modules/orders/dto/close-line.dto';
 import type { CreateOrderDto } from '../modules/orders/dto/create-order.dto';
+import type { PrintPickListDto } from '../modules/orders/dto/pick-list.dto';
 import type { ReceiveLineDto } from '../modules/orders/dto/receive-line.dto';
 import type { ReturnOrderDto } from '../modules/orders/dto/return-order.dto';
 import type { ShipOrderDto } from '../modules/orders/dto/ship-order.dto';
@@ -11,6 +12,7 @@ import type { VoidShipmentDto } from '../modules/orders/dto/void-shipment.dto';
 import { OrderLifecycleService } from '../modules/orders/order-lifecycle.service';
 import { OrderLinesService } from '../modules/orders/order-lines.service';
 import { OrderReceiptsService } from '../modules/orders/order-receipts.service';
+import { PickListsService } from '../modules/orders/pick-lists.service';
 import { ReturnsService } from '../modules/orders/returns.service';
 import { ShipmentVoidsService } from '../modules/orders/shipment-voids.service';
 import { ShippingService } from '../modules/orders/shipping.service';
@@ -33,6 +35,7 @@ export function orderSteps(
   const lines = app.get(OrderLinesService);
   const receipts = app.get(OrderReceiptsService);
   const shipping = app.get(ShippingService);
+  const pickLists = app.get(PickListsService);
   const returns = app.get(ReturnsService);
   const voids = app.get(ShipmentVoidsService);
 
@@ -94,6 +97,19 @@ export function orderSteps(
         actor,
         { action: AUDIT_ACTIONS.ORDER_SHIPPED, type: 'order', id: orderId },
         () => shipping.ship(orderId, input, actor),
+      );
+    },
+
+    /** A pick list printed from a place (ADR-097, R6). */
+    printPickList(orderId: string, input: PrintPickListDto) {
+      return audited(
+        actor,
+        {
+          action: AUDIT_ACTIONS.ORDER_PICK_LIST_PRINTED,
+          type: 'order',
+          id: orderId,
+        },
+        () => pickLists.print(orderId, input, actor),
       );
     },
 

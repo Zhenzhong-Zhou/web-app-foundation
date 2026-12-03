@@ -10,6 +10,7 @@ import {
   typeAt,
   writeCategories,
 } from './write-categories';
+import { writePickLists } from './write-pick-lists';
 import { writeReorderPoints } from './write-reorder-points';
 
 /** The handles perf and the plan check need, recorded in the manifest. */
@@ -237,6 +238,9 @@ export class OrganizationWriter {
   private rawBinIds: string[] = [];
   private aisleBinIds: string[] = [];
   private pending: PendingShipment[] = [];
+  /** Confirmed sales left unshipped, in the order they were made. */
+  private openSales: string[] = [];
+  private siteId = '';
   private traceLotId: string | null = null;
 
   private sequence = 0;
@@ -310,6 +314,24 @@ export class OrganizationWriter {
     this.calls += points;
     this.logger.log(`Reorder points on ${points} items`);
 
+    // The sales still to ship at year end, each second one printed from the
+    // whole site (ADR-097, R10): the open ones left whole and the second
+    // parts of the last week's split sales, in the order they were made.
+    const toPick = [
+      ...this.openSales,
+      ...this.pending.map((shipment) => shipment.orderId),
+    ];
+    const lists = await writePickLists(
+      this.services.pickLists,
+      this.siteId,
+      toPick,
+      this.actorId,
+    );
+    this.calls += lists.printed;
+    this.logger.log(
+      `Pick lists: ${lists.printed} printed over ${toPick.length} sales still to ship${lists.skipped > 0 ? `, ${lists.skipped} with nothing left to pick` : ''}`,
+    );
+
     return {
       customerId: this.customers[0],
       supplierId: this.suppliers[0],
@@ -364,6 +386,7 @@ export class OrganizationWriter {
     const s = this.services;
 
     const site = await s.locations.create({ type: 'site', name: 'Main' });
+    this.siteId = site.id;
     const bin = (name: string, code: string) =>
       s.locations.create({ type: 'bin', name, code, parentId: site.id });
 
@@ -859,7 +882,10 @@ export class OrganizationWriter {
         return { lineId: line.id, item, quantity };
       });
 
-      if (this.random.chance(this.volume.openShare)) continue;
+      if (this.random.chance(this.volume.openShare)) {
+        this.openSales.push(order.id);
+        continue;
+      }
 
       if (!this.random.chance(this.volume.splitShare)) {
         await this.ship(order.id, binId, parts);

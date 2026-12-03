@@ -139,6 +139,17 @@ starts tracking lots, so its later receipts carry one: about one movement
 in 200 is a lot change. Its lot codes, `LV-…` and `LM-…`, are typed as
 printed.
 
+Pick lists (ADR-097, R10): at the year's end, every second sale still to
+ship, in the order they were made, has its list printed from the whole
+site, and every fifth of those a second time, each print walking every
+shelf of the site as a picker's does. By position, no draw from the random
+source, so the year before it is the year it was; a sale with nothing left
+to pick is counted and left, as a person's print would be refused. At
+small an organization ends the year with about 217 sales still to ship, 108
+of them with a list (131 prints); at large about 2,150, 1,075 with a list
+(1,300 prints). A volume seeded before 2 December 2026 has none: perf names
+it and stops.
+
 Former codes (ADR-094 amended, R8): the code made here of every second
 made-code lot, two in a row of each four, is corrected as the lot is
 received, to `LC-…`, saying why, so about one lot in 40 has a former code,
@@ -223,6 +234,12 @@ answers:
     the list filtered by a category, at the top-level one with the most
     items beneath it, which reads its whole branch, and at the
     bottom-level one under it with the most items, both asked in Chinese;
+  - Ship (ADR-097, R10): its two reads on the largest sale still to ship,
+    which perf finds and does not assume, the one with the most lines,
+    from the organization's whole site: Ship from's places and the
+    shipment's preview (a POST that writes nothing), each on a sale with
+    no pick list and on one with a list to follow, the preview asked for
+    what the list prints;
   - Home (ADR-058), an owner's and a newcomer's, and Recently opened;
   - dates and sorting (ADR-057): the first page of the invoices by total
     and the orders by expected date, and the invoices and movements of the
@@ -233,8 +250,10 @@ answers:
   at a time, so ten connections queue behind each other: its budget is
   its first median on GitHub's runners, 931 ms, divided by 0.8 and rounded
   up to the next 100 ms (ADR-051, amended for #547).
-- **Writes, p95 under 500 ms:** receiving into a new lot, shipping with
-  lots chosen earliest expiry first, issuing an invoice, issuing a credit.
+- **Writes, p95 under 500 ms:** receiving into a new lot, printing a pick
+  list from the whole site for a sale of the organization's hot items,
+  six lines, shipping with lots chosen earliest expiry first, issuing an
+  invoice, issuing a credit.
   Perf makes its own orders and invoices for these before timing, so it
   reruns on the same seed.
 
@@ -338,6 +357,15 @@ plan's to. They are the only probes that write outside the transaction the
 check rolls back: a run stopped between a set and its put-back leaves the
 fill or the rows' last days as the probe set them, and `npm run
 code-facts:fill -- --all` in `server/` writes them again.
+
+One probe, `pick list: a print of the largest sale from its site`, prints
+a list for real, as a person's press of Pick list does, and removes it,
+its lines with it, so the sale has no list after, as before. The sale
+is the one with the most lines still to ship that has none, and the
+probes beside it, the shipment's preview and Ship from's places, are
+explained on it with no list and on a sale that has one (ADR-097, R10).
+A run stopped between the print and its removal leaves one list on one
+sale: delete it from `pick_lists`.
 
 One probe, `one save: the code with the most lots`, explains a save's last
 statement, `keepCodeFacts`, for the code holding the most lots, written in

@@ -9,6 +9,7 @@ import { InvoiceIssuingService } from '../../modules/invoices/invoice-issuing.se
 import { LocationsService } from '../../modules/locations/locations.service';
 import { OrderLifecycleService } from '../../modules/orders/order-lifecycle.service';
 import { OrderReceiptsService } from '../../modules/orders/order-receipts.service';
+import { PickListsService } from '../../modules/orders/pick-lists.service';
 import { ReturnsService } from '../../modules/orders/returns.service';
 import { ShippingService } from '../../modules/orders/shipping.service';
 import { PartnerAddressesService } from '../../modules/partners/partner-addresses.service';
@@ -47,6 +48,7 @@ export interface Services {
   orders: OrderLifecycleService;
   receipts: OrderReceiptsService;
   shipping: ShippingService;
+  pickLists: PickListsService;
   returns: ReturnsService;
   stock: StockService;
   lotChanges: LotChangesService;
@@ -77,6 +79,7 @@ export function servicesOf(app: INestApplicationContext): Services {
     orders: app.get(OrderLifecycleService),
     receipts: app.get(OrderReceiptsService),
     shipping: app.get(ShippingService),
+    pickLists: app.get(PickListsService),
     returns: app.get(ReturnsService),
     stock: app.get(StockService),
     lotChanges: app.get(LotChangesService),

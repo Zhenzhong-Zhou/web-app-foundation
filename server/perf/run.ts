@@ -179,6 +179,7 @@ async function runPhase(
   await chain.prepare();
 
   results.push(await measure(phase, chain.receive(), writes, day));
+  results.push(await measure(phase, chain.print(), writes, day));
   results.push(await measure(phase, chain.ship(), writes, day));
   await chain.draftInvoices();
   results.push(await measure(phase, chain.issue(), writes, day));

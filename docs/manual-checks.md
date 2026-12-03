@@ -42,7 +42,10 @@ The demo leaves known numbers to check against:
   bottles: **1.318367** each.
 - **SO-DEMO-2**, priced from the **Wholesale CAD** list, the organization's
   default; its 500 on two places of Main, 338 able to ship, 162 held for
-  **SO-DEMO-1** and 38 of **FOC-2510-01** expired (ADR-097).
+  **SO-DEMO-1** and 38 of **FOC-2510-01** expired, costed at **1.2000**
+  each, with a **picking note** and **Print 1** of its pick list, from Main,
+  whole site, listing the 338 and saying the 162 could not be picked
+  (ADR-097).
 - **SO-DEMO-1**, with an RMA received and credited.
 - A voided shipment.
 - **PO-DEMO-2**, bought in USD at a rate of **1.37**.
@@ -1299,8 +1302,9 @@ a second organization.
   Its list holds Main first, "ships the most", Focus 60ct 338 of 500,
   then Main › Shelf (SHELF) 300 of 500 and Main › Blending room
   (BLENDING) 238 of 500, each place by its path; under it, a line says
-  how many other places hold none of the order. Focus 60ct's Ship reads
-  338.0000, and the amber line under it, before Ship, reads "338 of
+  how many other places hold none of the order. A note reads "Lots as on
+  Print 1", the demo's own print from Main (ADR-097, R10). Focus 60ct's
+  Ship reads 338.0000, and the amber line under it, before Ship, reads "338 of
   Focus 60ct can ship now. 162 is held for other orders. 38 here have
   expired. The rest stays on the order for a later shipment." Its lots
   read FOC-2609-01 from Blending room (BLENDING), 238, then from Shelf
@@ -1323,23 +1327,28 @@ a second organization.
   SO-DEMO-2 shows in Ship's place "Your role does not include shipping.
   To do more, ask …", naming who can grant it.
 - **MC-616** *(ADR-097, R6 and R8)* As the demo Owner, on SO-DEMO-2,
-  Pick list sits beside Ship, outlined. Press it: it reads "Making the
-  list…" and cannot be pressed twice, and a new tab opens the pick
-  list's PDF in English, from Main, whole site. Close the tab: the page
-  is as it was, focus on Pick list, and under the two buttons a line
-  reads "Pick list printed … · Print 1 · from Main", with Open it again,
-  which opens the same PDF. Switch the app to 中文 and press Pick list
-  again: the PDF is in Chinese, and the line says 第 2 次打印. Open
-  Ship: Ship from is Main, a note reads "Lots as on Print 2, …", and
+  Pick list sits beside Ship, outlined, and under the two buttons a line
+  already reads "Pick list printed … · Print 1 · from Main", the demo's
+  own print, with Open it again: it opens the PDF in English, the
+  picking note at its top, Focus 60ct 338 of 500 with FOC-2609-01 from
+  Blending room 238 and from Shelf 100 and never FOC-2510-01, and a line
+  saying 162 could not be picked. Close the tab: the page is as it was.
+  Press Pick list: it reads "Making the list…" and cannot be pressed
+  twice, and a new tab opens the pick list's PDF in English, from Main,
+  whole site. Close the tab: focus is on Pick list, and the line reads
+  "… · Print 2 · from Main", with Open it again, which opens the same
+  PDF. Switch the app to 中文 and press Pick list again: the PDF is in
+  Chinese, and the line says 第 3 次打印. Open
+  Ship: Ship from is Main, a note reads "Lots as on Print 3, …", and
   Focus 60ct's lots are those the list printed, its Ship 338.0000, what
   the list prints. Type 300 there: an amber line under it reads "Print
-  2 lists 338. For another quantity, choose the lots it leaves from.",
+  3 lists 338. For another quantity, choose the lots it leaves from.",
   and Tab reaches its Choose lots, which opens with the printed lots,
   each field named with its shelf ("Ship from lot FOC-2609-01, …");
   lower one so they add up to 300 and Use these lots: the line goes.
   Close Ship, receive 10 more Focus 60ct into Main on Inventory, and
   open Ship again: its Ship still reads 338.0000, and a plain line, not
-  amber, reads "Print 2 lists 338. 10 more can ship now: print the list
+  amber, reads "Print 3 lists 338. 10 more can ship now: print the list
   again to pick them, or choose lots."; correct those 10 away again.
   Close it, correct the
   count of FOC-2609-01 in Blending room down by 10 on Inventory, and
@@ -1356,10 +1365,14 @@ a second organization.
 - **MC-617** *(ADR-097, R7)* Raise an order as Selling: a Picking note
   field sits under Note, saying it is printed on the pick list and shown
   in Ship, never on a customer's document; as Buying there is none.
-  Give SO-DEMO-2 one with Edit: the page shows it under "Picking note",
-  Ship shows it at its top, and the next pick list prints it at its top.
-  The packing slip, the invoice and the pro forma never show it, and the
-  Activity log's entry for the change does not hold its words.
+  SO-DEMO-2 has one already ("Pallet jack by the Shelf. The Blending
+  room is locked after 4 pm: ask the shift lead for the key."): the page
+  shows it under "Picking note", Ship shows it at its top, and Print 1's
+  PDF prints it at its top. Change it with Edit: Ship and every print's
+  PDF, Print 1's among them, show the new words, since a print draws the
+  note as the order has it when opened. The packing slip,
+  the invoice and the pro forma never show it, and the Activity log's
+  entry for the change does not hold its words.
 - **MC-618** *(ADR-097, S15a)* As the demo Owner, open Ship on
   SO-DEMO-2: under Carrier and Tracking number a line reads "No carrier
   or tracking yet? You can add them after shipping."; close it. On
@@ -8467,3 +8480,7 @@ first.
   and Show all items clears the search with them: MC-R121 added.
 - 2026-12-02: #545, one Undo for every message that offers it, the
   gallery's and Home's now with Items' colours and ring: MC-R122 added.
+- 2026-12-02: ADR-097, R10, the demo's SO-DEMO-2 comes with its picking
+  note and Print 1 of its pick list, and its older batch FOC-2510-01 with
+  a cost, so Stock value does not list it as waiting for one: MC-615,
+  MC-616 and MC-617 extended, and the demo's figures for SO-DEMO-2.

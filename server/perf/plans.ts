@@ -23,6 +23,7 @@ import { HomeService } from '../src/modules/home/home.service';
 import { InvoicesService } from '../src/modules/invoices/invoices.service';
 import { OrderReceiptsService } from '../src/modules/orders/order-receipts.service';
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
+import { PickListsService } from '../src/modules/orders/pick-lists.service';
 import { ReturnsService } from '../src/modules/orders/returns.service';
 import { ShippingService } from '../src/modules/orders/shipping.service';
 import { PartnersService } from '../src/modules/partners/partners.service';
@@ -354,6 +355,7 @@ async function buildProbes(
   const invoices = app.get(InvoicesService);
   const traces = app.get(LotTraceService);
   const shipping = app.get(ShippingService);
+  const pickLists = app.get(PickListsService);
   const costs = app.get(CostsService);
   const lookups = app.get(LookupService);
   const home = app.get(HomeService);
@@ -1000,6 +1002,59 @@ async function buildProbes(
     run: () => shipping.places(sale.orderId),
   });
 
+  // The largest sale to ship, from its whole site, with no pick list and
+  // following one (ADR-097, R10): the sale with the most lines still to
+  // ship, at the site with the most shelves, which is the organization's
+  // one. Found here and not assumed, as perf's own run finds it.
+  const {
+    rows: [site],
+  } = await app.get<Pool>(PG_POOL).query<{ id: string }>(
+    `select id from locations
+       where organization_id = $1 and type = 'site' and parent_id is null
+       order by id limit 1`,
+    [org.organizationId],
+  );
+  if (!site) throw new Error('No site: was this volume-seeded?');
+  const cases = await largestSales(orders, shipping);
+
+  for (const [kind, found] of [
+    ['', cases.unprinted],
+    [' following a print', cases.printed],
+  ] as const) {
+    probes.push({
+      name: `shipping preview: the largest sale from its site${kind}`,
+      run: () =>
+        shipping.preview(
+          found.orderId,
+          { fromLocationId: site.id, lines: found.lines },
+          true,
+        ),
+    });
+    probes.push({
+      name: `ship from: the largest sale${kind}`,
+      run: () => shipping.places(found.orderId),
+    });
+  }
+
+  // A print, the one write of the check beside the two that set a fill
+  // back (ADR-095, E15): the largest sale's list from its whole site,
+  // made for real and removed, its lines with it, so the sale has no list
+  // after, as before.
+  probes.push({
+    name: 'pick list: a print of the largest sale from its site',
+    run: async () => {
+      const printed = await pickLists.print(
+        cases.unprinted.orderId,
+        { fromLocationId: site.id },
+        org.userId,
+      );
+      await app
+        .get<Pool>(PG_POOL)
+        .query('delete from pick_lists where id = $1', [printed.id]);
+      return printed;
+    },
+  });
+
   return probes;
 }
 
@@ -1039,6 +1094,9 @@ async function firstSale(orders: OrdersService, grouped: StockGroupedService) {
       if (candidate.direction !== 'sale') continue;
 
       const order = await orders.findById(candidate.id, EVERYTHING, 'en');
+      // Its own probe follows no print: a seeded list would change what it
+      // reads (ADR-097, R8), which the printed sale's probes read instead.
+      if (order.pickList) continue;
       const line = order.lines.find(
         (entry) => entry.quantityFulfilled !== entry.quantityOrdered,
       );
@@ -1064,6 +1122,81 @@ async function firstSale(orders: OrdersService, grouped: StockGroupedService) {
   }
 
   return undefined;
+}
+
+/** Pages walked to find the sales still to ship, and sales looked into. */
+const LARGEST_PAGES = 80;
+const LARGEST_LOOKS = 80;
+
+/**
+ * The sale with the most lines still to ship, once with no pick list and
+ * once with one, and what a shipment of each would ask for: every line
+ * still to ship at what is outstanding, and a printed sale's lines at
+ * what its print lists, which Ship from's read says (ADR-097, R10).
+ */
+async function largestSales(orders: OrdersService, shipping: ShippingService) {
+  const sales: { id: string; lineCount: number }[] = [];
+  let before: string | undefined;
+
+  for (let page = 0; page < LARGEST_PAGES; page++) {
+    const { entries, nextCursor } = await orders.list({
+      status: 'confirmed',
+      direction: 'sale',
+      outstanding: 'true',
+      before,
+    });
+
+    sales.push(...entries);
+    if (!nextCursor) break;
+    before = nextCursor;
+  }
+
+  sales.sort((a, b) => b.lineCount - a.lineCount);
+
+  type Found = {
+    orderId: string;
+    lines: { lineId: string; quantity: string }[];
+  };
+  let unprinted: Found | undefined;
+  let printed: Found | undefined;
+
+  for (const sale of sales.slice(0, LARGEST_LOOKS)) {
+    if (unprinted && printed) break;
+
+    const order = await orders.findById(sale.id, EVERYTHING, 'en');
+
+    if (order.pickList) {
+      if (printed) continue;
+
+      const { places } = await shipping.places(sale.id);
+      const at = places.find((place) => place.lines.some((l) => l.printed));
+      const lines = (at?.lines ?? [])
+        .filter((line) => line.printed)
+        .map((line) => ({ lineId: line.lineId, quantity: line.printed! }));
+
+      if (lines.length > 0) printed = { orderId: sale.id, lines };
+      continue;
+    }
+
+    if (unprinted) continue;
+
+    const lines = order.lines
+      .filter((l) => !l.isClosedShort && toUnits(l.quantityOutstanding) > 0n)
+      .map((line) => ({
+        lineId: line.id,
+        quantity: line.quantityOutstanding,
+      }));
+
+    if (lines.length > 0) unprinted = { orderId: sale.id, lines };
+  }
+
+  if (!unprinted || !printed) {
+    throw new Error(
+      `No sale still to ship ${unprinted ? 'with a pick list' : 'without one'}: was this volume-seeded since ADR-097, which prints lists?`,
+    );
+  }
+
+  return { unprinted, printed };
 }
 
 async function explain(

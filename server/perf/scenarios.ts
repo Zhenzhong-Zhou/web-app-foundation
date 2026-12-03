@@ -66,6 +66,19 @@ export interface Org {
   lowProductId: string;
   /** Stock value's first page's cursor, as Show 50 more sends it (R6). */
   valuationCursor: string;
+  /** The organization's site, whose shelves Ship from walks whole (R4). */
+  siteId: string;
+  /**
+   * The largest sale to ship, found: the one with the most lines still to
+   * ship, with no pick list and with one (ADR-097, R10).
+   */
+  shipCases: { unprinted: ShipCase; printed: ShipCase };
+}
+
+/** A sale to ship and what a shipment of it would ask for. */
+interface ShipCase {
+  orderId: string;
+  lines: { lineId: string; quantity: string }[];
 }
 
 export interface Scenario {
@@ -115,8 +128,24 @@ export async function discover(
 ): Promise<Org> {
   const [{ rows, deep }, locations] = await Promise.all([
     everyLotRow(session),
-    session.json<{ id: string; isAvailable: boolean }[]>('GET', '/locations'),
+    session.json<
+      {
+        id: string;
+        isAvailable: boolean;
+        type: string;
+        parentId: string | null;
+      }[]
+    >('GET', '/locations'),
   ]);
+
+  const site = locations.find(
+    (location) => location.type === 'site' && location.parentId === null,
+  );
+  if (!site) {
+    throw new Error(
+      `${session.label} has no site. Was it seeded with seed:volume?`,
+    );
+  }
 
   const available = new Set(
     locations.filter((location) => location.isAvailable).map((l) => l.id),
@@ -211,6 +240,8 @@ export async function discover(
     );
   }
 
+  const shipCases = await findShipCases(session);
+
   // Two weeks after seeding, the newcomer's Home is anyone's: still timed,
   // but no longer what its name says.
   const { welcome } = await newcomer.json<{ welcome: unknown }>('GET', '/home');
@@ -235,7 +266,97 @@ export async function discover(
     issuedInvoiceIds: issued.entries.map((entry) => entry.id),
     lowProductId,
     valuationCursor,
+    siteId: site.id,
+    shipCases,
   };
+}
+
+/** Pages walked to find the sales still to ship, and sales looked into. */
+const SHIP_CASE_PAGES = 80;
+const SHIP_CASE_LOOKS = 80;
+
+/**
+ * The largest sale to ship, found and not assumed (ADR-097, R10): of the
+ * sales still to ship, the one with the most lines, once with no pick list
+ * and once with one, so Ship's preview and Ship from's read are timed
+ * with and without a print to follow. A print's lines are the ones Ship
+ * from's read says it covers, each at what the print lists. Untimed.
+ */
+async function findShipCases(
+  session: Session,
+): Promise<{ unprinted: ShipCase; printed: ShipCase }> {
+  const sales: { id: string; lineCount: number }[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < SHIP_CASE_PAGES; page++) {
+    const url: string = `/orders?outstanding=true&direction=sale${cursor ? `&before=${cursor}` : ''}`;
+    const { entries, nextCursor } = await session.json<{
+      entries: { id: string; lineCount: number }[];
+      nextCursor: string | null;
+    }>('GET', url);
+
+    sales.push(...entries);
+    if (!nextCursor) break;
+    cursor = nextCursor;
+  }
+
+  // The most lines first, the list's order among equals.
+  sales.sort((a, b) => b.lineCount - a.lineCount);
+
+  let unprinted: ShipCase | undefined;
+  let printed: ShipCase | undefined;
+
+  for (const sale of sales.slice(0, SHIP_CASE_LOOKS)) {
+    if (unprinted && printed) break;
+
+    const order = await session.json<{
+      pickList?: unknown;
+      lines: {
+        id: string;
+        quantityOutstanding: string;
+        isClosedShort: boolean;
+      }[];
+    }>('GET', `/orders/${sale.id}`);
+
+    if (order.pickList) {
+      if (printed) continue;
+
+      const { places } = await session.json<{
+        places: { lines: { lineId: string; printed?: string }[] }[];
+      }>('GET', `/orders/${sale.id}/shipments/places`);
+      const lines = (
+        places.find((place) => place.lines.some((line) => line.printed)) ?? {
+          lines: [],
+        }
+      ).lines
+        .filter((line) => line.printed)
+        .map((line) => ({ lineId: line.lineId, quantity: line.printed! }));
+
+      if (lines.length > 0) printed = { orderId: sale.id, lines };
+      continue;
+    }
+
+    if (unprinted) continue;
+
+    const lines = order.lines
+      .filter(
+        (line) => !line.isClosedShort && toUnits(line.quantityOutstanding) > 0n,
+      )
+      .map((line) => ({
+        lineId: line.id,
+        quantity: line.quantityOutstanding,
+      }));
+
+    if (lines.length > 0) unprinted = { orderId: sale.id, lines };
+  }
+
+  if (!unprinted || !printed) {
+    throw new Error(
+      `${session.label} has no sale still to ship ${unprinted ? 'with a pick list' : 'without one'}. Was it seeded with seed:volume since ADR-097, which prints lists?`,
+    );
+  }
+
+  return { unprinted, printed };
 }
 
 /** Pages through a list to collect ids and the cursor where it stopped. */
@@ -292,6 +413,21 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     },
   });
 
+  const preview = (name: string, found: (org: Org) => ShipCase): Scenario => ({
+    name,
+    kind: 'read',
+    budgetMs: READ_BUDGET_MS,
+    send: (worker) => {
+      const org = orgOf(orgs, worker);
+      const { orderId, lines } = found(org);
+
+      return org.session.send('POST', `/orders/${orderId}/shipments/preview`, {
+        fromLocationId: org.siteId,
+        lines,
+      });
+    },
+  });
+
   const scenarios = [
     read('GET /orders (open)', () => '/orders'),
     read('GET /orders?status=all', () => '/orders?status=all'),
@@ -305,6 +441,25 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     read(
       'GET /orders/:id',
       (org, n) => `/orders/${org.orderIds[n % org.orderIds.length]}`,
+    ),
+    // Ship (ADR-097, R10): the dialog's two reads on the largest sale to
+    // ship, from the whole site, with no pick list and following one. The
+    // preview is a POST that writes nothing, so it is a read here.
+    read(
+      'GET /orders/:id/shipments/places',
+      (org) => `/orders/${org.shipCases.unprinted.orderId}/shipments/places`,
+    ),
+    read(
+      'GET /orders/:id/shipments/places (printed)',
+      (org) => `/orders/${org.shipCases.printed.orderId}/shipments/places`,
+    ),
+    preview(
+      'POST /orders/:id/shipments/preview',
+      (org) => org.shipCases.unprinted,
+    ),
+    preview(
+      'POST /orders/:id/shipments/preview (printed)',
+      (org) => org.shipCases.printed,
     ),
     // Inventory's grouped read (ADR-093): a row per code, its counts and
     // a code's places, and the Lot view. Its search is by part of a lot's
@@ -547,6 +702,8 @@ interface Bench {
   hot: Hot;
   sale: OpenOrder;
   purchase: OpenOrder;
+  /** A sale of the org's hot items for the print, one of its own. */
+  listed: string;
   shipments: string[];
   drafts: { invoiceId: string; lineId: string }[];
   issued: { invoiceId: string; lineId: string }[];
@@ -621,6 +778,7 @@ export class WriteChain {
           need,
           `${reference}P`,
         ),
+        listed: await openListedSale(org, `${reference}L`),
         shipments: [],
         drafts: [],
         issued: [],
@@ -643,6 +801,21 @@ export class WriteChain {
           },
         },
       ),
+    );
+  }
+
+  /**
+   * A pick list from the whole site for a sale of the org's hot items,
+   * one print each time, the next of its order (ADR-097, R6): what a
+   * picker presses before the goods leave the shelf. Its own sale for
+   * each connection, so the prints queue on no order's lock and the sales
+   * the seed wrote keep the lists they have.
+   */
+  print(): Scenario {
+    return this.write('POST pick-lists (whole site)', (bench) =>
+      bench.org.session.send('POST', `/orders/${bench.listed}/pick-lists`, {
+        fromLocationId: bench.org.siteId,
+      }),
     );
   }
 
@@ -960,6 +1133,31 @@ async function openOrder(
   });
 
   return { orderId: order.id, lineId: order.lines[0].id, reference };
+}
+
+/**
+ * A confirmed sale of one unit of each of the org's hot items, the
+ * products with the most lots on a shelf, so the print walks the most
+ * lots a site's list can: up to six lines, as many as a seeded sale has.
+ */
+async function openListedSale(org: Org, reference: string): Promise<string> {
+  const { order } = await org.session.json<CreatedOrder>('POST', '/orders', {
+    partnerId: org.anchors.customerId,
+    direction: 'sale',
+    reference,
+    lines: org.hot.slice(0, 6).map((hot) => ({
+      variantId: hot.variantId,
+      quantityOrdered: '1',
+      unitPrice: '10.00',
+      currency: 'CAD',
+    })),
+  });
+
+  await org.session.json('PATCH', `/orders/${order.id}`, {
+    status: 'confirmed',
+  });
+
+  return order.id;
 }
 
 /** On hand for one product on one shelf, every lot, in exact units. */

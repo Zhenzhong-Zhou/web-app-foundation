@@ -66,6 +66,8 @@ const COUNTED = [
   'order_lines',
   'lots',
   'shipments',
+  'pick_lists',
+  'pick_list_lines',
   'production_orders',
   'invoices',
   'credit_notes',
