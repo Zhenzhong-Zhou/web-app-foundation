@@ -38,11 +38,14 @@ import { users } from './users';
  * the box actually left can be voided (ADR-041). Voiding writes the three
  * void columns once and never deletes the row — the shipment, its packing
  * slip and its movements stay, and reversing movements reference it. And
- * while it stands, its carrier and tracking number may be given or corrected
- * after Ship, since a number often comes once the goods are packed (ADR-097,
- * S15a). There is still no updated_at: the void columns say when they were
- * written themselves, and the Activity log keeps when a carrier or tracking
- * number changed, from what to what.
+ * while it stands, Edit shipment details may give or correct its carrier
+ * and tracking number, since a number often comes once the goods are packed
+ * (ADR-097, S15a), and the names signed on the pick list it followed,
+ * picked_by and checked_by (R16). Why it differs from that list,
+ * differs_reason, is written once, at Ship (R15). There is still no
+ * updated_at: the void columns say when they were written themselves, and
+ * the Activity log keeps when a carrier, a tracking number or a name
+ * changed, from what to what.
  */
 export const shipments = pgTable(
   'shipments',
