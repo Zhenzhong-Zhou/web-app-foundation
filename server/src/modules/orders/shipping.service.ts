@@ -130,7 +130,8 @@ export class ShippingService {
     seesPlaces: boolean,
   ) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      await this.loadShippable(tx, organizationId, orderId);
+      // A read changes nothing, so it waits on no Ship of the order.
+      await this.loadShippable(tx, organizationId, orderId, { lock: false });
       await placesToPick(tx, organizationId, input.fromLocationId);
       // The customer's minimum shelf life, which the pick reads (2a).
       const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
@@ -274,7 +275,8 @@ export class ShippingService {
    */
   async places(orderId: string): Promise<ShipFromPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      await this.loadShippable(tx, organizationId, orderId);
+      // A read changes nothing, so it waits on no Ship of the order.
+      await this.loadShippable(tx, organizationId, orderId, { lock: false });
       const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
 
       const rows = await shipFromRows(
@@ -664,8 +666,14 @@ export class ShippingService {
     });
   }
 
-  private async loadShippable(tx: Tx, organizationId: string, orderId: string) {
-    const order = await loadOrder(tx, organizationId, orderId);
+  /** Locked for Ship, which changes the order; unlocked for a read. */
+  private async loadShippable(
+    tx: Tx,
+    organizationId: string,
+    orderId: string,
+    { lock = true }: { lock?: boolean } = {},
+  ) {
+    const order = await loadOrder(tx, organizationId, orderId, { lock });
 
     if (order.direction !== 'sale') {
       throw new BadRequestException(
