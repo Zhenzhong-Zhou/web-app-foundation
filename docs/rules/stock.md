@@ -968,6 +968,8 @@ file is kept is in the [README](README.md).
   close read no customer.
   [ADR-052, amended](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#amendment-december-2026--a-customers-minimum-shelf-life-built-adr-097) ·
   [test](../../server/test/shipments.e2e-spec.ts) "leaves out a lot with 103 days left for a customer who needs 180, takes the one with 668, and says what it leaves out" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "takes a lot with exactly the customer’s days left, and leaves out one with a day fewer (2a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "never counts an expired lot, nor one with no day; counts one with fewer days left than the minimum" ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses more than the lots with days enough, saying the customer’s days and how many have fewer, and moves nothing" ·
   [test](../../server/test/shipments.e2e-spec.ts) "ships a lot under the minimum chosen by hand (A8)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "picks earliest expiry first with no minimum, as before" ·
@@ -1101,6 +1103,7 @@ file is kept is in the [README](README.md).
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "ships the printed lots exactly, never a lot received since that expires sooner" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "marks a printed lot that has expired since the print, and refuses Ship, nothing moved, naming it (R8)" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "follows no print made from another place, picking afresh" ·
   [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
   MC-616

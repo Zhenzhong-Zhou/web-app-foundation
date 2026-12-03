@@ -629,6 +629,73 @@ describe('Pick lists (e2e)', () => {
       ]);
     });
 
+    it('marks a printed lot that has expired since the print, and refuses Ship, nothing moved, naming it (R8)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      // EARLY's last day passes after the print.
+      await db
+        .update(lots)
+        .set({ expiry: 'date', expiresAt: inDays(-1) })
+        .where(eq(lots.code, 'EARLY'));
+
+      const plan = body<PlanResponse>(
+        await alpha.agent
+          .post(`/v1/orders/${w.order.id}/shipments/preview`)
+          .send({
+            fromLocationId: w.site,
+            lines: [{ lineId: w.calmLine, quantity: '35' }],
+          })
+          .expect(200),
+      );
+      expect(
+        plan.lines[0].printed.map((lot) => [lot.code, lot.expired]),
+      ).toEqual([
+        ['EARLY', true],
+        ['EARLY', true],
+        ['LATE', false],
+      ]);
+
+      const refused = await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '35' },
+      ]).expect(409);
+      expect(
+        body<{ message: string; code: string; details: unknown }>(refused),
+      ).toMatchObject({
+        message: said('en', 'orders.pickList.lotExpired', {
+          code: 'EARLY',
+          number: 1,
+          sku: 'CALM-90',
+        }),
+        code: 'pick_list_changed',
+        details: { lineId: w.calmLine },
+      });
+      expect(await shippedLots()).toEqual([]);
+    });
+
+    it('takes a lot with exactly the customer’s days left, and leaves out one with a day fewer (2a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await alpha.agent
+        .patch(`/v1/partners/${w.partnerId}`)
+        .send({ minDaysLeft: 180 })
+        .expect(204);
+      await db
+        .update(lots)
+        .set({ expiresAt: inDays(179) })
+        .where(eq(lots.code, 'EARLY'));
+      await db
+        .update(lots)
+        .set({ expiresAt: inDays(180) })
+        .where(eq(lots.code, 'LATE'));
+
+      // EARLY, 179 days left, would go first; it is short of 180.
+      await ship(alpha, w, [{ lineId: w.calmLine, quantity: '20' }]).expect(
+        201,
+      );
+      expect(await shippedLots()).toEqual([['LATE', w.b1, '20.0000']]);
+    });
+
     it('names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const w = await warehouse(alpha);
