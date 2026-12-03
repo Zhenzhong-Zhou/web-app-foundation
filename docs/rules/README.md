@@ -79,6 +79,14 @@ rule, so the review judges each notice.
 
 - [Invoices](invoices.md): invoices, credit notes and the pro forma, the
   pilot, written from the code and the tests on 27 October 2026.
+- [Orders](orders.md): purchases and sales, from raising or duplicating
+  one with its lines, prices and totals to confirming, closing and
+  cancelling it, closing a line short, how much has come, receiving a
+  purchase, shipping a sale, voiding a shipment, taking a return, the
+  packing slip and the purchase order, Orders' list with its filters and
+  export, and who may do what, written from the code and the tests on 3
+  December 2026 by ADR-097's rules file for orders; picking, expired lots
+  and the pick list stay in Stock's.
 - [Partners](partners.md): customers and suppliers, with their addresses,
   contacts, price lists, document languages, search and export, written
   from the code and the tests on 28 October 2026.
@@ -102,7 +110,7 @@ rule, so the review judges each notice.
   sales hold and what may be taken, written from the code and the tests
   on 16 November 2026 by ADR-093's Inventory branch.
 
-The other areas, orders, return authorizations and the rest of
+The other areas, return authorizations and the rest of
 the ADRs' [areas](../adr/README.md#by-area), follow, each written by
 [`/rules-file <area>`](../../.claude/skills/rules-file/SKILL.md) from
 its code and tests: each fix-up batch writes the rules files of the
