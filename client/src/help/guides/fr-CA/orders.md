@@ -31,14 +31,49 @@ Sur un achat, **Réceptions** liste chaque livraison avec son lot et la personne
 ## Expédier une vente {#ship}
 
 1. Ouvrez la vente confirmée et appuyez sur **Expédier**.
-2. Choisissez d’où elle part, et combien de chaque article. Les lots sont pris par péremption la plus proche, ou **Choisir les lots** pour les choisir vous-même. Un lot dont la date de péremption n’a pas été saisie part quand même, avec une ligne ambre qui le nomme : sa date indique **Date de péremption à ajouter**, et le bordereau d’expédition n’en montre aucune tant qu’elle n’est pas ajoutée.
-3. Ajoutez le transporteur et le numéro de suivi si vous les avez, puis appuyez sur **Expédier**.
+2. Choisissez d’où elle part. **Expédier depuis** n’offre que les emplacements qui contiennent ce que la commande doit encore expédier, chacun avec son chemin et la quantité de la commande qui peut partir de là; celui qui expédie le plus vient en premier, déjà choisi. Ce peut être une tablette, ou un site ou une zone entière : depuis un site, chaque lot part de sa propre tablette, et l’expédition garde l’emplacement que vous avez choisi.
+3. La quantité de chaque article est remplie avec ce qui peut partir de cet emplacement, et vous pouvez la réduire. Les lots sont pris par péremption la plus proche, jamais un lot périmé, ou **Choisir les lots** pour les choisir vous-même. Un lot dont la date de péremption n’a pas été saisie part quand même, avec une ligne ambre qui le nomme : sa date indique **Date de péremption à ajouter**, et le bordereau d’expédition n’en montre aucune tant qu’elle n’est pas ajoutée.
+4. Ajoutez le transporteur et le numéro de suivi si vous les avez, puis appuyez sur **Expédier**.
 
 Tout ce qui est listé part ensemble, ou rien ne part : mettez une ligne à 0 pour la laisser à plus tard. Le bordereau d’expédition et la facture partent de l’expédition, sous **Expéditions**.
 
 Pas encore de transporteur ni de numéro de suivi? Expédiez sans eux. Une fois que vous les avez, appuyez sur **Modifier les détails de l’expédition** sur l’expédition, sous **Expéditions** : un champ vidé est effacé, et son bordereau d’expédition imprime ce que vous avez enregistré. Une expédition annulée les garde tels qu’ils étaient.
 
 > Seule une personne qui peut recevoir des marchandises voit **Recevoir**, et seule une personne qui peut expédier voit **Expédier**. Pour l’un ou l’autre, demandez à quelqu’un qui peut changer les rôles.
+
+## Pourquoi une quantité est inférieure à la commande {#less}
+
+Dans **Expédier**, chaque ligne est remplie avec ce qui peut partir de l’emplacement choisi, ce qui peut être moins que ce que la commande demande encore. Avant d’appuyer sur **Expédier**, une ligne ambre sous l’article dit pourquoi :
+
+- D’autres commandes le réservent : les ventes confirmées qui passent avant celle-ci gardent leur stock, et cette commande n’y touche pas.
+- Il n’est pas en stock à cet endroit : il se trouve à un autre emplacement, ou n’est pas encore arrivé.
+- Il est périmé à cet endroit : voir ci-dessous.
+
+Quand un emplacement plus haut expédie davantage, la ligne dit lequel choisir pour prendre le reste sur les tablettes qu’il contient. Choisir un autre emplacement remplit de nouveau chaque ligne et dit ce qui a changé. Le reste demeure sur la commande pour une prochaine expédition, et rien n’est refusé après **Expédier** à ce sujet. Quand rien ne peut partir de l’emplacement, **Expédier** est désactivé, et **Voir l’état du stock** ouvre l’article.
+
+## Un lot périmé {#expired}
+
+Un lot est périmé après son dernier jour : le jour même, il part encore. L’expédition et le lancement d’un ordre ne prennent jamais un lot périmé, qu’ils choisissent les lots eux-mêmes ou que vous les choisissiez, et un lot sans date de péremption, ou dont la date reste à ajouter, n’est jamais périmé. Dans **Choisir les lots**, un lot périmé est listé pour que vous le voyiez, indique **Expiré depuis 35 jours**, et n’accepte aucune quantité. La ligne sous le tableau dit quoi en faire : le retirer du stock dans Inventaire avec **Corriger le compte**, ou le renvoyer à son fournisseur. Quand il reste trop peu de bon stock, la ligne avant **Expédier** et le refus disent combien sont périmés. Les actions propres à l’Inventaire, **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**, prennent encore n’importe quel lot : c’est ainsi que le stock périmé sort.
+
+## Imprimer une liste de prélèvement {#pick-list}
+
+Une liste de prélèvement est un papier à porter jusqu’à la tablette. Sur une vente confirmée dont il reste quelque chose à expédier, appuyez sur **Liste de prélèvement**, à côté de **Expédier**; ou appuyez sur **Imprimer la liste de prélèvement** dans Expédier, pour imprimer depuis l’emplacement choisi là. Le PDF s’ouvre dans un nouvel onglet, dans votre langue, et liste ce qui peut partir maintenant de cet emplacement : chaque lot sur chaque tablette, dans l’ordre des tablettes, avec sa date de péremption et sa quantité, un espace pour ce que vous avez prélevé, une case à cocher, un espace pour un autre lot pris, et « Prélevé par » et « Vérifié par » au bas. Ce qui ne peut pas être prélevé est dit en haut.
+
+Chaque impression est conservée et numérotée, et une nouvelle nomme celle qu’elle remplace. La page de la vente dit quand la dernière a été imprimée, laquelle et depuis où, avec **L’ouvrir de nouveau**. Une liste de prélèvement ne réserve rien : une autre commande peut prendre ses lots avant que vous expédiiez. Elle ne figure jamais parmi les documents du client.
+
+La **Note de prélèvement** du formulaire de la commande est pour vos propres équipes, sur une vente seulement. Elle est imprimée en haut de la liste de prélèvement et affichée dans Expédier, et elle ne figure sur aucun document du client : ni le bordereau d’expédition, ni la facture, ni la facture pro forma.
+
+> Seule une personne qui peut expédier voit **Liste de prélèvement** et **Imprimer la liste de prélèvement**. Pour en imprimer une, demandez à quelqu’un qui peut changer les rôles.
+
+## Quand le papier et la tablette diffèrent {#paper}
+
+Une fois une liste imprimée, **Expédier depuis** commence à l’emplacement d’où elle a été imprimée, et l’expédition la suit : chaque ligne que la liste couvre est remplie avec la quantité imprimée, depuis les lots imprimés, sous une ligne qui dit « Lots comme sur l’impression 1 ». **Utiliser les lots imprimés** y revient dans **Choisir les lots**. Quand la tablette n’est plus comme le papier le dit, on vous le dit avant **Expédier**, jamais après :
+
+- Plus peut partir que la liste n’en indique, parce que du stock est arrivé depuis : une ligne simple dit combien de plus, et que réimprimer la liste vient d’abord, puisque personne ne les a prélevés, ou vous pouvez choisir les lots.
+- Vous tapez une autre quantité, moindre ou plus grande : la ligne vous demande de choisir les lots d’où elle part. **Choisir les lots** s’ouvre avec les lots imprimés : réduisez-en un pour que le total soit juste, puis appuyez sur **Utiliser ces lots**.
+- Un lot imprimé a quitté sa tablette ou est périmé depuis : une ligne ambre nomme le lot, ce que sa tablette contient maintenant et ce qu’il en manque. **Expédier** est refusé tant que vous n’avez pas choisi les lots ou réimprimé la liste, et le focus va au **Choisir les lots** de cette ligne.
+
+L’expédition n’échange jamais un lot contre un autre sans vous le dire, et elle enregistre les lots partis, dont un rappel dépend.
 
 ## Terminer une commande {#finish}
 
@@ -62,6 +97,8 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - **Annulée** : commande annulée avant tout déplacement de marchandises.
 - **Close incomplète** : une ligne qui n’attend plus rien, son écart conservé.
 - **En retard** : confirmée, avec encore quelque chose à expédier ou à recevoir, et prévue avant aujourd’hui.
+- **Liste de prélèvement** : un papier pour la tablette, fait à partir d’une vente confirmée et numéroté à chaque impression.
+- **Note de prélèvement** : une note sur une vente pour vos propres équipes, imprimée sur sa liste de prélèvement et affichée dans Expédier.
 
 ## Si quelque chose est refusé {#refused}
 
@@ -69,5 +106,8 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - Une commande pour laquelle des marchandises ont déjà été déplacées ne peut pas être annulée. Choisissez plutôt **Clore la commande**.
 - Aucun article ne peut être ajouté à une commande confirmée. Créez une nouvelle commande pour cet article.
 - Une ligne ne peut plus changer une fois des marchandises reçues dessus. Choisissez **Clore incomplète** sur la ligne, et créez une nouvelle commande pour le reste.
+- Un lot périmé ne peut pas être expédié, même choisi à la main. Retirez-le du stock avec **Corriger le compte** dans Inventaire, ou renvoyez-le à son fournisseur.
+- Une vente dont la liste de prélèvement n’est plus à jour ne peut pas être expédiée tant que les lots ne sont pas réglés : un lot imprimé a quitté sa tablette ou est périmé, ou la quantité n’est pas celle qui a été imprimée. Choisissez les lots, ou réimprimez la liste.
+- Un brouillon, une vente annulée ou entièrement expédiée, et un achat n’ont pas de liste de prélèvement.
 
 Voir aussi [Factures](/invoices) et [Partenaires](/partners).

@@ -128,7 +128,8 @@ export class IssuePlanLine {
   /**
    * What of the component sits expired at the source, by usable stock's
    * own test: never taken, and not part of `shortBy`, so the dialog says
-   * it beside the shortfall (ADR-097, R3). "0" when none, and for a line
+   * it beside the shortfall (ADR-097, R3). "0.0000" when none, as the
+   * plan's other quantities and Ship from's read write it, and for a line
    * that tracks no lots or that the maker supplies.
    */
   expired!: string;

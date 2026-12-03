@@ -149,6 +149,7 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "gives how much at the source has expired, beside a good lot and where the run is made (R3, S16)" ·
   [test](../../client/src/production/release-run-dialog.test.tsx) "says the shortfall before release, how much there has expired, and where the run is made, that close takes them from there (S1a, S16)" ·
+  [Help](../../client/src/help/guides/en/production.md#if-something-is-refused-refused) ·
   MC-514
 - **A lot-tracked component is taken earliest expiry first,** lots that
   never expire last, split across lots when one is not enough, each lot
@@ -160,7 +161,8 @@ file is kept is in the [README](README.md).
   no quantity, and the line under the table says to write it off or send
   it back to its supplier. Where the place is short, the dialog says by
   how much across its lots still in date, and how much there has
-  expired, the issue plan's own figure, as Ship says it.
+  expired, the issue plan's own figure, "0.0000" when none, written as
+  Ship from's read writes it, and then said nowhere, as Ship says it.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "issues earliest expiry first, splitting across lots" ·

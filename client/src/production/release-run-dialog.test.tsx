@@ -609,7 +609,8 @@ describe('ReleaseRunDialog lots', () => {
     serveLots({
       ...LINE,
       shortBy: '24.0000',
-      expired: '0',
+      // None, written as the plan writes it (S19): the dialog says nothing.
+      expired: '0.0000',
       lots: [{ ...LINE.lots[0], onHand: '6.0000', take: '6.0000' }],
     });
     const user = userEvent.setup();

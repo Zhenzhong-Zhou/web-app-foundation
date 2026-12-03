@@ -109,6 +109,9 @@ as the catalogues word it.
 | Close short / Closed short | Clore incomplète / Close incomplète | 短缺关闭 / 已短缺关闭 | A line that expects no more, its shortfall kept (ADR-034). |
 | Carrier | Transporteur | 承运商 | |
 | Tracking number | Numéro de suivi | 运单号 | |
+| Edit shipment details | Modifier les détails de l’expédition | 编辑发货信息 | A shipment's carrier and tracking number after Ship, each optional there and emptied to clear it (ADR-097, S15a). |
+| Pick list / Print pick list | Liste de prélèvement / Imprimer la liste de prélèvement | 拣货单 / 打印拣货单 | A paper to carry to the shelf, made from a confirmed sale with something still to ship, numbered by print: Print 1, Impression 1, 第 1 次打印. It is the organization's own paper, never among a customer's documents, and in the language of whoever opens it (ADR-097). French says *prélèvement*, goods taken from a shelf, as Release's "Prélever les composants dans" does. |
+| Picking note | Note de prélèvement | 拣货说明 | A sale's note for the organization's own people, printed at the top of its pick list and shown in Ship, never on a customer's document (ADR-097). |
 
 ### Stock
 

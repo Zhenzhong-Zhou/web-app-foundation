@@ -15,7 +15,7 @@ A production run consumes components and produces a finished item, made by you o
 ## Release a run {#release}
 
 1. Open the planned run and press **Release**.
-2. Choose where to **Pick components from**. Lots are taken earliest expiry first, or **Choose lots** to pick them yourself.
+2. Choose where to **Pick components from**. Lots are taken earliest expiry first, and never an expired one, or **Choose lots** to pick them yourself. An expired lot is listed, reads **Expired 35 days ago** and takes no quantity.
 3. Press **Release**. The recipe is copied onto the run and the components move to where it is made, so editing the recipe later cannot change this run.
 
 > Only someone who may release runs sees **Release** and **Cancel run**.
@@ -37,7 +37,8 @@ A production run consumes components and produces a finished item, made by you o
 ## If something is refused {#refused}
 
 - A run with no recipe can be planned but not released. Create a recipe on the item’s page and promote it, then release.
-- A location short of a component cannot release the run. Move the stock there first, or pick from another location. Stock held for confirmed sales is not taken.
+- A location short of a component cannot release the run. Before you press **Release**, the dialog says how much is short across its lots still in date, and how much there has expired: an expired lot is never taken, so write it off on Inventory with **Correct the count**, or send it back to its supplier. Move good stock there first, or pick from another location. Stock held for confirmed sales is not taken.
+- A run made where its components already sit moves nothing at **Release**, and **Close run** takes them from there. The dialog says the shortfall before production starts, and the close is refused, saying how many have expired, when too few good lots are left. A top-up at close never takes an expired lot, but the lots the run was issued are still used there, expired since or not: they left the shelf at release.
 - A licence that has expired, is not yet in force or was withdrawn can stop a release, as the [licence policy](/settings/organization#licences) says. Someone who may override it can release with a reason, kept on the run.
 - Cancelling does not carry issued components back: somebody has to move them.
 

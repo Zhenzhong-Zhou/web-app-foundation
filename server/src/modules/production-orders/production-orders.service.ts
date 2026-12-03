@@ -77,7 +77,7 @@ export interface IssuePlanLine {
   quantity: string;
   lots: LotCandidate[];
   shortBy: string | null;
-  /** What sits expired at the source, never taken; "0" when none. */
+  /** What sits expired at the source, never taken; "0.0000" when none. */
   expired: string;
 }
 
@@ -347,7 +347,7 @@ export class ProductionOrdersService {
           lots: [],
           shortBy: null,
           // Stock with no lot has no expiry, and an external line no stock.
-          expired: '0',
+          expired: '0.0000',
         };
 
         if (line.supplyType === 'stocked' && line.tracksLots) {
@@ -360,7 +360,7 @@ export class ProductionOrdersService {
 
           line.lots = candidates;
           line.shortBy = shortBy;
-          line.expired = expired ?? '0';
+          line.expired = expired ?? '0.0000';
         }
 
         lines.push(line);

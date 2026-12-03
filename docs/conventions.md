@@ -1236,6 +1236,13 @@ Use these rather than writing the thing again on a page:
   break, rather than run off a phone's screen; a page heading is left alone.
 - **`LotLink`** for a lot's code wherever it appears: kept whole, a link to
   its trace, which offers Back (ADR-093; the design language's Rows).
+- **`LotPickTable`** (`inventory/lot-pick-table.tsx`) for a line's Choose
+  lots, in Ship's dialog and in Release's: each lot a link to its trace
+  with its expiry, what is on hand and a field for how much to take, a
+  Shelf column from a whole site. An expired lot is listed, "Expired N
+  days ago", and takes no quantity, the line under the table saying why,
+  by the server's `expired` and never a day count of the screen's own
+  (ADR-097, #282).
 - **`IconBadge`** for an icon on a tinted square or circle, a tile's, a
   card's, a way in's or a row's mark: square with the control's corner, or
   round, its colours the caller's (#505's 52). Never a box drawn by hand.

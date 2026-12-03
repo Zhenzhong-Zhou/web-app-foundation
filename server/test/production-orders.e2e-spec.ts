@@ -1206,7 +1206,11 @@ describe('Production orders (e2e)', () => {
         quantityPlanned: '1000',
       });
 
-      expect((await issuePlanOf(alpha, s.run.id, s.shelf)).expired).toBe('0');
+      // None, written as the plan's other quantities and Ship from's read
+      // write it (S19).
+      expect((await issuePlanOf(alpha, s.run.id, s.shelf)).expired).toBe(
+        '0.0000',
+      );
 
       // Beside the good lots, which cover the 2400 needed.
       await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));

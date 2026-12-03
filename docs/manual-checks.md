@@ -1296,7 +1296,11 @@ a second organization.
   The shipments list and the packing slip name each code and lot (demo:
   SO-DEMO-1); the shipments list names, under From, the shelf each lot
   left by its path, one row for each shelf (ADR-097, S6). The order's Activity log entry for the shipment names the
-  place it shipped from (ADR-097, S8).
+  place it shipped from (ADR-097, S8). Ship SO-DEMO-2 from Main, then
+  open Movements for the order, and a lot's trace through its All
+  movements: each lists one shipment movement for each shelf the lot
+  left, by its path, never Main alone (ADR-097, R4, R9); void the
+  shipment afterwards.
 - **MC-615** *(ADR-097, R3 to R5, S14)* As the demo Owner, open Ship on
   SO-DEMO-2: focus is on Ship from, chosen already as Main · whole site.
   Its list holds Main first, "ships the most", Focus 60ct 338 of 500,
@@ -1385,6 +1389,27 @@ a second organization.
   log shows "Shipment details changed" with each field from and to. Put
   both back as they were. A voided shipment has no Edit shipment
   details, and Fatima Haddad (Sales), who may not ship, sees it on none.
+- **MC-619** *(ADR-097, R9)* As the demo Owner, Help on Orders opens
+  Orders' guide. Ship a sale says Ship from offers only the places that
+  hold what the order still has to ship, the one that ships the most
+  first and chosen already, and that from a site each lot leaves its own
+  shelf; Why a quantity is less than ordered, An expired lot, Print a
+  pick list and When the paper and the shelf differ follow it, saying
+  what Ship does when more can ship than the list says, when another
+  quantity is typed and when a printed lot has left its shelf, and
+  Words you'll meet names the Pick list and the Picking note. Every word
+  in bold is on the screen under that name, among them Ship from, Choose
+  lots, Print pick list, Open it again, Use the lots as printed, Use
+  these lots and Correct the count. On Production, Release a run says an
+  expired lot is listed and takes nothing, and If something is refused
+  says what the dialog says before Release, and that a run made where its
+  components sit moves nothing at Release. In Français the new sections
+  are Pourquoi une quantité est inférieure à la commande, Un lot périmé,
+  Imprimer une liste de prélèvement and Quand le papier et la tablette
+  diffèrent; in 中文 为什么数量比订单少, 已过期的批次, 打印拣货单 and
+  纸和货架不一致时, the pick list reading Liste de prélèvement and 拣货单,
+  the picking note Note de prélèvement and 拣货说明, as the glossary has
+  them, a no-break space inside « » and before a colon.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -3256,7 +3281,8 @@ await fetch(`${api}/v1/files/product-image`, {
   is received or cancelled, Edit order no longer offers it. A sale has
   no Deliver to.
 - **MC-2508** *(ADR-071)* Send back to. Ship a sale from a bin inside a
-  site, then Authorize a return: Send back to starts at Where the goods
+  site, from a zone of it or from the whole site *(ADR-097, R4)*, then
+  Authorize a return: Send back to starts at Where the goods
   shipped from, and the new RMA says that site. Change it on the RMA:
   the page and its history show the new site; choose Not chosen and it
   says Registered address. Raise one with The customer is sending the
@@ -8484,3 +8510,11 @@ first.
   note and Print 1 of its pick list, and its older batch FOC-2510-01 with
   a cost, so Stock value does not list it as waiting for one: MC-615,
   MC-616 and MC-617 extended, and the demo's figures for SO-DEMO-2.
+- 2026-12-02: ADR-097, R9, Help's Orders and Production guides in three
+  languages say Ship from a whole site, why a quantity is less than
+  ordered, an expired lot and what to do with it, the pick list and the
+  picking note, and what Ship does when the paper and the shelf differ;
+  Release's shortfall and the expired count. The glossary gains the pick
+  list and the picking note. A site shipment's shelves on Movements and
+  a lot's trace, and an RMA's Send back to for a site: MC-619 added,
+  MC-611 and MC-2508 extended.
