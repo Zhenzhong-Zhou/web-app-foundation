@@ -440,19 +440,11 @@ export function ShipmentsList({
         orderId={orderId}
         shipment={editing}
         onClose={() => setEditing(null)}
-        onSaved={(saved, names) =>
+        // As the server answered, read as this tab reads it (ADR-068).
+        onSaved={(saved) =>
           setShipments(
             (rows) =>
-              rows?.map((row) =>
-                row.id === saved.id
-                  ? {
-                      ...row,
-                      carrier: saved.carrier,
-                      trackingNumber: saved.trackingNumber,
-                      ...(names ?? {}),
-                    }
-                  : row,
-              ) ?? rows,
+              rows?.map((row) => (row.id === saved.id ? saved : row)) ?? rows,
           )
         }
       />

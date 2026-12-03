@@ -3717,10 +3717,6 @@ export type UpdateShipmentDto = {
   checkedBy?: string;
 };
 
-export type ShipmentEnvelope = {
-  shipment: PackingSlip;
-};
-
 export type OrderReturn = {
   id: string;
   toLocationId: string;
@@ -8325,6 +8321,9 @@ export type ShipmentsControllerSlipV1Response =
 
 export type ShipmentsControllerUpdateDetailsV1Data = {
   body: UpdateShipmentDto;
+  headers?: {
+    'accept-language'?: string;
+  };
   path: {
     id: string;
     shipmentId: string;
@@ -8334,7 +8333,7 @@ export type ShipmentsControllerUpdateDetailsV1Data = {
 };
 
 export type ShipmentsControllerUpdateDetailsV1Responses = {
-  200: ShipmentEnvelope;
+  200: Shipment;
 };
 
 export type ShipmentsControllerUpdateDetailsV1Response =

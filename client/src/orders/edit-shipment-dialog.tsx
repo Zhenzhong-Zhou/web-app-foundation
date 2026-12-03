@@ -8,7 +8,7 @@ import {
 import { type SubmitEvent, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
-import type { PackingSlip, Shipment } from '../api/types.gen';
+import type { Shipment } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api, ApiError } from '../lib/api';
@@ -46,14 +46,8 @@ export function EditShipmentDialog({
   orderId: string;
   shipment: Shipment | null;
   onClose: () => void;
-  /**
-   * The shipment as its packing slip now reads, and, for one that
-   * followed a list, the names as saved, which no document prints (R16).
-   */
-  onSaved: (
-    saved: PackingSlip,
-    names: Pick<Shipment, 'pickedBy' | 'checkedBy'> | null,
-  ) => void;
+  /** The shipment as the server now holds it, read as the tab reads it. */
+  onSaved: (saved: Shipment) => void;
 }) {
   const intl = useIntl();
   const [carrier, setCarrier] = useState(shipment?.carrier ?? '');
@@ -70,18 +64,9 @@ export function EditShipmentDialog({
   const focusName = useRef<SignedNameField | null>(null);
 
   const { submitting, error, errorCode, reset, submit } = useSubmit(
-    ({ shipment: saved }: { shipment: PackingSlip }) => {
+    (saved: Shipment) => {
       close();
-      // As the server keeps them: trimmed, and empty as none.
-      onSaved(
-        saved,
-        list
-          ? {
-              pickedBy: names.pickedBy.trim() || null,
-              checkedBy: names.checkedBy.trim() || null,
-            }
-          : null,
-      );
+      onSaved(saved);
     },
     {
       success: intl.formatMessage({
@@ -105,7 +90,7 @@ export function EditShipmentDialog({
 
     void submit(async () => {
       try {
-        return await api<{ shipment: PackingSlip }>(
+        return await api<Shipment>(
           `/orders/${orderId}/shipments/${shipment.id}`,
           {
             method: 'PATCH',

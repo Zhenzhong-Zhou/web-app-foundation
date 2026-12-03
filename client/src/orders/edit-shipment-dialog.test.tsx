@@ -60,7 +60,9 @@ describe('EditShipmentDialog', () => {
       http.patch(URL, async ({ request }) => {
         sent.push(await request.json());
         return HttpResponse.json({
-          shipment: { id: 'ship-1', carrier: null, trackingNumber: '1Z999' },
+          ...SHIPMENT,
+          carrier: null,
+          trackingNumber: '1Z999',
         });
       }),
     );
@@ -86,10 +88,12 @@ describe('EditShipmentDialog', () => {
     await expect.poll(() => sent.length).toBe(1);
     expect(sent[0]).toEqual({ carrier: '', trackingNumber: '1Z999' });
     await expect.poll(() => onSaved.mock.calls.length).toBe(1);
-    expect(onSaved).toHaveBeenCalledWith(
-      expect.objectContaining({ carrier: null, trackingNumber: '1Z999' }),
-      null,
-    );
+    // The shipment as the server answered, for the tab to show.
+    expect(onSaved).toHaveBeenCalledWith({
+      ...SHIPMENT,
+      carrier: null,
+      trackingNumber: '1Z999',
+    });
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -171,7 +175,7 @@ describe('EditShipmentDialog', () => {
               },
               { status: 409 },
             )
-          : HttpResponse.json({ shipment: { id: 'ship-1' } });
+          : HttpResponse.json({ id: 'ship-1', checkedBy: 'Lee Chan' });
       }),
     );
     render(
@@ -208,9 +212,9 @@ describe('EditShipmentDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await expect.poll(() => onSaved.mock.calls.length).toBe(1);
     expect(sent[1]).toMatchObject({ checkedBy: 'Lee Chan' });
-    // The names as saved, for the tab, which no document prints.
-    expect(onSaved).toHaveBeenCalledWith(expect.anything(), {
-      pickedBy: 'Sam Wu',
+    // The shipment as the server answered, its names as it kept them.
+    expect(onSaved).toHaveBeenCalledWith({
+      id: 'ship-1',
       checkedBy: 'Lee Chan',
     });
   });

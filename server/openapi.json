@@ -8813,6 +8813,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -8831,7 +8839,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShipmentEnvelope"
+                  "$ref": "#/components/schemas/Shipment"
                 }
               }
             }
@@ -24974,17 +24982,6 @@
             "maxLength": 100
           }
         }
-      },
-      "ShipmentEnvelope": {
-        "type": "object",
-        "properties": {
-          "shipment": {
-            "$ref": "#/components/schemas/PackingSlip"
-          }
-        },
-        "required": [
-          "shipment"
-        ]
       },
       "OrderReturn": {
         "type": "object",

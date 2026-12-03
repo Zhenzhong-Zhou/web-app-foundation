@@ -56,6 +56,7 @@ export class ShipmentsService {
     locale: Locale,
     seesPlaces: boolean,
     seesPickLists: boolean,
+    only?: string,
   ): Promise<Shipment[]> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // The fields the API returns (ADR-068), not the row.
@@ -81,6 +82,8 @@ export class ShipmentsService {
           and(
             eq(shipments.organizationId, organizationId),
             eq(shipments.orderId, orderId),
+            // One shipment, as the tab reads it, for Edit shipment details.
+            only ? eq(shipments.id, only) : undefined,
           ),
         )
         .orderBy(desc(shipments.createdAt));

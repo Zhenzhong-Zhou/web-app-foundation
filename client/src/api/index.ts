@@ -966,7 +966,6 @@ export {
   type ShipLotDto,
   type Shipment,
   type ShipmentDifference,
-  type ShipmentEnvelope,
   type ShipmentItem,
   type ShipmentPickList,
   type ShipmentPlan,

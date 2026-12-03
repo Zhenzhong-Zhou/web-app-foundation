@@ -32,7 +32,6 @@ import type {
   PackingSlip,
   ShipFromPlaces,
   Shipment,
-  ShipmentEnvelope,
   ShipmentPlan,
   ShippedEnvelope,
 } from './dto/shipment-response.dto';
@@ -219,10 +218,11 @@ export class ShipmentsController {
 
   /**
    * Edit shipment details (ADR-097, S15a): the carrier and tracking number
-   * after Ship, since a number often comes once the goods are packed.
-   * orders.ship, as the shipment was written by. Returns the shipment as
-   * its packing slip reads, the one read of a single shipment, as Ship
-   * does. Audited under the order, beside the shipment it changes.
+   * after Ship, since a number often comes once the goods are packed, and
+   * the names signed on its list (R16). orders.ship, as the shipment was
+   * written by. Returns the shipment as the order's Shipments tab reads
+   * it, for this reader, so the tab shows what the server kept (ADR-068).
+   * Audited under the order, beside the shipment it changes.
    */
   @Patch(':shipmentId')
   @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
@@ -235,9 +235,19 @@ export class ShipmentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('shipmentId', ParseUUIDPipe) shipmentId: string,
     @Body() dto: UpdateShipmentDto,
-  ): Promise<ShipmentEnvelope> {
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<Shipment> {
     await this.shipments.updateDetails(id, shipmentId, dto);
-    return { shipment: await this.shipments.slip(id, shipmentId) };
+    const held = await this.permissions.heldBy(user.membershipId);
+    const [shipment] = await this.shipments.listForOrder(
+      id,
+      localeOf(acceptLanguage),
+      held.has(PERMISSIONS.LOCATIONS_VIEW),
+      sightOf(held).pickLists,
+      shipmentId,
+    );
+    return shipment;
   }
 
   /** Whether the reader may see places, and so their names (ADR-080). */

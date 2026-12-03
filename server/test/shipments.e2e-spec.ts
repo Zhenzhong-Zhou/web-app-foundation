@@ -2703,7 +2703,9 @@ describe('Shipments (e2e)', () => {
       expect(shipped.carrier).toBeNull();
       expect(shipped.trackingNumber).toBeNull();
 
-      const { shipment } = body<{ shipment: PackingSlip }>(
+      // Answered with the shipment as the Shipments tab reads it, which
+      // the tab then shows (ADR-068).
+      const shipment = body<Record<string, unknown>>(
         await alpha.agent
           .patch(detailsOf(s.order.id, shipped.id))
           .send({ carrier: '  Canada Post ', trackingNumber: '7023 4455 01' })
@@ -2713,16 +2715,12 @@ describe('Shipments (e2e)', () => {
       expect(shipment.carrier).toBe('Canada Post');
       expect(shipment.trackingNumber).toBe('7023 4455 01');
 
-      // The Shipments tab reads them, and so does the slip printed again.
-      const [listed] = body<
-        { carrier: string | null; trackingNumber: string | null }[]
-      >(
+      // The Shipments tab reads them as answered, and so does the slip
+      // printed again.
+      const [listed] = body<Record<string, unknown>[]>(
         await alpha.agent.get(`/v1/orders/${s.order.id}/shipments`).expect(200),
       );
-      expect(listed).toMatchObject({
-        carrier: 'Canada Post',
-        trackingNumber: '7023 4455 01',
-      });
+      expect(shipment).toEqual(listed);
       const slip = body<PackingSlip>(
         await alpha.agent.get(detailsOf(s.order.id, shipped.id)).expect(200),
       );
@@ -2774,7 +2772,10 @@ describe('Shipments (e2e)', () => {
         .send({ carrier: 'Purolator', trackingNumber: 'PUR-1' })
         .expect(200);
 
-      const { shipment } = body<{ shipment: PackingSlip }>(
+      const shipment = body<{
+        carrier: string | null;
+        trackingNumber: string | null;
+      }>(
         await alpha.agent
           .patch(detailsOf(s.order.id, shipped.id))
           .send({ carrier: '   ' })
