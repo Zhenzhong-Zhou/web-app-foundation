@@ -1052,6 +1052,16 @@ file is kept is in the [README](README.md).
   [test](../../server/test/pick-lists.e2e-spec.ts) "ships the printed lots exactly, never a lot received since that expires sooner" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "follows no print made from another place, picking afresh"
+- **At the latest print's place, Ship from gives what the print lists
+  and how much more can ship now,** for each line Ship follows it on,
+  the printed lots summed and "0.0000" where nothing more can; at every
+  other place, for stock with no lot and with no print, neither. The
+  preview says whether the quantity asked is the print's, so Ship knows
+  before it is pressed what it would refuse. Both are worked out by the
+  server, by the one rule of which lines a print covers.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "gives at the print’s place what it lists and how much more can ship, after a receipt and with none, and neither at another place (S20a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "flags whether the quantity asked is the print’s, and gives no flag where the print does not cover the line (S20a)"
 - **Pick list sits beside Ship on a confirmed sale with something
   still to ship, for whoever may ship,** and prints from the place Ship
   from would start at; Print pick list in Ship prints from the place
@@ -1069,14 +1079,29 @@ file is kept is in the [README](README.md).
   from,** while it still holds some of the order, offered there even
   where a place above it ships the same; else at the place that ships
   the most. Each line the print lists then reads "Lots as on Print N"
-  with the printed lots, filled with what can ship; a printed lot that
-  has left its shelf or expired since is named in amber with the gap
-  before Ship, and a Ship refused for it gives focus to that line's
-  Choose lots, which starts from what each shelf still holds.
+  with the printed lots, filled with what the print lists, even where
+  less can ship there now; a printed lot that has left its shelf or
+  expired since is named in amber with the gap before Ship, and a Ship
+  refused for it gives focus to that line's Choose lots, which starts
+  from what each shelf still holds.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
   [test](../../client/src/orders/ship-from.test.ts) "offers the place the latest list was printed from, where S14 would leave it out, and starts there" ·
-  [test](../../client/src/orders/ship-order-dialog.test.tsx) "starts at the print’s place, takes its lots as printed, names a lot short on its shelf, and shows the picking note" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "starts at the print’s place, fills what it lists and takes its lots as printed, names a lot short on its shelf, and shows the picking note" ·
   [test](../../client/e2e/pick-list.spec.ts) "Ship after the shelf changed since the print is refused, nothing moved, the amber line naming the lot and the gap, focus on its Choose lots" ·
+  MC-616
+- **Where Ship follows a print, a quantity is never refused after Ship
+  without being said before it:** more that can ship than the print
+  lists is said in a plain line, printing the list again first, since
+  nobody has picked it; another quantity typed is said at its line,
+  asking for the lots it leaves from; Choose lots then opens with the
+  printed lots, and lots chosen settle the line. Each Choose lots field
+  from a whole site is named with its shelf, so one lot on two shelves
+  is two names.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as printed" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "names each field of a lot on two shelves by its shelf" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship after stock received since the print fills what the print lists, says before Ship that 10 more can ship, and ships the print with nothing refused" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship with fewer typed than the print says so at its line, Choose lots opens with the printed lots, and one lowered ships" ·
   MC-616
 - **A sale's picking note is for its own people:** on its pick list,
   never on the packing slip, the invoice, the credit note, the pro

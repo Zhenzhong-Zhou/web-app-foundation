@@ -53,8 +53,12 @@ export function LotPickTable<L extends PickableLot>({
   onChange: (key: string, value: string) => void;
   /** The action's column: Ship, Use. */
   column: string;
-  /** Each field's name to a screen reader: "Ship from lot L-0412". */
-  fieldLabel: (code: string) => string;
+  /**
+   * Each field's name to a screen reader, from its lot: "Use from lot
+   * L-0412", or with its shelf where one lot sits on two, "Ship from lot
+   * F-2609, Shelf 1-A", so no two fields share a name.
+   */
+  fieldLabel: (lot: L) => string;
   /** The first lot that may be taken has focus as the table opens. */
   focusFirst?: boolean;
 }) {
@@ -131,7 +135,7 @@ export function LotPickTable<L extends PickableLot>({
                         htmlInput: {
                           inputMode: 'decimal',
                           maxLength: 19,
-                          'aria-label': fieldLabel(lot.code),
+                          'aria-label': fieldLabel(lot),
                         },
                       }}
                       // Room for 12000.0000 at any text size; a narrow

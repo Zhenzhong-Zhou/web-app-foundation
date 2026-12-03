@@ -43,6 +43,7 @@ import {
   lotsToFollow,
   pickListOf,
   printedPick,
+  printedTotal,
   type PrintHeader,
 } from './pick-lists';
 import { shipFromRows } from './ship-from';
@@ -68,6 +69,11 @@ export interface ShipmentPlanLine {
    * are chosen, each with what its shelf holds now (ADR-097, R8).
    */
   printed: PrintedLot[];
+  /**
+   * Whether the quantity asked is what the print lists for the line, so
+   * Ship takes its lots as printed; absent where `printed` is empty (S20a).
+   */
+  asPrinted?: boolean;
 }
 
 /** The print Ship follows from a place, and its lots still followed. */
@@ -165,6 +171,16 @@ export class ShippingService {
           printed: [],
         };
 
+        // Sent with no lots, the line ships the print's only at its total:
+        // said before Ship, as Ship's own check works it (S17a, S20a).
+        const printedLots =
+          following?.lots.filter((lot) => lot.lineId === line.id) ?? [];
+        if (printedLots.length > 0) {
+          entry.asPrinted = (
+            await printedTotal(tx, printedLots, requested.quantity)
+          ).matches;
+        }
+
         if (tracksLots) {
           const { candidates, shortBy } = await placedLotCandidates(tx, {
             organizationId,
@@ -233,7 +249,10 @@ export class ShippingService {
    * Ship from's places (ADR-097, R5): each place that holds some of what
    * the order still has to ship, the one that ships the most first, with
    * each line's figures there (shipFromRows). Its names for a reader who
-   * may see places, the only reader the controller lets through (S9a).
+   * may see places, the only reader the controller lets through (S9a),
+   * who is also the reader the order's `pickList` goes to: at the latest
+   * print's place, a line it covers gains what the print lists and what
+   * more can ship there now (S17a, S20a).
    */
   async places(orderId: string): Promise<ShipFromPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -244,6 +263,7 @@ export class ShippingService {
         organizationId,
         orderId,
         await todayOf(tx, organizationId),
+        await latestPrint(tx, organizationId, orderId),
       );
       const paths = await pathsOf(
         tx,
@@ -271,6 +291,11 @@ export class ShippingService {
           heldForOthers: row.held_for_others,
           notHere: row.not_here,
           expired: row.expired,
+          // Absent where the print does not cover the line, as the
+          // document describes them.
+          ...(row.printed !== null && row.more_than_printed !== null
+            ? { printed: row.printed, moreThanPrinted: row.more_than_printed }
+            : {}),
         });
       }
 

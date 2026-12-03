@@ -102,8 +102,9 @@ export class PickListsService {
         input.fromLocationId,
       );
       const today = await todayOf(tx, organizationId);
+      // A new print lists what can ship now, whatever the last one said.
       const rows = (
-        await shipFromRows(tx, organizationId, orderId, today)
+        await shipFromRows(tx, organizationId, orderId, today, null)
       ).filter((row) => row.location_id === input.fromLocationId);
 
       if (rows.length === 0) throw nothingToPick();

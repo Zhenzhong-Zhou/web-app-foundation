@@ -496,10 +496,11 @@ describe('ShipOrderDialog', () => {
     ).toBe('CALM-2609 (expires Mar 1, 2027): 50 from 3');
 
     await user.click(screen.getByRole('button', { name: 'Choose lots' }));
-    // Focus on the table's first quantity; the expired lot has none.
-    expect(screen.getByLabelText('Ship from lot CALM-2609')).toHaveFocus();
+    // Focus on the table's first quantity, named with its shelf from a
+    // whole site; the expired lot has none.
+    expect(screen.getByLabelText('Ship from lot CALM-2609, 3')).toHaveFocus();
     expect(
-      screen.queryByLabelText('Ship from lot CALM-2410'),
+      screen.queryByLabelText('Ship from lot CALM-2410, 3'),
     ).not.toBeInTheDocument();
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
@@ -508,8 +509,8 @@ describe('ShipOrderDialog', () => {
     );
     expect(screen.getByRole('columnheader', { name: 'Shelf' })).toBeVisible();
 
-    await user.clear(screen.getByLabelText('Ship from lot CALM-2609'));
-    await user.type(screen.getByLabelText('Ship from lot CALM-2609'), '50');
+    await user.clear(screen.getByLabelText('Ship from lot CALM-2609, 3'));
+    await user.type(screen.getByLabelText('Ship from lot CALM-2609, 3'), '50');
     await user.click(screen.getByRole('button', { name: 'Use these lots' }));
     expect(screen.getByRole('button', { name: 'Choose lots' })).toHaveFocus();
 
@@ -547,23 +548,33 @@ describe('ShipOrderDialog', () => {
     ) {
       const sent: { fromLocationId: string; lines: unknown[] }[] = [];
       const previews: unknown[] = [];
+      const placesRead: unknown[] = [];
       server.use(
-        http.get('/api/v1/orders/order-1/shipments/places', () =>
-          HttpResponse.json({
+        http.get('/api/v1/orders/order-1/shipments/places', () => {
+          placesRead.push(true);
+          return HttpResponse.json({
             places: [
               offered('main', 'Main warehouse', [], 'site', [
                 figures('l1', '40.0000', '40.0000'),
               ]),
+              // The print lists 40, where 30 can ship now (S20a).
               offered('east', 'East warehouse', [], 'site', [
-                figures('l1', '40.0000', '30.0000', '0.0000', '10.0000'),
+                {
+                  ...figures('l1', '40.0000', '30.0000', '0.0000', '10.0000'),
+                  printed: '40.0000',
+                  moreThanPrinted: '0.0000',
+                },
               ]),
             ],
-          }),
-        ),
+          });
+        }),
         http.post(
           '/api/v1/orders/order-1/shipments/preview',
           async ({ request }) => {
-            const asked = (await request.json()) as { fromLocationId: string };
+            const asked = (await request.json()) as {
+              fromLocationId: string;
+              lines: { quantity: string }[];
+            };
             previews.push(asked);
             return HttpResponse.json({
               lines: [
@@ -588,6 +599,9 @@ describe('ShipOrderDialog', () => {
                   ],
                   shortBy: null,
                   exceedsOutstanding: false,
+                  ...(asked.fromLocationId === 'east'
+                    ? { asPrinted: asked.lines[0].quantity === '40.0000' }
+                    : {}),
                   printed:
                     asked.fromLocationId === 'east'
                       ? [
@@ -611,10 +625,10 @@ describe('ShipOrderDialog', () => {
           return ship();
         }),
       );
-      return { sent, previews };
+      return { sent, previews, placesRead };
     }
 
-    it('starts at the print’s place, takes its lots as printed, names a lot short on its shelf, and shows the picking note', async () => {
+    it('starts at the print’s place, fills what it lists and takes its lots as printed, names a lot short on its shelf, and shows the picking note', async () => {
       const user = userEvent.setup();
       const { sent } = serveFollowing();
       renderDialog(order);
@@ -640,6 +654,10 @@ describe('ShipOrderDialog', () => {
       ).toContain(
         'LATE now has 10 on Shelf B, where the list says 20: 10 short. Choose lots for Item CALM-90, or print the list again.',
       );
+      // Filled with what the print lists from the one read, never what
+      // can ship first (S20a); nothing more to say of the quantity.
+      expect(screen.getByLabelText('Ship CALM-90')).toHaveValue('40.0000');
+      expect(screen.queryByText(/^Print 1 lists/)).not.toBeInTheDocument();
 
       // Sent with no lots: the server takes the print's.
       const ship = screen.getByRole('button', { name: 'Ship' });
@@ -648,7 +666,7 @@ describe('ShipOrderDialog', () => {
       await expect.poll(() => sent.length).toBe(1);
       expect(sent[0]).toMatchObject({
         fromLocationId: 'east',
-        lines: [{ lineId: 'l1', quantity: '30.0000' }],
+        lines: [{ lineId: 'l1', quantity: '40.0000' }],
       });
       expect(sent[0].lines[0]).not.toHaveProperty('lots');
     });
@@ -687,10 +705,10 @@ describe('ShipOrderDialog', () => {
 
       // As printed, each lot at what its shelf still holds.
       await user.click(screen.getByRole('button', { name: 'Choose lots' }));
-      expect(screen.getByLabelText('Ship from lot EARLY')).toHaveValue(
+      expect(screen.getByLabelText('Ship from lot EARLY, Shelf A')).toHaveValue(
         '20.0000',
       );
-      expect(screen.getByLabelText('Ship from lot LATE')).toHaveValue(
+      expect(screen.getByLabelText('Ship from lot LATE, Shelf B')).toHaveValue(
         '10.0000',
       );
       await user.click(screen.getByRole('button', { name: 'Use these lots' }));
@@ -701,7 +719,7 @@ describe('ShipOrderDialog', () => {
 
     it('prints a list from the place chosen, opens its PDF in the tab it opened, and follows the new print', async () => {
       const user = userEvent.setup();
-      const { previews } = serveFollowing();
+      const { previews, placesRead } = serveFollowing();
       const printed: unknown[] = [];
       server.use(
         http.post('/api/v1/orders/order-1/pick-lists', async ({ request }) => {
@@ -725,6 +743,7 @@ describe('ShipOrderDialog', () => {
 
       await screen.findByText(/^Lots as on Print 1/);
       const asked = previews.length;
+      const read = placesRead.length;
       await user.click(screen.getByRole('button', { name: 'Print pick list' }));
 
       expect(open).toHaveBeenCalledWith('', '_blank');
@@ -733,8 +752,191 @@ describe('ShipOrderDialog', () => {
         .poll(() => tab.location.href)
         .toMatch(/\/pick-lists\/pick-list-2\/pdf\?locale=en$/);
       await expect.poll(() => onPrinted.mock.calls.length).toBe(1);
+      // Ship from's figures read again, for what the new print lists.
+      await expect.poll(() => placesRead.length).toBeGreaterThan(read);
       await expect.poll(() => previews.length).toBeGreaterThan(asked);
       open.mockRestore();
     });
+
+    // S17a, S20a: stock received since the print. The line is filled with
+    // the print's 40 from Ship from's read, and a plain line says 10 more
+    // can ship, print first; another quantity typed is said at its field
+    // before Ship, and Choose lots opens from the printed lots, one
+    // lowered and sent.
+    it('says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as printed', async () => {
+      const user = userEvent.setup();
+      const sent: { lines: { quantity: string; lots?: unknown[] }[] }[] = [];
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () =>
+          HttpResponse.json({
+            places: [
+              offered('east', 'East warehouse', [], 'site', [
+                {
+                  ...figures('l1', '60.0000', '50.0000', '0.0000', '10.0000'),
+                  printed: '40.0000',
+                  moreThanPrinted: '10.0000',
+                },
+              ]),
+            ],
+          }),
+        ),
+        http.post(
+          '/api/v1/orders/order-1/shipments/preview',
+          async ({ request }) => {
+            const asked = (await request.json()) as {
+              lines: { quantity: string }[];
+            };
+            return HttpResponse.json({
+              lines: [
+                {
+                  lineId: 'l1',
+                  sku: 'CALM-90',
+                  quantity: asked.lines[0].quantity,
+                  tracksLots: true,
+                  lots: [
+                    lot('EARLY', { onHand: '20.0000' }),
+                    lot('LATE', {
+                      locationId: 'shelf-2',
+                      locationName: 'Shelf B',
+                      onHand: '30.0000',
+                    }),
+                  ],
+                  shortBy: null,
+                  exceedsOutstanding: false,
+                  asPrinted: asked.lines[0].quantity === '40.0000',
+                  printed: [
+                    printedLot('EARLY'),
+                    printedLot('LATE', {
+                      locationId: 'shelf-2',
+                      locationName: 'Shelf B',
+                      onHand: '30.0000',
+                    }),
+                  ],
+                },
+              ],
+              pickList: PRINT,
+            });
+          },
+        ),
+        http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+          sent.push((await request.json()) as (typeof sent)[number]);
+          return HttpResponse.json(
+            { shipment: { id: 'shipment-1' } },
+            { status: 201 },
+          );
+        }),
+      );
+      renderDialog({
+        ...order,
+        lines: [line('l1', 'CALM-90', '60.0000', true)],
+      } as OrderDetail);
+
+      const quantity = await screen.findByLabelText('Ship CALM-90');
+      expect(quantity).toHaveValue('40.0000');
+      const more = await screen.findByText(
+        'Print 1 lists 40. 10 more can ship now: print the list again to pick them, or choose lots.',
+      );
+      // Plain, not amber: nothing is wrong.
+      expect(more.closest('[role="alert"]')).toBeNull();
+
+      // Fewer typed: said at its field before Ship, the line above gone.
+      await user.clear(quantity);
+      await user.type(quantity, '30');
+      const otherQuantity =
+        'Print 1 lists 40. For another quantity, choose the lots it leaves from.';
+      await waitFor(() =>
+        expect(quantity).toHaveAccessibleDescription(otherQuantity),
+      );
+      expect(
+        screen.getAllByRole('alert').map((alert) => alert.textContent),
+      ).toContain(otherQuantity);
+      expect(screen.queryByText(/more can ship now/)).not.toBeInTheDocument();
+
+      // Choose lots opens as printed; one lowered settles the line.
+      await user.click(screen.getByRole('button', { name: 'Choose lots' }));
+      expect(screen.getByLabelText('Ship from lot EARLY, Shelf A')).toHaveValue(
+        '20.0000',
+      );
+      const late = screen.getByLabelText('Ship from lot LATE, Shelf B');
+      expect(late).toHaveValue('20.0000');
+      await user.clear(late);
+      await user.type(late, '10');
+      await user.click(screen.getByRole('button', { name: 'Use these lots' }));
+      expect(screen.queryByText(otherQuantity)).not.toBeInTheDocument();
+      expect(quantity).not.toHaveAccessibleDescription();
+
+      await user.click(screen.getByRole('button', { name: 'Ship' }));
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0].lines[0]).toEqual({
+        lineId: 'l1',
+        quantity: '30',
+        lots: [
+          { lotId: 'lot-EARLY', locationId: 'shelf-1', quantity: '20.0000' },
+          { lotId: 'lot-LATE', locationId: 'shelf-2', quantity: '10' },
+        ],
+      });
+    });
+  });
+
+  // #282's pick table, Found 6 of step 11: one lot on two shelves of a
+  // site is two fields, each named with its shelf, so a screen reader
+  // tells them apart.
+  it('names each field of a lot on two shelves by its shelf', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          places: [
+            offered('main', 'Main warehouse', [], 'site', [
+              figures('l1', '25.0000', '25.0000'),
+            ]),
+          ],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments/preview', () =>
+        HttpResponse.json({
+          lines: [
+            {
+              lineId: 'l1',
+              sku: 'FOCUS-60CT',
+              quantity: '25.0000',
+              tracksLots: true,
+              lots: [
+                lot('F-2609', {
+                  take: '10.0000',
+                  taken: true,
+                  locationId: 'shelf-a',
+                  locationName: 'Shelf 1-A',
+                }),
+                lot('F-2609', {
+                  take: '10.0000',
+                  taken: true,
+                  locationId: 'shelf-b',
+                  locationName: 'Shelf 1-B',
+                }),
+              ],
+              shortBy: '5.0000',
+              exceedsOutstanding: false,
+              printed: [],
+            },
+          ],
+          pickList: null,
+        }),
+      ),
+    );
+    renderDialog({
+      ...ORDER,
+      lines: [line('l1', 'FOCUS-60CT', '25.0000', true)],
+    } as OrderDetail);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Choose lots' }),
+    );
+    expect(
+      screen.getByLabelText('Ship from lot F-2609, Shelf 1-A'),
+    ).toHaveValue('10.0000');
+    expect(
+      screen.getByLabelText('Ship from lot F-2609, Shelf 1-B'),
+    ).toHaveValue('10.0000');
   });
 });

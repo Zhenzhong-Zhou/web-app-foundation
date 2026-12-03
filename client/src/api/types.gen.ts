@@ -3481,6 +3481,8 @@ export type ShipFromLine = {
   heldForOthers: string;
   notHere: string;
   expired: string;
+  printed?: string;
+  moreThanPrinted?: string;
 };
 
 export type ShipFromPlace = {
@@ -3605,6 +3607,7 @@ export type ShipmentPlanLine = {
   shortBy: string | null;
   exceedsOutstanding: boolean;
   printed: Array<PrintedLot>;
+  asPrinted?: boolean;
 };
 
 export type ShipmentPlan = {

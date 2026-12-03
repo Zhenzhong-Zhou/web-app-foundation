@@ -1331,7 +1331,17 @@ a second organization.
   which opens the same PDF. Switch the app to 中文 and press Pick list
   again: the PDF is in Chinese, and the line says 第 2 次打印. Open
   Ship: Ship from is Main, a note reads "Lots as on Print 2, …", and
-  Focus 60ct's lots are those the list printed. Close it, correct the
+  Focus 60ct's lots are those the list printed, its Ship 338.0000, what
+  the list prints. Type 300 there: an amber line under it reads "Print
+  2 lists 338. For another quantity, choose the lots it leaves from.",
+  and Tab reaches its Choose lots, which opens with the printed lots,
+  each field named with its shelf ("Ship from lot FOC-2609-01, …");
+  lower one so they add up to 300 and Use these lots: the line goes.
+  Close Ship, receive 10 more Focus 60ct into Main on Inventory, and
+  open Ship again: its Ship still reads 338.0000, and a plain line, not
+  amber, reads "Print 2 lists 338. 10 more can ship now: print the list
+  again to pick them, or choose lots."; correct those 10 away again.
+  Close it, correct the
   count of FOC-2609-01 in Blending room down by 10 on Inventory, and
   open Ship again: an amber line under Focus 60ct names FOC-2609-01,
   what Blending room holds now, what the list says, and 10 short.
@@ -8444,6 +8454,11 @@ first.
 - 2026-12-02: ADR-097, S16, Release's shortfall says how much there has
   expired, as Ship's does, where it named the expired lots: MC-502 and
   MC-514 changed.
+- 2026-12-02: ADR-097, S17a, Ship filled from the print: a line the
+  latest print covers is filled with what it lists, more that can ship
+  since is said in a plain line before Ship, another quantity typed is
+  said at its line, and Choose lots names each field with its shelf from
+  a whole site: MC-616 extended.
 - 2026-12-02: #549, History's side panel is named by its heading for a
   screen reader: MC-R120 added.
 - 2026-12-02: #591, Uncategorised emptied on a type's tab names that

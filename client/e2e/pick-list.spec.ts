@@ -1,10 +1,10 @@
-import type { Page, Request } from '@playwright/test';
+import type { APIRequestContext, Page, Request } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { created, createLocation, signInAs } from './support/api';
+import { created, createLocation, daysFromNow, signInAs } from './support/api';
 import { demoSale } from './support/demo-sale';
 import { saidBy, saidOn } from './support/said';
-import { moveLot } from './support/stock';
+import { moveLot, receive } from './support/stock';
 
 /**
  * The pick list as ADR-097 draws it, rows 1, 6 and 7 of its interaction
@@ -13,8 +13,26 @@ import { moveLot } from './support/stock';
  * the shelf changed since the print is refused, nothing moved, the amber
  * line naming the lot and the gap, focus on that line's Choose lots; a
  * picking note typed on the order's form is saved with it and shown on
- * its page. On the demo sale of 500 (demoSale).
+ * its page. And Ship filled from the print (S17a, S20a), the second row
+ * as it now reads, "the print's quantities, or what can ship with none":
+ * stock received since says before Ship that more can ship, and Ship
+ * ships the print, nothing refused; fewer typed asks at its line for the
+ * lots, which open as printed. On the demo sale of 500 (demoSale).
  */
+
+/** Each lot a shipment of the order carried, and how much of it. */
+async function shippedLots(
+  api: APIRequestContext,
+  orderId: string,
+): Promise<string[][]> {
+  const response = await api.get(`/v1/orders/${orderId}/shipments`);
+  const shipments = (await response.json()) as {
+    items: { sku: string; lotCode: string | null; quantity: string }[];
+  }[];
+  return shipments.flatMap((shipment) =>
+    shipment.items.map((item) => [item.sku, item.lotCode ?? '', item.quantity]),
+  );
+}
 
 /** A message with one value left to match anything, as a pattern. */
 function matching(said: string, any: string): RegExp {
@@ -170,6 +188,116 @@ test('Ship after the shelf changed since the print is refused, nothing moved, th
     'aria-selected',
     'true',
   );
+});
+
+test('Ship after stock received since the print fills what the print lists, says before Ship that 10 more can ship, and ships the print with nothing refused', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, focus, site, shelfB } = await demoSale(api);
+  // Printed from Main warehouse: F-2609, 200 on Shelf 1-A, F-2611, 138 on
+  // Shelf 1-B, and the boxes. Then 10 more arrive, on no paper.
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  await receive(api, focus, shelfB, '10', {
+    code: 'F-2612',
+    expiresAt: daysFromNow(400),
+  });
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+
+  await expect(ship.getByRole('combobox', { name: /Ship from/ })).toHaveText(
+    'Main warehouse · whole site',
+  );
+  // The print's 338, from the one read; never the 348 that can ship.
+  await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
+  await expect(ship.getByLabel('Ship E2E-BOX-S')).toHaveValue('6.0000');
+  const more = ship.getByText(
+    saidOn('en', 'orders.ship.morePrinted', {
+      number: 1,
+      printed: '338',
+      more: '10',
+    }),
+  );
+  await expect(more).toBeVisible();
+  // Plain, not amber: nothing is wrong.
+  await expect(
+    ship.getByRole('alert').filter({ hasText: /more can ship now/ }),
+  ).toHaveCount(0);
+
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(await shippedLots(api, orderId)).toEqual([
+    ['E2E-BOX-S', '', '6.0000'],
+    ['E2E-FOCUS', 'F-2609', '200.0000'],
+    ['E2E-FOCUS', 'F-2611', '138.0000'],
+  ]);
+});
+
+test('Ship with fewer typed than the print says so at its line, Choose lots opens with the printed lots, and one lowered ships', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  const quantity = ship.getByLabel('Ship E2E-FOCUS');
+  await expect(quantity).toHaveValue('338.0000');
+
+  // Fewer picked than the paper: said before Ship, at the line.
+  await quantity.fill('300');
+  const otherQuantity = saidOn('en', 'orders.ship.otherThanPrinted', {
+    number: 1,
+    printed: '338',
+  });
+  await expect(
+    ship.getByRole('alert').filter({ hasText: otherQuantity }),
+  ).toBeVisible();
+  await expect(quantity).toHaveAccessibleDescription(otherQuantity);
+
+  // Its Choose lots is the next stop from the field.
+  await quantity.press('Tab');
+  const choose = ship.getByRole('button', { name: 'Choose lots' });
+  await expect(choose).toBeFocused();
+  await choose.click();
+  await expect(ship.getByLabel('Ship from lot F-2609')).toHaveValue('200.0000');
+  const f2611 = ship.getByLabel('Ship from lot F-2611');
+  await expect(f2611).toHaveValue('138.0000');
+  await f2611.fill('100');
+  await ship.getByRole('button', { name: 'Use these lots' }).click();
+  await expect(
+    ship.getByRole('alert').filter({ hasText: otherQuantity }),
+  ).toHaveCount(0);
+
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+  expect(await shippedLots(api, orderId)).toEqual([
+    ['E2E-BOX-S', '', '6.0000'],
+    ['E2E-FOCUS', 'F-2609', '200.0000'],
+    ['E2E-FOCUS', 'F-2611', '100.0000'],
+  ]);
 });
 
 test('a picking note typed on the order’s form is saved with it and shown on its page', async ({

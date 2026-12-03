@@ -591,13 +591,13 @@ export function ReleaseRunDialog({
                         id: 'production.release.use',
                         defaultMessage: 'Use',
                       })}
-                      fieldLabel={(code) =>
+                      fieldLabel={(lot) =>
                         intl.formatMessage(
                           {
                             id: 'production.release.useFromLot',
                             defaultMessage: 'Use from lot {code}',
                           },
-                          { code },
+                          { code: lot.code },
                         )
                       }
                     />

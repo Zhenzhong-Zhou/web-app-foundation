@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { readableQuantity } from '../../common/readable-quantity';
@@ -96,16 +96,65 @@ export interface FollowedLot {
 }
 
 /**
- * The lots of a print that Ship still follows (ADR-097, R8): each lot on
- * its shelf, in printed order, with what the shelf holds of it now, the
- * gap where it holds less, and whether it has expired since, by usable
- * stock's own test (notExpired).
+ * The lot lines of a print that Ship still follows (ADR-097, R8), as a
+ * query to select from: each row the print's line, lot, shelf, quantity
+ * and position, with the line's item. Written once, for the lots Ship
+ * takes (lotsToFollow) and the print's total that Ship from gives
+ * (shipFromRows), so the two cannot disagree on which lines a print
+ * covers.
  *
  * A line that a shipment standing since the print has carried is done
  * with it, so its lots are not followed again: the next Ship of what is
  * left of it picks afresh, or by a new print. Stock with no lot is
  * printed and never followed: it is taken shelf by shelf in path order,
  * as the print listed it, and no recall reads which.
+ */
+export function followedLines(
+  organizationId: string,
+  orderId: string,
+  printId: string,
+): SQL {
+  const org = sql`${organizationId}::uuid`;
+  return sql`
+    select
+      pll.order_line_id,
+      pll.lot_id,
+      pll.location_id,
+      pll.quantity,
+      pll.position,
+      ol.variant_id
+    from pick_list_lines pll
+    join order_lines ol
+      on ol.id = pll.order_line_id
+      and ol.organization_id = ${org}
+    where pll.organization_id = ${org}
+      and pll.pick_list_id = ${printId}::uuid
+      and pll.lot_id is not null
+      and not exists (
+        select 1
+        from shipments s
+        join stock_movements sm
+          on sm.organization_id = ${org}
+          and sm.reference_type = 'shipment'
+          and sm.reference_id = s.id
+          and sm.variant_id = ol.variant_id
+        where s.organization_id = ${org}
+          and s.order_id = ${orderId}::uuid
+          and s.created_at > (
+            select p.created_at from pick_lists p
+            where p.organization_id = ${org}
+              and p.id = ${printId}::uuid
+          )
+          and s.voided_at is null
+      )
+  `;
+}
+
+/**
+ * The lots of a print that Ship still follows (followedLines): each lot
+ * on its shelf, in printed order, with what the shelf holds of it now,
+ * the gap where it holds less, and whether it has expired since, by
+ * usable stock's own test (notExpired).
  */
 export async function lotsToFollow(
   tx: Tx,
@@ -140,38 +189,15 @@ export async function lotsToFollow(
         then (pll.quantity - coalesce(sl.quantity, 0))::numeric(18, 4)::text
       end as short_by,
       not ${notExpired(today)} as expired
-    from pick_list_lines pll
-    join order_lines ol
-      on ol.id = pll.order_line_id
-      and ol.organization_id = ${org}
+    from (${followedLines(organizationId, orderId, print.id)}) pll
     join lots lt
       on lt.id = pll.lot_id
       and lt.organization_id = ${org}
     left join stock_levels sl
       on sl.organization_id = ${org}
-      and sl.variant_id = ol.variant_id
+      and sl.variant_id = pll.variant_id
       and sl.location_id = pll.location_id
       and sl.lot_id = pll.lot_id
-    where pll.organization_id = ${org}
-      and pll.pick_list_id = ${print.id}::uuid
-      and pll.lot_id is not null
-      and not exists (
-        select 1
-        from shipments s
-        join stock_movements sm
-          on sm.organization_id = ${org}
-          and sm.reference_type = 'shipment'
-          and sm.reference_id = s.id
-          and sm.variant_id = ol.variant_id
-        where s.organization_id = ${org}
-          and s.order_id = ${orderId}::uuid
-          and s.created_at > (
-            select p.created_at from pick_lists p
-            where p.organization_id = ${org}
-              and p.id = ${print.id}::uuid
-          )
-          and s.voided_at is null
-      )
     order by pll.position
   `);
 
@@ -187,6 +213,31 @@ export async function lotsToFollow(
     shortBy: row.short_by,
     expired: row.expired,
   }));
+}
+
+/**
+ * What a print lists for one line, its followed lots summed, and whether
+ * a quantity is that, both in SQL (ADR-025): Ship's check of the quantity
+ * sent (printedPick) and the preview's flag (`asPrinted`) alike.
+ */
+export async function printedTotal(
+  tx: Tx,
+  lots: Pick<FollowedLot, 'quantity'>[],
+  quantity: string,
+): Promise<{ printed: string; matches: boolean }> {
+  const values = sql.join(
+    lots.map((lot) => sql`(${lot.quantity}::numeric)`),
+    sql`, `,
+  );
+  const [total] = (
+    await tx.execute<{ printed: string; matches: boolean }>(sql`
+      select
+        sum(v.q)::numeric(18, 4)::text as printed,
+        sum(v.q) = ${quantity}::numeric as matches
+      from (values ${values}) as v(q)
+    `)
+  ).rows;
+  return total;
 }
 
 /**
@@ -244,18 +295,7 @@ export async function printedPick(
     }
   }
 
-  const values = sql.join(
-    lots.map((lot) => sql`(${lot.quantity}::numeric)`),
-    sql`, `,
-  );
-  const [total] = (
-    await tx.execute<{ printed: string; matches: boolean }>(sql`
-      select
-        sum(v.q)::numeric(18, 4)::text as printed,
-        sum(v.q) = ${quantity}::numeric as matches
-      from (values ${values}) as v(q)
-    `)
-  ).rows;
+  const total = await printedTotal(tx, lots, quantity);
 
   if (!total.matches) {
     throw changed(

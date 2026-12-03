@@ -23876,6 +23876,12 @@
           },
           "expired": {
             "type": "string"
+          },
+          "printed": {
+            "type": "string"
+          },
+          "moreThanPrinted": {
+            "type": "string"
           }
         },
         "required": [
@@ -24475,6 +24481,9 @@
             "items": {
               "$ref": "#/components/schemas/PrintedLot"
             }
+          },
+          "asPrinted": {
+            "type": "boolean"
           }
         },
         "required": [

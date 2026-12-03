@@ -130,10 +130,14 @@ function expiryToAdd(
  *
  * Where the order's latest pick list was printed from the place chosen,
  * which Ship from then starts at, each line it lists takes its printed
- * lots, "Lots as on Print 2" (R8): a lot that has left its shelf or
- * expired since is named with the gap, in amber, and Ship, refused for
- * it, gives focus to that line's Choose lots. Print pick list prints
- * from the place chosen, and the lines follow the new print.
+ * lots, "Lots as on Print 2" (R8), and is filled with what the print
+ * lists, from the same read (S17a, S20a): more that can ship now is said
+ * in a plain line, and another quantity typed is said at its line, both
+ * before Ship, so nothing is refused after it for the quantity. A lot
+ * that has left its shelf or expired since is named with the gap, in
+ * amber, and Ship, refused for it, gives focus to that line's Choose
+ * lots. Print pick list prints from the place chosen, and the lines
+ * follow the new print.
  */
 export function ShipOrderDialog({
   open,
@@ -228,9 +232,13 @@ export function ShipOrderDialog({
   }
 
   function quantityOf(line: OrderLine): string {
-    // Shown the reader's way, 6,0000 in French, and read back the same.
+    const figures = figuresOf(line);
+    // Shown the reader's way, 6,0000 in French, and read back the same:
+    // what the print lists where Ship follows one that covers the line,
+    // which Ship takes as printed (S17a, S20a), else what can ship.
     return (
-      typed[line.id] ?? formatQuantity(figuresOf(line)?.canShip ?? '0.0000')
+      typed[line.id] ??
+      formatQuantity(figures?.printed ?? figures?.canShip ?? '0.0000')
     );
   }
 
@@ -297,13 +305,14 @@ export function ShipOrderDialog({
   }
 
   // Printed from here: each line follows the new print, filled with what
-  // can ship, and the page reads it again for its own line.
+  // it lists. Ship from's figures and the page's order are read again
+  // first, so the quantities change once, to the print's (S20a).
   const pickList = usePrintPickList(order.id, async () => {
+    await Promise.all([read.reload(), onPrinted()]);
     setTyped({});
     setPicks({});
     setChoosing(null);
     setAttempt((count) => count + 1);
-    await onPrinted();
   });
 
   function setQuantity(lineId: string, value: string) {
@@ -911,6 +920,18 @@ export function ShipOrderDialog({
                 const picking = pickingOf(line.id);
                 const isChoosing = choosing?.lineId === line.id;
                 const why = whyNot(line);
+                const figures = figuresOf(line);
+                // What the print lists, where Ship follows one that covers
+                // the line and no lots chosen by hand settle it (S17a,
+                // S20a): another quantity asks for its lots at the field,
+                // and more that can ship now is said before Ship.
+                const printed = !picks[line.id] ? figures?.printed : undefined;
+                const otherQuantity = !!printed && entry?.asPrinted === false;
+                const more =
+                  printed && !otherQuantity
+                    ? figures?.moreThanPrinted
+                    : undefined;
+                const otherQuantityId = `ship-${line.id}-other-quantity`;
 
                 return (
                   <Stack key={line.id} spacing={1}>
@@ -971,6 +992,10 @@ export function ShipOrderDialog({
                               },
                               { sku: line.sku },
                             ),
+                            // What the field needs, said under its line.
+                            'aria-describedby': otherQuantity
+                              ? otherQuantityId
+                              : undefined,
                           },
                         }}
                         sx={{ width: rem(140), ml: 'auto' }}
@@ -978,6 +1003,47 @@ export function ShipOrderDialog({
                     </Stack>
 
                     {why && <Alert severity="warning">{why}</Alert>}
+
+                    {/* Another quantity than the print's: at its field,
+                        before Ship, which the server would refuse. */}
+                    {printed && otherQuantity && (
+                      <Alert id={otherQuantityId} severity="warning">
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.otherThanPrinted',
+                            defaultMessage:
+                              'Print {number} lists {printed}. For another quantity, choose the lots it leaves from.',
+                          },
+                          {
+                            number: order.pickList?.number,
+                            printed: displayQuantity(printed),
+                          },
+                        )}
+                      </Alert>
+                    )}
+
+                    {/* Received since the print: nobody has picked it, so
+                        a new print comes first. Plain, as nothing is
+                        wrong. */}
+                    {printed && more && !isNothing(more) && (
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.morePrinted',
+                            defaultMessage:
+                              'Print {number} lists {printed}. {more} more can ship now: print the list again to pick them, or choose lots.',
+                          },
+                          {
+                            number: order.pickList?.number,
+                            printed: displayQuantity(printed),
+                            more: displayQuantity(more),
+                          },
+                        )}
+                      </Typography>
+                    )}
 
                     {entry?.exceedsOutstanding && (
                       <Alert severity="warning">
@@ -1148,14 +1214,31 @@ export function ShipOrderDialog({
                             id: 'orders.lines.ship',
                             defaultMessage: 'Ship',
                           })}
-                          fieldLabel={(code) =>
-                            intl.formatMessage(
-                              {
-                                id: 'orders.ship.fromLot',
-                                defaultMessage: 'Ship from lot {code}',
-                              },
-                              { code },
-                            )
+                          // From a whole site, with its shelf: one lot on two
+                          // shelves is two fields, each its own name.
+                          fieldLabel={(lot) =>
+                            from?.hasPlacesInside && lot.locationName
+                              ? intl.formatMessage(
+                                  {
+                                    id: 'orders.ship.fromLotOnShelf',
+                                    defaultMessage:
+                                      'Ship from lot {code}, {shelf}',
+                                  },
+                                  {
+                                    code: lot.code,
+                                    shelf: nameAndCode(
+                                      lot.locationName,
+                                      lot.locationCode,
+                                    ),
+                                  },
+                                )
+                              : intl.formatMessage(
+                                  {
+                                    id: 'orders.ship.fromLot',
+                                    defaultMessage: 'Ship from lot {code}',
+                                  },
+                                  { code: lot.code },
+                                )
                           }
                           // Focus on its first quantity, as it opens.
                           focusFirst

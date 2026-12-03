@@ -210,6 +210,12 @@ export class ShipmentPlanLine {
    * shipped since.
    */
   printed!: PrintedLot[];
+  /**
+   * Whether the quantity asked is what the print lists for the line, the
+   * printed lots summed: Ship sent with no lots refuses any other (S17a,
+   * S20a). Absent where `printed` is empty.
+   */
+  asPrinted?: boolean;
 }
 
 /** POST /orders/:id/shipments/preview. */
@@ -246,6 +252,20 @@ export class ShipFromLine {
    * not part of it.
    */
   expired!: string;
+  /**
+   * What the order's latest pick list lists for the line, its lots
+   * summed, which Ship fills and takes as printed (ADR-097, R8; S17a,
+   * S20a). Only at the place it was printed from, and only for a line it
+   * covers: absent at every other place, for a line with no lot printed,
+   * and for one a shipment has carried since the print.
+   */
+  printed?: string;
+  /**
+   * How much more than `printed` can ship from here now, "0.0000" for
+   * none: received since the print, and not on the paper. Present
+   * exactly where `printed` is.
+   */
+  moreThanPrinted?: string;
 }
 
 /** A place Ship from offers: one that holds some of the order (R5). */

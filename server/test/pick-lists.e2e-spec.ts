@@ -39,10 +39,23 @@ interface PickListResponse {
   locationPath: string[];
 }
 
+interface PlacesResponse {
+  places: {
+    locationId: string;
+    lines: {
+      lineId: string;
+      canShip: string;
+      printed?: string;
+      moreThanPrinted?: string;
+    }[];
+  }[];
+}
+
 interface PlanResponse {
   pickList: PickListResponse | null;
   lines: {
     lineId: string;
+    asPrinted?: boolean;
     printed: {
       code: string;
       locationName: string | null;
@@ -649,6 +662,99 @@ describe('Pick lists (e2e)', () => {
       await ship(alpha, w, [{ lineId: w.calmLine, quantity: '30' }]).expect(
         201,
       );
+    });
+
+    /** Each line's figures at one place of Ship from's read. */
+    async function placeLines(org: Org, w: Warehouse, locationId: string) {
+      const { places } = body<PlacesResponse>(
+        await org.agent
+          .get(`/v1/orders/${w.order.id}/shipments/places`)
+          .expect(200),
+      );
+      const place = places.find((each) => each.locationId === locationId)!;
+      return (lineId: string) =>
+        place.lines.find((line) => line.lineId === lineId)!;
+    }
+
+    it('gives at the print’s place what it lists and how much more can ship, after a receipt and with none, and neither at another place (S20a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      // No print yet: neither figure anywhere.
+      const before = await placeLines(alpha, w, w.site);
+      expect(before(w.calmLine)).not.toHaveProperty('printed');
+      expect(before(w.calmLine)).not.toHaveProperty('moreThanPrinted');
+
+      await printed(alpha, w);
+      const atPrint = await placeLines(alpha, w, w.site);
+      expect(atPrint(w.calmLine)).toMatchObject({
+        canShip: '35.0000',
+        printed: '35.0000',
+        moreThanPrinted: '0.0000',
+      });
+      // Stock with no lot is never followed, so the print covers no line
+      // of it.
+      expect(atPrint(w.scoopLine)).not.toHaveProperty('printed');
+      expect(atPrint(w.scoopLine)).not.toHaveProperty('moreThanPrinted');
+
+      // Received after the print: 3 more can ship than the paper lists.
+      await alpha.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: w.calm,
+          toLocationId: w.a1,
+          quantity: '3',
+          reason: 'receipt',
+          lot: { code: 'SINCE', expiresAt: inDays(90) },
+        })
+        .expect(201);
+      const after = await placeLines(alpha, w, w.site);
+      expect(after(w.calmLine)).toMatchObject({
+        canShip: '38.0000',
+        printed: '35.0000',
+        moreThanPrinted: '3.0000',
+      });
+
+      // Another place, inside the print's own: neither.
+      const zone = await placeLines(alpha, w, w.zoneA);
+      expect(zone(w.calmLine).canShip).toBe('18.0000');
+      expect(zone(w.calmLine)).not.toHaveProperty('printed');
+      expect(zone(w.calmLine)).not.toHaveProperty('moreThanPrinted');
+    });
+
+    it('flags whether the quantity asked is the print’s, and gives no flag where the print does not cover the line (S20a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+
+      const preview = async (
+        fromLocationId: string,
+        lines: { lineId: string; quantity: string }[],
+      ) =>
+        body<PlanResponse>(
+          await alpha.agent
+            .post(`/v1/orders/${w.order.id}/shipments/preview`)
+            .send({ fromLocationId, lines })
+            .expect(200),
+        ).lines;
+
+      const asPrinted = await preview(w.site, [
+        { lineId: w.calmLine, quantity: '35' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]);
+      expect(asPrinted[0].asPrinted).toBe(true);
+      expect(asPrinted[1]).not.toHaveProperty('asPrinted');
+
+      const fewer = await preview(w.site, [
+        { lineId: w.calmLine, quantity: '30' },
+      ]);
+      expect(fewer[0].asPrinted).toBe(false);
+
+      // Asked of a place the print was not made from: no print to follow.
+      const elsewhere = await preview(w.zoneA, [
+        { lineId: w.calmLine, quantity: '15' },
+      ]);
+      expect(elsewhere[0]).not.toHaveProperty('asPrinted');
     });
   });
 
