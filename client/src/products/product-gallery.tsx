@@ -655,14 +655,12 @@ export function ProductGallery({
           id: 'products.gallery.removed',
           defaultMessage: 'Image removed',
         })}
-        action={
-          <Button ref={undoButton} color="inherit" onClick={undo}>
-            {intl.formatMessage({
-              id: 'products.gallery.undo',
-              defaultMessage: 'Undo',
-            })}
-          </Button>
-        }
+        undoLabel={intl.formatMessage({
+          id: 'products.gallery.undo',
+          defaultMessage: 'Undo',
+        })}
+        onUndo={undo}
+        undoRef={undoButton}
       />
 
       {viewing !== null && images[viewing] && (

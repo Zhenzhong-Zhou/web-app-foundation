@@ -5470,6 +5470,13 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R122** *(The gallery's and Home's Undo were the theme's filled
+  button, their focus ring the accent, under 3 : 1 on the message, #545)*
+  On an item's page, remove an image; on Home, as a newcomer, dismiss the
+  welcome card. In each message, Undo is plain words in the message's own
+  colour, as Items' Undo after Set category is, and Tab to it shows a ring
+  in those words, plain to see. The same in light and dark.
+
 - **MC-R121** *(A search finding nothing with a category on offered Clear
   search, which left the category on and the list still empty, #569)* On
   Items, choose a category, then search for zzz: the list reads "Nothing
@@ -8312,3 +8319,5 @@ first.
   type, and only All says every item has a category: MC-R119 added.
 - 2026-12-02: #569, a search finding nothing with filters on names them,
   and Show all items clears the search with them: MC-R121 added.
+- 2026-12-02: #545, one Undo for every message that offers it, the
+  gallery's and Home's now with Items' colours and ring: MC-R122 added.
