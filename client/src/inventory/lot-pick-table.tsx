@@ -181,7 +181,7 @@ export function LotPickTable<L extends PickableLot>({
             {
               id: 'orders.ship.lotExpired',
               defaultMessage:
-                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
             },
             { code: <Reference>{lot.code}</Reference> },
           )}

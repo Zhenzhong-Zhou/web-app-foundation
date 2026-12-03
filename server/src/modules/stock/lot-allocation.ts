@@ -747,7 +747,7 @@ export async function assertPickedLots(
         {
           id: 'stock.lots.chosenExpired',
           defaultMessage:
-            'Lot {code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+            'Lot {code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
         },
         { code: lapsed.code },
       ),

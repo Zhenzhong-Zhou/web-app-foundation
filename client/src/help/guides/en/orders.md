@@ -54,7 +54,7 @@ Where a place above this one ships more, the line says which to choose, to take 
 
 ## An expired lot {#expired}
 
-A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**, or send it back to its supplier. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
+A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
 
 ## A customer who needs days left {#days-left}
 
@@ -140,7 +140,7 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - An order that goods have moved against cannot be cancelled. Close it instead.
 - An item cannot be added to a confirmed order. Raise a new order for it.
 - A line cannot change once goods are received against it. Close it short, and raise a new order for anything more.
-- An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory, or send it back to its supplier.
+- An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory.
 - A sale whose pick list is out of date cannot ship until the lots are settled: a printed lot has left its shelf or expired, or the quantity is not the one printed. Choose lots, or print the list again.
 - A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
 - Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.

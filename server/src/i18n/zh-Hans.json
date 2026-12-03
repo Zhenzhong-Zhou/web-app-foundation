@@ -1205,7 +1205,7 @@
   "stock.lotTrackingNotForEquipment": "{sku} 是设备，按所在位置清点，从不按批次。如需跟踪其批次，请先更改物品类型。",
   "stock.lotTrackingStarted": "{sku} 已开始按批次跟踪。请重新加载页面，填写其批次。",
   "stock.lotTypedOrMade": "请照包装上的印刷填写批号，或生成批次编码，二者只选其一。",
-  "stock.lots.chosenExpired": "批次 {code} 已过期，不能发货，也不能用于生产。请在库存中用“更正库存数量”将其报废，或退回给供应商。",
+  "stock.lots.chosenExpired": "批次 {code} 已过期，不能发货，也不能用于生产。请在库存中用“更正库存数量”将其报废。",
   "stock.lots.chosenOutside": "批次 {code} 选自拣货库位之外的库位，或选自不可发货的库位。请重新选择批次。",
   "stock.lots.chosenShort": "该库位的批次 {code} 库存不足：已选 {quantity}，还差 {shortBy}。请重新选择批次。",
   "stock.lots.locationShort": "该库位各批次中的 {sku} 库存不足：需要 {quantity}，还差 {shortBy}。",

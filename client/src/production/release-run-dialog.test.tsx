@@ -572,7 +572,7 @@ describe('ReleaseRunDialog lots', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        /has expired, so it cannot ship or go into a run\. Write it off on Inventory with Correct the count, or send it back to its supplier\./,
+        /has expired, so it cannot ship or go into a run\. Write it off on Inventory with Correct the count\./,
       ),
     ).toHaveTextContent(/^BLEND-1910 has expired/);
     expect(screen.getByLabelText('Use from lot BLEND-2609')).toHaveValue(

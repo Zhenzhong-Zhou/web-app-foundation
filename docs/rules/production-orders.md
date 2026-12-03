@@ -174,8 +174,7 @@ file is kept is in the [README](README.md).
   the pick before Release is pressed; release picks again against stock
   as it is then. Its Choose lots is the table Ship draws, each lot's code
   a link to its trace: an expired lot reads "Expired N days ago", takes
-  no quantity, and the line under the table says to write it off or send
-  it back to its supplier. Where the place is short, the dialog says by
+  no quantity, and the line under the table says to write it off. Where the place is short, the dialog says by
   how much across its lots still in date, and how much there has
   expired, the issue plan's own figure, "0.0000" when none, written as
   Ship from's read writes it, and then said nowhere, as Ship says it.
@@ -194,8 +193,7 @@ file is kept is in the [README](README.md).
 - **Lots chosen by hand must add up to exactly what the line needs,
   and none may have expired.** Lots chosen for a component the maker
   supplies, or for one that does not track lots, are refused; so is an
-  expired lot, the refusal naming it and saying to write it off or send
-  it back to its supplier. Where the components already sit where the
+  expired lot, the refusal naming it and saying to write it off. Where the components already sit where the
   run is made, the lots chosen are not checked nor used, and close takes
   its own, a fault (#777).
   [ADR-039](../adr/0039-component-lots.md#decision--a-person-can-replace-the-pick-for-a-line) ·

@@ -558,7 +558,7 @@ describe('ShipOrderDialog', () => {
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
     ).toContain(
-      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
     );
     expect(screen.getByRole('columnheader', { name: 'Shelf' })).toBeVisible();
 

@@ -105,7 +105,7 @@ test('Choose lots opens the line’s lots, an expired lot taking no quantity, an
   );
   await expect(ship.getByLabel('Ship from lot F-2410')).toHaveCount(0);
   await expect(ship).toContainText(
-    'F-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+    'F-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
   );
 
   await ship.getByRole('button', { name: 'Cancel' }).first().click();

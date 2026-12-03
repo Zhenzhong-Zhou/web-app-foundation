@@ -1650,7 +1650,7 @@
   "orders.ship.fromLot": "Ship from lot {code}",
   "orders.ship.fromLotOnShelf": "Ship from lot {code}, {shelf}",
   "orders.ship.lineLabel": "Ship {sku}",
-  "orders.ship.lotExpired": "{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.",
+  "orders.ship.lotExpired": "{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.",
   "orders.ship.lotOnShelf": "{lot} from {shelf}",
   "orders.ship.lotTake": "{code}: {quantity}",
   "orders.ship.lotTakeWith": "{code} ({expiry}): {quantity}",

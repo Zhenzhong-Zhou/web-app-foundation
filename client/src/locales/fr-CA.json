@@ -1650,7 +1650,7 @@
   "orders.ship.fromLot": "Expédier du lot {code}",
   "orders.ship.fromLotOnShelf": "Expédier du lot {code}, {shelf}",
   "orders.ship.lineLabel": "Expédier {sku}",
-  "orders.ship.lotExpired": "Le lot {code} est périmé : il ne peut être ni expédié ni utilisé en fabrication. Retirez-le du stock dans Inventaire avec Corriger le compte, ou renvoyez-le à son fournisseur.",
+  "orders.ship.lotExpired": "Le lot {code} est périmé : il ne peut être ni expédié ni utilisé en fabrication. Retirez-le du stock dans Inventaire avec Corriger le compte.",
   "orders.ship.lotOnShelf": "{lot} depuis {shelf}",
   "orders.ship.lotTake": "{code} : {quantity}",
   "orders.ship.lotTakeWith": "{code} ({expiry}) : {quantity}",

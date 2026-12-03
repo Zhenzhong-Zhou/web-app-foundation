@@ -1205,7 +1205,7 @@
   "stock.lotTrackingNotForEquipment": "{sku} is equipment, counted where it stands and never by lot. To track its lots, change the item’s type first.",
   "stock.lotTrackingStarted": "Lot tracking has started for {sku}. Reload to give its lot.",
   "stock.lotTypedOrMade": "Type the lot number as printed, or make a code for us, not both.",
-  "stock.lots.chosenExpired": "Lot {code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.",
+  "stock.lots.chosenExpired": "Lot {code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.",
   "stock.lots.chosenOutside": "Lot {code} was chosen at a place outside the one picked from, or at one not marked available. Choose its lots again.",
   "stock.lots.chosenShort": "Not enough of lot {code} at that location: {quantity} chosen, {shortBy} short. Choose its lots again.",
   "stock.lots.locationShort": "Not enough {sku} in lots at that location: {quantity} needed, {shortBy} short.",

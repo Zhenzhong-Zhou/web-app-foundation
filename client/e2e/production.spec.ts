@@ -328,7 +328,7 @@ test('Choose lots at release lists an expired lot taking no quantity, the line u
   await expect(
     release.getByRole('alert').filter({ hasText: 'OLD-LOT' }),
   ).toHaveText(
-    'OLD-LOT has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+    'OLD-LOT has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
   );
 
   // Back as today: the automatic pick again, the table gone.

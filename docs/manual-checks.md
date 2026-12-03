@@ -1191,7 +1191,7 @@ a second organization.
   lots. In Choose lots, the table Ship draws too *(#282)*, each lot's
   code is a link to its trace, and the expired lot reads "Expired N days
   ago" with no field, the line under the table saying to write it off on
-  Inventory with Correct the count or send it back to its supplier; Use
+  Inventory with Correct the count; Use
   earliest expiry closes the table. Sent by hand anyway, Release is
   refused, naming the lot and saying the same. With too few good lots
   there, the dialog says before Release how short the place is across
@@ -1358,7 +1358,7 @@ a second organization.
   quantity; FOC-2609-01 is listed once for each shelf, its code a link
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
-  the count or send it back to its supplier. Cancel, and Use these lots
+  the count. Cancel, and Use these lots
   after changing the quantities, each brings focus back to Choose lots,
   the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
   from: Ship reads 300.0000, a line says it was read again for Shelf
