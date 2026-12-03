@@ -464,6 +464,12 @@ async function buildProbes(
   const probes: Probe[] = [
     { name: 'orders: open', run: () => orders.list({}) },
     { name: 'orders: all', run: () => orders.list({ status: 'all' }) },
+    // Closed, or received or shipped in full (#698): the large volume
+    // closes none, so every row is the second kind, worked out.
+    {
+      name: 'orders: fulfilled',
+      run: () => orders.list({ status: 'fulfilled' }),
+    },
     {
       name: 'orders: one customer',
       run: () => orders.list({ status: 'all', partnerId: org.customerId }),

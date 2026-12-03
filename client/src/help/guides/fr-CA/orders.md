@@ -93,7 +93,7 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 
 - **Brouillon** : rédigée, pas encore convenue.
 - **Confirmée** : convenue avec le partenaire. Son étiquette dit combien est arrivé, comme plus haut.
-- **Reçue** ou **Expédiée** : close. Le filtre de la liste appelle les deux **Exécutées**.
+- **Reçue** ou **Expédiée** : close. Le filtre de la liste appelle les deux **Exécutées**, avec à côté une commande confirmée **Entièrement reçue** ou **Entièrement expédiée**. **Ouvertes**, c’est ce qui reste à faire : un brouillon, et une commande confirmée dont quelque chose doit encore arriver ou partir.
 - **Annulée** : commande annulée avant tout déplacement de marchandises.
 - **Close incomplète** : une ligne qui n’attend plus rien, son écart conservé.
 - **En retard** : confirmée, avec encore quelque chose à expédier ou à recevoir, et prévue avant aujourd’hui.

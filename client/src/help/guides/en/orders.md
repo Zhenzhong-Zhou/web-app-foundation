@@ -93,7 +93,7 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 
 - **Draft**: written, not yet agreed.
 - **Confirmed**: agreed with the partner. Its label says how much has come, as above.
-- **Received** or **Shipped**: closed. The list’s filter calls both **Fulfilled**.
+- **Received** or **Shipped**: closed. The list’s filter calls both **Fulfilled**, with a confirmed order **All received** or **All shipped** beside them. **Open** is what is still to do: a draft, and a confirmed order with something still to come or go.
 - **Cancelled**: called off before anything moved.
 - **Closed short**: a line that expects no more, its shortfall kept.
 - **Late**: confirmed, with something still to ship or receive, and expected before today.

@@ -138,6 +138,22 @@ export function fulfillmentOf(): SQL<OrderFulfillment | null> {
 }
 
 /**
+ * Received or shipped in full (#698): confirmed, and `all` as
+ * fulfillmentOf() reads it, so the row's label and the list's filters
+ * agree. Open leaves it out and Fulfilled holds it, beside the orders a
+ * person closed: nothing more is to come or go, though nobody pressed
+ * Close order, and status stays that person's decision (ADR-027).
+ *
+ * A boolean, never `= 'all'` alone: the planner then guessed one row in
+ * 200, summed the lines of every confirmed order and sorted them, 280 ms
+ * at large, where as a boolean it walks the list's order and stops at a
+ * page, a few milliseconds.
+ */
+function inFull(): SQL {
+  return sql`coalesce(${fulfillmentOf()} = 'all', false)`;
+}
+
+/**
  * Late (ADR-091): expected before the organization's today, among the
  * outstanding (outstandingOrder()). The list's `late`, and Home's late
  * count on To ship and To receive, so the filter a late button opens and
@@ -277,8 +293,23 @@ export class OrdersService {
         if (match) scope.push(match);
       }
 
+      // Open is what someone still has to do something about, Fulfilled
+      // what is done, an order received or shipped in full among it
+      // (#698); a status a link names is that status alone. A fulfillment
+      // chosen already says whether in full, so neither asks it of the
+      // lines again: none and part are open, all is done, and the other
+      // asks for nothing. A second test of the lines halved the planner's
+      // guess and Partly received's page took 224 ms at large, not 2.
       if (!query.status || query.status === 'open') {
         scope.push(inArray(orders.status, [...OPEN_STATUSES]));
+        if (!query.fulfillment) scope.push(sql`not ${inFull()}`);
+        else if (query.fulfillment === 'all') scope.push(sql`false`);
+      } else if (query.status === 'fulfilled') {
+        if (!query.fulfillment) {
+          scope.push(sql`(${orders.status} = 'fulfilled' or ${inFull()})`);
+        } else if (query.fulfillment !== 'all') {
+          scope.push(sql`false`);
+        }
       } else if (query.status !== 'all') {
         scope.push(eq(orders.status, query.status));
       }

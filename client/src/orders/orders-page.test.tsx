@@ -401,8 +401,8 @@ describe('OrdersPage', () => {
 
   /**
    * Its filter, kept in the address as the list's others are, named in
-   * the words of the direction listed; a list it leaves empty says no
-   * order matches, not that nothing is open.
+   * the words of the direction listed; a list it leaves empty names the
+   * filters on, not that nothing is open.
    */
   it('filters by how much has come, in the address', async () => {
     const user = userEvent.setup();
@@ -427,7 +427,9 @@ describe('OrdersPage', () => {
     expect(select).toHaveTextContent('Partly received');
     await expect.poll(() => asked.at(-1)?.get('fulfillment')).toBe('part');
     expect(
-      await screen.findByText('No orders match that filter.'),
+      await screen.findByText(
+        'No orders match: Open, Purchases only and Partly received.',
+      ),
     ).toBeVisible();
 
     await user.click(select);
@@ -437,6 +439,96 @@ describe('OrdersPage', () => {
     await user.click(screen.getByRole('option', { name: 'All received' }));
     await expect.poll(() => asked.at(-1)?.get('fulfillment')).toBe('all');
     expect(asked.at(-1)?.get('direction')).toBe('purchase');
+  });
+
+  /**
+   * #698: Fulfilled empty said "No orders match that filter." with no way
+   * on. Now it names the filter, and Show all orders clears every one, the
+   * Expected days among them, onto All.
+   */
+  it('names the filters an empty list has on, and shows all orders from there', async () => {
+    const user = userEvent.setup();
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/orders', ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ entries: [], nextCursor: null });
+      }),
+    );
+
+    renderWithAuth(
+      <MemoryRouter
+        initialEntries={[
+          '/orders?status=fulfilled&direction=sale&from=2026-11-01',
+        ]}
+      >
+        <OrdersPage />
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+
+    expect(
+      await screen.findByText(
+        'No orders match: Fulfilled, Sales only and Expected from Nov 1, 2026.',
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show all orders' }));
+
+    await expect.poll(() => asked.at(-1)?.get('status')).toBe('all');
+    expect([...asked.at(-1)!.keys()]).toEqual(['status']);
+    expect(
+      screen.getByRole('button', { name: 'All', pressed: true }),
+    ).toBeVisible();
+  });
+
+  // A search on Open names Open with it, since a finished order would
+  // match on All; Show all orders empties the search too.
+  it('says a search found nothing with Open on, and clears it with Show all orders', async () => {
+    const user = userEvent.setup();
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get('/api/v1/orders', ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ entries: [], nextCursor: null });
+      }),
+    );
+
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/orders?search=zzz']}>
+        <OrdersPage />
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+
+    expect(
+      await screen.findByText('Nothing matches “zzz” with Open on.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show all orders' }));
+
+    // The search empties a moment after the filters, as typing does.
+    await expect.poll(() => asked.at(-1)?.toString()).toBe('status=all');
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+  });
+
+  // Open alone, as the list opens: what to do first, with no Show all.
+  it('says nothing is open, with no Show all orders, as the list opens', async () => {
+    server.use(
+      http.get('/api/v1/orders', () =>
+        HttpResponse.json({ entries: [], nextCursor: null }),
+      ),
+    );
+
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/orders']}>
+        <OrdersPage />
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+
+    expect(await screen.findByText(/^Nothing open\./)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Show all orders' }),
+    ).not.toBeInTheDocument();
   });
 
   // Sales and purchases listed together: the filter speaks of both.

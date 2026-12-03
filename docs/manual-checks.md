@@ -2344,14 +2344,20 @@ Paper is checked first because it must not change at all.
   the demo's Owner. Every demo order starts so, from Order created.
 - **MC-1525** On Orders, Open, Fulfilled, Cancelled and All are a row of
   buttons above the list, Open pressed. Pressing Cancelled shows SO-DEMO-4
-  alone and presses only Cancelled; pressing it again keeps it.
+  alone and presses only Cancelled; pressing it again keeps it. Open lists
+  PO-DEMO-4, Partly received, and not PO-DEMO-14, All received; Fulfilled
+  lists PO-DEMO-14 beside PO-DEMO-3, which was closed (#698).
 - **MC-1526** Statuses are tinted by the one table: Draft grey, Confirmed
   quiet blue, Fulfilled green, Cancelled grey, in every language, with no CSS
   capitals. Fulfilled reads "400 / 600", right-aligned, without padding zeros.
 - **MC-1527** In an organization with no open orders, the list shows the empty
   message, and Raise an order stays where it always is, in the page header;
-  with Fulfilled pressed and none fulfilled, only "No orders match that
-  filter."
+  with Fulfilled pressed and none fulfilled, "No orders match:
+  Fulfilled." with Show all orders, which presses All and clears every
+  chip, the Expected days and the search (#698). A search on Open that
+  finds nothing reads "Nothing matches “zzz” with Open on.", with the same
+  button. In Français « Aucune commande ne correspond à : Exécutées. »,
+  in 中文 没有符合筛选条件的订单：已完成。
 - **MC-1528** *(108a)* Inventory's quick filters are a row of their own, Low
   stock, Out, Expiring soon, Expired, Waiting for a cost and Show emptied,
   each with its count and what it counts after a dot, codes, "Low stock ·
@@ -5622,6 +5628,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R123** *(Open listed purchases already received in full, and
+  Fulfilled pressed was empty with no way on, #698)* On Orders, Open does
+  not list PO-DEMO-14, which reads All received; press Fulfilled and it is
+  there, beside PO-DEMO-3. With Fulfilled pressed, choose Partly received
+  or shipped: the list reads "No orders match: Fulfilled and Partly
+  received or shipped.", with Show all orders. Press it: All is pressed,
+  the select reads Any, and every order shows. The same in Français and
+  简体中文.
+
 - **MC-R122** *(The gallery's and Home's Undo were the theme's filled
   button, their focus ring the accent, under 3 : 1 on the message, #545)*
   On an item's page, remove an image; on Home, as a newcomer, dismiss the
@@ -8518,3 +8533,6 @@ first.
   list and the picking note. A site shipment's shelves on Movements and
   a lot's trace, and an RMA's Send back to for a site: MC-619 added,
   MC-611 and MC-2508 extended.
+- 2026-12-02: #698, a confirmed order received or shipped in full is
+  under Fulfilled, not Open, and a list the filters leave empty names
+  them, with Show all orders: MC-1525 and MC-1527 changed, MC-R123 added.
