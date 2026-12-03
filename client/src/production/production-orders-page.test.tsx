@@ -140,6 +140,11 @@ describe('ProductionOrdersPage, its rows (#783)', () => {
     const [, row] = within(table).getAllByRole('row');
     const cells = within(row).getAllByRole('cell');
     expect(cells[0]).toHaveTextContent('Focus (60ct)FOCUS-60');
+    // The SKU kept whole, as a reference (review 49).
+    expect(within(cells[0]).getByText('FOCUS-60')).toHaveAttribute(
+      'translate',
+      'no',
+    );
     expect(cells[1]).toHaveTextContent('—');
     expect(
       within(cells[7]).getByRole('link', { name: 'Open' }),

@@ -29,6 +29,7 @@ import { NAME_COLUMN } from '../components/name-column';
 import { NUMBER_COLUMN } from '../components/number-column';
 import { PageHeader } from '../components/page-header';
 import { PlaceholderRows } from '../components/placeholder-rows';
+import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { rangeWords } from '../inventory/when-words';
@@ -247,7 +248,7 @@ export function ProductionOrdersPage() {
                         variant="body2"
                         sx={{ color: 'text.secondary' }}
                       >
-                        {run.sku}
+                        <Reference>{run.sku}</Reference>
                       </Typography>
                     </TableCell>
                     <TableCell>{run.reference ?? NO_VALUE}</TableCell>
