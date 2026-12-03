@@ -478,6 +478,7 @@ const AS_THEIR_READ = [
  */
 const KEEP_THE_BASE: Record<string, string> = {
   'GET /v1/orders/{id}/shipments/{shipmentId}': 'the packing slip',
+  'PATCH /v1/orders/{id}/shipments/{shipmentId}': 'the packing slip',
   'POST /v1/orders/{id}/shipments': 'the packing slip',
   'GET /v1/invoices/{id}': 'an invoice',
   'POST /v1/invoices': 'an invoice',
