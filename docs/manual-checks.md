@@ -1392,6 +1392,9 @@ a second organization.
   and Tab reaches its Choose lots, which opens with the printed lots,
   each field named with its shelf ("Ship from lot FOC-2609-01, …");
   lower one so they add up to 300 and Use these lots: the line goes.
+  Use the lots as printed, type 300 again and press Ship at the
+  dialog's foot: the refusal "Print 3 lists 338 of FOCUS-60CT, not 300.
+  …" is said under the line, in view, and focus is on its Choose lots.
   Close Ship, receive 10 more Focus 60ct into Main on Inventory, and
   open Ship again: its Ship still reads 338.0000, and a plain line, not
   amber, reads "Print 3 lists 338. 10 more can ship now: print the list
@@ -1400,8 +1403,9 @@ a second organization.
   count of FOC-2609-01 in Blending room down by 10 on Inventory, and
   open Ship again: an amber line under Focus 60ct names FOC-2609-01,
   what Blending room holds now, what the list says, and 10 short.
-  Press Ship: it is refused and nothing moves, the message says the
-  same, and focus is on Focus 60ct's Choose lots, which starts from what
+  Press Ship: it is refused and nothing moves, the message, said under
+  Focus 60ct's line and not above the form, says the same, and focus is
+  on Focus 60ct's Choose lots, which starts from what
   each shelf holds; make the lots add up and Use these lots, and Ship
   goes. Void that shipment and correct the count back up, so the demo
   stays as described. Print pick list in Ship prints from the place

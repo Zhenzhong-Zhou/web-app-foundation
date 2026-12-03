@@ -271,8 +271,12 @@ export function ShipOrderDialog({
   } | null>(null);
   /** The line whose Choose lots takes focus once its table closes. */
   const backTo = useRef<string | null>(null);
+  /** Set by a refusal naming a line: its Ship field takes the focus. */
+  const focusLine = useRef<string | null>(null);
+  /** Set by a refusal no field holds: the alert takes the focus. */
+  const focusAlert = useRef(false);
 
-  const { submitting, error, errorCode, reset, submit } =
+  const { submitting, error, errorCode, errorDetails, reset, submit } =
     useSubmit<ShipmentEnvelope>(async ({ shipment }) => {
       close();
       // The page says what left, from its Shipments tab.
@@ -283,6 +287,14 @@ export function ShipOrderDialog({
   const whyRefused = hasCode(errorCode, 'pick_list_reason_needed');
   // A name the organization requires, or the same name twice (R16).
   const nameRefused = refusedName(errorCode);
+  // A refusal naming a line (R8, R14) is said under that line, at its
+  // field, never only above the form, out of sight of Ship.
+  const refusedLineId =
+    typeof errorDetails?.lineId === 'string' ? errorDetails.lineId : null;
+  const lineRefused =
+    !numberError &&
+    !!error &&
+    outstanding.some((line) => line.id === refusedLineId);
 
   function figuresOf(line: OrderLine): ShipFromLine | undefined {
     return from?.lines.find((entry) => entry.lineId === line.id);
@@ -581,6 +593,29 @@ export function ShipOrderDialog({
         if (caught instanceof ApiError) {
           focusName.current = refusedName(caught.code ?? null);
         }
+        // Any other refusal naming a line: said under it, its Ship field
+        // taking the focus; one naming none, the alert above the form,
+        // brought into view with the focus (design-language.md,
+        // "Refusals at their field").
+        const lineId =
+          caught instanceof ApiError &&
+          typeof caught.details?.lineId === 'string'
+            ? caught.details.lineId
+            : null;
+        const atField =
+          caught instanceof ApiError &&
+          (hasCode(caught.code ?? null, 'pick_list_reason_needed') ||
+            refusedName(caught.code ?? null) !== null);
+        if (
+          lineId &&
+          !(
+            caught instanceof ApiError &&
+            hasCode(caught.code ?? null, 'pick_list_changed')
+          )
+        ) {
+          focusLine.current = lineId;
+        }
+        focusAlert.current = !lineId && !atField;
         // The list Ship needs changed since the read (R14): read it
         // again, so the dialog says which line and what to do.
         if (
@@ -842,9 +877,22 @@ export function ShipOrderDialog({
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {(numberError ??
-              (whyRefused || (nameRefused && from && followsList)
+              (whyRefused || (nameRefused && from && followsList) || lineRefused
                 ? null
-                : error)) && <FormError message={(numberError ?? error)!} />}
+                : error)) && (
+              <Box
+                tabIndex={-1}
+                ref={(box: HTMLDivElement | null) => {
+                  // A refusal no field holds: in view, with the focus.
+                  if (box && focusAlert.current) {
+                    focusAlert.current = false;
+                    box.focus();
+                  }
+                }}
+              >
+                <FormError message={(numberError ?? error)!} />
+              </Box>
+            )}
 
             {/* For whoever picks it (ADR-097, R7). */}
             {order.pickingNote && (
@@ -1086,6 +1134,14 @@ export function ShipOrderDialog({
                     ? figures?.moreThanPrinted
                     : undefined;
                 const otherQuantityId = `ship-${line.id}-other-quantity`;
+                const refusedHere = lineRefused && refusedLineId === line.id;
+                const refusedId = `ship-${line.id}-refused`;
+                const describedBy = [
+                  otherQuantity && otherQuantityId,
+                  refusedHere && refusedId,
+                ]
+                  .filter(Boolean)
+                  .join(' ');
 
                 return (
                   <Stack key={line.id} spacing={1}>
@@ -1135,6 +1191,13 @@ export function ShipOrderDialog({
                         onChange={(event) =>
                           setQuantity(line.id, event.target.value)
                         }
+                        inputRef={(input: HTMLInputElement | null) => {
+                          // Refused for this line: focus is here.
+                          if (input && focusLine.current === line.id) {
+                            focusLine.current = null;
+                            input.focus();
+                          }
+                        }}
                         slotProps={{
                           htmlInput: {
                             inputMode: 'decimal',
@@ -1147,14 +1210,16 @@ export function ShipOrderDialog({
                               { sku: line.sku },
                             ),
                             // What the field needs, said under its line.
-                            'aria-describedby': otherQuantity
-                              ? otherQuantityId
-                              : undefined,
+                            'aria-describedby': describedBy || undefined,
                           },
                         }}
                         sx={{ width: rem(140), ml: 'auto' }}
                       />
                     </Stack>
+
+                    {refusedHere && (
+                      <FormError id={refusedId} message={error!} />
+                    )}
 
                     {why && <Alert severity="warning">{why}</Alert>}
 

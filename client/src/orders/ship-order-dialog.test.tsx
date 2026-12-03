@@ -222,6 +222,44 @@ describe('ShipOrderDialog', () => {
     await expect.poll(() => onShipped.mock.calls).toEqual([['shipment-1']]);
   });
 
+  it('brings a refusal that names no line into view above the form, with the focus there', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          places: [
+            offered('loc-shelf', 'Shelf', [], 'bin', [
+              figures('l1', '25.0000', '25.0000'),
+              figures('l2', '10.0000', '10.0000'),
+            ]),
+          ],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments/preview', () =>
+        HttpResponse.json({ lines: [] }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments', () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: 'This order was closed. Reload it to see what it holds.',
+            requestId: 'test-request',
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderDialog(ORDER);
+
+    const ship = await screen.findByRole('button', { name: 'Ship' });
+    await waitFor(() => expect(ship).toBeEnabled());
+    await user.click(ship);
+
+    const alert = await screen.findByRole('alert', { name: 'Error' });
+    expect(alert).toHaveTextContent(/^This order was closed/);
+    await waitFor(() => expect(alert.parentElement).toHaveFocus());
+  });
+
   // ADR-097, R5 and S14: the demo sale of 500. Ship from lists the site,
   // which ships the most, chosen already, and each shelf, not the zone that
   // ships what its site does; the line is filled with 338 and says why,
@@ -905,6 +943,11 @@ describe('ShipOrderDialog', () => {
       expect(
         await screen.findByText(/^Lot LATE has 10 left on its shelf/),
       ).toBeInTheDocument();
+      // Said under its line, at its field, not above the form (review 1).
+      expect(screen.getByLabelText('Ship CALM-90')).toHaveAccessibleDescription(
+        /^Lot LATE has 10 left on its shelf/,
+      );
+      expect(screen.getAllByRole('alert', { name: 'Error' })).toHaveLength(1);
       await expect.poll(() => previews.length).toBeGreaterThan(asked);
       await waitFor(() =>
         expect(
