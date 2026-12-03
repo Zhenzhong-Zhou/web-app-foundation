@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "ship_needs_pick_list" boolean DEFAULT false NOT NULL;

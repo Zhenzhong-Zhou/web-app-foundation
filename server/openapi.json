@@ -15056,6 +15056,9 @@
           "licenceRequired": {
             "type": "boolean"
           },
+          "shipNeedsPickList": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -15183,6 +15186,7 @@
           "licenceNotInForcePolicy",
           "licenceExpiredPolicy",
           "licenceRequired",
+          "shipNeedsPickList",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -15261,6 +15265,9 @@
             ]
           },
           "licenceRequired": {
+            "type": "boolean"
+          },
+          "shipNeedsPickList": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -23983,6 +23990,9 @@
           },
           "moreThanPrinted": {
             "type": "string"
+          },
+          "covered": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -24053,11 +24063,15 @@
               "number",
               "null"
             ]
+          },
+          "shipNeedsPickList": {
+            "type": "boolean"
           }
         },
         "required": [
           "places",
-          "minDaysLeft"
+          "minDaysLeft",
+          "shipNeedsPickList"
         ]
       },
       "SlipAddress": {
@@ -26886,6 +26900,7 @@
           "lot_code_former",
           "password_refused",
           "pick_list_changed",
+          "pick_list_needed",
           "output_expiry_refused"
         ]
       },

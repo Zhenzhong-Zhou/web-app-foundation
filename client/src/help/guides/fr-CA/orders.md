@@ -80,6 +80,14 @@ Une fois une liste imprimée, **Expédier depuis** commence à l’emplacement d
 
 L’expédition n’échange jamais un lot contre un autre sans vous le dire, et elle enregistre les lots partis, dont un rappel dépend.
 
+## Quand Expédier exige une liste de prélèvement {#needs-list}
+
+Votre organisation peut choisir, sous **Stock** dans ses paramètres, que chaque vente parte d’après une liste de prélèvement imprimée. Alors :
+
+- Sans liste imprimée depuis l’emplacement choisi, Expédier le dit, **Imprimer la liste de prélèvement** est son bouton principal, et **Expédier** reste désactivé tant que la liste n’est pas imprimée. Une fois imprimée, Expédier la suit, comme plus haut.
+- Une ligne absente de la dernière liste, par exemple ajoutée après l’impression ou expédiée en partie depuis, est nommée en ambre sous elle : imprimez la liste à nouveau, ou videz sa quantité pour expédier les autres lignes maintenant.
+- Moins que la liste part quand même : **Choisir les lots**, et baissez-en un.
+
 ## Terminer une commande {#finish}
 
 Quand plus rien n’est attendu, appuyez sur **Clore la commande**, que tout soit arrivé ou non. Une fois tout reçu, la commande demande « Tout est arrivé. Clore la commande? » (sur une vente, « Tout a été expédié. Clore la commande? »; quand une ligne a été close incomplète, « Plus rien n’est attendu. Clore la commande? »), et **Clore la commande** la ferme. **Annuler la commande** n’est offert que tant que rien n’a bougé.
@@ -114,5 +122,6 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - Un lot périmé ne peut pas être expédié, même choisi à la main. Retirez-le du stock avec **Corriger le compte** dans Inventaire, ou renvoyez-le à son fournisseur.
 - Une vente dont la liste de prélèvement n’est plus à jour ne peut pas être expédiée tant que les lots ne sont pas réglés : un lot imprimé a quitté sa tablette ou est périmé, ou la quantité n’est pas celle qui a été imprimée. Choisissez les lots, ou réimprimez la liste.
 - Un brouillon, une vente annulée ou entièrement expédiée, et un achat n’ont pas de liste de prélèvement.
+- Là où votre organisation expédie d’après une liste de prélèvement imprimée, une ligne absente de la dernière liste imprimée depuis l’emplacement choisi ne peut pas partir. Imprimez la liste à nouveau, ou laissez la ligne de côté.
 
 Voir aussi [Factures](/invoices) et [Partenaires](/partners).

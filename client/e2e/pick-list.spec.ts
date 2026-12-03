@@ -18,6 +18,11 @@ import { moveLot, receive } from './support/stock';
  * stock received since says before Ship that more can ship, and Ship
  * ships the print, nothing refused; fewer typed asks at its line for the
  * lots, which open as printed. On the demo sale of 500 (demoSale).
+ *
+ * And the board "Orders v6" (R14, S30b): with Ship needs a pick list
+ * turned on, Ship opens with Print pick list as its main button and Ship
+ * off, printing turns Ship on, and Ship lands on the Shipments tab; a line
+ * not on the list is named in amber, and clearing it ships the other.
  */
 
 /** Each lot a shipment of the order carried, and how much of it. */
@@ -336,4 +341,135 @@ test('a picking note typed on the order’s form is saved with it and shown on i
 
   await page.goBack();
   await expect(page).toHaveURL(/\/orders(\?.*)?$/);
+});
+
+test('with Ship needs a pick list turned on, Ship opens with Print pick list as its main button and Ship off, printing turns Ship on, and Ship lands on the Shipments tab', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId } = await demoSale(api);
+  await signInAs(page, api);
+
+  // Organization › Stock: switched on and saved, where the page stays.
+  await page.goto('/settings/organization?tab=stock');
+  await page
+    .getByRole('switch', {
+      name: saidOn('en', 'settings.org.shipping.needsPickList'),
+    })
+    .click();
+  await page
+    .getByRole('button', { name: saidOn('en', 'settings.org.shipping.save') })
+    .click();
+  await expect(
+    page.getByText(saidOn('en', 'settings.org.shipping.saved')),
+  ).toBeVisible();
+
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  const open = page.getByRole('button', { name: 'Ship', exact: true });
+  await open.click();
+  const ship = page.getByRole('dialog');
+  const first = ship.getByRole('note').filter({
+    hasText: saidOn('en', 'orders.ship.printFirst', {
+      place: 'Main warehouse',
+    }),
+  });
+  await expect(first).toBeVisible();
+  const print = ship.getByRole('button', {
+    name: saidOn('en', 'orders.pickList.printFromShip'),
+  });
+  await expect(print).toBeFocused();
+  const send = ship.getByRole('button', { name: 'Ship', exact: true });
+  await expect(send).toBeDisabled();
+
+  // Escape: the page, focus back on Ship.
+  await page.keyboard.press('Escape');
+  await expect(ship).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(print).toBeFocused();
+
+  // Printed from the dialog: it follows the new list, and Ship is on.
+  const tab = page.waitForEvent('popup');
+  await print.click();
+  await (await tab).close();
+  await expect(first).toHaveCount(0);
+  await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
+  await expect(send).toBeEnabled();
+
+  await send.click();
+  await expect(ship).toBeHidden();
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(await shippedLots(api, orderId)).toEqual([
+    ['E2E-BOX-S', '', '6.0000'],
+    ['E2E-FOCUS', 'F-2609', '200.0000'],
+    ['E2E-FOCUS', 'F-2611', '138.0000'],
+  ]);
+});
+
+test('with Ship needs a pick list turned on, a line not on the list is named in amber, and clearing it ships the other', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  const switched = await api.patch('/v1/organization', {
+    data: { shipNeedsPickList: true },
+  });
+  expect(switched.ok(), await switched.text()).toBeTruthy();
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  // Two of the six boxes ship as printed: the rest is off Print 1.
+  const order = (await (await api.get(`/v1/orders/${orderId}`)).json()) as {
+    lines: { id: string; sku: string }[];
+  };
+  const boxes = order.lines.find((line) => line.sku === 'E2E-BOX-S')!;
+  await created(
+    await api.post(`/v1/orders/${orderId}/shipments`, {
+      data: {
+        fromLocationId: site.id,
+        lines: [{ lineId: boxes.id, quantity: '2' }],
+      },
+    }),
+  );
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+
+  const offList = ship.getByRole('alert').filter({
+    hasText: saidOn('en', 'orders.ship.notOnList', {
+      item: 'Shipping box, small',
+      number: 1,
+    }),
+  });
+  await expect(offList).toBeVisible();
+  const send = ship.getByRole('button', { name: 'Ship', exact: true });
+  await expect(send).toBeDisabled();
+
+  // Cleared, the other line ships on the list it is on.
+  await ship.getByLabel('Ship E2E-BOX-S').fill('');
+  await expect(offList).toHaveCount(0);
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(ship).toBeHidden();
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // The newest shipment first, then the boxes sent before.
+  expect(await shippedLots(api, orderId)).toEqual([
+    ['E2E-FOCUS', 'F-2609', '200.0000'],
+    ['E2E-FOCUS', 'F-2611', '138.0000'],
+    ['E2E-BOX-S', '', '2.0000'],
+  ]);
 });

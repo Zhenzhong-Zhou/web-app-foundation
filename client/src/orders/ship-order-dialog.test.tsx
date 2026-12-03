@@ -1126,4 +1126,162 @@ describe('ShipOrderDialog', () => {
       screen.getByLabelText('Ship from lot F-2609, Shelf 1-B'),
     ).toHaveValue('10.0000');
   });
+
+  // ADR-097, R14 (S30b): the organization's choice that Ship needs a pick
+  // list, as the board "Orders v6" draws the dialog. The dialog reads the
+  // read's flags and compares nothing itself.
+  describe('where Ship needs a pick list', () => {
+    const order = {
+      ...ORDER,
+      lines: [
+        line('l1', 'FOCUS-60CT', '25.0000'),
+        line('l2', 'SCOOP', '6.0000'),
+      ],
+    } as OrderDetail;
+
+    /** Ship from's read at Main warehouse, its flag and each line's cover. */
+    function serve(
+      needsList: boolean,
+      covered: () => Partial<Record<'l1' | 'l2', boolean>>,
+    ) {
+      const sent: { lines: { lineId: string }[] }[] = [];
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () => {
+          const cover = covered();
+          return HttpResponse.json({
+            places: [
+              offered('main', 'Main warehouse', [], 'site', [
+                {
+                  ...figures('l1', '25.0000', '25.0000'),
+                  ...(cover.l1 !== undefined ? { covered: cover.l1 } : {}),
+                },
+                {
+                  ...figures('l2', '6.0000', '6.0000'),
+                  ...(cover.l2 !== undefined ? { covered: cover.l2 } : {}),
+                },
+              ]),
+            ],
+            minDaysLeft: null,
+            shipNeedsPickList: needsList,
+          });
+        }),
+        http.post('/api/v1/orders/order-1/shipments/preview', () =>
+          HttpResponse.json({ lines: [], pickList: null }),
+        ),
+        http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+          sent.push((await request.json()) as (typeof sent)[number]);
+          return HttpResponse.json(
+            { shipment: { id: 'shipment-1' } },
+            { status: 201 },
+          );
+        }),
+      );
+      return sent;
+    }
+
+    it('with the flag off, needs no list: Print pick list stays a quiet button and Ship is on', async () => {
+      serve(false, () => ({}));
+      renderDialog(order);
+
+      expect(
+        await screen.findByRole('combobox', { name: /Ship from/ }),
+      ).toHaveFocus();
+      expect(
+        screen.queryByText(/ships from a printed pick list/),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Print pick list' }),
+      ).not.toHaveClass('MuiButton-contained');
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Ship' })).toBeEnabled(),
+      );
+    });
+
+    it('with no list from the place chosen, says so, Print pick list is the main button with the focus and Ship is off; printed, Ship is on', async () => {
+      let printedYet = false;
+      serve(true, () => (printedYet ? { l1: true, l2: true } : {}));
+      server.use(
+        http.post('/api/v1/orders/order-1/pick-lists', () => {
+          printedYet = true;
+          return HttpResponse.json(
+            {
+              pickList: {
+                id: 'pick-list-1',
+                number: 1,
+                printedAt: '2026-12-03T18:42:00.000Z',
+                locationId: 'main',
+                locationName: 'Main warehouse',
+                locationPath: [],
+              },
+            },
+            { status: 201 },
+          );
+        }),
+      );
+      const open = vi.spyOn(window, 'open').mockReturnValue({
+        opener: {},
+        document: { title: '' },
+        location: { href: '' },
+        close: vi.fn(),
+      } as unknown as Window);
+      const user = userEvent.setup();
+      renderDialog(order);
+
+      expect(
+        await screen.findByText(
+          'This organization ships from a printed pick list. Print one for Main warehouse first.',
+        ),
+      ).toBeInTheDocument();
+      const print = screen.getByRole('button', { name: 'Print pick list' });
+      expect(print).toHaveClass('MuiButton-contained');
+      expect(print).toHaveFocus();
+      const ship = screen.getByRole('button', { name: 'Ship' });
+      expect(ship).toBeDisabled();
+
+      await user.click(print);
+      await waitFor(() => expect(ship).toBeEnabled());
+      expect(
+        screen.queryByText(/ships from a printed pick list/),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Print pick list' }),
+      ).not.toHaveClass('MuiButton-contained');
+      open.mockRestore();
+    });
+
+    it('names a line the list does not cover in amber, Ship off while it has a quantity; cleared, the other line ships', async () => {
+      const sent = serve(true, () => ({ l1: true, l2: false }));
+      const user = userEvent.setup();
+      renderDialog({
+        ...order,
+        pickList: {
+          id: 'pick-list-1',
+          number: 1,
+          printedAt: '2026-12-03T18:42:00.000Z',
+          locationId: 'main',
+          locationName: 'Main warehouse',
+          locationPath: [],
+        },
+      } as OrderDetail);
+
+      const offList =
+        'Item SCOOP is not on Print 1. Print the list again, or clear its quantity to ship the other lines now.';
+      expect(await screen.findByText(offList)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/ships from a printed pick list/),
+      ).not.toBeInTheDocument();
+      const ship = screen.getByRole('button', { name: 'Ship' });
+      expect(ship).toBeDisabled();
+
+      await user.clear(screen.getByLabelText('Ship SCOOP'));
+      expect(screen.queryByText(offList)).not.toBeInTheDocument();
+      await waitFor(() => expect(ship).toBeEnabled());
+      await user.click(ship);
+
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0].lines).toEqual([
+        expect.objectContaining({ lineId: 'l1' }),
+      ]);
+    });
+  });
 });

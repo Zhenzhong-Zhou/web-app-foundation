@@ -592,6 +592,13 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  shipNeedsPickList: {
+    name: t({
+      id: 'audit.field.shipNeedsPickList',
+      defaultMessage: 'Ship needs a pick list',
+    }),
+    read: 'boolean',
+  },
   logoOnDocuments: {
     name: t({
       id: 'audit.field.logoOnDocuments',

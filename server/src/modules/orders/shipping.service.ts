@@ -38,6 +38,7 @@ import type {
 import { loadOrder } from './load-order';
 import { lineFor, type OrderLine, requestedLines } from './order-line-lookup';
 import {
+  assertOnList,
   type FollowedLot,
   latestPrint,
   lotsToFollow,
@@ -45,6 +46,7 @@ import {
   printedPick,
   printedTotal,
   type PrintHeader,
+  shipNeedsPickList,
 } from './pick-lists';
 import { minDaysLeftOf, shipFromRows } from './ship-from';
 
@@ -257,7 +259,9 @@ export class ShippingService {
    * may see places, the only reader the controller lets through (S9a),
    * who is also the reader the order's `pickList` goes to: at the latest
    * print's place, a line it covers gains what the print lists and what
-   * more can ship there now (S17a, S20a).
+   * more can ship there now (S17a, S20a), and every line whether the
+   * print covers it, beside the organization's choice that Ship needs a
+   * list (R14).
    */
   async places(orderId: string): Promise<ShipFromPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -304,10 +308,15 @@ export class ShippingService {
           ...(row.printed !== null && row.more_than_printed !== null
             ? { printed: row.printed, moreThanPrinted: row.more_than_printed }
             : {}),
+          ...(row.covered !== null ? { covered: row.covered } : {}),
         });
       }
 
-      return { places: [...places.values()], minDaysLeft };
+      return {
+        places: [...places.values()],
+        minDaysLeft,
+        shipNeedsPickList: await shipNeedsPickList(tx, organizationId),
+      };
     });
   }
 
@@ -367,6 +376,17 @@ export class ShippingService {
       // The customer's minimum shelf life, which the rule's pick keeps
       // to; lots chosen by hand may go under it (ADR-097, 2a, A8).
       const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
+
+      // While the organization ships from a printed list, each line sent
+      // must be on the latest one from this place, before anything is
+      // written (ADR-097, R14).
+      await assertOnList(
+        tx,
+        organizationId,
+        orderId,
+        input.fromLocationId,
+        input.lines.map((requested) => lineFor(lines, requested.lineId)),
+      );
 
       // The latest pick list from this place, read before this shipment
       // exists, so its lines are followed (ADR-097, R8).

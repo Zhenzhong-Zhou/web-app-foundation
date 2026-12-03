@@ -47,6 +47,15 @@ On **Stock**, choose what releasing a run does when the licence on its recipe is
 1. For **Not yet in force** and for **Expired**, choose **Refuse**, **Refuse unless overridden, with a reason**, or **Allow, and record it**.
 2. Tick **A recipe must carry a licence to be released** if every run needs one, and press **Save licence policy**.
 
+## Shipping {#shipping}
+
+On **Stock**, choose whether a sale ships only from a printed pick list. Off, the default, a pick list may be printed or not.
+
+1. Turn on **Ship needs a pick list**, and press **Save shipping**.
+2. From then on, **Ship** refuses a line the latest pick list printed from its place does not cover: print one first, on the sale’s page or in Ship. Fewer picked than the list still ships, by choosing lots; a line partly shipped since the print needs a new list.
+
+It holds for the whole organization, every site alike, and each change is in the Activity log, with who made it and when.
+
 ## Branding {#branding}
 
 On **Branding**, choose how the app looks for everyone here.

@@ -46,6 +46,7 @@ const SETTINGS_COLUMNS = {
   licenceNotInForcePolicy: organizations.licenceNotInForcePolicy,
   licenceExpiredPolicy: organizations.licenceExpiredPolicy,
   licenceRequired: organizations.licenceRequired,
+  shipNeedsPickList: organizations.shipNeedsPickList,
   documentLanguage: organizations.documentLanguage,
   documentSecondLanguage: organizations.documentSecondLanguage,
   requiredNameLanguages: organizations.requiredNameLanguages,
@@ -170,6 +171,7 @@ export class OrganizationsService {
         licenceNotInForcePolicy: existing.licenceNotInForcePolicy,
         licenceExpiredPolicy: existing.licenceExpiredPolicy,
         licenceRequired: existing.licenceRequired,
+        shipNeedsPickList: existing.shipNeedsPickList,
         documentLanguage: existing.documentLanguage,
         documentSecondLanguage: existing.documentSecondLanguage,
         requiredNameLanguages: existing.requiredNameLanguages,
@@ -311,6 +313,9 @@ export class OrganizationsService {
           : {}),
         ...(input.licenceRequired !== undefined
           ? { licenceRequired: input.licenceRequired }
+          : {}),
+        ...(input.shipNeedsPickList !== undefined
+          ? { shipNeedsPickList: input.shipNeedsPickList }
           : {}),
         ...(input.documentLanguage !== undefined
           ? { documentLanguage: input.documentLanguage }

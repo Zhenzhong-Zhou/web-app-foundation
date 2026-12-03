@@ -458,6 +458,56 @@ follows is what the order itself allows.
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
   MC-611
 
+## Shipping from a printed list
+
+- **An organization may choose that Ship needs a pick list,** off by
+  default, which ships as before. Whoever may change the organization's
+  settings switches it, on its Stock tab, for every site alike; each
+  change is in the Activity log with what it was before, and a role
+  that may ship and not change settings is refused.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "is changed only by whoever may change the organization’s settings, each change in the Activity log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads its own organization’s switch alone" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "turns on Ship needs a pick list on Stock, saying what on means, and saves it" ·
+  [Help](../../client/src/help/guides/en/organization.md#shipping-shipping) ·
+  MC-621
+- **While it is on, Ship refuses a line the latest list printed from
+  the place chosen does not cover,** nothing moved, naming the first
+  such line and what to do, with the code `pick_list_needed` and the
+  line: with no list from there, print one first; else print again, or
+  leave the line out. A list covers a line where it has a picked row
+  for it, a lot or stock with no lot on its shelf, and no shipment
+  standing since the print has carried it; so a line it could not pick,
+  or partly shipped since, needs a new list, and a list from another
+  place covers nothing here. Lots chosen by hand ship once a list covers
+  the line, so fewer than the list is chosen lots. With it off, nothing
+  is checked.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "off, the default: ships with no list as before, and the read says no list is needed and covers nothing" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line of each kind with no list, nothing moved, saying to print first, with its line" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a list printed from another place, which covers its own place alone" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: ships a covered line as printed, and stock with no lot the list prints by its shelf" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: ships fewer than the list by chosen lots" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line partly shipped since the print until printed again, the other lines shipping meanwhile" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-ship-needs-a-pick-list-needs-list) ·
+  MC-621
+- **Ship says it before it is pressed,** from Ship from's read, which
+  gives the organization's choice and, at the latest print's place
+  alone, whether the list covers each line; the dialog compares nothing
+  itself. With no list from the place chosen, a plain line says so,
+  Print pick list is the main button and has the focus, and Ship is off
+  until the list is printed, when the dialog follows it. A line the
+  list does not cover is named in amber under it, with both ways on,
+  print again or clear its quantity, and Ship is off while it has one.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "with the flag off, needs no list: Print pick list stays a quiet button and Ship is on" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "with no list from the place chosen, says so, Print pick list is the main button with the focus and Ship is off; printed, Ship is on" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "names a line the list does not cover in amber, Ship off while it has a quantity; cleared, the other line ships" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list turned on, Ship opens with Print pick list as its main button and Ship off, printing turns Ship on, and Ship lands on the Shipments tab" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list turned on, a line not on the list is named in amber, and clearing it ships the other" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-ship-needs-a-pick-list-needs-list) ·
+  MC-621
+
 ## Voiding a shipment
 
 - **Voiding a shipment recorded too early puts each lot back where it

@@ -21,6 +21,7 @@ const ORGANIZATION: OrganizationProfile = {
   licenceNotInForcePolicy: 'block',
   licenceExpiredPolicy: 'block',
   licenceRequired: false,
+  shipNeedsPickList: false,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -117,6 +118,39 @@ describe('OrganizationPage', () => {
     for (const save of saves) {
       expect(save).toHaveAttribute('aria-disabled', 'true');
     }
+  });
+
+  // ADR-097, R14: the organization's choice, off by default, on Stock.
+  it('turns on Ship needs a pick list on Stock, saying what on means, and saves it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const shipping = await section('Shipping');
+    const toggle = within(shipping).getByRole('switch', {
+      name: 'Ship needs a pick list',
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      within(shipping).getByText(/^Off: a pick list may be printed or not/),
+    ).toBeInTheDocument();
+    const save = within(shipping).getByRole('button', {
+      name: 'Save shipping',
+    });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(toggle);
+    expect(
+      within(shipping).getByText(/^On: every line must be on the latest/),
+    ).toBeInTheDocument();
+    await user.click(save);
+    await expect.poll(() => sent).toEqual([{ shipNeedsPickList: true }]);
   });
 
   it('takes What we do on one line', async () => {

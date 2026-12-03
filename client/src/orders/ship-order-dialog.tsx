@@ -138,6 +138,13 @@ function expiryToAdd(
  * amber, and Ship, refused for it, gives focus to that line's Choose
  * lots. Print pick list prints from the place chosen, and the lines
  * follow the new print.
+ *
+ * Where the organization ships from a printed list (R14), the dialog reads
+ * it from Ship from's read and compares nothing itself: with no list from
+ * the place chosen, a plain line says so, Print pick list is the main
+ * button and has the focus, and Ship is off until it is printed; a line
+ * the list does not cover is named in amber under it, with both ways on,
+ * print again or clear its quantity, and Ship is off while it has one.
  */
 export function ShipOrderDialog({
   open,
@@ -182,6 +189,8 @@ export function ShipOrderDialog({
   );
   // The customer's minimum shelf life, which picking keeps to (2a).
   const minDaysLeft = read.data?.minDaysLeft ?? null;
+  // The organization ships from a printed pick list (R14).
+  const needsList = read.data?.shipNeedsPickList ?? false;
   const readingPlaces = open && read.data === null && read.failure === null;
   const greyPlaces = useDelayedFlag(readingPlaces);
   // Of the places stock may sit in, those that hold none of the order.
@@ -199,6 +208,11 @@ export function ShipOrderDialog({
     places.find((place) => place.locationId === chosen) ??
     startingPlace(places, printedFrom);
   const fromLocationId = from?.locationId ?? '';
+  // Whether the latest list was printed from here: the read says, for
+  // each line at that place alone, whether it covers it (R14).
+  const listHere = !!from?.lines.some((line) => line.covered !== undefined);
+  // The list Ship needs, not printed from here: printing it comes first.
+  const printFirst = needsList && from !== null && !listHere;
   // Set once Ship from is changed, for the line that says what that did.
   const [changed, setChanged] = useState(false);
 
@@ -231,6 +245,14 @@ export function ShipOrderDialog({
 
   function figuresOf(line: OrderLine): ShipFromLine | undefined {
     return from?.lines.find((entry) => entry.lineId === line.id);
+  }
+
+  /**
+   * A line the list Ship needs from here does not cover (R14): not on
+   * it, or shipped since it was printed, by the read's own flag.
+   */
+  function offList(line: OrderLine): boolean {
+    return needsList && listHere && figuresOf(line)?.covered !== true;
   }
 
   function quantityOf(line: OrderLine): string {
@@ -482,6 +504,14 @@ export function ShipOrderDialog({
         ) {
           backTo.current = caught.details.lineId;
           setAttempt((count) => count + 1);
+        }
+        // The list Ship needs changed since the read (R14): read it
+        // again, so the dialog says which line and what to do.
+        if (
+          caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'pick_list_needed')
+        ) {
+          void read.reload();
         }
         throw caught;
       }
@@ -800,8 +830,9 @@ export function ShipOrderDialog({
                   select
                   required
                   fullWidth
-                  // Where the dialog starts, once the places arrive.
-                  autoFocus
+                  // Where the dialog starts, once the places arrive, unless
+                  // a list must be printed first (R14).
+                  autoFocus={!printFirst}
                   value={fromLocationId}
                   onChange={(event) => chooseFrom(event.target.value)}
                   // The box shows the place; its figures are in the list.
@@ -875,11 +906,25 @@ export function ShipOrderDialog({
                 </Typography>
 
                 {/* A list to carry to the shelf, from the place chosen
-                    (R6); the lines then follow it. */}
+                    (R6); the lines then follow it. The way on, with the
+                    focus, where Ship needs one not yet printed (R14). */}
+                {printFirst && (
+                  <Alert severity="info" role="note">
+                    {intl.formatMessage(
+                      {
+                        id: 'orders.ship.printFirst',
+                        defaultMessage:
+                          'This organization ships from a printed pick list. Print one for {place} first.',
+                      },
+                      { place: ownName(from) },
+                    )}
+                  </Alert>
+                )}
                 <Box>
                   <Button
-                    variant="outlined"
-                    size="small"
+                    variant={printFirst ? 'contained' : 'outlined'}
+                    size={printFirst ? 'medium' : 'small'}
+                    autoFocus={printFirst}
                     disabled={pickList.printing || submitting}
                     onClick={() => void pickList.print(() => fromLocationId)}
                   >
@@ -1035,6 +1080,24 @@ export function ShipOrderDialog({
                     </Stack>
 
                     {why && <Alert severity="warning">{why}</Alert>}
+
+                    {/* Not on the list Ship needs from here (R14): both
+                        ways on, while it has a quantity. */}
+                    {offList(line) && !isNothing(quantityOf(line)) && (
+                      <Alert severity="warning">
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.notOnList',
+                            defaultMessage:
+                              '{item} is not on Print {number}. Print the list again, or clear its quantity to ship the other lines now.',
+                          },
+                          {
+                            item: line.description,
+                            number: order.pickList?.number,
+                          },
+                        )}
+                      </Alert>
+                    )}
 
                     {/* Another quantity than the print's: at its field,
                         before Ship, which the server would refuse. */}
@@ -1429,7 +1492,13 @@ export function ShipOrderDialog({
             id: 'orders.ship.pending',
             defaultMessage: 'Shipping…',
           })}
-          disabled={!fromLocationId || sending.length === 0 || lotsPending}
+          disabled={
+            !fromLocationId ||
+            sending.length === 0 ||
+            lotsPending ||
+            printFirst ||
+            sending.some(offList)
+          }
         />
       </form>
     </Dialog>

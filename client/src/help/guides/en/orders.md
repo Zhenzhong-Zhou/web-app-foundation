@@ -80,6 +80,14 @@ Once a list is printed, **Ship from** starts at the place it was printed from, a
 
 Ship never swaps one lot for another without telling you, and the shipment records the lots that left, which a recall depends on.
 
+## When Ship needs a pick list {#needs-list}
+
+Your organization may choose, under **Stock** on its settings, that every sale ships from a printed pick list. Then:
+
+- With no list printed from the place chosen, Ship says so, **Print pick list** is its main button, and **Ship** stays off until the list is printed. Once it is, Ship follows it, as above.
+- A line not on the latest list, such as one added after the print or partly shipped since, is named in amber under it: print the list again, or clear its quantity to ship the other lines now.
+- Fewer picked than the list still ships: **Choose lots** and lower one.
+
 ## Finish an order {#finish}
 
 When nothing more is coming, press **Close order**, whether everything arrived or not. Once everything is in, the order asks “Everything has arrived. Close the order?” (on a sale, “Everything has shipped. Close the order?”; where a line was closed short, “Nothing more is expected. Close the order?”), and **Close order** closes it. **Cancel order** is offered only until something has moved.
@@ -114,5 +122,6 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory, or send it back to its supplier.
 - A sale whose pick list is out of date cannot ship until the lots are settled: a printed lot has left its shelf or expired, or the quantity is not the one printed. Choose lots, or print the list again.
 - A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
+- Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.
 
 See also [Invoices](/invoices) and [Partners](/partners).

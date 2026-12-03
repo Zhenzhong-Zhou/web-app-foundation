@@ -133,6 +133,15 @@ export const organizations = pgTable(
     licenceRequired: boolean('licence_required').notNull().default(false),
 
     /**
+     * Whether Ship needs a pick list (ADR-097, R14): while on, Ship
+     * refuses a line the latest list printed from the place chosen does
+     * not cover, so the lot taken from the shelf is the lot recorded. Off
+     * by default, which is shipping as before: a list may be printed or
+     * not.
+     */
+    shipNeedsPickList: boolean('ship_needs_pick_list').notNull().default(false),
+
+    /**
      * What this organization's documents print in, for partners with no
      * choice of their own (ADR-054): one language, or two for a bilingual
      * sheet — French with English, Chinese with English. English until

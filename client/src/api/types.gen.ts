@@ -1412,6 +1412,7 @@ export type OrganizationProfile = {
   licenceNotInForcePolicy: 'block' | 'override' | 'allow';
   licenceExpiredPolicy: 'block' | 'override' | 'allow';
   licenceRequired: boolean;
+  shipNeedsPickList: boolean;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1443,6 +1444,7 @@ export type UpdateOrganizationDto = {
   licenceNotInForcePolicy?: 'block' | 'override' | 'allow';
   licenceExpiredPolicy?: 'block' | 'override' | 'allow';
   licenceRequired?: boolean;
+  shipNeedsPickList?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -3501,6 +3503,7 @@ export type ShipFromLine = {
   shortDated: string;
   printed?: string;
   moreThanPrinted?: string;
+  covered?: boolean;
 };
 
 export type ShipFromPlace = {
@@ -3516,6 +3519,7 @@ export type ShipFromPlace = {
 export type ShipFromPlaces = {
   places: Array<ShipFromPlace>;
   minDaysLeft: number | null;
+  shipNeedsPickList: boolean;
 };
 
 export type SlipAddress = {
@@ -4311,6 +4315,7 @@ export const ErrorCode = {
   LOT_CODE_FORMER: 'lot_code_former',
   PASSWORD_REFUSED: 'password_refused',
   PICK_LIST_CHANGED: 'pick_list_changed',
+  PICK_LIST_NEEDED: 'pick_list_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 

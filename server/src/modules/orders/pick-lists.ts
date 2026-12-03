@@ -97,40 +97,26 @@ export interface FollowedLot {
 }
 
 /**
- * The lot lines of a print that Ship still follows (ADR-097, R8), as a
- * query to select from: each row the print's line, lot, shelf, quantity
- * and position, with the line's item. Written once, for the lots Ship
- * takes (lotsToFollow) and the print's total that Ship from gives
- * (shipFromRows), so the two cannot disagree on which lines a print
- * covers.
- *
- * A line that a shipment standing since the print has carried is done
- * with it, so its lots are not followed again: the next Ship of what is
- * left of it picks afresh, or by a new print. Stock with no lot is
- * printed and never followed: it is taken shelf by shelf in path order,
- * as the print listed it, and no recall reads which.
+ * A print's rows for the lines it still holds (ADR-097, R8, R14): each
+ * row of the print joined to its order line as `pll` and `ol`, where no
+ * shipment standing since the print has carried the line's item. Such a
+ * line is done with the print, so the next Ship of what is left of it
+ * picks afresh, or by a new print. The one "since the print" test, read
+ * by followedLines and coveredLines alike.
  */
-export function followedLines(
+function sinceThePrint(
   organizationId: string,
   orderId: string,
   printId: string,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
   return sql`
-    select
-      pll.order_line_id,
-      pll.lot_id,
-      pll.location_id,
-      pll.quantity,
-      pll.position,
-      ol.variant_id
-    from pick_list_lines pll
+    pick_list_lines pll
     join order_lines ol
       on ol.id = pll.order_line_id
       and ol.organization_id = ${org}
     where pll.organization_id = ${org}
       and pll.pick_list_id = ${printId}::uuid
-      and pll.lot_id is not null
       and not exists (
         select 1
         from shipments s
@@ -149,6 +135,147 @@ export function followedLines(
           and s.voided_at is null
       )
   `;
+}
+
+/**
+ * The lot lines of a print that Ship still follows (ADR-097, R8), as a
+ * query to select from: each row the print's line, lot, shelf, quantity
+ * and position, with the line's item. Written once, for the lots Ship
+ * takes (lotsToFollow) and the print's total that Ship from gives
+ * (shipFromRows), so the two cannot disagree on which lines a print
+ * covers.
+ *
+ * A line that a shipment standing since the print has carried is done
+ * with it (sinceThePrint). Stock with no lot is printed and never
+ * followed: it is taken shelf by shelf in path order, as the print listed
+ * it, and no recall reads which.
+ */
+export function followedLines(
+  organizationId: string,
+  orderId: string,
+  printId: string,
+): SQL {
+  return sql`
+    select
+      pll.order_line_id,
+      pll.lot_id,
+      pll.location_id,
+      pll.quantity,
+      pll.position,
+      ol.variant_id
+    from ${sinceThePrint(organizationId, orderId, printId)}
+      and pll.lot_id is not null
+  `;
+}
+
+/**
+ * The order lines a print covers (ADR-097, R14), as a query to select
+ * `order_line_id` from: those it has a picked row for, a lot on its shelf
+ * or stock with no lot on its shelf, and that no shipment standing since
+ * the print has carried (sinceThePrint). A row with neither lot nor
+ * shelf, what could not be picked, covers nothing. Stock with no lot is
+ * covered by its shelf's row, though Ship still takes it shelf by shelf
+ * (followedLines), so a line of it never waits on a list it is on.
+ * Written once, for Ship's rule (assertOnList) and Ship from's flag
+ * (shipFromRows).
+ */
+export function coveredLines(
+  organizationId: string,
+  orderId: string,
+  printId: string,
+): SQL {
+  return sql`
+    select distinct pll.order_line_id
+    from ${sinceThePrint(organizationId, orderId, printId)}
+      and pll.location_id is not null
+  `;
+}
+
+/**
+ * The organization's choice that Ship needs a pick list (ADR-097, R14),
+ * off unless it was turned on.
+ */
+export async function shipNeedsPickList(
+  tx: Tx,
+  organizationId: string,
+): Promise<boolean> {
+  const [row] = (
+    await tx.execute<{ ship_needs_pick_list: boolean }>(sql`
+      select o.ship_needs_pick_list
+      from organizations o
+      where o.id = ${organizationId}::uuid
+    `)
+  ).rows;
+  return row?.ship_needs_pick_list ?? false;
+}
+
+/**
+ * Ship's rule while the organization needs a pick list (ADR-097, R14), in
+ * one place: each line sent must be covered (coveredLines) by the order's
+ * latest list, printed from the place chosen. Refused, 409, nothing
+ * moved, naming the first line that is not and carrying its id: with no
+ * list from here, print one; else print again, or leave the line out.
+ * Fewer than the list is chosen lots, which the line's cover allows. With
+ * the switch off, nothing is checked, as before.
+ */
+export async function assertOnList(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+  fromLocationId: string,
+  lines: { id: string; sku: string }[],
+): Promise<void> {
+  if (lines.length === 0 || !(await shipNeedsPickList(tx, organizationId))) {
+    return;
+  }
+  const needed = (message: ReturnType<typeof t>, lineId: string) =>
+    new ConflictException(
+      withCode(message, ERROR_CODES.pickListNeeded, { lineId }),
+    );
+
+  const print = await latestPrint(tx, organizationId, orderId);
+  if (!print || print.locationId !== fromLocationId) {
+    const [place] = (
+      await tx.execute<{ name: string }>(sql`
+        select l.name from locations l
+        where l.organization_id = ${organizationId}::uuid
+          and l.id = ${fromLocationId}::uuid
+      `)
+    ).rows;
+    throw needed(
+      t(
+        {
+          id: 'orders.pickList.needed',
+          defaultMessage:
+            'This organization ships from a printed pick list. Print one from {place} first, then ship.',
+        },
+        { place: place?.name ?? '' },
+      ),
+      lines[0].id,
+    );
+  }
+
+  const covered = new Set(
+    (
+      await tx.execute<{ order_line_id: string }>(
+        coveredLines(organizationId, orderId, print.id),
+      )
+    ).rows.map((row) => row.order_line_id),
+  );
+  const missing = lines.find((line) => !covered.has(line.id));
+  if (missing) {
+    throw needed(
+      t(
+        {
+          id: 'orders.pickList.notOnList',
+          defaultMessage:
+            '{sku} is not on print {number}, or has shipped since it was printed. Print the list again, or leave {sku} out to ship the other lines.',
+        },
+        { sku: missing.sku, number: print.number },
+      ),
+      missing.id,
+    );
+  }
 }
 
 /**

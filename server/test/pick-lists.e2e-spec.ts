@@ -14,15 +14,18 @@ import {
   orders,
   pickListLines,
   pickLists,
+  shipments,
   stockMovements,
 } from '../src/database/schema';
 import { wordsOf } from './utils/document-words';
 import {
+  addMember,
   body,
   createE2eApp,
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
@@ -832,6 +835,284 @@ describe('Pick lists (e2e)', () => {
         { lineId: w.calmLine, quantity: '15' },
       ]);
       expect(elsewhere[0]).not.toHaveProperty('asPrinted');
+    });
+  });
+
+  describe('Ship needs a pick list, an organization’s choice (R14)', () => {
+    function ship(
+      org: Org,
+      w: Warehouse,
+      lines: Record<string, unknown>[],
+      fromLocationId = w.site,
+    ) {
+      return org.agent
+        .post(`/v1/orders/${w.order.id}/shipments`)
+        .send({ fromLocationId, lines });
+    }
+
+    function needsList(org: Org, on: boolean) {
+      return org.agent
+        .patch('/v1/organization')
+        .send({ shipNeedsPickList: on })
+        .expect(204);
+    }
+
+    interface Read {
+      shipNeedsPickList: boolean;
+      places: {
+        locationId: string;
+        lines: { lineId: string; covered?: boolean }[];
+      }[];
+    }
+
+    /** Ship from's read: the organization's flag, and each line's cover by place. */
+    async function read(org: Org, w: Warehouse) {
+      const places = body<Read>(
+        await org.agent
+          .get(`/v1/orders/${w.order.id}/shipments/places`)
+          .expect(200),
+      );
+      return {
+        needs: places.shipNeedsPickList,
+        covered: (locationId: string, lineId: string) =>
+          places.places
+            .find((place) => place.locationId === locationId)!
+            .lines.find((line) => line.lineId === lineId)!.covered,
+      };
+    }
+
+    /** A refusal's code, line and message. */
+    function refusal(res: { body: unknown }) {
+      return body<{
+        message: string;
+        code: string;
+        details: { lineId: string };
+      }>(res);
+    }
+
+    async function shipmentsMoved() {
+      return db
+        .select()
+        .from(stockMovements)
+        .where(eq(stockMovements.reason, 'shipment'));
+    }
+
+    it('off, the default: ships with no list as before, and the read says no list is needed and covers nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      const before = await read(alpha, w);
+      expect(before.needs).toBe(false);
+      expect(before.covered(w.site, w.calmLine)).toBeUndefined();
+
+      await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '35' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(201);
+    });
+
+    it('on: refuses a line of each kind with no list, nothing moved, saying to print first, with its line', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await needsList(alpha, true);
+      expect((await read(alpha, w)).needs).toBe(true);
+
+      const lots = await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '35' },
+      ]).expect(409);
+      expect(refusal(lots)).toMatchObject({
+        message: said('en', 'orders.pickList.needed', {
+          place: 'Main warehouse',
+        }),
+        code: 'pick_list_needed',
+        details: { lineId: w.calmLine },
+      });
+
+      // Stock with no lot as well, and lots chosen by hand change nothing.
+      const scoop = await ship(alpha, w, [
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(409);
+      expect(refusal(scoop).details).toEqual({ lineId: w.scoopLine });
+      await ship(alpha, w, [
+        {
+          lineId: w.calmLine,
+          quantity: '5',
+          lots: [{ lotId: await lotId('EARLY'), quantity: '5' }],
+        },
+      ]).expect(409);
+
+      expect(await shipmentsMoved()).toHaveLength(0);
+      expect(await db.select().from(shipments)).toHaveLength(0);
+    });
+
+    it('on: refuses a list printed from another place, which covers its own place alone', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await needsList(alpha, true);
+      await printed(alpha, w, w.zoneA);
+
+      const places = await read(alpha, w);
+      expect(places.covered(w.zoneA, w.calmLine)).toBe(true);
+      expect(places.covered(w.site, w.calmLine)).toBeUndefined();
+
+      const refused = await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '15' },
+      ]).expect(409);
+      expect(refusal(refused)).toMatchObject({
+        code: 'pick_list_needed',
+        message: said('en', 'orders.pickList.needed', {
+          place: 'Main warehouse',
+        }),
+      });
+      await ship(
+        alpha,
+        w,
+        [{ lineId: w.calmLine, quantity: '15' }],
+        w.zoneA,
+      ).expect(201);
+    });
+
+    it('on: ships a covered line as printed, and stock with no lot the list prints by its shelf', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await needsList(alpha, true);
+      await printed(alpha, w);
+
+      const places = await read(alpha, w);
+      expect(places.covered(w.site, w.calmLine)).toBe(true);
+      expect(places.covered(w.site, w.scoopLine)).toBe(true);
+
+      await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '35' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(201);
+      // Stock with no lot still leaves shelf by shelf, in path order.
+      const scoops = await db
+        .select({
+          from: stockMovements.fromLocationId,
+          quantity: stockMovements.quantity,
+        })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.reason, 'shipment'),
+            eq(stockMovements.variantId, w.scoop),
+          ),
+        )
+        .orderBy(stockMovements.id);
+      expect(scoops).toEqual([
+        { from: w.a2, quantity: '4.0000' },
+        { from: w.b1, quantity: '2.0000' },
+      ]);
+    });
+
+    it('on: ships fewer than the list by chosen lots', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await needsList(alpha, true);
+      await printed(alpha, w);
+
+      await ship(alpha, w, [
+        {
+          lineId: w.calmLine,
+          quantity: '30',
+          lots: [
+            { lotId: await lotId('EARLY'), quantity: '15' },
+            { lotId: await lotId('LATE'), quantity: '15', locationId: w.b1 },
+          ],
+        },
+      ]).expect(201);
+    });
+
+    it('on: refuses a line partly shipped since the print until printed again, the other lines shipping meanwhile', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await needsList(alpha, true);
+      await printed(alpha, w);
+
+      await ship(alpha, w, [
+        {
+          lineId: w.calmLine,
+          quantity: '20',
+          lots: [
+            { lotId: await lotId('EARLY'), quantity: '15' },
+            { lotId: await lotId('LATE'), quantity: '5', locationId: w.b1 },
+          ],
+        },
+      ]).expect(201);
+      const places = await read(alpha, w);
+      expect(places.covered(w.site, w.calmLine)).toBe(false);
+      expect(places.covered(w.site, w.scoopLine)).toBe(true);
+
+      const refused = await ship(alpha, w, [
+        { lineId: w.calmLine, quantity: '15' },
+        { lineId: w.scoopLine, quantity: '6' },
+      ]).expect(409);
+      expect(refusal(refused)).toMatchObject({
+        message: said('en', 'orders.pickList.notOnList', {
+          sku: 'CALM-90',
+          number: 1,
+        }),
+        code: 'pick_list_needed',
+        details: { lineId: w.calmLine },
+      });
+      // Left out, the other line ships on the list it is on.
+      await ship(alpha, w, [{ lineId: w.scoopLine, quantity: '6' }]).expect(
+        201,
+      );
+
+      // Printed again, the rest is on Print 2.
+      const second = await printed(alpha, w);
+      expect(second.number).toBe(2);
+      expect((await read(alpha, w)).covered(w.site, w.calmLine)).toBe(true);
+      await ship(alpha, w, [{ lineId: w.calmLine, quantity: '15' }]).expect(
+        201,
+      );
+    });
+
+    it('is changed only by whoever may change the organization’s settings, each change in the Activity log', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      await customRole(app, alpha.organizationId, 'Shipper', [
+        'orders.view',
+        'orders.ship',
+        'locations.view',
+      ]);
+      const shipper = await addMember(
+        app,
+        alpha,
+        'shipper@example.com',
+        'Shipper',
+      );
+      await shipper
+        .patch('/v1/organization')
+        .send({ shipNeedsPickList: true })
+        .expect(403);
+
+      await needsList(alpha, true);
+      await needsList(alpha, false);
+      const entries = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(eq(auditLog.action, 'organization.updated'))
+        .orderBy(auditLog.id);
+      expect(entries.map((entry) => entry.payload)).toEqual([
+        { shipNeedsPickList: { from: false, to: true } },
+        { shipNeedsPickList: { from: true, to: false } },
+      ]);
+      const { organization } = body<{
+        organization: { shipNeedsPickList: boolean };
+      }>(await alpha.agent.get('/v1/organization').expect(200));
+      expect(organization.shipNeedsPickList).toBe(false);
+    });
+
+    it('reads its own organization’s switch alone', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      await needsList(alpha, true);
+      const w = await warehouse(beta);
+
+      expect((await read(beta, w)).needs).toBe(false);
+      await ship(beta, w, [{ lineId: w.calmLine, quantity: '35' }]).expect(201);
     });
   });
 

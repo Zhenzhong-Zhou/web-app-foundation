@@ -4,7 +4,7 @@ import { takeableFor } from '../stock/availability';
 import { notExpired, shortDated } from '../stock/not-expired';
 import type { Tx } from '../stock/stock.service';
 import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
-import { followedLines, type PrintHeader } from './pick-lists';
+import { coveredLines, followedLines, type PrintHeader } from './pick-lists';
 
 /**
  * One line of the order at one place, as Postgres returns it: a type, not
@@ -26,6 +26,8 @@ export type ShipFromRow = {
   /** At the latest print's place, for a line it covers; else null. */
   printed: string | null;
   more_than_printed: string | null;
+  /** At the latest print's place, whether it covers the line; else null. */
+  covered: boolean | null;
 };
 
 /**
@@ -55,7 +57,10 @@ export type ShipFromRow = {
  * print lists, and `more_than_printed`, how much more than that can ship
  * there now, zero for none (S17a, S20a): so Ship fills the print's
  * quantity and says before Ship what more there is. Null at every other
- * place, for a line the print does not cover, and with no print.
+ * place, for a line the print does not cover, and with no print. There
+ * too, every line gains `covered`, whether that print covers it
+ * (coveredLines), which Ship needs while the organization ships from a
+ * printed list (R14); null at every other place and with no print.
  *
  * A place is offered where it holds any of them, usable or expired; the
  * place that ships the most first, by the share of each line it ships, so
@@ -110,6 +115,13 @@ export async function shipFromRows(
             group by fl.order_line_id
           `
           : sql`select null::uuid as line_id, null::numeric as quantity where false`
+      }
+    ),
+    covered as (
+      ${
+        print
+          ? coveredLines(organizationId, orderId, print.id)
+          : sql`select null::uuid as order_line_id where false`
       }
     ),
     at_place as (
@@ -196,7 +208,10 @@ export async function shipFromRows(
       -- greatest() passes over a null, so none where nothing is printed.
       case when pr.quantity is not null
         then greatest(f.can_ship - pr.quantity, 0)::numeric(18, 4)::text
-      end as more_than_printed
+      end as more_than_printed,
+      case when f.place_id = ${print?.locationId ?? null}::uuid
+        then cv.order_line_id is not null
+      end as covered
     from figures f
     join tree t on t.id = f.place_id
     join locations loc
@@ -205,6 +220,7 @@ export async function shipFromRows(
     left join printed pr
       on pr.line_id = f.line_id
       and f.place_id = ${print?.locationId ?? null}::uuid
+    left join covered cv on cv.order_line_id = f.line_id
     order by
       sum(f.can_ship / f.outstanding) over (partition by f.place_id) desc,
       t.names,

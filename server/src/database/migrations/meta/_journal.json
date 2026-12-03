@@ -645,6 +645,13 @@
       "when": 1796278717638,
       "tag": "0091_partner_min_days_left",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796323169907,
+      "tag": "0092_organization_ship_needs_pick_list",
+      "breakpoints": true
     }
   ]
 }

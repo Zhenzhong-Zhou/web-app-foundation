@@ -55,6 +55,11 @@ export class OrganizationProfile {
   licenceNotInForcePolicy!: LicencePolicy;
   licenceExpiredPolicy!: LicencePolicy;
   licenceRequired!: boolean;
+  /**
+   * Whether Ship needs a pick list (ADR-097, R14): while on, Ship refuses
+   * a line the latest list printed from the place chosen does not cover.
+   */
+  shipNeedsPickList!: boolean;
   /** What documents print in, unless a partner says otherwise (ADR-054). */
   documentLanguage!: Locale;
   documentSecondLanguage!: Locale | null;

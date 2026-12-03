@@ -291,6 +291,16 @@ export class ShipFromLine {
    * exactly where `printed` is.
    */
   moreThanPrinted?: string;
+  /**
+   * Whether the order's latest pick list covers the line, which Ship
+   * needs while the organization's `shipNeedsPickList` is on (ADR-097,
+   * R14): a picked row for it, a lot or stock with no lot on its shelf,
+   * and no shipment standing since the print that carried it. Only at the
+   * place it was printed from, for every line there; absent at every
+   * other place and with no print. Beside `printed`, which stock with no
+   * lot never has.
+   */
+  covered?: boolean;
 }
 
 /** A place Ship from offers: one that holds some of the order (R5). */
@@ -325,6 +335,12 @@ export class ShipFromPlaces {
    * minimum shelf life (ADR-097, 2a); null for none.
    */
   minDaysLeft!: number | null;
+  /**
+   * The organization's choice that Ship needs a pick list (ADR-097,
+   * R14): while true, Ship refuses a line the latest list printed from
+   * the place chosen does not cover, each line's `covered` there.
+   */
+  shipNeedsPickList!: boolean;
 }
 
 /** A return as its order page lists it: the header and what came back. */

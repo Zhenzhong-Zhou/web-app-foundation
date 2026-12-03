@@ -98,6 +98,9 @@ export class OrganizationController {
       'licenceNotInForcePolicy',
       'licenceExpiredPolicy',
       'licenceRequired',
+      // Whether Ship needs a pick list (ADR-097, R14): who turned it off
+      // to rush an order shows afterwards.
+      'shipNeedsPickList',
       // What documents print in (ADR-054): a change worth seeing in the log,
       // since every document made after it carries the result.
       'documentLanguage',

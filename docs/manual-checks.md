@@ -1472,6 +1472,26 @@ a second organization.
   gone, and Ship on SO-DEMO-2 reads as MC-615 says. In Français the field
   reads Jours restants exigés sur un lot, in 中文 批次所需剩余天数, and the
   partner's History names the change "Days left needed on a lot".
+- **MC-621** *(ADR-097, R14)* As the demo Owner, on Organization's
+  Stock tab, Shipping has "Ship needs a pick list", off, the line under
+  it reading "Off: a pick list may be printed or not before Ship." Turn
+  it on: the line reads "On: every line must be on the latest pick list
+  printed from the place it ships from. …"; Save shipping: "Shipping
+  saved", and the organization's History shows Ship needs a pick list
+  from No to Yes. Open Ship on SO-DEMO-2: Ship from is Main, "Lots as on
+  Print 1", and Ship is on, as before. Choose Shelf (SHELF): a note reads
+  "This organization ships from a printed pick list. Print one for Shelf
+  (SHELF) first.", Print pick list is the filled button, and Ship is
+  off; choose Main again: the note goes and Ship is on. Type 100 in
+  Focus 60ct's Ship, Choose lots, put the 100 on Shelf and nothing on
+  Blending room, Use these lots, and Ship. Open Ship again: under Focus
+  60ct an amber line reads "Focus 60ct is not on Print 1. Print the list
+  again, or clear its quantity to ship the other lines now.", and Ship
+  is off; clear the quantity: the amber line goes. Cancel, void that
+  shipment, and Ship opens as at first. Back on Stock, turn it off and
+  Save shipping: History shows both changes. In Français the switch
+  reads Expédier exige une liste de prélèvement under Expédition, in
+  中文 发货前要先有拣货单 under 发货.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8647,3 +8667,8 @@ first.
   each run's item first, finds a run by it, heads the day it was made
   Created, at the end, and names the filters that leave it empty, with
   Show all runs: MC-516 added, MC-1557 extended.
+- 2026-12-03: ADR-097, R14, an organization's choice that Ship needs a
+  pick list, on its Stock tab, off by default: while on, Ship refuses a
+  line the latest list from the place chosen does not cover, says so
+  before Ship with Print pick list as its main button, and names such a
+  line in amber: MC-621 added.

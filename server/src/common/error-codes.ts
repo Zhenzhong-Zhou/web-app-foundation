@@ -198,6 +198,13 @@ export const ERROR_CODES = {
    */
   pickListChanged: 'pick_list_changed',
   /**
+   * The organization ships from a printed pick list, and a line sent is
+   * not covered by the latest list printed from the place chosen, or no
+   * list was (ADR-097, R14): nothing moved, the message says to print or
+   * to leave the line out, and `details.lineId` is the first such line.
+   */
+  pickListNeeded: 'pick_list_needed',
+  /**
    * A new batch's Expires breaks Record output's rules (ADR-032 amended,
    * #331): later than a lot the run is made from, none where those lots
    * have a day, or today or before; the message says which and the day to
@@ -237,7 +244,7 @@ export interface ErrorDetails {
    */
   lotId?: string;
   lotCode?: string;
-  /** The order line a refusal is about (ADR-097, R8). */
+  /** The order line a refusal is about (ADR-097, R8, R14). */
   lineId?: string;
 }
 

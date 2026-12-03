@@ -44,6 +44,9 @@ places are [`stock.md`](../../docs/rules/stock.md)'s.
 - **A notice is sent after the transaction,** to `TOLD.closedShort` (ADR-036).
 - **Picking is `stock/lot-allocation.ts`'s,** the expired test
   `stock/not-expired.ts`'s: no second copy, on either side (ADR-097).
+- **What a pick list covers is `coveredLines`, its "since the print"
+  `sinceThePrint`,** in `pick-lists.ts`, which Ship's `assertOnList`
+  and Ship from's `covered` read: no second copy (ADR-097, R14).
 - **A refusal names what to do next,** and the status or the quantity it
   stands on, in the reader's language
   ([conventions.md, Adding text](../../docs/conventions.md#adding-text)).
