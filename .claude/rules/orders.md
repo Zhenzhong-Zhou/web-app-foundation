@@ -48,7 +48,8 @@ places are [`stock.md`](../../docs/rules/stock.md)'s.
   `sinceThePrint`,** in `pick-lists.ts`, which Ship's `assertOnList`
   and Ship from's `covered` read: no second copy (ADR-097, R14).
 - **What a shipment differs from its list is `differencesOf`,** by ids,
-  for Ship and the tab alike (R15).
+  for Ship and the tab alike (R15); its names' rule, `assertSignedNames`
+  (R16).
 - **A refusal names what to do next,** and the status or the quantity it
   stands on, in the reader's language
   ([conventions.md, Adding text](../../docs/conventions.md#adding-text)).

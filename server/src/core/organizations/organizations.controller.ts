@@ -101,6 +101,9 @@ export class OrganizationController {
       // Whether Ship needs a pick list (ADR-097, R14): who turned it off
       // to rush an order shows afterwards.
       'shipNeedsPickList',
+      // A second person's check beside it (R16, S33a); turned off with
+      // the first, the service records it from and to.
+      'shipNeedsSecondCheck',
       // What documents print in (ADR-054): a change worth seeing in the log,
       // since every document made after it carries the result.
       'documentLanguage',

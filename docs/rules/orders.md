@@ -571,6 +571,77 @@ follows is what the order itself allows.
   [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
   MC-622
 
+- **A shipment that follows a list takes the names signed on it,
+  Picked by and Checked by,** typed as signed, never chosen from the
+  members, trimmed, up to 100 characters each; names sent with a
+  shipment that follows no list are not kept. Ship shows both under one
+  heading, each empty, a button beside each filling in the signed-in
+  person's own name, "(optional)" only beside one that may be empty.
+  The order's Shipments tab says them to whoever may see the order, then
+  who entered them and when, which is who shipped it and when; no
+  document a customer or supplier gets prints them. The shipment's
+  Activity log entry holds both as given.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps both names as typed, trimmed, read back on the order’s shipments and held as given in the Activity log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a name over 100 characters, at Ship and at a correction" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no names sent with a shipment that follows no list, at Ship or at a correction" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets, nor do the names signed on a list (R16)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows the two fields only where Ship follows a list, each empty, (optional) beside each the organization lets be empty" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows neither field where Ship follows no list, and sends no names" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "fills in the signed-in person’s own name with the button beside each, and sends both names" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says both names signed on the list, then who entered them and when" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says the one name given, and nothing where neither was" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says no names for a shipment with neither" ·
+  [test](../../client/e2e/pick-list.spec.ts) "names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) ·
+  MC-623
+- **Which names a shipment that follows a list needs is the
+  organization's two switches:** both off, the default, either may be
+  empty; with Ship needs a pick list on, Picked by must be given; with "A
+  second person checks each shipment" on too, Checked by must be given
+  and be another name than Picked by, whatever the capitals and the
+  spaces around it. Each is refused at its field, nothing moved, with the
+  code `picked_by_needed`, `checked_by_needed` or
+  `checked_by_same_person`; Ship from's read gives which names are
+  needed, so the dialog decides nothing. The second switch shows only
+  while the first is on and is changed by the same permission; turned
+  on alone it is refused, saying to turn the first on, and the table
+  refuses it too; turning the first off turns it off in the same save,
+  the Activity log keeping both changes.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "both switches off, the default: ships a list followed with neither name" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the first on: refuses no Picked by at its field, nothing moved, and ships with Picked by alone" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "both on: refuses no Checked by and the same name in other capitals, nothing moved, and ships with two names" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the second switch: refused on while the first is off, held off by the table too, and turned off with the first, both in the log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the second switch is changed only by whoever may change the organization’s settings" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads its own organization’s switches alone" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "writes (optional) by the read’s flags: none with both names required" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says a refused name under its field, with the focus there, the dialog staying" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "shows A second person checks each shipment only while Ship needs a pick list is on, and saves it" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "turns A second person checks each shipment off with Ship needs a pick list, hiding it" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list on, an empty Picked by is refused at its field and the dialog stays, and typed it ships" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with a second person’s check on too, the same name twice is refused at Checked by, and a second name ships" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) · [Help](../../client/src/help/guides/en/organization.md#shipping-shipping) ·
+  MC-621 · MC-623
+- **The names are corrected in Edit shipment details,** for a shipment
+  that followed a list, by whoever may ship, beside its carrier and
+  tracking number; a voided one stays as it was. A correction that
+  touches a name holds the rule again by the switches as they are now:
+  a required name cannot be emptied, and with both on the two cannot be
+  made the same; a shipment made before a switch was turned on stays as
+  it is until its names are corrected. Its log entry holds each name
+  changed, from and to, so the first one entered outlives it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "corrects one name in Edit shipment details, its entry holding the name before and after, the first entry kept" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a required name emptied at a correction, and the two made the same while a second person checks, leaving a shipment from before the switches as it is" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a correction to a role that may not edit shipment details" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "offers no names for a shipment that followed no list, and sends none" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "corrects a name on a shipment that followed a list, and says a refusal under its field" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "writes (optional) beside a name the organization lets be empty" ·
+  [test](../../client/e2e/pick-list.spec.ts) "names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) ·
+  MC-623
+
 ## Voiding a shipment
 
 - **Voiding a shipment recorded too early puts each lot back where it

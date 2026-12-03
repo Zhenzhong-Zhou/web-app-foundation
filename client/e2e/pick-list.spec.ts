@@ -29,6 +29,13 @@ import { moveLot, receive } from './support/stock';
  * Print 1" with its difference and its reason, the link opening the
  * list; an order shipped as printed reads "As Print 1"; the amber line
  * for a lot short on its shelf links to its movements since the print.
+ *
+ * And the boards "Orders v7" and "Orders v8" (R16, S32a, S33a): names
+ * typed at Ship read on the Shipments tab, and one changed in Edit
+ * shipment details reads changed there; with Ship needs a pick list on,
+ * an empty Picked by is refused at its field and the dialog stays; with
+ * a second person's check on too, the same name twice is refused at
+ * Checked by, and a second name ships.
  */
 
 /** Each lot a shipment of the order carried, and how much of it. */
@@ -43,6 +50,16 @@ async function shippedLots(
   return shipments.flatMap((shipment) =>
     shipment.items.map((item) => [item.sku, item.lotCode ?? '', item.quantity]),
   );
+}
+
+/**
+ * Picked by or Checked by in Ship and Edit shipment details (R16), with
+ * "(optional)" where the organization lets it be empty.
+ */
+function nameField(field: 'pickedBy' | 'checkedBy', optional = false) {
+  return saidOn('en', `orders.signedNames.${field}`, {
+    optional: optional ? 'yes' : 'no',
+  });
 }
 
 /** A message with one value left to match anything, as a pattern. */
@@ -404,6 +421,10 @@ test('with Ship needs a pick list turned on, Ship opens with Print pick list as 
   await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
   await expect(send).toBeEnabled();
 
+  // Picked by, which the switch asks of a list followed (R16).
+  await ship
+    .getByRole('textbox', { name: nameField('pickedBy') })
+    .fill('Sam Wu');
   await send.click();
   await expect(ship).toBeHidden();
   await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
@@ -444,6 +465,7 @@ test('with Ship needs a pick list turned on, a line not on the list is named in 
         fromLocationId: site.id,
         lines: [{ lineId: boxes.id, quantity: '2' }],
         differsReason: 'Two boxes now, the rest with the bottles.',
+        pickedBy: 'Sam Wu',
       },
     }),
   );
@@ -468,6 +490,9 @@ test('with Ship needs a pick list turned on, a line not on the list is named in 
   await ship.getByLabel('Ship E2E-BOX-S').fill('');
   await expect(offList).toHaveCount(0);
   await expect(send).toBeEnabled();
+  await ship
+    .getByRole('textbox', { name: nameField('pickedBy') })
+    .fill('Sam Wu');
   await send.click();
   await expect(ship).toBeHidden();
   await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
@@ -646,4 +671,172 @@ test('the amber line for a lot short on its shelf links to its movements there s
   await tab.close();
 
   await expect(ship.getByLabel('Carrier')).toHaveValue('Canada Post');
+});
+
+/** Ship opened on the order's page, its dialog. */
+async function openShip(page: Page, orderId: string) {
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
+  return ship;
+}
+
+test('names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  await signInAs(page, api);
+  const ship = await openShip(page, orderId);
+
+  await expect(
+    ship.getByRole('heading', {
+      name: saidOn('en', 'orders.signedNames.heading'),
+    }),
+  ).toBeVisible();
+  // Both may be empty with the switches off, and neither is filled in.
+  const picked = ship.getByRole('textbox', {
+    name: nameField('pickedBy', true),
+  });
+  await expect(picked).toHaveValue('');
+  await picked.fill('Sam Wu');
+  await ship
+    .getByRole('textbox', { name: nameField('checkedBy', true) })
+    .fill('Dana Lee');
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.pickedBy', { name: 'Sam Wu' }),
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.checkedBy', { name: 'Dana Lee' }),
+    ),
+  ).toBeVisible();
+
+  // Corrected in Edit shipment details: Sam Wu was Sam Wong.
+  await page
+    .getByRole('button', {
+      name: saidOn('en', 'orders.shipments.editDetails'),
+    })
+    .click();
+  const details = page.getByRole('dialog', {
+    name: saidOn('en', 'orders.shipmentDetails.title'),
+  });
+  const again = details.getByRole('textbox', {
+    name: nameField('pickedBy', true),
+  });
+  await expect(again).toHaveValue('Sam Wu');
+  await again.fill('Sam Wong');
+  await details
+    .getByRole('button', { name: saidOn('en', 'common.save') })
+    .click();
+  await expect(details).toBeHidden();
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.pickedBy', { name: 'Sam Wong' }),
+    ),
+  ).toBeVisible();
+});
+
+test('with Ship needs a pick list on, an empty Picked by is refused at its field and the dialog stays, and typed it ships', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  const switched = await api.patch('/v1/organization', {
+    data: { shipNeedsPickList: true },
+  });
+  expect(switched.ok(), await switched.text()).toBeTruthy();
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  await signInAs(page, api);
+  const ship = await openShip(page, orderId);
+
+  // Required: no "(optional)" beside it.
+  const picked = ship.getByRole('textbox', {
+    name: nameField('pickedBy'),
+    exact: true,
+  });
+  await expect(picked).toHaveValue('');
+  const send = ship.getByRole('button', { name: 'Ship', exact: true });
+  await send.click();
+
+  await expect(picked).toHaveAttribute('aria-invalid', 'true');
+  await expect(picked).toBeFocused();
+  await expect(picked).toHaveAccessibleDescription(
+    saidBy('en', 'orders.ship.pickedByNeeded'),
+  );
+  await expect(ship).toBeVisible();
+  expect(await shippedLots(api, orderId)).toEqual([]);
+
+  await picked.fill('Sam Wu');
+  await send.click();
+  await expect(ship).toBeHidden();
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.pickedBy', { name: 'Sam Wu' }),
+    ),
+  ).toBeVisible();
+});
+
+test('with a second person’s check on too, the same name twice is refused at Checked by, and a second name ships', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  const switched = await api.patch('/v1/organization', {
+    data: { shipNeedsPickList: true, shipNeedsSecondCheck: true },
+  });
+  expect(switched.ok(), await switched.text()).toBeTruthy();
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  await signInAs(page, api);
+  const ship = await openShip(page, orderId);
+
+  await ship
+    .getByRole('textbox', { name: nameField('pickedBy'), exact: true })
+    .fill('Dana Lee');
+  const checked = ship.getByRole('textbox', {
+    name: nameField('checkedBy'),
+    exact: true,
+  });
+  await checked.fill(' dana LEE ');
+  const send = ship.getByRole('button', { name: 'Ship', exact: true });
+  await send.click();
+
+  await expect(checked).toHaveAttribute('aria-invalid', 'true');
+  await expect(checked).toBeFocused();
+  await expect(checked).toHaveAccessibleDescription(
+    saidBy('en', 'orders.ship.checkedBySamePerson'),
+  );
+  await expect(ship).toBeVisible();
+
+  await checked.fill('Sam Wu');
+  await send.click();
+  await expect(ship).toBeHidden();
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.checkedBy', { name: 'Sam Wu' }),
+    ),
+  ).toBeVisible();
 });

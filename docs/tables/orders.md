@@ -86,6 +86,8 @@ erDiagram
     text note
     uuid pick_list_id FK
     text differs_reason
+    text picked_by
+    text checked_by
     text language
     text second_language
     uuid created_by FK

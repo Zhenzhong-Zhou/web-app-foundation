@@ -1476,7 +1476,9 @@ a second organization.
   Stock tab, Shipping has "Ship needs a pick list", off, the line under
   it reading "Off: a pick list may be printed or not before Ship." Turn
   it on: the line reads "On: every line must be on the latest pick list
-  printed from the place it ships from. …"; Save shipping: "Shipping
+  printed from the place it ships from, and Picked by must be given.
+  …", and "A second person checks each shipment" shows under it, off
+  (MC-623); Save shipping: "Shipping
   saved", and the organization's History shows Ship needs a pick list
   from No to Yes. Open Ship on SO-DEMO-2: Ship from is Main, "Lots as on
   Print 1", and Ship is on, as before. Choose Shelf (SHELF): a note reads
@@ -1484,10 +1486,12 @@ a second organization.
   (SHELF) first.", Print pick list is the filled button, and Ship is
   off; choose Main again: the note goes and Ship is on. Type 100 in
   Focus 60ct's Ship, Choose lots, put the 100 on Shelf and nothing on
-  Blending room, Use these lots, and Ship: it is refused at "Why it
-  differs from Print 1", which reads "Say why this shipment differs from
-  Print 1." with the focus there, and nothing moves (R15); type "Part
-  now" and Ship. Open Ship again: under Focus
+  Blending room, Use these lots, and Ship: it is refused at Picked by,
+  "Enter who picked this shipment, as signed on the list.", with the
+  focus there (R16); type "Sam Wu" in it and Ship: it is refused at "Why
+  it differs from Print 1", which reads "Say why this shipment differs
+  from Print 1." with the focus there, and nothing moves (R15); type
+  "Part now" and Ship. Open Ship again: under Focus
   60ct an amber line reads "Focus 60ct is not on Print 1. Print the list
   again, or clear its quantity to ship the other lines now.", and Ship
   is off; clear the quantity: the amber line goes. Cancel, void that
@@ -1522,6 +1526,32 @@ a second organization.
   count back up. In Français the field reads "Pourquoi elle diffère de
   l’impression 1" and the link "Diffère de l’impression 1", in 中文
   "为什么与第 1 次打印不同" and "与第 1 次打印不同".
+- **MC-623** *(ADR-097, R16)* As the demo Owner, open Ship on
+  SO-DEMO-2: under the lines, "From the signed pick list" heads Picked by
+  (optional) and Checked by (optional), each empty, each reading "Name
+  as signed on the list", a "Demo Owner (you)" button beside each. Type
+  "Sam Wu" in Picked by and press the button beside Checked by: it reads
+  Demo Owner. Ship: the new shipment reads "Picked by Sam Wu · Checked
+  by Demo Owner" and, under it, "Names from the signed list, entered by
+  Demo Owner," with today's date and time. Edit shipment details: Picked
+  by reads Sam Wu; make it "Sam Wong" and Save: the tab reads "Picked by
+  Sam Wong". The order's Activity log has two entries: Order shipped,
+  Picked by Sam Wu and Checked by Demo Owner; and the details changed,
+  Picked by from Sam Wu to Sam Wong. Void the shipment. On
+  Organization's Stock tab, turn on Ship needs a pick list: "A second
+  person checks each shipment" shows under it, off; turn it on, the line
+  under it reading "On: Checked by must be given too, …", and Save
+  shipping. Open Ship on SO-DEMO-2: neither field says (optional). Type
+  "Demo Owner" in Picked by and " demo owner" in Checked by, and Ship:
+  refused at Checked by, "Checked by must be a different person from
+  Picked by. …", with the focus there, what was typed kept, and nothing
+  moved. Make Checked by "Sam Wu" and Ship: it ships. Void it. Back on
+  Stock, turn Ship needs a pick list off: the second switch goes; Save
+  shipping, and History shows both turned from Yes to No in one entry.
+  The demo is as it was. In Français the heading reads "Selon la liste
+  de prélèvement signée", the fields Prélevé par and Vérifié par, and
+  the switch Une deuxième personne vérifie chaque expédition; in 中文
+  "照签过字的拣货单填写", 拣货人, 复核人 and 每次发货由第二个人复核.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8708,3 +8738,11 @@ first.
   amber; Ship asks why where it may differ, needed while Ship needs a
   pick list, and a printed lot short on its shelf links to its
   movements: MC-622 added, MC-621 extended.
+- 2026-12-03: ADR-097, R16 and S33a, the names signed on the list: Ship
+  takes Picked by and Checked by where it follows a list, each empty
+  with a button for one's own name, shown on the Shipments tab with who
+  entered them and when, and corrected in Edit shipment details, the
+  Activity log keeping both; Picked by is needed while Ship needs a pick
+  list, and Checked by, another name, while the organization's second
+  switch, "A second person checks each shipment", is on: MC-623 added,
+  MC-621 extended.

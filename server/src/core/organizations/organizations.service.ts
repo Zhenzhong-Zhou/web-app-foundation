@@ -47,6 +47,7 @@ const SETTINGS_COLUMNS = {
   licenceExpiredPolicy: organizations.licenceExpiredPolicy,
   licenceRequired: organizations.licenceRequired,
   shipNeedsPickList: organizations.shipNeedsPickList,
+  shipNeedsSecondCheck: organizations.shipNeedsSecondCheck,
   documentLanguage: organizations.documentLanguage,
   documentSecondLanguage: organizations.documentSecondLanguage,
   requiredNameLanguages: organizations.requiredNameLanguages,
@@ -172,6 +173,7 @@ export class OrganizationsService {
         licenceExpiredPolicy: existing.licenceExpiredPolicy,
         licenceRequired: existing.licenceRequired,
         shipNeedsPickList: existing.shipNeedsPickList,
+        shipNeedsSecondCheck: existing.shipNeedsSecondCheck,
         documentLanguage: existing.documentLanguage,
         documentSecondLanguage: existing.documentSecondLanguage,
         requiredNameLanguages: existing.requiredNameLanguages,
@@ -214,6 +216,31 @@ export class OrganizationsService {
             defaultMessage: 'Urgent must be fewer days than expiring soon',
           }),
         );
+      }
+
+      /**
+       * A second person checks a shipment picked from a printed list, so
+       * that switch stands only beside Ship needs a pick list (ADR-097,
+       * R16, S33a): turned on alone, it is refused, saying to turn the
+       * first on; the first turned off takes it off in the same write,
+       * and the log says both, the first as sent, this one from and to.
+       */
+      const needsList = input.shipNeedsPickList ?? existing.shipNeedsPickList;
+      if (input.shipNeedsSecondCheck === true && !needsList) {
+        throw new BadRequestException(
+          t({
+            id: 'organizations.secondCheckNeedsList',
+            defaultMessage:
+              'A second person checks shipments only where Ship needs a pick list. Turn Ship needs a pick list on first.',
+          }),
+        );
+      }
+      const secondCheckOff =
+        !needsList &&
+        existing.shipNeedsSecondCheck &&
+        input.shipNeedsSecondCheck === undefined;
+      if (secondCheckOff) {
+        recordContext({ shipNeedsSecondCheck: { from: true, to: false } });
       }
 
       // Saved as the shade that passes the contrast check (ADR-060), so
@@ -317,6 +344,11 @@ export class OrganizationsService {
         ...(input.shipNeedsPickList !== undefined
           ? { shipNeedsPickList: input.shipNeedsPickList }
           : {}),
+        ...(input.shipNeedsSecondCheck !== undefined
+          ? { shipNeedsSecondCheck: input.shipNeedsSecondCheck }
+          : secondCheckOff
+            ? { shipNeedsSecondCheck: false }
+            : {}),
         ...(input.documentLanguage !== undefined
           ? { documentLanguage: input.documentLanguage }
           : {}),

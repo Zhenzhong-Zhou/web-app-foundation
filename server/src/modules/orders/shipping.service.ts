@@ -52,6 +52,11 @@ import {
 } from './pick-lists';
 import { minDaysLeftOf, shipFromRows } from './ship-from';
 import { differencesOf } from './shipment-differences';
+import {
+  assertSignedNames,
+  namesNeeded,
+  type SignedNames,
+} from './signed-names';
 
 /** One line as a shipment would send it, lots included (ADR-041). */
 export interface ShipmentPlanLine {
@@ -264,7 +269,8 @@ export class ShippingService {
    * print's place, a line it covers gains what the print lists and what
    * more can ship there now (S17a, S20a), and every line whether the
    * print covers it, beside the organization's choice that Ship needs a
-   * list (R14).
+   * list (R14) and which names a shipment that follows one must give
+   * (R16).
    */
   async places(orderId: string): Promise<ShipFromPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -315,10 +321,13 @@ export class ShippingService {
         });
       }
 
+      const needed = await namesNeeded(tx, organizationId);
       return {
         places: [...places.values()],
         minDaysLeft,
         shipNeedsPickList: await shipNeedsPickList(tx, organizationId),
+        pickedByRequired: needed.pickedBy,
+        checkedByRequired: needed.checkedBy,
       };
     });
   }
@@ -407,6 +416,17 @@ export class ShippingService {
         input.lines.some((requested) => cover.lines.has(requested.lineId))
           ? cover.print
           : null;
+      // The names signed on that list, kept only beside it, under the
+      // organization's rule for them, before anything is written (R16).
+      const names: SignedNames = listFollowed
+        ? {
+            pickedBy: input.pickedBy || null,
+            checkedBy: input.checkedBy || null,
+          }
+        : { pickedBy: null, checkedBy: null };
+      if (listFollowed) {
+        assertSignedNames(names, await namesNeeded(tx, organizationId));
+      }
 
       // The latest pick list from this place, read before this shipment
       // exists, so its lines are followed (ADR-097, R8).
@@ -432,6 +452,8 @@ export class ShippingService {
           orderId,
           fromLocationId: input.fromLocationId,
           pickListId: listFollowed?.id ?? null,
+          pickedBy: names.pickedBy,
+          checkedBy: names.checkedBy,
           carrier: input.carrier,
           trackingNumber: input.trackingNumber,
           note: input.note,
@@ -553,6 +575,11 @@ export class ShippingService {
             `${lineFor(lines, requested.lineId).sku} ${requested.quantity}`,
         ),
         locationId: input.fromLocationId,
+        // The names as given, explicit, though they name people: a signed
+        // name is the record itself, and its first entry must outlive a
+        // correction in Edit shipment details (ADR-097, R16; ADR-018).
+        ...(names.pickedBy ? { pickedBy: names.pickedBy } : {}),
+        ...(names.checkedBy ? { checkedBy: names.checkedBy } : {}),
       });
 
       if (listFollowed) {

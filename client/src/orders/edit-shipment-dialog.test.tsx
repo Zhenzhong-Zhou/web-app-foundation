@@ -17,9 +17,30 @@ const SHIPMENT: Shipment = {
   voidedAt: null,
   voidReason: null,
   shippedByName: 'Dana Lee',
+  pickedBy: null,
+  checkedBy: null,
   pickList: null,
   items: [],
 };
+
+/** As one that followed Print 1, with its names, as its read gives it. */
+function signed(required: { pickedBy: boolean; checkedBy: boolean }): Shipment {
+  return {
+    ...SHIPMENT,
+    pickedBy: 'Sam Wu',
+    checkedBy: 'Dana Lee',
+    pickList: {
+      id: 'pick-list-1',
+      number: 1,
+      printedAt: '2026-09-24T16:00:00.000Z',
+      asPrinted: true,
+      differences: [],
+      differsReason: null,
+      pickedByRequired: required.pickedBy,
+      checkedByRequired: required.checkedBy,
+    },
+  };
+}
 
 const URL = '/api/v1/orders/order-1/shipments/ship-1';
 
@@ -67,6 +88,7 @@ describe('EditShipmentDialog', () => {
     await expect.poll(() => onSaved.mock.calls.length).toBe(1);
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ carrier: null, trackingNumber: '1Z999' }),
+      null,
     );
     expect(onClose).toHaveBeenCalled();
   });
@@ -100,5 +122,110 @@ describe('EditShipmentDialog', () => {
     expect(await screen.findByText(why)).toBeVisible();
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  /**
+   * The names signed on the list, corrected (ADR-097, R16): offered only
+   * for a shipment that followed one, "(optional)" by the switches as the
+   * read gives them, and a refusal said under its field.
+   */
+  it('offers no names for a shipment that followed no list, and sends none', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(URL, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ shipment: { id: 'ship-1' } });
+      }),
+    );
+    render(
+      <EditShipmentDialog
+        open
+        orderId="order-1"
+        shipment={SHIPMENT}
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/Picked by/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({ carrier: 'UPS', trackingNumber: '' });
+  });
+
+  it('corrects a name on a shipment that followed a list, and says a refusal under its field', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const onSaved = vi.fn();
+    const same = 'Checked by must be a different person from Picked by.';
+    server.use(
+      http.patch(URL, async ({ request }) => {
+        sent.push(await request.json());
+        return sent.length === 1
+          ? HttpResponse.json(
+              {
+                statusCode: 409,
+                message: same,
+                code: 'checked_by_same_person',
+              },
+              { status: 409 },
+            )
+          : HttpResponse.json({ shipment: { id: 'ship-1' } });
+      }),
+    );
+    render(
+      <EditShipmentDialog
+        open
+        orderId="order-1"
+        shipment={signed({ pickedBy: true, checkedBy: true })}
+        onClose={() => undefined}
+        onSaved={onSaved}
+      />,
+    );
+
+    // Both required: neither says "(optional)".
+    const picked = screen.getByLabelText('Picked by');
+    const checked = screen.getByLabelText('Checked by');
+    expect(picked).toHaveValue('Sam Wu');
+    expect(checked).toHaveValue('Dana Lee');
+
+    await user.clear(checked);
+    await user.type(checked, 'sam wu');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => checked).toHaveAccessibleDescription(same);
+    expect(checked).toHaveFocus();
+    expect(sent[0]).toEqual({
+      carrier: 'UPS',
+      trackingNumber: '',
+      pickedBy: 'Sam Wu',
+      checkedBy: 'sam wu',
+    });
+
+    await user.clear(checked);
+    await user.type(checked, ' Lee Chan ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => onSaved.mock.calls.length).toBe(1);
+    expect(sent[1]).toMatchObject({ checkedBy: 'Lee Chan' });
+    // The names as saved, for the tab, which no document prints.
+    expect(onSaved).toHaveBeenCalledWith(expect.anything(), {
+      pickedBy: 'Sam Wu',
+      checkedBy: 'Lee Chan',
+    });
+  });
+
+  it('writes (optional) beside a name the organization lets be empty', () => {
+    render(
+      <EditShipmentDialog
+        open
+        orderId="order-1"
+        shipment={signed({ pickedBy: true, checkedBy: false })}
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />,
+    );
+    expect(screen.getByLabelText('Picked by')).toBeInTheDocument();
+    expect(screen.getByLabelText('Checked by (optional)')).toBeInTheDocument();
   });
 });

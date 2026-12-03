@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,6 +15,7 @@ import type {
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
+import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { ShipOrderDialog } from './ship-order-dialog';
 
@@ -145,10 +146,11 @@ function printedLot(code: string, over: Partial<PrintedLot> = {}): PrintedLot {
   };
 }
 
+/** Signed in as Dana Lee, whose name the names' buttons fill in (R16). */
 function renderDialog(order: OrderDetail, locations: Location[] = []) {
   const onShipped = vi.fn();
   const onPrinted = vi.fn();
-  render(
+  renderWithAuth(
     <MemoryRouter>
       <ShipOrderDialog
         open
@@ -159,6 +161,7 @@ function renderDialog(order: OrderDetail, locations: Location[] = []) {
         onPrinted={onPrinted}
       />
     </MemoryRouter>,
+    { user: { name: 'Dana Lee' } },
   );
   return { onShipped, onPrinted };
 }
@@ -1498,6 +1501,167 @@ describe('ShipOrderDialog', () => {
       expect(sent[0].lines).toEqual([
         expect.objectContaining({ lineId: 'l1' }),
       ]);
+    });
+  });
+
+  describe('the names signed on the list (R16)', () => {
+    const order = {
+      ...ORDER,
+      lines: [
+        line('l1', 'FOCUS-60CT', '25.0000'),
+        line('l2', 'SCOOP', '6.0000'),
+      ],
+    } as OrderDetail;
+
+    /**
+     * Ship from's read at Main warehouse, where the latest list covers
+     * both lines, or none was printed; which names the organization
+     * requires; and Ship, answered by `ship`.
+     */
+    function serve({
+      listed = true,
+      pickedByRequired = false,
+      checkedByRequired = false,
+      ship = () =>
+        HttpResponse.json({ shipment: { id: 'shipment-1' } }, { status: 201 }),
+    }: {
+      listed?: boolean;
+      pickedByRequired?: boolean;
+      checkedByRequired?: boolean;
+      ship?: () => Response;
+    } = {}) {
+      const sent: { pickedBy?: string; checkedBy?: string }[] = [];
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () =>
+          HttpResponse.json({
+            places: [
+              offered('main', 'Main warehouse', [], 'site', [
+                {
+                  ...figures('l1', '25.0000', '25.0000'),
+                  ...(listed ? { covered: true } : {}),
+                },
+                {
+                  ...figures('l2', '6.0000', '6.0000'),
+                  ...(listed ? { covered: true } : {}),
+                },
+              ]),
+            ],
+            minDaysLeft: null,
+            shipNeedsPickList: pickedByRequired,
+            pickedByRequired,
+            checkedByRequired,
+          }),
+        ),
+        http.post('/api/v1/orders/order-1/shipments/preview', () =>
+          HttpResponse.json({ lines: [], pickList: null }),
+        ),
+        http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+          sent.push((await request.json()) as (typeof sent)[number]);
+          return ship();
+        }),
+      );
+      return sent;
+    }
+
+    it('shows the two fields only where Ship follows a list, each empty, (optional) beside each the organization lets be empty', async () => {
+      serve();
+      renderDialog(order);
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'From the signed pick list',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Picked by (optional)')).toHaveValue('');
+      expect(screen.getByLabelText('Checked by (optional)')).toHaveValue('');
+    });
+
+    it('writes (optional) by the read’s flags: none with both names required', async () => {
+      serve({ pickedByRequired: true, checkedByRequired: true });
+      renderDialog(order);
+
+      expect(await screen.findByLabelText('Picked by')).toHaveValue('');
+      expect(screen.getByLabelText('Checked by')).toHaveValue('');
+      expect(screen.queryByText(/\(optional\)/)).not.toBeInTheDocument();
+    });
+
+    it('shows neither field where Ship follows no list, and sends no names', async () => {
+      const sent = serve({ listed: false });
+      const user = userEvent.setup();
+      renderDialog(order);
+
+      const ship = await screen.findByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      expect(
+        screen.queryByRole('heading', { name: 'From the signed pick list' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Picked by/)).not.toBeInTheDocument();
+
+      await user.click(ship);
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0]).not.toHaveProperty('pickedBy');
+      expect(sent[0]).not.toHaveProperty('checkedBy');
+    });
+
+    it('fills in the signed-in person’s own name with the button beside each, and sends both names', async () => {
+      const sent = serve();
+      const user = userEvent.setup();
+      const { onShipped } = renderDialog(order);
+
+      const picked = await screen.findByLabelText('Picked by (optional)');
+      const checked = screen.getByLabelText('Checked by (optional)');
+      await user.click(
+        screen.getByRole('button', { name: 'Dana Lee (you), as Checked by' }),
+      );
+      expect(checked).toHaveValue('Dana Lee');
+      expect(picked).toHaveValue('');
+      await user.click(
+        screen.getByRole('button', { name: 'Dana Lee (you), as Picked by' }),
+      );
+      expect(picked).toHaveValue('Dana Lee');
+      await user.clear(picked);
+      await user.type(picked, ' Sam Wu ');
+
+      const ship = screen.getByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      await user.click(ship);
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0]).toMatchObject({
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      });
+      await waitFor(() => expect(onShipped).toHaveBeenCalledWith('shipment-1'));
+    });
+
+    it('says a refused name under its field, with the focus there, the dialog staying', async () => {
+      const message = 'Enter who picked this shipment, as signed on the list.';
+      serve({
+        pickedByRequired: true,
+        ship: () =>
+          HttpResponse.json(
+            {
+              statusCode: 409,
+              message,
+              requestId: 'test-request',
+              code: 'picked_by_needed',
+            },
+            { status: 409 },
+          ),
+      });
+      const user = userEvent.setup();
+      const { onShipped } = renderDialog(order);
+
+      const ship = await screen.findByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      await user.click(ship);
+
+      const picked = screen.getByLabelText('Picked by');
+      await waitFor(() => expect(picked).toHaveFocus());
+      expect(picked).toHaveAttribute('aria-invalid', 'true');
+      expect(picked).toHaveAccessibleDescription(message);
+      // Said once, at its field.
+      expect(screen.getAllByText(message)).toHaveLength(1);
+      expect(onShipped).not.toHaveBeenCalled();
     });
   });
 });

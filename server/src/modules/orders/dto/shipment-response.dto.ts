@@ -108,6 +108,14 @@ export class ShipmentPickList {
    * none was given.
    */
   differsReason!: string | null;
+  /**
+   * Which names a correction in Edit shipment details must keep, by the
+   * organization's switches now (ADR-097, R16, S33a): Picked by while
+   * Ship needs a pick list, Checked by too while a second person checks
+   * each shipment.
+   */
+  pickedByRequired!: boolean;
+  checkedByRequired!: boolean;
 }
 
 /** A shipment as its order page lists it: the header and what it carried. */
@@ -128,6 +136,13 @@ export class Shipment {
   createdAt!: Date;
   /** Who pressed Ship, by name: Deleted User once anonymised (ADR-012). */
   shippedByName!: string;
+  /**
+   * The names signed on the pick list it followed, as typed at Ship or
+   * corrected since (ADR-097, R16); null for none, and on a shipment that
+   * followed no list. Entered by whoever shipped, when it shipped.
+   */
+  pickedBy!: string | null;
+  checkedBy!: string | null;
   /**
    * The pick list it followed and what differed (ADR-097, R15), for a
    * reader the order's pick lists reach, who may ship and see places
@@ -395,6 +410,16 @@ export class ShipFromPlaces {
    * the place chosen does not cover, each line's `covered` there.
    */
   shipNeedsPickList!: boolean;
+  /**
+   * Whether a shipment that follows a list must name who picked it
+   * (ADR-097, R16): while Ship needs a pick list.
+   */
+  pickedByRequired!: boolean;
+  /**
+   * Whether it must name who checked it too, another name than Picked by
+   * (R16, S33a): while a second person checks each shipment.
+   */
+  checkedByRequired!: boolean;
 }
 
 /** A return as its order page lists it: the header and what came back. */

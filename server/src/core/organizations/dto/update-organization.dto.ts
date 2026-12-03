@@ -124,6 +124,15 @@ export class UpdateOrganizationDto {
   shipNeedsPickList?: boolean;
 
   /**
+   * Whether a second person checks each shipment (ADR-097, R16, S33a):
+   * refused on while Ship needs a pick list is off, and turned off with
+   * it in the same save. Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  shipNeedsSecondCheck?: boolean;
+
+  /**
    * What documents print in for partners with no choice of their own
    * (ADR-054). Never null: every document needs a language.
    */

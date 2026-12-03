@@ -18,6 +18,8 @@ const SHIPMENT: Shipment = {
   voidedAt: null,
   voidReason: null,
   shippedByName: 'Dana Lee',
+  pickedBy: null,
+  checkedBy: null,
   pickList: null,
   items: [],
 };

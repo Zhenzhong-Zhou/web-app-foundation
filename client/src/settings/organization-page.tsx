@@ -310,8 +310,9 @@ export function OrganizationPage() {
                 onSaved={reload}
               />
               <ShipNeedsPickListForm
-                key={`ship-${String(organization.shipNeedsPickList)}`}
+                key={`ship-${String(organization.shipNeedsPickList)}-${String(organization.shipNeedsSecondCheck)}`}
                 value={organization.shipNeedsPickList}
+                secondCheck={organization.shipNeedsSecondCheck}
                 readOnly={!canUpdate}
                 onSaved={reload}
               />

@@ -600,6 +600,13 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  shipNeedsSecondCheck: {
+    name: t({
+      id: 'audit.field.shipNeedsSecondCheck',
+      defaultMessage: 'A second person checks each shipment',
+    }),
+    read: 'boolean',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
@@ -932,6 +939,15 @@ export const AUDIT_FIELDS = {
   // How many ways a shipment differs from its pick list (ADR-097, R15).
   differences: {
     name: t({ id: 'audit.field.differences', defaultMessage: 'Differences' }),
+    read: 'text',
+  },
+  // The names signed on a shipment's pick list, as typed (ADR-097, R16).
+  pickedBy: {
+    name: t({ id: 'audit.field.pickedBy', defaultMessage: 'Picked by' }),
+    read: 'text',
+  },
+  checkedBy: {
+    name: t({ id: 'audit.field.checkedBy', defaultMessage: 'Checked by' }),
     read: 'text',
   },
   search: {

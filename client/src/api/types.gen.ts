@@ -1413,6 +1413,7 @@ export type OrganizationProfile = {
   licenceExpiredPolicy: 'block' | 'override' | 'allow';
   licenceRequired: boolean;
   shipNeedsPickList: boolean;
+  shipNeedsSecondCheck: boolean;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1445,6 +1446,7 @@ export type UpdateOrganizationDto = {
   licenceExpiredPolicy?: 'block' | 'override' | 'allow';
   licenceRequired?: boolean;
   shipNeedsPickList?: boolean;
+  shipNeedsSecondCheck?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -3481,6 +3483,8 @@ export type ShipmentPickList = {
   asPrinted: boolean;
   differences: Array<ShipmentDifference>;
   differsReason: string | null;
+  pickedByRequired: boolean;
+  checkedByRequired: boolean;
 };
 
 export type ShipmentShelf = {
@@ -3513,6 +3517,8 @@ export type Shipment = {
   voidReason: string | null;
   createdAt: string;
   shippedByName: string;
+  pickedBy: string | null;
+  checkedBy: string | null;
   pickList: ShipmentPickList | null;
   items: Array<ShippedItem>;
 };
@@ -3544,6 +3550,8 @@ export type ShipFromPlaces = {
   places: Array<ShipFromPlace>;
   minDaysLeft: number | null;
   shipNeedsPickList: boolean;
+  pickedByRequired: boolean;
+  checkedByRequired: boolean;
 };
 
 export type SlipAddress = {
@@ -3684,6 +3692,8 @@ export type ShipOrderDto = {
   trackingNumber?: string;
   note?: string;
   differsReason?: string;
+  pickedBy?: string;
+  checkedBy?: string;
 };
 
 export type ShipmentEnvelope = {
@@ -3697,6 +3707,8 @@ export type VoidShipmentDto = {
 export type UpdateShipmentDto = {
   carrier?: string;
   trackingNumber?: string;
+  pickedBy?: string;
+  checkedBy?: string;
 };
 
 export type OrderReturn = {
@@ -4342,6 +4354,9 @@ export const ErrorCode = {
   PICK_LIST_CHANGED: 'pick_list_changed',
   PICK_LIST_NEEDED: 'pick_list_needed',
   PICK_LIST_REASON_NEEDED: 'pick_list_reason_needed',
+  PICKED_BY_NEEDED: 'picked_by_needed',
+  CHECKED_BY_NEEDED: 'checked_by_needed',
+  CHECKED_BY_SAME_PERSON: 'checked_by_same_person',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 

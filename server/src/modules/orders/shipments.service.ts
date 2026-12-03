@@ -24,6 +24,7 @@ import type {
 import type { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
 import { differencesOf } from './shipment-differences';
+import { assertSignedNames, namesNeeded } from './signed-names';
 
 /**
  * Reading shipments: an order's list and one shipment's packing slip; and
@@ -44,9 +45,10 @@ export class ShipmentsService {
    * places. Read from the ledger: the movements are the record, the
    * shipment row is only the header they hang from.
    *
-   * Each says who shipped it, and, for a reader the order's pick lists
-   * reach (`seesPickLists`, S13a), the list it followed and what differed
-   * from it, worked out on this read (R15).
+   * Each says who shipped it and the names signed on its list (R16), as
+   * its carrier is read; and, for a reader the order's pick lists reach
+   * (`seesPickLists`, S13a), the list it followed and what differed from
+   * it, worked out on this read (R15).
    */
   async listForOrder(
     orderId: string,
@@ -67,6 +69,8 @@ export class ShipmentsService {
           voidReason: shipments.voidReason,
           createdAt: shipments.createdAt,
           shippedByName: users.name,
+          pickedBy: shipments.pickedBy,
+          checkedBy: shipments.checkedBy,
           pickListId: shipments.pickListId,
           differsReason: shipments.differsReason,
         })
@@ -173,6 +177,8 @@ export class ShipmentsService {
       [...differences.values()].flat().map((each) => each.locationId),
       seesPlaces,
     );
+    // What a correction of the names must keep, as Ship's rule reads it.
+    const needed = await namesNeeded(tx, organizationId);
 
     for (const row of following) {
       const print = prints.get(row.pickListId!)!;
@@ -187,6 +193,8 @@ export class ShipmentsService {
           ...seen(each.locationId),
         })),
         differsReason: row.differsReason,
+        pickedByRequired: needed.pickedBy,
+        checkedByRequired: needed.checkedBy,
       });
     }
     return lists;
@@ -477,11 +485,15 @@ export class ShipmentsService {
    * voided. Read for update, so a void at the same moment waits for this
    * save, or this one sees the void.
    *
+   * For a shipment that followed a pick list, the names signed on it
+   * too (R16), under Ship's rule again where one changes (signed-names).
+   *
    * Recorded under the order, beside Order shipped, with the shipment by
    * reference and each field that changed, from and to: a carrier's name
    * and a tracking number are what was typed, as an order's reference is
-   * (ADR-018, ADR-076), and no note. A save that changes nothing records
-   * nothing.
+   * (ADR-018, ADR-076), and so is a name signed on the list, whose first
+   * entry must outlive a correction; no note. A save that changes nothing
+   * records nothing.
    */
   async updateDetails(
     orderId: string,
@@ -493,6 +505,9 @@ export class ShipmentsService {
         .select({
           carrier: shipments.carrier,
           trackingNumber: shipments.trackingNumber,
+          pickListId: shipments.pickListId,
+          pickedBy: shipments.pickedBy,
+          checkedBy: shipments.checkedBy,
           voidedAt: shipments.voidedAt,
         })
         .from(shipments)
@@ -533,6 +548,18 @@ export class ShipmentsService {
           ? undefined
           : input.trackingNumber || null;
 
+      // The names signed on the list, for a shipment that followed one
+      // alone, as Ship keeps them (R16); sent for another, not kept.
+      const followed = shipment.pickListId !== null;
+      const pickedBy =
+        !followed || input.pickedBy === undefined
+          ? undefined
+          : input.pickedBy || null;
+      const checkedBy =
+        !followed || input.checkedBy === undefined
+          ? undefined
+          : input.checkedBy || null;
+
       const changes: Partial<typeof shipments.$inferInsert> = {
         ...(carrier !== undefined && carrier !== shipment.carrier
           ? { carrier }
@@ -541,11 +568,32 @@ export class ShipmentsService {
         trackingNumber !== shipment.trackingNumber
           ? { trackingNumber }
           : {}),
+        ...(pickedBy !== undefined && pickedBy !== shipment.pickedBy
+          ? { pickedBy }
+          : {}),
+        ...(checkedBy !== undefined && checkedBy !== shipment.checkedBy
+          ? { checkedBy }
+          : {}),
       };
 
       if (Object.keys(changes).length === 0) {
         recordUnchanged();
         return;
+      }
+
+      // A correction that touches a name holds Ship's rule again, by the
+      // organization's switches now: a required name is never emptied,
+      // and with a second person's check the two stay apart (R16, S33a).
+      // A shipment made before a switch was turned on stays as it is
+      // until its names are corrected.
+      if (changes.pickedBy !== undefined || changes.checkedBy !== undefined) {
+        assertSignedNames(
+          {
+            pickedBy: pickedBy !== undefined ? pickedBy : shipment.pickedBy,
+            checkedBy: checkedBy !== undefined ? checkedBy : shipment.checkedBy,
+          },
+          await namesNeeded(tx, organizationId),
+        );
       }
 
       await tx
@@ -570,6 +618,14 @@ export class ShipmentsService {
                 to: changes.trackingNumber,
               },
             }
+          : {}),
+        // Each name from and to: the first one entered at Ship outlives
+        // the correction (R16).
+        ...(changes.pickedBy !== undefined
+          ? { pickedBy: { from: shipment.pickedBy, to: changes.pickedBy } }
+          : {}),
+        ...(changes.checkedBy !== undefined
+          ? { checkedBy: { from: shipment.checkedBy, to: changes.checkedBy } }
           : {}),
       });
     });

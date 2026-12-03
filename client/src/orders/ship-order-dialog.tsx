@@ -37,6 +37,7 @@ import type {
   ShipmentPlanLine,
   ShipmentPlanLot,
 } from '../api/types.gen';
+import { useAuth } from '../auth/use-auth';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
@@ -71,6 +72,12 @@ import {
   placesOffered,
   startingPlace,
 } from './ship-from';
+import {
+  refusedName,
+  type SignedNameField,
+  type SignedNames,
+} from './signed-names';
+import { SignedNamesFields } from './signed-names-fields';
 import { usePrintPickList } from './use-print-pick-list';
 
 /**
@@ -157,6 +164,11 @@ function expiryToAdd(
  * shows it too, with the focus there. A printed lot short on its shelf
  * links to its movements since the print, in a new tab, so what is typed
  * here stays.
+ *
+ * Where it follows a list, Picked by and Checked by take the names signed
+ * on it (R16), each empty, a button beside each filling in the signed-in
+ * person's own; Ship from's read says which the organization requires,
+ * and the server's refusal is said under its field.
  */
 export function ShipOrderDialog({
   open,
@@ -233,6 +245,15 @@ export function ShipOrderDialog({
   const [note, setNote] = useState('');
   // Why the shipment differs from the list it follows (R15).
   const [why, setWhy] = useState('');
+  // The names signed on the list it follows (R16): empty, never filled
+  // in beforehand.
+  const [names, setNames] = useState<SignedNames>({
+    pickedBy: '',
+    checkedBy: '',
+  });
+  /** Set by a refusal of a name: that field takes the focus once shown. */
+  const focusName = useRef<SignedNameField | null>(null);
+  const { session } = useAuth();
   /** Set by its refusal: Why it differs takes the focus once shown. */
   const focusWhy = useRef(false);
   // What was typed into a line's Ship, since Ship from was last chosen;
@@ -260,6 +281,8 @@ export function ShipOrderDialog({
   // It differs, and the organization needs a reason (R15): said at the
   // field, with the focus there.
   const whyRefused = hasCode(errorCode, 'pick_list_reason_needed');
+  // A name the organization requires, or the same name twice (R16).
+  const nameRefused = refusedName(errorCode);
 
   function figuresOf(line: OrderLine): ShipFromLine | undefined {
     return from?.lines.find((entry) => entry.lineId === line.id);
@@ -525,6 +548,9 @@ export function ShipOrderDialog({
             trackingNumber: trackingNumber.trim() || undefined,
             note: note.trim() || undefined,
             differsReason: (asksWhy && why.trim()) || undefined,
+            // Kept by the server only where it follows a list (R16).
+            pickedBy: (followsList && names.pickedBy.trim()) || undefined,
+            checkedBy: (followsList && names.checkedBy.trim()) || undefined,
             lines: lines.map((line) => ({
               lineId: line.lineId,
               quantity: line.quantity,
@@ -550,6 +576,10 @@ export function ShipOrderDialog({
           hasCode(caught.code ?? null, 'pick_list_reason_needed')
         ) {
           focusWhy.current = true;
+        }
+        // A name refused (R16): said at its field, which takes the focus.
+        if (caught instanceof ApiError) {
+          focusName.current = refusedName(caught.code ?? null);
         }
         // The list Ship needs changed since the read (R14): read it
         // again, so the dialog says which line and what to do.
@@ -811,9 +841,10 @@ export function ShipOrderDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {(numberError ?? (whyRefused ? null : error)) && (
-              <FormError message={(numberError ?? error)!} />
-            )}
+            {(numberError ??
+              (whyRefused || (nameRefused && from && followsList)
+                ? null
+                : error)) && <FormError message={(numberError ?? error)!} />}
 
             {/* For whoever picks it (ADR-097, R7). */}
             {order.pickingNote && (
@@ -1525,6 +1556,26 @@ export function ShipOrderDialog({
                         })
                 }
                 slotProps={{ htmlInput: { maxLength: 500 } }}
+              />
+            )}
+
+            {/* The names signed on the list it follows (R16). */}
+            {from && followsList && (
+              <SignedNamesFields
+                idPrefix="ship"
+                names={names}
+                onChange={setNames}
+                required={{
+                  pickedBy: read.data?.pickedByRequired ?? false,
+                  checkedBy: read.data?.checkedByRequired ?? false,
+                }}
+                refused={
+                  nameRefused && error
+                    ? { field: nameRefused, message: error }
+                    : null
+                }
+                focus={focusName}
+                ownName={session?.user.name ?? undefined}
               />
             )}
 

@@ -85,6 +85,16 @@ export const shipments = pgTable(
      */
     differsReason: text('differs_reason'),
 
+    /**
+     * The names signed on the list it followed, Picked by and Checked by,
+     * as typed at Ship or corrected in Edit shipment details (ADR-097,
+     * R16): typed, not chosen from the members, since a picker may have no
+     * account. The signed paper stays the original. Kept only beside a
+     * list; which must be given is the organization's two switches.
+     */
+    pickedBy: text('picked_by'),
+    checkedBy: text('checked_by'),
+
     /** What the packing slip prints in, resolved at ship (ADR-054). */
     ...requiredLanguageSnapshot(),
 
@@ -118,6 +128,11 @@ export const shipments = pgTable(
     check(
       'shipments_differs_reason_needs_list_check',
       sql`${t.differsReason} is null or ${t.pickListId} is not null`,
+    ),
+    // The names signed on a list are for a list followed, as the reason is.
+    check(
+      'shipments_signed_names_need_list_check',
+      sql`(${t.pickedBy} is null and ${t.checkedBy} is null) or ${t.pickListId} is not null`,
     ),
 
     // All three or none: a void with no reason, or a reason with no void,

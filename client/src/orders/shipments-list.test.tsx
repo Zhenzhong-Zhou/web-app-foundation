@@ -7,7 +7,14 @@ import type { Shipment, ShipmentPickList } from '../api/types.gen';
 import { server } from '../test/setup';
 import { ShipmentsList } from './shipments-list';
 
-function shipment(id: string, pickList: ShipmentPickList | null): Shipment {
+function shipment(
+  id: string,
+  pickList: ShipmentPickList | null,
+  names: Pick<Shipment, 'pickedBy' | 'checkedBy'> = {
+    pickedBy: null,
+    checkedBy: null,
+  },
+): Shipment {
   return {
     id,
     fromLocationId: 'main',
@@ -18,6 +25,7 @@ function shipment(id: string, pickList: ShipmentPickList | null): Shipment {
     voidReason: null,
     createdAt: '2026-12-03T18:50:00.000Z',
     shippedByName: 'Dana Lee',
+    ...names,
     pickList,
     items: [],
   };
@@ -27,6 +35,8 @@ const PRINT = {
   id: 'pick-list-1',
   number: 1,
   printedAt: '2026-12-03T18:42:00.000Z',
+  pickedByRequired: false,
+  checkedByRequired: false,
 };
 
 function serve(shipments: Shipment[]) {
@@ -164,5 +174,63 @@ describe('ShipmentsList', () => {
         'Why: 10 bottles of F-2609 had crushed caps.',
       ]),
     );
+  });
+
+  /**
+   * The names signed on the list (ADR-097, R16): both, one, and none,
+   * with who entered them and when, which is who shipped and when.
+   */
+  it('says both names signed on the list, then who entered them and when', async () => {
+    serve([
+      shipment(
+        'shipment-1',
+        { ...PRINT, asPrinted: true, differences: [], differsReason: null },
+        { pickedBy: 'Sam Wu', checkedBy: 'Dana Lee' },
+      ),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(
+      within(one).getByText('Picked by Sam Wu · Checked by Dana Lee'),
+    ).toBeInTheDocument();
+    expect(
+      within(one).getByText(
+        /^Names from the signed list, entered by Dana Lee, Dec [34], 2026/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says the one name given, and nothing where neither was', async () => {
+    serve([
+      shipment(
+        'shipment-2',
+        { ...PRINT, asPrinted: true, differences: [], differsReason: null },
+        { pickedBy: 'Sam Wu', checkedBy: null },
+      ),
+    ]);
+    renderList();
+    const one = await card();
+    expect(within(one).getByText('Picked by Sam Wu')).toBeInTheDocument();
+    expect(within(one).queryByText(/Checked by/)).not.toBeInTheDocument();
+  });
+
+  it('says no names for a shipment with neither', async () => {
+    serve([
+      shipment('shipment-3', {
+        ...PRINT,
+        asPrinted: true,
+        differences: [],
+        differsReason: null,
+      }),
+    ]);
+    renderList();
+    const one = await card();
+    expect(
+      within(one).queryByText(/Picked by|Checked by/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(one).queryByText(/Names from the signed list/),
+    ).not.toBeInTheDocument();
   });
 });

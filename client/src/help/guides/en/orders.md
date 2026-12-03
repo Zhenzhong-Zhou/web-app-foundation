@@ -99,6 +99,16 @@ A shipment that follows a pick list keeps it. On the sale’s **Shipments** tab 
 
 The differences are worked out from the lot and the shelf themselves, so a lot’s code corrected or a shelf renamed later changes nothing. The reason is never changed after Ship.
 
+## The names signed on the list {#signed}
+
+Whoever picks and whoever checks sign the pick list by hand. Where Ship follows a list, it asks for the two names, under **From the signed pick list**: type each as it is signed on the paper. Nothing is filled in for you; the button with your own name beside each field fills it in.
+
+- **Picked by** may be empty, unless your organization ships from a printed pick list: then it is needed.
+- **Checked by** may be empty, unless your organization also chose that a second person checks each shipment: then it is needed, and must be another name than Picked by, whatever the capitals.
+- The sale’s **Shipments** tab shows the names, with who entered them and when. A name typed wrong is corrected in **Edit shipment details**, and the Activity log keeps the name before and after.
+
+> Keep the signed paper: it is the original. The names in the app are a copy typed from it, and cannot prove who signed.
+
 ## Finish an order {#finish}
 
 When nothing more is coming, press **Close order**, whether everything arrived or not. Once everything is in, the order asks “Everything has arrived. Close the order?” (on a sale, “Everything has shipped. Close the order?”; where a line was closed short, “Nothing more is expected. Close the order?”), and **Close order** closes it. **Cancel order** is offered only until something has moved.
@@ -135,5 +145,6 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
 - Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.
 - Where your organization ships from a printed pick list, a shipment that differs from its list needs a reason. Say why in **Why it differs from Print 1**.
+- Where your organization ships from a printed pick list, a shipment that follows one needs **Picked by**; where a second person checks each shipment, **Checked by** too, another name than Picked by. Type the names as signed on the list.
 
 See also [Invoices](/invoices) and [Partners](/partners).

@@ -15059,6 +15059,9 @@
           "shipNeedsPickList": {
             "type": "boolean"
           },
+          "shipNeedsSecondCheck": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -15187,6 +15190,7 @@
           "licenceExpiredPolicy",
           "licenceRequired",
           "shipNeedsPickList",
+          "shipNeedsSecondCheck",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -15268,6 +15272,9 @@
             "type": "boolean"
           },
           "shipNeedsPickList": {
+            "type": "boolean"
+          },
+          "shipNeedsSecondCheck": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -23893,6 +23900,12 @@
               "string",
               "null"
             ]
+          },
+          "pickedByRequired": {
+            "type": "boolean"
+          },
+          "checkedByRequired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23901,7 +23914,9 @@
           "printedAt",
           "asPrinted",
           "differences",
-          "differsReason"
+          "differsReason",
+          "pickedByRequired",
+          "checkedByRequired"
         ]
       },
       "ShipmentShelf": {
@@ -24051,6 +24066,18 @@
           "shippedByName": {
             "type": "string"
           },
+          "pickedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "pickList": {
             "anyOf": [
               {
@@ -24078,6 +24105,8 @@
           "voidReason",
           "createdAt",
           "shippedByName",
+          "pickedBy",
+          "checkedBy",
           "pickList",
           "items"
         ]
@@ -24187,12 +24216,20 @@
           },
           "shipNeedsPickList": {
             "type": "boolean"
+          },
+          "pickedByRequired": {
+            "type": "boolean"
+          },
+          "checkedByRequired": {
+            "type": "boolean"
           }
         },
         "required": [
           "places",
           "minDaysLeft",
-          "shipNeedsPickList"
+          "shipNeedsPickList",
+          "pickedByRequired",
+          "checkedByRequired"
         ]
       },
       "SlipAddress": {
@@ -24856,6 +24893,14 @@
           "differsReason": {
             "type": "string",
             "maxLength": 500
+          },
+          "pickedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "checkedBy": {
+            "type": "string",
+            "maxLength": 100
           }
         },
         "required": [
@@ -24895,6 +24940,14 @@
             "maxLength": 100
           },
           "trackingNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "checkedBy": {
             "type": "string",
             "maxLength": 100
           }
@@ -27027,6 +27080,9 @@
           "pick_list_changed",
           "pick_list_needed",
           "pick_list_reason_needed",
+          "picked_by_needed",
+          "checked_by_needed",
+          "checked_by_same_person",
           "output_expiry_refused"
         ]
       },

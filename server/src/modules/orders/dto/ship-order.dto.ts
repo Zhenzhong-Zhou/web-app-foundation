@@ -122,6 +122,23 @@ export class ShipOrderDto {
   @IsString()
   @MaxLength(500)
   differsReason?: string;
+
+  /**
+   * The names signed on the pick list it follows, as typed (ADR-097,
+   * R16): kept only where the shipment follows a list, and needed there
+   * by the organization's switches, Checked by then another name.
+   */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(100)
+  pickedBy?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(100)
+  checkedBy?: string;
 }
 
 export class PreviewShipmentDto {

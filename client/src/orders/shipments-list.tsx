@@ -27,6 +27,7 @@ import {
   displayQuantity,
   formatDate,
   formatDay,
+  formatWhen,
   nameAndCode,
   SEPARATOR,
 } from '../lib/format';
@@ -67,6 +68,10 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * tab; where it differs, an amber block names each difference the server
  * worked out and the reason given (ADR-097, R15). One that followed none
  * says nothing more.
+ *
+ * Where names were signed on its list, "Picked by … · Checked by …", and
+ * who entered them and when, which is who shipped it and when (R16); a
+ * shipment with neither name says nothing.
  *
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
@@ -375,6 +380,10 @@ export function ShipmentsList({
               />
             )}
 
+            {(shipment.pickedBy ?? shipment.checkedBy) !== null && (
+              <SignedNamesLine shipment={shipment} />
+            )}
+
             {shipment.voidedAt && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {intl.formatMessage(
@@ -430,7 +439,7 @@ export function ShipmentsList({
         orderId={orderId}
         shipment={editing}
         onClose={() => setEditing(null)}
-        onSaved={(saved) =>
+        onSaved={(saved, names) =>
           setShipments(
             (rows) =>
               rows?.map((row) =>
@@ -439,6 +448,7 @@ export function ShipmentsList({
                       ...row,
                       carrier: saved.carrier,
                       trackingNumber: saved.trackingNumber,
+                      ...(names ?? {}),
                     }
                   : row,
               ) ?? rows,
@@ -575,5 +585,55 @@ function WhatDiffered({ list }: { list: ShipmentPickList }) {
         </Typography>
       )}
     </Alert>
+  );
+}
+
+/**
+ * The names signed on the list a shipment followed, as typed at Ship or
+ * corrected since, and who entered them, which is who shipped it, and
+ * when (ADR-097, R16). The signed paper stays the original.
+ */
+function SignedNamesLine({ shipment }: { shipment: Shipment }) {
+  const intl = useIntl();
+  const said = [
+    shipment.pickedBy &&
+      intl.formatMessage(
+        {
+          id: 'orders.shipments.pickedBy',
+          defaultMessage: 'Picked by {name}',
+        },
+        { name: shipment.pickedBy },
+      ),
+    shipment.checkedBy &&
+      intl.formatMessage(
+        {
+          id: 'orders.shipments.checkedBy',
+          defaultMessage: 'Checked by {name}',
+        },
+        { name: shipment.checkedBy },
+      ),
+  ].filter(Boolean);
+
+  return (
+    <Box>
+      <Typography variant="body2">{said.join(SEPARATOR)}</Typography>
+      <Typography
+        variant="caption"
+        component="p"
+        sx={{ color: 'text.secondary' }}
+      >
+        {intl.formatMessage(
+          {
+            id: 'orders.shipments.namesEntered',
+            defaultMessage:
+              'Names from the signed list, entered by {name}, {when}',
+          },
+          {
+            name: shipment.shippedByName,
+            when: formatWhen(shipment.createdAt),
+          },
+        )}
+      </Typography>
+    </Box>
   );
 }

@@ -99,6 +99,16 @@ Une expédition qui suit une liste de prélèvement la garde. Dans l’onglet **
 
 Les écarts sont établis d’après le lot et la tablette eux-mêmes : un code de lot corrigé ou une tablette renommée plus tard n’y change rien. La raison ne change jamais après l’expédition.
 
+## Les noms signés sur la liste {#signed}
+
+La personne qui prélève et celle qui vérifie signent la liste de prélèvement à la main. Quand Expédier suit une liste, il demande les deux noms, sous **Selon la liste de prélèvement signée** : tapez chacun tel qu’il est signé sur le papier. Rien n’est rempli à votre place; le bouton à votre nom, à côté de chaque champ, le remplit.
+
+- **Prélevé par** peut rester vide, sauf si votre organisation expédie d’après une liste de prélèvement imprimée : il est alors exigé.
+- **Vérifié par** peut rester vide, sauf si votre organisation a aussi choisi qu’une deuxième personne vérifie chaque expédition : il est alors exigé, et doit nommer une autre personne que Prélevé par, majuscules ou non.
+- L’onglet **Expéditions** de la vente montre les noms, avec qui les a saisis et quand. Un nom mal tapé se corrige dans **Modifier les détails de l’expédition**, et le journal d’activité garde le nom d’avant et celui d’après.
+
+> Gardez le papier signé : c’est l’original. Les noms dans l’application en sont une copie tapée, et ne prouvent pas qui a signé.
+
 ## Terminer une commande {#finish}
 
 Quand plus rien n’est attendu, appuyez sur **Clore la commande**, que tout soit arrivé ou non. Une fois tout reçu, la commande demande « Tout est arrivé. Clore la commande? » (sur une vente, « Tout a été expédié. Clore la commande? »; quand une ligne a été close incomplète, « Plus rien n’est attendu. Clore la commande? »), et **Clore la commande** la ferme. **Annuler la commande** n’est offert que tant que rien n’a bougé.
@@ -135,5 +145,6 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - Un brouillon, une vente annulée ou entièrement expédiée, et un achat n’ont pas de liste de prélèvement.
 - Là où votre organisation expédie d’après une liste de prélèvement imprimée, une ligne absente de la dernière liste imprimée depuis l’emplacement choisi ne peut pas partir. Imprimez la liste à nouveau, ou laissez la ligne de côté.
 - Là où votre organisation expédie d’après une liste de prélèvement imprimée, une expédition qui diffère de sa liste demande une raison. Dites pourquoi dans **Pourquoi elle diffère de l’impression 1**.
+- Là où votre organisation expédie d’après une liste de prélèvement imprimée, une expédition qui en suit une exige **Prélevé par**; là où une deuxième personne vérifie chaque expédition, **Vérifié par** aussi, une autre personne que Prélevé par. Tapez les noms tels qu’ils sont signés sur la liste.
 
 Voir aussi [Factures](/invoices) et [Partenaires](/partners).

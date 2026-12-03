@@ -60,6 +60,12 @@ export class OrganizationProfile {
    * a line the latest list printed from the place chosen does not cover.
    */
   shipNeedsPickList!: boolean;
+  /**
+   * Whether a second person checks each shipment (ADR-097, R16, S33a):
+   * while on, a shipment that follows a list needs Checked by, another
+   * name than Picked by. Never on while `shipNeedsPickList` is off.
+   */
+  shipNeedsSecondCheck!: boolean;
   /** What documents print in, unless a partner says otherwise (ADR-054). */
   documentLanguage!: Locale;
   documentSecondLanguage!: Locale | null;

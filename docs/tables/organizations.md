@@ -32,6 +32,7 @@ erDiagram
     text licence_expired_policy
     boolean licence_required
     boolean ship_needs_pick_list
+    boolean ship_needs_second_check
     text document_language
     text document_second_language
     text[] required_name_languages

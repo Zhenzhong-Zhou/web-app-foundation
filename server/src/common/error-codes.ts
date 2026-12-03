@@ -212,6 +212,24 @@ export const ERROR_CODES = {
    */
   pickListReasonNeeded: 'pick_list_reason_needed',
   /**
+   * A shipment that follows a pick list gives no Picked by while the
+   * organization ships from a printed list (ADR-097, R16): at Ship or at
+   * a correction, nothing changed; the dialog says it under Picked by,
+   * with the focus there.
+   */
+  pickedByNeeded: 'picked_by_needed',
+  /**
+   * As picked_by_needed, for Checked by while a second person checks each
+   * shipment (R16, S33a): said under Checked by.
+   */
+  checkedByNeeded: 'checked_by_needed',
+  /**
+   * Checked by is the same name as Picked by, whatever the capitals,
+   * while a second person checks each shipment (R16, S33a): said under
+   * Checked by.
+   */
+  checkedBySamePerson: 'checked_by_same_person',
+  /**
    * A new batch's Expires breaks Record output's rules (ADR-032 amended,
    * #331): later than a lot the run is made from, none where those lots
    * have a day, or today or before; the message says which and the day to

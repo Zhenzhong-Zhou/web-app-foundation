@@ -12,6 +12,7 @@ import {
   auditLog,
   lots,
   orders,
+  organizations,
   pickListLines,
   pickLists,
   shipments,
@@ -839,6 +840,7 @@ describe('Pick lists (e2e)', () => {
   });
 
   describe('Ship needs a pick list, an organization’s choice (R14)', () => {
+    /** Picked by given, which a shipment that follows a list needs while the switch is on (R16). */
     function ship(
       org: Org,
       w: Warehouse,
@@ -848,7 +850,7 @@ describe('Pick lists (e2e)', () => {
     ) {
       return org.agent
         .post(`/v1/orders/${w.order.id}/shipments`)
-        .send({ fromLocationId, lines, differsReason });
+        .send({ fromLocationId, lines, differsReason, pickedBy: 'Sam Wu' });
     }
 
     function needsList(org: Org, on: boolean) {
@@ -1162,10 +1164,11 @@ describe('Pick lists (e2e)', () => {
       w: Warehouse,
       lines: Record<string, unknown>[],
       differsReason?: string,
+      extra: Record<string, unknown> = {},
     ) {
       return org.agent
         .post(`/v1/orders/${w.order.id}/shipments`)
-        .send({ fromLocationId: w.site, lines, differsReason });
+        .send({ fromLocationId: w.site, lines, differsReason, ...extra });
     }
 
     /** The order's shipments as its Shipments tab reads them, newest first. */
@@ -1284,6 +1287,8 @@ describe('Pick lists (e2e)', () => {
         asPrinted: true,
         differences: [],
         differsReason: null,
+        pickedByRequired: false,
+        checkedByRequired: false,
       });
       const [row] = await db.select().from(shipments);
       expect(row.differsReason).toBeNull();
@@ -1422,8 +1427,10 @@ describe('Pick lists (e2e)', () => {
         },
       ];
 
+      // Picked by given, as the switch asks of a list followed (R16).
+      const signed = { pickedBy: 'Sam Wu' };
       for (const reason of [undefined, '   ']) {
-        const refused = await ship(alpha, w, lines, reason).expect(409);
+        const refused = await ship(alpha, w, lines, reason, signed).expect(409);
         expect(body<{ message: string; code: string }>(refused)).toMatchObject({
           message: said('en', 'orders.pickList.reasonNeeded', { number: 1 }),
           code: 'pick_list_reason_needed',
@@ -1437,7 +1444,7 @@ describe('Pick lists (e2e)', () => {
           .where(eq(stockMovements.reason, 'shipment')),
       ).toHaveLength(0);
 
-      await ship(alpha, w, lines, 'Five short on B1.').expect(201);
+      await ship(alpha, w, lines, 'Five short on B1.', signed).expect(201);
       const [shipment] = await shipmentsOf(alpha, w);
       expect(shipment.pickList).toMatchObject({
         asPrinted: false,
@@ -1543,6 +1550,426 @@ describe('Pick lists (e2e)', () => {
     });
   });
 
+  describe('the names signed on the list, and a second person’s check (R16)', () => {
+    interface Named {
+      id: string;
+      shippedByName: string;
+      pickedBy: string | null;
+      checkedBy: string | null;
+      pickList: {
+        pickedByRequired: boolean;
+        checkedByRequired: boolean;
+      } | null;
+    }
+
+    /** All that can ship from the whole site, as Print 1 lists it. */
+    const AS_PRINTED = (w: Warehouse) => [
+      { lineId: w.calmLine, quantity: '35' },
+      { lineId: w.scoopLine, quantity: '6' },
+    ];
+
+    function ship(org: Org, w: Warehouse, names: Record<string, unknown>) {
+      return org.agent
+        .post(`/v1/orders/${w.order.id}/shipments`)
+        .send({ fromLocationId: w.site, lines: AS_PRINTED(w), ...names });
+    }
+
+    function correct(
+      org: Org,
+      w: Warehouse,
+      shipmentId: string,
+      fields: Record<string, unknown>,
+    ) {
+      return org.agent
+        .patch(`/v1/orders/${w.order.id}/shipments/${shipmentId}`)
+        .send(fields);
+    }
+
+    function switches(org: Org, fields: Record<string, boolean>) {
+      return org.agent.patch('/v1/organization').send(fields);
+    }
+
+    async function shipmentsOf(org: Org, w: Warehouse) {
+      return body<Named[]>(
+        await org.agent.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
+      );
+    }
+
+    /** Which names Ship from's read says the organization requires. */
+    async function required(org: Org, w: Warehouse) {
+      const read = body<{
+        pickedByRequired: boolean;
+        checkedByRequired: boolean;
+      }>(
+        await org.agent
+          .get(`/v1/orders/${w.order.id}/shipments/places`)
+          .expect(200),
+      );
+      return [read.pickedByRequired, read.checkedByRequired];
+    }
+
+    function refusal(res: { body: unknown }) {
+      return body<{ message: string; code: string }>(res);
+    }
+
+    async function nothingShipped() {
+      expect(await db.select().from(shipments)).toHaveLength(0);
+      expect(
+        await db
+          .select()
+          .from(stockMovements)
+          .where(eq(stockMovements.reason, 'shipment')),
+      ).toHaveLength(0);
+    }
+
+    async function entries(action: string) {
+      return (
+        await db
+          .select({ payload: auditLog.payload })
+          .from(auditLog)
+          .where(eq(auditLog.action, action))
+          .orderBy(auditLog.id)
+      ).map((entry) => entry.payload as Record<string, unknown>);
+    }
+
+    it('keeps both names as typed, trimmed, read back on the order’s shipments and held as given in the Activity log', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      expect(await required(alpha, w)).toEqual([false, false]);
+
+      await ship(alpha, w, {
+        pickedBy: '  Sam Wu ',
+        checkedBy: ' Dana Lee',
+      }).expect(201);
+
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment).toMatchObject({
+        shippedByName: 'Owner',
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+        pickList: { pickedByRequired: false, checkedByRequired: false },
+      });
+      const [entry] = await entries('order.shipped');
+      expect(entry).toMatchObject({
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      });
+
+      // A reader who may not see the list still reads the names, as the
+      // carrier is read.
+      await customRole(app, alpha.organizationId, 'Sales', ['orders.view']);
+      const sales = await addMember(app, alpha, 'sales@example.com', 'Sales');
+      const [seen] = body<Named[]>(
+        await sales.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
+      );
+      expect(seen).toMatchObject({
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+        pickList: null,
+      });
+    });
+
+    it('refuses a name over 100 characters, at Ship and at a correction', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      const long = 'N'.repeat(101);
+
+      await ship(alpha, w, { pickedBy: long }).expect(400);
+      await ship(alpha, w, { checkedBy: long }).expect(400);
+      await nothingShipped();
+
+      await ship(alpha, w, { pickedBy: 'N'.repeat(100) }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      await correct(alpha, w, shipment.id, { checkedBy: long }).expect(400);
+    });
+
+    it('keeps no names sent with a shipment that follows no list, at Ship or at a correction', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      await ship(alpha, w, {
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment).toMatchObject({
+        pickedBy: null,
+        checkedBy: null,
+        pickList: null,
+      });
+      const [entry] = await entries('order.shipped');
+      expect(Object.keys(entry).sort()).toEqual(['items', 'locationId']);
+
+      await correct(alpha, w, shipment.id, { pickedBy: 'Sam Wu' }).expect(200);
+      const [row] = await db.select().from(shipments);
+      expect(row).toMatchObject({ pickedBy: null, checkedBy: null });
+      expect(await entries('order.shipment_updated')).toEqual([]);
+    });
+
+    it('both switches off, the default: ships a list followed with neither name', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+
+      await ship(alpha, w, {}).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment).toMatchObject({ pickedBy: null, checkedBy: null });
+      const [entry] = await entries('order.shipped');
+      expect(entry).not.toHaveProperty('pickedBy');
+      expect(entry).not.toHaveProperty('checkedBy');
+    });
+
+    it('the first on: refuses no Picked by at its field, nothing moved, and ships with Picked by alone', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await switches(alpha, { shipNeedsPickList: true }).expect(204);
+      await printed(alpha, w);
+      expect(await required(alpha, w)).toEqual([true, false]);
+
+      for (const names of [{}, { pickedBy: '   ', checkedBy: 'Dana Lee' }]) {
+        const refused = await ship(alpha, w, names).expect(409);
+        expect(refusal(refused)).toMatchObject({
+          message: said('en', 'orders.ship.pickedByNeeded'),
+          code: 'picked_by_needed',
+        });
+      }
+      await nothingShipped();
+
+      await ship(alpha, w, { pickedBy: 'Sam Wu' }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment).toMatchObject({
+        pickedBy: 'Sam Wu',
+        checkedBy: null,
+        pickList: { pickedByRequired: true, checkedByRequired: false },
+      });
+    });
+
+    it('both on: refuses no Checked by and the same name in other capitals, nothing moved, and ships with two names', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await switches(alpha, {
+        shipNeedsPickList: true,
+        shipNeedsSecondCheck: true,
+      }).expect(204);
+      await printed(alpha, w);
+      expect(await required(alpha, w)).toEqual([true, true]);
+
+      const missing = await ship(alpha, w, { pickedBy: 'Dana Lee' }).expect(
+        409,
+      );
+      expect(refusal(missing)).toMatchObject({
+        message: said('en', 'orders.ship.checkedByNeeded'),
+        code: 'checked_by_needed',
+      });
+      const same = await ship(alpha, w, {
+        pickedBy: 'Dana Lee',
+        checkedBy: ' dana LEE ',
+      }).expect(409);
+      expect(refusal(same)).toMatchObject({
+        message: said('en', 'orders.ship.checkedBySamePerson'),
+        code: 'checked_by_same_person',
+      });
+      await nothingShipped();
+
+      await ship(alpha, w, {
+        pickedBy: 'Dana Lee',
+        checkedBy: 'Sam Wu',
+      }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment).toMatchObject({
+        pickedBy: 'Dana Lee',
+        checkedBy: 'Sam Wu',
+        pickList: { pickedByRequired: true, checkedByRequired: true },
+      });
+    });
+
+    it('corrects one name in Edit shipment details, its entry holding the name before and after, the first entry kept', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      await ship(alpha, w, {
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+
+      await correct(alpha, w, shipment.id, {
+        carrier: '',
+        trackingNumber: '',
+        pickedBy: ' Sam Wong ',
+        checkedBy: 'Dana Lee',
+      }).expect(200);
+
+      const [after] = await shipmentsOf(alpha, w);
+      expect(after).toMatchObject({
+        pickedBy: 'Sam Wong',
+        checkedBy: 'Dana Lee',
+      });
+      const [changed] = await entries('order.shipment_updated');
+      // The shipment by reference, and the one name that changed.
+      expect(Object.keys(changed).sort()).toEqual(['pickedBy', 'shipmentId']);
+      expect(changed).toMatchObject({
+        shipmentId: { id: shipment.id },
+        pickedBy: { from: 'Sam Wu', to: 'Sam Wong' },
+      });
+      const [shippedEntry] = await entries('order.shipped');
+      expect(shippedEntry).toMatchObject({ pickedBy: 'Sam Wu' });
+
+      // Saved again as it is, nothing is recorded.
+      await correct(alpha, w, shipment.id, { pickedBy: 'Sam Wong' }).expect(
+        200,
+      );
+      expect(await entries('order.shipment_updated')).toHaveLength(1);
+    });
+
+    it('refuses a required name emptied at a correction, and the two made the same while a second person checks, leaving a shipment from before the switches as it is', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      // Shipped while both were off, with no names: left as it is.
+      await ship(alpha, w, {
+        lines: [{ lineId: w.scoopLine, quantity: '6' }],
+      }).expect(201);
+      await switches(alpha, {
+        shipNeedsPickList: true,
+        shipNeedsSecondCheck: true,
+      }).expect(204);
+      await printed(alpha, w);
+      await ship(alpha, w, {
+        lines: [{ lineId: w.calmLine, quantity: '35' }],
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      }).expect(201);
+      const [signed, before] = await shipmentsOf(alpha, w);
+
+      const emptied = await correct(alpha, w, signed.id, {
+        pickedBy: '',
+      }).expect(409);
+      expect(refusal(emptied).code).toBe('picked_by_needed');
+      const checkEmptied = await correct(alpha, w, signed.id, {
+        checkedBy: ' ',
+      }).expect(409);
+      expect(refusal(checkEmptied).code).toBe('checked_by_needed');
+      const same = await correct(alpha, w, signed.id, {
+        checkedBy: 'SAM WU',
+      }).expect(409);
+      expect(refusal(same).code).toBe('checked_by_same_person');
+      expect((await shipmentsOf(alpha, w))[0]).toMatchObject({
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      });
+
+      // Its carrier changes with no name touched; its names, once
+      // corrected, keep the rule.
+      await correct(alpha, w, before.id, { carrier: 'Canada Post' }).expect(
+        200,
+      );
+      const half = await correct(alpha, w, before.id, {
+        pickedBy: 'Sam Wu',
+      }).expect(409);
+      expect(refusal(half).code).toBe('checked_by_needed');
+      await correct(alpha, w, before.id, {
+        pickedBy: 'Sam Wu',
+        checkedBy: 'Dana Lee',
+      }).expect(200);
+    });
+
+    it('refuses a correction to a role that may not edit shipment details', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      await ship(alpha, w, { pickedBy: 'Sam Wu' }).expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+
+      await customRole(app, alpha.organizationId, 'Sales', [
+        'orders.view',
+        'locations.view',
+      ]);
+      const sales = await addMember(app, alpha, 'sales@example.com', 'Sales');
+      await sales
+        .patch(`/v1/orders/${w.order.id}/shipments/${shipment.id}`)
+        .send({ pickedBy: 'Sam Wong' })
+        .expect(403);
+      expect((await shipmentsOf(alpha, w))[0].pickedBy).toBe('Sam Wu');
+    });
+
+    it('the second switch: refused on while the first is off, held off by the table too, and turned off with the first, both in the log', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      const alone = await switches(alpha, {
+        shipNeedsSecondCheck: true,
+      }).expect(400);
+      expect(refusal(alone).message).toBe(
+        said('en', 'organizations.secondCheckNeedsList'),
+      );
+      await expect(
+        db
+          .update(organizations)
+          .set({ shipNeedsSecondCheck: true })
+          .where(eq(organizations.id, alpha.organizationId)),
+      ).rejects.toThrow();
+
+      await switches(alpha, { shipNeedsPickList: true }).expect(204);
+      await switches(alpha, { shipNeedsSecondCheck: true }).expect(204);
+      await switches(alpha, { shipNeedsPickList: false }).expect(204);
+
+      const { organization } = body<{
+        organization: {
+          shipNeedsPickList: boolean;
+          shipNeedsSecondCheck: boolean;
+        };
+      }>(await alpha.agent.get('/v1/organization').expect(200));
+      expect(organization).toMatchObject({
+        shipNeedsPickList: false,
+        shipNeedsSecondCheck: false,
+      });
+      expect(await entries('organization.updated')).toEqual([
+        { shipNeedsPickList: { from: false, to: true } },
+        { shipNeedsSecondCheck: { from: false, to: true } },
+        {
+          shipNeedsPickList: { from: true, to: false },
+          shipNeedsSecondCheck: { from: true, to: false },
+        },
+      ]);
+    });
+
+    it('the second switch is changed only by whoever may change the organization’s settings', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      await switches(alpha, { shipNeedsPickList: true }).expect(204);
+      await customRole(app, alpha.organizationId, 'Shipper', [
+        'orders.view',
+        'orders.ship',
+        'locations.view',
+      ]);
+      const shipper = await addMember(
+        app,
+        alpha,
+        'shipper@example.com',
+        'Shipper',
+      );
+      await shipper
+        .patch('/v1/organization')
+        .send({ shipNeedsSecondCheck: true })
+        .expect(403);
+    });
+
+    it('reads its own organization’s switches alone', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      await switches(alpha, {
+        shipNeedsPickList: true,
+        shipNeedsSecondCheck: true,
+      }).expect(204);
+      const w = await warehouse(beta);
+      await printed(beta, w);
+
+      expect(await required(beta, w)).toEqual([false, false]);
+      await ship(beta, w, {}).expect(201);
+    });
+  });
+
   describe('the picking note (R7)', () => {
     it('keeps a note on a sale, changes and clears it, out of the audit payload, and refuses one on a purchase', async () => {
       const alpha = await registerOrganization(app, 'alpha');
@@ -1595,14 +2022,37 @@ describe('Pick lists (e2e)', () => {
       );
     });
 
-    it('prints on none of the six documents a customer or supplier gets', async () => {
+    it('prints on none of the six documents a customer or supplier gets, nor do the names signed on a list (R16)', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const NOTE = 'Picker only: use the side door';
+      const PICKED = 'Quillon Marsh';
+      const CHECKED = 'Verity Okafor';
       const s = await shippedSale(alpha.agent);
       await alpha.agent
         .patch(`/v1/orders/${s.orderId}`)
         .send({ pickingNote: NOTE })
         .expect(204);
+
+      // The shipment as one that followed a list, with both names, written
+      // beside the API, since the sale shipped in full with none printed.
+      const [shipped] = await db
+        .select()
+        .from(shipments)
+        .where(eq(shipments.id, s.shipmentId));
+      const [list] = await db
+        .insert(pickLists)
+        .values({
+          organizationId: alpha.organizationId,
+          orderId: s.orderId,
+          locationId: shipped.fromLocationId,
+          number: 1,
+          createdBy: shipped.createdBy,
+        })
+        .returning();
+      await db
+        .update(shipments)
+        .set({ pickListId: list.id, pickedBy: PICKED, checkedBy: CHECKED })
+        .where(eq(shipments.id, s.shipmentId));
 
       // An issued invoice, so its credit note can be drawn too.
       await alpha.agent
@@ -1705,6 +2155,8 @@ describe('Pick lists (e2e)', () => {
       for (const words of documents) {
         expect(words.length).toBeGreaterThan(0);
         expect(words).not.toContain(NOTE);
+        expect(words).not.toContain(PICKED);
+        expect(words).not.toContain(CHECKED);
       }
     });
   });

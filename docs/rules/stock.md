@@ -1167,7 +1167,7 @@ file is kept is in the [README](README.md).
   purchase is refused one, and its form offers none.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-picking-note-on-the-order-r7) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps a note on a sale, changes and clears it, out of the audit payload, and refuses one on a purchase" ·
-  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets, nor do the names signed on a list (R16)" ·
   [test](../../client/e2e/pick-list.spec.ts) "a picking note typed on the order’s form is saved with it and shown on its page" ·
   [Help](../../client/src/help/guides/en/orders.md#print-a-pick-list-pick-list) ·
   MC-617
