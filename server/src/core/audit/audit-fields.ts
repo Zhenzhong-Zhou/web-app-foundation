@@ -280,6 +280,7 @@ export const KIND_WORDS: Record<ReferenceKind, Translatable> = {
   invoice: t({ id: 'audit.kind.invoice', defaultMessage: 'an invoice' }),
   tax_code: t({ id: 'audit.kind.taxCode', defaultMessage: 'a tax code' }),
   shipment: t({ id: 'audit.kind.shipment', defaultMessage: 'a shipment' }),
+  pick_list: t({ id: 'audit.kind.pickList', defaultMessage: 'a pick list' }),
   order_return: t({ id: 'audit.kind.orderReturn', defaultMessage: 'a return' }),
   role: t({ id: 'audit.kind.role', defaultMessage: 'a role' }),
   location: t({ id: 'audit.kind.location', defaultMessage: 'a location' }),
@@ -596,6 +597,18 @@ export const AUDIT_FIELDS = {
     name: t({
       id: 'audit.field.shipNeedsPickList',
       defaultMessage: 'Ship needs a pick list',
+    }),
+    read: 'boolean',
+  },
+  // A shipment beside the pick list it followed (ADR-097, R15).
+  asPrinted: {
+    name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
+    read: 'boolean',
+  },
+  differsReasonGiven: {
+    name: t({
+      id: 'audit.field.differsReasonGiven',
+      defaultMessage: 'Reason given',
     }),
     read: 'boolean',
   },
@@ -916,6 +929,11 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
     read: 'text',
   },
+  // How many ways a shipment differs from its pick list (ADR-097, R15).
+  differences: {
+    name: t({ id: 'audit.field.differences', defaultMessage: 'Differences' }),
+    read: 'text',
+  },
   search: {
     name: t({ id: 'audit.field.search', defaultMessage: 'Search' }),
     read: 'text',
@@ -942,6 +960,11 @@ export const AUDIT_FIELDS = {
   },
   shipmentId: {
     name: t({ id: 'audit.field.shipmentId', defaultMessage: 'Shipment' }),
+    read: 'reference',
+  },
+  // The pick list a shipment followed, by its print's number (R15).
+  pickListId: {
+    name: t({ id: 'audit.field.pickListId', defaultMessage: 'Pick list' }),
     read: 'reference',
   },
   returnId: {

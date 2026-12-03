@@ -23,6 +23,12 @@ import { moveLot, receive } from './support/stock';
  * turned on, Ship opens with Print pick list as its main button and Ship
  * off, printing turns Ship on, and Ship lands on the Shipments tab; a line
  * not on the list is named in amber, and clearing it ships the other.
+ *
+ * And its second board (R15, S31a): a lot swapped by hand asks why it
+ * differs, and Ship lands on the Shipments tab reading "Differs from
+ * Print 1" with its difference and its reason, the link opening the
+ * list; an order shipped as printed reads "As Print 1"; the amber line
+ * for a lot short on its shelf links to its movements since the print.
  */
 
 /** Each lot a shipment of the order carried, and how much of it. */
@@ -431,11 +437,13 @@ test('with Ship needs a pick list turned on, a line not on the list is named in 
     lines: { id: string; sku: string }[];
   };
   const boxes = order.lines.find((line) => line.sku === 'E2E-BOX-S')!;
+  // Fewer than printed: a difference, which needs its reason (R15).
   await created(
     await api.post(`/v1/orders/${orderId}/shipments`, {
       data: {
         fromLocationId: site.id,
         lines: [{ lineId: boxes.id, quantity: '2' }],
+        differsReason: 'Two boxes now, the rest with the bottles.',
       },
     }),
   );
@@ -472,4 +480,170 @@ test('with Ship needs a pick list turned on, a line not on the list is named in 
     ['E2E-FOCUS', 'F-2611', '138.0000'],
     ['E2E-BOX-S', '', '2.0000'],
   ]);
+});
+
+test('a lot swapped by hand asks why it differs, and Ship lands on the Shipments tab reading Differs from Print 1 with its difference and its reason, the link opening the list', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, focus, site, shelfB } = await demoSale(api);
+  // Printed: F-2609, 200 on Shelf 1-A, F-2611, 138 on Shelf 1-B. Then 10
+  // of F-2612 arrive on Shelf 1-B, on no paper.
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  await receive(api, focus, shelfB, '10', {
+    code: 'F-2612',
+    expiresAt: daysFromNow(400),
+  });
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
+  const why = ship.getByRole('textbox', {
+    name: saidOn('en', 'orders.ship.whyDiffers', { number: 1 }),
+  });
+  await expect(why).toHaveCount(0);
+
+  // Ten of F-2609 had crushed caps: ten of F-2612 go in their place.
+  await ship.getByRole('button', { name: 'Choose lots' }).click();
+  await ship.getByLabel('Ship from lot F-2609').fill('190');
+  await ship.getByLabel('Ship from lot F-2612').fill('10');
+  await ship.getByRole('button', { name: 'Use these lots' }).click();
+  await expect(why).toBeVisible();
+  await why.fill('10 bottles of F-2609 had crushed caps.');
+
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const differs = page.getByRole('link', {
+    name: saidOn('en', 'orders.shipments.differsFromPrint', { number: 1 }),
+  });
+  await expect(differs).toBeVisible();
+  await expect(
+    page.getByText(
+      saidOn('en', 'orders.shipments.shippedBy', { name: '§' }).split('§')[0],
+    ),
+  ).toBeVisible();
+  const block = page.getByRole('alert').filter({
+    hasText: saidOn('en', 'orders.shipments.differsWhy', {
+      reason: '10 bottles of F-2609 had crushed caps.',
+    }),
+  });
+  await expect(block).toContainText(
+    saidOn('en', 'orders.shipments.difference', {
+      what: 'F-2609',
+      place: 'Shelf 1-A',
+      kind: 'both',
+      shipped: '190',
+      printed: '200',
+    }),
+  );
+  await expect(block).toContainText(
+    saidOn('en', 'orders.shipments.difference', {
+      what: 'F-2612',
+      place: 'Shelf 1-B',
+      kind: 'notOnList',
+      shipped: '10',
+      printed: '',
+    }),
+  );
+
+  // The link opens the stored list, in a new tab.
+  const opened = page.waitForEvent('popup');
+  const asked = pdfAsked(page);
+  await differs.click();
+  await (await opened).close();
+  const pdf = await page.request.get((await asked).url());
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
+});
+
+test('an order shipped as printed reads As Print 1 on the Shipments tab, and asks no reason', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, site } = await demoSale(api);
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
+  await expect(
+    ship.getByRole('textbox', {
+      name: saidOn('en', 'orders.ship.whyDiffers', { number: 1 }),
+    }),
+  ).toHaveCount(0);
+
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+  await expect(
+    page.getByRole('link', {
+      name: saidOn('en', 'orders.shipments.asPrint', { number: 1 }),
+    }),
+  ).toBeVisible();
+  // No amber block: nothing differed.
+  await expect(
+    page.getByRole('alert').filter({
+      hasText: saidOn('en', 'orders.shipments.differsFromPrint', {
+        number: 1,
+      }),
+    }),
+  ).toHaveCount(0);
+});
+
+test('the amber line for a lot short on its shelf links to its movements there since the print, in a new tab, and what was typed stays', async ({
+  page,
+  freshOrg,
+}) => {
+  const api = freshOrg.api;
+  const { orderId, focus, site, shelfA, f2609 } = await demoSale(api);
+  await created(
+    await api.post(`/v1/orders/${orderId}/pick-lists`, {
+      data: { fromLocationId: site.id },
+    }),
+  );
+  const overflow = await createLocation(api, { name: 'Overflow' });
+  await moveLot(api, focus, f2609, shelfA, overflow, '10');
+
+  await signInAs(page, api);
+  await page.goto('/orders');
+  await page.goto(`/orders/${orderId}`);
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await ship.getByLabel('Carrier').fill('Canada Post');
+
+  const moved = ship.getByRole('link', {
+    name: saidOn('en', 'orders.ship.seeWhatMoved'),
+  });
+  await expect(moved).toHaveAttribute('target', '_blank');
+  const opened = page.waitForEvent('popup');
+  await moved.click();
+  const tab = await opened;
+  const to = new URL(tab.url());
+  expect(to.pathname).toBe('/movements');
+  expect(to.searchParams.get('lotId')).toBe(f2609);
+  expect(to.searchParams.get('locationId')).toBe(shelfA.id);
+  expect(to.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(tab.getByText('Overflow').first()).toBeVisible();
+  await tab.close();
+
+  await expect(ship.getByLabel('Carrier')).toHaveValue('Canada Post');
 });

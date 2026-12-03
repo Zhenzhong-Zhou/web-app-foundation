@@ -844,10 +844,11 @@ describe('Pick lists (e2e)', () => {
       w: Warehouse,
       lines: Record<string, unknown>[],
       fromLocationId = w.site,
+      differsReason?: string,
     ) {
       return org.agent
         .post(`/v1/orders/${w.order.id}/shipments`)
-        .send({ fromLocationId, lines });
+        .send({ fromLocationId, lines, differsReason });
     }
 
     function needsList(org: Org, on: boolean) {
@@ -1012,16 +1013,24 @@ describe('Pick lists (e2e)', () => {
       await needsList(alpha, true);
       await printed(alpha, w);
 
-      await ship(alpha, w, [
-        {
-          lineId: w.calmLine,
-          quantity: '30',
-          lots: [
-            { lotId: await lotId('EARLY'), quantity: '15' },
-            { lotId: await lotId('LATE'), quantity: '15', locationId: w.b1 },
-          ],
-        },
-      ]).expect(201);
+      // Fewer than printed is a difference, which needs its reason while
+      // the switch is on (R15).
+      await ship(
+        alpha,
+        w,
+        [
+          {
+            lineId: w.calmLine,
+            quantity: '30',
+            lots: [
+              { lotId: await lotId('EARLY'), quantity: '15' },
+              { lotId: await lotId('LATE'), quantity: '15', locationId: w.b1 },
+            ],
+          },
+        ],
+        w.site,
+        'Five of LATE were damaged.',
+      ).expect(201);
     });
 
     it('on: refuses a line partly shipped since the print until printed again, the other lines shipping meanwhile', async () => {
@@ -1030,16 +1039,22 @@ describe('Pick lists (e2e)', () => {
       await needsList(alpha, true);
       await printed(alpha, w);
 
-      await ship(alpha, w, [
-        {
-          lineId: w.calmLine,
-          quantity: '20',
-          lots: [
-            { lotId: await lotId('EARLY'), quantity: '15' },
-            { lotId: await lotId('LATE'), quantity: '5', locationId: w.b1 },
-          ],
-        },
-      ]).expect(201);
+      await ship(
+        alpha,
+        w,
+        [
+          {
+            lineId: w.calmLine,
+            quantity: '20',
+            lots: [
+              { lotId: await lotId('EARLY'), quantity: '15' },
+              { lotId: await lotId('LATE'), quantity: '5', locationId: w.b1 },
+            ],
+          },
+        ],
+        w.site,
+        'The customer asked for 20 now.',
+      ).expect(201);
       const places = await read(alpha, w);
       expect(places.covered(w.site, w.calmLine)).toBe(false);
       expect(places.covered(w.site, w.scoopLine)).toBe(true);
@@ -1113,6 +1128,418 @@ describe('Pick lists (e2e)', () => {
 
       expect((await read(beta, w)).needs).toBe(false);
       await ship(beta, w, [{ lineId: w.calmLine, quantity: '35' }]).expect(201);
+    });
+  });
+
+  describe('a shipment’s record of its list, and what differed (R15)', () => {
+    interface Difference {
+      lineId: string;
+      sku: string;
+      lotId: string | null;
+      lotCode: string | null;
+      locationId: string;
+      locationName: string | null;
+      shipped: string | null;
+      printed: string | null;
+    }
+
+    interface ShipmentRead {
+      id: string;
+      voidedAt: string | null;
+      shippedByName: string;
+      pickList: {
+        id: string;
+        number: number;
+        printedAt: string;
+        asPrinted: boolean;
+        differences: Difference[];
+        differsReason: string | null;
+      } | null;
+    }
+
+    function ship(
+      org: Org,
+      w: Warehouse,
+      lines: Record<string, unknown>[],
+      differsReason?: string,
+    ) {
+      return org.agent
+        .post(`/v1/orders/${w.order.id}/shipments`)
+        .send({ fromLocationId: w.site, lines, differsReason });
+    }
+
+    /** The order's shipments as its Shipments tab reads them, newest first. */
+    async function shipmentsOf(org: Org, w: Warehouse) {
+      return body<ShipmentRead[]>(
+        await org.agent.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
+      );
+    }
+
+    /** Each difference by its ids and quantities, as kept and compared. */
+    function byIds(differences: Difference[]) {
+      return differences.map((each) => [
+        each.lotId,
+        each.locationId,
+        each.shipped,
+        each.printed,
+      ]);
+    }
+
+    async function shippedEntries() {
+      return (
+        await db
+          .select({ payload: auditLog.payload })
+          .from(auditLog)
+          .where(eq(auditLog.action, 'order.shipped'))
+          .orderBy(auditLog.id)
+      ).map((entry) => entry.payload as Record<string, unknown>);
+    }
+
+    /**
+     * Printed from the whole site, then shipped with the lots swapped by
+     * hand: 10 of EARLY on A2 as printed, 15 of LATE on B1 where 20 were
+     * printed, 10 of NEW, received on A1 since and not on the list, and
+     * none of the 5 of EARLY printed on A1.
+     */
+    async function swapped(org: Org, w: Warehouse, differsReason?: string) {
+      const list = await printed(org, w);
+      await org.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: w.calm,
+          toLocationId: w.a1,
+          quantity: '10',
+          reason: 'receipt',
+          lot: { code: 'NEW', expiresAt: inDays(60) },
+        })
+        .expect(201);
+      await ship(
+        org,
+        w,
+        [
+          {
+            lineId: w.calmLine,
+            quantity: '35',
+            lots: [
+              {
+                lotId: await lotId('EARLY'),
+                quantity: '10',
+                locationId: w.a2,
+              },
+              { lotId: await lotId('LATE'), quantity: '15', locationId: w.b1 },
+              { lotId: await lotId('NEW'), quantity: '10', locationId: w.a1 },
+            ],
+          },
+        ],
+        differsReason,
+      ).expect(201);
+      return list;
+    }
+
+    it('keeps no list for a shipment that follows none, nor a reason sent with it, and says who shipped', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+
+      await ship(
+        alpha,
+        w,
+        [
+          { lineId: w.calmLine, quantity: '35' },
+          { lineId: w.scoopLine, quantity: '6' },
+        ],
+        'Nothing printed',
+      ).expect(201);
+
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toBeNull();
+      expect(shipment.shippedByName).toBe('Owner');
+      const [row] = await db.select().from(shipments);
+      expect(row).toMatchObject({ pickListId: null, differsReason: null });
+      const [entry] = await shippedEntries();
+      expect(Object.keys(entry).sort()).toEqual(['items', 'locationId']);
+    });
+
+    it('keeps the list a shipment followed as printed, what could not be picked no difference, and no reason sent with it', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const list = await printed(alpha, w);
+
+      await ship(
+        alpha,
+        w,
+        [
+          { lineId: w.calmLine, quantity: '35' },
+          { lineId: w.scoopLine, quantity: '6' },
+        ],
+        'All as printed',
+      ).expect(201);
+
+      // Print 1 also holds the 5 of CALM-90 it could not pick, with no
+      // shelf: no difference.
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toEqual({
+        id: list.id,
+        number: 1,
+        printedAt: list.printedAt,
+        asPrinted: true,
+        differences: [],
+        differsReason: null,
+      });
+      const [row] = await db.select().from(shipments);
+      expect(row.differsReason).toBeNull();
+    });
+
+    it('reads a line the shipment leaves out as no difference', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+
+      await ship(alpha, w, [{ lineId: w.calmLine, quantity: '35' }]).expect(
+        201,
+      );
+
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toMatchObject({
+        asPrinted: true,
+        differences: [],
+      });
+    });
+
+    it('reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await printed(alpha, w);
+      // The 4 of SCOOP printed on A2 moved to B1 since the print.
+      await alpha.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: w.scoop,
+          fromLocationId: w.a2,
+          toLocationId: w.b1,
+          quantity: '4',
+          reason: 'transfer',
+        })
+        .expect(201);
+
+      await ship(alpha, w, [{ lineId: w.scoopLine, quantity: '6' }]).expect(
+        201,
+      );
+
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toMatchObject({
+        asPrinted: false,
+        differsReason: null,
+      });
+      expect(shipment.pickList!.differences).toEqual([
+        expect.objectContaining({
+          lineId: w.scoopLine,
+          sku: 'SCOOP',
+          lotId: null,
+          lotCode: null,
+          locationId: w.a2,
+          locationName: 'A2',
+          shipped: null,
+          printed: '4.0000',
+        }),
+        expect.objectContaining({
+          lotId: null,
+          locationId: w.b1,
+          locationName: 'B1',
+          shipped: '6.0000',
+          printed: '2.0000',
+        }),
+      ]);
+    });
+
+    it('reads fewer of a printed lot, a lot not on the list and a printed lot left behind, each as its difference, with the reason given', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await swapped(alpha, w, '  Five of LATE had crushed caps.  ');
+
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toMatchObject({
+        number: 1,
+        asPrinted: false,
+        differsReason: 'Five of LATE had crushed caps.',
+      });
+      // In the list's order, then what it did not print.
+      expect(byIds(shipment.pickList!.differences)).toEqual([
+        [await lotId('EARLY'), w.a1, null, '5.0000'],
+        [await lotId('LATE'), w.b1, '15.0000', '20.0000'],
+        [await lotId('NEW'), w.a1, '10.0000', null],
+      ]);
+      expect(
+        shipment.pickList!.differences.map((each) => [
+          each.lotCode,
+          each.locationName,
+        ]),
+      ).toEqual([
+        ['EARLY', 'A1'],
+        ['LATE', 'B1'],
+        ['NEW', 'A1'],
+      ]);
+    });
+
+    it('leaves the differences as they were when a lot’s code is corrected and a place renamed after Ship, by their ids', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await swapped(alpha, w);
+      const before = (await shipmentsOf(alpha, w))[0].pickList!.differences;
+
+      await alpha.agent
+        .patch(`/v1/stock/lots/${await lotId('LATE')}`)
+        .send({ madeHere: true, code: 'LATE-B', reason: 'Typed wrong' })
+        .expect(204);
+      await alpha.agent
+        .patch(`/v1/locations/${w.b1}`)
+        .send({ name: 'B1 east' })
+        .expect(204);
+
+      const after = (await shipmentsOf(alpha, w))[0].pickList!.differences;
+      expect(byIds(after)).toEqual(byIds(before));
+      expect(after[1]).toMatchObject({
+        lotCode: 'LATE-B',
+        locationName: 'B1 east',
+      });
+    });
+
+    it('on: refuses a Ship that differs with no reason, at its field and nothing moved, and ships it with one', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      await alpha.agent
+        .patch('/v1/organization')
+        .send({ shipNeedsPickList: true })
+        .expect(204);
+      await printed(alpha, w);
+      const lines = [
+        {
+          lineId: w.calmLine,
+          quantity: '30',
+          lots: [
+            { lotId: await lotId('EARLY'), quantity: '15' },
+            { lotId: await lotId('LATE'), quantity: '15', locationId: w.b1 },
+          ],
+        },
+      ];
+
+      for (const reason of [undefined, '   ']) {
+        const refused = await ship(alpha, w, lines, reason).expect(409);
+        expect(body<{ message: string; code: string }>(refused)).toMatchObject({
+          message: said('en', 'orders.pickList.reasonNeeded', { number: 1 }),
+          code: 'pick_list_reason_needed',
+        });
+      }
+      expect(await db.select().from(shipments)).toHaveLength(0);
+      expect(
+        await db
+          .select()
+          .from(stockMovements)
+          .where(eq(stockMovements.reason, 'shipment')),
+      ).toHaveLength(0);
+
+      await ship(alpha, w, lines, 'Five short on B1.').expect(201);
+      const [shipment] = await shipmentsOf(alpha, w);
+      expect(shipment.pickList).toMatchObject({
+        asPrinted: false,
+        differsReason: 'Five short on B1.',
+      });
+      expect(byIds(shipment.pickList!.differences)).toEqual([
+        [await lotId('LATE'), w.b1, '15.0000', '20.0000'],
+      ]);
+    });
+
+    it('still reads its list and what differed once voided', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const list = await swapped(alpha, w, 'Crushed caps');
+      const [before] = await shipmentsOf(alpha, w);
+
+      await alpha.agent
+        .post(`/v1/orders/${w.order.id}/shipments/${before.id}/void`)
+        .send({ reason: 'Packed from the wrong order' })
+        .expect(204);
+
+      const [after] = await shipmentsOf(alpha, w);
+      expect(after.voidedAt).not.toBeNull();
+      expect(after.pickList).toEqual(before.pickList);
+      expect(after.pickList).toMatchObject({ id: list.id, asPrinted: false });
+    });
+
+    it('names in the Activity log the list followed, whether it left as printed, how many differences and that a reason was given, never its words', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const w = await warehouse(alpha);
+      const list = await swapped(alpha, w, 'Crushed caps on five');
+      await ship(alpha, w, [{ lineId: w.scoopLine, quantity: '6' }]).expect(
+        201,
+      );
+
+      const [differing, asPrinted] = await shippedEntries();
+      expect(differing).toMatchObject({
+        pickListId: { id: list.id, label: '1' },
+        asPrinted: false,
+        differences: 3,
+        differsReasonGiven: true,
+      });
+      expect(JSON.stringify(differing)).not.toContain('Crushed caps');
+      expect(asPrinted).toMatchObject({
+        pickListId: { id: list.id, label: '1' },
+        asPrinted: true,
+        differences: 0,
+        differsReasonGiven: false,
+      });
+
+      // In words, newest first: the list by its print's number, with no
+      // link, since a pick list has no page of its own.
+      const { entries } = body<{
+        entries: {
+          details: {
+            field: string;
+            value: { text: string; link?: unknown } | null;
+          }[];
+        }[];
+      }>(
+        await alpha.agent
+          .get('/v1/audit?action=order.shipped')
+          .set('Accept-Language', 'en')
+          .expect(200),
+      );
+      const words = Object.fromEntries(
+        entries[1].details.map((detail) => [detail.field, detail.value]),
+      );
+      expect(words).toMatchObject({
+        'Pick list': { text: '1', link: null },
+        'As printed': { text: 'No' },
+        Differences: { text: '3' },
+        'Reason given': { text: 'Yes' },
+      });
+    });
+
+    it('gives the list followed only to whoever may ship and see places, and reads no other organization’s list or shipment', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const w = await warehouse(alpha);
+      const list = await swapped(alpha, w, 'Crushed caps');
+
+      await customRole(app, alpha.organizationId, 'Sales', [
+        'orders.view',
+        'locations.view',
+      ]);
+      const sales = await addMember(app, alpha, 'sales@example.com', 'Sales');
+      const [seen] = body<ShipmentRead[]>(
+        await sales.get(`/v1/orders/${w.order.id}/shipments`).expect(200),
+      );
+      expect(seen.pickList).toBeNull();
+      expect(seen.shippedByName).toBe('Owner');
+
+      // Another organization's order holds no shipment for it to read.
+      expect(
+        body<ShipmentRead[]>(
+          await beta.agent
+            .get(`/v1/orders/${w.order.id}/shipments`)
+            .expect(200),
+        ),
+      ).toEqual([]);
+      await beta.agent.get(pdfOf(w, list)).expect(404);
     });
   });
 

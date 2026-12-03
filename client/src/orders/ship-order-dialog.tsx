@@ -42,6 +42,7 @@ import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
+import { movementsPath } from '../inventory/movements-path';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
 import { api, ApiError, hasCode } from '../lib/api';
@@ -55,6 +56,7 @@ import {
   toApiDecimal,
 } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
+import { organizationDayOf } from '../lib/time-zone';
 import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useResource } from '../lib/use-resource';
@@ -145,6 +147,16 @@ function expiryToAdd(
  * button and has the focus, and Ship is off until it is printed; a line
  * the list does not cover is named in amber under it, with both ways on,
  * print again or clear its quantity, and Ship is off while it has one.
+ *
+ * Where the shipment follows a list and may differ from it (R15), Why it
+ * differs asks why, the server alone deciding whether it does: a covered
+ * line whose quantity is not the print's, or whose lots were chosen by
+ * hand, or, while no list is needed, a line the list does not cover with
+ * a quantity. The preview does not receive the lots chosen, so these
+ * three signs show it, and the server's refusal for a missing reason
+ * shows it too, with the focus there. A printed lot short on its shelf
+ * links to its movements since the print, in a new tab, so what is typed
+ * here stays.
  */
 export function ShipOrderDialog({
   open,
@@ -219,6 +231,10 @@ export function ShipOrderDialog({
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTracking] = useState('');
   const [note, setNote] = useState('');
+  // Why the shipment differs from the list it follows (R15).
+  const [why, setWhy] = useState('');
+  /** Set by its refusal: Why it differs takes the focus once shown. */
+  const focusWhy = useRef(false);
   // What was typed into a line's Ship, since Ship from was last chosen;
   // a line not typed into ships what can ship from there.
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -235,13 +251,15 @@ export function ShipOrderDialog({
   /** The line whose Choose lots takes focus once its table closes. */
   const backTo = useRef<string | null>(null);
 
-  const { submitting, error, reset, submit } = useSubmit<ShipmentEnvelope>(
-    async ({ shipment }) => {
+  const { submitting, error, errorCode, reset, submit } =
+    useSubmit<ShipmentEnvelope>(async ({ shipment }) => {
       close();
       // The page says what left, from its Shipments tab.
       await onShipped(shipment.id);
-    },
-  );
+    });
+  // It differs, and the organization needs a reason (R15): said at the
+  // field, with the focus there.
+  const whyRefused = hasCode(errorCode, 'pick_list_reason_needed');
 
   function figuresOf(line: OrderLine): ShipFromLine | undefined {
     return from?.lines.find((entry) => entry.lineId === line.id);
@@ -253,6 +271,11 @@ export function ShipOrderDialog({
    */
   function offList(line: OrderLine): boolean {
     return needsList && listHere && figuresOf(line)?.covered !== true;
+  }
+
+  /** A line the latest list from here covers, by the read's own flag. */
+  function onList(line: OrderLine): boolean {
+    return listHere && figuresOf(line)?.covered === true;
   }
 
   function quantityOf(line: OrderLine): string {
@@ -318,6 +341,20 @@ export function ShipOrderDialog({
   function planFor(line: OrderLine): ShipmentPlanLine | undefined {
     return plan?.find((entry) => entry.lineId === line.id);
   }
+
+  // Following a list, where it may differ from it (R15): a covered line
+  // not at the print's quantity or with lots chosen by hand, or a line
+  // the list does not cover, which ships only while no list is needed
+  // (R14). The server decides; these only ask.
+  const followsList = sending.some(onList);
+  const mayDiffer =
+    followsList &&
+    sending.some((line) =>
+      onList(line)
+        ? planFor(line)?.asPrinted === false || !!picks[line.id]
+        : !needsList,
+    );
+  const asksWhy = mayDiffer || whyRefused;
 
   /**
    * The lots a line will take that have fewer days left than the
@@ -487,6 +524,7 @@ export function ShipOrderDialog({
             carrier: carrier.trim() || undefined,
             trackingNumber: trackingNumber.trim() || undefined,
             note: note.trim() || undefined,
+            differsReason: (asksWhy && why.trim()) || undefined,
             lines: lines.map((line) => ({
               lineId: line.lineId,
               quantity: line.quantity,
@@ -504,6 +542,14 @@ export function ShipOrderDialog({
         ) {
           backTo.current = caught.details.lineId;
           setAttempt((count) => count + 1);
+        }
+        // It differs from the list, and needs a reason (R15): asked at
+        // its field, which takes the focus.
+        if (
+          caught instanceof ApiError &&
+          hasCode(caught.code ?? null, 'pick_list_reason_needed')
+        ) {
+          focusWhy.current = true;
         }
         // The list Ship needs changed since the read (R14): read it
         // again, so the dialog says which line and what to do.
@@ -765,7 +811,7 @@ export function ShipOrderDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {(numberError ?? error) && (
+            {(numberError ?? (whyRefused ? null : error)) && (
               <FormError message={(numberError ?? error)!} />
             )}
 
@@ -1208,6 +1254,27 @@ export function ShipOrderDialog({
                               item: line.description,
                             },
                           )}
+                          {/* Who moved it, since the print, in a new tab
+                              so what is typed here stays (R15). */}
+                          {following && (
+                            <Link
+                              href={movementsPath({
+                                lotId: lot.lotId,
+                                locationId: lot.locationId,
+                                from: organizationDayOf(following.printedAt),
+                              })}
+                              target="_blank"
+                              rel="noopener"
+                              underline="always"
+                              // A space's width from the words before it.
+                              sx={{ ml: 0.5 }}
+                            >
+                              {intl.formatMessage({
+                                id: 'orders.ship.seeWhatMoved',
+                                defaultMessage: 'See what moved',
+                              })}
+                            </Link>
+                          )}
                         </Alert>
                       ) : null,
                     )}
@@ -1416,6 +1483,50 @@ export function ShipOrderDialog({
                   </Stack>
                 );
               })}
+
+            {/* Asked only where it may differ from the list it follows,
+                and kept only where the server finds it does (R15). */}
+            {from && asksWhy && (
+              <TextField
+                id="ship-differs-reason"
+                label={intl.formatMessage(
+                  {
+                    id: 'orders.ship.whyDiffers',
+                    defaultMessage: 'Why it differs from Print {number}',
+                  },
+                  { number: order.pickList?.number },
+                )}
+                fullWidth
+                multiline
+                minRows={2}
+                value={why}
+                onChange={(event) => setWhy(event.target.value)}
+                inputRef={(input: HTMLInputElement | null) => {
+                  // After its refusal, focus is here.
+                  if (input && focusWhy.current) {
+                    focusWhy.current = false;
+                    input.focus();
+                  }
+                }}
+                error={whyRefused}
+                helperText={
+                  whyRefused
+                    ? error
+                    : needsList
+                      ? intl.formatMessage({
+                          id: 'orders.ship.whyDiffersNeeded',
+                          defaultMessage:
+                            'Needed where it differs: this organization ships from a printed list.',
+                        })
+                      : intl.formatMessage({
+                          id: 'orders.ship.whyDiffersOptional',
+                          defaultMessage:
+                            'Optional. Kept on the shipment, beside what differs.',
+                        })
+                }
+                slotProps={{ htmlInput: { maxLength: 500 } }}
+              />
+            )}
 
             {from && (
               <>

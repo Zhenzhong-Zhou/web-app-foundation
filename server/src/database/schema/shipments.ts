@@ -16,6 +16,7 @@ import {
 import { locations } from './locations';
 import { orders } from './orders';
 import { organizations } from './organizations';
+import { pickLists } from './pick-lists';
 import { requiredLanguageSnapshot } from './snapshots';
 import { users } from './users';
 
@@ -65,6 +66,25 @@ export const shipments = pgTable(
     trackingNumber: text('tracking_number'),
     note: text('note'),
 
+    /**
+     * The pick list it followed, set by the server at Ship and never
+     * changed after (ADR-097, R15): the latest list printed from the place
+     * chosen, where it covered at least one of the lines shipped; null
+     * otherwise. A voided shipment keeps it. What differed is worked out
+     * on each read from this list's lines and the shipment's movements,
+     * never stored. RESTRICT, as every print is kept.
+     */
+    pickListId: uuid('pick_list_id').references(() => pickLists.id, {
+      onDelete: 'restrict',
+    }),
+
+    /**
+     * Why it differs from that list, as typed at Ship: kept only where the
+     * server found a difference, and never changed after (R15). Free text,
+     * so out of the Activity log's payload (ADR-018).
+     */
+    differsReason: text('differs_reason'),
+
     /** What the packing slip prints in, resolved at ship (ADR-054). */
     ...requiredLanguageSnapshot(),
 
@@ -91,6 +111,14 @@ export const shipments = pgTable(
   (t) => [
     // An order's shipments are read together, newest first, on its page.
     index('shipments_org_order_idx').on(t.organizationId, t.orderId),
+    // The lookup the RESTRICT key runs, and a list's shipments.
+    index('shipments_pick_list_idx').on(t.pickListId),
+
+    // A reason is for a list followed: one with none is not kept.
+    check(
+      'shipments_differs_reason_needs_list_check',
+      sql`${t.differsReason} is null or ${t.pickListId} is not null`,
+    ),
 
     // All three or none: a void with no reason, or a reason with no void,
     // is a half-written record that no screen can explain.

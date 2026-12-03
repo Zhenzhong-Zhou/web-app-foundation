@@ -3461,6 +3461,28 @@ export type ReceiptEnvelope = {
   lotCode: string | null;
 };
 
+export type ShipmentDifference = {
+  lineId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  shipped: string | null;
+  printed: string | null;
+};
+
+export type ShipmentPickList = {
+  id: string;
+  number: number;
+  printedAt: string;
+  asPrinted: boolean;
+  differences: Array<ShipmentDifference>;
+  differsReason: string | null;
+};
+
 export type ShipmentShelf = {
   locationId: string;
   locationName: string | null;
@@ -3490,6 +3512,8 @@ export type Shipment = {
   voidedAt: string | null;
   voidReason: string | null;
   createdAt: string;
+  shippedByName: string;
+  pickList: ShipmentPickList | null;
   items: Array<ShippedItem>;
 };
 
@@ -3659,6 +3683,7 @@ export type ShipOrderDto = {
   carrier?: string;
   trackingNumber?: string;
   note?: string;
+  differsReason?: string;
 };
 
 export type ShipmentEnvelope = {
@@ -4316,6 +4341,7 @@ export const ErrorCode = {
   PASSWORD_REFUSED: 'password_refused',
   PICK_LIST_CHANGED: 'pick_list_changed',
   PICK_LIST_NEEDED: 'pick_list_needed',
+  PICK_LIST_REASON_NEEDED: 'pick_list_reason_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 

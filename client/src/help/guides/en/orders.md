@@ -88,6 +88,17 @@ Your organization may choose, under **Stock** on its settings, that every sale s
 - A line not on the latest list, such as one added after the print or partly shipped since, is named in amber under it: print the list again, or clear its quantity to ship the other lines now.
 - Fewer picked than the list still ships: **Choose lots** and lower one.
 
+## When a shipment differs from its list {#differs}
+
+A shipment that follows a pick list keeps it. On the sale’s **Shipments** tab it says who shipped it and either **As Print 1** or **Differs from Print 1**, a link that opens the list as it was printed.
+
+- Where it differs, an amber block names each difference: fewer or more of a lot than printed, a lot not on the list, or a printed lot that did not leave. Stock with no lot is compared by its shelf. A line left for a later shipment is no difference.
+- When you choose lots by hand, type another quantity than the print’s, or ship a line the list does not cover, Ship asks **Why it differs from Print 1**. The app works out whether it really differs, and keeps the reason only then.
+- Where your organization ships from a printed pick list, the reason is needed: Ship is refused at that field until you give one. Otherwise you may leave it empty.
+- Where an amber line says a printed lot is short on its shelf, **See what moved** opens, in a new tab, that lot’s movements there since the print, with who moved it and why. What you typed in Ship stays.
+
+The differences are worked out from the lot and the shelf themselves, so a lot’s code corrected or a shelf renamed later changes nothing. The reason is never changed after Ship.
+
 ## Finish an order {#finish}
 
 When nothing more is coming, press **Close order**, whether everything arrived or not. Once everything is in, the order asks “Everything has arrived. Close the order?” (on a sale, “Everything has shipped. Close the order?”; where a line was closed short, “Nothing more is expected. Close the order?”), and **Close order** closes it. **Cancel order** is offered only until something has moved.
@@ -123,5 +134,6 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - A sale whose pick list is out of date cannot ship until the lots are settled: a printed lot has left its shelf or expired, or the quantity is not the one printed. Choose lots, or print the list again.
 - A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
 - Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.
+- Where your organization ships from a printed pick list, a shipment that differs from its list needs a reason. Say why in **Why it differs from Print 1**.
 
 See also [Invoices](/invoices) and [Partners](/partners).

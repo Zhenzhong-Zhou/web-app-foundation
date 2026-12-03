@@ -4,8 +4,9 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
+import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { recordContext } from '../../core/audit/audit-context';
 import { documentLanguages } from '../../core/organizations/document-languages';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -39,6 +40,7 @@ import { loadOrder } from './load-order';
 import { lineFor, type OrderLine, requestedLines } from './order-line-lookup';
 import {
   assertOnList,
+  coverFrom,
   type FollowedLot,
   latestPrint,
   lotsToFollow,
@@ -49,6 +51,7 @@ import {
   shipNeedsPickList,
 } from './pick-lists';
 import { minDaysLeftOf, shipFromRows } from './ship-from';
+import { differencesOf } from './shipment-differences';
 
 /** One line as a shipment would send it, lots included (ADR-041). */
 export interface ShipmentPlanLine {
@@ -377,16 +380,33 @@ export class ShippingService {
       // to; lots chosen by hand may go under it (ADR-097, 2a, A8).
       const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
 
-      // While the organization ships from a printed list, each line sent
-      // must be on the latest one from this place, before anything is
-      // written (ADR-097, R14).
-      await assertOnList(
+      // The latest list from this place, and the lines it covers, read
+      // before this shipment exists (ADR-097, R14, R15).
+      const needsList = await shipNeedsPickList(tx, organizationId);
+      const cover = await coverFrom(
         tx,
         organizationId,
         orderId,
         input.fromLocationId,
-        input.lines.map((requested) => lineFor(lines, requested.lineId)),
       );
+      // While the organization ships from a printed list, each line sent
+      // must be on it, before anything is written (R14).
+      if (needsList) {
+        await assertOnList(
+          tx,
+          organizationId,
+          cover,
+          input.fromLocationId,
+          input.lines.map((requested) => lineFor(lines, requested.lineId)),
+        );
+      }
+      // The list the shipment keeps: that one, where it covers at least
+      // one of the lines sent (R15).
+      const listFollowed =
+        cover &&
+        input.lines.some((requested) => cover.lines.has(requested.lineId))
+          ? cover.print
+          : null;
 
       // The latest pick list from this place, read before this shipment
       // exists, so its lines are followed (ADR-097, R8).
@@ -411,6 +431,7 @@ export class ShippingService {
           organizationId,
           orderId,
           fromLocationId: input.fromLocationId,
+          pickListId: listFollowed?.id ?? null,
           carrier: input.carrier,
           trackingNumber: input.trackingNumber,
           note: input.note,
@@ -534,6 +555,17 @@ export class ShippingService {
         locationId: input.fromLocationId,
       });
 
+      if (listFollowed) {
+        await this.keepWhyItDiffers(
+          tx,
+          organizationId,
+          shipment.id,
+          listFollowed,
+          input.differsReason,
+          needsList,
+        );
+      }
+
       this.logger.log(
         `Order ${orderId} shipped ${input.lines.length} lines as ${shipment.id}`,
       );
@@ -543,6 +575,67 @@ export class ShippingService {
   }
 
   // ---------------------------------------------------------------------------
+
+  /**
+   * A shipment that follows a list beside it (ADR-097, R15): what
+   * differs, worked out by the server alone (differencesOf), once every
+   * movement is written. Where something does, the reason given is kept,
+   * and with none, while the organization ships from a printed list, Ship
+   * is refused at the field, nothing moved. A reason sent with a shipment
+   * that left as printed is not kept.
+   *
+   * Its Activity log entry names the list, by reference, whether it left
+   * as printed, how many differences it had, and whether a reason was
+   * given: never the reason's words (ADR-018), which the shipment keeps.
+   */
+  private async keepWhyItDiffers(
+    tx: Tx,
+    organizationId: string,
+    shipmentId: string,
+    list: PrintHeader,
+    reason: string | undefined,
+    needsList: boolean,
+  ): Promise<void> {
+    const differences =
+      (await differencesOf(tx, organizationId, [shipmentId])).get(shipmentId) ??
+      [];
+    // The DTO trims it; empty is none.
+    const kept = differences.length > 0 && reason ? reason : null;
+
+    if (differences.length > 0 && !kept && needsList) {
+      throw new ConflictException(
+        withCode(
+          t(
+            {
+              id: 'orders.pickList.reasonNeeded',
+              defaultMessage:
+                'Say why this shipment differs from Print {number}.',
+            },
+            { number: list.number },
+          ),
+          ERROR_CODES.pickListReasonNeeded,
+        ),
+      );
+    }
+    if (kept) {
+      await tx
+        .update(shipments)
+        .set({ differsReason: kept })
+        .where(
+          and(
+            eq(shipments.organizationId, organizationId),
+            eq(shipments.id, shipmentId),
+          ),
+        );
+    }
+
+    recordContext({
+      pickListId: list.id,
+      asPrinted: differences.length === 0,
+      differences: differences.length,
+      differsReasonGiven: kept !== null,
+    });
+  }
 
   private async loadShippable(tx: Tx, organizationId: string, orderId: string) {
     const order = await loadOrder(tx, organizationId, orderId);

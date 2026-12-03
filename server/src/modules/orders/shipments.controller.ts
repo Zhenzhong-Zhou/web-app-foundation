@@ -37,6 +37,7 @@ import type {
 } from './dto/shipment-response.dto';
 import { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { VoidShipmentDto } from './dto/void-shipment.dto';
+import { sightOf } from './orders.service';
 import { printablePackingSlip } from './packing-slip-document';
 import { ShipmentVoidsService } from './shipment-voids.service';
 import { ShipmentsService } from './shipments.service';
@@ -59,7 +60,9 @@ export class ShipmentsController {
 
   /**
    * Each lot with the shelves it left, named only for a reader who may
-   * see places (ADR-093, 96a; ADR-097, S6).
+   * see places (ADR-093, 96a; ADR-097, S6); and the pick list each
+   * followed, with what differed, for whoever may ship and see places
+   * (R15).
    */
   @Get()
   @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
@@ -68,10 +71,14 @@ export class ShipmentsController {
     @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<Shipment[]> {
+    const held = await this.permissions.heldBy(user.membershipId);
     return this.shipments.listForOrder(
       id,
       localeOf(acceptLanguage),
-      await this.seesPlaces(user),
+      held.has(PERMISSIONS.LOCATIONS_VIEW),
+      // The list each followed, as the order's pick lists reach a reader
+      // (ADR-097, R15; S13a).
+      sightOf(held).pickLists,
     );
   }
 

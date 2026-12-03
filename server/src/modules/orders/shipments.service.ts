@@ -3,12 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import { recordContext, recordUnchanged } from '../../core/audit/audit-context';
 import { sellerOf, siteOf } from '../../core/documents/parties';
-import { shipments } from '../../database/schema';
+import { pickLists, shipments, users } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { siteAbove } from '../locations/sites';
@@ -18,10 +18,12 @@ import type { Tx } from '../stock/stock.service';
 import type {
   PackingSlip,
   Shipment,
+  ShipmentPickList,
   ShipmentShelf,
 } from './dto/shipment-response.dto';
 import type { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
+import { differencesOf } from './shipment-differences';
 
 /**
  * Reading shipments: an order's list and one shipment's packing slip; and
@@ -41,15 +43,20 @@ export class ShipmentsService {
    * and each lot's shelves (ADR-097, S6), named for a reader who may see
    * places. Read from the ledger: the movements are the record, the
    * shipment row is only the header they hang from.
+   *
+   * Each says who shipped it, and, for a reader the order's pick lists
+   * reach (`seesPickLists`, S13a), the list it followed and what differed
+   * from it, worked out on this read (R15).
    */
   async listForOrder(
     orderId: string,
     locale: Locale,
     seesPlaces: boolean,
+    seesPickLists: boolean,
   ): Promise<Shipment[]> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // The fields the API returns (ADR-068), not the row.
-      const headers = await tx
+      const rows = await tx
         .select({
           id: shipments.id,
           fromLocationId: shipments.fromLocationId,
@@ -59,8 +66,12 @@ export class ShipmentsService {
           voidedAt: shipments.voidedAt,
           voidReason: shipments.voidReason,
           createdAt: shipments.createdAt,
+          shippedByName: users.name,
+          pickListId: shipments.pickListId,
+          differsReason: shipments.differsReason,
         })
         .from(shipments)
+        .innerJoin(users, eq(users.id, shipments.createdBy))
         .where(
           and(
             eq(shipments.organizationId, organizationId),
@@ -68,6 +79,16 @@ export class ShipmentsService {
           ),
         )
         .orderBy(desc(shipments.createdAt));
+
+      const lists = seesPickLists
+        ? await this.listsFollowed(tx, organizationId, rows, seesPlaces)
+        : new Map<string, ShipmentPickList>();
+      const headers = rows.map(
+        ({ pickListId: _list, differsReason: _reason, ...header }) => ({
+          ...header,
+          pickList: lists.get(header.id) ?? null,
+        }),
+      );
 
       const listed = await withLotItems(
         tx,
@@ -97,6 +118,78 @@ export class ShipmentsService {
         })),
       }));
     });
+  }
+
+  /**
+   * The pick list each shipment followed, set at Ship, and how it left
+   * beside it (ADR-097, R15): its print's number and day, and each
+   * difference, worked out now from the list's lines and the shipment's
+   * movements by their ids (differencesOf), each place named for a reader
+   * who may see places. A voided shipment keeps its list; one that
+   * followed none has no entry.
+   */
+  private async listsFollowed(
+    tx: Tx,
+    organizationId: string,
+    rows: {
+      id: string;
+      pickListId: string | null;
+      differsReason: string | null;
+    }[],
+    seesPlaces: boolean,
+  ): Promise<Map<string, ShipmentPickList>> {
+    const following = rows.filter((row) => row.pickListId !== null);
+    const lists = new Map<string, ShipmentPickList>();
+    if (following.length === 0) return lists;
+
+    const prints = new Map(
+      (
+        await tx
+          .select({
+            id: pickLists.id,
+            number: pickLists.number,
+            printedAt: pickLists.createdAt,
+          })
+          .from(pickLists)
+          .where(
+            and(
+              eq(pickLists.organizationId, organizationId),
+              inArray(
+                pickLists.id,
+                following.map((row) => row.pickListId!),
+              ),
+            ),
+          )
+      ).map((print) => [print.id, print]),
+    );
+    const differences = await differencesOf(
+      tx,
+      organizationId,
+      following.map((row) => row.id),
+    );
+    const seen = await placesSeen(
+      tx,
+      organizationId,
+      [...differences.values()].flat().map((each) => each.locationId),
+      seesPlaces,
+    );
+
+    for (const row of following) {
+      const print = prints.get(row.pickListId!)!;
+      const found = differences.get(row.id) ?? [];
+      lists.set(row.id, {
+        id: print.id,
+        number: print.number,
+        printedAt: print.printedAt,
+        asPrinted: found.length === 0,
+        differences: found.map((each) => ({
+          ...each,
+          ...seen(each.locationId),
+        })),
+        differsReason: row.differsReason,
+      });
+    }
+    return lists;
   }
 
   /**

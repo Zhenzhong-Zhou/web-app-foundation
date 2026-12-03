@@ -1484,7 +1484,10 @@ a second organization.
   (SHELF) first.", Print pick list is the filled button, and Ship is
   off; choose Main again: the note goes and Ship is on. Type 100 in
   Focus 60ct's Ship, Choose lots, put the 100 on Shelf and nothing on
-  Blending room, Use these lots, and Ship. Open Ship again: under Focus
+  Blending room, Use these lots, and Ship: it is refused at "Why it
+  differs from Print 1", which reads "Say why this shipment differs from
+  Print 1." with the focus there, and nothing moves (R15); type "Part
+  now" and Ship. Open Ship again: under Focus
   60ct an amber line reads "Focus 60ct is not on Print 1. Print the list
   again, or clear its quantity to ship the other lines now.", and Ship
   is off; clear the quantity: the amber line goes. Cancel, void that
@@ -1492,6 +1495,33 @@ a second organization.
   Save shipping: History shows both changes. In Français the switch
   reads Expédier exige une liste de prélèvement under Expédition, in
   中文 发货前要先有拣货单 under 发货.
+- **MC-622** *(ADR-097, R15)* As the demo Owner, open Ship on
+  SO-DEMO-2: "Lots as on Print 1", Focus 60ct's Ship 338.0000, and no
+  "Why it differs" field. Ship: on the Shipments tab, under the new
+  shipment's heading, "Shipped by Demo Owner · As Print 1", the link
+  opening Print 1's PDF in a new tab, and no amber block; the order's
+  Activity log entry for it reads Pick list 1, As printed Yes,
+  Differences 0 and Reason given No. Void it. Receive 10 Focus 60ct into
+  Shelf on Inventory as lot FOC-TEST, expiring a year from today, then
+  open Ship: a plain line says
+  10 more can ship. Choose lots: put 228 on FOC-2609-01 at Blending room,
+  100 at Shelf and 10 on FOC-TEST, and Use these lots: "Why it differs
+  from Print 1" appears under the lines, reading "Optional. Kept on the
+  shipment, beside what differs."; type "10 bottles had crushed caps."
+  and Ship. The shipment reads "Differs from Print 1", and an amber block
+  under its lots reads "Differs from Print 1", "FOC-2609-01, Blending
+  room (BLENDING): 228 shipped, 238 printed.", "FOC-TEST, Shelf (SHELF):
+  10 shipped, not on the list." and "Why: 10 bottles had crushed caps.";
+  its Activity log entry reads As printed No, Differences 2 and Reason
+  given Yes, and never the reason's words. Void it and correct FOC-TEST's
+  10 away, so the demo stays as described. Correct the count of
+  FOC-2609-01 in Blending room down by 10 and open Ship: the amber line
+  naming it ends with "See what moved", which opens Movements in a new
+  tab for FOC-2609-01 at Blending room since Print 1's day, the
+  correction among its rows, while Ship keeps what was typed; correct the
+  count back up. In Français the field reads "Pourquoi elle diffère de
+  l’impression 1" and the link "Diffère de l’impression 1", in 中文
+  "为什么与第 1 次打印不同" and "与第 1 次打印不同".
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -8672,3 +8702,9 @@ first.
   line the latest list from the place chosen does not cover, says so
   before Ship with Print pick list as its main button, and names such a
   line in amber: MC-621 added.
+- 2026-12-03: ADR-097, R15, a shipment keeps the pick list it followed:
+  its Shipments tab says who shipped it and "As Print 1" or "Differs
+  from Print 1", a link to the list, with each difference and why in
+  amber; Ship asks why where it may differ, needed while Ship needs a
+  pick list, and a printed lot short on its shelf links to its
+  movements: MC-622 added, MC-621 extended.

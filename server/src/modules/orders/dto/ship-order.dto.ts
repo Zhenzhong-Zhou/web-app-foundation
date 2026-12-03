@@ -111,6 +111,17 @@ export class ShipOrderDto {
   @IsString()
   @MaxLength(1000)
   note?: string;
+
+  /**
+   * Why the shipment differs from the pick list it follows (ADR-097,
+   * R15). The server decides whether it differs: kept only where it does,
+   * and needed there while the organization ships from a printed list.
+   */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(500)
+  differsReason?: string;
 }
 
 export class PreviewShipmentDto {

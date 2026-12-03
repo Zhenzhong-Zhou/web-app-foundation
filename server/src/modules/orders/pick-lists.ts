@@ -176,8 +176,8 @@ export function followedLines(
  * shelf, what could not be picked, covers nothing. Stock with no lot is
  * covered by its shelf's row, though Ship still takes it shelf by shelf
  * (followedLines), so a line of it never waits on a list it is on.
- * Written once, for Ship's rule (assertOnList) and Ship from's flag
- * (shipFromRows).
+ * Written once, for Ship's rule (assertOnList), the list a shipment keeps
+ * (coverFrom; R15) and Ship from's flag (shipFromRows).
  */
 export function coveredLines(
   organizationId: string,
@@ -209,32 +209,58 @@ export async function shipNeedsPickList(
   return row?.ship_needs_pick_list ?? false;
 }
 
+/** The latest print from the place chosen, and the lines it covers. */
+export interface Cover {
+  print: PrintHeader;
+  /** The order lines it covers (coveredLines), by id. */
+  lines: Set<string>;
+}
+
 /**
- * Ship's rule while the organization needs a pick list (ADR-097, R14), in
- * one place: each line sent must be covered (coveredLines) by the order's
- * latest list, printed from the place chosen. Refused, 409, nothing
- * moved, naming the first line that is not and carrying its id: with no
- * list from here, print one; else print again, or leave the line out.
- * Fewer than the list is chosen lots, which the line's cover allows. With
- * the switch off, nothing is checked, as before.
+ * What the order's latest list covers (coveredLines), where it was
+ * printed from the place chosen (ADR-097, R14, R15); null where none was
+ * printed, or the latest from another place, which covers nothing here.
+ * Read before a shipment exists, so its own lines do not count as shipped
+ * since the print: Ship's rule (assertOnList) and the list a shipment
+ * keeps both read it.
  */
-export async function assertOnList(
+export async function coverFrom(
   tx: Tx,
   organizationId: string,
   orderId: string,
   fromLocationId: string,
+): Promise<Cover | null> {
+  const print = await latestPrint(tx, organizationId, orderId);
+  if (!print || print.locationId !== fromLocationId) return null;
+  const { rows } = await tx.execute<{ order_line_id: string }>(
+    coveredLines(organizationId, orderId, print.id),
+  );
+  return { print, lines: new Set(rows.map((row) => row.order_line_id)) };
+}
+
+/**
+ * Ship's rule while the organization needs a pick list (ADR-097, R14), in
+ * one place, which Ship calls while the switch is on: each line sent must
+ * be covered (coverFrom) by the order's latest list, printed from the
+ * place chosen. Refused, 409, nothing moved, naming the first line that
+ * is not and carrying its id: with no list from here, print one; else
+ * print again, or leave the line out. Fewer than the list is chosen lots,
+ * which the line's cover allows.
+ */
+export async function assertOnList(
+  tx: Tx,
+  organizationId: string,
+  cover: Cover | null,
+  fromLocationId: string,
   lines: { id: string; sku: string }[],
 ): Promise<void> {
-  if (lines.length === 0 || !(await shipNeedsPickList(tx, organizationId))) {
-    return;
-  }
+  if (lines.length === 0) return;
   const needed = (message: ReturnType<typeof t>, lineId: string) =>
     new ConflictException(
       withCode(message, ERROR_CODES.pickListNeeded, { lineId }),
     );
 
-  const print = await latestPrint(tx, organizationId, orderId);
-  if (!print || print.locationId !== fromLocationId) {
+  if (!cover) {
     const [place] = (
       await tx.execute<{ name: string }>(sql`
         select l.name from locations l
@@ -255,14 +281,7 @@ export async function assertOnList(
     );
   }
 
-  const covered = new Set(
-    (
-      await tx.execute<{ order_line_id: string }>(
-        coveredLines(organizationId, orderId, print.id),
-      )
-    ).rows.map((row) => row.order_line_id),
-  );
-  const missing = lines.find((line) => !covered.has(line.id));
+  const missing = lines.find((line) => !cover.lines.has(line.id));
   if (missing) {
     throw needed(
       t(
@@ -271,7 +290,7 @@ export async function assertOnList(
           defaultMessage:
             '{sku} is not on print {number}, or has shipped since it was printed. Print the list again, or leave {sku} out to ship the other lines.',
         },
-        { sku: missing.sku, number: print.number },
+        { sku: missing.sku, number: cover.print.number },
       ),
       missing.id,
     );

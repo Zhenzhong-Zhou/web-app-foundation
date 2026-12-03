@@ -480,8 +480,8 @@ follows is what the order itself allows.
   standing since the print has carried it; so a line it could not pick,
   or partly shipped since, needs a new list, and a list from another
   place covers nothing here. Lots chosen by hand ship once a list covers
-  the line, so fewer than the list is chosen lots. With it off, nothing
-  is checked.
+  the line, so fewer than the list is chosen lots, with a reason (below).
+  With it off, nothing is checked.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "off, the default: ships with no list as before, and the read says no list is needed and covers nothing" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line of each kind with no list, nothing moved, saying to print first, with its line" ·
@@ -507,6 +507,69 @@ follows is what the order itself allows.
   [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list turned on, a line not on the list is named in amber, and clearing it ships the other" ·
   [Help](../../client/src/help/guides/en/orders.md#when-ship-needs-a-pick-list-needs-list) ·
   MC-621
+- **A shipment keeps the pick list it followed,** set at Ship and never
+  changed: the latest list printed from the place chosen, where it
+  covers at least one of the lines shipped, by the rule above; otherwise
+  none. A voided shipment keeps it. The order's Shipments tab says who
+  shipped it and "As Print 1" or "Differs from Print 1", a link to the
+  stored list; a shipment that followed none says nothing more. The list
+  reaches only whoever may ship and see places, as the order's pick
+  lists do.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no list for a shipment that follows none, nor a reason sent with it, and says who shipped" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps the list a shipment followed as printed, what could not be picked no difference, and no reason sent with it" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "still reads its list and what differed once voided" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "gives the list followed only to whoever may ship and see places, and reads no other organization’s list or shipment" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says nothing more for a shipment that followed no list" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says who shipped a shipment that left as printed, As Print 1 a link to the stored list in a new tab" ·
+  [test](../../client/e2e/pick-list.spec.ts) "an order shipped as printed reads As Print 1 on the Shipments tab, and asks no reason" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
+- **What differs is worked out by the server on each read,** from the
+  shipment's movements and the list's lines, by the lot's and the
+  place's ids, never stored a third time: for the lines the shipment
+  ships, fewer or more of a lot at a place than printed, a lot at a place
+  the list does not have, and a printed lot at a place it did not leave.
+  Stock with no lot is compared by its place alone. What the list could
+  not pick, and a line the shipment leaves out, are no difference. A
+  lot's code corrected or a place renamed later changes nothing.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads a line the shipment leaves out as no difference" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads fewer of a printed lot, a lot not on the list and a printed lot left behind, each as its difference, with the reason given" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "leaves the differences as they were when a lot’s code is corrected and a place renamed after Ship, by their ids" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "names each way a shipment differs from its list in amber, and why" ·
+  [test](../../client/e2e/pick-list.spec.ts) "a lot swapped by hand asks why it differs, and Ship lands on the Shipments tab reading Differs from Print 1 with its difference and its reason, the link opening the list" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
+- **A shipment that differs is asked why,** up to 500 characters, kept
+  only where the server finds a difference and never changed after.
+  While Ship needs a pick list, one that differs with no reason is
+  refused at the field, nothing moved, with the code
+  `pick_list_reason_needed`; with it off, the reason may be empty. Ship
+  asks before it is pressed where the shipment may differ, the server
+  alone deciding: a covered line not at the print's quantity or with
+  lots chosen by hand, or, while no list is needed, a line the list does
+  not cover. The Activity log names the list, by reference, whether it
+  left as printed, how many differences it had and whether a reason was
+  given, never the reason's words.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a Ship that differs with no reason, at its field and nothing moved, and ships it with one" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "names in the Activity log the list followed, whether it left as printed, how many differences and that a reason was given, never its words" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "asks why only where it may differ: not as printed, but for another quantity, lots chosen by hand, or a line the list does not cover" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "asks why for a line the list does not cover, while no list is needed" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "does not ask why for a line Ship refuses while a list is needed (R14)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says the refusal for a missing reason at Why it differs, with the focus there, and sends the reason typed" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-621 · MC-622
+- **A printed lot short on its shelf links to its movements there since
+  the print,** "See what moved" at the end of its amber line in Ship, in
+  a new tab, so what is typed in Ship stays.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "links a printed lot short on its shelf to its movements there since the print, in a new tab, from the organization’s day (R15)" ·
+  [test](../../client/e2e/pick-list.spec.ts) "the amber line for a lot short on its shelf links to its movements there since the print, in a new tab, and what was typed stays" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
 
 ## Voiding a shipment
 

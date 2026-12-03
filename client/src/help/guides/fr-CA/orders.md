@@ -88,6 +88,17 @@ Votre organisation peut choisir, sous **Stock** dans ses paramètres, que chaque
 - Une ligne absente de la dernière liste, par exemple ajoutée après l’impression ou expédiée en partie depuis, est nommée en ambre sous elle : imprimez la liste à nouveau, ou videz sa quantité pour expédier les autres lignes maintenant.
 - Moins que la liste part quand même : **Choisir les lots**, et baissez-en un.
 
+## Quand une expédition diffère de sa liste {#differs}
+
+Une expédition qui suit une liste de prélèvement la garde. Dans l’onglet **Expéditions** de la vente, elle dit qui l’a expédiée, et **Comme l’impression 1** ou **Diffère de l’impression 1**, un lien qui ouvre la liste telle qu’elle a été imprimée.
+
+- Si elle diffère, un bloc ambre nomme chaque écart : moins ou plus d’un lot qu’imprimé, un lot absent de la liste, ou un lot imprimé qui n’est pas parti. Le stock sans lot est comparé par sa tablette. Une ligne laissée pour une expédition ultérieure n’est pas un écart.
+- Quand vous choisissez les lots à la main, tapez une autre quantité que celle de l’impression, ou expédiez une ligne que la liste ne couvre pas, Expédier demande **Pourquoi elle diffère de l’impression 1**. L’application établit si elle diffère vraiment, et ne garde la raison que dans ce cas.
+- Là où votre organisation expédie d’après une liste de prélèvement imprimée, la raison est requise : Expédier est refusé à ce champ tant que vous n’en donnez pas. Sinon, vous pouvez la laisser vide.
+- Quand une ligne ambre dit qu’un lot imprimé manque sur sa tablette, **Voir ce qui a bougé** ouvre, dans un nouvel onglet, les mouvements de ce lot à cet endroit depuis l’impression, avec qui l’a déplacé et pourquoi. Ce que vous avez tapé dans Expédier reste.
+
+Les écarts sont établis d’après le lot et la tablette eux-mêmes : un code de lot corrigé ou une tablette renommée plus tard n’y change rien. La raison ne change jamais après l’expédition.
+
 ## Terminer une commande {#finish}
 
 Quand plus rien n’est attendu, appuyez sur **Clore la commande**, que tout soit arrivé ou non. Une fois tout reçu, la commande demande « Tout est arrivé. Clore la commande? » (sur une vente, « Tout a été expédié. Clore la commande? »; quand une ligne a été close incomplète, « Plus rien n’est attendu. Clore la commande? »), et **Clore la commande** la ferme. **Annuler la commande** n’est offert que tant que rien n’a bougé.
@@ -123,5 +134,6 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - Une vente dont la liste de prélèvement n’est plus à jour ne peut pas être expédiée tant que les lots ne sont pas réglés : un lot imprimé a quitté sa tablette ou est périmé, ou la quantité n’est pas celle qui a été imprimée. Choisissez les lots, ou réimprimez la liste.
 - Un brouillon, une vente annulée ou entièrement expédiée, et un achat n’ont pas de liste de prélèvement.
 - Là où votre organisation expédie d’après une liste de prélèvement imprimée, une ligne absente de la dernière liste imprimée depuis l’emplacement choisi ne peut pas partir. Imprimez la liste à nouveau, ou laissez la ligne de côté.
+- Là où votre organisation expédie d’après une liste de prélèvement imprimée, une expédition qui diffère de sa liste demande une raison. Dites pourquoi dans **Pourquoi elle diffère de l’impression 1**.
 
 Voir aussi [Factures](/invoices) et [Partenaires](/partners).

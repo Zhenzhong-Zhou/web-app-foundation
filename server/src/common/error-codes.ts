@@ -205,6 +205,13 @@ export const ERROR_CODES = {
    */
   pickListNeeded: 'pick_list_needed',
   /**
+   * The organization ships from a printed pick list, and a shipment that
+   * differs from the list it follows gives no reason (ADR-097, R15):
+   * nothing moved, and the dialog shows Why it differs with the message
+   * under it and the focus there.
+   */
+  pickListReasonNeeded: 'pick_list_reason_needed',
+  /**
    * A new batch's Expires breaks Record output's rules (ADR-032 amended,
    * #331): later than a lot the run is made from, none where those lots
    * have a day, or today or before; the message says which and the day to

@@ -23798,6 +23798,112 @@
           "lotCode"
         ]
       },
+      "ShipmentDifference": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shipped": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "printed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "shipped",
+          "printed"
+        ]
+      },
+      "ShipmentPickList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "printedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "asPrinted": {
+            "type": "boolean"
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentDifference"
+            }
+          },
+          "differsReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "printedAt",
+          "asPrinted",
+          "differences",
+          "differsReason"
+        ]
+      },
       "ShipmentShelf": {
         "type": "object",
         "properties": {
@@ -23942,6 +24048,19 @@
             "format": "date-time",
             "type": "string"
           },
+          "shippedByName": {
+            "type": "string"
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentPickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -23958,6 +24077,8 @@
           "voidedAt",
           "voidReason",
           "createdAt",
+          "shippedByName",
+          "pickList",
           "items"
         ]
       },
@@ -24731,6 +24852,10 @@
           "note": {
             "type": "string",
             "maxLength": 1000
+          },
+          "differsReason": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -26901,6 +27026,7 @@
           "password_refused",
           "pick_list_changed",
           "pick_list_needed",
+          "pick_list_reason_needed",
           "output_expiry_refused"
         ]
       },

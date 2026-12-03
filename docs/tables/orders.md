@@ -84,6 +84,8 @@ erDiagram
     text carrier
     text tracking_number
     text note
+    uuid pick_list_id FK
+    text differs_reason
     text language
     text second_language
     uuid created_by FK
@@ -114,6 +116,7 @@ erDiagram
   pick_lists }o--|| users : "created_by"
   shipments }o--|| orders : "order_id"
   shipments }o--|| locations : "from_location_id"
+  shipments }o--o| pick_lists : "pick_list_id"
   shipments }o--|| users : "created_by"
   shipments }o--o| users : "voided_by"
 ```

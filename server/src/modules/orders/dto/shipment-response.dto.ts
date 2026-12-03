@@ -64,6 +64,52 @@ export class ShippedItem extends ShipmentItem {
   lotCodeThen!: string | null;
 }
 
+/**
+ * One way a shipment differs from the pick list it followed (ADR-097,
+ * R15), worked out by the server from the two records by the lot's and
+ * the place's ids. Its line's code, its lot's code and its place's name
+ * are as they are now.
+ */
+export class ShipmentDifference {
+  lineId!: string;
+  sku!: string;
+  /** Null for stock with no lot, compared by its place alone. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  /** The shelf it left, or the list printed it from. */
+  locationId!: string;
+  /** Null for a reader without `locations.view` (ADR-093, 96a). */
+  locationName!: string | null;
+  /** Null for a reader without `locations.view`. */
+  locationCode!: string | null;
+  /** The places above it, by name (57a); empty without `locations.view`. */
+  locationPath!: string[];
+  /** What left from there; null where none of a printed lot did. */
+  shipped!: string | null;
+  /** What the list printed there; null where it has none of it there. */
+  printed!: string | null;
+}
+
+/**
+ * The pick list a shipment followed, set at Ship (ADR-097, R15): which
+ * print, and how the shipment left beside it.
+ */
+export class ShipmentPickList {
+  id!: string;
+  /** Which print of its order: "As Print 1". */
+  number!: number;
+  printedAt!: Date;
+  /** Left as the list printed it, for the lines it shipped. */
+  asPrinted!: boolean;
+  /** Each difference, in the list's order, then what it did not print. */
+  differences!: ShipmentDifference[];
+  /**
+   * Why it differs, as typed at Ship; null where it left as printed, or
+   * none was given.
+   */
+  differsReason!: string | null;
+}
+
 /** A shipment as its order page lists it: the header and what it carried. */
 export class Shipment {
   id!: string;
@@ -80,6 +126,14 @@ export class Shipment {
   voidedAt!: Date | null;
   voidReason!: string | null;
   createdAt!: Date;
+  /** Who pressed Ship, by name: Deleted User once anonymised (ADR-012). */
+  shippedByName!: string;
+  /**
+   * The pick list it followed and what differed (ADR-097, R15), for a
+   * reader the order's pick lists reach, who may ship and see places
+   * (S13a); null otherwise, and for a shipment that followed none.
+   */
+  pickList!: ShipmentPickList | null;
   items!: ShippedItem[];
 }
 

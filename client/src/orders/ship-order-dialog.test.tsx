@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type {
   Location,
@@ -13,6 +13,7 @@ import type {
   ShipFromPlace,
   ShipmentPlanLot,
 } from '../api/types.gen';
+import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
 import { server } from '../test/setup';
 import { ShipOrderDialog } from './ship-order-dialog';
@@ -774,7 +775,7 @@ describe('ShipOrderDialog', () => {
       expect(
         screen.getAllByRole('alert').map((alert) => alert.textContent),
       ).toContain(
-        'LATE now has 10 on Shelf B, where the list says 20: 10 short. Choose lots for Item CALM-90, or print the list again.',
+        'LATE now has 10 on Shelf B, where the list says 20: 10 short. Choose lots for Item CALM-90, or print the list again.See what moved',
       );
       // Filled with what the print lists from the one read, never what
       // can ship first (S20a); nothing more to say of the quantity.
@@ -794,6 +795,24 @@ describe('ShipOrderDialog', () => {
     });
 
     // 2a, A8: printed before the customer's days were set, or since.
+    it('links a printed lot short on its shelf to its movements there since the print, in a new tab, from the organization’s day (R15)', async () => {
+      // Printed at 14:20 in Vancouver, 2 December there (ADR-072).
+      setOrganizationTimeZone('America/Vancouver');
+      onTestFinished(() => setOrganizationTimeZone(null));
+      serveFollowing();
+      renderDialog(order);
+
+      const link = await screen.findByRole('link', { name: 'See what moved' });
+      expect(link).toHaveAttribute('target', '_blank');
+      const to = new URL(link.getAttribute('href')!, 'http://app.test');
+      expect(to.pathname).toBe('/movements');
+      expect(Object.fromEntries(to.searchParams)).toEqual({
+        lotId: 'lot-LATE',
+        locationId: 'shelf-2',
+        from: '2026-12-02',
+      });
+    });
+
     it('says in amber a printed lot that now has fewer days left than the customer needs, and still ships it as printed', async () => {
       server.use(
         http.get('/api/v1/orders/order-1/shipments/places', () =>
@@ -1130,6 +1149,203 @@ describe('ShipOrderDialog', () => {
   // ADR-097, R14 (S30b): the organization's choice that Ship needs a pick
   // list, as the board "Orders v6" draws the dialog. The dialog reads the
   // read's flags and compares nothing itself.
+  describe('where the shipment may differ from its list (R15)', () => {
+    const PRINT: PickList = {
+      id: 'pick-list-1',
+      number: 1,
+      printedAt: '2026-12-03T18:42:00.000Z',
+      locationId: 'main',
+      locationName: 'Main warehouse',
+      locationPath: [],
+    };
+    const order = {
+      ...ORDER,
+      pickList: PRINT,
+      lines: [
+        line('l1', 'CALM-90', '20.0000', true),
+        line('l2', 'SCOOP', '6.0000'),
+      ],
+    } as OrderDetail;
+
+    /**
+     * Main warehouse, where Print 1 lists 20 of CALM-90 and covers SCOOP
+     * as `scoop` says; the preview's flag for CALM-90's quantity; and
+     * Ship, answered by `ship`.
+     */
+    function serve({
+      needsList = false,
+      scoop = true,
+      ship = () =>
+        HttpResponse.json({ shipment: { id: 'shipment-1' } }, { status: 201 }),
+    }: {
+      needsList?: boolean;
+      scoop?: boolean;
+      ship?: () => Response;
+    } = {}) {
+      const sent: { differsReason?: string; lines: unknown[] }[] = [];
+      server.use(
+        http.get('/api/v1/orders/order-1/shipments/places', () =>
+          HttpResponse.json({
+            places: [
+              offered('main', 'Main warehouse', [], 'site', [
+                {
+                  ...figures('l1', '20.0000', '20.0000'),
+                  printed: '20.0000',
+                  moreThanPrinted: '0.0000',
+                  covered: true,
+                },
+                { ...figures('l2', '6.0000', '6.0000'), covered: scoop },
+              ]),
+            ],
+            minDaysLeft: null,
+            shipNeedsPickList: needsList,
+          }),
+        ),
+        http.post(
+          '/api/v1/orders/order-1/shipments/preview',
+          async ({ request }) => {
+            const asked = (await request.json()) as {
+              lines: { lineId: string; quantity: string }[];
+            };
+            const calm = asked.lines.find((each) => each.lineId === 'l1');
+            return HttpResponse.json({
+              lines: [
+                ...(calm
+                  ? [
+                      {
+                        lineId: 'l1',
+                        sku: 'CALM-90',
+                        quantity: calm.quantity,
+                        tracksLots: true,
+                        lots: [
+                          lot('EARLY', {
+                            onHand: '20.0000',
+                            take: calm.quantity,
+                            taken: true,
+                          }),
+                        ],
+                        shortBy: null,
+                        exceedsOutstanding: false,
+                        printed: [printedLot('EARLY')],
+                        asPrinted: Number(calm.quantity) === 20,
+                      },
+                    ]
+                  : []),
+              ],
+              pickList: PRINT,
+              minDaysLeft: null,
+            });
+          },
+        ),
+        http.post('/api/v1/orders/order-1/shipments', async ({ request }) => {
+          sent.push((await request.json()) as (typeof sent)[number]);
+          return ship();
+        }),
+      );
+      return sent;
+    }
+
+    const why = /^Why it differs from Print 1/;
+
+    it('asks why only where it may differ: not as printed, but for another quantity, lots chosen by hand, or a line the list does not cover', async () => {
+      serve();
+      const user = userEvent.setup();
+      renderDialog(order);
+
+      const ship = await screen.findByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      expect(screen.queryByLabelText(why)).not.toBeInTheDocument();
+
+      // Another quantity than the print's, by the preview's own flag.
+      const calm = screen.getByLabelText('Ship CALM-90');
+      await user.clear(calm);
+      await user.type(calm, '15');
+      expect(await screen.findByLabelText(why)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Optional. Kept on the shipment, beside what differs.',
+        ),
+      ).toBeInTheDocument();
+      await user.clear(calm);
+      await user.type(calm, '20');
+      await waitFor(() =>
+        expect(screen.queryByLabelText(why)).not.toBeInTheDocument(),
+      );
+
+      // Lots chosen by hand, as printed or not: the server decides.
+      await user.click(
+        await screen.findByRole('button', { name: 'Choose lots' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Use these lots' }));
+      expect(screen.getByLabelText(why)).toBeInTheDocument();
+    });
+
+    it('asks why for a line the list does not cover, while no list is needed', async () => {
+      serve({ scoop: false });
+      renderDialog(order);
+      expect(await screen.findByLabelText(why)).toBeInTheDocument();
+    });
+
+    it('does not ask why for a line Ship refuses while a list is needed (R14)', async () => {
+      serve({ needsList: true, scoop: false });
+      renderDialog(order);
+
+      expect(
+        await screen.findByText(/^Item SCOOP is not on Print 1/),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(why)).not.toBeInTheDocument();
+    });
+
+    it('says the refusal for a missing reason at Why it differs, with the focus there, and sends the reason typed', async () => {
+      let refused = false;
+      const sent = serve({
+        needsList: true,
+        ship: () => {
+          if (!refused) {
+            refused = true;
+            return HttpResponse.json(
+              {
+                statusCode: 409,
+                message: 'Say why this shipment differs from Print 1.',
+                requestId: 'test-request',
+                code: 'pick_list_reason_needed',
+              },
+              { status: 409 },
+            );
+          }
+          return HttpResponse.json(
+            { shipment: { id: 'shipment-1' } },
+            { status: 201 },
+          );
+        },
+      });
+      const user = userEvent.setup();
+      const { onShipped } = renderDialog(order);
+
+      const ship = await screen.findByRole('button', { name: 'Ship' });
+      await waitFor(() => expect(ship).toBeEnabled());
+      await user.click(ship);
+
+      const field = await screen.findByLabelText(why);
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(
+        'Say why this shipment differs from Print 1.',
+      );
+      // Said once, at its field.
+      expect(
+        screen.getAllByText('Say why this shipment differs from Print 1.'),
+      ).toHaveLength(1);
+      expect(sent[0]).not.toHaveProperty('differsReason');
+
+      await user.type(field, 'Two of SCOOP came from B1.');
+      await user.click(ship);
+      await expect.poll(() => sent.length).toBe(2);
+      expect(sent[1].differsReason).toBe('Two of SCOOP came from B1.');
+      await waitFor(() => expect(onShipped).toHaveBeenCalledWith('shipment-1'));
+    });
+  });
+
   describe('where Ship needs a pick list', () => {
     const order = {
       ...ORDER,

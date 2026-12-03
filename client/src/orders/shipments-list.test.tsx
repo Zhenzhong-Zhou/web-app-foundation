@@ -1,0 +1,168 @@
+import { render, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
+import type { Shipment, ShipmentPickList } from '../api/types.gen';
+import { server } from '../test/setup';
+import { ShipmentsList } from './shipments-list';
+
+function shipment(id: string, pickList: ShipmentPickList | null): Shipment {
+  return {
+    id,
+    fromLocationId: 'main',
+    carrier: null,
+    trackingNumber: null,
+    note: null,
+    voidedAt: null,
+    voidReason: null,
+    createdAt: '2026-12-03T18:50:00.000Z',
+    shippedByName: 'Dana Lee',
+    pickList,
+    items: [],
+  };
+}
+
+const PRINT = {
+  id: 'pick-list-1',
+  number: 1,
+  printedAt: '2026-12-03T18:42:00.000Z',
+};
+
+function serve(shipments: Shipment[]) {
+  server.use(
+    http.get('/api/v1/orders/order-1/shipments', () =>
+      HttpResponse.json(shipments),
+    ),
+  );
+}
+
+function renderList() {
+  render(
+    <MemoryRouter>
+      <ShipmentsList
+        orderId="order-1"
+        refreshKey={0}
+        canVoid={false}
+        canEditDetails={false}
+        orderClosed={false}
+        canViewInvoices={false}
+        canInvoice={false}
+        onVoided={() => undefined}
+      />
+    </MemoryRouter>,
+  );
+}
+
+/** The one shipment's card on the tab, by its heading. */
+async function card() {
+  return (await screen.findByRole('heading', { level: 3 })).closest(
+    '.MuiPaper-root',
+  ) as HTMLElement;
+}
+
+describe('ShipmentsList', () => {
+  /**
+   * A shipment's record of its list (ADR-097, R15), in the board's three
+   * looks: none followed, as printed, and differing, with each difference
+   * the server worked out and why.
+   */
+  it('says nothing more for a shipment that followed no list', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).queryByText(/Shipped by/)).not.toBeInTheDocument();
+    expect(within(one).queryByText(/Print 1/)).not.toBeInTheDocument();
+    expect(within(one).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says who shipped a shipment that left as printed, As Print 1 a link to the stored list in a new tab', async () => {
+    serve([
+      shipment('shipment-1', {
+        ...PRINT,
+        asPrinted: true,
+        differences: [],
+        differsReason: null,
+      }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).getByText(/^Shipped by Dana Lee/)).toBeInTheDocument();
+    const link = within(one).getByRole('link', { name: 'As Print 1' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('href')).toMatch(
+      /\/api\/v1\/orders\/order-1\/pick-lists\/pick-list-1\/pdf\?locale=en$/,
+    );
+    expect(within(one).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names each way a shipment differs from its list in amber, and why', async () => {
+    serve([
+      shipment('shipment-1', {
+        ...PRINT,
+        asPrinted: false,
+        differences: [
+          {
+            lineId: 'l1',
+            sku: 'FOCUS-60CT',
+            lotId: 'lot-1',
+            lotCode: 'F-2609',
+            locationId: 'shelf-1a',
+            locationName: 'Shelf',
+            locationCode: '1-A',
+            locationPath: ['Main'],
+            shipped: '190.0000',
+            printed: '200.0000',
+          },
+          {
+            lineId: 'l1',
+            sku: 'FOCUS-60CT',
+            lotId: 'lot-2',
+            lotCode: 'F-2610',
+            locationId: 'shelf-1b',
+            locationName: 'Shelf',
+            locationCode: '1-B',
+            locationPath: ['Main'],
+            shipped: '10.0000',
+            printed: null,
+          },
+          {
+            lineId: 'l2',
+            sku: 'SCOOP',
+            lotId: null,
+            lotCode: null,
+            locationId: 'shelf-a2',
+            locationName: 'A2',
+            locationCode: null,
+            locationPath: ['Main'],
+            shipped: null,
+            printed: '4.0000',
+          },
+        ],
+        differsReason: '10 bottles of F-2609 had crushed caps.',
+      }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(
+      within(one).getByRole('link', { name: 'Differs from Print 1' }),
+    ).toHaveAttribute('target', '_blank');
+    const differed = within(one).getByRole('alert');
+    expect(
+      within(differed)
+        .getAllByText(/./, { selector: 'p, div' })
+        .map((part) => part.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        'Differs from Print 1',
+        'F-2609, Shelf (1-A): 190 shipped, 200 printed.',
+        'F-2610, Shelf (1-B): 10 shipped, not on the list.',
+        'SCOOP, A2: 4 printed, none shipped.',
+        'Why: 10 bottles of F-2609 had crushed caps.',
+      ]),
+    );
+  });
+});

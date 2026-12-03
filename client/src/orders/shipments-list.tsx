@@ -1,5 +1,6 @@
 import {
   Alert,
+  AlertTitle,
   Box,
   Button,
   Chip,
@@ -12,11 +13,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
-import type { InvoicePage, InvoiceSummary, Shipment } from '../api/types.gen';
+import type {
+  InvoicePage,
+  InvoiceSummary,
+  Shipment,
+  ShipmentDifference,
+  ShipmentPickList,
+} from '../api/types.gen';
 import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
 import { api, ApiError, messageFor } from '../lib/api';
-import { formatDate, formatDay, SEPARATOR } from '../lib/format';
+import {
+  displayQuantity,
+  formatDate,
+  formatDay,
+  nameAndCode,
+  SEPARATOR,
+} from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
 import { EditShipmentDialog } from './edit-shipment-dialog';
@@ -48,6 +61,12 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * by Edit shipment details, for whoever may ship (ADR-097, S15a): a
  * number often comes once the goods are packed. A voided one keeps them as
  * they were.
+ *
+ * A shipment that followed a pick list says who shipped it and "As Print
+ * 1" or "Differs from Print 1", a link to the stored list's PDF in a new
+ * tab; where it differs, an amber block names each difference the server
+ * worked out and the reason given (ADR-097, R15). One that followed none
+ * says nothing more.
  *
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
@@ -348,6 +367,14 @@ export function ShipmentsList({
               </Link>
             </Stack>
 
+            {shipment.pickList && (
+              <ListFollowed
+                orderId={orderId}
+                shippedBy={shipment.shippedByName}
+                list={shipment.pickList}
+              />
+            )}
+
             {shipment.voidedAt && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {intl.formatMessage(
@@ -387,6 +414,10 @@ export function ShipmentsList({
             >
               <LotItemsTable items={shipment.items} />
             </Box>
+
+            {shipment.pickList && !shipment.pickList.asPrinted && (
+              <WhatDiffered list={shipment.pickList} />
+            )}
           </Paper>
         );
       })}
@@ -426,5 +457,123 @@ export function ShipmentsList({
         onVoided={onVoided}
       />
     </Stack>
+  );
+}
+
+/**
+ * Who shipped, and the list it followed: "As Print 1" or "Differs from
+ * Print 1", a link to the stored list's PDF in a new tab (ADR-097, R15).
+ */
+function ListFollowed({
+  orderId,
+  shippedBy,
+  list,
+}: {
+  orderId: string;
+  shippedBy: string;
+  list: ShipmentPickList;
+}) {
+  const intl = useIntl();
+  const links = usePdfLinks()(`/orders/${orderId}/pick-lists/${list.id}/pdf`);
+
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      {intl.formatMessage(
+        {
+          id: 'orders.shipments.shippedBy',
+          defaultMessage: 'Shipped by {name}',
+        },
+        { name: shippedBy },
+      )}
+      {SEPARATOR}
+      <Link
+        href={links.print}
+        target="_blank"
+        rel="noopener"
+        underline="always"
+      >
+        {list.asPrinted
+          ? intl.formatMessage(
+              {
+                id: 'orders.shipments.asPrint',
+                defaultMessage: 'As Print {number}',
+              },
+              { number: list.number },
+            )
+          : intl.formatMessage(
+              {
+                id: 'orders.shipments.differsFromPrint',
+                defaultMessage: 'Differs from Print {number}',
+              },
+              { number: list.number },
+            )}
+      </Link>
+    </Typography>
+  );
+}
+
+/**
+ * What differed from the list, each as the server worked it out by its
+ * ids, and why, as typed at Ship (ADR-097, R15).
+ */
+function WhatDiffered({ list }: { list: ShipmentPickList }) {
+  const intl = useIntl();
+
+  function said(difference: ShipmentDifference): string {
+    return intl.formatMessage(
+      {
+        id: 'orders.shipments.difference',
+        defaultMessage:
+          '{what}, {place}: {kind, select, notOnList {{shipped} shipped, not on the list.} notShipped {{printed} printed, none shipped.} other {{shipped} shipped, {printed} printed.}}',
+      },
+      {
+        what: difference.lotCode ?? difference.sku,
+        place: nameAndCode(
+          difference.locationName ?? '',
+          difference.locationCode,
+        ),
+        kind:
+          difference.printed === null
+            ? 'notOnList'
+            : difference.shipped === null
+              ? 'notShipped'
+              : 'both',
+        shipped: displayQuantity(difference.shipped ?? '0'),
+        printed: displayQuantity(difference.printed ?? '0'),
+      },
+    );
+  }
+
+  return (
+    <Alert severity="warning" sx={{ mt: 1 }}>
+      <AlertTitle>
+        {intl.formatMessage(
+          {
+            id: 'orders.shipments.differsFromPrint',
+            defaultMessage: 'Differs from Print {number}',
+          },
+          { number: list.number },
+        )}
+      </AlertTitle>
+      {list.differences.map((difference) => (
+        <Typography
+          key={`${difference.lineId} ${difference.lotId ?? ''} ${difference.locationId}`}
+          variant="body2"
+        >
+          {said(difference)}
+        </Typography>
+      ))}
+      {list.differsReason && (
+        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+          {intl.formatMessage(
+            {
+              id: 'orders.shipments.differsWhy',
+              defaultMessage: 'Why: {reason}',
+            },
+            { reason: list.differsReason },
+          )}
+        </Typography>
+      )}
+    </Alert>
   );
 }
