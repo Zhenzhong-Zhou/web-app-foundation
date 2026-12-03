@@ -21,8 +21,9 @@ export interface OutputExpiry {
   lotId: string;
   code: string;
   /**
-   * The day is today or before, so a batch dated by it is expired as it
-   * is made (S28a): taken, said in amber, and written off afterwards.
+   * The day is before today, so a batch dated by it is expired as it is
+   * made (S28a): taken, said in amber, and written off afterwards. A day
+   * that is today is still usable today (A1, ADR-052), so it is not.
    */
   expiredAsMade: boolean;
 }
@@ -37,8 +38,8 @@ export interface OutputExpiry {
  * with its day still to add, counts for nothing; with no dated lot there
  * is none. Only for a released run, the one that records output.
  *
- * Whether the day has come is the one test of expired (notExpired) read
- * for tomorrow: a day that has expired by then is today or before.
+ * Whether the day has passed is the one test of expired (notExpired)
+ * read for today, as Ship reads it.
  */
 export async function outputExpiry(
   tx: Tx,
@@ -83,7 +84,7 @@ export async function outputExpiry(
           sql`, `,
         )})`
       : sql``;
-  const tomorrow = addDays(await todayOf(tx, organizationId), 1);
+  const today = await todayOf(tx, organizationId);
 
   const [lot] = (
     await tx.execute<{
@@ -96,7 +97,7 @@ export async function outputExpiry(
         lt.id as lot_id,
         lt.code,
         lt.expires_at::text as expires_by,
-        not ${notExpired(tomorrow)} as expired_as_made
+        not ${notExpired(today)} as expired_as_made
       from lots lt
       where lt.organization_id = ${organizationId}::uuid
         and lt.expires_at is not null
@@ -159,10 +160,19 @@ export async function assertOutputExpiry(
 
   const tomorrow = addDays(await todayOf(tx, organizationId), 1);
   const [day] = (
-    await tx.execute<{ later: boolean; past: boolean }>(sql`
+    await tx.execute<{
+      later: boolean;
+      past: boolean;
+      latest_past: boolean;
+    }>(sql`
       select
         ${latest ? sql`lt.expires_at > ${latest.expiresBy}::date` : sql`false`} as later,
-        not ${notExpired(tomorrow)} as past
+        not ${notExpired(tomorrow)} as past,
+        ${
+          latest
+            ? sql`(select not ${notExpired(tomorrow)} from (select ${latest.expiresBy}::date as expires_at) lt)`
+            : sql`false`
+        } as latest_past
       from (select ${expiresAt}::date as expires_at) lt
     `)
   ).rows;
@@ -180,7 +190,7 @@ export async function assertOutputExpiry(
     );
   }
 
-  if (day.past && !latest?.expiredAsMade) {
+  if (day.past && !day.latest_past) {
     throw refuse(
       t({
         id: 'production.output.expiryPast',

@@ -1273,8 +1273,9 @@ a second organization.
   day to yesterday: Record output fills yesterday, and the line under
   Expires reads in amber "Lot THE-0812's expiry, …, has come: this batch
   is expired as it is made, …"; a day after yesterday is refused, and
-  yesterday or before would be taken. Cancel, and set THE-0812's day
-  back. On FOC-2609-01's trace, the batch expires on BF-2609's day, a
+  yesterday or before would be taken. Cancel, set its day to today, and
+  open Record output again: today is filled, with no amber line, since a
+  lot is usable on its last day. Cancel, and set THE-0812's day back. On FOC-2609-01's trace, the batch expires on BF-2609's day, a
   year off. In Français the line reads « Le lot THE-0812 se périme le
   … », in 中文 "批次 THE-0812 的有效期至 …".
 - **MC-516** *(#783; ADR-097, S24a)* Making says which items have a

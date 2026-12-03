@@ -333,15 +333,17 @@ file is kept is in the [README](README.md).
   output fills Expires with it and says which lot gives it. Refused under
   Expires: a later day, naming the lot and its day; no day where there
   is a latest day; and today or before, unless the latest day is itself
-  today or before, an issued lot expired since, when a day on or before
-  it is taken and the dialog says in amber that the batch is expired as
-  made. A batch joined, by its id or a code the item has, keeps its own
+  today or before, when a day on or before it is taken. Where that day
+  has passed, an issued lot expired since, the dialog says in amber that
+  the batch is expired as made; a lot whose last day is today is still
+  usable today, so a batch it gives that day is not. A batch joined, by its id or a code the item has, keeps its own
   day.
   [ADR-032, amended](../adr/0032-production-runs.md#amendment-december-2026--a-new-batch-expires-no-later-than-its-lots-331-adr-097) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "gives the earliest day of the lots release moved, and refuses a later one, naming the lot" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses no day where a lot is dated, and allows it where none is (S27a)" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "takes, for a run made where its components sit, the first lot its close would take (S26a)" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "does not call a batch expired as made on its lot’s last day, and takes that day" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses today or before otherwise, with or without a dated lot" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "counts a lot with no day, and one with its day to add, for nothing" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "leaves a batch joined with its own day, by its id or its code" ·

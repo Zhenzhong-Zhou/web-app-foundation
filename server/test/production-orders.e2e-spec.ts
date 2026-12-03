@@ -1395,6 +1395,35 @@ describe('Production orders (e2e)', () => {
         }).expect(201);
       });
 
+      it('does not call a batch expired as made on its lot’s last day, and takes that day', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+        // EARLY's last day is today: still usable today (A1, ADR-052).
+        await db
+          .update(lots)
+          .set({ expiry: 'date', expiresAt: inDays(0) })
+          .where(eq(lots.code, 'EARLY'));
+
+        expect(await outputExpiryOf(alpha, s.run.id)).toMatchObject({
+          expiresBy: inDays(0),
+          code: 'EARLY',
+          expiredAsMade: false,
+        });
+
+        await output(alpha, s.run.id, {
+          code: 'B-TOMORROW',
+          expiresAt: inDays(1),
+        }).expect(400);
+        await output(alpha, s.run.id, {
+          code: 'B-TODAY',
+          expiresAt: inDays(0),
+        }).expect(201);
+      });
+
       it('refuses today or before otherwise, with or without a dated lot', async () => {
         const alpha = await registerOrganization(app, 'alpha');
         const s = await trackedScenario(alpha);
