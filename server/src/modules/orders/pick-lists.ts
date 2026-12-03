@@ -361,9 +361,7 @@ export async function lotsToFollow(
       end as short_by,
       not ${notExpired(today)} as expired,
       ${
-        minDaysLeft
-          ? sql`${notExpired(today)} and ${shortDated(today, minDaysLeft)}`
-          : sql`false`
+        minDaysLeft ? shortDated(today, minDaysLeft) : sql`false`
       } as short_dated
     from (${followedLines(organizationId, orderId, print.id)}) pll
     join lots lt

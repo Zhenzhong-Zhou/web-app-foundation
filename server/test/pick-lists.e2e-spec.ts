@@ -1,7 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { vi } from 'vitest';
 
+import { addDays } from '../src/common/today';
 import { formatDay } from '../src/core/documents/format';
 import { PdfRenderer } from '../src/core/documents/pdf-renderer.service';
 import {
@@ -18,6 +19,7 @@ import {
   shipments,
   stockMovements,
 } from '../src/database/schema';
+import { shortDated } from '../src/modules/stock/not-expired';
 import { wordsOf } from './utils/document-words';
 import {
   addMember,
@@ -1997,6 +1999,31 @@ describe('Pick lists (e2e)', () => {
 
       expect(await required(beta, w)).toEqual([false, false]);
       await ship(beta, w, {}).expect(201);
+    });
+  });
+
+  /**
+   * A customer's minimum shelf life (2a) holds the one test of expired, so
+   * no caller counts an expired lot as short-dated (review 21).
+   */
+  describe('shortDated', () => {
+    async function isShort(expiresAt: string | null) {
+      const today = '2026-06-01';
+      const [row] = (
+        await db.execute<{ short: boolean }>(sql`
+          select ${shortDated(today, 180)} as short
+          from (select ${expiresAt}::date as expires_at) lt
+        `)
+      ).rows;
+      return row.short;
+    }
+
+    it('never counts an expired lot, nor one with no day; counts one with fewer days left than the minimum', async () => {
+      expect(await isShort(addDays('2026-06-01', -1))).toBe(false);
+      expect(await isShort(null)).toBe(false);
+      expect(await isShort('2026-06-01')).toBe(true);
+      expect(await isShort(addDays('2026-06-01', 179))).toBe(true);
+      expect(await isShort(addDays('2026-06-01', 180))).toBe(false);
     });
   });
 

@@ -646,7 +646,7 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
   const expired = query.fromRunId ? sql`false` : sql`not ${notExpired(today)}`;
   // A sale's customer's minimum, a lot already expired said as that (2a).
   const short = query.minDaysLeft
-    ? sql`(${notExpired(today)} and ${shortDated(today, query.minDaysLeft)})`
+    ? shortDated(today, query.minDaysLeft)
     : sql`false`;
 
   // An exact place as before; a walk's places by a join (ADR-097, R4).

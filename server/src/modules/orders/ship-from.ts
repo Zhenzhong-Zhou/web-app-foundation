@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { takeableFor } from '../stock/availability';
-import { notExpired, shortDated } from '../stock/not-expired';
+import { shortDated } from '../stock/not-expired';
 import type { Tx } from '../stock/stock.service';
 import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
 import { coveredLines, followedLines, type PrintHeader } from './pick-lists';
@@ -152,7 +152,6 @@ export async function shipFromRows(
             where sl.organization_id = ${org}
               and sl.variant_id in ${variants}
               and sl.quantity > 0
-              and ${notExpired(today)}
               and ${shortDated(today, minDaysLeft)}
             group by p.id, sl.variant_id
           `
