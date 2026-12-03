@@ -68,6 +68,22 @@ describe('HistoryButton', () => {
     expect(requested[0].searchParams.get('resourceId')).toBe('product-1');
   });
 
+  // A screen reader names the panel by its heading, not just "dialog" (#549).
+  it('names its panel by its heading', async () => {
+    server.use(
+      http.get('/api/v1/audit', () =>
+        HttpResponse.json({ entries: [], nextCursor: null }),
+      ),
+    );
+
+    renderButton(['audit.view']);
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'History' }),
+    ).toBeInTheDocument();
+  });
+
   // The drawer is the short answer; the audit page keeps the filters.
   it('links out to the full audit log for this record', async () => {
     server.use(

@@ -1,5 +1,5 @@
-import { Snackbar, type SnackbarProps } from '@mui/material';
-import { useState } from 'react';
+import { Button, Snackbar, type SnackbarProps } from '@mui/material';
+import { type Ref, useState } from 'react';
 
 /**
  * The message after something that can be undone, gone after
@@ -8,6 +8,10 @@ import { useState } from 'react';
  * have left. MUI's own runs again as soon as either leaves, so a pointer
  * passing over it while focus sat on Undo let the message go, and focus
  * with it.
+ *
+ * Its Undo is drawn here, the same in every message (#545): the caller
+ * gives its word, what it does and, for a caller that moves focus to it, a
+ * ref.
  */
 export function UndoSnackbar({
   open,
@@ -16,8 +20,17 @@ export function UndoSnackbar({
   onBlur,
   onMouseEnter,
   onMouseLeave,
+  undoLabel,
+  onUndo,
+  undoRef,
   ...props
-}: SnackbarProps & { open: boolean }) {
+}: Omit<SnackbarProps, 'action'> & {
+  open: boolean;
+  /** Undo's word, from the caller's catalogue. */
+  undoLabel: string;
+  onUndo: () => void;
+  undoRef?: Ref<HTMLButtonElement>;
+}) {
   const [focused, setFocused] = useState(false);
   const [pointed, setPointed] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
@@ -54,6 +67,20 @@ export function UndoSnackbar({
         setPointed(false);
         onMouseLeave?.(event);
       }}
+      action={
+        // Text, not the theme's filled default, whose grey under the
+        // message's light words was under AA; its ring in those words too,
+        // as the accent's is under 3 : 1 on the dark message.
+        <Button
+          ref={undoRef}
+          variant="text"
+          color="inherit"
+          onClick={onUndo}
+          sx={{ '&.Mui-focusVisible': { outlineColor: 'currentColor' } }}
+        >
+          {undoLabel}
+        </Button>
+      }
     />
   );
 }

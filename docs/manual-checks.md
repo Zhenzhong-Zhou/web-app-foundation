@@ -284,7 +284,8 @@ a second organization.
   Category reads it by its path. Choosing Vitamins and minerals lists its items
   and those of the categories under it, a chip names it, and its × shows
   every category again. Once the last uncategorised item is moved,
-  Uncategorised says every item has a category, with Show all items. A search reads each tab's count again; with none
+  Uncategorised says every item of the open tab's type has a category
+  (on All, every item), with Show all items. A search reads each tab's count again; with none
   on the open tab, the list says how many match on another tab, with
   "See in …" opening it and Clear search.
 - **MC-211** Items' list, past fifty (the volume database's): Showing 50
@@ -5572,6 +5573,34 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R122** *(The gallery's and Home's Undo were the theme's filled
+  button, their focus ring the accent, under 3 : 1 on the message, #545)*
+  On an item's page, remove an image; on Home, as a newcomer, dismiss the
+  welcome card. In each message, Undo is plain words in the message's own
+  colour, as Items' Undo after Set category is, and Tab to it shows a ring
+  in those words, plain to see. The same in light and dark.
+
+- **MC-R121** *(A search finding nothing with a category on offered Clear
+  search, which left the category on and the list still empty, #569)* On
+  Items, choose a category, then search for zzz: the list reads "Nothing
+  matches “zzz” with", the category's name, then "on.", with Show all
+  items and no Clear search. Press it: the search box empties, the
+  category chip goes, and every item of the tab shows. The same in
+  Français and 简体中文.
+
+- **MC-R120** *(History's side panel had no name, so a screen reader said
+  "dialog" and nothing more, #549)* With VoiceOver on, open an item's page
+  and press History: the panel is announced as "History, dialog". The same
+  in Français and 简体中文, by their word for History.
+- **MC-R119** *(On a type's tab, Uncategorised emptied said "Every item has
+  a category." while other types still held items with none, #591)* On
+  Items' Raw materials tab, with every raw material in a category and a
+  product without one, choose Uncategorised: the list reads "Every raw
+  material has a category.", with Show all items. On All, with the
+  product still uncategorised, it lists the product; once the product has
+  a category, it reads "Every item has a category." The same in Français
+  and 简体中文.
+
 - **MC-R118** *(seed:volume, run against a spare database, replaced the
   real volume database's manifest, so perf read another database's
   organizations, #731)* With `server/perf/volume-small.json` written for
@@ -8415,3 +8444,11 @@ first.
 - 2026-12-02: ADR-097, S16, Release's shortfall says how much there has
   expired, as Ship's does, where it named the expired lots: MC-502 and
   MC-514 changed.
+- 2026-12-02: #549, History's side panel is named by its heading for a
+  screen reader: MC-R120 added.
+- 2026-12-02: #591, Uncategorised emptied on a type's tab names that
+  type, and only All says every item has a category: MC-R119 added.
+- 2026-12-02: #569, a search finding nothing with filters on names them,
+  and Show all items clears the search with them: MC-R121 added.
+- 2026-12-02: #545, one Undo for every message that offers it, the
+  gallery's and Home's now with Items' colours and ring: MC-R122 added.

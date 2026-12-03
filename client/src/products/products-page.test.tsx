@@ -752,23 +752,83 @@ describe('ProductsPage', () => {
     );
   });
 
+  // No results with a search and a category on (#569): the message names
+  // the filters, and Show all items clears the search with them, where
+  // Clear search left the category on and the list still empty.
+  it('names the filters on when a search finds nothing, Show all items clearing the search with them', async () => {
+    const user = userEvent.setup();
+    const asked = readsOf((query) =>
+      query.has('search') || query.has('category')
+        ? pageOf([], countsOf({ good: 0 }))
+        : pageOf([product('Calm 90ct')], countsOf({ good: 1 })),
+    );
+    server.use(
+      http.get('/api/v1/products/categories', () =>
+        HttpResponse.json({
+          categories: [
+            {
+              id: '00000000-0000-4000-8000-000000000001',
+              name: 'Vitamins',
+              parentId: null,
+              items: [{ type: 'good', active: 1, discontinued: 0 }],
+            },
+          ],
+          uncategorised: [],
+        }),
+      ),
+    );
+    renderAt(
+      '/items?search=calm&category=00000000-0000-4000-8000-000000000001',
+    );
+
+    expect(
+      await screen.findByText('Nothing matches “calm” with Vitamins on.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Clear search' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show all items' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'Calm 90ct' }),
+    ).toBeVisible();
+    expect(asked.at(-1)).toBe('type=good&sort=name&order=asc');
+    expect(
+      screen.getByRole('searchbox', { name: 'Search by name or code' }),
+    ).toHaveValue('');
+  });
+
   // A Viewer: one line in Add item's place, saying whom to ask.
   // The last uncategorised item moved left a list with no way out
   // (ADR-092's review, 7).
-  it('says every item has a category once Uncategorised is empty, with Show all items', async () => {
+  // On a type's tab, it names that type, not every item, while other types
+  // may still hold some without one (#591).
+  it('says every item of the tab’s type has a category once Uncategorised is empty, with Show all items', async () => {
     const user = userEvent.setup();
     const asked = readsOf((query) =>
       query.has('category')
-        ? pageOf([], countsOf({ good: 0 }))
-        : pageOf([product('Focus')], countsOf({ good: 1 })),
+        ? pageOf([], countsOf({ good: 0, material: 2 }))
+        : pageOf([product('Focus')], countsOf({ good: 1, material: 2 })),
     );
     renderAt('/items?category=uncategorised');
 
-    expect(await screen.findByText('Every item has a category.')).toBeVisible();
+    expect(
+      await screen.findByText('Every product has a category.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Every item has a category.'),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all items' }));
 
     expect(await screen.findByRole('link', { name: 'Focus' })).toBeVisible();
     expect(asked.at(-1)).toBe('type=good&sort=name&order=asc');
+  });
+
+  it('says every item has a category on All once Uncategorised is empty', async () => {
+    readsOf(() => pageOf([], countsOf({ good: 0 })));
+    renderAt('/items?tab=all&category=uncategorised');
+
+    expect(await screen.findByText('Every item has a category.')).toBeVisible();
   });
 
   // A Viewer was told to add items, with no way to (ADR-092's review, 81).
