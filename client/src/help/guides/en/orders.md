@@ -35,7 +35,7 @@ On a purchase, **Receipts** lists each delivery with its lot and who received it
 3. Each item’s quantity is filled with what can ship from that place, and you can lower it. Lots are taken earliest expiry first, and never an expired one, or **Choose lots** to pick them yourself. A lot whose expiry has not been entered still ships, with an amber line naming it: its expiry reads **Expiry to add**, and the packing slip shows none until it is added.
 4. Add the carrier and tracking number if you have them, and press **Ship**.
 
-Everything listed ships together, or nothing does: set a line to 0 to leave it for later. The packing slip and the invoice start from the shipment, on **Shipments**.
+Everything listed ships together, or nothing does: set a line to 0 to leave it for later. The packing slip and the invoice start from the shipment, on **Shipments**. There, a lot whose code was corrected after the shipment left reads “shipped as ASH-06O1” under its code today: the code on the boxes the customer holds.
 
 No carrier or tracking number yet? Ship without them. Once you have them, press **Edit shipment details** on the shipment, on **Shipments**: an emptied field clears it, and its packing slip prints what you saved. A voided shipment keeps them as they were.
 

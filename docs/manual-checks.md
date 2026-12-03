@@ -1691,6 +1691,9 @@ search to having the list of customers; the target is **under two minutes**.
   …", the second "—"; at 390 px the first card has a Through lot line
   with the same words. The Export's Lot cell reads "ASH-0601 (shipped
   as ASH-06O1)" on the first row and today's code alone on the second.
+  On the order's Shipments tab, the shipment from before the correction
+  reads "shipped as …" under the lot's code, the one after it nothing
+  more (#696; demo: SO-DEMO-13's B12-2609).
   Return part of what left before the correction on its order: it is
   counted in the first row's Returned, never in a row of today's code.
   In French « anciennement … », « expédié sous … » and « (expédié sous
@@ -8562,3 +8565,6 @@ first.
   leaving out a lot with fewer, Ship from saying how many, and a lot with
   fewer chosen by hand or followed from a print said in amber: MC-620
   added.
+- 2026-12-02: #696, a shipment made before its lot's code was corrected
+  says "shipped as …" under the lot on the order's Shipments tab, as Who
+  received it does: MC-911 extended.

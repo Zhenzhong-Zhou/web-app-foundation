@@ -55,6 +55,13 @@ export class ShipmentShelf {
 export class ShippedItem extends ShipmentItem {
   /** In the order they were picked, which is path order (A5). */
   shelves!: ShipmentShelf[];
+  /**
+   * The code the lot had when this shipment left, where a correction has
+   * changed it since: the boxes carry it, "shipped as {code}", as a lot's
+   * recall list says it (ADR-094 amended, E3a; #696). Null otherwise, and
+   * with no lot.
+   */
+  lotCodeThen!: string | null;
 }
 
 /** A shipment as its order page lists it: the header and what it carried. */

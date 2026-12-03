@@ -35,7 +35,7 @@ Sur un achat, **Réceptions** liste chaque livraison avec son lot et la personne
 3. La quantité de chaque article est remplie avec ce qui peut partir de cet emplacement, et vous pouvez la réduire. Les lots sont pris par péremption la plus proche, jamais un lot périmé, ou **Choisir les lots** pour les choisir vous-même. Un lot dont la date de péremption n’a pas été saisie part quand même, avec une ligne ambre qui le nomme : sa date indique **Date de péremption à ajouter**, et le bordereau d’expédition n’en montre aucune tant qu’elle n’est pas ajoutée.
 4. Ajoutez le transporteur et le numéro de suivi si vous les avez, puis appuyez sur **Expédier**.
 
-Tout ce qui est listé part ensemble, ou rien ne part : mettez une ligne à 0 pour la laisser à plus tard. Le bordereau d’expédition et la facture partent de l’expédition, sous **Expéditions**.
+Tout ce qui est listé part ensemble, ou rien ne part : mettez une ligne à 0 pour la laisser à plus tard. Le bordereau d’expédition et la facture partent de l’expédition, sous **Expéditions**. Là, un lot dont le code a été corrigé après le départ de l’expédition dit « expédié sous ASH-06O1 » sous son code actuel : le code sur les boîtes que le client a reçues.
 
 Pas encore de transporteur ni de numéro de suivi? Expédiez sans eux. Une fois que vous les avez, appuyez sur **Modifier les détails de l’expédition** sur l’expédition, sous **Expéditions** : un champ vidé est effacé, et son bordereau d’expédition imprime ce que vous avez enregistré. Une expédition annulée les garde tels qu’ils étaient.
 

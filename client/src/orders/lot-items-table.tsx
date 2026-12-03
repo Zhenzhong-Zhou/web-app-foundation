@@ -1,5 +1,6 @@
 import {
   Link,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -30,11 +31,18 @@ import { displayWithUnit } from '../products/units';
  * row is a lot or an item off one shelf, with the shelf by its path and
  * how much left it, as Movements records it. Named only for a reader who
  * may see places; for anyone else, and for a return, one row per lot.
+ *
+ * A shipment's lot whose code was corrected after it left says the code
+ * on its boxes under today's, "shipped as …", as Who received it does
+ * (ADR-094 amended, E3a; #696).
  */
 export function LotItemsTable({
   items,
 }: {
-  items: (ShipmentItem & { shelves?: ShipmentShelf[] })[];
+  items: (ShipmentItem & {
+    shelves?: ShipmentShelf[];
+    lotCodeThen?: string | null;
+  })[];
 }) {
   const intl = useIntl();
   const byShelf = items.some((item) =>
@@ -59,6 +67,35 @@ export function LotItemsTable({
           },
         ],
   );
+
+  const lot = (item: (typeof items)[number]) => {
+    if (!item.lotCode) return NO_VALUE;
+    const link = (
+      <Link
+        component={RouterLink}
+        to={`/lots?${new URLSearchParams({ code: item.lotCode }).toString()}`}
+        state={OFFER_BACK}
+      >
+        {item.lotCode}
+      </Link>
+    );
+    return item.lotCodeThen ? (
+      <Stack sx={{ alignItems: 'flex-start' }}>
+        {link}
+        <span>
+          {intl.formatMessage(
+            {
+              id: 'inventory.trace.shippedAs',
+              defaultMessage: 'shipped as {code}',
+            },
+            { code: <Reference>{item.lotCodeThen}</Reference> },
+          )}
+        </span>
+      </Stack>
+    ) : (
+      link
+    );
+  };
 
   return (
     <TableContainer>
@@ -114,19 +151,7 @@ export function LotItemsTable({
                 <Reference>{item.sku}</Reference>
               </TableCell>
               <TableCell>{item.description}</TableCell>
-              <TableCell>
-                {item.lotCode ? (
-                  <Link
-                    component={RouterLink}
-                    to={`/lots?${new URLSearchParams({ code: item.lotCode }).toString()}`}
-                    state={OFFER_BACK}
-                  >
-                    {item.lotCode}
-                  </Link>
-                ) : (
-                  NO_VALUE
-                )}
-              </TableCell>
+              <TableCell>{lot(item)}</TableCell>
               <TableCell>
                 {/* Days left when it is close (ADR-055): a shipment of
                     a lot about to expire is what a customer complains of. */}

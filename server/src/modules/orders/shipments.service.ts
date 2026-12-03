@@ -12,6 +12,7 @@ import { shipments } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { siteAbove } from '../locations/sites';
+import { codeThen } from '../stock/former-codes';
 import { placesSeen } from '../stock/place-paths';
 import type { Tx } from '../stock/stock.service';
 import type {
@@ -81,15 +82,88 @@ export class ShipmentsService {
         headers.map((header) => header.id),
         seesPlaces,
       );
+      const codeThenOf = await this.codesThen(
+        tx,
+        organizationId,
+        headers.map((header) => header.id),
+      );
 
       return listed.map((shipment) => ({
         ...shipment,
         items: shipment.items.map((item) => ({
           ...item,
           shelves: shelvesOf(shipment.id, item.sku, item.lotCode),
+          lotCodeThen: codeThenOf(shipment.id, item.sku, item.lotCode),
         })),
       }));
     });
+  }
+
+  /**
+   * The code each lot of some shipments had when it left, where a
+   * correction has changed it since (ADR-094 amended, E3a; #696): by
+   * former-codes.ts's codeThen, as a lot's recall list reads it, so the
+   * Shipments tab and Who received it name the same code on the boxes.
+   * Keyed as lotItemsOf groups them; null for a lot never corrected since.
+   */
+  private async codesThen(
+    tx: Tx,
+    organizationId: string,
+    shipmentIds: string[],
+  ): Promise<
+    (shipmentId: string, sku: string, lotCode: string | null) => string | null
+  > {
+    if (!shipmentIds.length) return () => null;
+
+    const { rows } = await tx.execute<{
+      shipment_id: string;
+      sku: string;
+      lot_code: string;
+      code_then: string | null;
+    }>(sql`
+      select
+        m.shipment_id,
+        m.sku,
+        m.lot_code,
+        ${codeThen(
+          { id: sql`m.lot_id`, code: sql`m.lot_code` },
+          sql`m.left_at`,
+          organizationId,
+        )} as code_then
+      from (
+        select
+          sm.reference_id as shipment_id,
+          sm.sku,
+          l.id as lot_id,
+          l.code as lot_code,
+          min(sm.created_at) as left_at
+        from stock_movements sm
+        join lots l
+          on l.id = sm.lot_id and l.organization_id = ${organizationId}::uuid
+        where sm.organization_id = ${organizationId}::uuid
+          and sm.reference_type = 'shipment'
+          and sm.reason = 'shipment'
+          and sm.reference_id in (${sql.join(
+            shipmentIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+        group by sm.reference_id, sm.sku, l.id, l.code
+      ) m
+    `);
+
+    const key = (shipmentId: string, sku: string, lotCode: string | null) =>
+      `${shipmentId}\u0000${sku}\u0000${lotCode ?? ''}`;
+    const byItem = new Map(
+      rows.map((row) => [
+        key(row.shipment_id, row.sku, row.lot_code),
+        row.code_then,
+      ]),
+    );
+
+    return (shipmentId, sku, lotCode) =>
+      lotCode === null
+        ? null
+        : (byItem.get(key(shipmentId, sku, lotCode)) ?? null);
   }
 
   /**

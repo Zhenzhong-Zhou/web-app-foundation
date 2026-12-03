@@ -3458,6 +3458,7 @@ export type ShipmentShelf = {
 export type ShippedItem = {
   expiry: 'date' | 'unknown' | 'none' | null;
   shelves: Array<ShipmentShelf>;
+  lotCodeThen: string | null;
   sku: string;
   description: string;
   unitOfMeasure: string;

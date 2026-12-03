@@ -23787,6 +23787,12 @@
               "$ref": "#/components/schemas/ShipmentShelf"
             }
           },
+          "lotCodeThen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "sku": {
             "type": "string"
           },
@@ -23815,6 +23821,7 @@
         "required": [
           "expiry",
           "shelves",
+          "lotCodeThen",
           "sku",
           "description",
           "unitOfMeasure",

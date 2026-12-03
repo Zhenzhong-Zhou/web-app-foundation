@@ -28,6 +28,7 @@ import {
   addMember,
   addViewer,
   body,
+  correctLotCode,
   createE2eApp,
   createLocation,
   createPartner,
@@ -357,6 +358,68 @@ describe('Shipments (e2e)', () => {
           quantity,
         })),
       ).toEqual([{ sku: 'FOCUS-60CT', lotCode: 'EARLY', quantity: '5.0000' }]);
+    });
+
+    /**
+     * The code on the boxes (#696): a shipment made before its lot's code
+     * was corrected says the code it left under, as the lot's recall list
+     * does (ADR-094 amended, E3a); one made after, a lot never corrected
+     * and stock with no lot say none.
+     */
+    it('says the code a lot shipped as where its code was corrected since, and none after, for a lot never corrected or with no lot (#696)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const ship = (focus: string, bottle?: string) =>
+        alpha.agent
+          .post(`/v1/orders/${s.order.id}/shipments`)
+          .send({
+            fromLocationId: s.shelf,
+            lines: [
+              { lineId: s.focusLine, quantity: focus },
+              ...(bottle ? [{ lineId: s.bottleLine, quantity: bottle }] : []),
+            ],
+          })
+          .expect(201);
+      const [early] = await db
+        .select({ id: lots.id })
+        .from(lots)
+        .where(eq(lots.code, 'EARLY'));
+
+      await ship('5', '5');
+      await correctLotCode(alpha.agent, early.id, 'EARLY-A');
+      // EARLY-A's last 5 and 5 of LATE, earliest expiry first.
+      await ship('10');
+
+      const listed = body<
+        {
+          items: {
+            sku: string;
+            lotCode: string | null;
+            lotCodeThen: string | null;
+          }[];
+        }[]
+      >(
+        await alpha.agent.get(`/v1/orders/${s.order.id}/shipments`).expect(200),
+      );
+      expect(
+        listed.map((shipment) =>
+          shipment.items.map(({ sku, lotCode, lotCodeThen }) => [
+            sku,
+            lotCode,
+            lotCodeThen,
+          ]),
+        ),
+      ).toEqual([
+        // Newest first: shipped after the correction, under today's code.
+        [
+          ['FOCUS-60CT', 'EARLY-A', null],
+          ['FOCUS-60CT', 'LATE', null],
+        ],
+        [
+          ['FOCUS-60CT', 'EARLY-A', 'EARLY'],
+          ['SCOOP', null, null],
+        ],
+      ]);
     });
 
     it('takes hand-picked lots instead of the default', async () => {

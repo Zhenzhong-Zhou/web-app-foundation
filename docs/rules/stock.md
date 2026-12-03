@@ -1012,6 +1012,16 @@ file is kept is in the [README](README.md).
   [test](../../server/test/shipments.e2e-spec.ts) "names each shelf only to a reader who may see places, its id kept (ADR-093, 96a)" ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
   MC-611
+- **A shipment made before its lot's code was corrected says the code
+  on its boxes:** "shipped as …" under the lot on the order's
+  Shipments tab, the code the lot had when the shipment left, as its
+  recall list says it. A shipment made after the correction, a lot never
+  corrected and an item with no lot say nothing more.
+  [ADR-094, amended](../adr/0094-lots-at-receipt.md#a-lots-former-codes) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "says the code a lot shipped as where its code was corrected since, and none after, for a lot never corrected or with no lot (#696)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says “shipped as” under a lot whose code was corrected after the shipment, and nothing on one after" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-911
 - **Ship from offers only the places that hold what the order still has
   to ship:** each exact place holding some of it, usable or expired,
   and each place above one, a site or zone counting its places marked

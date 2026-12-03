@@ -638,6 +638,51 @@ describe('OrderDetailPage lines', () => {
     });
 
     /**
+     * The code on the boxes (#696): a shipment made before its lot's code
+     * was corrected says it under the lot, as Who received it does
+     * (ADR-094 amended, E3a); one made after says nothing.
+     */
+    it('says “shipped as” under a lot whose code was corrected after the shipment, and nothing on one after', async () => {
+      const item = (over: Record<string, unknown>) => ({
+        sku: 'FOCUS-60CT',
+        description: 'Focus 60ct',
+        unitOfMeasure: 'ea',
+        lotCode: 'ASH-0601',
+        expiresAt: null,
+        expiry: 'none',
+        quantity: '40.0000',
+        shelves: [],
+        lotCodeThen: null,
+        ...over,
+      });
+      serveSale();
+      server.use(
+        http.get('/api/v1/orders/:id/shipments', () =>
+          HttpResponse.json([
+            {
+              ...shipment,
+              id: 'shipment-2',
+              carrier: 'Canpar',
+              items: [item({ quantity: '20.0000' })],
+            },
+            {
+              ...shipment,
+              carrier: 'Purolator',
+              items: [item({ lotCodeThen: 'ASH-06O1' })],
+            },
+          ]),
+        ),
+      );
+      renderPage(SALE_PERMISSIONS, SHIPMENTS_TAB);
+
+      const lots = await screen.findAllByRole('link', { name: 'ASH-0601' });
+      expect(lots.map((link) => link.closest('td')?.textContent)).toEqual([
+        'ASH-0601',
+        'ASH-0601shipped as ASH-06O1',
+      ]);
+    });
+
+    /**
      * The packing slip's two links say the app's language, as every
      * document's do, for the page a refused PDF answers with (ADR-071,
      * amended for #526).
