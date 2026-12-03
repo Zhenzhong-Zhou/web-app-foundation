@@ -168,7 +168,7 @@ export function pickListDocument(
               {
                 id: 'documents.pickList.minDaysLeft',
                 defaultMessage:
-                  'Customer needs {days} days left: no lot with fewer is listed. Take no other lot with fewer.',
+                  'Customer needs {days, plural, one {# day} other {# days}} left: no lot with fewer is listed. Take no other lot with fewer.',
               },
               { days: print.order.minDaysLeft },
             ),

@@ -189,7 +189,7 @@ export function PartnerDetailPage() {
             {
               id: 'partners.minDaysLeft.shown',
               defaultMessage:
-                'Customer needs {days} days left on each lot it is sent. A lot with fewer is not picked for its orders.',
+                'Customer needs {days, plural, one {# day} other {# days}} left on each lot it is sent. A lot with fewer is not picked for its orders.',
             },
             { days: partner.minDaysLeft },
           )}

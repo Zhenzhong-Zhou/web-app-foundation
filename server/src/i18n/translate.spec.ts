@@ -72,6 +72,23 @@ describe('t and translate', () => {
     });
     expect(translate(unknown, 'fr-CA')).toBe('Only in English');
   });
+
+  // A customer's minimum may be 1 (ADR-097): "1 day", never "1 days".
+  it('says one day left in the singular', () => {
+    const daysLeft = (days: number) =>
+      t(
+        {
+          id: 'documents.pickList.minDaysLeft',
+          defaultMessage:
+            'Customer needs {days, plural, one {# day} other {# days}} left: no lot with fewer is listed. Take no other lot with fewer.',
+        },
+        { days },
+      );
+    expect(daysLeft(1).message).toContain('needs 1 day left');
+    expect(daysLeft(60).message).toContain('needs 60 days left');
+    expect(translate(daysLeft(1), 'fr-CA')).toContain('1 jour restant');
+    expect(translate(daysLeft(60), 'fr-CA')).toContain('60 jours restants');
+  });
 });
 
 /** Words with something drawn at a placeholder: a link in an email (ADR-083). */

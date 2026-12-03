@@ -1474,7 +1474,8 @@ a second organization.
   Choose Main again, the print's place: FOC-2609-01, as printed, is said
   once in the same amber line. Cancel, shipping nothing. Back on
   Harbour Health, Edit, empty the field and Save: the page's line is
-  gone, and Ship on SO-DEMO-2 reads as MC-615 says. In Français the field
+  gone, and Ship on SO-DEMO-2 reads as MC-615 says. Typed as 1, the page
+  reads "Customer needs 1 day left", never "1 days". In Français the field
   reads Jours restants exigés sur un lot, in 中文 批次所需剩余天数, and the
   partner's History names the change "Days left needed on a lot".
 - **MC-621** *(ADR-097, R14)* As the demo Owner, on Organization's

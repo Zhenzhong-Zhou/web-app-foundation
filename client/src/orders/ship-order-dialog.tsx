@@ -786,7 +786,7 @@ export function ShipOrderDialog({
             {
               id: 'orders.ship.nothingHere',
               defaultMessage:
-                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days} days left: {short} here have fewer.}}',
+                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here have fewer.}}',
             },
             reasons,
           )}{' '}
@@ -798,7 +798,7 @@ export function ShipOrderDialog({
       {
         id: 'orders.ship.canShipNow',
         defaultMessage:
-          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days} days left: {short} here have fewer.}} The rest stays on the order for a later shipment.',
+          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here have fewer.}} The rest stays on the order for a later shipment.',
       },
       { ...reasons, canShip: displayQuantity(figures.canShip) },
     );
@@ -1514,7 +1514,7 @@ export function ShipOrderDialog({
                                 {
                                   id: 'orders.ship.minDaysLeft',
                                   defaultMessage:
-                                    'Customer needs {days} days left: a lot with fewer is not taken unless you choose it.',
+                                    'Customer needs {days, plural, one {# day} other {# days}} left: a lot with fewer is not taken unless you choose it.',
                                 },
                                 { days: minDaysLeft },
                               )}
@@ -1571,7 +1571,7 @@ export function ShipOrderDialog({
                             {
                               id: 'orders.ship.chosenShortDated',
                               defaultMessage:
-                                '{code} has fewer than {days} days left, which the customer needs. Ship it only if the customer agrees.',
+                                '{code} has fewer than {days, plural, one {# day} other {# days}} left, which the customer needs. Ship it only if the customer agrees.',
                             },
                             {
                               code: <Reference>{lot.code}</Reference>,

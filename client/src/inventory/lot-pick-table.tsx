@@ -133,7 +133,8 @@ export function LotPickTable<L extends PickableLot>({
                       {intl.formatMessage(
                         {
                           id: 'orders.ship.fewerDaysLeft',
-                          defaultMessage: 'Fewer than {days} days left',
+                          defaultMessage:
+                            'Fewer than {days, plural, one {# day} other {# days}} left',
                         },
                         { days: minDaysLeft },
                       )}

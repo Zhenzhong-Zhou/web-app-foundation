@@ -558,7 +558,7 @@ function shortRefusal(
       {
         id: 'stock.lots.shipShortDated',
         defaultMessage:
-          'Only {usable} of {sku} can ship: the customer needs {days} days left, and {shortDated} here have fewer.{expired, select, none {} other { {expired} here have expired.}} Ship {usable} now, choose lots by hand if the customer agrees, or receive more first.',
+          'Only {usable} of {sku} can ship: the customer needs {days, plural, one {# day} other {# days}} left, and {shortDated} here have fewer.{expired, select, none {} other { {expired} here have expired.}} Ship {usable} now, choose lots by hand if the customer agrees, or receive more first.',
       },
       values,
     );
