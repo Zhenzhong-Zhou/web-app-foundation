@@ -7,6 +7,7 @@ import {
 } from '../src/database/database.module';
 import {
   bomLines,
+  boms,
   lots,
   notifications,
   productionOrderLines,
@@ -2394,6 +2395,148 @@ describe('Production orders (e2e)', () => {
 
     it('requires a session', async () => {
       await authedAgent(app).get('/v1/production-orders').expect(401);
+    });
+  });
+
+  /**
+   * Plan a run's Making and the Production list (#783): the catalogue's
+   * read says which items have a promoted recipe, and each run on the list
+   * names its item, found by it as by its reference.
+   */
+  describe('what Plan a run lists, and the list’s item', () => {
+    it('says an item has a promoted recipe for an active one alone: not a draft, not an archived one, not another organization’s', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await scenario(alpha);
+      const [drafted, archived, none] = await Promise.all([
+        makeVariant(alpha, 'DRAFTED'),
+        makeVariant(alpha, 'ARCHIVED'),
+        makeVariant(alpha, 'NONE'),
+      ]);
+      const recipeOf = async (output: string) =>
+        body<CreatedBom>(
+          await alpha.agent
+            .post('/v1/boms')
+            .send({
+              outputVariantId: output,
+              outputQuantity: '1',
+              lines: [{ componentVariantId: s.blend, quantity: '1' }],
+            })
+            .expect(201),
+        ).bom.id;
+      await recipeOf(drafted);
+      const old = await recipeOf(archived);
+      await alpha.agent.post(`/v1/boms/${old}/promote`).expect(204);
+      await alpha.agent.post(`/v1/boms/${old}/archive`).expect(204);
+      // Another organization's active recipe naming alpha's item, which
+      // only a bug or a hand-written row could make.
+      await db.insert(boms).values({
+        organizationId: beta.organizationId,
+        outputVariantId: none,
+        outputQuantity: '1',
+        status: 'active',
+      });
+
+      const options = body<{ sku: string; hasActiveRecipe: boolean }[]>(
+        await alpha.agent.get('/v1/products/variants').expect(200),
+      );
+      expect(
+        Object.fromEntries(
+          options.map((option) => [option.sku, option.hasActiveRecipe]),
+        ),
+      ).toEqual({
+        ARCHIVED: false,
+        'BLEND-D3': false,
+        BOTTLE: false,
+        'D3-60CT': true,
+        DRAFTED: false,
+        NONE: false,
+      });
+
+      // A search's answer says it too, as the picker shows it.
+      const found = body<{ sku: string; hasActiveRecipe: boolean }[]>(
+        await alpha.agent
+          .get('/v1/products/variants')
+          .query({ search: 'D3-60' })
+          .expect(200),
+      );
+      expect(found).toEqual([
+        expect.objectContaining({ sku: 'D3-60CT', hasActiveRecipe: true }),
+      ]);
+    });
+
+    it('names each run’s item, and finds a run by its item’s code or name as well as by its reference', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await scenario(alpha);
+      const drops = await createVariant(alpha.agent, {
+        type: 'good',
+        name: 'Vitamin D3 drops',
+        variant: { sku: 'VD3-DROPS', name: '30 mL', unitOfMeasure: 'each' },
+      });
+      const batch = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.wip,
+        quantityPlanned: '10',
+        reference: 'BATCH-7',
+      });
+      const unnamed = await createRun(alpha, {
+        outputVariantId: drops,
+        locationId: s.wip,
+        quantityPlanned: '5',
+      });
+      // Beta's run of an item of the same name is never alpha's.
+      const theirs = await createVariant(beta.agent, {
+        type: 'good',
+        name: 'Vitamin D3 drops',
+        variant: { sku: 'VD3-DROPS', unitOfMeasure: 'each' },
+      });
+      await createRun(beta, {
+        outputVariantId: theirs,
+        locationId: await makeLocation(beta, 'SITE'),
+        quantityPlanned: '5',
+      });
+
+      type Entry = {
+        id: string;
+        sku: string;
+        productName: string;
+        variantName: string | null;
+        reference: string | null;
+      };
+      const listed = async (search?: string) =>
+        body<{ entries: Entry[] }>(
+          await alpha.agent
+            .get('/v1/production-orders')
+            .query(search ? { search } : {})
+            .expect(200),
+        ).entries;
+
+      expect(await listed()).toEqual([
+        expect.objectContaining({
+          id: unnamed.id,
+          sku: 'VD3-DROPS',
+          productName: 'Vitamin D3 drops',
+          variantName: '30 mL',
+          reference: null,
+        }),
+        expect.objectContaining({
+          id: batch.id,
+          sku: 'D3-60CT',
+          productName: 'D3-60CT',
+          variantName: null,
+          reference: 'BATCH-7',
+        }),
+      ]);
+      const ids = async (search: string) =>
+        (await listed(search)).map((entry) => entry.id);
+      // By the item's code, its name, and the reference, as before.
+      expect(await ids('vd3-drops')).toEqual([unnamed.id]);
+      expect(await ids('drops')).toEqual([unnamed.id]);
+      expect(await ids('batch-7')).toEqual([batch.id]);
+      expect(await ids('D3')).toEqual([unnamed.id, batch.id]);
+      expect(await ids('nothing like it')).toEqual([]);
     });
   });
 

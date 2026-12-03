@@ -38,6 +38,22 @@ file is kept is in the [README](README.md).
   [test](../../client/src/production/create-run-dialog.test.tsx) "plans with the recipe the select is showing" ·
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
   [Help](../../client/src/help/guides/en/production.md#plan-a-run-plan)
+- **Making lists the items with a promoted recipe first, under With a
+  recipe, then every other under No recipe yet,** each still to be chosen,
+  its type at the end of its row, since a run may be planned before its
+  recipe is promoted. Not by type: a blend made in house is a raw
+  material, and a run makes it too. An item has a promoted recipe only
+  for one that is active; a draft or an archived one alone is none. Each
+  group keeps the catalogue's order, or a search's. The catalogue's read
+  says it for every item at once.
+  [ADR-092](../adr/0092-items.md#decision--pickers-put-the-tasks-types-first) ·
+  [ADR-029](../adr/0029-a-bill-of-materials-is-a-header-plus-lines-and-nesting-is-data.md#decision--a-header-table-and-versioning-by-snapshot-at-consumption) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says an item has a promoted recipe for an active one alone: not a draft, not an archived one, not another organization’s" ·
+  [test](../../client/src/components/variant-picker.test.tsx) "lists what a run makes with a recipe first, then the rest under No recipe yet, each type at the end of its row" ·
+  [test](../../client/src/components/variant-picker.test.tsx) "keeps the server’s order within a run’s groups while a search is typed" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference" ·
+  [Help](../../client/src/help/guides/en/production.md#plan-a-run-plan) ·
+  MC-516
 - **Plan run waits for the item's recipes: it stays off until they have
   answered.** If they cannot be read, the dialog says "Could not load the
   item's recipes." with Try again beside it, which reads them again, and
@@ -445,13 +461,31 @@ file is kept is in the [README](README.md).
   no test ·
   [Help](../../client/src/help/guides/en/production.md#words-youll-meet-words) ·
   MC-1536
-- **Production lists runs newest first, 25 at a time, narrowed by status,
-  by the day planned, and by part of the reference.**
+- **Production lists runs newest first, 25 at a time, each named by its
+  item first: its name in the reader's language, its code under it.**
+  Then its reference, a dash where it has none, its status, quantity,
+  what it produced and who makes it, and last, headed Created, the day it
+  was made: a run has no number or planned day of its own. The item stays
+  in view while the table scrolls sideways.
+  [ADR-092](../adr/0092-items.md#decision--a-row-the-name-first-its-stock-read-from-inventory) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "names each run’s item, and finds a run by its item’s code or name as well as by its reference" ·
+  [test](../../server/test/item-names.e2e-spec.ts) "lists every operation that names an item, each reading the language or keeping the base" ·
+  [test](../../client/src/production/production-orders-page.test.tsx) "heads its columns Item, Reference, Status, Quantity, Produced, Made by and Created, the row’s Open last" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference" ·
+  [Help](../../client/src/help/guides/en/production.md#find-a-run-find) ·
+  MC-516
+- **It is narrowed by status, by the day made, and by a search that finds
+  part of the reference, or the item's code or any of its names,** as
+  every search finds an item. A list its filters leave empty names them,
+  with Show all runs, which clears them and the search.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--a-date-range-on-the-lists-that-have-a-date-people-ask-by) ·
   [ADR-056](../adr/0056-search.md#decision--what-is-searched-by-what) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "pages with a cursor and stops when there is nothing left" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "names each run’s item, and finds a run by its item’s code or name as well as by its reference" ·
+  [test](../../client/src/production/production-orders-page.test.tsx) "names the filters a list left empty, and Show all runs clears them" ·
   partly tested ·
-  MC-1536 · MC-1557
+  [Help](../../client/src/help/guides/en/production.md#find-a-run-find) ·
+  MC-1536 · MC-1557 · MC-516
 - **A run's page lists its components only once it is released,** each
   with what was planned and used, and the lots that went in. A component
   the maker supplied shows a dash for used.

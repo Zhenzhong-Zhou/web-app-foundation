@@ -28,6 +28,7 @@ import { ReturnsService } from '../src/modules/orders/returns.service';
 import { ShippingService } from '../src/modules/orders/shipping.service';
 import { PartnersService } from '../src/modules/partners/partners.service';
 import { PriceListsService } from '../src/modules/price-lists/price-lists.service';
+import { ProductionOrdersService } from '../src/modules/production-orders/production-orders.service';
 import { ProductCategoriesService } from '../src/modules/products/product-categories.service';
 import { ProductsService } from '../src/modules/products/products.service';
 import {
@@ -368,6 +369,7 @@ async function buildProbes(
   const reorder = app.get(ReorderPointsReadsService);
   const returns = app.get(ReturnsService);
   const rmas = app.get(ReturnAuthorizationsService);
+  const runs = app.get(ProductionOrdersService);
 
   const firstOrders = await orders.list({ status: 'all' });
   const deepOrders = await cursorAfter(
@@ -873,7 +875,16 @@ async function buildProbes(
       name: 'price list',
       run: () => priceLists.findById(priceList.id, 'en'),
     },
+    // Each with whether a recipe is promoted for it, by the index that
+    // keeps one active recipe an output (#783); searched below.
     { name: 'item pickers', run: () => products.listActiveVariants('en') },
+    // Production's list, each run's item named for the reader, and its
+    // search by the item's code or name as well as the reference (#783).
+    { name: 'production runs', run: () => runs.list({}, 'zh-Hans') },
+    {
+      name: 'production runs: search',
+      run: () => runs.list({ search: 'focus' }, 'zh-Hans'),
+    },
     // Items as it opens, in Chinese: sorted and named by the name shown,
     // through a translation subquery a product (ADR-056, amended), a page
     // of fifty with its counts, and its rows' stock and status (ADR-092).

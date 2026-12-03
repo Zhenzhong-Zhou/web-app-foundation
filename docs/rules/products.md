@@ -705,7 +705,9 @@ How this file is kept is in the [README](README.md).
   name, and every other item after them under Other items, still there
   to choose.** A sale, on an order's line or a sale's price list:
   Products, then Samples. A recipe's component: Raw materials, then
-  Packaging. What a run makes: Products. A purchase, on an order's line
+  Packaging. What a run makes is grouped by its recipe instead: With a
+  recipe, then No recipe yet ([production orders](production-orders.md)).
+  A purchase, on an order's line
   or a purchase's price list, Receive, a reorder point and Movements'
   filter put no type first: every type under its name, in Items' tabs'
   order, since a wholesaler buys products too. Each item says its type at
@@ -713,7 +715,7 @@ How this file is kept is in the [README](README.md).
   [ADR-092](../adr/0092-items.md#decision--pickers-put-the-tasks-types-first) ·
   [test](../../client/src/components/variant-picker.test.tsx) "lists a sale’s products and samples first, each under its name, and every other item under Other items" ·
   [test](../../client/src/components/variant-picker.test.tsx) "lists a recipe’s raw materials and packaging first" ·
-  [test](../../client/src/components/variant-picker.test.tsx) "lists products first for what a run makes" ·
+  [test](../../client/src/components/variant-picker.test.tsx) "lists what a run makes with a recipe first, then the rest under No recipe yet, each type at the end of its row" ·
   [test](../../client/src/components/variant-picker.test.tsx) "groups a purchase by every type, none first" ·
   [test](../../client/src/components/variant-picker.test.tsx) "groups by every type, none first, given no task" ·
   [test](../../client/src/components/variant-picker.test.tsx) "says each item’s type beside it, under Other items too" ·

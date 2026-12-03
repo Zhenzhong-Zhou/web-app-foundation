@@ -23,7 +23,7 @@ import type {
   IssuePlanLine,
   LicenceCheck,
   Location,
-  ProductionRun,
+  RunDetail,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
@@ -87,7 +87,7 @@ export function ReleaseRunDialog({
   onReleased,
 }: {
   open: boolean;
-  run: ProductionRun;
+  run: RunDetail;
   /** production.override_licence, from the page (ADR-050). */
   canOverrideLicence: boolean;
   /**

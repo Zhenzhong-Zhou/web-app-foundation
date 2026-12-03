@@ -19,8 +19,6 @@ const NO_NAME: Record<string, string> = {
   '../account/recent-activity.tsx': 'a log: what was done, newest first',
   '../audit/audit-page.tsx': 'a log: what was done, newest first',
   '../settings/exchange-rates-page.tsx': 'a rate a day, by its day',
-  '../production/production-orders-page.tsx':
-    'runs by the day planned, the row’s Open its way in',
 };
 
 /** Each header cell of a table's head, to the next cell. */

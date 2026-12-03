@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { LicenceCheck, ProductionRun } from '../api/types.gen';
+import type { LicenceCheck, RunDetail } from '../api/types.gen';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -18,7 +18,7 @@ import { ReleaseRunDialog } from './release-run-dialog';
  * override only when one is asked for.
  */
 
-const RUN: ProductionRun = {
+const RUN: RunDetail = {
   id: 'run-1',
   outputVariantId: 'variant-output',
   bomId: 'bom-1',
@@ -36,6 +36,11 @@ const RUN: ProductionRun = {
   licenceOverrideReason: null,
   notes: null,
   createdAt: '2026-10-02T10:00:00.000Z',
+  licenceOverriddenByName: null,
+  lines: [],
+  componentLots: [],
+  outputExpiry: null,
+  outputLots: [],
 };
 
 const LICENCE = {

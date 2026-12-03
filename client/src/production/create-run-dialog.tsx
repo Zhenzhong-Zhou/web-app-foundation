@@ -14,7 +14,7 @@ import { useIntl } from 'react-intl';
 
 import type {
   Location,
-  ProductionRun,
+  RunDetail,
   RunPreview,
   RunPreviewLine,
 } from '../api/types.gen';
@@ -167,7 +167,7 @@ export function CreateRunDialog({
     setQuantityError(null);
 
     void submit(() =>
-      api<{ productionOrder: ProductionRun }>('/production-orders', {
+      api<{ productionOrder: RunDetail }>('/production-orders', {
         method: 'POST',
         body: JSON.stringify({
           outputVariantId: form.outputVariantId,

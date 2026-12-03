@@ -42,9 +42,21 @@ export class ProductionRun {
   createdAt!: Date;
 }
 
+/**
+ * A run on Production's list, with its item (#783): a run has no number of
+ * its own, and its reference is optional, so the item is what names it.
+ */
+export class RunListEntry extends ProductionRun {
+  /** The item's code. */
+  sku!: string;
+  /** In the reader's language (ADR-056). */
+  productName!: string;
+  variantName!: string | null;
+}
+
 /** GET /production-orders: one page. */
 export class RunPage {
-  entries!: ProductionRun[];
+  entries!: RunListEntry[];
   /** Pass as `before` for the next page; null when there is no more. */
   nextCursor!: string | null;
 }

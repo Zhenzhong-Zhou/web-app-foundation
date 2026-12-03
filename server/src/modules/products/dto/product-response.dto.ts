@@ -225,6 +225,12 @@ export class VariantOption {
   type!: string;
   unitOfMeasure!: string;
   tracksLots!: boolean;
+  /**
+   * A recipe is promoted for it: one whose status is active, with it as
+   * the output (ADR-029). A draft or an archived recipe alone is none.
+   * Plan a run lists these first (#783).
+   */
+  hasActiveRecipe!: boolean;
 }
 
 /**

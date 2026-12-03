@@ -5,12 +5,16 @@ Un ordre de fabrication consomme des composants et produit un article fini, fabr
 ## Planifier un ordre {#plan}
 
 1. Appuyez sur **Planifier un ordre**.
-2. Choisissez ce que vous fabriquez sous **Fabrication de**, et sa **Recette**.
+2. Choisissez ce que vous fabriquez sous **Fabrication de**, et sa **Recette**. Les articles qui ont une recette viennent en premier, sous **Avec une recette**; les autres sont sous **Pas encore de recette**, et un ordre de l’un d’eux peut être planifié, mais pas lancé tant que sa recette n’est pas mise en vigueur.
 3. Saisissez la **Quantité à fabriquer**. Les quantités de composants sont calculées d’après la recette et la quantité saisie.
 4. Choisissez où il est **Fabriqué à** : les composants y sont sortis, et la production y est reçue.
 5. Choisissez le **Fabricant à façon**, ou **Nous le fabriquons nous-mêmes**, et appuyez sur **Planifier l’ordre**. Rien ne bouge encore.
 
 > Seule une personne qui peut planifier des ordres voit **Planifier un ordre**.
+
+## Trouver un ordre {#find}
+
+Production liste les ordres du plus récent au plus ancien. Chaque ligne nomme son **Article**, son nom puis son code, puisque la **Référence** d’un ordre est facultative; **Créé** est le jour où il a été planifié. Tapez une partie du nom ou du code de l’article, ou de la référence, dans **Rechercher** pour trouver un ordre, et appuyez sur un statut pour ne voir que les ordres qui y sont.
 
 ## Lancer un ordre {#release}
 

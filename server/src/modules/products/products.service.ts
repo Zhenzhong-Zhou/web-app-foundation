@@ -29,6 +29,7 @@ import {
 } from '../../database/errors';
 import {
   auditLog,
+  boms,
   productCategories,
   products,
   productTranslations,
@@ -215,6 +216,12 @@ export class ProductsService {
    *
    * With a search, the pickers' (ADR-056): only the items it finds, the
    * closest first, then by the name shown; without one, by SKU.
+   *
+   * Each says whether a recipe is promoted for it, so Plan a run lists
+   * what can be made first (#783): found in the same statement by the
+   * index that keeps one active recipe an output, ordered as it is, and
+   * its status written as the index's own predicate, never a request for
+   * each item.
    */
   listActiveVariants(
     locale: Locale,
@@ -235,6 +242,13 @@ export class ProductsService {
           type: products.type,
           unitOfMeasure: productVariants.unitOfMeasure,
           tracksLots: productVariants.tracksLots,
+          hasActiveRecipe: sql<boolean>`exists (
+            select 1 from ${boms}
+            where ${boms.organizationId} = ${organizationId}
+              and ${boms.outputVariantId} = ${productVariants.id}
+              and ${boms.status} = 'active'
+            limit 1
+          )`,
         })
         .from(productVariants)
         .innerJoin(

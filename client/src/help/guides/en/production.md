@@ -5,12 +5,16 @@ A production run consumes components and produces a finished item, made by you o
 ## Plan a run {#plan}
 
 1. Press **Plan a run**.
-2. Choose what you are **Making**, and its **Recipe**.
+2. Choose what you are **Making**, and its **Recipe**. Items with a recipe come first, under **With a recipe**; the rest are under **No recipe yet**, and a run of one can be planned but not released until its recipe is promoted.
 3. Enter the **Quantity to make**. The components scale from the recipe to whatever you enter.
 4. Choose where it is **Made at**: components are issued there, and the output is received there.
 5. Choose the **Contract manufacturer**, or **We make it ourselves**, and press **Plan run**. Nothing moves yet.
 
 > Only someone who may plan runs sees **Plan a run**.
+
+## Find a run {#find}
+
+Production lists runs newest first. Each row names its **Item**, its name and then its code, since a run’s **Reference** is optional; **Created** is the day it was planned. Type part of the item’s name or code, or of the reference, in **Search** to find a run, and press a status to see only the runs in it.
 
 ## Release a run {#release}
 

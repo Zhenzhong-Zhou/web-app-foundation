@@ -2,12 +2,12 @@ import {
   Button,
   Link,
   Paper,
-  Skeleton,
   Stack,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -17,7 +17,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
-import type { ProductionRun } from '../api/types.gen';
+import type { RunListEntry } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
 import { DateRangeFilter } from '../components/date-range-filter';
 import { EmptyState } from '../components/empty-state';
@@ -25,15 +25,17 @@ import { FilterRow } from '../components/filter-row';
 import { ListError } from '../components/list-error';
 import { ListTable } from '../components/list-table';
 import { LoadMoreButton } from '../components/load-more-button';
+import { NAME_COLUMN } from '../components/name-column';
 import { NUMBER_COLUMN } from '../components/number-column';
 import { PageHeader } from '../components/page-header';
+import { PlaceholderRows } from '../components/placeholder-rows';
 import { StatusChip } from '../components/status-chip';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import { rangeWords } from '../inventory/when-words';
 import type { RunStatus } from '../lib/api-names';
 import { withInstants } from '../lib/date-range';
-import { displayQuantity, formatDate, NO_VALUE } from '../lib/format';
+import { displayQuantity, formatDate, itemName, NO_VALUE } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
-import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useKeysetList } from '../lib/use-keyset-list';
 import { day, oneOf, useListFilters } from '../lib/use-list-filters';
 import { useListSearch, withSearch } from '../lib/use-list-search';
@@ -51,7 +53,8 @@ function query(filter: RunStatus | ''): string {
 /**
  * The list's filters, in the address (ADR-091): Home's tile opens the runs
  * in progress, `?status=released`, and what is pressed here is kept there,
- * with the days planned, `from` and `to`; every status by default.
+ * with the days the runs were made, `from` and `to`; every status by
+ * default.
  */
 const ADDRESS_FILTERS = {
   status: oneOf<RunStatus | ''>(['', ...RUN_STATUSES], ''),
@@ -66,7 +69,7 @@ export function ProductionOrdersPage() {
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const filter = filters.status;
   const { text, setText, search } = useListSearch();
-  // When planned, the reader's days as instants (ADR-057).
+  // When made, the reader's days as instants (ADR-057).
   const range = { from: filters.from, to: filters.to };
   const [creating, setCreating] = useState(false);
 
@@ -86,10 +89,29 @@ export function ProductionOrdersPage() {
     loadingMore,
     loadMore,
     reload,
-  } = useKeysetList<ProductionRun>(
+  } = useKeysetList<RunListEntry>(
     withInstants(withSearch(query(filter), search), range),
   );
-  const showSkeleton = useDelayedFlag(loading);
+
+  const created = intl.formatMessage({
+    id: 'production.created',
+    defaultMessage: 'Created',
+  });
+  // What No results names: every filter on, as its button or field shows
+  // it (the design language's five states).
+  const filterNames = [
+    filter && runStatusLabel(filter),
+    (range.from || range.to) &&
+      intl.formatMessage(
+        { id: 'production.empty.created', defaultMessage: 'Created {days}' },
+        { days: rangeWords(range, intl) },
+      ),
+  ].filter((name): name is string => !!name);
+  // Every filter and the search in one press, onto All.
+  const showAll = () => {
+    setText('');
+    setFilters({ status: '', from: undefined, to: undefined });
+  };
 
   if (refused) {
     return <RevisionRefusalPage failure={refused} onRetry={reload} />;
@@ -144,10 +166,7 @@ export function ProductionOrdersPage() {
         ]}
       >
         <DateRangeFilter
-          label={intl.formatMessage({
-            id: 'production.plannedOn',
-            defaultMessage: 'Planned',
-          })}
+          label={created}
           value={range}
           onChange={(next) => setFilters({ from: next.from, to: next.to })}
         />
@@ -155,26 +174,9 @@ export function ProductionOrdersPage() {
 
       <ListError error={error} onRetry={failed ? reload : undefined} />
 
-      {loading && showSkeleton && <Skeleton height={160} />}
-
-      {items?.length === 0 && (
-        <Paper variant="outlined">
-          <EmptyState learnMore={{ guide: 'production', section: 'plan' }}>
-            {search || range.from || range.to
-              ? intl.formatMessage({
-                  id: 'inventory.noMatch',
-                  defaultMessage: 'Nothing matches that search.',
-                })
-              : intl.formatMessage({
-                  id: 'production.empty',
-                  defaultMessage:
-                    'Nothing here. A run consumes components and produces a finished item — it needs a recipe first, which lives on the item’s page.',
-                })}
-          </EmptyState>
-        </Paper>
-      )}
-
-      {!!items?.length && (
+      {/* The table's head stays while the rows are read (the design
+          language's Loading). */}
+      {(loading || !!items?.length) && (
         <>
           <Paper variant="outlined">
             <ListTable
@@ -186,10 +188,12 @@ export function ProductionOrdersPage() {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell>
+                  {/* What names a run: it has no number of its own, and
+                      its reference is optional (#783). */}
+                  <TableCell {...NAME_COLUMN}>
                     {intl.formatMessage({
-                      id: 'production.status.draft',
-                      defaultMessage: 'Planned',
+                      id: 'inventory.item',
+                      defaultMessage: 'Item',
                     })}
                   </TableCell>
                   <TableCell>
@@ -222,14 +226,30 @@ export function ProductionOrdersPage() {
                       defaultMessage: 'Made by',
                     })}
                   </TableCell>
+                  {/* The day the run was made, the list's order: a run has
+                      no planned day of its own (#783). */}
+                  <TableCell>{created}</TableCell>
                   <TableCell />
                 </TableRow>
               </TableHead>
 
               <TableBody>
-                {items.map((run) => (
+                {loading && <PlaceholderRows columns={8} />}
+                {items?.map((run) => (
                   <TableRow key={run.id} hover>
-                    <TableCell>{formatDate(run.createdAt)}</TableCell>
+                    {/* The name first, its code grey under it, as every
+                        list of items reads (the design language's Rows). */}
+                    <TableCell>
+                      <Typography variant="body2">
+                        {itemName(run.productName, run.variantName)}
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        {run.sku}
+                      </Typography>
+                    </TableCell>
                     <TableCell>{run.reference ?? NO_VALUE}</TableCell>
                     <TableCell>
                       <StatusChip
@@ -258,6 +278,7 @@ export function ProductionOrdersPage() {
                             defaultMessage: 'In house',
                           })}
                     </TableCell>
+                    <TableCell>{formatDate(run.createdAt)}</TableCell>
                     <TableCell align="right">
                       <Link
                         component={RouterLink}
@@ -282,6 +303,52 @@ export function ProductionOrdersPage() {
             onLoadMore={loadMore}
           />
         </>
+      )}
+
+      {items?.length === 0 && (
+        <Paper variant="outlined">
+          <EmptyState
+            learnMore={{ guide: 'production', section: 'plan' }}
+            action={
+              search || filterNames.length > 0 ? (
+                <Button variant="text" onClick={showAll}>
+                  {intl.formatMessage({
+                    id: 'production.empty.showAll',
+                    defaultMessage: 'Show all runs',
+                  })}
+                </Button>
+              ) : undefined
+            }
+          >
+            {search && filterNames.length > 0
+              ? intl.formatMessage(
+                  {
+                    id: 'production.empty.noMatchFiltered',
+                    defaultMessage:
+                      'Nothing matches “{search}” with {filters} on.',
+                  },
+                  { search, filters: intl.formatList(filterNames) },
+                )
+              : search
+                ? intl.formatMessage({
+                    id: 'inventory.noMatch',
+                    defaultMessage: 'Nothing matches that search.',
+                  })
+                : filterNames.length > 0
+                  ? intl.formatMessage(
+                      {
+                        id: 'production.empty.noneMatch',
+                        defaultMessage: 'No runs match: {filters}.',
+                      },
+                      { filters: intl.formatList(filterNames) },
+                    )
+                  : intl.formatMessage({
+                      id: 'production.empty',
+                      defaultMessage:
+                        'Nothing here. A run consumes components and produces a finished item — it needs a recipe first, which lives on the item’s page.',
+                    })}
+          </EmptyState>
+        </Paper>
       )}
 
       <CreateRunDialog

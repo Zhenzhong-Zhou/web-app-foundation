@@ -238,6 +238,21 @@ const NAMED_READS: NamedRead[] = [
     },
   },
   {
+    // Production's list names each run's item (#783): a run of the item.
+    operation: 'GET /v1/production-orders',
+    of: 'item',
+    ask: async (world, language) => {
+      const entry = (
+        await read<{ entries: (Named & { outputVariantId: string })[] }>(
+          world,
+          language,
+          '/v1/production-orders',
+        )
+      ).entries.find((each) => each.outputVariantId === world.variantId)!;
+      return itemName(entry.productName, entry.variantName);
+    },
+  },
+  {
     operation: 'GET /v1/production-orders/preview',
     of: 'item',
     ask: async (world, language) => {
@@ -703,6 +718,16 @@ describe('Names in the reader’s language (e2e)', () => {
         })
         .expect(201),
     ).bom.id;
+
+    // A run of it, so Production's list names it (#783).
+    await agent
+      .post('/v1/production-orders')
+      .send({
+        outputVariantId: variantId,
+        locationId: shelf,
+        quantityPlanned: '1',
+      })
+      .expect(201);
 
     // Opened, so Recently opened and the welcome name it.
     await agent

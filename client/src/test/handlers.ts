@@ -27,6 +27,7 @@ export const VARIANTS = [
     type: 'good',
     unitOfMeasure: 'each',
     tracksLots: false,
+    hasActiveRecipe: false,
   },
   {
     id: 'variant-lotted',
@@ -37,6 +38,7 @@ export const VARIANTS = [
     type: 'good',
     unitOfMeasure: 'each',
     tracksLots: true,
+    hasActiveRecipe: false,
   },
 ];
 

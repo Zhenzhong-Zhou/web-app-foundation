@@ -1277,6 +1277,28 @@ a second organization.
   back. On FOC-2609-01's trace, the batch expires on BF-2609's day, a
   year off. In Français the line reads « Le lot THE-0812 se périme le
   … », in 中文 "批次 THE-0812 的有效期至 …".
+- **MC-516** *(#783; ADR-097, S24a)* Making says which items have a
+  recipe, and Production names each run's item. As the demo Owner on
+  Production, press Plan a run and open Making: With a recipe comes first,
+  CALM-90CT, FOCUS-60CT, MAGCAP-SAMPLE, SLEEP-60CT and SLEEP-BLEND among
+  its items, SLEEP-BLEND though it is a raw material; No recipe yet
+  follows with the rest, K2-60CT and BOTTLE-60 among them, every item
+  still there to choose and its type at the end of its row. Type "sleep":
+  SLEEP-60CT and SLEEP-BLEND under With a recipe, nothing under No recipe
+  yet. Choose K2-60CT: "No promoted recipe for this item." under Making.
+  Quantity to make 10, Made at Main › Blending room (BLENDING), no
+  reference, Plan run. The columns read Item, Reference, Status, Quantity,
+  Produced, Made by, Created, then Open; the first row names "Vitamin K2
+  100 mcg, 60 capsules" with K2-60CT grey under it, Reference "—",
+  Planned, and today under Created. Search "k2": that run alone; "90ct":
+  the three CALM-90CT runs, found by their item, since no reference holds
+  it; "CALM-RUN-03": that run alone. Press Finished
+  with "k2" typed: "Nothing matches “k2” with Finished on.", with Show all
+  runs, which clears both and lists every run. Narrow the window until the
+  table scrolls sideways: Item stays where it is while the other columns
+  pass under it. In Français the groups read Avec une recette and Pas
+  encore de recette, the columns Article … Créé; in 中文 有配方 and 暂无配方,
+  物品 … 创建日期.
 
 ## 6. Selling
 
@@ -2563,7 +2585,8 @@ Paper is checked first because it must not change at all.
 - **MC-1557** Orders, Invoices, Returns and Production each have a Search box
   in their filter row: part of a number or reference, or a partner's name
   (without accents, or a Chinese name by pinyin), narrows the list as you
-  type, with the status buttons still applying. "Show all in Orders" from the
+  type, with the status buttons still applying; on Production, a run's
+  item by its code or name too (MC-516). "Show all in Orders" from the
   top bar opens Orders already narrowed, as do the Items, Lots and Partners
   links.
 - **MC-1558** Invoices → Period → Last month → Export: the file opens in Excel
@@ -8619,3 +8642,8 @@ first.
   language and its value once, every date YYYY-MM-DD, a colon only where
   the first language's phrase has one; a document in one language prints
   as before: MC-R124 added, MC-2512 extended.
+- 2026-12-03: #783, Plan a run's Making lists the items with a promoted
+  recipe first and the rest under No recipe yet, and Production names
+  each run's item first, finds a run by it, heads the day it was made
+  Created, at the end, and names the filters that leave it empty, with
+  Show all runs: MC-516 added, MC-1557 extended.

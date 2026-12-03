@@ -1145,6 +1145,7 @@ export type VariantOption = {
   type: string;
   unitOfMeasure: string;
   tracksLots: boolean;
+  hasActiveRecipe: boolean;
 };
 
 export type ProductTranslation = {
@@ -1569,7 +1570,10 @@ export type UpdateBomLineDto = {
   notes?: string;
 };
 
-export type ProductionRun = {
+export type RunListEntry = {
+  sku: string;
+  productName: string;
+  variantName: string | null;
   id: string;
   outputVariantId: string;
   bomId: string | null;
@@ -1591,7 +1595,7 @@ export type ProductionRun = {
 };
 
 export type RunPage = {
-  entries: Array<ProductionRun>;
+  entries: Array<RunListEntry>;
   nextCursor: string | null;
 };
 
@@ -1639,6 +1643,11 @@ export type OutputExpiry = {
 };
 
 export type RunDetail = {
+  licenceOverriddenByName: string | null;
+  lines: Array<RunLine>;
+  componentLots: Array<ComponentLot>;
+  outputExpiry: OutputExpiry | null;
+  outputLots: Array<string>;
   id: string;
   outputVariantId: string;
   bomId: string | null;
@@ -1657,11 +1666,6 @@ export type RunDetail = {
   licenceOverrideReason: string | null;
   notes: string | null;
   createdAt: string;
-  licenceOverriddenByName: string | null;
-  lines: Array<RunLine>;
-  componentLots: Array<ComponentLot>;
-  outputExpiry: OutputExpiry | null;
-  outputLots: Array<string>;
 };
 
 export type IssuePlanLot = {
@@ -6309,6 +6313,9 @@ export type BomsControllerDuplicateV1Response =
 
 export type ProductionOrdersControllerListV1Data = {
   body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
   path?: never;
   query?: {
     status?: 'draft' | 'released' | 'completed' | 'cancelled';

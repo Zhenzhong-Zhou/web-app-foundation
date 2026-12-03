@@ -5,12 +5,16 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, or, type SQL, sql } from 'drizzle-orm';
 
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
-import { codeMatches, searchTerms } from '../../common/search';
+import {
+  codeMatches,
+  type SearchTerms,
+  searchTerms,
+} from '../../common/search';
 import { assertOwnIds } from '../../database/own-ids';
 import {
   boms,
@@ -19,12 +23,14 @@ import {
   partners,
   productionOrderLines,
   productionOrders,
+  products,
   productVariants,
   stockMovements,
   users,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { itemMatches } from '../products/item-search';
 import { keepCodeFacts } from '../stock/code-facts';
 import { namesIn } from '../stock/item-name';
 import { type LotCandidate, lotCandidates } from '../stock/lot-allocation';
@@ -131,34 +137,72 @@ export class ProductionOrdersService {
    * honest way to answer "is there more" — inferring it from a full page is
    * wrong exactly once, on a final page that happens to be full, and the
    * symptom is a Load more button that returns nothing.
+   *
+   * Each run with its item, named for the reader, and its code (#783): a
+   * run has no number of its own, and its reference is optional.
    */
-  async list(query: ListProductionOrdersDto): Promise<RunPage> {
+  async list(query: ListProductionOrdersDto, locale: Locale): Promise<RunPage> {
     const limit = query.limit ?? DEFAULT_LIMIT;
 
-    const filters = [
-      query.status ? eq(productionOrders.status, query.status) : undefined,
-      query.outputVariantId
-        ? eq(productionOrders.outputVariantId, query.outputVariantId)
-        : undefined,
-      query.partnerId
-        ? eq(productionOrders.partnerId, query.partnerId)
-        : undefined,
-      query.before ? lt(productionOrders.id, query.before) : undefined,
-      // When planned (ADR-057).
-      ...instantRange(productionOrders.createdAt, query),
-      // Its reference (ADR-056).
-      query.search
-        ? codeMatches(productionOrders.reference, searchTerms(query.search))
-        : undefined,
-    ].filter((f): f is NonNullable<typeof f> => f !== undefined);
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const shown = namesIn(locale, organizationId);
+      const terms = query.search ? searchTerms(query.search) : null;
 
-    const rows = await this.tenantDb.select(
-      productionOrders,
-      filters.length > 0 ? and(...filters) : undefined,
-      { orderBy: [desc(productionOrders.id)], limit: limit + 1 },
-    );
+      const rows = await tx
+        .select({
+          run: productionOrders,
+          sku: productVariants.sku,
+          productName: shown.productName,
+          variantName: shown.variantName,
+        })
+        .from(productionOrders)
+        .innerJoin(
+          productVariants,
+          and(
+            eq(productVariants.id, productionOrders.outputVariantId),
+            eq(productVariants.organizationId, organizationId),
+          ),
+        )
+        .innerJoin(
+          products,
+          and(
+            eq(products.id, productVariants.productId),
+            eq(products.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(productionOrders.organizationId, organizationId),
+            query.status
+              ? eq(productionOrders.status, query.status)
+              : undefined,
+            query.outputVariantId
+              ? eq(productionOrders.outputVariantId, query.outputVariantId)
+              : undefined,
+            query.partnerId
+              ? eq(productionOrders.partnerId, query.partnerId)
+              : undefined,
+            query.before ? lt(productionOrders.id, query.before) : undefined,
+            // When planned (ADR-057).
+            ...instantRange(productionOrders.createdAt, query),
+            // Its reference, or its item as every search finds one
+            // (ADR-056; #783).
+            terms ? runMatches(terms, organizationId) : undefined,
+          ),
+        )
+        .orderBy(desc(productionOrders.id))
+        .limit(limit + 1);
 
-    return pageOf(rows.map(runOf), limit);
+      return pageOf(
+        rows.map((row) => ({
+          ...runOf(row.run),
+          sku: row.sku,
+          productName: row.productName,
+          variantName: row.variantName,
+        })),
+        limit,
+      );
+    });
   }
 
   async findById(runId: string) {
@@ -672,4 +716,26 @@ export class ProductionOrdersService {
       );
     }
   }
+}
+
+/**
+ * A run a list's search finds (ADR-056; #783): by its reference, or by its
+ * item, its code or a name in any language, as itemMatches finds an item
+ * everywhere. The items are found once, as an array, and the run matched
+ * by its item's id, since an `in` inside an OR is a hashed subplan no
+ * index serves (database.md).
+ */
+function runMatches(terms: SearchTerms, organizationId: string): SQL {
+  return or(
+    codeMatches(productionOrders.reference, terms),
+    sql`${productionOrders.outputVariantId} = any(array(
+      select ${productVariants.id}
+      from ${productVariants}
+      join ${products}
+        on ${products.id} = ${productVariants.productId}
+       and ${products.organizationId} = ${organizationId}
+      where ${productVariants.organizationId} = ${organizationId}
+        and ${itemMatches(terms, organizationId)}
+    ))`,
+  )!;
 }

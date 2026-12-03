@@ -393,3 +393,70 @@ test('Record output fills Expires with the day of the run’s earliest lot and r
   await output.getByRole('button', { name: 'Record' }).click();
   await expect(output).toBeHidden();
 });
+
+/**
+ * Plan a run's Making lists what has a promoted recipe first, then the
+ * rest under No recipe yet, still to be chosen; and the Production list
+ * names each run's item, so a run planned with no reference is told
+ * apart (#783).
+ */
+test('Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference', async ({
+  page,
+  freshOrg,
+}) => {
+  await seedRecipe(freshOrg.api);
+  // A blend made in house, with no recipe yet: a material, still offered.
+  await created(
+    await freshOrg.api.post('/v1/products', {
+      data: {
+        type: 'material',
+        name: 'E2E Night blend',
+        variant: { sku: 'E2E-NIGHT', unitOfMeasure: 'kg' },
+      },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/production');
+  await page.getByRole('button', { name: 'Plan a run' }).click();
+  const plan = page.getByRole('dialog', { name: 'Plan a run' });
+  await plan.getByLabel('Making').click();
+
+  const withRecipe = page.getByRole('group', { name: 'With a recipe' });
+  const noRecipe = page.getByRole('group', { name: 'No recipe yet' });
+  await expect(
+    withRecipe.getByRole('option', { name: /E2E-FOCUS/ }),
+  ).toBeVisible();
+  await expect(
+    noRecipe.getByRole('option', { name: /E2E-BLEND-MIX/ }),
+  ).toBeVisible();
+  await noRecipe.getByRole('option', { name: /E2E-NIGHT/ }).click();
+  await expect(
+    plan.getByText('No promoted recipe for this item.', { exact: false }),
+  ).toBeVisible();
+
+  await plan.getByLabel('Quantity to make').fill('40');
+  await plan.getByLabel('Made at').click();
+  await page
+    .getByRole('option', { name: 'E2E Plant › E2E Blending (E2E-BLEND)' })
+    .click();
+  await expect(plan.getByRole('combobox', { name: 'Made at' })).toContainText(
+    'E2E Blending',
+  );
+  await plan.getByRole('button', { name: 'Plan run' }).click();
+  await expect(plan).toBeHidden();
+
+  // The row says what is made, its reference a dash.
+  const table = page.getByRole('table', { name: 'Production' });
+  const row = table.getByRole('row', { name: /E2E Night blend/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('cell').first()).toHaveText(
+    'E2E Night blendE2E-NIGHT',
+  );
+  await expect(row.getByRole('cell').nth(1)).toHaveText('—');
+
+  // And it is found by the item's name.
+  await page.getByRole('searchbox', { name: 'Search' }).fill('night');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(row).toBeVisible();
+});
