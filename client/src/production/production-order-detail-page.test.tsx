@@ -222,6 +222,89 @@ describe('ProductionOrderDetailPage', () => {
     expect(within(close).getByRole('textbox')).toHaveValue('1200.0000');
   });
 
+  // A run with no output recorded is said first, for good once closed (#788).
+  it('says no output is recorded before Close, and Record output… opens Record output', async () => {
+    serve(RELEASED);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Close run' }));
+    const close = await screen.findByRole('dialog', { name: 'Close this run' });
+
+    expect(
+      within(close).getByText(/No output is recorded for this run/),
+    ).toBeInTheDocument();
+    expect(
+      within(close).queryByRole('button', { name: 'Close run' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(close).getByRole('button', { name: 'Record output…' }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Record output' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Close this run' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('closes a run with no output by Close anyway, and calls it a loss rather than a yield to check', async () => {
+    let closed = false;
+    server.use(
+      http.get('/api/v1/production-orders/:id', () =>
+        HttpResponse.json(
+          closed ? { ...RELEASED, status: 'completed' } : RELEASED,
+        ),
+      ),
+      http.post('/api/v1/production-orders/:id/close', () => {
+        closed = true;
+        return HttpResponse.json({
+          variances: [],
+          outputVariance: {
+            quantityPlanned: '500.0000',
+            quantityProduced: '0.0000',
+            variance: -1,
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Close run' }));
+    const close = await screen.findByRole('dialog', { name: 'Close this run' });
+    // Enter in a field does not close it past the warning.
+    await user.type(within(close).getByRole('textbox'), '{Enter}');
+    expect(closed).toBe(false);
+
+    await user.click(
+      within(close).getByRole('button', { name: 'Close anyway' }),
+    );
+
+    expect(
+      await screen.findByText(/closed with no output recorded/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/yield/)).not.toBeInTheDocument();
+  });
+
+  it('closes a run with output recorded as before, with no warning', async () => {
+    serve({ ...RELEASED, quantityProduced: '480.0000' });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Close run' }));
+    const close = await screen.findByRole('dialog', { name: 'Close this run' });
+
+    expect(
+      within(close).queryByText(/No output is recorded/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(close).getByRole('button', { name: 'Close run' }),
+    ).toBeInTheDocument();
+  });
+
   it('hides every action from someone who can only look', async () => {
     serve(RELEASED);
     renderPage(['production.view']);

@@ -27,7 +27,7 @@ Production lists runs newest first. Each row names its **Item**, its name and th
 ## Record output and close {#close}
 
 1. As finished units come off the line, press **Record output** and enter what was **Finished this time**, into the same batch or a new one. A batch made over several days is recorded a bit at a time. A new batch’s **Expires** is filled with the day of the earliest lot it is made from, and can’t be later: a batch never outlives its lots. For a run made where its components already sit, that is the lot its close would take first, so the day is a forecast until the close: if stock there changes before then, check it again.
-2. When the run is done, press **Close run** and enter what was **Actually used**. More than planned is fine; anything left over stays where the run is, to be put away by hand.
+2. When the run is done, press **Close run** and enter what was **Actually used**. More than planned is fine; anything left over stays where the run is, to be put away by hand. A run with no output recorded is said first, with **Record output…** to record it now; **Close anyway** closes it as a run that made nothing, and what its components cost is a loss on the run. A closed run can’t be opened again.
 
 > Only someone who may finish runs sees **Record output** and **Close run**.
 

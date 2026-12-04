@@ -5798,6 +5798,19 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R127** *(Close finished a run with no output recorded, with no
+  warning, then blamed the yield, #788)* Release a run and, recording no
+  output, press Close run: an amber block above the fields says no output
+  is recorded, that closing now says the run made nothing, and that a
+  closed run cannot be opened again; Record output… is the main button,
+  Close anyway beside it. Press Enter in an amount: nothing closes. Press
+  Record output…: Close shuts and Record output opens. Cancel it, press
+  Close run again, then Close anyway: the run is Finished and the note
+  says it was closed with no output recorded and its components' cost is
+  a loss, with no word of the yield or of output recorded twice. Close a
+  run with output recorded: no block, and Close run as before. Do it in
+  Français and 简体中文 too.
+
 - **MC-R126** *(After Release, Close opened with empty amounts until the
   page was reloaded, #792)* Plan a run, open it and Release it, then,
   without reloading, press Close run: each stocked component's Actually
@@ -8787,3 +8800,5 @@ first.
   added.
 - 2026-12-04: #785, a long tracking number or carrier on the packing
   slip wraps inside its block and stays on the paper: MC-R125 added.
+- 2026-12-04: #788, Close says a run has no output recorded first and
+  offers Record output…: MC-R127 added.
