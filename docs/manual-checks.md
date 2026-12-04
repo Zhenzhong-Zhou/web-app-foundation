@@ -5798,6 +5798,12 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R126** *(After Release, Close opened with empty amounts until the
+  page was reloaded, #792)* Plan a run, open it and Release it, then,
+  without reloading, press Close run: each stocked component's Actually
+  used is filled with its planned amount, and Close run closes the run
+  with no error.
+
 - **MC-R124** *(A document in two languages printed each value once for
   each language, its dates the first language's way, #747)* Set a
   customer's Document languages to English then 简体中文. Ship one of its
@@ -8770,3 +8776,5 @@ first.
   list, and Checked by, another name, while the organization's second
   switch, "A second person checks each shipment", is on: MC-623 added,
   MC-621 extended.
+- 2026-12-04: #792, Close filled after Release without a reload: MC-R126
+  added.

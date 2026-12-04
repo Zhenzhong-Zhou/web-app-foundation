@@ -175,6 +175,53 @@ describe('ProductionOrderDetailPage', () => {
     expect(screen.queryByText(/stay where the run is/)).not.toBeInTheDocument();
   });
 
+  // The page draws Close before release gives the run its lines (#792).
+  it('fills Close with the lines release added, without a reload', async () => {
+    let released = false;
+    server.use(
+      http.get('/api/v1/production-orders/:id', () =>
+        HttpResponse.json(released ? RELEASED : BASE),
+      ),
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([
+          {
+            id: 'loc-shelf',
+            name: 'SHELF',
+            code: null,
+            parentId: null,
+            isAvailable: true,
+            isActive: true,
+          },
+        ]),
+      ),
+      http.get('/api/v1/production-orders/:id/issue-plan', () =>
+        HttpResponse.json({
+          lines: [],
+          licenceCheck: { licence: null, status: 'none', outcome: 'allow' },
+        }),
+      ),
+      http.post('/api/v1/production-orders/:id/release', () => {
+        released = true;
+        return HttpResponse.json({ lines: [] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Release' }));
+    const release = await screen.findByRole('dialog');
+    await user.click(
+      await within(release).findByLabelText(/Pick components from/),
+    );
+    await user.click(await screen.findByRole('option', { name: 'SHELF' }));
+    await user.click(within(release).getByRole('button', { name: 'Release' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Close run' }));
+    const close = await screen.findByRole('dialog', { name: 'Close this run' });
+
+    expect(within(close).getByRole('textbox')).toHaveValue('1200.0000');
+  });
+
   it('hides every action from someone who can only look', async () => {
     serve(RELEASED);
     renderPage(['production.view']);
