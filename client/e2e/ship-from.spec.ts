@@ -122,6 +122,34 @@ test('Choose lots opens the line’s lots, an expired lot taking no quantity, an
   );
 });
 
+// Review 2: on a phone the table is wider than the dialog and scrolls;
+// the Lot column stays in view, so two rows never look alike while a
+// quantity is typed. Release's lot table is the same component.
+test('Choose lots on a phone keeps the Lot column in view as the table scrolls', async ({
+  page,
+  freshOrg,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ship = await openShip(page, freshOrg.api);
+  await ship.getByRole('button', { name: 'Choose lots' }).click();
+  await expect(ship.getByLabel('Ship from lot F-2609')).toBeFocused();
+
+  const frame = ship.getByRole('table').locator('xpath=..');
+  const scrolled = await frame.evaluate((box) => {
+    box.scrollLeft = box.scrollWidth;
+    return box.scrollLeft;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+
+  const lot = ship.getByRole('cell', { name: 'F-2609', exact: true });
+  const [cell, box] = await Promise.all([
+    lot.boundingBox(),
+    frame.boundingBox(),
+  ]);
+  expect(Math.round(cell?.x ?? -1)).toBe(Math.round(box?.x ?? 0));
+  await expect(ship.getByLabel('Ship from lot F-2609')).toBeInViewport();
+});
+
 test('Ship lands on the Shipments tab, focus on the new shipment, saying how many lines left from how many shelves', async ({
   page,
   freshOrg,

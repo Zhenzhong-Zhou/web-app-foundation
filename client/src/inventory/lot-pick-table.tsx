@@ -9,6 +9,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -17,7 +18,34 @@ import { ExpiryChip } from '../components/expiry-chip';
 import { LotLink } from '../components/lot-link';
 import { Reference } from '../components/reference';
 import { displayQuantity, NO_VALUE } from '../lib/format';
+import { paletteOf } from '../theme/palette-of';
 import { rem } from '../theme/rem';
+
+/**
+ * The Lot column held in view on a phone, where the table is wider than
+ * the dialog and scrolls (review 2), so two lots never look alike while
+ * a quantity is typed. The other columns pass under it: a body cell is
+ * the panel's colour, the head keeps its own, and a line marks its edge.
+ * Not cards: the table stays one table at every width.
+ */
+const lotPinned = (ground: 'head' | 'paper') => (theme: Theme) => {
+  const palette = paletteOf(theme);
+  return {
+    [theme.breakpoints.only('xs')]: {
+      position: 'sticky',
+      left: 0,
+      zIndex: 1,
+      ...(ground === 'paper' && {
+        backgroundColor: palette.background.paper,
+      }),
+      // MUI's own theme, which a component test renders with, has no
+      // surface tokens.
+      ...('surface' in palette && {
+        boxShadow: `inset -1px 0 0 ${palette.surface.edge}`,
+      }),
+    },
+  };
+};
 
 /**
  * What the table reads of a lot: Ship's preview and Release's plan alike;
@@ -86,7 +114,7 @@ export function LotPickTable<L extends PickableLot>({
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>
+              <TableCell sx={lotPinned('head')}>
                 {intl.formatMessage({
                   id: 'inventory.lot',
                   defaultMessage: 'Lot',
@@ -118,7 +146,7 @@ export function LotPickTable<L extends PickableLot>({
           <TableBody>
             {lots.map((lot) => (
               <TableRow key={keyOf(lot)}>
-                <TableCell>
+                <TableCell sx={lotPinned('paper')}>
                   <LotLink id={lot.lotId} code={lot.code} />
                 </TableCell>
                 {shelf && <TableCell>{shelf(lot)}</TableCell>}

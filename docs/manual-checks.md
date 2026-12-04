@@ -1360,7 +1360,9 @@ a second organization.
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
   the count, and the one under the quantities reads "Must add up to
-  338." Cancel, and Use these lots
+  338." On a phone, 390 px wide, the table scrolls sideways and its Lot
+  column stays in view, as in Release's Choose lots. Cancel, and Use
+  these lots
   after changing the quantities, each brings focus back to Choose lots,
   the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
   from: Ship reads 300.0000, a line says it was read again for Shelf
