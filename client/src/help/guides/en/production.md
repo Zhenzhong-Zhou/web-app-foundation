@@ -19,7 +19,7 @@ Production lists runs newest first. Each row names its **Item**, its name and th
 ## Release a run {#release}
 
 1. Open the planned run and press **Release**.
-2. Choose where to **Pick components from**. Lots are taken earliest expiry first, and never an expired one, or **Choose lots** to pick them yourself. An expired lot is listed, reads **Expired 35 days ago** and takes no quantity.
+2. Choose where to **Pick components from**. Lots are taken earliest expiry first, and never an expired one, or **Choose lots** to pick them yourself. An expired lot is listed, reads **Expired 35 days ago** and takes no quantity. Where the run is made at that place itself, a component reads **Already here** and offers no **Choose lots**: nothing moves now, and **Close run** takes its lots then, earliest expiry first and never an expired one.
 3. Press **Release**. The recipe is copied onto the run and the components move to where it is made, so editing the recipe later cannot change this run.
 
 > Only someone who may release runs sees **Release** and **Cancel run**.

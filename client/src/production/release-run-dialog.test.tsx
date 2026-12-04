@@ -590,6 +590,36 @@ describe('ReleaseRunDialog lots', () => {
     ]);
   });
 
+  it('offers no Choose lots where the run is made, saying close takes the lots then, and sends none (S1a, #777)', async () => {
+    const sent = serveLots(LINE);
+    const user = userEvent.setup();
+    open();
+    await pickFrom(user, 'BLENDING');
+
+    expect(await screen.findByText('Already here')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Choose lots' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Nothing moves now: close takes these lots then, earliest expiry first and never an expired one.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Release' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].lots).toBeUndefined();
+
+    // Elsewhere, Choose lots is offered and the line is not said.
+    await pickFrom(user, 'SHELF');
+    expect(
+      await screen.findByRole('button', { name: 'Choose lots' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Already here')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Nothing moves now/)).not.toBeInTheDocument();
+  });
+
   it('says the shortfall before release, how much there has expired, and where the run is made, that close takes them from there (S1a, S16)', async () => {
     serveLots({
       ...LINE,

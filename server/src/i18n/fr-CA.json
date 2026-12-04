@@ -1068,6 +1068,7 @@
   "production.licence.unknownDate": "une date inconnue",
   "production.licence.withdrawn": "{name} a été retirée; rien ne peut donc être fabriqué sous cette licence",
   "production.lineLineidRun": "Aucune ligne {lineId} dans cet ordre de fabrication",
+  "production.lotsAlreadyWhereMade": "{sku} se trouve déjà là où l’ordre est fabriqué : le lancement n’en déplace rien, et la clôture en prélève les lots, la péremption la plus proche d’abord. Lancez l’ordre sans en choisir les lots.",
   "production.lotsWereGivenComponent": "Des lots ont été indiqués pour un composant que cet ordre de fabrication ne prélève pas dans le stock",
   "production.nameHoldsStockUse": "Le stock de {name} n’est pas disponible pour utilisation. Choisissez les composants dans un emplacement disponible.",
   "production.output.expiryAfterLot": "Le lot {code} se périme le {day}; un lot fabriqué à partir de celui-ci ne peut pas se périmer plus tard. Indiquez une date au plus tard le {day}.",
