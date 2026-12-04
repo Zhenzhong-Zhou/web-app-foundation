@@ -75,7 +75,7 @@ The **Picking note** on the order’s form is for your own people, on a sale onl
 Once a list is printed, **Ship from** starts at the place it was printed from, and Ship follows it: each line the list covers is filled with the printed quantity, from the printed lots, under a line that reads “Lots as on Print 1”. **Use the lots as printed** goes back to them in **Choose lots**. Where the shelf is no longer as the paper says, you are told before **Ship**, never after:
 
 - More can ship than the list says, because stock came in since: a plain line says how many more, and that printing the list again comes first, since nobody has picked them, or you can choose lots.
-- You type another quantity, fewer or more: the line asks you to choose the lots it leaves from. **Choose lots** opens with the printed lots: lower one so they add up, and press **Use these lots**.
+- You type another quantity, fewer or more: the line no longer shows the printed lots, and asks you to choose lots for that quantity. **Choose lots** opens with the lots it would take, earliest expiry first: check them against the shelf, and press **Use these lots**.
 - A printed lot has left its shelf or expired since: an amber line names the lot, what its shelf holds now and how short it is. **Ship** is refused until you choose lots or print the list again, and focus goes to that line’s **Choose lots**.
 
 Ship never swaps one lot for another without telling you, and the shipment records the lots that left, which a recall depends on.

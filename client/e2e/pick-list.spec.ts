@@ -274,7 +274,7 @@ test('Ship after stock received since the print fills what the print lists, says
   ]);
 });
 
-test('Ship with fewer typed than the print says so at its line, Choose lots opens with the printed lots, and one lowered ships', async ({
+test('Ship with fewer typed than the print says so at its line, Choose lots opens with the lots for that quantity, and they ship', async ({
   page,
   freshOrg,
 }) => {
@@ -304,16 +304,17 @@ test('Ship with fewer typed than the print says so at its line, Choose lots open
     ship.getByRole('alert').filter({ hasText: otherQuantity }),
   ).toBeVisible();
   await expect(quantity).toHaveAccessibleDescription(otherQuantity);
+  // The printed lots no longer shown: the line asks for its own (review 3).
+  await expect(ship).toContainText('Choose lots for 300.');
 
   // Its Choose lots is the next stop from the field.
   await quantity.press('Tab');
   const choose = ship.getByRole('button', { name: 'Choose lots' });
   await expect(choose).toBeFocused();
   await choose.click();
+  // The lots the plan takes for 300, earliest expiry first.
   await expect(ship.getByLabel('Ship from lot F-2609')).toHaveValue('200.0000');
-  const f2611 = ship.getByLabel('Ship from lot F-2611');
-  await expect(f2611).toHaveValue('138.0000');
-  await f2611.fill('100');
+  await expect(ship.getByLabel('Ship from lot F-2611')).toHaveValue('100.0000');
   await ship.getByRole('button', { name: 'Use these lots' }).click();
   await expect(
     ship.getByRole('alert').filter({ hasText: otherQuantity }),

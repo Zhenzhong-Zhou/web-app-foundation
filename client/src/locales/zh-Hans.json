@@ -1639,6 +1639,7 @@
   "orders.ship.canShipNow": "{item} 现在可以发货 {canShip}。{held, select, none {} other {{heldCount, select, other {{held}}} 已为其他订单预留。}}{notHere, select, none {} other {此处缺少 {notHereCount, select, other {{notHere}}}。}}{expired, select, none {} other {此处{lotCount, plural, other {批次}} {lots} 有 {expiredCount, select, other {{expired}}} 已过期。}}{short, select, none {} other {客户要求剩余 {days} 天：此处有 {shortCount, select, other {{short}}} 不足。}}其余的留在订单上，以后再发货。",
   "orders.ship.carrier": "承运商",
   "orders.ship.chooseLots": "选择批次",
+  "orders.ship.chooseLotsFor": "请为 {quantity} 选择批次。",
   "orders.ship.chosenShortDated": "{code} 剩余不足 {days} 天，未达客户要求。仅在客户同意时发货。",
   "orders.ship.codeOutstanding": "{sku} —— 待发 {quantity}",
   "orders.ship.detailsLater": "还没有承运商或运单号？发货后可以再补上。",

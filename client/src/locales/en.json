@@ -1639,6 +1639,7 @@
   "orders.ship.canShipNow": "{canShip} of {item} can ship now.{held, select, none {} other { {held} {heldCount, select, one {is} other {are}} held for other orders.}}{notHere, select, none {} other { {notHere} {notHereCount, select, one {is} other {are}} not in stock here.}}{expired, select, none {} other { {expired} of {lotCount, plural, one {lot} other {lots}} {lots} here {expiredCount, select, one {has} other {have}} expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here {shortCount, select, one {has} other {have}} fewer.}} The rest stays on the order for a later shipment.",
   "orders.ship.carrier": "Carrier",
   "orders.ship.chooseLots": "Choose lots",
+  "orders.ship.chooseLotsFor": "Choose lots for {quantity}.",
   "orders.ship.chosenShortDated": "{code} has fewer than {days, plural, one {# day} other {# days}} left, which the customer needs. Ship it only if the customer agrees.",
   "orders.ship.codeOutstanding": "{sku} — {quantity} outstanding",
   "orders.ship.detailsLater": "No carrier or tracking yet? You can add them after shipping.",

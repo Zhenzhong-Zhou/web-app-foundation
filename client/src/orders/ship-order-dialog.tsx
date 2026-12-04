@@ -437,7 +437,11 @@ export function ShipOrderDialog({
    */
   function followedOf(lineId: string): PrintedLot[] {
     if (!following || picks[lineId]) return [];
-    return plan?.find((entry) => entry.lineId === lineId)?.printed ?? [];
+    const entry = plan?.find((each) => each.lineId === lineId);
+    // Another quantity than the print's takes none of its lots: Ship
+    // would refuse them, so they are not shown (review 3).
+    if (entry?.asPrinted === false) return [];
+    return entry?.printed ?? [];
   }
 
   // Printed from here: each line follows the new print, filled with what
@@ -481,7 +485,8 @@ export function ShipOrderDialog({
       draft:
         kept ??
         // As printed, each lot at what its shelf still holds of it, an
-        // expired one at nothing; else as the plan takes them.
+        // expired one at nothing; else as the plan takes them, for
+        // another quantity than the print's too (review 3).
         (followed.length > 0
           ? Object.fromEntries(
               followed
@@ -862,6 +867,17 @@ export function ShipOrderDialog({
         ? followed.map((lot) => ({ ...lot, take: lot.quantity }))
         : entry.lots.filter((lot) => lot.taken);
 
+    // Another quantity than the print's: its lots are chosen, and Choose
+    // lots opens with the plan's for it (review 3).
+    if (!kept && entry.asPrinted === false) {
+      return intl.formatMessage(
+        {
+          id: 'orders.ship.chooseLotsFor',
+          defaultMessage: 'Choose lots for {quantity}.',
+        },
+        { quantity: displayQuantity(entry.quantity) },
+      );
+    }
     if (taking.length === 0) {
       return intl.formatMessage({
         id: 'orders.ship.noLots',

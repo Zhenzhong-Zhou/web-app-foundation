@@ -1391,9 +1391,10 @@ a second organization.
   Focus 60ct's lots are those the list printed, its Ship 338.0000, what
   the list prints. Type 300 there: an amber line under it reads "Print
   3 lists 338. For another quantity, choose the lots it leaves from.",
-  and Tab reaches its Choose lots, which opens with the printed lots,
-  each field named with its shelf ("Ship from lot FOC-2609-01, …");
-  lower one so they add up to 300 and Use these lots: the line goes.
+  the line below it reads "Choose lots for 300." where the printed lots
+  were, and Tab reaches its Choose lots, which opens with the lots for
+  300, earliest expiry first, each field named with its shelf ("Ship
+  from lot FOC-2609-01, …"); Use these lots: the line goes.
   Use the lots as printed, type 300 again and press Ship at the
   dialog's foot: the refusal "Print 3 lists 338 of FOCUS-60CT, not 300.
   …" is said under the line, in view, and focus is on its Choose lots.

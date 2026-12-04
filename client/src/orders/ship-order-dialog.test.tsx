@@ -1084,9 +1084,10 @@ describe('ShipOrderDialog', () => {
     // S17a, S20a: stock received since the print. The line is filled with
     // the print's 40 from Ship from's read, and a plain line says 10 more
     // can ship, print first; another quantity typed is said at its field
-    // before Ship, and Choose lots opens from the printed lots, one
-    // lowered and sent.
-    it('says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as printed', async () => {
+    // before Ship, the printed lots no longer shown under it, and Choose
+    // lots opens with the plan's lots for it, as the preview takes them
+    // (review 3).
+    it('says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as the plan takes them', async () => {
       const user = userEvent.setup();
       const sent: { lines: { quantity: string; lots?: unknown[] }[] }[] = [];
       server.use(
@@ -1109,6 +1110,8 @@ describe('ShipOrderDialog', () => {
             const asked = (await request.json()) as {
               lines: { quantity: string }[];
             };
+            // Earliest expiry first, as the server takes 30.
+            const thirty = asked.lines[0].quantity === '30';
             return HttpResponse.json({
               lines: [
                 {
@@ -1117,11 +1120,15 @@ describe('ShipOrderDialog', () => {
                   quantity: asked.lines[0].quantity,
                   tracksLots: true,
                   lots: [
-                    lot('EARLY', { onHand: '20.0000' }),
+                    lot('EARLY', {
+                      onHand: '20.0000',
+                      ...(thirty && { take: '20.0000', taken: true }),
+                    }),
                     lot('LATE', {
                       locationId: 'shelf-2',
                       locationName: 'Shelf B',
                       onHand: '30.0000',
+                      ...(thirty && { take: '10.0000', taken: true }),
                     }),
                   ],
                   shortBy: null,
@@ -1174,16 +1181,18 @@ describe('ShipOrderDialog', () => {
         screen.getAllByRole('alert').map((alert) => alert.textContent),
       ).toContain(otherQuantity);
       expect(screen.queryByText(/more can ship now/)).not.toBeInTheDocument();
+      // The printed lots are not what ships: the line asks for its own.
+      expect(screen.getByText('Choose lots for 30.')).toBeInTheDocument();
+      expect(screen.queryByText(/^EARLY/)).not.toBeInTheDocument();
 
-      // Choose lots opens as printed; one lowered settles the line.
+      // Choose lots opens with the plan's lots for 30, which settle it.
       await user.click(screen.getByRole('button', { name: 'Choose lots' }));
       expect(screen.getByLabelText('Ship from lot EARLY, Shelf A')).toHaveValue(
         '20.0000',
       );
-      const late = screen.getByLabelText('Ship from lot LATE, Shelf B');
-      expect(late).toHaveValue('20.0000');
-      await user.clear(late);
-      await user.type(late, '10');
+      expect(screen.getByLabelText('Ship from lot LATE, Shelf B')).toHaveValue(
+        '10.0000',
+      );
       await user.click(screen.getByRole('button', { name: 'Use these lots' }));
       expect(screen.queryByText(otherQuantity)).not.toBeInTheDocument();
       expect(quantity).not.toHaveAccessibleDescription();
@@ -1195,7 +1204,7 @@ describe('ShipOrderDialog', () => {
         quantity: '30',
         lots: [
           { lotId: 'lot-EARLY', locationId: 'shelf-1', quantity: '20.0000' },
-          { lotId: 'lot-LATE', locationId: 'shelf-2', quantity: '10' },
+          { lotId: 'lot-LATE', locationId: 'shelf-2', quantity: '10.0000' },
         ],
       });
     });

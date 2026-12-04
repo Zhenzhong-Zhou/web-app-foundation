@@ -1639,6 +1639,7 @@
   "orders.ship.canShipNow": "Vous pouvez expédier {canShip} de {item} maintenant.{held, select, none {} other { {held} {heldCount, select, one {est réservé} other {sont réservés}} pour d’autres commandes.}}{notHere, select, none {} other { {notHere} {notHereCount, select, one {n’est pas} other {ne sont pas}} en stock ici.}}{expired, select, none {} other { {expired} {lotCount, plural, one {du lot} other {des lots}} {lots} ici {expiredCount, select, one {est périmé} other {sont périmés}}.}}{short, select, none {} other { Le client exige {days, plural, one {# jour restant} other {# jours restants}} : {short} ici {shortCount, select, one {en a} other {en ont}} moins.}} Le reste demeure sur la commande pour une prochaine expédition.",
   "orders.ship.carrier": "Transporteur",
   "orders.ship.chooseLots": "Choisir les lots",
+  "orders.ship.chooseLotsFor": "Choisissez les lots pour {quantity}.",
   "orders.ship.chosenShortDated": "{code} a moins {days, plural, one {du # jour restant} other {des # jours restants}} qu’exige le client. Ne l’expédiez que s’il est d’accord.",
   "orders.ship.codeOutstanding": "{sku} — {quantity} en attente",
   "orders.ship.detailsLater": "Pas encore de transporteur ni de numéro de suivi? Vous pourrez les ajouter après l’expédition.",

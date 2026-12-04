@@ -1154,15 +1154,17 @@ file is kept is in the [README](README.md).
   without being said before it:** more that can ship than the print
   lists is said in a plain line, printing the list again first, since
   nobody has picked it; another quantity typed is said at its line,
-  asking for the lots it leaves from; Choose lots then opens with the
-  printed lots, and lots chosen settle the line. Each Choose lots field
+  asking for the lots it leaves from, and the printed lots are no
+  longer shown under it; Choose lots then opens with the lots the plan
+  takes for that quantity, earliest expiry first, and lots chosen
+  settle the line. Each Choose lots field
   from a whole site is named with its shelf, so one lot on two shelves
   is two names.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
-  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as printed" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as the plan takes them" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "names each field of a lot on two shelves by its shelf" ·
   [test](../../client/e2e/pick-list.spec.ts) "Ship after stock received since the print fills what the print lists, says before Ship that 10 more can ship, and ships the print with nothing refused" ·
-  [test](../../client/e2e/pick-list.spec.ts) "Ship with fewer typed than the print says so at its line, Choose lots opens with the printed lots, and one lowered ships" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship with fewer typed than the print says so at its line, Choose lots opens with the lots for that quantity, and they ship" ·
   [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
   MC-616
 - **A sale's picking note is for its own people:** on its pick list,
