@@ -38,16 +38,14 @@ test('Ship opens with Ship from chosen, what can ship filled and why the rest ca
   await expect(ship.getByLabel('Ship E2E-FOCUS')).toHaveValue('338.0000');
   await expect(ship.getByLabel('Ship E2E-BOX-S')).toHaveValue('6.0000');
   await expect(ship.getByRole('alert')).toHaveText(
-    '338 of Focus 60ct can ship now. 162 is held for other orders. 38 here have expired. The rest stays on the order for a later shipment.',
+    '338 of Focus 60ct can ship now. 162 are held for other orders. 38 of lot F-2410 here have expired. The rest stays on the order for a later shipment.',
   );
-  // Each lot from its own shelf, the expired one never.
-  await expect(ship).toContainText(
-    /F-2609 \(expires [^)]+\): 200 from Shelf 1-A/,
+  // Each lot from its own shelf, the expired one never: named in the
+  // amber line alone.
+  const lots = ship.getByText(/^F-2609 \(expires /);
+  await expect(lots).toHaveText(
+    /^F-2609 \(expires [^)]+\): 200 from Shelf 1-A · F-2611 \(expires [^)]+\): 138 from Shelf 1-B$/,
   );
-  await expect(ship).toContainText(
-    /F-2611 \(expires [^)]+\): 138 from Shelf 1-B/,
-  );
-  await expect(ship).not.toContainText('F-2410');
 
   // Only the places that hold the goods; Aisle 1 ships what its site does.
   await from.click();
@@ -83,7 +81,7 @@ test('changing Ship from reads again, fills what that place can ship, and says w
   await expect(
     ship.getByRole('alert').filter({ hasText: 'of the 338' }),
   ).toHaveText(
-    'Shelf 1-A holds 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 here have expired.',
+    'Shelf 1-A can ship 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 of lot F-2410 here have expired.',
   );
   // An exact shelf: its lots, read again, with no shelf beside them.
   await expect(ship).toContainText(/F-2609 \(expires [^)]+\): 200(?! from)/);

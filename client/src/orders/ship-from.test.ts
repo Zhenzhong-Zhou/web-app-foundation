@@ -53,6 +53,7 @@ function offered(
       heldForOthers: '0.0000',
       notHere: '0.0000',
       expired: '0.0000',
+      expiredLots: [],
       shortDated: '0.0000',
     })),
   };

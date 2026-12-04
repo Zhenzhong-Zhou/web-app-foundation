@@ -42,6 +42,7 @@ import { useAuth } from '../auth/use-auth';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
+import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
 import { movementsPath } from '../inventory/movements-path';
@@ -88,6 +89,14 @@ import { usePrintPickList } from './use-print-pick-list';
  */
 function isNothing(quantity: string): boolean {
   return /^\s*0*([.,]0*)?\s*$/.test(quantity);
+}
+
+/**
+ * Which verb a quantity takes, "1 is" or "162 are" (review 5): exactly one
+ * recognised as text, as isNothing does, never parsed (ADR-025).
+ */
+function countOf(quantity: string): 'one' | 'other' {
+  return /^\s*0*1([.,]0*)?\s*$/.test(quantity) ? 'one' : 'other';
 }
 
 /** A lot at its shelf, as Choose lots keys what is typed for it. */
@@ -749,16 +758,30 @@ export function ShipOrderDialog({
     // Each reason said only where there is one: "none" leaves it out.
     const said = (quantity: string) =>
       isNothing(quantity) ? 'none' : displayQuantity(quantity);
-    const expired = said(figures.expired);
     const rest = from ? restAbove(line) : null;
+    // What has expired here, by the lots it is in (review 5).
+    const expired = {
+      expired: said(figures.expired),
+      expiredCount: countOf(figures.expired),
+      lots: listNameParts(
+        intl,
+        figures.expiredLots,
+        { type: 'conjunction' },
+        (code) => <Reference key={code}>{code}</Reference>,
+      ),
+      lotCount: figures.expiredLots.length,
+    };
 
     const reasons = {
       item: line.description,
       held: said(figures.heldForOthers),
+      heldCount: countOf(figures.heldForOthers),
       notHere: said(figures.notHere),
-      expired,
+      notHereCount: countOf(figures.notHere),
+      ...expired,
       // Short of the customer's minimum shelf life (2a).
       short: said(figures.shortDated),
+      shortCount: countOf(figures.shortDated),
       days: minDaysLeft,
     };
     if (isNothing(figures.canShip)) {
@@ -770,7 +793,7 @@ export function ShipOrderDialog({
             {
               id: 'orders.ship.nothingHere',
               defaultMessage:
-                'Nothing of {item} can ship from here.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here have fewer.}}',
+                'Nothing of {item} can ship from here.{held, select, none {} other { {held} {heldCount, select, one {is} other {are}} held for other orders.}}{notHere, select, none {} other { {notHere} {notHereCount, select, one {is} other {are}} not in stock here.}}{expired, select, none {} other { {expired} of {lotCount, plural, one {lot} other {lots}} {lots} here {expiredCount, select, one {has} other {have}} expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here {shortCount, select, one {has} other {have}} fewer.}}',
             },
             reasons,
           )}{' '}
@@ -799,7 +822,7 @@ export function ShipOrderDialog({
         {
           id: 'orders.ship.restAbove',
           defaultMessage:
-            '{place} can ship {canShip} of the {most}. Choose {better} to take the rest from {others}.{expired, select, none {} other { {expired} here have expired.}}',
+            '{place} can ship {canShip} of the {most}. Choose {better} to take the rest from {others}.{expired, select, none {} other { {expired} of {lotCount, plural, one {lot} other {lots}} {lots} here {expiredCount, select, one {has} other {have}} expired.}}',
         },
         {
           place: ownName(from),
@@ -807,7 +830,7 @@ export function ShipOrderDialog({
           most: displayQuantity(canShipAt(rest.better, line.id)),
           better: ownName(rest.better),
           others: intl.formatList(rest.others, { type: 'conjunction' }),
-          expired,
+          ...expired,
         },
       );
     }
@@ -815,7 +838,7 @@ export function ShipOrderDialog({
       {
         id: 'orders.ship.canShipNow',
         defaultMessage:
-          '{canShip} of {item} can ship now.{held, select, none {} other { {held} is held for other orders.}}{notHere, select, none {} other { {notHere} is not in stock here.}}{expired, select, none {} other { {expired} here have expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here have fewer.}} The rest stays on the order for a later shipment.',
+          '{canShip} of {item} can ship now.{held, select, none {} other { {held} {heldCount, select, one {is} other {are}} held for other orders.}}{notHere, select, none {} other { {notHere} {notHereCount, select, one {is} other {are}} not in stock here.}}{expired, select, none {} other { {expired} of {lotCount, plural, one {lot} other {lots}} {lots} here {expiredCount, select, one {has} other {have}} expired.}}{short, select, none {} other { Customer needs {days, plural, one {# day} other {# days}} left: {short} here {shortCount, select, one {has} other {have}} fewer.}} The rest stays on the order for a later shipment.',
       },
       { ...reasons, canShip: displayQuantity(figures.canShip) },
     );
@@ -1545,10 +1568,14 @@ export function ShipOrderDialog({
                           {intl.formatMessage(
                             {
                               id: 'orders.ship.mustAddUp',
-                              defaultMessage:
-                                'Must add up to {quantity}. The server checks when you ship.',
+                              defaultMessage: 'Must add up to {quantity}.',
                             },
-                            { quantity: quantityOf(line) },
+                            {
+                              quantity: displayQuantity(
+                                toApiDecimal(quantityOf(line)) ??
+                                  quantityOf(line),
+                              ),
+                            },
                           )}
                         </Typography>
                         <Stack
@@ -1745,7 +1772,11 @@ export function ShipOrderDialog({
             sending.length === 0 ||
             lotsPending ||
             printFirst ||
-            sending.some(offList)
+            sending.some(offList) ||
+            // Nothing can ship from here, and no lot is chosen by hand,
+            // as a short-dated one may be (A8): Ship would only refuse
+            // (review 5).
+            (nothingHere && !sending.some((line) => picks[line.id]))
           }
         />
       </form>

@@ -24143,6 +24143,12 @@
           "expired": {
             "type": "string"
           },
+          "expiredLots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "shortDated": {
             "type": "string"
           },
@@ -24163,6 +24169,7 @@
           "heldForOthers",
           "notHere",
           "expired",
+          "expiredLots",
           "shortDated"
         ]
       },

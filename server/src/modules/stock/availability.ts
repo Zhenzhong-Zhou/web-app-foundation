@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
+import { readableQuantity } from '../../common/readable-quantity';
 import { todayOf } from '../../core/organizations/time-zone';
 import { productVariants } from '../../database/schema';
 import { t } from '../../i18n/translate';
@@ -366,6 +367,12 @@ export async function assertTakeable(
    */
   if (!(check.anything_held && check.too_much)) return;
 
+  // Read as a person reads them, "200", not "200.0000", with the verb
+  // that follows the count (review 5).
+  const held = readableQuantity(check.held);
+  const takeable = readableQuantity(check.takeable);
+  const heldCount = held === '1' ? 'one' : 'other';
+
   const orders = input.forOrderId
     ? t({
         id: 'stock.heldForOtherOrders',
@@ -382,9 +389,9 @@ export async function assertTakeable(
         {
           id: 'stock.takeableSkuTakenHeld',
           defaultMessage:
-            'Only {takeable} {sku} can be taken: {held} is held for {orders}.',
+            'Only {takeable} {sku} can be taken: {held} {heldCount, select, one {is} other {are}} held for {orders}.',
         },
-        { takeable: check.takeable, sku: input.sku, held: check.held, orders },
+        { takeable, sku: input.sku, held, heldCount, orders },
       ),
     );
   }
@@ -405,14 +412,17 @@ export async function assertTakeable(
         {
           id: 'stock.takeableSkuNotUsable',
           defaultMessage:
-            'Only {takeable} {sku} can be taken: {held} is held for {orders}, and {notUsable} more is expired or issued to a run. Where it stands, on the item’s page, shows which.',
+            'Only {takeable} {sku} can be taken: {held} {heldCount, select, one {is} other {are}} held for {orders}, and {notUsable} more {notUsableCount, select, one {is} other {are}} expired or issued to a run. Where it stands, on the item’s page, shows which.',
         },
         {
-          takeable: check.takeable,
+          takeable,
           sku: input.sku,
-          held: check.held,
+          held,
+          heldCount,
           orders,
-          notUsable: expiredOrIssued,
+          notUsable: readableQuantity(expiredOrIssued),
+          notUsableCount:
+            readableQuantity(expiredOrIssued) === '1' ? 'one' : 'other',
         },
       ),
       ERROR_CODES.stockNotUsable,

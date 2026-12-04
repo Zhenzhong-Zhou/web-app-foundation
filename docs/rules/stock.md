@@ -1032,11 +1032,13 @@ file is kept is in the [README](README.md).
   the least of what the line still needs, the usable stock there and
   what the order may take, so Ship takes it as it is; then what of the
   rest other orders hold, what is not there, and how many there have
-  expired. The place that ships the most comes first, by each line's
+  expired, naming their lots. The place that ships the most comes first, by each line's
   share of what it still needs, then in path order, a site before the
-  places inside it.
+  places inside it. Where nothing can ship from the place chosen, Ship
+  is off until a lot is chosen by hand.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
   [test](../../server/test/shipments.e2e-spec.ts) "answers the demo sale of 500: 338 can ship, 162 is held for other orders and 38 have expired, the site first, and Ship takes the 338 (R5)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says 1 is held in the singular, names the expired lot, and keeps Ship off while nothing can ship from here" ·
   [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place holding none of the order, and a place not marked available with all it holds (A4)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "answers another organization’s order as not found" ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·

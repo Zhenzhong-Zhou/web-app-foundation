@@ -1291,6 +1291,7 @@ describe('Shipments (e2e)', () => {
         heldForOthers: '0.0000',
         notHere: '0.0000',
         expired: '0.0000',
+        expiredLots: [],
         shortDated: '20.0000',
       });
 
@@ -2060,6 +2061,7 @@ describe('Shipments (e2e)', () => {
           heldForOthers: string;
           notHere: string;
           expired: string;
+          expiredLots: string[];
         }[];
       }[];
     }
@@ -2261,6 +2263,20 @@ describe('Shipments (e2e)', () => {
         ],
       ]);
 
+      // The 38 expired named by their lot, wherever they are counted
+      // (review 5).
+      expect(
+        places.map((place) => [
+          place.locationName,
+          place.lines.map((line) => line.expiredLots),
+        ]),
+      ).toEqual([
+        ['Main warehouse', [['F-2410'], []]],
+        ['Aisle 1', [['F-2410'], []]],
+        ['Shelf 1-B', [[], []]],
+        ['Shelf 1-A', [['F-2410'], []]],
+      ]);
+
       // The quantity it fills is the one Ship takes: one more is refused
       // by the hold, and the 338 ships, nothing refused after.
       const over = await alpha.agent
@@ -2271,7 +2287,7 @@ describe('Shipments (e2e)', () => {
         })
         .expect(409);
       expect(body<{ message: string }>(over).message).toContain(
-        'Only 338.0000 FOCUS-60CT can be taken: 162.0000 is held for other orders',
+        'Only 338 FOCUS-60CT can be taken: 162 are held for other orders',
       );
       await alpha.agent
         .post(`/v1/orders/${s.order.id}/shipments`)

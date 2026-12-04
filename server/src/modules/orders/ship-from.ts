@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { takeableFor } from '../stock/availability';
-import { shortDated } from '../stock/not-expired';
+import { notExpired, shortDated } from '../stock/not-expired';
 import type { Tx } from '../stock/stock.service';
 import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
 import { coveredLines, followedLines, type PrintHeader } from './pick-lists';
@@ -22,6 +22,8 @@ export type ShipFromRow = {
   held_for_others: string;
   not_here: string;
   expired: string;
+  /** The codes of the lots `expired` counts, in code order. */
+  expired_lots: string[];
   short_dated: string;
   /** At the latest print's place, for a line it covers; else null. */
   printed: string | null;
@@ -43,7 +45,8 @@ export type ShipFromRow = {
  * `held_for_others`, what other orders hold of the usable there, and
  * `not_here`, what is not there usable, add up to what it still has to
  * ship. `expired` is what is there and expired, never taken (R1), said
- * beside them. An order has one line per item.
+ * beside them, with `expired_lots`, the codes of its lots, so the line
+ * names them (review 5). An order has one line per item.
  *
  * With the customer's minimum shelf life, `minDaysLeft` (2a), usable
  * stock with fewer days left today (shortDated) is not what can ship:
@@ -134,6 +137,25 @@ export async function shipFromRows(
       where u.usable > 0 or u.expired > 0
       group by p.id, u.variant_id
     ),
+    expired_lots as (
+      select p.id as place_id, sl.variant_id,
+        array_agg(distinct lt.code order by lt.code) as codes
+      from stock_levels sl
+      join lots lt
+        on lt.id = sl.lot_id
+        and lt.organization_id = ${org}
+      join locations loc
+        on loc.id = sl.location_id
+        and loc.organization_id = ${org}
+        and ${AVAILABLE}
+      join tree leaf on leaf.id = sl.location_id
+      cross join unnest(leaf.ids) as p(id)
+      where sl.organization_id = ${org}
+        and sl.variant_id in ${variants}
+        and sl.quantity > 0
+        and not ${notExpired(today)}
+      group by p.id, sl.variant_id
+    ),
     short_at_place as (
       ${
         minDaysLeft
@@ -175,12 +197,16 @@ export async function shipFromRows(
           greatest(coalesce(a.usable, 0) - coalesce(sh.quantity, 0), 0),
           coalesce(tk.takeable, 0)
         ) as can_ship,
-        coalesce(a.expired, 0) as expired
+        coalesce(a.expired, 0) as expired,
+        coalesce(ex.codes, array[]::text[]) as expired_lots
       from (select distinct a.place_id from at_place a) pl
       cross join lines ln
       left join at_place a
         on a.place_id = pl.place_id
         and a.variant_id = ln.variant_id
+      left join expired_lots ex
+        on ex.place_id = pl.place_id
+        and ex.variant_id = ln.variant_id
       left join short_at_place sh
         on sh.place_id = pl.place_id
         and sh.variant_id = ln.variant_id
@@ -202,6 +228,7 @@ export async function shipFromRows(
       (f.long_enough - f.can_ship)::numeric(18, 4)::text as held_for_others,
       (f.outstanding - f.here)::numeric(18, 4)::text as not_here,
       f.expired::numeric(18, 4)::text as expired,
+      f.expired_lots,
       (f.here - f.long_enough)::numeric(18, 4)::text as short_dated,
       pr.quantity::numeric(18, 4)::text as printed,
       -- greatest() passes over a null, so none where nothing is printed.

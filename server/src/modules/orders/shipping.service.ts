@@ -313,6 +313,7 @@ export class ShippingService {
           heldForOthers: row.held_for_others,
           notHere: row.not_here,
           expired: row.expired,
+          expiredLots: row.expired_lots,
           shortDated: row.short_dated,
           // Absent where the print does not cover the line, as the
           // document describes them.

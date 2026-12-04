@@ -361,6 +361,11 @@ export class ShipFromLine {
    */
   expired!: string;
   /**
+   * The codes of the lots `expired` counts, in code order, so the line
+   * names them (review 5); empty where none has expired.
+   */
+  expiredLots!: string[];
+  /**
    * Usable there, but with fewer days left than the customer needs
    * (ADR-097, 2a): what of the line it would cover, not taken. "0.0000"
    * where the customer has no minimum.

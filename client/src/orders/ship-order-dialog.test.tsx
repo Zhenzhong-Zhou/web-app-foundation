@@ -73,6 +73,8 @@ function figures(
   notHere = '0.0000',
   expired = '0.0000',
   shortDated = '0.0000',
+  // The demo's expired lot, wherever something here has expired.
+  expiredLots = expired === '0.0000' ? [] : ['FOC-2510-01'],
 ) {
   return {
     lineId,
@@ -81,6 +83,7 @@ function figures(
     heldForOthers,
     notHere,
     expired,
+    expiredLots,
     shortDated,
   };
 }
@@ -343,7 +346,7 @@ describe('ShipOrderDialog', () => {
     expect(screen.getByLabelText('Ship FOCUS-60CT')).toHaveValue('338.0000');
     expect(screen.getByLabelText('Ship BOX-S')).toHaveValue('6.0000');
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '338 of Item FOCUS-60CT can ship now. 162 is held for other orders. 38 here have expired. The rest stays on the order for a later shipment.',
+      '338 of Item FOCUS-60CT can ship now. 162 are held for other orders. 38 of lot FOC-2510-01 here have expired. The rest stays on the order for a later shipment.',
     );
     expect(
       screen.getByText(
@@ -368,10 +371,60 @@ describe('ShipOrderDialog', () => {
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
     ).toEqual([
-      'Shelf 1-A can ship 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 here have expired.',
+      'Shelf 1-A can ship 200 of the 338. Choose Main warehouse to take the rest from Shelf 1-B. 38 of lot FOC-2510-01 here have expired.',
       // Nothing can ship here: why first, then the place that ships it all.
-      'Nothing of Item BOX-S can ship from here. 6 is not in stock here. Choose Main warehouse to ship all 6 from Shelf 1-B. See where it stands',
+      'Nothing of Item BOX-S can ship from here. 6 are not in stock here. Choose Main warehouse to ship all 6 from Shelf 1-B. See where it stands',
     ]);
+  });
+
+  // Review 5: the verb follows the count, an expired lot is named with
+  // what has expired, and Ship is off while nothing can ship from here,
+  // where it would only be refused.
+  it('says 1 is held in the singular, names the expired lot, and keeps Ship off while nothing can ship from here', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          places: [
+            offered('main', 'Main warehouse', [], 'site', [
+              figures(
+                'l1',
+                '2.0000',
+                '0.0000',
+                '1.0000',
+                '1.0000',
+                '1.0000',
+                '0.0000',
+                ['ELD-24A'],
+              ),
+            ]),
+          ],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/shipments/preview', () =>
+        HttpResponse.json({ lines: [] }),
+      ),
+    );
+
+    renderDialog({
+      ...ORDER,
+      lines: [line('l1', 'FOCUS-60CT', '2.0000', true)],
+    } as OrderDetail);
+
+    await expect
+      .poll(() =>
+        screen.queryAllByRole('alert').map((alert) => alert.textContent),
+      )
+      .toContain(
+        'Nothing of Item FOCUS-60CT can ship from here. 1 is held for other orders. 1 is not in stock here. 1 of lot ELD-24A here has expired. See where it stands',
+      );
+
+    const quantity = screen.getByLabelText('Ship FOCUS-60CT');
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Ship' })).toBeDisabled(),
+    );
   });
 
   // ADR-094, D2: a lot whose expiry is not known yet reads "expiry to
@@ -574,6 +627,8 @@ describe('ShipOrderDialog', () => {
       'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
     );
     expect(screen.getByRole('columnheader', { name: 'Shelf' })).toBeVisible();
+    // What the lots must add up to, as the page writes a quantity (48).
+    expect(screen.getByText('Must add up to 50.')).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Ship from lot CALM-2609, 3'));
     await user.type(screen.getByLabelText('Ship from lot CALM-2609, 3'), '50');

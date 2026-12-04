@@ -3530,6 +3530,7 @@ export type ShipFromLine = {
   heldForOthers: string;
   notHere: string;
   expired: string;
+  expiredLots: Array<string>;
   shortDated: string;
   printed?: string;
   moreThanPrinted?: string;

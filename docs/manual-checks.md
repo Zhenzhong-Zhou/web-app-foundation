@@ -1351,14 +1351,16 @@ a second organization.
   how many other places hold none of the order. A note reads "Lots as on
   Print 1", the demo's own print from Main (ADR-097, R10). Focus 60ct's
   Ship reads 338.0000, and the amber line under it, before Ship, reads "338 of
-  Focus 60ct can ship now. 162 is held for other orders. 38 here have
-  expired. The rest stays on the order for a later shipment." Its lots
+  Focus 60ct can ship now. 162 are held for other orders. 38 of lot
+  FOC-2510-01 here have expired. The rest stays on the order for a later
+  shipment." Its lots
   read FOC-2609-01 from Blending room (BLENDING), 238, then from Shelf
   (SHELF), 100, and never FOC-2510-01. Choose lots: focus on the first
   quantity; FOC-2609-01 is listed once for each shelf, its code a link
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
-  the count. Cancel, and Use these lots
+  the count, and the one under the quantities reads "Must add up to
+  338." Cancel, and Use these lots
   after changing the quantities, each brings focus back to Choose lots,
   the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
   from: Ship reads 300.0000, a line says it was read again for Shelf
@@ -1463,14 +1465,15 @@ a second organization.
   page reads "Customer needs 800 days left on each lot it is sent. A lot
   with fewer is not picked for its orders." Open Ship on SO-DEMO-2 and
   choose Shelf (SHELF) as Ship from: Focus 60ct's Ship reads 0.0000 and
-  the amber line reads "Nothing of Focus 60ct can ship from here. 200 is
+  the amber line reads "Nothing of Focus 60ct can ship from here. 200 are
   not in stock here. Customer needs 800 days left: 300 here have fewer."
-  Type 100 and press Choose lots: FOC-2609-01 reads "Fewer than 800 days
+  Type 100: Ship stays off, as nothing can ship from here. Press Choose lots: FOC-2609-01 reads "Fewer than 800 days
   left" under its expiry and has a field, and a line under the table
   reads "Customer needs 800 days left: a lot with fewer is not taken
   unless you choose it." Type 100 into its field: an amber line reads
   "FOC-2609-01 has fewer than 800 days left, which the customer needs.
-  Ship it only if the customer agrees.", and stays after Use these lots.
+  Ship it only if the customer agrees.", and stays after Use these lots,
+  Ship then on.
   Choose Main again, the print's place: FOC-2609-01, as printed, is said
   once in the same amber line. Cancel, shipping nothing. Back on
   Harbour Health, Edit, empty the field and Save: the page's line is
