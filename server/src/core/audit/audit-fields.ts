@@ -619,6 +619,15 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  // How many of a shipment's lots had fewer days left than its customer
+  // needs, on the day it left (ADR-097, A8, S37a).
+  shortDatedLots: {
+    name: t({
+      id: 'audit.field.shortDatedLots',
+      defaultMessage: 'Lots with fewer days left than the customer needs',
+    }),
+    read: 'text',
+  },
   logoOnDocuments: {
     name: t({
       id: 'audit.field.logoOnDocuments',

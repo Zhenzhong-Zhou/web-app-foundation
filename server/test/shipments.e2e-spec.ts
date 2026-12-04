@@ -1363,6 +1363,62 @@ describe('Shipments (e2e)', () => {
       });
     });
 
+    // S37a: the Activity log entry counts the lots that left with fewer
+    // days than the customer needs, by the one test, never their codes;
+    // with no minimum it says nothing of them.
+    it('counts in the shipment’s Activity log entry the lots that left with fewer days than the customer needs, and says nothing without a minimum (S37a)', async () => {
+      const shippedEntry = async (orderId: string) => {
+        const [entry] = await db
+          .select({ payload: auditLog.payload })
+          .from(auditLog)
+          .where(
+            and(
+              eq(auditLog.action, 'order.shipped'),
+              eq(auditLog.resourceId, orderId),
+            ),
+          );
+        return entry.payload as Record<string, unknown>;
+      };
+
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await sale(alpha, 180, '80', SHORT_AND_LONG);
+      const byCode = Object.fromEntries(
+        (await db.select().from(lots)).map((lot) => [lot.code, lot.id]),
+      );
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/shipments`)
+        .send({
+          fromLocationId: s.shelf,
+          lines: [
+            {
+              lineId: s.lineId,
+              quantity: '80',
+              lots: [
+                { lotId: byCode['CALM-2603'], quantity: '40' },
+                { lotId: byCode['CALM-2709'], quantity: '40' },
+              ],
+            },
+          ],
+        })
+        .expect(201);
+      const entry = await shippedEntry(s.order.id);
+      expect(entry).toMatchObject({ shortDatedLots: 1 });
+      expect(JSON.stringify(entry)).not.toContain('CALM-2603');
+
+      const beta = await registerOrganization(app, 'beta');
+      const b = await sale(beta, null, '40', SHORT_AND_LONG);
+      await beta.agent
+        .post(`/v1/orders/${b.order.id}/shipments`)
+        .send({
+          fromLocationId: b.shelf,
+          lines: [{ lineId: b.lineId, quantity: '40' }],
+        })
+        .expect(201);
+      expect(await shippedEntry(b.order.id)).not.toHaveProperty(
+        'shortDatedLots',
+      );
+    });
+
     it('picks earliest expiry first with no minimum, as before', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await sale(alpha, null, '80', SHORT_AND_LONG);

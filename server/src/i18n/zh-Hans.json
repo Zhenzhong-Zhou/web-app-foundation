@@ -230,6 +230,7 @@
   "audit.field.shipNeedsPickList": "发货前要先有拣货单",
   "audit.field.shipNeedsSecondCheck": "每次发货由第二个人复核",
   "audit.field.shipmentId": "发货",
+  "audit.field.shortDatedLots": "剩余天数少于客户要求的批次",
   "audit.field.sku": "编码",
   "audit.field.source": "采购或自制",
   "audit.field.squareLogoFileId": "方形标志",

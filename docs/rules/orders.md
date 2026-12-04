@@ -566,6 +566,12 @@ follows is what the order itself allows.
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "says the refusal for a missing reason at Why it differs, with the focus there, and sends the reason typed" ·
   [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
   MC-621 · MC-622
+- **A shipment's Activity log entry counts its lots with fewer days
+  left than the customer needs** on the day it left, chosen by hand or
+  printed before they became so: a count, never a lot's code, and
+  nothing where the customer has no minimum.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "counts in the shipment’s Activity log entry the lots that left with fewer days than the customer needs, and says nothing without a minimum (S37a)"
 - **A printed lot short on its shelf links to its movements there since
   the print,** "See what moved" at the end of its amber line in Ship, in
   a new tab, so what is typed in Ship stays.

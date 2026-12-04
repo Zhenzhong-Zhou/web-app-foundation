@@ -1470,16 +1470,19 @@ a second organization.
   choose Shelf (SHELF) as Ship from: Focus 60ct's Ship reads 0.0000 and
   the amber line reads "Nothing of Focus 60ct can ship from here. 200 are
   not in stock here. Customer needs 800 days left: 300 here have fewer."
-  Type 100: Ship stays off, as nothing can ship from here. Press Choose lots: FOC-2609-01 reads "Fewer than 800 days
-  left" under its expiry and has a field, and a line under the table
+  Type 100: Ship stays off, as nothing can ship from here. Press Choose
+  lots: FOC-2609-01 reads "Fewer than 800 days left" under its expiry
+  and has a field, and a line under the table
   reads "Customer needs 800 days left: a lot with fewer is not taken
   unless you choose it." Type 100 into its field: an amber line reads
   "FOC-2609-01 has fewer than 800 days left, which the customer needs.
   Ship it only if the customer agrees.", and stays after Use these lots,
   Ship then on.
   Choose Main again, the print's place: FOC-2609-01, as printed, is said
-  once in the same amber line. Cancel, shipping nothing. Back on
-  Harbour Health, Edit, empty the field and Save: the page's line is
+  once in the same amber line. Ship: the order's History, under Order
+  shipped, reads "Lots with fewer days left than the customer needs" 1,
+  and names no lot. Void the shipment, so the demo stays as described.
+  Back on Harbour Health, Edit, empty the field and Save: the page's line is
   gone, and Ship on SO-DEMO-2 reads as MC-615 says. Typed as 1, the page
   reads "Customer needs 1 day left", never "1 days". In Français the field
   reads Jours restants exigés sur un lot, in 中文 批次所需剩余天数, and the

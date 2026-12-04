@@ -230,6 +230,7 @@
   "audit.field.shipNeedsPickList": "Ship needs a pick list",
   "audit.field.shipNeedsSecondCheck": "A second person checks each shipment",
   "audit.field.shipmentId": "Shipment",
+  "audit.field.shortDatedLots": "Lots with fewer days left than the customer needs",
   "audit.field.sku": "Code",
   "audit.field.source": "Bought or made",
   "audit.field.squareLogoFileId": "Square logo",

@@ -230,6 +230,7 @@
   "audit.field.shipNeedsPickList": "Expédier exige une liste de prélèvement",
   "audit.field.shipNeedsSecondCheck": "Une deuxième personne vérifie chaque expédition",
   "audit.field.shipmentId": "Expédition",
+  "audit.field.shortDatedLots": "Lots ayant moins de jours restants que le client n’en exige",
   "audit.field.sku": "Code",
   "audit.field.source": "Acheté ou fabriqué",
   "audit.field.squareLogoFileId": "Logo carré",

@@ -26,6 +26,7 @@ import {
   placePickedLots,
   untrackedByPlace,
 } from '../stock/lot-allocation';
+import { shortDated } from '../stock/not-expired';
 import { placesToPick } from '../stock/pick-places';
 import { pathsOf, type PlaceSeen, placesSeen } from '../stock/place-paths';
 import { StockService, type Tx } from '../stock/stock.service';
@@ -585,6 +586,20 @@ export class ShippingService {
         ...(names.checkedBy ? { checkedBy: names.checkedBy } : {}),
       });
 
+      // How many of its lots left with fewer days than the customer
+      // needs, chosen by hand or printed before they became so (ADR-097,
+      // A8, S37a): a count, never a lot's code. None without a minimum.
+      if (minDaysLeft) {
+        recordContext({
+          shortDatedLots: await this.shortDatedLots(
+            tx,
+            organizationId,
+            shipment.id,
+            minDaysLeft,
+          ),
+        });
+      }
+
       if (listFollowed) {
         await this.keepWhyItDiffers(
           tx,
@@ -665,6 +680,36 @@ export class ShippingService {
       differences: differences.length,
       differsReasonGiven: kept !== null,
     });
+  }
+
+  /**
+   * The lots a shipment took with fewer days left than `minDaysLeft` on
+   * the day it left, by the one test (shortDated), each lot once though
+   * it left from two shelves.
+   */
+  private async shortDatedLots(
+    tx: Tx,
+    organizationId: string,
+    shipmentId: string,
+    minDaysLeft: number,
+  ): Promise<number> {
+    const org = sql`${organizationId}::uuid`;
+    const today = await todayOf(tx, organizationId);
+    const [row] = (
+      await tx.execute<{ lots: number }>(sql`
+        select count(distinct lt.id)::int as lots
+        from stock_movements sm
+        join lots lt
+          on lt.id = sm.lot_id
+          and lt.organization_id = ${org}
+        where sm.organization_id = ${org}
+          and sm.reference_type = 'shipment'
+          and sm.reference_id = ${shipmentId}::uuid
+          and sm.reason = 'shipment'
+          and ${shortDated(today, minDaysLeft)}
+      `)
+    ).rows;
+    return row.lots;
   }
 
   /** Locked for Ship, which changes the order; unlocked for a read. */
