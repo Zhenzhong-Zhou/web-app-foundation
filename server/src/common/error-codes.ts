@@ -190,6 +190,52 @@ export const ERROR_CODES = {
    * password field, as for password_incorrect (#120).
    */
   passwordRefused: 'password_refused',
+  /**
+   * Ship follows the latest pick list, and a line's printed lot has left
+   * its shelf, expired since, or the quantity sent is not the print's
+   * (ADR-097, R8): nothing moved, the message names the lot and the gap,
+   * and `details.lineId` is the line, whose Choose lots the dialog opens.
+   */
+  pickListChanged: 'pick_list_changed',
+  /**
+   * The organization ships from a printed pick list, and a line sent is
+   * not covered by the latest list printed from the place chosen, or no
+   * list was (ADR-097, R14): nothing moved, the message says to print or
+   * to leave the line out, and `details.lineId` is the first such line.
+   */
+  pickListNeeded: 'pick_list_needed',
+  /**
+   * The organization ships from a printed pick list, and a shipment that
+   * differs from the list it follows gives no reason (ADR-097, R15):
+   * nothing moved, and the dialog shows Why it differs with the message
+   * under it and the focus there.
+   */
+  pickListReasonNeeded: 'pick_list_reason_needed',
+  /**
+   * A shipment that follows a pick list gives no Picked by while the
+   * organization ships from a printed list (ADR-097, R16): at Ship or at
+   * a correction, nothing changed; the dialog says it under Picked by,
+   * with the focus there.
+   */
+  pickedByNeeded: 'picked_by_needed',
+  /**
+   * As picked_by_needed, for Checked by while a second person checks each
+   * shipment (R16, S33a): said under Checked by.
+   */
+  checkedByNeeded: 'checked_by_needed',
+  /**
+   * Checked by is the same name as Picked by, whatever the capitals,
+   * while a second person checks each shipment (R16, S33a): said under
+   * Checked by.
+   */
+  checkedBySamePerson: 'checked_by_same_person',
+  /**
+   * A new batch's Expires breaks Record output's rules (ADR-032 amended,
+   * #331): later than a lot the run is made from, none where those lots
+   * have a day, or today or before; the message says which and the day to
+   * give, and the dialog marks Expires.
+   */
+  outputExpiryRefused: 'output_expiry_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -223,6 +269,8 @@ export interface ErrorDetails {
    */
   lotId?: string;
   lotCode?: string;
+  /** The order line a refusal is about (ADR-097, R8, R14). */
+  lineId?: string;
 }
 
 /**

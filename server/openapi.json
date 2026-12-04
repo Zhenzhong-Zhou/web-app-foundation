@@ -921,6 +921,8 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1110,6 +1112,8 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1561,8 +1565,8 @@
               "pattern": "^(thumb|full)$",
               "type": "string",
               "enum": [
-                "thumb",
-                "full"
+                "full",
+                "thumb"
               ]
             }
           },
@@ -1680,6 +1684,8 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -1869,6 +1875,8 @@
                 "order.line_received",
                 "order.shipped",
                 "order.shipment_voided",
+                "order.shipment_updated",
+                "order.pick_list_printed",
                 "order.return_received",
                 "order.line_added",
                 "order.line_updated",
@@ -3774,6 +3782,14 @@
               "minimum": 1,
               "maximum": 100,
               "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -8701,7 +8717,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShipmentEnvelope"
+                  "$ref": "#/components/schemas/ShippedEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
+    "/v1/orders/{id}/shipments/places": {
+      "get": {
+        "operationId": "ShipmentsController_places_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipFromPlaces"
                 }
               }
             }
@@ -8740,6 +8786,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PackingSlip"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Shipments"
+        ]
+      },
+      "patch": {
+        "operationId": "ShipmentsController_updateDetails_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shipmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShipmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shipment"
                 }
               }
             }
@@ -9066,6 +9166,109 @@
         },
         "tags": [
           "OrderDocuments"
+        ]
+      }
+    },
+    "/v1/orders/{id}/pick-lists": {
+      "post": {
+        "operationId": "PickListsController_print_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintPickListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickListEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PickLists"
+        ]
+      }
+    },
+    "/v1/orders/{id}/pick-lists/{pickListId}/pdf": {
+      "get": {
+        "operationId": "PickListsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pickListId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PickLists"
         ]
       }
     },
@@ -13736,6 +13939,9 @@
           },
           "tracksLots": {
             "type": "boolean"
+          },
+          "hasActiveRecipe": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13746,7 +13952,8 @@
           "productName",
           "type",
           "unitOfMeasure",
-          "tracksLots"
+          "tracksLots",
+          "hasActiveRecipe"
         ]
       },
       "ProductTranslation": {
@@ -14857,6 +15064,12 @@
           "licenceRequired": {
             "type": "boolean"
           },
+          "shipNeedsPickList": {
+            "type": "boolean"
+          },
+          "shipNeedsSecondCheck": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -14984,6 +15197,8 @@
           "licenceNotInForcePolicy",
           "licenceExpiredPolicy",
           "licenceRequired",
+          "shipNeedsPickList",
+          "shipNeedsSecondCheck",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -15062,6 +15277,12 @@
             ]
           },
           "licenceRequired": {
+            "type": "boolean"
+          },
+          "shipNeedsPickList": {
+            "type": "boolean"
+          },
+          "shipNeedsSecondCheck": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -15600,9 +15821,21 @@
           }
         }
       },
-      "ProductionRun": {
+      "RunListEntry": {
         "type": "object",
         "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "variantName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -15700,6 +15933,9 @@
           }
         },
         "required": [
+          "sku",
+          "productName",
+          "variantName",
           "id",
           "outputVariantId",
           "bomId",
@@ -15725,7 +15961,7 @@
           "entries": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ProductionRun"
+              "$ref": "#/components/schemas/RunListEntry"
             }
           },
           "nextCursor": {
@@ -15892,9 +16128,66 @@
           "consumed"
         ]
       },
+      "OutputExpiry": {
+        "type": "object",
+        "properties": {
+          "expiresBy": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiredAsMade": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiresBy",
+          "lotId",
+          "code",
+          "expiredAsMade"
+        ]
+      },
       "RunDetail": {
         "type": "object",
         "properties": {
+          "licenceOverriddenByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunLine"
+            }
+          },
+          "componentLots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentLot"
+            }
+          },
+          "outputExpiry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputExpiry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outputLots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -15923,13 +16216,13 @@
             "type": "string"
           },
           "status": {
+            "type": "string",
             "enum": [
               "draft",
               "cancelled",
               "released",
               "completed"
-            ],
-            "type": "string"
+            ]
           },
           "reference": {
             "type": [
@@ -15956,16 +16249,16 @@
             ]
           },
           "licenceStatusAtRelease": {
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "expired",
               "none",
               "current",
               "not_in_force",
               null
-            ],
-            "type": [
-              "string",
-              "null"
             ]
           },
           "licenceOverriddenBy": {
@@ -15989,33 +16282,14 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
-          },
-          "licenceOverriddenByName": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunLine"
-            }
-          },
-          "componentLots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ComponentLot"
-            }
-          },
-          "outputLots": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         },
         "required": [
+          "licenceOverriddenByName",
+          "lines",
+          "componentLots",
+          "outputExpiry",
+          "outputLots",
           "id",
           "outputVariantId",
           "bomId",
@@ -16032,11 +16306,7 @@
           "licenceOverriddenBy",
           "licenceOverrideReason",
           "notes",
-          "createdAt",
-          "licenceOverriddenByName",
-          "lines",
-          "componentLots",
-          "outputLots"
+          "createdAt"
         ]
       },
       "IssuePlanLot": {
@@ -16070,6 +16340,9 @@
           },
           "taken": {
             "type": "boolean"
+          },
+          "expired": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -16079,7 +16352,8 @@
           "expiresAt",
           "onHand",
           "take",
-          "taken"
+          "taken",
+          "expired"
         ]
       },
       "IssuePlanLine": {
@@ -16118,6 +16392,9 @@
               "string",
               "null"
             ]
+          },
+          "expired": {
+            "type": "string"
           }
         },
         "required": [
@@ -16128,7 +16405,8 @@
           "supplyType",
           "quantity",
           "lots",
-          "shortBy"
+          "shortBy",
+          "expired"
         ]
       },
       "CheckedLicence": {
@@ -21690,6 +21968,12 @@
               null
             ]
           },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "notes": {
             "type": [
               "string",
@@ -21709,6 +21993,7 @@
           "purchasePriceListId",
           "documentLanguage",
           "documentSecondLanguage",
+          "minDaysLeft",
           "notes",
           "isActive"
         ]
@@ -21891,6 +22176,12 @@
               "null"
             ]
           },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "notes": {
             "type": [
               "string",
@@ -21922,6 +22213,7 @@
           "purchasePriceListId",
           "documentLanguage",
           "documentSecondLanguage",
+          "minDaysLeft",
           "notes",
           "isActive",
           "addresses",
@@ -21971,6 +22263,14 @@
               "zh-Hans",
               null
             ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
           }
         },
         "required": [
@@ -22048,6 +22348,14 @@
               "zh-Hans",
               null
             ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
           }
         }
       },
@@ -22417,6 +22725,41 @@
           "expectedAt",
           "late",
           "line"
+        ]
+      },
+      "PickList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "printedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "printedAt",
+          "locationId",
+          "locationName",
+          "locationPath"
         ]
       },
       "ChosenSite": {
@@ -22836,6 +23179,22 @@
               "null"
             ]
           },
+          "pickingNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "deliverTo": {
             "anyOf": [
               {
@@ -22912,6 +23271,7 @@
           "reference",
           "expectedAt",
           "note",
+          "pickingNote",
           "deliverTo",
           "unsettledReturns",
           "counts",
@@ -23125,6 +23485,10 @@
             "type": "string",
             "maxLength": 1000
           },
+          "pickingNote": {
+            "type": "string",
+            "maxLength": 1000
+          },
           "deliverToId": {
             "type": [
               "string",
@@ -23189,6 +23553,10 @@
             "type": "string"
           },
           "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "pickingNote": {
             "type": "string",
             "maxLength": 1000
           },
@@ -23445,7 +23813,157 @@
           "lotCode"
         ]
       },
-      "ShipmentItem": {
+      "ShipmentDifference": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shipped": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "printed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "shipped",
+          "printed"
+        ]
+      },
+      "ShipmentPickList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "printedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "asPrinted": {
+            "type": "boolean"
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentDifference"
+            }
+          },
+          "differsReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickedByRequired": {
+            "type": "boolean"
+          },
+          "checkedByRequired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "printedAt",
+          "asPrinted",
+          "differences",
+          "differsReason",
+          "pickedByRequired",
+          "checkedByRequired"
+        ]
+      },
+      "ShipmentShelf": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "quantity"
+        ]
+      },
+      "ShippedItem": {
         "type": "object",
         "properties": {
           "expiry": {
@@ -23455,6 +23973,18 @@
               "none",
               null
             ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shelves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentShelf"
+            }
+          },
+          "lotCodeThen": {
             "type": [
               "string",
               "null"
@@ -23487,6 +24017,8 @@
         },
         "required": [
           "expiry",
+          "shelves",
+          "lotCodeThen",
           "sku",
           "description",
           "unitOfMeasure",
@@ -23539,10 +24071,38 @@
             "format": "date-time",
             "type": "string"
           },
+          "shippedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentPickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ShipmentItem"
+              "$ref": "#/components/schemas/ShippedItem"
             }
           }
         },
@@ -23555,7 +24115,139 @@
           "voidedAt",
           "voidReason",
           "createdAt",
+          "shippedByName",
+          "pickedBy",
+          "checkedBy",
+          "pickList",
           "items"
+        ]
+      },
+      "ShipFromLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "outstanding": {
+            "type": "string"
+          },
+          "canShip": {
+            "type": "string"
+          },
+          "heldForOthers": {
+            "type": "string"
+          },
+          "notHere": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "string"
+          },
+          "expiredLots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shortDated": {
+            "type": "string"
+          },
+          "printed": {
+            "type": "string"
+          },
+          "moreThanPrinted": {
+            "type": "string"
+          },
+          "covered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineId",
+          "outstanding",
+          "canShip",
+          "heldForOthers",
+          "notHere",
+          "expired",
+          "expiredLots",
+          "shortDated"
+        ]
+      },
+      "ShipFromPlace": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "hasPlacesInside": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipFromLine"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "type",
+          "hasPlacesInside",
+          "lines"
+        ]
+      },
+      "ShipFromPlaces": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipFromPlace"
+            }
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "shipNeedsPickList": {
+            "type": "boolean"
+          },
+          "pickedByRequired": {
+            "type": "boolean"
+          },
+          "checkedByRequired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "places",
+          "minDaysLeft",
+          "shipNeedsPickList",
+          "pickedByRequired",
+          "checkedByRequired"
         ]
       },
       "SlipAddress": {
@@ -23709,6 +24401,56 @@
           "region",
           "postalCode",
           "country"
+        ]
+      },
+      "ShipmentItem": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiry",
+          "sku",
+          "description",
+          "unitOfMeasure",
+          "lotCode",
+          "expiresAt",
+          "quantity"
         ]
       },
       "PackingSlip": {
@@ -23887,6 +24629,33 @@
           },
           "taken": {
             "type": "boolean"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "shortDated": {
+            "type": "boolean"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -23896,7 +24665,92 @@
           "expiresAt",
           "onHand",
           "take",
-          "taken"
+          "taken",
+          "expired",
+          "shortDated",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath"
+        ]
+      },
+      "PrintedLot": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none"
+            ],
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "shortBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "shortDated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiry",
+          "lotId",
+          "code",
+          "expiresAt",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "quantity",
+          "onHand",
+          "shortBy",
+          "expired",
+          "shortDated"
         ]
       },
       "ShipmentPlanLine": {
@@ -23928,6 +24782,15 @@
           },
           "exceedsOutstanding": {
             "type": "boolean"
+          },
+          "printed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintedLot"
+            }
+          },
+          "asPrinted": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23937,7 +24800,8 @@
           "tracksLots",
           "lots",
           "shortBy",
-          "exceedsOutstanding"
+          "exceedsOutstanding",
+          "printed"
         ]
       },
       "ShipmentPlan": {
@@ -23948,10 +24812,28 @@
             "items": {
               "$ref": "#/components/schemas/ShipmentPlanLine"
             }
+          },
+          "pickList": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minDaysLeft": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
-          "lines"
+          "lines",
+          "pickList",
+          "minDaysLeft"
         ]
       },
       "ShipLotDto": {
@@ -23963,6 +24845,10 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -24021,6 +24907,18 @@
           "note": {
             "type": "string",
             "maxLength": 1000
+          },
+          "differsReason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "pickedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "checkedBy": {
+            "type": "string",
+            "maxLength": 100
           }
         },
         "required": [
@@ -24028,14 +24926,33 @@
           "lines"
         ]
       },
-      "ShipmentEnvelope": {
+      "ShippedCounts": {
         "type": "object",
         "properties": {
+          "orderLines": {
+            "type": "number"
+          },
+          "shelves": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderLines",
+          "shelves"
+        ]
+      },
+      "ShippedEnvelope": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ShippedCounts"
+          },
           "shipment": {
             "$ref": "#/components/schemas/PackingSlip"
           }
         },
         "required": [
+          "counts",
           "shipment"
         ]
       },
@@ -24051,6 +24968,27 @@
         "required": [
           "reason"
         ]
+      },
+      "UpdateShipmentDto": {
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "checkedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
       },
       "OrderReturn": {
         "type": "object",
@@ -24299,6 +25237,29 @@
         },
         "required": [
           "orderReturn"
+        ]
+      },
+      "PrintPickListDto": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fromLocationId"
+        ]
+      },
+      "PickListEnvelope": {
+        "type": "object",
+        "properties": {
+          "pickList": {
+            "$ref": "#/components/schemas/PickList"
+          }
+        },
+        "required": [
+          "pickList"
         ]
       },
       "ReturnAuthorizationSummary": {
@@ -26051,6 +27012,8 @@
           "order.line_received",
           "order.shipped",
           "order.shipment_voided",
+          "order.shipment_updated",
+          "order.pick_list_printed",
           "order.return_received",
           "order.line_added",
           "order.line_updated",
@@ -26150,7 +27113,14 @@
           "stock_not_usable",
           "lot_code_in_use",
           "lot_code_former",
-          "password_refused"
+          "password_refused",
+          "pick_list_changed",
+          "pick_list_needed",
+          "pick_list_reason_needed",
+          "picked_by_needed",
+          "checked_by_needed",
+          "checked_by_same_person",
+          "output_expiry_refused"
         ]
       },
       "ApiVocabulary": {
@@ -26226,6 +27196,10 @@
           },
           "lotCode": {
             "type": "string"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

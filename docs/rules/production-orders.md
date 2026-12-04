@@ -38,6 +38,22 @@ file is kept is in the [README](README.md).
   [test](../../client/src/production/create-run-dialog.test.tsx) "plans with the recipe the select is showing" ·
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
   [Help](../../client/src/help/guides/en/production.md#plan-a-run-plan)
+- **Making lists the items with a promoted recipe first, under With a
+  recipe, then every other under No recipe yet,** each still to be chosen,
+  its type at the end of its row, since a run may be planned before its
+  recipe is promoted. Not by type: a blend made in house is a raw
+  material, and a run makes it too. An item has a promoted recipe only
+  for one that is active; a draft or an archived one alone is none. Each
+  group keeps the catalogue's order, or a search's. The catalogue's read
+  says it for every item at once.
+  [ADR-092](../adr/0092-items.md#decision--pickers-put-the-tasks-types-first) ·
+  [ADR-029](../adr/0029-a-bill-of-materials-is-a-header-plus-lines-and-nesting-is-data.md#decision--a-header-table-and-versioning-by-snapshot-at-consumption) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says an item has a promoted recipe for an active one alone: not a draft, not an archived one, not another organization’s" ·
+  [test](../../client/src/components/variant-picker.test.tsx) "lists what a run makes with a recipe first, then the rest under No recipe yet, each type at the end of its row" ·
+  [test](../../client/src/components/variant-picker.test.tsx) "keeps the server’s order within a run’s groups while a search is typed" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference" ·
+  [Help](../../client/src/help/guides/en/production.md#plan-a-run-plan) ·
+  MC-516
 - **Plan run waits for the item's recipes: it stays off until they have
   answered.** If they cannot be read, the dialog says "Could not load the
   item's recipes." with Try again beside it, which reads them again, and
@@ -135,32 +151,66 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "scales the recipe, issues stocked lines, and consumes nothing" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "writes no consumption movement for an external line"
 - **Components already where the run is made do not move.** Nothing is
-  issued for them, and close consumes them straight from that place.
+  issued for them, and close consumes them straight from that place,
+  earliest expiry first, never an expired lot, so the issue plan gives
+  the shortfall there before release, expired lots left out, and close
+  is refused when too few good lots are left, saying how many expired.
+  The release dialog says that shortfall, how much there has expired,
+  and that the run is made there, so Release moves nothing and close
+  takes the components from that place.
   [ADR-032](../adr/0032-production-runs.md#decision--close-tops-up-from-source-when-wip-is-short) ·
-  [test](../../server/test/production-orders.e2e-spec.ts) "issues nothing when the source is the run location, and still consumes"
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues nothing when the source is the run location, and still consumes" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes no expired lot at the close of a run made where its components sit (S1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives how much at the source has expired, beside a good lot and where the run is made (R3, S16)" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "says the shortfall before release, how much there has expired, and where the run is made, that close takes them from there (S1a, S16)" ·
+  [Help](../../client/src/help/guides/en/production.md#if-something-is-refused-refused) ·
+  MC-514
 - **A lot-tracked component is taken earliest expiry first,** lots that
   never expire last, split across lots when one is not enough, each lot
-  its own move. The dialog shows the pick before Release is pressed;
-  release picks again against stock as it is then.
+  its own move, and never a lot expired by the organization's today,
+  which the dialog's pick lists last, taking nothing. The dialog shows
+  the pick before Release is pressed; release picks again against stock
+  as it is then. Its Choose lots is the table Ship draws, each lot's code
+  a link to its trace: an expired lot reads "Expired N days ago", takes
+  no quantity, and the line under the table says to write it off. Where the place is short, the dialog says by
+  how much across its lots still in date, and how much there has
+  expired, the issue plan's own figure, "0.0000" when none, written as
+  Ship from's read writes it, and then said nowhere, as Ship says it.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "issues earliest expiry first, splitting across lots" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "previews the same pick without moving anything" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues no expired lot, the preview listing it last and taking nothing (R1)" ·
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
+  [test](../../client/e2e/production.spec.ts) "Choose lots at release lists an expired lot taking no quantity, the line under the table saying why" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "lists an expired lot in Choose lots with no quantity, the line under the table saying why, and releases the lots used" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives how much at the source has expired, beside a good lot and where the run is made (R3, S16)" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "says the shortfall across all its lots where none there has expired" ·
   [Help](../../client/src/help/guides/en/production.md#release-a-run-release) ·
   MC-502
-- **Lots chosen by hand must add up to exactly what the line needs.**
-  Lots chosen for a component the maker supplies, or for one that does not
-  track lots, are refused.
+- **Lots chosen by hand must add up to exactly what the line needs,
+  and none may have expired.** Lots chosen for a component the maker
+  supplies, or for one that does not track lots, are refused; so is an
+  expired lot, the refusal naming it and saying to write it off. Where the components already sit where the
+  run is made, the lots chosen are not checked nor used, and close takes
+  its own, a fault (#777).
   [ADR-039](../adr/0039-component-lots.md#decision--a-person-can-replace-the-pick-for-a-line) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "takes hand-picked lots instead of the default" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses hand-picked lots that do not add up" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#release-a-run-release)
 - **A place short of a component cannot release the run, and nothing
   moves.** For a lot-tracked component the refusal names it and how
-  short it is.
+  short it is, or, where expired lots there are part of the gap, how
+  many can go into the run and how many there have expired.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release the lots cannot cover, naming the component" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#if-something-is-refused-refused)
 - **Release, and a top-up at close, take only usable stock no confirmed
@@ -273,6 +323,36 @@ file is kept is in the [README](README.md).
   [test](../../client/e2e/production.spec.ts) "plans, releases by lot, records output and closes a run" ·
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
   MC-503
+- **A new batch expires no later than the lots it is made from.** Its
+  latest day is the earliest among the lots release moved to the run,
+  expired or not, and, for a run made where its components sit, the
+  first lot its close would take now, a forecast until the close; a lot
+  with no day, or with its day still to add, counts for nothing. Record
+  output fills Expires with it and says which lot gives it. Refused under
+  Expires: a later day, naming the lot and its day; no day where there
+  is a latest day; and today or before, unless the latest day is itself
+  today or before, when a day on or before it is taken. Where that day
+  has passed, an issued lot expired since, the dialog says in amber that
+  the batch is expired as made; a lot whose last day is today is still
+  usable today, so a batch it gives that day is not. A batch joined, by its id or a code the item has, keeps its own
+  day.
+  [ADR-032, amended](../adr/0032-production-runs.md#amendment-december-2026--a-new-batch-expires-no-later-than-its-lots-331-adr-097) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives the earliest day of the lots release moved, and refuses a later one, naming the lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses no day where a lot is dated, and allows it where none is (S27a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes, for a run made where its components sit, the first lot its close would take (S26a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "does not call a batch expired as made on its lot’s last day, and takes that day" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses today or before otherwise, with or without a dated lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "counts a lot with no day, and one with its day to add, for nothing" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "leaves a batch joined with its own day, by its id or its code" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "is not found from another organization" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "fills Expires with the day the run’s lots allow, saying which lot gives it, and sends it" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "says in amber before Record that a batch dated by an expired lot is expired as made" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "says the server’s refusal of a later day under Expires, focus there, once, and clears it when the day changes" ·
+  [test](../../client/src/production/record-output-dialog.test.tsx) "leaves Expires empty, with no line, where the run’s lots have no day" ·
+  [test](../../client/e2e/production.spec.ts) "Record output fills Expires with the day of the run’s earliest lot and refuses a later one at its field" ·
+  [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
+  MC-515
 - **Output is never capped by the plan.** A run that makes more or less
   than planned is ordinary; only the flag at close says so.
   [ADR-032](../adr/0032-production-runs.md#decision--output-is-a-repeatable-event-closing-is-explicit) ·
@@ -295,12 +375,15 @@ file is kept is in the [README](README.md).
   no test
 - **Using more than planned is fine: the extra is moved from where the
   line's components came from, then consumed.** It continues the lots
-  release issued, then the next to expire.
+  release issued, then the next to expire, passing over a lot expired
+  since, even one release took.
   [ADR-032](../adr/0032-production-runs.md#decision--close-tops-up-from-source-when-wip-is-short) ·
   [ADR-039](../adr/0039-component-lots.md#decision--close-consumes-the-lots-the-run-was-given) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up from the source when consumption runs over plan" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan from the next lot to expire" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "tops up first from the lots picked at release" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan past a lot expired since release, even one the run was issued" ·
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
   MC-504
 - **Using less leaves the rest where the run is made,** for a person to
@@ -310,13 +393,16 @@ file is kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close)
 - **A lot-tracked component is consumed from the lots this run was
   given,** not from whatever else shares the place, so the recall trail
-  stays exact. A run released before its component started tracking lots
+  stays exact, expired since or not: that stock left its shelf at
+  release. A run released before its component started tracking lots
   was given that stock with no lot, so it is given the lot that took it
   at the run's place, and closes against it at that lot's cost.
   [ADR-039](../adr/0039-component-lots.md#decision--close-consumes-the-lots-the-run-was-given) ·
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--the-cost-goes-with-the-stock-and-what-waits-still-waits) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "consumes the lots the run was given, and shows them" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "closes a run released before its component started against the start lot at its place, at the lot’s cost, no other lot there taken (Q2a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "still consumes at close a lot the run was issued and that has expired since (A2)" ·
   MC-513
 - **A line, or the output, 10% or more off plan either way is flagged,
   never refused.** Close answers with each, the run's page shows them
@@ -375,13 +461,31 @@ file is kept is in the [README](README.md).
   no test ·
   [Help](../../client/src/help/guides/en/production.md#words-youll-meet-words) ·
   MC-1536
-- **Production lists runs newest first, 25 at a time, narrowed by status,
-  by the day planned, and by part of the reference.**
+- **Production lists runs newest first, 25 at a time, each named by its
+  item first: its name in the reader's language, its code under it.**
+  Then its reference, a dash where it has none, its status, quantity,
+  what it produced and who makes it, and last, headed Created, the day it
+  was made: a run has no number or planned day of its own. The item stays
+  in view while the table scrolls sideways.
+  [ADR-092](../adr/0092-items.md#decision--a-row-the-name-first-its-stock-read-from-inventory) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "names each run’s item, and finds a run by its item’s code or name as well as by its reference" ·
+  [test](../../server/test/item-names.e2e-spec.ts) "lists every operation that names an item, each reading the language or keeping the base" ·
+  [test](../../client/src/production/production-orders-page.test.tsx) "heads its columns Item, Reference, Status, Quantity, Produced, Made by and Created, the row’s Open last" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference" ·
+  [Help](../../client/src/help/guides/en/production.md#find-a-run-find) ·
+  MC-516
+- **It is narrowed by status, by the day made, and by a search that finds
+  part of the reference, or the item's code or any of its names,** as
+  every search finds an item. A list its filters leave empty names them,
+  with Show all runs, which clears them and the search.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--a-date-range-on-the-lists-that-have-a-date-people-ask-by) ·
   [ADR-056](../adr/0056-search.md#decision--what-is-searched-by-what) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "pages with a cursor and stops when there is nothing left" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "names each run’s item, and finds a run by its item’s code or name as well as by its reference" ·
+  [test](../../client/src/production/production-orders-page.test.tsx) "names the filters a list left empty, and Show all runs clears them" ·
   partly tested ·
-  MC-1536 · MC-1557
+  [Help](../../client/src/help/guides/en/production.md#find-a-run-find) ·
+  MC-1536 · MC-1557 · MC-516
 - **A run's page lists its components only once it is released,** each
   with what was planned and used, and the lots that went in. A component
   the maker supplied shows a dash for used.

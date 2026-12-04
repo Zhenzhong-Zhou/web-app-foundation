@@ -137,10 +137,14 @@ Every document is a PDF the server draws (ADR-071), in the same few pieces.
   raised it, come from `core/documents/parties.ts`, read in the
   document's own transaction.
 - **Its words** are server messages in all three catalogues, through
-  `doc.label` and `doc.lines`; its figures go through `format.ts`, money
+  `doc.label` and `doc.lines`; a label holding a value, "Shipped
+  {date}", goes through `doc.labelled`, the phrase for one language and
+  the label alone for two, drawn by `said`, so the value prints once
+  (ADR-054, amended for #747). Its figures go through `format.ts`, money
   and unit prices from their strings. A calendar day, an invoice's date,
-  is written as it is; a moment's day, when a slip shipped, goes through
-  `doc.dayOf`, in the organization's time zone (ADR-072).
+  goes through `doc.day`; a moment's day, when a slip shipped, through
+  `doc.dayOf`, in the organization's time zone (ADR-072); both write
+  YYYY-MM-DD on a document in two languages.
 
 ## A new email
 
@@ -1236,6 +1240,13 @@ Use these rather than writing the thing again on a page:
   break, rather than run off a phone's screen; a page heading is left alone.
 - **`LotLink`** for a lot's code wherever it appears: kept whole, a link to
   its trace, which offers Back (ADR-093; the design language's Rows).
+- **`LotPickTable`** (`inventory/lot-pick-table.tsx`) for a line's Choose
+  lots, in Ship's dialog and in Release's: each lot a link to its trace
+  with its expiry, what is on hand and a field for how much to take, a
+  Shelf column from a whole site. An expired lot is listed, "Expired N
+  days ago", and takes no quantity, the line under the table saying why,
+  by the server's `expired` and never a day count of the screen's own
+  (ADR-097, #282).
 - **`IconBadge`** for an icon on a tinted square or circle, a tile's, a
   card's, a way in's or a row's mark: square with the control's corner, or
   round, its colours the caller's (#505's 52). Never a box drawn by hand.
@@ -1439,6 +1450,11 @@ names.
   days (the square logo's step 2, 25 October 2026). A security fix is
   taken at once, its publisher and diff looked at first; any other
   exception is Bob's, named in its commit message.
+- **The Dependabot alerts too:** the same step reads the Dependabot
+  alerts page for every lock file, those of `server/`, `client/` and
+  `scripts/fix-issue/`, since `npm audit` lags behind it and named none
+  of Dependabot alerts 19, 21 and 22 when they opened (2 December 2026,
+  [engineering.md](engineering.md#how-code-is-delivered)).
 - **A new tool or package** is pinned to a release at least 14 days old.
 - **A high advisory in what ships, with no fixed release yet,** fails
   CI's audit (#268, ADR-084), and with it every deploy, a hotfix's too,

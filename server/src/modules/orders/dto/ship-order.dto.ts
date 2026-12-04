@@ -22,6 +22,15 @@ class ShipLotDto {
   @IsString()
   @IsPositiveDecimal()
   quantity!: string;
+
+  /**
+   * The shelf it leaves from: one the shipment draws on, inside Ship from
+   * or Ship from itself. None: the lot's shelves there, in path order
+   * (ADR-097, S3).
+   */
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
 }
 
 /**
@@ -38,7 +47,8 @@ class ShipLineDto {
 
   /**
    * Hand-picked lots, replacing earliest-expiry-first for this line only. They
-   * must add up to `quantity`; the server checks, in SQL.
+   * must add up to `quantity`, and none may have expired (ADR-097); the
+   * server checks, in SQL.
    */
   @IsOptional()
   @IsArray()
@@ -60,6 +70,11 @@ class PreviewLineDto {
 }
 
 export class ShipOrderDto {
+  /**
+   * Ship from: an exact place, or one with places inside it, a site or a
+   * zone, whose places marked available are drawn on, each lot leaving
+   * its own shelf (ADR-097, R4).
+   */
   @IsUUID()
   fromLocationId!: string;
 
@@ -96,9 +111,38 @@ export class ShipOrderDto {
   @IsString()
   @MaxLength(1000)
   note?: string;
+
+  /**
+   * Why the shipment differs from the pick list it follows (ADR-097,
+   * R15). The server decides whether it differs: kept only where it does,
+   * and needed there while the organization ships from a printed list.
+   */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(500)
+  differsReason?: string;
+
+  /**
+   * The names signed on the pick list it follows, as typed (ADR-097,
+   * R16): kept only where the shipment follows a list, and needed there
+   * by the organization's switches, Checked by then another name.
+   */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(100)
+  pickedBy?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(100)
+  checkedBy?: string;
 }
 
 export class PreviewShipmentDto {
+  /** As a shipment's: an exact place, or one with places inside it. */
   @IsUUID()
   fromLocationId!: string;
 

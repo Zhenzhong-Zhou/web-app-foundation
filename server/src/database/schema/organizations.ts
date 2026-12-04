@@ -133,6 +133,25 @@ export const organizations = pgTable(
     licenceRequired: boolean('licence_required').notNull().default(false),
 
     /**
+     * Whether Ship needs a pick list (ADR-097, R14): while on, Ship
+     * refuses a line the latest list printed from the place chosen does
+     * not cover, so the lot taken from the shelf is the lot recorded. Off
+     * by default, which is shipping as before: a list may be printed or
+     * not.
+     */
+    shipNeedsPickList: boolean('ship_needs_pick_list').notNull().default(false),
+
+    /**
+     * Whether a second person checks each shipment (ADR-097, R16, S33a):
+     * while on, a shipment that follows a list needs Checked by too, a
+     * different name from Picked by. Only beside Ship needs a pick list,
+     * which the check below holds; off by default, as today.
+     */
+    shipNeedsSecondCheck: boolean('ship_needs_second_check')
+      .notNull()
+      .default(false),
+
+    /**
      * What this organization's documents print in, for partners with no
      * choice of their own (ADR-054): one language, or two for a bilingual
      * sheet — French with English, Chinese with English. English until
@@ -314,6 +333,12 @@ export const organizations = pgTable(
     check(
       'organizations_idle_sign_out_scope_check',
       sql`${t.idleSignOutScope} in ('unticked', 'everyone')`,
+    ),
+    // A second person's check is of a shipment picked from a printed
+    // list, so it is never on while the list is not needed (R16, S33a).
+    check(
+      'organizations_second_check_needs_list_check',
+      sql`not ${t.shipNeedsSecondCheck} or ${t.shipNeedsPickList}`,
     ),
     check(
       'organizations_expiry_days_check',

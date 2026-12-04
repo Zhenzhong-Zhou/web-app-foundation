@@ -17,6 +17,10 @@ const SHIPMENT: Shipment = {
   createdAt: '2026-09-24T17:00:00.000Z',
   voidedAt: null,
   voidReason: null,
+  shippedByName: 'Dana Lee',
+  pickedBy: null,
+  checkedBy: null,
+  pickList: null,
   items: [],
 };
 

@@ -20,6 +20,7 @@ import {
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
+import { inDays } from './utils/time-zones';
 
 interface OrderResponse {
   id: string;
@@ -111,15 +112,15 @@ describe('Returns (e2e)', () => {
 
     await receive(org, focus, shelf, '10', {
       code: 'EARLY',
-      expiresAt: '2026-12-01',
+      expiresAt: inDays(30),
     });
     await receive(org, focus, shelf, '20', {
       code: 'LATE',
-      expiresAt: '2027-06-01',
+      expiresAt: inDays(180),
     });
     await receive(org, focus, shelf, '5', {
       code: 'OTHER',
-      expiresAt: '2028-01-01',
+      expiresAt: inDays(400),
     });
     await receive(org, scoop, shelf, '50');
 

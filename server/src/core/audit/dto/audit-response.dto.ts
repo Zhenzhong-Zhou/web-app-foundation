@@ -7,12 +7,13 @@ import type { ReferenceKind } from '../audit-references';
 
 /**
  * A kind a reference can link to: every kind but a person, whom the log
- * never names (ADR-038), a record of no stated kind, and a shipment, which
- * links to its order (ADR-076).
+ * never names (ADR-038), a record of no stated kind, a shipment, which
+ * links to its order (ADR-076), and a pick list, which has no page
+ * (ADR-097, R15).
  */
 export type AuditLinkKind = Exclude<
   ReferenceKind,
-  'person' | 'record' | 'shipment'
+  'person' | 'record' | 'shipment' | 'pick_list'
 >;
 
 /** Where a reference links: a kind of record and its id (ADR-076). */

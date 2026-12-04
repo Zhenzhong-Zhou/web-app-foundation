@@ -31,12 +31,83 @@ On a purchase, **Receipts** lists each delivery with its lot and who received it
 ## Ship a sale {#ship}
 
 1. Open the confirmed sale and press **Ship**.
-2. Choose where it ships from, and how much of each item. Lots are taken earliest expiry first, or **Choose lots** to pick them yourself. A lot whose expiry has not been entered still ships, with an amber line naming it: its expiry reads **Expiry to add**, and the packing slip shows none until it is added.
-3. Add the carrier and tracking number if you have them, and press **Ship**.
+2. Choose where it ships from. **Ship from** offers only the places that hold what the order still has to ship, each by its path and with how much of the order can ship there, and the one that ships the most comes first, already chosen. It may be a shelf, or a whole site or zone: from a site each lot leaves from its own shelf, and the shipment keeps the place you chose.
+3. Each item’s quantity is filled with what can ship from that place, and you can lower it. Lots are taken earliest expiry first, and never an expired one, or **Choose lots** to pick them yourself. A lot whose expiry has not been entered still ships, with an amber line naming it: its expiry reads **Expiry to add**, and the packing slip shows none until it is added.
+4. Add the carrier and tracking number if you have them, and press **Ship**.
 
-Everything listed ships together, or nothing does: set a line to 0 to leave it for later. The packing slip and the invoice start from the shipment, on **Shipments**.
+Everything listed ships together, or nothing does: set a line to 0 to leave it for later. The packing slip and the invoice start from the shipment, on **Shipments**. There, a lot whose code was corrected after the shipment left reads “shipped as ASH-06O1” under its code today: the code on the boxes the customer holds.
+
+No carrier or tracking number yet? Ship without them. Once you have them, press **Edit shipment details** on the shipment, on **Shipments**: an emptied field clears it, and its packing slip prints what you saved. A voided shipment keeps them as they were.
 
 > Only someone who may receive goods sees **Receive**, and only someone who may ship sees **Ship**. To do either, ask someone who may change roles.
+
+## Why a quantity is less than ordered {#less}
+
+Ship fills each line with what can ship from the place chosen, which may be less than the order still needs. Before you press **Ship**, an amber line under the item says why:
+
+- Other orders hold it: confirmed sales ahead of this one hold their stock, and this order does not take it.
+- It is not in stock there: it sits at another place, or has not come in yet.
+- It has expired there: see below.
+- The customer needs more days left on a lot than it has: see below.
+
+Where a place above this one ships more, the line says which to choose, to take the rest from the shelves inside it. Choosing another place fills every line again and says what changed. The rest stays on the order for a later shipment, and nothing is refused after **Ship** for it. With nothing able to ship from the place, **Ship** is off, and **See where it stands** opens the item.
+
+## An expired lot {#expired}
+
+A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
+
+## A customer who needs days left {#days-left}
+
+Some customers refuse stock near its expiry. On their partner’s page, **Edit** and **Days left needed on a lot** set how many days a lot must have left on the day it ships. Ship and the pick list then leave out a lot with fewer, and the line before **Ship** says how many have fewer. In **Choose lots** such a lot reads “Fewer than 180 days left” and takes nothing unless you type a quantity: if the customer agrees to it, choose it, and it ships with an amber line saying so. A lot with no expiry is always taken, and a pick list says the customer’s days at its top.
+
+## Print a pick list {#pick-list}
+
+A pick list is a paper to carry to the shelf. On a confirmed sale with something still to ship, press **Pick list**, beside **Ship**; or press **Print pick list** in Ship, to print from the place chosen there. The PDF opens in a new tab, in your language, and lists what can ship now from that place: each lot on each shelf in shelf order, with its expiry and quantity, a blank for what you picked, a box to tick, a blank for another lot taken, and “Picked by” and “Checked by” at the foot. What cannot be picked is said at its top.
+
+Every print is kept and numbered, and a new one names the print it replaces. The sale’s page says when the latest was printed, which print and from where, with **Open it again**. A pick list is not a hold: another order may take its lots before you ship. It is never among the customer’s documents.
+
+The **Picking note** on the order’s form is for your own people, on a sale only. It is printed at the top of the pick list and shown in Ship, and it is on no customer’s document: not the packing slip, the invoice or the pro forma.
+
+> Only someone who may ship sees **Pick list** and **Print pick list**. To print one, ask someone who may change roles.
+
+## When the paper and the shelf differ {#paper}
+
+Once a list is printed, **Ship from** starts at the place it was printed from, and Ship follows it: each line the list covers is filled with the printed quantity, from the printed lots, under a line that reads “Lots as on Print 1”. **Use the lots as printed** goes back to them in **Choose lots**. Where the shelf is no longer as the paper says, you are told before **Ship**, never after:
+
+- More can ship than the list says, because stock came in since: a plain line says how many more, and that printing the list again comes first, since nobody has picked them, or you can choose lots.
+- You type another quantity, fewer or more: the line no longer shows the printed lots, and asks you to choose lots for that quantity. **Choose lots** opens with the lots it would take, earliest expiry first: check them against the shelf, and press **Use these lots**.
+- A printed lot has left its shelf or expired since: an amber line names the lot, what its shelf holds now and how short it is. **Ship** is refused until you choose lots or print the list again, and focus goes to that line’s **Choose lots**.
+
+Ship never swaps one lot for another without telling you, and the shipment records the lots that left, which a recall depends on.
+
+## When Ship needs a pick list {#needs-list}
+
+Your organization may choose, under **Stock** on its settings, that every sale ships from a printed pick list. Then:
+
+- With no list printed from the place chosen, Ship says so, **Print pick list** is its main button, and **Ship** stays off until the list is printed. Once it is, Ship follows it, as above.
+- A line not on the latest list, such as one added after the print or partly shipped since, is named in amber under it: print the list again, or clear its quantity to ship the other lines now.
+- Fewer picked than the list still ships: **Choose lots** and lower one.
+
+## When a shipment differs from its list {#differs}
+
+A shipment that follows a pick list keeps it. On the sale’s **Shipments** tab it says who shipped it and when, and either **As Print 1** or **Differs from Print 1**, a link that opens the list as it was printed.
+
+- Where it differs, an amber block names each difference: fewer or more of a lot than printed, a lot not on the list, or a printed lot that did not leave. Stock with no lot is compared by its shelf. A line left for a later shipment is no difference.
+- When you choose lots by hand, type another quantity than the print’s, or ship a line the list does not cover, Ship asks **Why it differs from Print 1**. The app works out whether it really differs, and keeps the reason only then.
+- Where your organization ships from a printed pick list, the reason is needed: Ship is refused at that field until you give one. Otherwise you may leave it empty.
+- Where an amber line says a printed lot is short on its shelf, **See what moved** opens, in a new tab, that lot’s movements there since the print, with who moved it and why. What you typed in Ship stays.
+
+The differences are worked out from the lot and the shelf themselves, so a lot’s code corrected or a shelf renamed later changes nothing. The reason is never changed after Ship.
+
+## The names signed on the list {#signed}
+
+Whoever picks and whoever checks sign the pick list by hand. Where Ship follows a list, it asks for the two names, under **From the signed pick list**: type each as it is signed on the paper. Nothing is filled in for you; the button with your own name beside each field fills it in.
+
+- **Picked by** may be empty, unless your organization ships from a printed pick list: then it is needed.
+- **Checked by** may be empty, unless your organization also chose that a second person checks each shipment: then it is needed, and must be another name than Picked by, whatever the capitals.
+- The sale’s **Shipments** tab shows the names, with who shipped it and when. A name typed wrong is corrected in **Edit shipment details**, and the Activity log keeps the name before and after.
+
+> Keep the signed paper: it is the original. The names in the app are a copy typed from it, and cannot prove who signed.
 
 ## Finish an order {#finish}
 
@@ -56,10 +127,12 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 
 - **Draft**: written, not yet agreed.
 - **Confirmed**: agreed with the partner. Its label says how much has come, as above.
-- **Received** or **Shipped**: closed. The list’s filter calls both **Fulfilled**.
+- **Received** or **Shipped**: closed. The list’s filter calls both **Fulfilled**, with a confirmed order **All received** or **All shipped** beside them. **Open** is what is still to do: a draft, and a confirmed order with something still to come or go.
 - **Cancelled**: called off before anything moved.
 - **Closed short**: a line that expects no more, its shortfall kept.
 - **Late**: confirmed, with something still to ship or receive, and expected before today.
+- **Pick list**: a paper for the shelf, made from a confirmed sale and numbered with each print.
+- **Picking note**: a note on a sale for your own people, printed on its pick list and shown in Ship.
 
 ## If something is refused {#refused}
 
@@ -67,5 +140,11 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - An order that goods have moved against cannot be cancelled. Close it instead.
 - An item cannot be added to a confirmed order. Raise a new order for it.
 - A line cannot change once goods are received against it. Close it short, and raise a new order for anything more.
+- An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory.
+- A sale whose pick list is out of date cannot ship until the lots are settled: a printed lot has left its shelf or expired, or the quantity is not the one printed. Choose lots, or print the list again.
+- A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
+- Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.
+- Where your organization ships from a printed pick list, a shipment that differs from its list needs a reason. Say why in **Why it differs from Print 1**.
+- Where your organization ships from a printed pick list, a shipment that follows one needs **Picked by**; where a second person checks each shipment, **Checked by** too, another name than Picked by. Type the names as signed on the list.
 
 See also [Invoices](/invoices) and [Partners](/partners).

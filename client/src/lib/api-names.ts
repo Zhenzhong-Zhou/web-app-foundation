@@ -13,7 +13,6 @@ import type {
   OrderSummary,
   OrganizationProfile,
   PriceList,
-  ProductionRun,
   ProductNameChoiceDto,
   ProductsControllerListV1Data,
   ProductSummary,
@@ -77,7 +76,7 @@ export type LicencePolicy = OrganizationProfile['licenceExpiredPolicy'];
 
 /** A licence's state when a run was released (ADR-050). */
 export type LicenceStatusAtRelease = NonNullable<
-  ProductionRun['licenceStatusAtRelease']
+  RunDetail['licenceStatusAtRelease']
 >;
 
 /** Kinds of record the top bar's lookup finds (ADR-056). */
@@ -157,7 +156,7 @@ export type ReturnAuthorizationStatus = ReturnAuthorizationSummary['status'];
 
 export type ReturnResolution = ReturnAuthorizationLine['resolution'];
 
-export type RunStatus = ProductionRun['status'];
+export type RunStatus = RunDetail['status'];
 
 export type ValuationKind = LotCostEntry['kind'];
 

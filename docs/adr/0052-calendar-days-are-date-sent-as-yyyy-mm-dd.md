@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-02
 areas: [api, database]
 amends: [ADR-040]
-amended-by: [ADR-072, ADR-081]
+amended-by: [ADR-072, ADR-081, ADR-097]
 ---
 
 # ADR-052 — Calendar days are `date`, sent as YYYY-MM-DD (amends ADR-040)
@@ -177,6 +177,8 @@ format. Each is a rule or a setting on top, and each waits for its trigger.
   with less than six months left. A rule on earliest-expiry-first picking
   (ADR-041), per customer or per organization. Trigger: the first customer
   who asks.
+  *Built by ADR-097 (December 2026), per customer:* see the amendment
+  below.
 
 ## Amendment — settled while building
 
@@ -198,3 +200,30 @@ Three points:
 - **The warning names the field.** A decorator cannot see the route; the
   line is logged inside the request, so the request's log context carries
   it.
+
+## Amendment (December 2026) — a customer's minimum shelf life, built (ADR-097)
+
+Deferred above as "Minimum remaining shelf life at shipment", built by
+ADR-097's branch as its decision 2a, per customer and not per
+organization. A rule on top of the `date` column, as this ADR said: the
+column and the format are unchanged.
+
+- **A number of days on a partner,** `partners.min_days_left`, empty for
+  none, a whole number from 1 to 3650; the partner's Edit sets it, and
+  its page says it.
+- **Days left are a lot's printed day less the organization's today**
+  (ADR-072), the day Ship runs. A lot with fewer than the customer's days
+  is short-dated; one with exactly that many is not, since the printed
+  day is the last usable day. A lot with no day, or with its expiry
+  still to add, is always taken. The test is one SQL piece,
+  `shortDated`, beside the test of expired in
+  `server/src/modules/stock/not-expired.ts`.
+- **Picking for that customer's sales leaves a short-dated lot out:**
+  Ship's own pick and its preview, Ship from's figures and the pick
+  list, by that one piece. The lot is still listed after those taken, so
+  Choose lots shows it; a shortfall says the customer's days and how
+  many have fewer; the pick list says the days at its top. A release, a
+  top-up and a run's close read no customer.
+- **Chosen by hand it still ships,** with one amber line (ADR-097, A8),
+  since a customer sometimes agrees; so does a lot of the latest pick
+  list that has since become short-dated, which Ship follows as printed.

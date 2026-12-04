@@ -23,7 +23,7 @@ An invoice is issued only to a customer with a billing address, so add one befor
 
 ## Prices and document languages {#settings}
 
-On the partner’s page, **Sales to them** and **Purchases from them** choose the price list that prices a line added without a price. **Document languages** chooses what their packing slips, invoices and credit notes print in, from the next one made.
+On the partner’s page, **Sales to them** and **Purchases from them** choose the price list that prices a line added without a price. **Document languages** chooses what their packing slips, invoices and credit notes print in, from the next one made. **Days left needed on a lot**, under **Edit**, is for a customer who refuses stock near its expiry: a lot with fewer days left is not picked for their orders, as Orders’ guide says.
 
 > Only someone who may change partners sees **Edit**, **Add address**, **Add contact** and **Retire**, and can save the price lists and languages.
 

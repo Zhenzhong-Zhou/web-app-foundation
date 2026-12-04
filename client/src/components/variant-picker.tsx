@@ -26,14 +26,25 @@ export type PickerTask = 'sale' | 'purchase' | 'recipe' | 'run';
  * to choose: a surplus raw material may be sold (ADR-092). A purchase puts
  * none first, since a wholesaler buys products too: every type under its
  * name, in Items' tabs' order. So does a picker given no task, a receipt,
- * a reorder point or Movements' filter.
+ * a reorder point or Movements' filter. A run is grouped by its recipe
+ * instead (BY_RECIPE).
  */
-const TYPES_FIRST: Record<PickerTask, readonly ProductType[] | null> = {
+const TYPES_FIRST: Record<
+  Exclude<PickerTask, 'run'>,
+  readonly ProductType[] | null
+> = {
   sale: ['good', 'sample'],
   purchase: null,
   recipe: ['material', 'packaging'],
-  run: ['good'],
 };
+
+/**
+ * What a run makes, by whether a recipe is promoted for it (#783): those
+ * with one first, then the rest under No recipe yet, each still there to
+ * choose, since a run may be planned before its recipe is promoted. Not by
+ * type: a blend made in house is a material, and a run makes it too.
+ */
+const BY_RECIPE = (option: VariantOption) => (option.hasActiveRecipe ? 0 : 1);
 
 /**
  * Choosing a variant by typing rather than scrolling, behind every item
@@ -62,10 +73,11 @@ const TYPES_FIRST: Record<PickerTask, readonly ProductType[] | null> = {
  * the SKU and names as typed (#245); the chosen one is the input's value,
  * which no browser translates. Its type, beside it, is the app's own word.
  *
- * Grouped by type, the `task`'s types first (TYPES_FIRST), each group in
- * the order it was given: the catalogue's before anything is typed, the
- * server's rank while a search is (ADR-092). The theme's renderGroup makes
- * each heading name its group for a screen reader (option-group.tsx).
+ * Grouped by type, the `task`'s types first (TYPES_FIRST), or for a run
+ * by its recipe (BY_RECIPE), each group in the order it was given: the
+ * catalogue's before anything is typed, the server's rank while a search
+ * is (ADR-092). The theme's renderGroup makes each heading name its group
+ * for a screen reader (option-group.tsx).
  */
 export function VariantPicker({
   id,
@@ -128,16 +140,33 @@ export function VariantPicker({
     },
   );
 
-  const types: readonly string[] = (task && TYPES_FIRST[task]) ?? PRODUCT_TYPES;
+  const types: readonly string[] =
+    (task && task !== 'run' && TYPES_FIRST[task]) || PRODUCT_TYPES;
   // A type this client does not know is with Other items.
-  const groupOf = (option: VariantOption) => {
+  const byType = (option: VariantOption) => {
     const at = types.indexOf(option.type);
     return at === -1 ? types.length : at;
   };
-  const otherItems = intl.formatMessage({
-    id: 'components.variantPicker.otherItems',
-    defaultMessage: 'Other items',
-  });
+  const groupOf = task === 'run' ? BY_RECIPE : byType;
+  const headings =
+    task === 'run'
+      ? [
+          intl.formatMessage({
+            id: 'components.variantPicker.withRecipe',
+            defaultMessage: 'With a recipe',
+          }),
+          intl.formatMessage({
+            id: 'components.variantPicker.noRecipeYet',
+            defaultMessage: 'No recipe yet',
+          }),
+        ]
+      : [
+          ...types.map((type) => productTypeLabel(type, intl)),
+          intl.formatMessage({
+            id: 'components.variantPicker.otherItems',
+            defaultMessage: 'Other items',
+          }),
+        ];
   // A stable sort, so each group keeps the order it was given.
   const grouped = [...shown].sort((a, b) => groupOf(a) - groupOf(b));
 
@@ -147,12 +176,7 @@ export function VariantPicker({
       noOptionsText={failed ? catalogueFailed : autocomplete.noOptionsText}
       id={id}
       options={grouped}
-      groupBy={(option) => {
-        const at = groupOf(option);
-        return at < types.length
-          ? productTypeLabel(types[at], intl)
-          : otherItems;
-      }}
+      groupBy={(option) => headings[groupOf(option)]}
       value={selected}
       onChange={(_event, option) => onChange(option?.id ?? '')}
       getOptionLabel={labelFor}

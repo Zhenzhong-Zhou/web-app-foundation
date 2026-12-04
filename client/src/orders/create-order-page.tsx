@@ -42,6 +42,7 @@ import { SiteSelect } from '../locations/site-select';
 import { unitLabel } from '../products/units';
 import { rem } from '../theme/rem';
 import { directionOf, orderFillOf } from './order-fill';
+import { PickingNoteField } from './pick-list';
 
 interface LineDraft {
   /** Local only — React needs a stable key before the row has a variant. */
@@ -129,6 +130,8 @@ export function CreateOrderPage() {
   const [reference, setReference] = useState('');
   const [expectedAt, setExpectedAt] = useState('');
   const [note, setNote] = useState('');
+  // A sale's alone, for whoever picks it (ADR-097, R7).
+  const [pickingNote, setPickingNote] = useState('');
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()]);
 
   /**
@@ -188,6 +191,7 @@ export function CreateOrderPage() {
     reference.trim() !== '' ||
     expectedAt !== '' ||
     note.trim() !== '' ||
+    pickingNote.trim() !== '' ||
     isSample ||
     lines.some(
       (line) =>
@@ -312,6 +316,10 @@ export function CreateOrderPage() {
           // As typed, YYYY-MM-DD (ADR-052).
           expectedAt: expectedAt || undefined,
           note: note || undefined,
+          pickingNote:
+            direction === 'sale' && pickingNote.trim()
+              ? pickingNote.trim()
+              : undefined,
           // Not chosen, picked, is none even beside the one site; left
           // alone, the site shown, or the server's own choice.
           deliverToId:
@@ -605,6 +613,10 @@ export function CreateOrderPage() {
               onChange={(event) => setNote(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
+
+            {direction === 'sale' && (
+              <PickingNoteField value={pickingNote} onChange={setPickingNote} />
+            )}
           </Stack>
         </Paper>
 

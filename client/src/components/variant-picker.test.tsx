@@ -197,7 +197,12 @@ describe('VariantPicker', () => {
   });
 });
 
-function item(sku: string, productName: string, type: string): VariantOption {
+function item(
+  sku: string,
+  productName: string,
+  type: string,
+  hasActiveRecipe = false,
+): VariantOption {
   return {
     id: `variant-${sku}`,
     productId: `product-${sku}`,
@@ -207,15 +212,17 @@ function item(sku: string, productName: string, type: string): VariantOption {
     type,
     unitOfMeasure: 'each',
     tracksLots: false,
+    hasActiveRecipe,
   };
 }
 
-// The catalogue in the server's order, by code, every type in it.
-const BLEND = item('BLEND-1', 'Vitamin C powder', 'material');
+// The catalogue in the server's order, by code, every type in it; a blend
+// made in house and one product with a recipe promoted.
+const BLEND = item('BLEND-1', 'Vitamin C powder', 'material', true);
 const FILLER = item('FILLER-1', 'Capsule filler', 'equipment');
 const GLOVES = item('GLOVES-1', 'Nitrile gloves', 'supply');
 const LABEL = item('LABEL-1', 'Vitamin C label', 'packaging');
-const VITC = item('VITC-100', 'Vitamin C 500 mg', 'good');
+const VITC = item('VITC-100', 'Vitamin C 500 mg', 'good', true);
 const SAMPLE = item('VITC-S10', 'Vitamin C trial pack', 'sample');
 const VITD = item('VITD-30', 'Vitamin D3 1000 IU', 'good');
 const CATALOGUE = [BLEND, FILLER, GLOVES, LABEL, VITC, SAMPLE, VITD];
@@ -275,13 +282,41 @@ describe('VariantPicker, by type', () => {
     ]);
   });
 
-  it('lists products first for what a run makes', async () => {
+  // Plan a run's Making (#783): not by type, since a blend made in house
+  // is a material and a run makes it too; every item still to choose.
+  it('lists what a run makes with a recipe first, then the rest under No recipe yet, each type at the end of its row', async () => {
     expect(await opened('run')).toEqual([
-      ['Products', ['VITC-100', 'VITD-30']],
+      ['With a recipe', ['BLEND-1', 'VITC-100']],
       [
-        'Other items',
-        ['BLEND-1', 'FILLER-1', 'GLOVES-1', 'LABEL-1', 'VITC-S10'],
+        'No recipe yet',
+        ['FILLER-1', 'GLOVES-1', 'LABEL-1', 'VITC-S10', 'VITD-30'],
       ],
+    ]);
+    expect(
+      screen.getByRole('option', {
+        name: 'Vitamin C powder · BLEND-1 Raw materials',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('option', {
+        name: 'Vitamin D3 1000 IU · VITD-30 Products',
+      }),
+    ).toBeVisible();
+  });
+
+  it('keeps the server’s order within a run’s groups while a search is typed', async () => {
+    const user = userEvent.setup();
+    serve(async () => [VITD, BLEND, VITC]);
+    renderPicker({ options: CATALOGUE, task: 'run' });
+
+    await user.type(box(), 'vit');
+
+    expect(
+      await screen.findByRole('option', { name: /VITD-30/ }),
+    ).toBeVisible();
+    expect(groups()).toEqual([
+      ['With a recipe', ['BLEND-1', 'VITC-100']],
+      ['No recipe yet', ['VITD-30']],
     ]);
   });
 

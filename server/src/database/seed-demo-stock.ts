@@ -206,6 +206,7 @@ export async function readBackStock(
   for (const direction of ORDER_DIRECTIONS) {
     for (const fulfillment of ORDER_FULFILLMENTS) {
       const { entries } = await ordersRead.list({
+        status: 'confirmed',
         direction,
         fulfillment,
         limit: 1,

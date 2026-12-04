@@ -211,17 +211,18 @@ describe('A code’s figures (e2e)', () => {
    * - received on the shelf: 40 in L-OLD, expired in 2020, and 500 in
    *   L-NEW; 30 of L-NEW into quarantine, a place not available;
    * - a run of 100 FOCUS released at the kitchen from the shelf, earliest
-   *   expiry first: the 40 expired and 60 of L-NEW move to the kitchen,
-   *   issued to the run and not yet used;
+   *   expiry first and never an expired lot (ADR-097): 100 of L-NEW move
+   *   to the kitchen, issued to the run and not yet used, and the 40
+   *   expired stay on the shelf;
    * - then 20 in L-SOON on the shelf, expiring 14 March 2027.
    *
    * On hand 590: the shelf's 460, the kitchen's 100 and quarantine's 30.
-   * Usable 460, the shelf's; not usable 130: 40 expired, 60 issued (the
-   * kitchen's 60 not expired, of the 100 the run still needs) and 30 at a
-   * place not available. Two sales confirmed, 400 and then 100: the first
-   * holds 400, the second the 60 left, 40 short. Coming 250: two
-   * purchases, the sooner expected on 25 November. A reorder point of
-   * 600: Left 460 + 250 − 500 = 210, low.
+   * Usable 420, the shelf's not expired; not usable 170: 40 expired, 100
+   * issued (the kitchen's 100, all the run still needs) and 30 at a place
+   * not available. Two sales confirmed, 400 and then 100: the first holds
+   * 400, the second the 20 left, 80 short. Coming 250: two purchases, the
+   * sooner expected on 25 November. A reorder point of 600: Left 420 +
+   * 250 − 500 = 170, low.
    */
   async function world(org: Org) {
     const { agent } = org;
@@ -297,18 +298,18 @@ describe('A code’s figures (e2e)', () => {
     expect(figures).toEqual({
       variant_id: bottle,
       on_hand: '590.0000',
-      usable: '460.0000',
-      not_usable: '130.0000',
+      usable: '420.0000',
+      not_usable: '170.0000',
       expired: '40.0000',
-      issued: '60.0000',
+      issued: '100.0000',
       unavailable: '30.0000',
-      held: '460.0000',
+      held: '420.0000',
       free: '0.0000',
       still_needed: '500.0000',
-      short: '40.0000',
+      short: '80.0000',
       coming: '250.0000',
       coming_on: '2026-11-25',
-      position: '210.0000',
+      position: '170.0000',
       // The usable stock's soonest: not the expired lot, nor a lot at a
       // place not available.
       expires_first: '2027-03-14',
@@ -697,7 +698,7 @@ describe('A code’s figures (e2e)', () => {
     expect(stands.variantId).toBe(bottle);
 
     // Buy's quantity is Reorder's suggestion: back to the point, 600 less
-    // Left's 210, and the empty code's 5.
+    // Left's 170, and the empty code's 5.
     const reorder = body<{ entries: ReorderRow[] }>(
       await alpha.agent.get('/v1/stock/reorder-points').expect(200),
     ).entries;
@@ -705,7 +706,7 @@ describe('A code’s figures (e2e)', () => {
       codes.map((code) => [code.sku, code.source, code.suggestion]),
     ).toEqual([
       ['BOTTLE-S', 'bought', '5.0000'],
-      ['BOTTLE', 'bought', '390.0000'],
+      ['BOTTLE', 'bought', '430.0000'],
     ]);
     for (const code of codes) {
       expect(
@@ -720,7 +721,7 @@ describe('A code’s figures (e2e)', () => {
     expect([making.source, making.suggestion]).toEqual([null, null]);
 
     // Held, oldest confirmed first: the first holds its 400, the last
-    // holds the 60 left and is 40 short.
+    // holds the 20 left and is 80 short.
     expect(stands.heldOrders).toBe(2);
     expect(
       stands.holds!.map((line) => [
@@ -731,7 +732,7 @@ describe('A code’s figures (e2e)', () => {
       ]),
     ).toEqual([
       ['Northside Pharmacy', '400.0000', '400.0000', '0.0000'],
-      ['Northside Pharmacy', '100.0000', '60.0000', '40.0000'],
+      ['Northside Pharmacy', '100.0000', '20.0000', '80.0000'],
     ]);
     // Coming, the sooner first.
     expect(
@@ -748,9 +749,9 @@ describe('A code’s figures (e2e)', () => {
         place.lots.map((lot) => `${lot.lotCode} ${lot.quantity}`),
       ]),
     ).toEqual([
-      ['KITCHEN', ['L-OLD 40.0000', 'L-NEW 60.0000']],
+      ['KITCHEN', ['L-NEW 100.0000']],
       ['QUARANTINE', ['L-NEW 30.0000']],
-      ['SHELF', ['L-SOON 20.0000', 'L-NEW 440.0000']],
+      ['SHELF', ['L-OLD 40.0000', 'L-SOON 20.0000', 'L-NEW 400.0000']],
     ]);
     expect(stands.lots).toBeNull();
 
@@ -819,8 +820,8 @@ describe('A code’s figures (e2e)', () => {
     for (const place of ['SHELF', 'KITCHEN', 'QUARANTINE']) {
       expect(response.text).not.toContain(place);
     }
-    // The run's 60 issued at the kitchen are not a usable lot; the
-    // expired and the quarantined are the one line, Not usable 130.
+    // The run's 100 issued at the kitchen are not a usable lot; the
+    // expired and the quarantined are the one line, Not usable 170.
     expect(
       stands.lots!.map((lot) => [
         lot.lotCode,
@@ -830,12 +831,12 @@ describe('A code’s figures (e2e)', () => {
       ]),
     ).toEqual([
       ['L-SOON', '2027-03-14', '20.0000', 1],
-      ['L-NEW', '2099-01-01', '440.0000', 1],
+      ['L-NEW', '2099-01-01', '400.0000', 1],
     ]);
     expect(await sumOf(stands.lots!.map((lot) => lot.quantity))).toBe(
       stands.usable,
     );
-    expect(stands.notUsable).toBe('130.0000');
+    expect(stands.notUsable).toBe('170.0000');
   });
 
   it('leaves out the sales and purchases without orders.view, the number of orders kept', async () => {
@@ -852,7 +853,7 @@ describe('A code’s figures (e2e)', () => {
       .expect(200);
     const [stands] = body<{ codes: Standing[] }>(response).codes;
     expect(stands).toMatchObject({
-      held: '460.0000',
+      held: '420.0000',
       heldOrders: 2,
       holds: null,
       coming: '250.0000',

@@ -10,6 +10,7 @@ import {
 } from '../../../database/schema';
 import type { ChosenSite } from '../../locations/dto/location-response.dto';
 import type { OrderFulfillment } from '../order-fulfillment';
+import type { PickList } from './pick-list-response.dto';
 
 /**
  * Orders as the API returns them (ADR-068): the fields the client reads,
@@ -179,6 +180,16 @@ export class OrderDetail {
   reference!: string | null;
   expectedAt!: string | null;
   note!: string | null;
+  /**
+   * For whoever picks a sale (ADR-097, R7): on its pick list and in Ship,
+   * never on a customer's document. Null with none, and on a purchase.
+   */
+  pickingNote!: string | null;
+  /**
+   * A sale's latest pick list, null when none was printed (ADR-097, R6).
+   * Absent for a reader who may not ship, or may not see places.
+   */
+  pickList?: PickList | null;
   /**
    * Where a purchase is delivered (ADR-071, amended). Null on a sale, and
    * on a purchase nobody chose a site for, which prints the registered

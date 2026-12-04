@@ -23,7 +23,10 @@ import {
  */
 export class ListOrdersDto extends CalendarRangeQueryDto {
   /**
-   * Absent means open orders only — draft and confirmed.
+   * Absent means open orders only: a draft, and a confirmed order with
+   * something still to receive or ship. `fulfilled` is what is done: an
+   * order closed, and a confirmed one received or shipped in full (#698).
+   * `draft`, `confirmed` and `cancelled` are that status alone.
    *
    * The default is the filter, not a convenience on top of one. An order list
    * answers "what is still outstanding", and a year of received and cancelled

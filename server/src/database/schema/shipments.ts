@@ -16,6 +16,7 @@ import {
 import { locations } from './locations';
 import { orders } from './orders';
 import { organizations } from './organizations';
+import { pickLists } from './pick-lists';
 import { requiredLanguageSnapshot } from './snapshots';
 import { users } from './users';
 
@@ -33,12 +34,18 @@ import { users } from './users';
  * record of stock leaving (ADR-023) and a recall — which customers received
  * lot X — reads straight from it.
  *
- * Immutable, like a movement, with one exception: a shipment recorded before
+ * Immutable, like a movement, with two exceptions. A shipment recorded before
  * the box actually left can be voided (ADR-041). Voiding writes the three
  * void columns once and never deletes the row — the shipment, its packing
- * slip and its movements stay, and reversing movements reference it. There is
- * still no updated_at: the void columns are the only change a shipment ever
- * sees, and they say when it happened themselves.
+ * slip and its movements stay, and reversing movements reference it. And
+ * while it stands, Edit shipment details may give or correct its carrier
+ * and tracking number, since a number often comes once the goods are packed
+ * (ADR-097, S15a), and the names signed on the pick list it followed,
+ * picked_by and checked_by (R16). Why it differs from that list,
+ * differs_reason, is written once, at Ship (R15). There is still no
+ * updated_at: the void columns say when they were written themselves, and
+ * the Activity log keeps when a carrier, a tracking number or a name
+ * changed, from what to what.
  */
 export const shipments = pgTable(
   'shipments',
@@ -61,6 +68,35 @@ export const shipments = pgTable(
     carrier: text('carrier'),
     trackingNumber: text('tracking_number'),
     note: text('note'),
+
+    /**
+     * The pick list it followed, set by the server at Ship and never
+     * changed after (ADR-097, R15): the latest list printed from the place
+     * chosen, where it covered at least one of the lines shipped; null
+     * otherwise. A voided shipment keeps it. What differed is worked out
+     * on each read from this list's lines and the shipment's movements,
+     * never stored. RESTRICT, as every print is kept.
+     */
+    pickListId: uuid('pick_list_id').references(() => pickLists.id, {
+      onDelete: 'restrict',
+    }),
+
+    /**
+     * Why it differs from that list, as typed at Ship: kept only where the
+     * server found a difference, and never changed after (R15). Free text,
+     * so out of the Activity log's payload (ADR-018).
+     */
+    differsReason: text('differs_reason'),
+
+    /**
+     * The names signed on the list it followed, Picked by and Checked by,
+     * as typed at Ship or corrected in Edit shipment details (ADR-097,
+     * R16): typed, not chosen from the members, since a picker may have no
+     * account. The signed paper stays the original. Kept only beside a
+     * list; which must be given is the organization's two switches.
+     */
+    pickedBy: text('picked_by'),
+    checkedBy: text('checked_by'),
 
     /** What the packing slip prints in, resolved at ship (ADR-054). */
     ...requiredLanguageSnapshot(),
@@ -88,6 +124,19 @@ export const shipments = pgTable(
   (t) => [
     // An order's shipments are read together, newest first, on its page.
     index('shipments_org_order_idx').on(t.organizationId, t.orderId),
+    // The lookup the RESTRICT key runs, and a list's shipments.
+    index('shipments_pick_list_idx').on(t.pickListId),
+
+    // A reason is for a list followed: one with none is not kept.
+    check(
+      'shipments_differs_reason_needs_list_check',
+      sql`${t.differsReason} is null or ${t.pickListId} is not null`,
+    ),
+    // The names signed on a list are for a list followed, as the reason is.
+    check(
+      'shipments_signed_names_need_list_check',
+      sql`(${t.pickedBy} is null and ${t.checkedBy} is null) or ${t.pickListId} is not null`,
+    ),
 
     // All three or none: a void with no reason, or a reason with no void,
     // is a half-written record that no screen can explain.

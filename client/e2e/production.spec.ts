@@ -16,6 +16,7 @@ import { created, daysFromNow, signInAs } from './support/api';
  * freshOrg, because the run list and the lot preview both count rows.
  */
 
+/** The recipe, its shelf and Blending, for a test that plans its own run. */
 async function seedRecipe(api: APIRequestContext) {
   const { licence } = await created<{ licence: { id: string } }>(
     await api.post('/v1/product-licences', {
@@ -45,7 +46,8 @@ async function seedRecipe(api: APIRequestContext) {
     name: string;
   }[];
   const shelf = locations.find((row) => row.name === 'E2E Shelf');
-  if (!shelf) throw new Error('The shelf was not created');
+  const blending = locations.find((row) => row.name === 'E2E Blending');
+  if (!shelf || !blending) throw new Error('The places were not created');
 
   const variantOf = async (sku: string, type: string, unit: string) =>
     (
@@ -95,6 +97,14 @@ async function seedRecipe(api: APIRequestContext) {
 
   const promoted = await api.post(`/v1/boms/${bom.id}/promote`);
   expect(promoted.ok(), await promoted.text()).toBeTruthy();
+
+  return {
+    shelf: shelf.id,
+    blending: blending.id,
+    output,
+    blend,
+    bomId: bom.id,
+  };
 }
 
 test('plans, releases by lot, records output and closes a run', async ({
@@ -205,10 +215,9 @@ test('plans, releases by lot, records output and closes a run', async ({
    * means the dialog asked for the plan and rendered what came back.
    */
   await expect(release).toContainText('E2E-BLEND-MIX');
-  await expect(release).toContainText('EARLY-LOT');
-  await expect(release).toContainText('20.0000');
-  await expect(release).toContainText('LATE-LOT');
-  await expect(release).toContainText('10.0000');
+  // Each lot's quantity as the page writes quantities (#160).
+  await expect(release).toContainText(/EARLY-LOT \(expires [^)]+\): 20/);
+  await expect(release).toContainText(/LATE-LOT \(expires [^)]+\): 10/);
 
   await release.getByRole('button', { name: 'Release' }).click();
   await expect(release).toBeHidden();
@@ -255,4 +264,199 @@ test('plans, releases by lot, records output and closes a run', async ({
       .getByRole('table', { name: 'Components' })
       .getByRole('row', { name: /E2E-BLEND-MIX/ }),
   ).toContainText('used');
+});
+
+/**
+ * The last row of ADR-097's interaction table: at Release, Choose lots is
+ * the one table Ship draws too (#282), where an expired lot is listed so it
+ * is seen, takes no quantity, and the line under the table says why and
+ * what to do (R3). Back as today: Use earliest expiry closes the table.
+ */
+test('Choose lots at release lists an expired lot taking no quantity, the line under the table saying why', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedRecipe(freshOrg.api);
+  await created(
+    await freshOrg.api.post('/v1/stock/movements', {
+      data: {
+        variantId: seeded.blend,
+        toLocationId: seeded.shelf,
+        quantity: '5',
+        reason: 'receipt',
+        lot: { code: 'OLD-LOT', expiresAt: daysFromNow(-35) },
+      },
+    }),
+  );
+  const { productionOrder: run } = await created<{
+    productionOrder: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: seeded.output,
+        bomId: seeded.bomId,
+        locationId: seeded.blending,
+        quantityPlanned: '1000',
+      },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/production/${run.id}`);
+
+  await page.getByRole('button', { name: 'Release' }).click();
+  const release = page.getByRole('dialog');
+  await release.getByLabel('Pick components from').click();
+  await page
+    .getByRole('option', { name: 'E2E Plant › E2E Shelf (E2E-SHELF)' })
+    .click();
+  // The automatic pick takes the good lots, the expired one left out.
+  await expect(release).toContainText(/EARLY-LOT \(expires [^)]+\): 20/);
+  await expect(release).not.toContainText('OLD-LOT');
+
+  await release.getByRole('button', { name: 'Choose lots' }).click();
+
+  const expired = release.getByRole('row', { name: /OLD-LOT/ });
+  await expect(expired).toContainText(/Expired \d+ days ago/);
+  await expect(expired.getByRole('link', { name: 'OLD-LOT' })).toHaveAttribute(
+    'href',
+    /\/lots\//,
+  );
+  await expect(release.getByLabel('Use from lot OLD-LOT')).toHaveCount(0);
+  await expect(release.getByLabel('Use from lot EARLY-LOT')).toHaveValue(
+    '20.0000',
+  );
+  await expect(
+    release.getByRole('alert').filter({ hasText: 'OLD-LOT' }),
+  ).toHaveText(
+    'OLD-LOT has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
+  );
+
+  // Back as today: the automatic pick again, the table gone.
+  await release.getByRole('button', { name: 'Use earliest expiry' }).click();
+  await expect(release.getByRole('table')).toHaveCount(0);
+  await expect(
+    release.getByRole('button', { name: 'Choose lots' }),
+  ).toBeVisible();
+});
+
+/**
+ * A new batch expires no later than the lots it is made from (ADR-032
+ * amended, #331): Record output opens with Expires filled by the run's
+ * earliest lot, says which, and a later day is refused at the field.
+ */
+test('Record output fills Expires with the day of the run’s earliest lot and refuses a later one at its field', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedRecipe(freshOrg.api);
+  const { productionOrder: run } = await created<{
+    productionOrder: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: seeded.output,
+        bomId: seeded.bomId,
+        locationId: seeded.blending,
+        quantityPlanned: '1000',
+      },
+    }),
+  );
+  // EARLY-LOT and LATE-LOT go to Blending; EARLY-LOT is the earlier.
+  await created(
+    await freshOrg.api.post(`/v1/production-orders/${run.id}/release`, {
+      data: { sourceLocationId: seeded.shelf },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/production/${run.id}`);
+
+  await page.getByRole('button', { name: 'Record output' }).click();
+  const output = page.getByRole('dialog');
+  const expires = output.getByLabel('Expires');
+  await expect(expires).toHaveValue(daysFromNow(100));
+  await expect(expires).toHaveAccessibleDescription(
+    /^Lot EARLY-LOT expires on .+, so this batch can’t expire later\.$/,
+  );
+
+  await output.getByLabel('Finished this time').fill('980');
+  await output.getByLabel('Batch number').fill('E2E-BATCH-1');
+  await expires.fill(daysFromNow(101));
+  await output.getByRole('button', { name: 'Record' }).click();
+
+  await expect(expires).toHaveAccessibleDescription(
+    /^Lot EARLY-LOT expires on .+, so a batch made from it can’t expire later\. Give a day on or before .+\.$/,
+  );
+  await expect(expires).toHaveAttribute('aria-invalid', 'true');
+  await expect(expires).toBeFocused();
+
+  await expires.fill(daysFromNow(100));
+  await output.getByRole('button', { name: 'Record' }).click();
+  await expect(output).toBeHidden();
+});
+
+/**
+ * Plan a run's Making lists what has a promoted recipe first, then the
+ * rest under No recipe yet, still to be chosen; and the Production list
+ * names each run's item, so a run planned with no reference is told
+ * apart (#783).
+ */
+test('Plan a run lists what has a recipe first, and the Production list names the item of a run planned with no reference', async ({
+  page,
+  freshOrg,
+}) => {
+  await seedRecipe(freshOrg.api);
+  // A blend made in house, with no recipe yet: a material, still offered.
+  await created(
+    await freshOrg.api.post('/v1/products', {
+      data: {
+        type: 'material',
+        name: 'E2E Night blend',
+        variant: { sku: 'E2E-NIGHT', unitOfMeasure: 'kg' },
+      },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/production');
+  await page.getByRole('button', { name: 'Plan a run' }).click();
+  const plan = page.getByRole('dialog', { name: 'Plan a run' });
+  await plan.getByLabel('Making').click();
+
+  const withRecipe = page.getByRole('group', { name: 'With a recipe' });
+  const noRecipe = page.getByRole('group', { name: 'No recipe yet' });
+  await expect(
+    withRecipe.getByRole('option', { name: /E2E-FOCUS/ }),
+  ).toBeVisible();
+  await expect(
+    noRecipe.getByRole('option', { name: /E2E-BLEND-MIX/ }),
+  ).toBeVisible();
+  await noRecipe.getByRole('option', { name: /E2E-NIGHT/ }).click();
+  await expect(
+    plan.getByText('No promoted recipe for this item.', { exact: false }),
+  ).toBeVisible();
+
+  await plan.getByLabel('Quantity to make').fill('40');
+  await plan.getByLabel('Made at').click();
+  await page
+    .getByRole('option', { name: 'E2E Plant › E2E Blending (E2E-BLEND)' })
+    .click();
+  await expect(plan.getByRole('combobox', { name: 'Made at' })).toContainText(
+    'E2E Blending',
+  );
+  await plan.getByRole('button', { name: 'Plan run' }).click();
+  await expect(plan).toBeHidden();
+
+  // The row says what is made, its reference a dash.
+  const table = page.getByRole('table', { name: 'Production' });
+  const row = table.getByRole('row', { name: /E2E Night blend/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('cell').first()).toHaveText(
+    'E2E Night blendE2E-NIGHT',
+  );
+  await expect(row.getByRole('cell').nth(1)).toHaveText('—');
+
+  // And it is found by the item's name.
+  await page.getByRole('searchbox', { name: 'Search' }).fill('night');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(row).toBeVisible();
 });

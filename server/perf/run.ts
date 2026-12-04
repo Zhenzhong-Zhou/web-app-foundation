@@ -154,8 +154,9 @@ async function main(): Promise<number> {
 }
 
 /**
- * Reads first, then the write chain in order: receive, ship, then invoice
- * the shipments just made, issue them, and credit what was issued.
+ * Reads first, then the write chain in order: receive, print, ship, ship
+ * many lines and read the Shipments tab it made, then invoice the
+ * one-line shipments, issue them, and credit what was issued.
  */
 async function runPhase(
   phase: Phase,
@@ -179,7 +180,17 @@ async function runPhase(
   await chain.prepare();
 
   results.push(await measure(phase, chain.receive(), writes, day));
+  results.push(await measure(phase, chain.print(), writes, day));
   results.push(await measure(phase, chain.ship(), writes, day));
+  results.push(await measure(phase, chain.shipMany(), writes, day));
+  results.push(
+    await measure(
+      phase,
+      chain.shipmentsTab(),
+      { connections, ...phase.reads },
+      day,
+    ),
+  );
   await chain.draftInvoices();
   results.push(await measure(phase, chain.issue(), writes, day));
   results.push(await measure(phase, chain.credit(), writes, day));

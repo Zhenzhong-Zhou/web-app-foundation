@@ -87,7 +87,9 @@ Worked out, never guessed:
 `docs/manual-checks.md` and the catalogues (`client/src/locales/*.json`,
 `server/src/i18n/*.json`) are not on the list: branches add their entries
 in different places, which merge cleanly, and a rare conflict is settled
-as the home says. When the fix needs any other file
+as the home says. Two fixes open at once are the exception, each adding
+its Regressions entry at the same line, so the next fix starts once the
+one before it is merged ([engineering.md][merge]). When the fix needs any other file
 on the list, **stop:** `BLOCKED`, naming the file and the branch or pull
 request that changes it.
 

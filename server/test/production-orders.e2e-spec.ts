@@ -7,6 +7,7 @@ import {
 } from '../src/database/database.module';
 import {
   bomLines,
+  boms,
   lots,
   notifications,
   productionOrderLines,
@@ -14,6 +15,7 @@ import {
   stockLevels,
   stockMovements,
 } from '../src/database/schema';
+import { calendarDay } from '../src/i18n/translate';
 import { productLockKey } from '../src/modules/stock/availability';
 import {
   addViewer,
@@ -27,6 +29,7 @@ import {
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
+import { inDays } from './utils/time-zones';
 
 interface RunResponse {
   id: string;
@@ -534,8 +537,14 @@ describe('Production orders (e2e)', () => {
         componentVariantId: string;
         quantity: string;
         tracksLots: boolean;
-        lots: { code: string; take: string; taken: boolean }[];
+        lots: {
+          code: string;
+          take: string;
+          taken: boolean;
+          expired: boolean;
+        }[];
         shortBy: string | null;
+        expired: string;
       }[];
     }
 
@@ -578,8 +587,8 @@ describe('Production orders (e2e)', () => {
       await org.agent.post(`/v1/boms/${bomId}/promote`).expect(204);
 
       for (const [code, quantity, expiresAt] of [
-        ['LATE', '1500', '2027-06-01'],
-        ['EARLY', '1500', '2026-12-01'],
+        ['LATE', '1500', inDays(180)],
+        ['EARLY', '1500', inDays(30)],
         ['NEVER', '5000', undefined],
       ] as const) {
         await org.agent
@@ -941,6 +950,600 @@ describe('Production orders (e2e)', () => {
         EARLY: '0.0000',
         LATE: '600.0000',
         NEVER: '5000.0000',
+      });
+    });
+
+    /**
+     * Expired lots (ADR-097): release and a top-up take none, by usable
+     * stock's own test, nor by hand; a close of what the run was issued
+     * still consumes it (A2); a run made where its components sit is
+     * picked at its close, and takes none there either (S1a).
+     */
+    async function receiveLot(
+      org: Org,
+      variantId: string,
+      locationId: string,
+      code: string,
+      quantity: string,
+      expiresAt: string,
+    ) {
+      await org.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId,
+          toLocationId: locationId,
+          quantity,
+          reason: 'receipt',
+          lot: { code, expiresAt },
+        })
+        .expect(201);
+    }
+
+    /** A lot's day moved, as the calendar moves it past. */
+    async function expireLot(code: string) {
+      await db
+        .update(lots)
+        .set({ expiry: 'date', expiresAt: inDays(-1) })
+        .where(eq(lots.code, code));
+    }
+
+    async function issuePlanOf(org: Org, runId: string, sourceId: string) {
+      return body<IssuePlan>(
+        await org.agent
+          .get(
+            `/v1/production-orders/${runId}/issue-plan?sourceLocationId=${sourceId}`,
+          )
+          .expect(200),
+      ).lines[0];
+    }
+
+    it('issues no expired lot, the preview listing it last and taking nothing (R1)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+
+      const line = await issuePlanOf(alpha, s.run.id, s.shelf);
+      expect(line.shortBy).toBeNull();
+      expect(
+        line.lots.map((lot) => [lot.code, lot.taken, lot.expired]),
+      ).toEqual([
+        ['EARLY', true, false],
+        ['LATE', true, false],
+        ['NEVER', false, false],
+        ['GONE', false, true],
+      ]);
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+
+      expect(await byLot(s.blend, s.wip)).toEqual({
+        EARLY: '1500.0000',
+        LATE: '900.0000',
+      });
+      expect((await byLot(s.blend, s.shelf)).GONE).toBe('1000.0000');
+    });
+
+    it('refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({
+          sourceLocationId: s.shelf,
+          lots: [
+            {
+              componentVariantId: s.blend,
+              lots: [
+                { lotId: await lotIdOf('GONE'), quantity: '1000' },
+                { lotId: await lotIdOf('NEVER'), quantity: '1400' },
+              ],
+            },
+          ],
+        })
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.chosenExpired', { code: 'GONE' }),
+      );
+      expect(await byLot(s.blend, s.wip)).toEqual({});
+    });
+
+    it('refuses a release too little can cover, saying how many there have expired', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+
+      // 5000 needs 12000; the shelf holds 8000 good and 1000 expired.
+      const big = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.wip,
+        quantityPlanned: '5000',
+      });
+
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${big.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.runShortExpired', {
+          usable: '8000',
+          sku: 'BLEND-T',
+          expired: '1000',
+        }),
+      );
+      expect(await byLot(s.blend, s.wip)).toEqual({});
+    });
+
+    // S4: a top-up has no lots chosen by hand; its automatic pick passes
+    // over a lot expired since release, even one release issued.
+    it('tops up over plan past a lot expired since release, even one the run was issued', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      await expireLot('LATE');
+
+      await closeAt(alpha, s.run.id, '2500', 200);
+
+      // The 100 more came from NEVER, not from LATE, release's own lot.
+      expect(await byLot(s.blend, s.shelf)).toEqual({
+        EARLY: '0.0000',
+        LATE: '600.0000',
+        NEVER: '4900.0000',
+      });
+    });
+
+    it('still consumes at close a lot the run was issued and that has expired since (A2)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      await expireLot('EARLY');
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/close`)
+        .send({})
+        .expect(200);
+
+      expect(await byLot(s.blend, s.wip)).toEqual({
+        EARLY: '0.0000',
+        LATE: '0.0000',
+      });
+    });
+
+    it('takes no expired lot at the close of a run made where its components sit (S1a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+
+      const inPlace = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.shelf,
+        quantityPlanned: '1000',
+      });
+      await alpha.agent
+        .post(`/v1/production-orders/${inPlace.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      await alpha.agent
+        .post(`/v1/production-orders/${inPlace.id}/close`)
+        .send({})
+        .expect(200);
+
+      // 2400 earliest expiry first, GONE, the earliest, left out.
+      expect(await byLot(s.blend, s.shelf)).toEqual({
+        GONE: '1000.0000',
+        EARLY: '0.0000',
+        LATE: '600.0000',
+        NEVER: '5000.0000',
+      });
+    });
+
+    it('says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      const inPlace = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.shelf,
+        quantityPlanned: '1000',
+      });
+      await expireLot('LATE');
+      await expireLot('NEVER');
+
+      // 2400 needed, 1500 good: said before production starts.
+      const line = await issuePlanOf(alpha, inPlace.id, s.shelf);
+      expect(line.shortBy).toBe('900.0000');
+
+      await alpha.agent
+        .post(`/v1/production-orders/${inPlace.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${inPlace.id}/close`)
+        .send({})
+        .expect(409);
+      const detail = body<RunDetailResponse>(
+        await alpha.agent
+          .get(`/v1/production-orders/${inPlace.id}`)
+          .expect(200),
+      );
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'stock.lots.runShortExpired', {
+          usable: '1500',
+          sku: 'BLEND-T',
+          expired: '6500',
+        }),
+      );
+      expect(detail.status).toBe('released');
+      expect(await byLot(s.blend, s.shelf)).toEqual({
+        EARLY: '1500.0000',
+        LATE: '1500.0000',
+        NEVER: '5000.0000',
+      });
+    });
+
+    // S16: the count the dialog says beside the shortfall, as Ship says it.
+    it('gives how much at the source has expired, beside a good lot and where the run is made (R3, S16)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+      const inPlace = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.shelf,
+        quantityPlanned: '1000',
+      });
+
+      // None, written as the plan's other quantities and Ship from's read
+      // write it (S19).
+      expect((await issuePlanOf(alpha, s.run.id, s.shelf)).expired).toBe(
+        '0.0000',
+      );
+
+      // Beside the good lots, which cover the 2400 needed.
+      await receiveLot(alpha, s.blend, s.shelf, 'GONE', '1000', inDays(-10));
+      const beside = await issuePlanOf(alpha, s.run.id, s.shelf);
+      expect([beside.shortBy, beside.expired]).toEqual([null, '1000.0000']);
+
+      // Where the run is made, 1500 good of the 2400 needed.
+      await expireLot('LATE');
+      await expireLot('NEVER');
+      const here = await issuePlanOf(alpha, inPlace.id, s.shelf);
+      expect([here.shortBy, here.expired]).toEqual(['900.0000', '7500.0000']);
+    });
+
+    /**
+     * A new batch's day (ADR-032 amended, #331, #442's first point): no
+     * later than the earliest lot it is made from, by one helper that
+     * gives the run's detail its field and refuses Record output.
+     */
+    describe('a new batch’s expiry', () => {
+      interface OutputExpiry {
+        expiresBy: string;
+        code: string;
+        expiredAsMade: boolean;
+      }
+
+      async function outputExpiryOf(org: Org, runId: string) {
+        return body<{ outputExpiry: OutputExpiry | null }>(
+          await org.agent.get(`/v1/production-orders/${runId}`).expect(200),
+        ).outputExpiry;
+      }
+
+      function output(org: Org, runId: string, lot: Record<string, unknown>) {
+        return org.agent
+          .post(`/v1/production-orders/${runId}/output`)
+          .send({ quantity: '10', lot });
+      }
+
+      function refusal(res: { body: unknown }) {
+        const { code, message } = body<{ code: string; message: string }>(res);
+        return [code, message];
+      }
+
+      it('gives the earliest day of the lots release moved, and refuses a later one, naming the lot', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        expect(await outputExpiryOf(alpha, s.run.id)).toBeNull();
+
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+
+        // EARLY and LATE moved; EARLY is the earlier.
+        expect(await outputExpiryOf(alpha, s.run.id)).toEqual({
+          expiresBy: inDays(30),
+          lotId: await lotIdOf('EARLY'),
+          code: 'EARLY',
+          expiredAsMade: false,
+        });
+
+        const later = await output(alpha, s.run.id, {
+          code: 'B-LATER',
+          expiresAt: inDays(31),
+        }).expect(400);
+        expect(refusal(later)).toEqual([
+          'output_expiry_refused',
+          said('en', 'production.output.expiryAfterLot', {
+            code: 'EARLY',
+            day: calendarDay(inDays(30)),
+          }),
+        ]);
+
+        await output(alpha, s.run.id, {
+          code: 'B-SAME',
+          expiresAt: inDays(30),
+        }).expect(201);
+      });
+
+      it('refuses no day where a lot is dated, and allows it where none is (S27a)', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+
+        const none = await output(alpha, s.run.id, { code: 'B-1' }).expect(400);
+        expect(refusal(none)).toEqual([
+          'output_expiry_refused',
+          said('en', 'production.output.expiryNeeded', {
+            day: calendarDay(inDays(30)),
+          }),
+        ]);
+
+        // Made from NEVER alone, the batch's day is free.
+        const undated = await createRun(alpha, {
+          outputVariantId: s.output,
+          bomId: s.bomId,
+          locationId: s.wip,
+          quantityPlanned: '1000',
+        });
+        await alpha.agent
+          .post(`/v1/production-orders/${undated.id}/release`)
+          .send({
+            sourceLocationId: s.shelf,
+            lots: [
+              {
+                componentVariantId: s.blend,
+                lots: [{ lotId: await lotIdOf('NEVER'), quantity: '2400' }],
+              },
+            ],
+          })
+          .expect(200);
+        expect(await outputExpiryOf(alpha, undated.id)).toBeNull();
+        await output(alpha, undated.id, { code: 'B-2' }).expect(201);
+      });
+
+      it('takes, for a run made where its components sit, the first lot its close would take (S26a)', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        const inPlace = await createRun(alpha, {
+          outputVariantId: s.output,
+          bomId: s.bomId,
+          locationId: s.shelf,
+          quantityPlanned: '1000',
+        });
+        await alpha.agent
+          .post(`/v1/production-orders/${inPlace.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+
+        expect(await outputExpiryOf(alpha, inPlace.id)).toMatchObject({
+          expiresBy: inDays(30),
+          code: 'EARLY',
+        });
+
+        // Expired, EARLY is never picked (S1a), so LATE is the first.
+        await expireLot('EARLY');
+        expect(await outputExpiryOf(alpha, inPlace.id)).toMatchObject({
+          expiresBy: inDays(180),
+          code: 'LATE',
+          expiredAsMade: false,
+        });
+        await output(alpha, inPlace.id, {
+          code: 'B-LATER',
+          expiresAt: inDays(181),
+        }).expect(400);
+        await output(alpha, inPlace.id, {
+          code: 'B-1',
+          expiresAt: inDays(180),
+        }).expect(201);
+      });
+
+      it('takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+        await expireLot('EARLY');
+
+        expect(await outputExpiryOf(alpha, s.run.id)).toMatchObject({
+          expiresBy: inDays(-1),
+          code: 'EARLY',
+          expiredAsMade: true,
+        });
+
+        await output(alpha, s.run.id, {
+          code: 'B-TODAY',
+          expiresAt: inDays(0),
+        }).expect(400);
+        await output(alpha, s.run.id, {
+          code: 'B-SAME',
+          expiresAt: inDays(-1),
+        }).expect(201);
+        await output(alpha, s.run.id, {
+          code: 'B-EARLIER',
+          expiresAt: inDays(-3),
+        }).expect(201);
+      });
+
+      it('does not call a batch expired as made on its lot’s last day, and takes that day', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+        // EARLY's last day is today: still usable today (A1, ADR-052).
+        await db
+          .update(lots)
+          .set({ expiry: 'date', expiresAt: inDays(0) })
+          .where(eq(lots.code, 'EARLY'));
+
+        expect(await outputExpiryOf(alpha, s.run.id)).toMatchObject({
+          expiresBy: inDays(0),
+          code: 'EARLY',
+          expiredAsMade: false,
+        });
+
+        await output(alpha, s.run.id, {
+          code: 'B-TOMORROW',
+          expiresAt: inDays(1),
+        }).expect(400);
+        await output(alpha, s.run.id, {
+          code: 'B-TODAY',
+          expiresAt: inDays(0),
+        }).expect(201);
+      });
+
+      it('refuses today or before otherwise, with or without a dated lot', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+
+        for (const day of [inDays(0), inDays(-5)]) {
+          const past = await output(alpha, s.run.id, {
+            code: 'B-PAST',
+            expiresAt: day,
+          }).expect(400);
+          expect(refusal(past)).toEqual([
+            'output_expiry_refused',
+            said('en', 'production.output.expiryPast'),
+          ]);
+        }
+
+        const undated = await createRun(alpha, {
+          outputVariantId: s.output,
+          bomId: s.bomId,
+          locationId: s.wip,
+          quantityPlanned: '100',
+        });
+        await alpha.agent
+          .post(`/v1/production-orders/${undated.id}/release`)
+          .send({
+            sourceLocationId: s.shelf,
+            lots: [
+              {
+                componentVariantId: s.blend,
+                lots: [{ lotId: await lotIdOf('NEVER'), quantity: '240' }],
+              },
+            ],
+          })
+          .expect(200);
+        await output(alpha, undated.id, {
+          code: 'B-PAST',
+          expiresAt: inDays(0),
+        }).expect(400);
+        await output(alpha, undated.id, {
+          code: 'B-NEXT',
+          expiresAt: inDays(1),
+        }).expect(201);
+      });
+
+      it('counts a lot with no day, and one with its day to add, for nothing', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post('/v1/stock/movements')
+          .send({
+            variantId: s.blend,
+            toLocationId: s.shelf,
+            quantity: '1000',
+            reason: 'receipt',
+            lot: { code: 'TO-ADD', expiry: 'unknown' },
+          })
+          .expect(201);
+
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({
+            sourceLocationId: s.shelf,
+            lots: [
+              {
+                componentVariantId: s.blend,
+                lots: [
+                  { lotId: await lotIdOf('TO-ADD'), quantity: '1000' },
+                  { lotId: await lotIdOf('NEVER'), quantity: '1400' },
+                ],
+              },
+            ],
+          })
+          .expect(200);
+
+        expect(await outputExpiryOf(alpha, s.run.id)).toBeNull();
+        await output(alpha, s.run.id, { code: 'B-1' }).expect(201);
+      });
+
+      it('leaves a batch joined with its own day, by its id or its code', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+        await output(alpha, s.run.id, {
+          code: 'B-1',
+          expiresAt: inDays(20),
+        }).expect(201);
+
+        const [made] = body<{ outputLots: string[] }>(
+          await alpha.agent.get(`/v1/production-orders/${s.run.id}`),
+        ).outputLots;
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/output`)
+          .send({ quantity: '10', lotId: made })
+          .expect(201);
+        await output(alpha, s.run.id, { code: 'B-1' }).expect(201);
+
+        const [kept] = await db.select().from(lots).where(eq(lots.id, made));
+        expect(kept.expiresAt).toBe(inDays(20));
+      });
+
+      it('is not found from another organization', async () => {
+        const alpha = await registerOrganization(app, 'alpha');
+        const beta = await registerOrganization(app, 'beta');
+        const s = await trackedScenario(alpha);
+        await alpha.agent
+          .post(`/v1/production-orders/${s.run.id}/release`)
+          .send({ sourceLocationId: s.shelf })
+          .expect(200);
+
+        await beta.agent.get(`/v1/production-orders/${s.run.id}`).expect(404);
+        await output(beta, s.run.id, {
+          code: 'B-1',
+          expiresAt: inDays(30),
+        }).expect(404);
       });
     });
   });
@@ -1821,6 +2424,148 @@ describe('Production orders (e2e)', () => {
 
     it('requires a session', async () => {
       await authedAgent(app).get('/v1/production-orders').expect(401);
+    });
+  });
+
+  /**
+   * Plan a run's Making and the Production list (#783): the catalogue's
+   * read says which items have a promoted recipe, and each run on the list
+   * names its item, found by it as by its reference.
+   */
+  describe('what Plan a run lists, and the list’s item', () => {
+    it('says an item has a promoted recipe for an active one alone: not a draft, not an archived one, not another organization’s', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await scenario(alpha);
+      const [drafted, archived, none] = await Promise.all([
+        makeVariant(alpha, 'DRAFTED'),
+        makeVariant(alpha, 'ARCHIVED'),
+        makeVariant(alpha, 'NONE'),
+      ]);
+      const recipeOf = async (output: string) =>
+        body<CreatedBom>(
+          await alpha.agent
+            .post('/v1/boms')
+            .send({
+              outputVariantId: output,
+              outputQuantity: '1',
+              lines: [{ componentVariantId: s.blend, quantity: '1' }],
+            })
+            .expect(201),
+        ).bom.id;
+      await recipeOf(drafted);
+      const old = await recipeOf(archived);
+      await alpha.agent.post(`/v1/boms/${old}/promote`).expect(204);
+      await alpha.agent.post(`/v1/boms/${old}/archive`).expect(204);
+      // Another organization's active recipe naming alpha's item, which
+      // only a bug or a hand-written row could make.
+      await db.insert(boms).values({
+        organizationId: beta.organizationId,
+        outputVariantId: none,
+        outputQuantity: '1',
+        status: 'active',
+      });
+
+      const options = body<{ sku: string; hasActiveRecipe: boolean }[]>(
+        await alpha.agent.get('/v1/products/variants').expect(200),
+      );
+      expect(
+        Object.fromEntries(
+          options.map((option) => [option.sku, option.hasActiveRecipe]),
+        ),
+      ).toEqual({
+        ARCHIVED: false,
+        'BLEND-D3': false,
+        BOTTLE: false,
+        'D3-60CT': true,
+        DRAFTED: false,
+        NONE: false,
+      });
+
+      // A search's answer says it too, as the picker shows it.
+      const found = body<{ sku: string; hasActiveRecipe: boolean }[]>(
+        await alpha.agent
+          .get('/v1/products/variants')
+          .query({ search: 'D3-60' })
+          .expect(200),
+      );
+      expect(found).toEqual([
+        expect.objectContaining({ sku: 'D3-60CT', hasActiveRecipe: true }),
+      ]);
+    });
+
+    it('names each run’s item, and finds a run by its item’s code or name as well as by its reference', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const s = await scenario(alpha);
+      const drops = await createVariant(alpha.agent, {
+        type: 'good',
+        name: 'Vitamin D3 drops',
+        variant: { sku: 'VD3-DROPS', name: '30 mL', unitOfMeasure: 'each' },
+      });
+      const batch = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.wip,
+        quantityPlanned: '10',
+        reference: 'BATCH-7',
+      });
+      const unnamed = await createRun(alpha, {
+        outputVariantId: drops,
+        locationId: s.wip,
+        quantityPlanned: '5',
+      });
+      // Beta's run of an item of the same name is never alpha's.
+      const theirs = await createVariant(beta.agent, {
+        type: 'good',
+        name: 'Vitamin D3 drops',
+        variant: { sku: 'VD3-DROPS', unitOfMeasure: 'each' },
+      });
+      await createRun(beta, {
+        outputVariantId: theirs,
+        locationId: await makeLocation(beta, 'SITE'),
+        quantityPlanned: '5',
+      });
+
+      type Entry = {
+        id: string;
+        sku: string;
+        productName: string;
+        variantName: string | null;
+        reference: string | null;
+      };
+      const listed = async (search?: string) =>
+        body<{ entries: Entry[] }>(
+          await alpha.agent
+            .get('/v1/production-orders')
+            .query(search ? { search } : {})
+            .expect(200),
+        ).entries;
+
+      expect(await listed()).toEqual([
+        expect.objectContaining({
+          id: unnamed.id,
+          sku: 'VD3-DROPS',
+          productName: 'Vitamin D3 drops',
+          variantName: '30 mL',
+          reference: null,
+        }),
+        expect.objectContaining({
+          id: batch.id,
+          sku: 'D3-60CT',
+          productName: 'D3-60CT',
+          variantName: null,
+          reference: 'BATCH-7',
+        }),
+      ]);
+      const ids = async (search: string) =>
+        (await listed(search)).map((entry) => entry.id);
+      // By the item's code, its name, and the reference, as before.
+      expect(await ids('vd3-drops')).toEqual([unnamed.id]);
+      expect(await ids('drops')).toEqual([unnamed.id]);
+      expect(await ids('batch-7')).toEqual([batch.id]);
+      expect(await ids('D3')).toEqual([unnamed.id, batch.id]);
+      expect(await ids('nothing like it')).toEqual([]);
     });
   });
 

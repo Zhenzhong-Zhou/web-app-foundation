@@ -39,6 +39,7 @@ export * from './organization-invitations';
 export * from './organizations';
 export * from './partners';
 export * from './permissions';
+export * from './pick-lists';
 export * from './price-list-items';
 export * from './price-lists';
 export * from './product-categories';

@@ -43,7 +43,8 @@ class LotAllocationDto {
 /**
  * The lots a person chose for one lot-tracked component, replacing the
  * earliest-expiry-first pick for that line only (ADR-039). They must add up
- * to exactly what the line needs; the server checks, in SQL.
+ * to exactly what the line needs, and none may have expired (ADR-097); the
+ * server checks, in SQL.
  */
 class LineLotsDto {
   @IsUUID()

@@ -31,8 +31,23 @@ const RUN: RunDetail = {
   createdAt: '2026-09-15T10:00:00.000Z',
   lines: [],
   componentLots: [],
+  outputExpiry: null,
   outputLots: [],
 };
+
+/** The same run, made from BF-2609, which expires on 30 June 2027. */
+const DATED: RunDetail = {
+  ...RUN,
+  outputExpiry: {
+    expiresBy: '2027-06-30',
+    lotId: 'lot-bf',
+    code: 'BF-2609',
+    expiredAsMade: false,
+  },
+};
+
+const LATER =
+  'Lot BF-2609 expires on Jun 30, 2027, so a batch made from it can’t expire later. Give a day on or before Jun 30, 2027.';
 
 const REFUSAL =
   'ASH-06O1 was the code of lot ASH-0601 until Nov 24, 2026. A code is never given to a second lot. Type another code.';
@@ -86,5 +101,139 @@ describe('RecordOutputDialog', () => {
     await user.type(batch, 'ASH-0602');
     expect(batch).toBeValid();
     expect(batch).not.toHaveAccessibleDescription();
+  });
+
+  // ADR-032 amended, #331: a new batch expires no later than its lots.
+  it('fills Expires with the day the run’s lots allow, saying which lot gives it, and sends it', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(
+        '/api/v1/production-orders/run-1/output',
+        async ({ request }) => {
+          sent.push(await request.json());
+          return new Response(JSON.stringify({ movement: {} }), {
+            status: 201,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithAuth(
+      <RecordOutputDialog
+        open
+        run={DATED}
+        onClose={() => undefined}
+        onRecorded={() => undefined}
+      />,
+    );
+
+    const expires = screen.getByLabelText(/^Expires/);
+    expect(expires).toHaveValue('2027-06-30');
+    expect(expires).toHaveAccessibleDescription(
+      'Lot BF-2609 expires on Jun 30, 2027, so this batch can’t expire later.',
+    );
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Finished this time/ }),
+      '980',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: /^Batch number/ }),
+      'FOC-2609-01',
+    );
+    await user.click(screen.getByRole('button', { name: 'Record' }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          quantity: '980',
+          lot: { code: 'FOC-2609-01', expiresAt: '2027-06-30' },
+        },
+      ]),
+    );
+  });
+
+  // S28a: a lot the run was issued has expired by now, so its day wins.
+  it('says in amber before Record that a batch dated by an expired lot is expired as made', () => {
+    renderWithAuth(
+      <RecordOutputDialog
+        open
+        run={{
+          ...DATED,
+          outputExpiry: {
+            ...DATED.outputExpiry!,
+            expiresBy: '2026-11-30',
+            expiredAsMade: true,
+          },
+        }}
+        onClose={() => undefined}
+        onRecorded={() => undefined}
+      />,
+    );
+
+    const expires = screen.getByLabelText(/^Expires/);
+    expect(expires).toHaveValue('2026-11-30');
+    expect(expires).toBeValid();
+    expect(expires).toHaveAccessibleDescription(
+      'Lot BF-2609’s expiry, Nov 30, 2026, has come: this batch is expired as it is made, so it can’t ship or go into a run. Record it, then write it off on Inventory with Correct the count.',
+    );
+  });
+
+  it('says the server’s refusal of a later day under Expires, focus there, once, and clears it when the day changes', async () => {
+    server.use(
+      http.post('/api/v1/production-orders/run-1/output', () =>
+        apiError(400, LATER, 'output_expiry_refused'),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithAuth(
+      <RecordOutputDialog
+        open
+        run={DATED}
+        onClose={() => undefined}
+        onRecorded={() => undefined}
+      />,
+    );
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Finished this time/ }),
+      '980',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: /^Batch number/ }),
+      'FOC-2609-01',
+    );
+    const expires = screen.getByLabelText(/^Expires/);
+    await user.clear(expires);
+    await user.type(expires, '2027-07-31');
+    await user.click(screen.getByRole('button', { name: 'Record' }));
+
+    await waitFor(() => expect(expires).toHaveAccessibleDescription(LATER));
+    expect(expires).toHaveFocus();
+    expect(expires).toBeInvalid();
+    expect(screen.getAllByText(LATER)).toHaveLength(1);
+
+    await user.clear(expires);
+    await user.type(expires, '2027-06-30');
+    expect(expires).toBeValid();
+    expect(expires).toHaveAccessibleDescription(
+      'Lot BF-2609 expires on Jun 30, 2027, so this batch can’t expire later.',
+    );
+  });
+
+  it('leaves Expires empty, with no line, where the run’s lots have no day', () => {
+    renderWithAuth(
+      <RecordOutputDialog
+        open
+        run={RUN}
+        onClose={() => undefined}
+        onRecorded={() => undefined}
+      />,
+    );
+
+    const expires = screen.getByLabelText(/^Expires/);
+    expect(expires).toHaveValue('');
+    expect(expires).not.toHaveAccessibleDescription();
   });
 });

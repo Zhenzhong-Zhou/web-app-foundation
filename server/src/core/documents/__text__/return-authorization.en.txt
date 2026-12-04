@@ -1,0 +1,40 @@
+Return authorization
+RMA-000008
+Date Dec 1, 2026
+Order SO-000017
+Invoice INV-000012
+FROM
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+CUSTOMER
+Northside Pharmacy
+9 Harbour Rd
+Vancouver, BC, V5K 0A1
+CA
+Write RMA-000008 on the outside of every box.
+Send the goods to the address on the label below; a box without the number may be refused.
+Reason: Two bottles arrived cracked
+Code
+Item
+Quantity
+What happens
+FOCUS-60CT
+Focus capsules
+2
+Credit
+Credit: money back for what is returned. Replace: the same goods sent again, at no charge. No credit: back for inspection, nothing owed either way.
+
+Raised by Wei Chen, Purchasing · 604-555-0100
+Cut out and tape to the box
+RETURN TO
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+RMA-000008
+From Northside Pharmacy
+Packing slip · SO-000017
+Page 1 of 2

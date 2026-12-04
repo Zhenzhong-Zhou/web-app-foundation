@@ -43,6 +43,7 @@ import { OrganizationDocumentLanguages } from './document-languages-form';
 import { IdleSignOutForm } from './idle-sign-out-form';
 import { ItemNamesSection } from './item-names-section';
 import { NumberingSection } from './numbering-section';
+import { ShipNeedsPickListForm } from './ship-needs-pick-list-form';
 import { TimeZoneForm } from './time-zone-form';
 
 /**
@@ -67,7 +68,7 @@ const TAB_LABEL = defineMessages({
  * The organization's settings (ADR-061), in tabs: Profile (the name and
  * what every invoice prints as the seller, ADR-046), Money (the base
  * currency, ADR-048, and the default sale price list), Documents (item
- * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050). Branding
+ * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050, and whether Ship needs a pick list, ADR-097). Branding
  * joins them with ADR-060.
  *
  * Each tab has its address, `?tab=money`, so a link can open the one it
@@ -305,6 +306,13 @@ export function OrganizationPage() {
                   organization.licenceRequired,
                 ].join()}
                 organization={organization}
+                readOnly={!canUpdate}
+                onSaved={reload}
+              />
+              <ShipNeedsPickListForm
+                key={`ship-${String(organization.shipNeedsPickList)}-${String(organization.shipNeedsSecondCheck)}`}
+                value={organization.shipNeedsPickList}
+                secondCheck={organization.shipNeedsSecondCheck}
                 readOnly={!canUpdate}
                 onSaved={reload}
               />

@@ -17,6 +17,7 @@ function option(productName: string): VariantOption {
     type: 'good',
     unitOfMeasure: 'each',
     tracksLots: false,
+    hasActiveRecipe: false,
   };
 }
 

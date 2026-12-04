@@ -2,9 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { OrderDetail, OrderReceipt } from '../api/types.gen';
+import type {
+  OrderDetail,
+  OrderReceipt,
+  PickList,
+  ShipFromPlace,
+} from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
 import { apiError } from '../test/handlers';
@@ -37,6 +42,7 @@ function order(over: Partial<OrderDetail> = {}): OrderDetail {
     reference: null,
     expectedAt: null,
     note: null,
+    pickingNote: null,
     duplicatedFromId: null,
     deliverTo: null,
     fullyFulfilled: false,
@@ -509,6 +515,27 @@ describe('OrderDetailPage lines', () => {
         );
       });
 
+      // ADR-097's states: Not allowed. Where Ship would be, for a role
+      // that may not ship, one line saying so and whom to ask.
+      it('says, in Ship’s place, that the role does not include shipping, and whom to ask', async () => {
+        serveSale([], due);
+        server.use(
+          http.get('/api/v1/account/membership', () =>
+            HttpResponse.json({ whomToAsk: [{ name: 'Demo Owner' }] }),
+          ),
+        );
+        renderPage(ALL);
+
+        expect(
+          await screen.findByText(
+            'Your role does not include shipping. To do more, ask Demo Owner.',
+          ),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: 'Ship' }),
+        ).not.toBeInTheDocument();
+      });
+
       it('is filled on a sale shipped in full', async () => {
         serveSale([], done);
         renderPage(SALE_PERMISSIONS);
@@ -545,6 +572,46 @@ describe('OrderDetailPage lines', () => {
     });
 
     /**
+     * The carrier and tracking number after Ship (ADR-097, S15a): on each
+     * shipment that stands, for whoever may ship; a voided one keeps them,
+     * and the server refuses it, so it offers none.
+     */
+    it('offers Edit shipment details on a shipment that stands, for whoever may ship, and none on a voided one', async () => {
+      serveSale();
+      server.use(
+        http.get('/api/v1/orders/:id/shipments', () =>
+          HttpResponse.json([
+            { ...shipment, carrier: 'Purolator' },
+            {
+              ...shipment,
+              id: 'shipment-2',
+              carrier: 'Canpar',
+              voidedAt: '2026-09-25T17:00:00.000Z',
+              voidReason: 'Packed the wrong box',
+            },
+          ]),
+        ),
+      );
+      const { unmount } = renderPage(SALE_PERMISSIONS, SHIPMENTS_TAB);
+
+      expect(
+        await screen.findAllByRole('button', { name: 'Edit shipment details' }),
+      ).toHaveLength(1);
+      unmount();
+
+      renderPage(
+        SALE_PERMISSIONS.filter((key) => key !== 'orders.ship'),
+        SHIPMENTS_TAB,
+      );
+      expect(
+        await screen.findByRole('heading', { level: 3, name: /Purolator/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Edit shipment details' }),
+      ).not.toBeInTheDocument();
+    });
+
+    /**
      * Each shipment is a part of the tab, so its header is a heading one
      * level under the tab's, not the h6 its look would make it (#171).
      */
@@ -568,6 +635,51 @@ describe('OrderDetailPage lines', () => {
           screen.getByRole('heading', { level: 3, name: carrier }),
         ).toBeInTheDocument();
       }
+    });
+
+    /**
+     * The code on the boxes (#696): a shipment made before its lot's code
+     * was corrected says it under the lot, as Who received it does
+     * (ADR-094 amended, E3a); one made after says nothing.
+     */
+    it('says “shipped as” under a lot whose code was corrected after the shipment, and nothing on one after', async () => {
+      const item = (over: Record<string, unknown>) => ({
+        sku: 'FOCUS-60CT',
+        description: 'Focus 60ct',
+        unitOfMeasure: 'ea',
+        lotCode: 'ASH-0601',
+        expiresAt: null,
+        expiry: 'none',
+        quantity: '40.0000',
+        shelves: [],
+        lotCodeThen: null,
+        ...over,
+      });
+      serveSale();
+      server.use(
+        http.get('/api/v1/orders/:id/shipments', () =>
+          HttpResponse.json([
+            {
+              ...shipment,
+              id: 'shipment-2',
+              carrier: 'Canpar',
+              items: [item({ quantity: '20.0000' })],
+            },
+            {
+              ...shipment,
+              carrier: 'Purolator',
+              items: [item({ lotCodeThen: 'ASH-06O1' })],
+            },
+          ]),
+        ),
+      );
+      renderPage(SALE_PERMISSIONS, SHIPMENTS_TAB);
+
+      const lots = await screen.findAllByRole('link', { name: 'ASH-0601' });
+      expect(lots.map((link) => link.closest('td')?.textContent)).toEqual([
+        'ASH-0601',
+        'ASH-0601shipped as ASH-06O1',
+      ]);
     });
 
     /**
@@ -1290,5 +1402,215 @@ describe('OrderDetailPage, cancelling', () => {
       within(dialog).getByRole('button', { name: 'Cancel it' }),
     );
     await expect.poll(() => sent).toEqual([{ status: 'cancelled' }]);
+  });
+});
+
+describe('OrderDetailPage, the pick list (ADR-097, R6 and R7)', () => {
+  const SHIPS = [...ALL, 'orders.ship', 'locations.view'];
+
+  const sale = (over: Partial<OrderDetail> = {}) =>
+    order({
+      number: 'SO-000123',
+      direction: 'sale',
+      status: 'confirmed',
+      lines: [orderLine({ quantityOutstanding: '40.0000' })],
+      ...over,
+    });
+
+  /** Where the order's goods are, the place that ships the most first. */
+  function place(locationId: string, locationName: string): ShipFromPlace {
+    return {
+      locationId,
+      locationName,
+      locationCode: null,
+      locationPath: [],
+      type: 'site',
+      hasPlacesInside: true,
+      lines: [
+        {
+          lineId: 'line-1',
+          outstanding: '40.0000',
+          canShip: '40.0000',
+          heldForOthers: '0.0000',
+          notHere: '0.0000',
+          expired: '0.0000',
+          expiredLots: [],
+          shortDated: '0.0000',
+        },
+      ],
+    };
+  }
+
+  const PRINT: PickList = {
+    id: 'pick-list-2',
+    number: 2,
+    printedAt: '2026-12-02T22:20:00.000Z',
+    locationId: 'east',
+    locationName: 'East warehouse',
+    locationPath: [],
+  };
+
+  /** A tab as window.open gives one, its PDF's address kept. */
+  function tabOpened() {
+    const tab = {
+      opener: {} as unknown,
+      document: { title: '' },
+      location: { href: '' },
+      close: vi.fn(),
+    };
+    const open = vi
+      .spyOn(window, 'open')
+      .mockReturnValue(tab as unknown as Window);
+    return { tab, open };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('offers Pick list beside Ship on a confirmed sale, for whoever may ship, and none on a draft or without shipping', async () => {
+    serve(sale());
+    const { unmount } = renderPage(SHIPS);
+
+    expect(
+      await screen.findByRole('button', { name: 'Pick list' }),
+    ).toHaveClass('MuiButton-outlined');
+    expect(screen.getByRole('button', { name: 'Ship' })).toBeInTheDocument();
+    unmount();
+
+    serve(sale({ status: 'draft' }));
+    const view = renderPage(SHIPS);
+    expect(
+      await screen.findByRole('heading', { name: 'SO-000123' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Pick list' }),
+    ).not.toBeInTheDocument();
+    view.unmount();
+
+    serve(sale());
+    renderPage(ALL);
+    expect(
+      await screen.findByRole('heading', { name: 'SO-000123' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Pick list' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('prints from where Ship would start, quiet while the list is made, opens its PDF in the tab it opened, and says when and which print', async () => {
+    const user = userEvent.setup();
+    const { tab, open } = tabOpened();
+    const asked: unknown[] = [];
+    let made: () => void = () => undefined;
+    let printed = false;
+
+    server.use(
+      http.get('/api/v1/orders/:id', () =>
+        HttpResponse.json(sale(printed ? { pickList: PRINT } : {})),
+      ),
+      http.get('/api/v1/products/variants', () => HttpResponse.json([])),
+      http.get('/api/v1/locations', () => HttpResponse.json([])),
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          places: [place('main', 'Main warehouse'), place('east', 'East')],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/pick-lists', async ({ request }) => {
+        asked.push(await request.json());
+        await new Promise<void>((resolve) => {
+          made = resolve;
+        });
+        printed = true;
+        return HttpResponse.json({ pickList: PRINT }, { status: 201 });
+      }),
+    );
+    renderPage(SHIPS);
+
+    await user.click(await screen.findByRole('button', { name: 'Pick list' }));
+
+    // The tab opened as the button was pressed; the button quiet.
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(tab.opener).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: 'Making the list…' }),
+    ).toBeDisabled();
+    await expect.poll(() => asked).toEqual([{ fromLocationId: 'main' }]);
+    made();
+
+    // Its PDF in the tab, in the app's language; the page's line says it.
+    await expect
+      .poll(() => tab.location.href)
+      .toMatch(/\/orders\/order-1\/pick-lists\/pick-list-2\/pdf\?locale=en$/);
+    expect(
+      await screen.findByText(
+        /^Pick list printed .+ · Print 2 · from East warehouse/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open it again' })).toHaveAttribute(
+      'href',
+      tab.location.href,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Pick list' })).toHaveFocus(),
+    );
+  });
+
+  it('prints again from the place the latest list was printed from', async () => {
+    const user = userEvent.setup();
+    tabOpened();
+    const asked: unknown[] = [];
+
+    serve(sale({ pickList: PRINT }));
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({
+          places: [place('main', 'Main warehouse'), place('east', 'East')],
+        }),
+      ),
+      http.post('/api/v1/orders/order-1/pick-lists', async ({ request }) => {
+        asked.push(await request.json());
+        return HttpResponse.json(
+          { pickList: { ...PRINT, id: 'pick-list-3', number: 3 } },
+          { status: 201 },
+        );
+      }),
+    );
+    renderPage(SHIPS);
+
+    await user.click(await screen.findByRole('button', { name: 'Pick list' }));
+    await expect.poll(() => asked).toEqual([{ fromLocationId: 'east' }]);
+  });
+
+  it('says why a list could not be made, nothing stored, and closes the tab it opened', async () => {
+    const user = userEvent.setup();
+    const { tab } = tabOpened();
+
+    serve(sale());
+    server.use(
+      http.get('/api/v1/orders/order-1/shipments/places', () =>
+        HttpResponse.json({ places: [place('main', 'Main warehouse')] }),
+      ),
+      http.post('/api/v1/orders/order-1/pick-lists', () =>
+        apiError(409, 'Nothing on this order can be picked there now.'),
+      ),
+    );
+    renderPage(SHIPS);
+
+    await user.click(await screen.findByRole('button', { name: 'Pick list' }));
+
+    expect(
+      await screen.findByText('Nothing on this order can be picked there now.'),
+    ).toBeInTheDocument();
+    expect(tab.close).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Pick list' })).toBeEnabled();
+  });
+
+  it('shows a sale’s picking note on its page', async () => {
+    serve(sale({ pickingNote: 'Full cases only.\nLeave at the side door.' }));
+    renderPage(SHIPS);
+
+    expect(await screen.findByText('Picking note')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Full cases only\.\s+Leave at the side door\./),
+    ).toBeInTheDocument();
   });
 });

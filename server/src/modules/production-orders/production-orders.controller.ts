@@ -61,8 +61,11 @@ export class ProductionOrdersController {
 
   @Get()
   @RequirePermissions(PERMISSIONS.PRODUCTION_VIEW)
-  list(@Query() query: ListProductionOrdersDto): Promise<RunPage> {
-    return this.runs.list(query);
+  list(
+    @Query() query: ListProductionOrdersDto,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<RunPage> {
+    return this.runs.list(query, localeOf(acceptLanguage));
   }
 
   /**

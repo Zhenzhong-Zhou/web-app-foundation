@@ -156,8 +156,8 @@ Andrej Karpathy's observations on LLM coding pitfalls
   it; only when a prompt names it, as `/fix-issue <N>`.
 - `.claude/chat-skills/`: the chat's skill, `plan-feature`, uploaded to
   claude.ai (ADR-088). Its uploaded copy also shows in Claude Code's
-  skill list, as `anthropic-skills:plan-feature`; it is the chat's alone,
-  so Claude Code never runs it.
+  skill list, under a prefix that has changed once already, as
+  `plan-feature`; it is the chat's alone, so Claude Code never runs it.
 
 Every feature branch ends with its review step, run by `/review-step`:
 which reviews, in what order, and how their findings are chosen is

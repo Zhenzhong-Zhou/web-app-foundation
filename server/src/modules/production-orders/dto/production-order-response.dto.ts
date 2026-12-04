@@ -42,9 +42,21 @@ export class ProductionRun {
   createdAt!: Date;
 }
 
+/**
+ * A run on Production's list, with its item (#783): a run has no number of
+ * its own, and its reference is optional, so the item is what names it.
+ */
+export class RunListEntry extends ProductionRun {
+  /** The item's code. */
+  sku!: string;
+  /** In the reader's language (ADR-056). */
+  productName!: string;
+  variantName!: string | null;
+}
+
 /** GET /production-orders: one page. */
 export class RunPage {
-  entries!: ProductionRun[];
+  entries!: RunListEntry[];
   /** Pass as `before` for the next page; null when there is no more. */
   nextCursor!: string | null;
 }
@@ -78,12 +90,35 @@ export class ComponentLot {
   consumed!: string;
 }
 
+/**
+ * The latest day a new batch of the run may expire, and the lot that gives
+ * it (ADR-032 amended, #331): the earliest among the lots release moved to
+ * the run and, made where its components sit, the first lot its close
+ * would take now.
+ */
+export class OutputExpiry {
+  /** YYYY-MM-DD (ADR-052). Record output fills Expires with it. */
+  expiresBy!: string;
+  lotId!: string;
+  code!: string;
+  /**
+   * The day is today or before, so a batch dated by it is expired as it is
+   * made: taken, and said in amber before Record (S28a).
+   */
+  expiredAsMade!: boolean;
+}
+
 /** GET /production-orders/:id. */
 export class RunDetail extends ProductionRun {
   /** Who overrode the licence policy at release, by name. */
   licenceOverriddenByName!: string | null;
   lines!: RunLine[];
   componentLots!: ComponentLot[];
+  /**
+   * Null for a run not released, or whose lots have no day: a new batch's
+   * day is then free, but for today or before.
+   */
+  outputExpiry!: OutputExpiry | null;
   /** Lot ids, read from the run's production movements (ADR-032). */
   outputLots!: string[];
 }
@@ -93,7 +128,10 @@ export class ProductionOrderEnvelope {
   productionOrder!: RunDetail;
 }
 
-/** A lot at the source, with what earliest-expiry-first would take. */
+/**
+ * A lot at the source, with what earliest-expiry-first would take, the
+ * expired last (ADR-097).
+ */
 export class IssuePlanLot {
   lotId!: string;
   code!: string;
@@ -104,6 +142,11 @@ export class IssuePlanLot {
   onHand!: string;
   take!: string;
   taken!: boolean;
+  /**
+   * Expired by the organization's today: listed so it is seen, never
+   * taken, and refused when chosen by hand (ADR-097, R1).
+   */
+  expired!: boolean;
 }
 
 /** One recipe line as release would issue it, before anything moves. */
@@ -117,6 +160,14 @@ export class IssuePlanLine {
   lots!: IssuePlanLot[];
   /** How much the source is missing, or null when it can cover the line. */
   shortBy!: string | null;
+  /**
+   * What of the component sits expired at the source, by usable stock's
+   * own test: never taken, and not part of `shortBy`, so the dialog says
+   * it beside the shortfall (ADR-097, R3). "0.0000" when none, as the
+   * plan's other quantities and Ship from's read write it, and for a line
+   * that tracks no lots or that the maker supplies.
+   */
+  expired!: string;
 }
 
 /** The licence a run would be released under. */

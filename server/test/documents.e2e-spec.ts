@@ -289,7 +289,7 @@ describe('Documents as PDF (e2e)', () => {
         ],
         raisedBy: null,
       };
-      const english = documentText('en', null, 'CA');
+      const english = documentText('en', null, 'CA', 'UTC');
       const words = (over: Partial<ReturnAuthorizationPrint>) =>
         wordsOf(returnAuthorizationDocument({ ...rma, ...over }, english));
 
@@ -333,15 +333,15 @@ describe('Documents as PDF (e2e)', () => {
         over: Partial<ReturnAuthorizationPrint> = {},
       ) => wordsOf(returnAuthorizationDocument({ ...rma, ...over }, doc));
 
-      expect(words(documentText('en', null, 'CA'))).toContain(
+      expect(words(documentText('en', null, 'CA', 'UTC'))).toContain(
         'Raised by Bob Zhou, Purchasing · 604 555 0142',
       );
-      expect(words(documentText('zh-Hans', null, 'CN'))).toContain(
+      expect(words(documentText('zh-Hans', null, 'CN', 'UTC'))).toContain(
         '经办人：Bob Zhou，Purchasing · 604 555 0142',
       );
       // Only the parts there are.
       expect(
-        words(documentText('en', null, 'CA'), {
+        words(documentText('en', null, 'CA', 'UTC'), {
           raisedBy: { name: 'Ann Lee', jobTitle: null, workPhone: null },
         }),
       ).toContain('Raised by Ann Lee ');

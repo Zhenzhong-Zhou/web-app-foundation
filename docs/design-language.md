@@ -539,7 +539,7 @@ refused.
 | A row | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | #170: touch density, each control in it 44 px |
 | A tile | ✓ | ✓ | ✓ | ✓ | — | — | — | — | ✓ | — |
 | A dialog | ✓ | — | ✓ | — | — | — | ✓ | ✓ | — | #564: its buttons pinned, full screen on a phone |
-| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | — |
+| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | #545: on a phone, above any pinned bar, with room at the list's foot |
 | Load more (`LoadMoreButton`) | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | — | — | #544: each list but Items, Stock, Reorder and Movements passes its failed page |
 | The opening row, a row's places or a place's lots (`aria-expanded`) | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
 | A row's Actions (`ActionsMenu`), selected while open, a choice greyed with its reason | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — |

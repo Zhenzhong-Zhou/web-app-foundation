@@ -17,6 +17,8 @@ export const REFERENCE_KINDS = {
   invoiceId: 'invoice',
   taxCodeId: 'tax_code',
   shipmentId: 'shipment',
+  // The pick list a shipment followed (ADR-097, R15).
+  pickListId: 'pick_list',
   returnId: 'order_return',
   roleId: 'role',
   roleIds: 'role',

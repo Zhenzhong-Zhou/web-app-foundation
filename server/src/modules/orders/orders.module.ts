@@ -12,6 +12,8 @@ import { OrderLinesService } from './order-lines.service';
 import { OrderReceiptsService } from './order-receipts.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
+import { PickListsController } from './pick-lists.controller';
+import { PickListsService } from './pick-lists.service';
 import { PurchaseOrderPrintService } from './purchase-order-print.service';
 import { ReturnsController } from './returns.controller';
 import { ReturnsService } from './returns.service';
@@ -45,6 +47,7 @@ import { ShippingService } from './shipping.service';
     ShipmentsController,
     ReturnsController,
     OrderDocumentsController,
+    PickListsController,
   ],
   providers: [
     OrdersService,
@@ -56,6 +59,7 @@ import { ShippingService } from './shipping.service';
     ShippingService,
     ShipmentVoidsService,
     ReturnsService,
+    PickListsService,
   ],
 })
 export class OrdersModule {}

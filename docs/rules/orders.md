@@ -1,0 +1,975 @@
+# Orders
+
+What the app allows, refuses and works out for orders, as the code does it
+today: raising a purchase or a sale, duplicating it, its lines and prices,
+confirming, closing and cancelling it, closing a line short, how much has
+come, receiving a purchase, shipping a sale, voiding a shipment, taking a
+return, the packing slip and the purchase order, Orders' list and who may
+do what. Each rule links the ADR that decided it, the test that proves it,
+the Help section where a person meets it, and the manual check that walks
+it by hand. Why a rule is so is in its ADR; how to do a task is in the
+[Help guide](../../client/src/help/guides/en/orders.md). How this file is
+kept is in the [README](README.md).
+
+What is written elsewhere is linked, not written twice. Which lots Ship
+takes, from which places, never an expired lot, a customer's minimum shelf
+life, the pick list and the picking note, a shipment's carrier and
+tracking number, a new lot at receipt, a purchase's Receipts tab and what
+comes back from before lot tracking are in
+[Stock's rules](stock.md). An invoice's rules, the pro forma and the
+credit note are in [Invoices'](invoices.md); the document languages of a
+partner are in [Partners'](partners.md). Return authorizations have no
+rules file yet.
+
+## Raising an order
+
+- **An order is a purchase or a sale to one partner, made as a draft with
+  at least one line; its direction and its partner are fixed from then
+  on.** Orders have a direction, not two tables, and a line is made with
+  its order.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#direction-is-a-column-not-a-table) ·
+  [test](../../server/test/orders.e2e-spec.ts) "creates the order and its lines together, snapshotting the SKU" ·
+  [test](../../server/test/orders.e2e-spec.ts) "rejects an order with no lines" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
+  MC-401
+- **The order and its lines are made together or not at all, and the same
+  item twice is refused,** saying to amend the quantity instead.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--orders-and-order_lines-covering-purchase-and-sale) ·
+  [test](../../server/test/orders.e2e-spec.ts) "rejects the same variant twice and leaves no order behind" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses the same item twice"
+- **A retired partner takes no new order, and a partner or an item from
+  another organization is refused,** saying to choose one from the list.
+  [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a retired partner" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a partner or an item from another organization, saying to choose one from the list" ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise)
+- **Only a sale can be a sample.** A sample is picked and shipped as a
+  sale is, takes no price from a list, and is never invoiced.
+  [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--a-posted-sample-is-a-sale) ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "never prices a sample from a list" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a sample" ·
+  partly tested
+- **Each order has a number of its own, taken when the draft is made,**
+  from the series of its direction by the organization's day; a duplicate
+  takes its own. The partner's reference is another thing.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--orders-get-numbers-of-their-own) ·
+  [ADR-073](../adr/0073-each-organizations-document-numbering.md#decision--five-series-todays-numbers-as-their-defaults) ·
+  [test](../../server/test/orders.e2e-spec.ts) "numbers each order as it is created, a series per direction (ADR-071)" ·
+  [test](../../server/test/numbering.e2e-spec.ts) "gives an order its series’ number, by the day it is made" ·
+  MC-2505
+- **The partner's reference, up to 100 characters and not unique, changes
+  until the order is fulfilled and not after: it is what an invoice is
+  matched against.** The expected date, the note and the picking note
+  change at any status.
+  [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-same-rule-that-froze-the-order-reference) ·
+  no test
+- **An expected date is a calendar day, `2026-11-15`, never a moment.**
+  [ADR-052](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#decision--one-format-on-the-wire-yyyy-mm-dd) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses an expected date that is not a calendar day" ·
+  partly tested
+- **A note holds up to 1,000 characters and, being free text, stays out
+  of the Activity log:** an order's change records which of its status,
+  reference, expected date and delivery site changed, never the note.
+  [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
+  [test](../../server/test/orders.e2e-spec.ts) "records only the fields a route named"
+
+## Duplicating an order
+
+- **A duplicate is a new draft for the same partner with the same lines,
+  sample mark and notes, and a number of its own,** linked back to the
+  order it came from. A line with a price keeps it as it was, from a list
+  or typed, never worked out again; one with none is priced as a new line
+  would be. A purchase keeps its delivery site while that site is in use.
+  The original is not touched.
+  [ADR-031](../adr/0031-a-duplicate-re-resolves-snapshots.md#decision) ·
+  [ADR-049](../adr/0049-price-lists.md#decision--a-price-list-proposes-the-line-decides) ·
+  [test](../../server/test/orders.e2e-spec.ts) "copies the lines into a fresh draft and links back" ·
+  [test](../../server/test/orders.e2e-spec.ts) "leaves the original untouched" ·
+  [test](../../server/test/orders.e2e-spec.ts) "carries prices into a duplicate" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "duplicates an order without re-pricing it" ·
+  [test](../../server/test/orders.e2e-spec.ts) "is the only site when there is one, and chosen among several" ·
+  partly tested ·
+  MC-403 ·
+  MC-613
+- **A duplicate's reference and expected date are its own,** typed in the
+  dialog or empty, never the original's: the reference was the supplier's
+  number for that order, and last month's date is wrong every time.
+  [ADR-031](../adr/0031-a-duplicate-re-resolves-snapshots.md#decision) ·
+  [test](../../server/test/orders.e2e-spec.ts) "gives the copy the reference and expected date it is sent" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses an expected date that is not a calendar day" ·
+  MC-403
+- **An order partly received or shipped is not duplicated, nor onto a
+  retired partner,** since the copy would order again what already
+  arrived, or go to a partner who takes no new orders.
+  [ADR-031](../adr/0031-a-duplicate-re-resolves-snapshots.md#rejected-duplicating-a-partially-received-order) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses an order that has already been partly received" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses to duplicate onto a retired partner"
+
+## Where a purchase is delivered
+
+- **A purchase says which of our sites it is delivered to:** the one
+  site when there is only one, none when someone chose none, and with
+  several none until one is chosen. The purchase order prints the site's
+  address, or the registered address while there is none.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [test](../../server/test/orders.e2e-spec.ts) "is the only site when there is one, and chosen among several" ·
+  MC-2507 ·
+  MC-2509
+- **Only a purchase has one, and only a site of this organization still
+  in use:** a sale, a place inside a site, another organization's site
+  and a retired one are each refused, the retired one saying what to do.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a sale, a place inside a site, and another organization’s or a retired site" ·
+  MC-2507
+- **It changes until the goods are in:** a fulfilled order's have
+  arrived and a cancelled one's never will. Each change is in the
+  Activity log, the site named as it was called then.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [test](../../server/test/orders.e2e-spec.ts) "changes until the goods are in, and the change is audited" ·
+  partly tested ·
+  MC-2507
+
+## An order's lines
+
+- **An item is added or removed only on a draft; a confirmed order's
+  quantity or price can still be amended.** Adding to an order already
+  sent is a new agreement, so the refusal says to raise a new one; and
+  removing one is a partial cancellation, so it says to cancel the order.
+  [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-same-rule-that-froze-the-order-reference) ·
+  [test](../../server/test/orders.e2e-spec.ts) "adds, amends, and removes on a draft" ·
+  [test](../../server/test/orders.e2e-spec.ts) "amends a confirmed order but will not remove from one" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "does not offer add or remove" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
+  MC-401
+- **The last item of an order cannot be removed:** an order with no lines
+  orders nothing, so cancel the order instead.
+  [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-last-line-cannot-be-removed) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses to remove the only item" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "hides remove when there is only one line"
+- **A line freezes once anything has been received or shipped against
+  it:** its quantity, its price and its list price no longer change, and
+  it cannot be removed. The refusal says how much, with its unit,
+  "received" on a purchase and "shipped" on a sale, and to close the line
+  short and raise a new order for anything more.
+  [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--anything-received-freezes-the-line) ·
+  [test](../../server/test/orders.e2e-spec.ts) "freezes a line once anything has been received against it" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a price change once anything has been received" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers no edit or list price once anything is received" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
+  MC-1518
+- **A line is reached only through its own order:** another order's line
+  is not found, on a change and on a receipt alike.
+  [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-same-rule-that-froze-the-order-reference) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a line belonging to another order"
+
+## Prices and totals
+
+- **A price and its currency go together, and zero is a price.** A line
+  with only one of them is refused; a free line is real, and is not the
+  same as one nobody has priced.
+  [ADR-035](../adr/0035-a-price-and-its-currency-belong-to-the-line.md#decision--both-nullable-and-no-default-currency) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a price without a currency, or the reverse" ·
+  [test](../../server/test/orders.e2e-spec.ts) "allows a free line at zero" ·
+  [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused)
+- **A line added without a price takes its partner's price list's:** a
+  customer's list for a sale, else the organization's default sale list,
+  and a supplier's list for a purchase, never a sale default. A line the
+  list has no price for, or prices in another currency than the sale,
+  stays unpriced and the answer says why in the reader's language. A
+  sample is never priced from a list.
+  [ADR-049](../adr/0049-price-lists.md#decision--currency-conflicts-leave-the-line-unpriced-not-refused) ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "copies the customer’s list price onto a line added without one" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "falls back to the organization default, and past a retired list" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "prices a purchase from the supplier’s list, never a sale default" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "leaves a line unpriced rather than mix currencies on a sale" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "says why a line is unpriced in the reader’s language" ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
+  MC-601 ·
+  MC-604
+- **A price already on a line never moves when its list changes;** only
+  Use list price does, and a price typed over a list's is the person's
+  own. Use list price is refused where no list applies, where the list
+  lacks the item, on a sample, and once anything has come.
+  [ADR-049](../adr/0049-price-lists.md#decision--a-price-list-proposes-the-line-decides) ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "keeps the line’s price when the list changes" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "marks a price typed over a list price as the person’s own" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "prices a line from the list after the list changed" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "refuses when no list applies, or the list lacks the item" ·
+  [test](../../server/test/price-lists.e2e-spec.ts) "never prices a sample from a list" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "prices a line from its list on request, and shows a refusal" ·
+  partly tested ·
+  MC-602
+- **A sale is in one currency from its first priced line,** on a draft as
+  much as once confirmed, whichever way the price arrives: typed, from a
+  list or copied. A line in another currency is refused, naming the
+  currency the sale is in; a purchase may mix.
+  [ADR-046](../adr/0046-invoicing.md#amendment--one-currency-from-the-first-priced-line-not-only-at-confirm) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a sale in two currencies when it is drafted" ·
+  [test](../../server/test/orders.e2e-spec.ts) "keeps a confirmed sale in one currency when a line is repriced" ·
+  [test](../../server/test/orders.e2e-spec.ts) "keeps a draft sale in one currency too, however a line is priced" ·
+  MC-605
+- **A sale is confirmed only once every line is priced,** zero being a
+  price, and the refusal names the lines without one. A sample is exempt,
+  since it is never invoiced. A purchase may be confirmed before its
+  prices are known.
+  [ADR-046](../adr/0046-invoicing.md#decision--a-sale-is-priced-before-it-is-confirmed) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses to confirm a sale with an unpriced line, and changes nothing" ·
+  [test](../../server/test/orders.e2e-spec.ts) "confirms a sale priced at zero" ·
+  [test](../../server/test/orders.e2e-spec.ts) "confirms an unpriced sample" ·
+  [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
+  MC-606
+- **An order's totals are one for each currency, each line rounded to its
+  currency's places before they are added,** as its purchase order and
+  its invoices round, so the page and its paper agree. A line's total is
+  worked out, never stored.
+  [ADR-035](../adr/0035-a-price-and-its-currency-belong-to-the-line.md#amendment-november-2026--each-line-rounded-then-summed-125) ·
+  [test](../../server/test/orders.e2e-spec.ts) "records a price and its currency, and totals by currency" ·
+  [test](../../server/test/orders.e2e-spec.ts) "subtotals a mixed-currency order rather than summing it" ·
+  [test](../../server/test/orders.e2e-spec.ts) "rounds each line to its currency, then sums, as its documents do" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows a price in its own currency and a total per currency"
+- **While any line is unpriced the totals are withheld, and the page says
+  so,** since a sum that leaves a line out is the one somebody reconciles
+  against.
+  [ADR-035](../adr/0035-a-price-and-its-currency-belong-to-the-line.md#decision--the-subtotals-are-absent-when-any-line-is-unpriced) ·
+  [test](../../server/test/orders.e2e-spec.ts) "withholds totals when any line is unpriced" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says so rather than showing a partial total"
+- **A sale's page says what it has billed and given back, and what is
+  still to invoice,** summed on the server from issued documents, a
+  voided invoice netting to nothing through its credit note. A purchase
+  and a sample have none.
+  [ADR-055](../adr/0055-the-look.md#decision--detail-pages-tabs-and-a-summary-beside-them) ·
+  [test](../../server/test/credit-notes.e2e-spec.ts) "sums what was invoiced and credited, and what is still to invoice" ·
+  [test](../../server/test/credit-notes.e2e-spec.ts) "has no money summary on a sample, which is never invoiced" ·
+  MC-1513
+
+## Confirming, closing and cancelling
+
+- **An order is a draft, then confirmed, then closed, or it is
+  cancelled; nothing moves back.** Draft goes to confirmed or cancelled,
+  confirmed to closed or cancelled, and closed and cancelled go nowhere.
+  The closed status is `fulfilled` in the API and reads Received on a
+  purchase and Shipped on a sale. It is a person's decision, never worked
+  out from the lines; a voided shipment alone reopens a closed sale.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  [test](../../server/test/orders.e2e-spec.ts) "confirms a draft" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a transition that skips confirmation" ·
+  [test](../../server/test/orders.e2e-spec.ts) "treats cancelled as terminal" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#words-youll-meet-words) ·
+  MC-401
+- **An order is cancelled, never deleted:** a cancelled order is the
+  record of something intended and then not done, and one received
+  against could not go without orphaning the movements that name it.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  no test
+- **Confirming a sale puts it in line for stock, once:** its place is the
+  moment it was first confirmed, and saving it again keeps it.
+  [ADR-045](../adr/0045-reservations.md#decision--first-confirmed-first-held) ·
+  [test](../../server/test/orders.e2e-spec.ts) "keeps a confirmed sale’s place in line when it is saved again" ·
+  MC-607
+- **An order is cancelled only while nothing has moved against it.** Once
+  anything is received or shipped, cancelling would say it never
+  happened, so it is closed instead; a cancel and a receipt at once never
+  both land.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses to cancel once anything has been received, and changes nothing" ·
+  [test](../../server/test/orders.e2e-spec.ts) "never cancels an order a receipt lands on at once" ·
+  [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
+  MC-R112
+- **Cancel order asks first, in one sentence,** since a cancelled order
+  goes nowhere and there is no Undo to offer.
+  [test](../../client/src/orders/order-detail-page.test.tsx) "asks before cancelling, and keeps the order when told to" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "cancels once the question is answered" ·
+  MC-R112
+- **Close order is a person's act, and a partly received or shipped
+  order closes:** nothing more is coming, whether everything came or not.
+  It asks first only when something is still outstanding, and receiving
+  or shipping the last unit never closes the order by itself.
+  [ADR-046](../adr/0046-invoicing.md#decision--mark-shipped-becomes-close-order-24) ·
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--completeness-is-derived-and-the-orders-status-is-not) ·
+  [test](../../server/test/orders.e2e-spec.ts) "still closes a partly received order" ·
+  [test](../../server/test/orders.e2e-spec.ts) "does not advance the status on a full receipt" ·
+  [test](../../client/e2e/orders.spec.ts) "asks before closing an order that is short" ·
+  [test](../../client/e2e/shipping.spec.ts) "ships a sale in two parts, by lot, and closes the order" ·
+  [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
+  MC-R61
+
+## Closing a line short
+
+- **A line that will never be filled is closed short, with a reason, and
+  its quantities stay as they were.** Reducing what was ordered would
+  erase the shortfall, and with it any way to tell a short delivery from
+  an accurate one. Nothing is outstanding on it, and it counts as done.
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--a-flag-on-the-line-and-the-quantities-stay-true) ·
+  [test](../../server/test/orders.e2e-spec.ts) "leaves the quantities alone and settles what is outstanding" ·
+  [test](../../server/test/orders.e2e-spec.ts) "requires a reason" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "keeps the ordered and received quantities visible" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows that it is closed instead of an outstanding quantity" ·
+  [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
+  MC-1518
+- **A line is closed short only on a confirmed order, one with nothing
+  received too, and not when it is already complete.** A draft has
+  promised nothing, so its line is removed instead; a closed line is not
+  closed again.
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--closing-is-allowed-with-nothing-received-which-settles-the-rest-of-the-deferral) ·
+  [test](../../server/test/orders.e2e-spec.ts) "closes a line nothing ever arrived against" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a line that is already complete" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses on a draft" ·
+  partly tested
+- **A closed line takes no more received or shipped until it is
+  reopened,** which costs nothing and is only on a confirmed order.
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--reversible-while-the-order-is-open) ·
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#consequence) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a receipt against a closed line until it is reopened" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers reopen, and no longer receive" ·
+  partly tested
+- **Whoever may change orders is told when a line is closed short,**
+  with how much came and the reason.
+  [ADR-036](../adr/0036-a-notification-belongs-to-a-person-not-a-tenant.md#decision--targeting-by-permission-for-organization-events) ·
+  [test](../../server/test/orders.e2e-spec.ts) "tells everyone who maintains orders about a short close"
+
+## How much has come
+
+- **A confirmed order says how much has come or gone:** Not received,
+  Partly received or All received on a purchase, Not shipped, Partly
+  shipped or All shipped on a sale. It is worked out from the lines and
+  nobody sets it; a line closed short counts as done, an order whose
+  every line was closed short with nothing in reads Not received, and
+  any other status shows none.
+  [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
+  [test](../../server/test/orders.e2e-spec.ts) "reads a purchase as nothing, part and all received, and none before confirming or once closed" ·
+  [test](../../server/test/orders.e2e-spec.ts) "counts a line closed short as done, as Still to receive does" ·
+  [test](../../server/test/orders.e2e-spec.ts) "reads an order whose every line was closed short with nothing in as Not received" ·
+  [test](../../server/test/orders.e2e-spec.ts) "reads a sale by what has shipped" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "says beside Status how much of each confirmed order has come or gone" ·
+  [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
+  MC-409
+- **Once nothing more is due, the page offers to close the order, once,**
+  in its own words for a purchase ("Everything has arrived"), a sale
+  ("Everything has shipped") and an order with a line closed short
+  ("Nothing more is expected"), to whoever may change orders; any other
+  reader sees the label alone.
+  [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close a purchase all received, once, closing it at once" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers to close an order every line of which was closed short, Not received, nothing more expected" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says a sale all shipped in its own words" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows a reader who cannot close it the label alone" ·
+  [test](../../client/e2e/orders.spec.ts) "An order’s page, Confirmed: received in part, Partly received; the rest received, All received beside Confirmed, with “Everything has arrived. Close the order?”; Close order closes it" ·
+  [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
+  MC-409
+- **What is outstanding on a line is worked out on the server:** what
+  was ordered less what has come, never below zero and zero on a line
+  closed short; a line is complete when all of it has come or it is
+  closed short.
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--completeness-is-derived-and-the-orders-status-is-not) ·
+  [test](../../server/test/orders.e2e-spec.ts) "reports what is outstanding and when a line is done" ·
+  MC-1521
+- **The summary adds an order's quantities only where every line is
+  counted in one unit;** 600 bottles and 15 kg add up to nothing, so it
+  then shows none.
+  [ADR-055](../adr/0055-the-look.md#decision--quantities-and-money) ·
+  no test ·
+  MC-1521
+
+## Receiving a purchase
+
+- **Only a confirmed purchase is received against.** A sale is shipped;
+  a draft, a closed or a cancelled order takes no receipt, saying its
+  status. Stock that arrives with no order is received on Inventory
+  instead, with a reason.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a draft order" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
+  MC-402
+- **A receipt is one movement that names the order, written with the
+  line's received quantity in one transaction,** for the line's own item
+  at the line's price, so the quantity can never be a different item's.
+  A line with no price takes the cost later.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
+  [test](../../server/test/orders.e2e-spec.ts) "writes a referenced movement and raises the fulfilment together" ·
+  [test](../../client/e2e/orders.spec.ts) "raises an order, receives against it, and moves the stock" ·
+  [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
+  MC-402 ·
+  MC-404
+- **More than was ordered is refused, saying how much was ordered and
+  how much has come, and nothing moves.**
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, and moves nothing"
+- **A receipt goes to one of this organization's places,** another's
+  being refused, saying to choose one from the list, with nothing moved.
+  [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a location from another organization, saying to choose one from the list, and moves nothing"
+- **A receipt asks for no more than the line tells it:** whether the item
+  tracks lots and its unit come from the line, so a role that receives
+  and may not see items still receives a lot. Which lot, and the code
+  made for us, are Stock's rules.
+  [ADR-080](../adr/0080-job-roles.md#decision--the-first-week-for-any-role) ·
+  [test](../../server/test/roles.e2e-spec.ts) "reads from the line whether it tracks lots, and its unit, and receives a lot without products.view" ·
+  [test](../../client/src/orders/receive-line-dialog.test.tsx) "asks for a lot, and counts in the unit, as the line says, reading nothing else" ·
+  MC-3322
+
+## Shipping a sale
+
+Which lots leave, from which places, and what the pick list and the
+picking note do are in [Stock's rules](stock.md#taking-stock). What
+follows is what the order itself allows.
+
+- **Only a confirmed sale ships.** A purchase is received; a draft, a
+  closed or a cancelled sale takes no shipment, saying its status.
+  [ADR-041](../adr/0041-shipping.md#decision--one-lifecycle-labelled-by-direction) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses to ship against a purchase" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
+- **A shipment is one record from one place carrying every line sent,
+  and it moves everything or nothing.** A line that cannot be covered
+  refuses the whole shipment, nothing moved; a line sent twice is
+  refused.
+  [ADR-041](../adr/0041-shipping.md#decision--all-or-nothing-in-one-transaction) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "moves nothing when any line cannot be covered" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a line sent twice, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a line sent twice in one shipment" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-608
+- **A sale ships in parts:** a line may ship less than was ordered and a
+  later shipment continues it. More than was ordered, counting what has
+  shipped, is refused, saying both figures.
+  [ADR-041](../adr/0041-shipping.md#decision--partial-by-default) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships a line in parts, and a second shipment continues it" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses more than was ordered" ·
+  [test](../../client/e2e/shipping.spec.ts) "ships a sale in two parts, by lot, and closes the order" ·
+  MC-608
+- **A line closed short ships nothing more, saying so.**
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--reversible-while-the-order-is-open) ·
+  no test
+- **A shipment leaves from one of this organization's places,** another's
+  being refused, saying to choose one from the list, with nothing moved.
+  [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a source from another organization, saying to choose one from the list, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order"
+- **Ship's preview shows the pick without moving anything,** and flags a
+  quantity beyond what is outstanding.
+  [ADR-041](../adr/0041-shipping.md#decision--lots-leave-by-the-adr-039-rule) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "shows the same pick without moving anything" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "flags a quantity beyond what is outstanding" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-611
+
+## Shipping from a printed list
+
+- **An organization may choose that Ship needs a pick list,** off by
+  default, which ships as before. Whoever may change the organization's
+  settings switches it, on its Stock tab, for every site alike; each
+  change is in the Activity log with what it was before, and a role
+  that may ship and not change settings is refused.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "is changed only by whoever may change the organization’s settings, each change in the Activity log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads its own organization’s switch alone" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "turns on Ship needs a pick list on Stock, saying what on means, and saves it" ·
+  [Help](../../client/src/help/guides/en/organization.md#shipping-shipping) ·
+  MC-621
+- **While it is on, Ship refuses a line the latest list printed from
+  the place chosen does not cover,** nothing moved, naming the first
+  such line and what to do, with the code `pick_list_needed` and the
+  line: with no list from there, print one first; else print again, or
+  leave the line out. A list covers a line where it has a picked row
+  for it, a lot or stock with no lot on its shelf, and no shipment
+  standing since the print has carried it; so a line it could not pick,
+  or partly shipped since, needs a new list, and a list from another
+  place covers nothing here. Lots chosen by hand ship once a list covers
+  the line, so fewer than the list is chosen lots, with a reason (below).
+  With it off, nothing is checked.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "off, the default: ships with no list as before, and the read says no list is needed and covers nothing" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line of each kind with no list, nothing moved, saying to print first, with its line" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a list printed from another place, which covers its own place alone" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: ships a covered line as printed, and stock with no lot the list prints by its shelf" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: ships fewer than the list by chosen lots" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line partly shipped since the print until printed again, the other lines shipping meanwhile" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-ship-needs-a-pick-list-needs-list) ·
+  MC-621
+- **Ship says it before it is pressed,** from Ship from's read, which
+  gives the organization's choice and, at the latest print's place
+  alone, whether the list covers each line; the dialog compares nothing
+  itself. With no list from the place chosen, a plain line says so,
+  Print pick list is the main button and has the focus, and Ship is off
+  until the list is printed, when the dialog follows it. A line the
+  list does not cover is named in amber under it, with both ways on,
+  print again or clear its quantity, and Ship is off while it has one.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "with the flag off, needs no list: Print pick list stays a quiet button and Ship is on" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "with no list from the place chosen, says so, Print pick list is the main button with the focus and Ship is off; printed, Ship is on" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "names a line the list does not cover in amber, Ship off while it has a quantity; cleared, the other line ships" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list turned on, Ship opens with Print pick list as its main button and Ship off, printing turns Ship on, and Ship lands on the Shipments tab" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list turned on, a line not on the list is named in amber, and clearing it ships the other" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-ship-needs-a-pick-list-needs-list) ·
+  MC-621
+- **A shipment keeps the pick list it followed,** set at Ship and never
+  changed: the latest list printed from the place chosen, where it
+  covers at least one of the lines shipped, by the rule above; otherwise
+  none. A voided shipment keeps it. The order's Shipments tab says who
+  shipped it and when, and "As Print 1" or "Differs from Print 1", a
+  link to the stored list; a shipment that followed none says nothing
+  more. The list reaches only whoever may ship and see places, as the
+  order's pick lists do; who shipped is sent only with the list or a
+  name signed, where the tab says it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no list for a shipment that follows none, nor a reason sent with it, and sends no one as who shipped" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps the list a shipment followed as printed, what could not be picked no difference, and no reason sent with it" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "still reads its list and what differed once voided" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "gives the list followed only to whoever may ship and see places, and reads no other organization’s list or shipment" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says nothing more for a shipment that followed no list" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says who shipped a shipment that left as printed, As Print 1 a link to the stored list in a new tab" ·
+  [test](../../client/e2e/pick-list.spec.ts) "an order shipped as printed reads As Print 1 on the Shipments tab, and asks no reason" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
+- **What differs is worked out by the server on each read,** from the
+  shipment's movements and the list's lines, by the lot's and the
+  place's ids, never stored a third time: for the lines the shipment
+  ships, fewer or more of a lot at a place than printed, a lot at a place
+  the list does not have, and a printed lot at a place it did not leave.
+  Stock with no lot is compared by its place alone. What the list could
+  not pick, and a line the shipment leaves out, are no difference; so is
+  a line another shipment standing since the print carried before it,
+  which was done with the list and picked afresh. A lot's code corrected
+  or a place renamed later changes nothing.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads a line the shipment leaves out as no difference" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "judges no line a shipment standing since the print carried before, so a second shipment beside a covered line reads as it left, while the switch is off" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads fewer of a printed lot, a lot not on the list and a printed lot left behind, each as its difference, with the reason given" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "leaves the differences as they were when a lot’s code is corrected and a place renamed after Ship, by their ids" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "names each way a shipment differs from its list in amber, and why" ·
+  [test](../../client/e2e/pick-list.spec.ts) "a lot swapped by hand asks why it differs, and Ship lands on the Shipments tab reading Differs from Print 1 with its difference and its reason, the link opening the list" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
+- **A shipment that differs is asked why,** up to 500 characters, kept
+  only where the server finds a difference and never changed after.
+  While Ship needs a pick list, one that differs with no reason is
+  refused at the field, nothing moved, with the code
+  `pick_list_reason_needed`; with it off, the reason may be empty. Ship
+  asks before it is pressed where the shipment may differ, the server
+  alone deciding: a covered line not at the print's quantity or with
+  lots chosen by hand, or, while no list is needed, a line the list does
+  not cover. The Activity log names the list, by reference, whether it
+  left as printed, how many differences it had and whether a reason was
+  given, never the reason's words.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a Ship that differs with no reason, at its field and nothing moved, and ships it with one" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "names in the Activity log the list followed, whether it left as printed, how many differences and that a reason was given, never its words" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "asks why only where it may differ: not as printed, but for another quantity, lots chosen by hand, or a line the list does not cover" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "asks why for a line the list does not cover, while no list is needed" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "does not ask why for a line Ship refuses while a list is needed (R14)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says the refusal for a missing reason at Why it differs, with the focus there, and sends the reason typed" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-621 · MC-622
+- **A shipment's Activity log entry counts its lots with fewer days
+  left than the customer needs** on the day it left, chosen by hand or
+  printed before they became so: a count, never a lot's code, and
+  nothing where the customer has no minimum.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "counts in the shipment’s Activity log entry the lots that left with fewer days than the customer needs, and says nothing without a minimum (S37a)"
+- **A printed lot short on its shelf links to its movements there since
+  the print,** "See what moved" at the end of its amber line in Ship, in
+  a new tab, so what is typed in Ship stays.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "links a printed lot short on its shelf to its movements there since the print, in a new tab, from the organization’s day (R15)" ·
+  [test](../../client/e2e/pick-list.spec.ts) "the amber line for a lot short on its shelf links to its movements there since the print, in a new tab, and what was typed stays" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
+  MC-622
+
+- **A shipment that follows a list takes the names signed on it,
+  Picked by and Checked by,** typed as signed, never chosen from the
+  members, trimmed, up to 100 characters each; names sent with a
+  shipment that follows no list are not kept. Ship shows both under one
+  heading, each empty, a button beside each filling in the signed-in
+  person's own name, "(optional)" only beside one that may be empty.
+  The order's Shipments tab says them to whoever may see the order, with
+  who shipped it and when, never who entered them, since a name may be
+  typed later, by someone else, in Edit shipment details; no
+  document a customer or supplier gets prints them. The shipment's
+  Activity log entry holds both as given.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps both names as typed, trimmed, read back on the order’s shipments and held as given in the Activity log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a name over 100 characters, at Ship and at a correction" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no names sent with a shipment that follows no list, at Ship or at a correction" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets, nor do the names signed on a list (R16)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows the two fields only where Ship follows a list, each empty, (optional) beside each the organization lets be empty" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "shows neither field where Ship follows no list, and sends no names" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "fills in the signed-in person’s own name with the button beside each, and sends both names" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says both names signed on the list, and who shipped it and when once, beside the list" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says who shipped it and when under the names, for a reader who sees no list" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says the one name given, and nothing where neither was" ·
+  [test](../../client/src/orders/shipments-list.test.tsx) "says no names for a shipment with neither" ·
+  [test](../../client/e2e/pick-list.spec.ts) "names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) ·
+  MC-623
+- **Which names a shipment that follows a list needs is the
+  organization's two switches:** both off, the default, either may be
+  empty; with Ship needs a pick list on, Picked by must be given; with "A
+  second person checks each shipment" on too, Checked by must be given
+  and be another name than Picked by, whatever the capitals and the
+  spaces around it. Each is refused at its field, nothing moved, with the
+  code `picked_by_needed`, `checked_by_needed` or
+  `checked_by_same_person`; Ship from's read gives which names are
+  needed, so the dialog decides nothing. The second switch shows only
+  while the first is on and is changed by the same permission; turned
+  on alone it is refused, saying to turn the first on, and the table
+  refuses it too; turning the first off turns it off in the same save,
+  the Activity log keeping both changes.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "both switches off, the default: ships a list followed with neither name" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the first on: refuses no Picked by at its field, nothing moved, and ships with Picked by alone" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "both on: refuses no Checked by and the same name in other capitals, nothing moved, and ships with two names" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the second switch: refused on while the first is off, held off by the table too, and turned off with the first, both in the log" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "the second switch is changed only by whoever may change the organization’s settings" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "reads its own organization’s switches alone" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "writes (optional) by the read’s flags: none with both names required" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says a refused name under its field, with the focus there, the dialog staying" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "shows A second person checks each shipment only while Ship needs a pick list is on, and saves it" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "turns A second person checks each shipment off with Ship needs a pick list, hiding it" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with Ship needs a pick list on, an empty Picked by is refused at its field and the dialog stays, and typed it ships" ·
+  [test](../../client/e2e/pick-list.spec.ts) "with a second person’s check on too, the same name twice is refused at Checked by, and a second name ships" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) · [Help](../../client/src/help/guides/en/organization.md#shipping-shipping) ·
+  MC-621 · MC-623
+- **The names are corrected in Edit shipment details,** for a shipment
+  that followed a list, by whoever may ship, beside its carrier and
+  tracking number; a voided one stays as it was. A correction that
+  touches a name holds the rule again by the switches as they are now:
+  a required name cannot be emptied, and with both on the two cannot be
+  made the same; a shipment made before a switch was turned on stays as
+  it is until its names are corrected. Its log entry holds each name
+  changed, from and to, so the first one entered outlives it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "corrects one name in Edit shipment details, its entry holding the name before and after, the first entry kept" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a required name emptied at a correction, and the two made the same while a second person checks, leaving a shipment from before the switches as it is" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a correction to a role that may not edit shipment details" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "offers no names for a shipment that followed no list, and sends none" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "corrects a name on a shipment that followed a list, and says a refusal under its field" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "writes (optional) beside a name the organization lets be empty" ·
+  [test](../../client/e2e/pick-list.spec.ts) "names typed at Ship read on the Shipments tab, and a name changed in Edit shipment details reads changed there" ·
+  [Help](../../client/src/help/guides/en/orders.md#the-names-signed-on-the-list-signed) ·
+  MC-623
+
+## Voiding a shipment
+
+- **Voiding a shipment recorded too early puts each lot back where it
+  left and takes its quantities off the lines.** Nothing is deleted: the
+  shipment stays on the order struck through, with who voided it, when and
+  why, and the ledger shows the shipment and its reversal. A reason is
+  required. The order can then ship again.
+  [ADR-041](../adr/0041-shipping.md#amendment-v03--voiding-a-shipment-recorded-too-early) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "puts every lot back where it left and reopens the lines" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "still lists what the voided shipment carried, once" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "requires a reason" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "lets the order ship again" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "sends the reason to the void route and reports back" ·
+  MC-610 ·
+  MC-R105
+- **A shipment is voided once, and a voided shipment no longer counts:**
+  not as shipped for a return, and not in its lots' trace.
+  [ADR-041](../adr/0041-shipping.md#amendment-v03--voiding-a-shipment-recorded-too-early) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses to void the same shipment twice" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "no longer counts as shipped for returns" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "drops the customer from the lot trace"
+- **A void is refused once any of what the shipment carried has come
+  back,** of a lot or of an untracked item: the goods did leave, and
+  voiding would leave the order saying more came back than went out.
+  [ADR-041](../adr/0041-shipping.md#amendment-v03--voiding-a-shipment-recorded-too-early) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses once a lot from it has been returned, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses once an untracked item from it has been returned"
+- **A void is refused while an invoice stands on the shipment,** a draft
+  or an issued one: delete the draft, or void the invoice, first.
+  [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
+  [test](../../server/test/invoices.e2e-spec.ts) "is refused while an issued invoice stands, and allowed once it is voided"
+- **Voiding a shipment of a closed order reopens it,** since it was closed
+  on the understanding that the goods had left. A draft or a cancelled
+  order has no shipments to void.
+  [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order" ·
+  [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that voiding reopens a closed order" ·
+  partly tested
+- **Another organization's shipment is not found.**
+  [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization shipment"
+
+## Taking a return
+
+What comes back from before lot tracking began, and the cost a return
+comes back at, are in [Stock's rules](stock.md#taking-stock). A return
+against a return authorization is held to what it authorized, which is
+that area's.
+
+- **A return is taken against a sale that shipped,** a confirmed one or
+  a closed one, since most arrive after the order is done. A purchase
+  takes none: goods sent back to a supplier are an adjustment. A draft or
+  a cancelled order has shipped nothing to return.
+  [ADR-043](../adr/0043-customer-returns.md#decision--a-return-is-a-document-against-a-sales-order) ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a return against a purchase" ·
+  [test](../../server/test/returns.e2e-spec.ts) "accepts a return against a fulfilled order" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive) ·
+  MC-612
+- **Only what shipped on this order comes back, lot by lot:** never a lot
+  that did not leave on it, and never more of a lot or of an untracked
+  item than shipped, counting earlier returns. A line sent twice is
+  refused, and nothing is received.
+  [ADR-043](../adr/0043-customer-returns.md#decision--only-what-went-can-come-back) ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a lot that never shipped on this order" ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses more of a lot than shipped, counting earlier returns" ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses more untracked stock than shipped" ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a line sent twice, and receives nothing" ·
+  [test](../../server/test/returns.e2e-spec.ts) "offers only the lots that shipped on this order" ·
+  MC-612
+- **A tracked line comes back by lot and an untracked one by quantity,**
+  summed in SQL; asking for the other way is refused, saying which.
+  [ADR-043](../adr/0043-customer-returns.md#decision--tracked-lines-by-lot-summed-in-sql) ·
+  [test](../../server/test/returns.e2e-spec.ts) "asks for lots on a tracked line, and a quantity on an untracked one" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "sends lots for tracked lines and a quantity for the rest"
+- **Shipped is never reduced: a return raises Returned beside it,** so
+  the history a recall reads stays true, and each lot shows how much of
+  it has come back.
+  [ADR-043](../adr/0043-customer-returns.md#decision--shipped-is-never-reduced) ·
+  [test](../../server/test/returns.e2e-spec.ts) "shows what has come back of each lot after a return" ·
+  MC-612
+- **Returned goods are received into the place the person chooses,**
+  usually one marked not available, so nobody ships them before looking;
+  nothing is restocked until it is moved. Another organization's place is
+  refused, saying to choose one from the list, and nothing is received.
+  [ADR-043](../adr/0043-customer-returns.md#decision--receive-then-decide) ·
+  [test](../../server/test/returns.e2e-spec.ts) "takes back shipped lots and untracked stock, into an unavailable bin" ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a location from another organization, saying to choose one from the list, and receives nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive)
+- **A sale's page counts the returns nobody has settled:** goods received
+  with no RMA, and each line's share of them, until a return
+  authorization is linked.
+  [ADR-047](../adr/0047-return-authorizations-and-credit-notes-for-what-comes-back.md) ·
+  [test](../../server/test/credit-notes.e2e-spec.ts) "sums what was invoiced and credited, and what is still to invoice" ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "still receives a return that names no RMA" ·
+  MC-1514
+- **Another organization's order has no returns,** and a Viewer is refused
+  the route.
+  [ADR-043](../adr/0043-customer-returns.md#decision--ordersreceive) ·
+  [test](../../server/test/returns.e2e-spec.ts) "does not find another organization order" ·
+  partly tested
+
+## The packing slip and the purchase order
+
+- **A purchase prints as a purchase order and a sale as a pro forma
+  invoice.** The purchase order has the order's number, its date, the day
+  it is wanted by, the supplier's reference, From, To and Deliver to; a
+  line not yet priced prints blank and the total counts the priced lines,
+  one per currency. A sale asked for a purchase order is refused, saying
+  its document is its pro forma.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#decision--six-documents) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one with a line not yet priced, to print or download" ·
+  [test](../../server/test/documents.e2e-spec.ts) "refuses a sale, whose document is its pro forma" ·
+  MC-2509 ·
+  MC-2510
+- **A shipment has a packing slip, drawn from the shipment as it stands:**
+  what it carried by lot, the order's number and the partner's reference,
+  the customer, the site it left (never the shelf), dated and named by the
+  organization's day, with one signing block whose labels read in each
+  language. Another organization's shipment is not printed.
+  [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "draws the packing slip as a PDF, to download (ADR-071)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "dates and names the packing slip by the organization's day" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "returns everything a packing slip prints" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "prints the site the goods left from, never the shelf" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "prints one signing block, its labels in each language" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "does not print another organization shipment" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·
+  MC-R106 ·
+  MC-R111
+- **The packing slip's languages are fixed as the box leaves:** the
+  partner's pair, else the organization's, so a slip printed again says
+  what the first said.
+  [ADR-054](../adr/0054-languages.md) ·
+  [test](../../server/test/languages.e2e-spec.ts) "prints a packing slip in the partner pair, else the organization pair, fixed as the box leaves"
+- **In two languages, a label prints in each and its value once, and
+  every date reads YYYY-MM-DD,** on the packing slip, the purchase order
+  and the return authorization: "Shipped / 发货日期 2026-11-30", "Carrier
+  / 承运商: UPS", "Raised by / 经办人" and the name once, the lots'
+  Expires as "2028-07-17". A colon stays only where the first language's
+  phrase has one, the first language's way, "承运商 / Carrier：UPS" with
+  Chinese first, and a tracking number too long for its line moves to the
+  next whole. In one language each prints as before.
+  [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the six once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the six as before, in English and in Chinese" ·
+  MC-R124
+
+## Orders' list
+
+- **The list opens on what is still to do, and the rest is a choice.**
+  Open is a draft and a confirmed order not yet received or shipped in
+  full; Fulfilled is an order closed and one confirmed and received or
+  shipped in full, though nobody pressed Close order; Cancelled, Draft
+  and Confirmed are each that status alone, and All holds everything. An
+  empty list names the filters it is on and offers to show every order.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--what-may-drop-and-when-r13-d4a) ·
+  [test](../../server/test/orders.e2e-spec.ts) "hides received and cancelled orders by default" ·
+  [test](../../server/test/orders.e2e-spec.ts) "returns the archive when asked" ·
+  [test](../../server/test/orders.e2e-spec.ts) "lists an order received or shipped in full under Fulfilled, not Open" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "names the filters an empty list has on, and shows all orders from there" ·
+  [Help](../../client/src/help/guides/en/orders.md#words-youll-meet-words) ·
+  MC-1525 ·
+  MC-1527
+- **Still to ship and Still to receive are confirmed orders with a line
+  not closed short whose quantity is above what has come; Late is those
+  expected before the organization's today,** and an order with no
+  expected date is never late. Home counts them by the same rule, so a
+  card, its rows and the page it opens agree.
+  [ADR-058](../adr/0058-home.md#decision--the-lists-open-where-home-points) ·
+  [ADR-091](../adr/0091-home-redesigned.md#decision--the-lists-keep-what-a-tile-chose-in-the-address) ·
+  [test](../../server/test/home.e2e-spec.ts) "counts only orders with something still to ship or to come" ·
+  [test](../../server/test/home.e2e-spec.ts) "counts confirmed purchases to receive as their list does, the overdue late" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "lists what is still to ship when the address asks, until cleared" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "lists the late when the address asks, soonest first, until cleared" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "says nothing of late where the list is not of what is outstanding" ·
+  [Help](../../client/src/help/guides/en/orders.md#what-a-link-chose-chips) ·
+  MC-405
+- **The list narrows by partner, direction, how much has come and a
+  range of expected days, and each choice is in the address,** so a link
+  or Back restores it. How much has come matches confirmed orders alone;
+  a status that is not confirmed matches none.
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--a-date-range-on-the-lists-that-have-a-date-people-ask-by) ·
+  [test](../../server/test/orders.e2e-spec.ts) "filters the list by it, confirmed orders alone" ·
+  [test](../../server/test/date-range.e2e-spec.ts) "narrows orders to an expected-date range, both days included" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "filters by how much has come, in the address" ·
+  [test](../../client/e2e/orders.spec.ts) "Orders, Receiving › Partly received: the list narrows to orders partly received; ?fulfillment=part; Back leaves Orders" ·
+  partly tested ·
+  MC-409
+- **The list is newest first, oldest first when asked, or sorted by
+  expected date with the orders that have none last,** and pages by a
+  cursor, so an order made while reading never repeats or hides a row.
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#amendment-november-2026--oldest-first-with-no-sort-adr-091) ·
+  [test](../../server/test/orders.e2e-spec.ts) "pages without repeating or skipping a row" ·
+  [test](../../server/test/sorting.e2e-spec.ts) "pages orders by expected date, ties by id, blanks last, either way" ·
+  [test](../../server/test/sorting.e2e-spec.ts) "lists drafts oldest first with order=asc and no sort, newest first without" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "lists oldest first when the address asks with no sort, until its chip is removed" ·
+  [test](../../client/src/orders/orders-page.test.tsx) "leaves oldest first for a sort chosen" ·
+  [Help](../../client/src/help/guides/en/orders.md#what-a-link-chose-chips) ·
+  MC-408
+- **A search finds an order by its number, the partner's reference or its
+  partner's name,** matching as every list's search does.
+  [ADR-056](../adr/0056-search.md) ·
+  [test](../../server/test/list-search.e2e-spec.ts) "finds orders by part of their reference or their partner, in any script" ·
+  [test](../../server/test/lookup.e2e-spec.ts) "finds an order by its number when no partner matches, exactly or by a typo" ·
+  MC-1557
+- **Another organization's orders are never listed,** and a role that may
+  see orders may read the list.
+  [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
+  [test](../../server/test/orders.e2e-spec.ts) "does not show another organization orders" ·
+  [test](../../server/test/orders.e2e-spec.ts) "is readable by a Viewer, which holds orders.view"
+- **The export is the list as filtered, every page, as a CSV:** its
+  headers in the reader's language, quantities and no money, since one
+  order may hold two currencies. What left is in the Activity log.
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes every matching order as a CSV a spreadsheet opens" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes its headers in the language asked for" ·
+  [test](../../server/test/exports.e2e-spec.ts) "keeps to the list's filters, and audits what left"
+
+## What an order's page shows
+
+- **A line names its item in the reader's language and keeps the SKU it
+  was made with,** so an order printed last March still shows what was on
+  the label.
+  [ADR-023](../adr/0023-stock-lives-on-variants-and-quantity-is-a-ledger.md#decision--products-group-variants-carry-stock) ·
+  [test](../../server/test/orders.e2e-spec.ts) "creates the order and its lines together, snapshotting the SKU" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "names the item beside its SKU"
+- **A sale's invoices and credit notes are listed with it,** drafts
+  included, only for a reader who may see invoices; a purchase and a
+  sample list none. Its Shipments tab offers Create invoice for a
+  shipment with no standing invoice, a voided one not counting, and none
+  on a sample.
+  [ADR-055](../adr/0055-the-look.md#decision--detail-pages-tabs-and-a-summary-beside-them) ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers an invoice for a shipment that has none" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "ignores a voided invoice" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers no invoice on a sample" ·
+  partly tested ·
+  MC-1516
+- **Whoever may see the order may read its History,** each write under the
+  order: made, changed, a line added, amended, removed, closed short,
+  reopened or priced from its list, a receipt with its quantity, a
+  shipment with the items and the place, a void, a return. A change that
+  changes nothing writes nothing, and free text stays out.
+  [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
+  [test](../../server/test/orders.e2e-spec.ts) "files the receipt under the order" ·
+  [test](../../server/test/orders.e2e-spec.ts) "records no audit row for an update that changed nothing" ·
+  [test](../../server/test/audit-words.e2e-spec.ts) "lists what a shipment carried as each language lists, in History" ·
+  partly tested ·
+  MC-1524
+
+## Who may do what
+
+- **A permission brings what it cannot work without.** Receive and Ship
+  bring `orders.view` and `locations.view`; Raise an order brings prices,
+  partners and items; Edit brings prices and items. A role is refused
+  without them, and every order route is guarded by a permission or is
+  listed with its reason.
+  [ADR-080](../adr/0080-job-roles.md#decision--one-place-decides) ·
+  [test](../../server/test/roles.e2e-spec.ts) "refuses what stays the Owners’, a permission without its needs, and a name that cannot be used" ·
+  [test](../../server/src/core/authorization/permissions.spec.ts) "gives every change and every act a need, a view needing nothing" ·
+  [test](../../server/test/permission-coverage.e2e-spec.ts) "guards every route, or says why it is self-service" ·
+  MC-3321
+- **Seeing orders is `orders.view`, and their prices, totals and tax are
+  `orders.view_prices`.** Without the second, an order reads with no
+  price, line total or total, its purchase order and pro forma are
+  refused, and the page shows none; the server sends none rather than the
+  screen hiding it.
+  [ADR-080](../adr/0080-job-roles.md#decision--prices-on-orders-a-permission-of-their-own) ·
+  [test](../../server/test/roles.e2e-spec.ts) "reads an order without its prices, totals or tax, and refuses its priced documents" ·
+  [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "shows the items without their prices, totals or the purchase order" ·
+  [Help](../../client/src/help/guides/en/orders.md#orders) ·
+  MC-3305 ·
+  MC-3318
+- **Raising and duplicating an order is `orders.create`; changing it,
+  confirming it, closing it, cancelling it and every line change is
+  `orders.update`.** A Viewer is refused each, and its page offers none
+  of them.
+  [ADR-080](../adr/0080-job-roles.md#decision--the-built-in-three-stay-as-they-are) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a Viewer, which lacks orders.create" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a Viewer, which lacks orders.update" ·
+  [test](../../client/e2e/orders.spec.ts) "hides every write control from a viewer" ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
+  MC-407
+- **Receiving against a purchase, and taking a return, are
+  `orders.receive`,** which is not `orders.update`: the person on the
+  dock is not usually the one who raises orders.
+  [ADR-043](../adr/0043-customer-returns.md#decision--ordersreceive) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a Viewer, which lacks orders.receive" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "can receive without being able to amend" ·
+  partly tested ·
+  MC-3321
+- **Shipping, voiding a shipment, a shipment's details and a pick list are
+  `orders.ship`,** its own permission, so the person packing boxes need
+  not raise orders; reading a shipment and its packing slip needs only
+  `orders.view`.
+  [ADR-041](../adr/0041-shipping.md#decision--ordersship-is-its-own-permission) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a Viewer, who may not ship, and finds no other organization’s shipment" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says, in Ship’s place, that the role does not include shipping, and whom to ask" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
+- **The built-in roles:** an Owner and an Admin hold every order
+  permission, a Viewer holds `orders.view` and `orders.view_prices`; the
+  Warehouse template holds view, receive and ship, Sales holds view,
+  prices, create and update, and Finance holds view and prices.
+  [ADR-080](../adr/0080-job-roles.md#decision--prices-on-orders-a-permission-of-their-own) ·
+  [test](../../server/test/roles.e2e-spec.ts) "reads an order without its prices, totals or tax, and refuses its priced documents" ·
+  partly tested ·
+  MC-3302
+- **Another organization's order, line, shipment or return is never
+  found,** whatever the route.
+  [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses an order in another organization" ·
+  [test](../../server/test/orders.e2e-spec.ts) "does not duplicate another organization order" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order"

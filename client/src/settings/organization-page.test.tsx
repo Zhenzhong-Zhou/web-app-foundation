@@ -21,6 +21,8 @@ const ORGANIZATION: OrganizationProfile = {
   licenceNotInForcePolicy: 'block',
   licenceExpiredPolicy: 'block',
   licenceRequired: false,
+  shipNeedsPickList: false,
+  shipNeedsSecondCheck: false,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -117,6 +119,107 @@ describe('OrganizationPage', () => {
     for (const save of saves) {
       expect(save).toHaveAttribute('aria-disabled', 'true');
     }
+  });
+
+  // ADR-097, R14: the organization's choice, off by default, on Stock.
+  it('turns on Ship needs a pick list on Stock, saying what on means, and saves it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const shipping = await section('Shipping');
+    const toggle = within(shipping).getByRole('switch', {
+      name: 'Ship needs a pick list',
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      within(shipping).getByText(/^Off: a pick list may be printed or not/),
+    ).toBeInTheDocument();
+    const save = within(shipping).getByRole('button', {
+      name: 'Save shipping',
+    });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(toggle);
+    expect(
+      within(shipping).getByText(/^On: every line must be on the latest/),
+    ).toBeInTheDocument();
+    await user.click(save);
+    await expect
+      .poll(() => sent)
+      .toEqual([{ shipNeedsPickList: true, shipNeedsSecondCheck: false }]);
+  });
+
+  // ADR-097, R16 and S33a: the second choice, under the first.
+  it('shows A second person checks each shipment only while Ship needs a pick list is on, and saves it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const shipping = await section('Shipping');
+    const second = 'A second person checks each shipment';
+    expect(
+      within(shipping).queryByRole('switch', { name: second }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(shipping).getByRole('switch', { name: 'Ship needs a pick list' }),
+    );
+    const checks = within(shipping).getByRole('switch', { name: second });
+    expect(checks).not.toBeChecked();
+    await user.click(checks);
+    expect(
+      within(shipping).getByText(/^On: Checked by must be given too/),
+    ).toBeInTheDocument();
+    await user.click(
+      within(shipping).getByRole('button', { name: 'Save shipping' }),
+    );
+    await expect
+      .poll(() => sent)
+      .toEqual([{ shipNeedsPickList: true, shipNeedsSecondCheck: true }]);
+  });
+
+  it('turns A second person checks each shipment off with Ship needs a pick list, hiding it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock', { shipNeedsPickList: true, shipNeedsSecondCheck: true });
+
+    const shipping = await section('Shipping');
+    const second = 'A second person checks each shipment';
+    expect(
+      within(shipping).getByRole('switch', { name: second }),
+    ).toBeChecked();
+
+    await user.click(
+      within(shipping).getByRole('switch', { name: 'Ship needs a pick list' }),
+    );
+    expect(
+      within(shipping).queryByRole('switch', { name: second }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(shipping).getByRole('button', { name: 'Save shipping' }),
+    );
+    await expect
+      .poll(() => sent)
+      .toEqual([{ shipNeedsPickList: false, shipNeedsSecondCheck: false }]);
   });
 
   it('takes What we do on one line', async () => {

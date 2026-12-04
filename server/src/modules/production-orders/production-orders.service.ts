@@ -5,12 +5,16 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, or, type SQL, sql } from 'drizzle-orm';
 
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
-import { codeMatches, searchTerms } from '../../common/search';
+import {
+  codeMatches,
+  type SearchTerms,
+  searchTerms,
+} from '../../common/search';
 import { assertOwnIds } from '../../database/own-ids';
 import {
   boms,
@@ -19,12 +23,14 @@ import {
   partners,
   productionOrderLines,
   productionOrders,
+  products,
   productVariants,
   stockMovements,
   users,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { itemMatches } from '../products/item-search';
 import { keepCodeFacts } from '../stock/code-facts';
 import { namesIn } from '../stock/item-name';
 import { type LotCandidate, lotCandidates } from '../stock/lot-allocation';
@@ -44,6 +50,7 @@ import type {
   IssuePlanQueryDto,
 } from './dto/transitions.dto';
 import { checkLicence } from './licence-check';
+import { outputExpiry } from './output-expiry';
 import { scaledQuantity } from './recipe-scaling';
 import {
   assertStatus,
@@ -77,6 +84,8 @@ export interface IssuePlanLine {
   quantity: string;
   lots: LotCandidate[];
   shortBy: string | null;
+  /** What sits expired at the source, never taken; "0.0000" when none. */
+  expired: string;
 }
 
 const DEFAULT_LIMIT = 25;
@@ -128,34 +137,72 @@ export class ProductionOrdersService {
    * honest way to answer "is there more" — inferring it from a full page is
    * wrong exactly once, on a final page that happens to be full, and the
    * symptom is a Load more button that returns nothing.
+   *
+   * Each run with its item, named for the reader, and its code (#783): a
+   * run has no number of its own, and its reference is optional.
    */
-  async list(query: ListProductionOrdersDto): Promise<RunPage> {
+  async list(query: ListProductionOrdersDto, locale: Locale): Promise<RunPage> {
     const limit = query.limit ?? DEFAULT_LIMIT;
 
-    const filters = [
-      query.status ? eq(productionOrders.status, query.status) : undefined,
-      query.outputVariantId
-        ? eq(productionOrders.outputVariantId, query.outputVariantId)
-        : undefined,
-      query.partnerId
-        ? eq(productionOrders.partnerId, query.partnerId)
-        : undefined,
-      query.before ? lt(productionOrders.id, query.before) : undefined,
-      // When planned (ADR-057).
-      ...instantRange(productionOrders.createdAt, query),
-      // Its reference (ADR-056).
-      query.search
-        ? codeMatches(productionOrders.reference, searchTerms(query.search))
-        : undefined,
-    ].filter((f): f is NonNullable<typeof f> => f !== undefined);
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const shown = namesIn(locale, organizationId);
+      const terms = query.search ? searchTerms(query.search) : null;
 
-    const rows = await this.tenantDb.select(
-      productionOrders,
-      filters.length > 0 ? and(...filters) : undefined,
-      { orderBy: [desc(productionOrders.id)], limit: limit + 1 },
-    );
+      const rows = await tx
+        .select({
+          run: productionOrders,
+          sku: productVariants.sku,
+          productName: shown.productName,
+          variantName: shown.variantName,
+        })
+        .from(productionOrders)
+        .innerJoin(
+          productVariants,
+          and(
+            eq(productVariants.id, productionOrders.outputVariantId),
+            eq(productVariants.organizationId, organizationId),
+          ),
+        )
+        .innerJoin(
+          products,
+          and(
+            eq(products.id, productVariants.productId),
+            eq(products.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(productionOrders.organizationId, organizationId),
+            query.status
+              ? eq(productionOrders.status, query.status)
+              : undefined,
+            query.outputVariantId
+              ? eq(productionOrders.outputVariantId, query.outputVariantId)
+              : undefined,
+            query.partnerId
+              ? eq(productionOrders.partnerId, query.partnerId)
+              : undefined,
+            query.before ? lt(productionOrders.id, query.before) : undefined,
+            // When planned (ADR-057).
+            ...instantRange(productionOrders.createdAt, query),
+            // Its reference, or its item as every search finds one
+            // (ADR-056; #783).
+            terms ? runMatches(terms, organizationId) : undefined,
+          ),
+        )
+        .orderBy(desc(productionOrders.id))
+        .limit(limit + 1);
 
-    return pageOf(rows.map(runOf), limit);
+      return pageOf(
+        rows.map((row) => ({
+          ...runOf(row.run),
+          sku: row.sku,
+          productName: row.productName,
+          variantName: row.variantName,
+        })),
+        limit,
+      );
+    });
   }
 
   async findById(runId: string) {
@@ -181,7 +228,8 @@ export class ProductionOrdersService {
    * `outputLots` is read from the ledger rather than a column, because a run
    * can produce several and the movements already carry one each (ADR-030).
    * The output dialog needs them to offer joining an open lot instead of
-   * asking someone to retype a code.
+   * asking someone to retype a code, and `outputExpiry` to fill a new
+   * batch's day by the rule Record output refuses by (ADR-032 amended).
    */
   async findDetail(runId: string): Promise<RunDetail> {
     const run = await this.findById(runId);
@@ -210,6 +258,9 @@ export class ProductionOrdersService {
         : null,
       lines: lines.map(runLineOf),
       componentLots: await this.componentLots(run),
+      outputExpiry: await this.tenantDb.transaction((tx, organizationId) =>
+        outputExpiry(tx, organizationId, run),
+      ),
       outputLots: [
         ...new Set(
           outputLots
@@ -298,6 +349,13 @@ export class ProductionOrdersService {
    * than trusting what the dialog saw. Scaling is scaledQuantity, which
    * release uses, so the numbers agree.
    *
+   * Expired lots are listed and never taken, as release takes none
+   * (ADR-097), and a line's shortfall leaves them out: for a run made where
+   * its components sit too, whose close is the first pick from the shelf,
+   * so the dialog says it before production starts (S1a). Beside the
+   * shortfall, how much there has expired, by the same one test, so the
+   * dialog says the count as Ship does (R3, S16).
+   *
    * With it, what release would do with the recipe's licence (ADR-050), from
    * the same check release runs, so the dialog can show a refusal or ask
    * for a reason before Release is pressed. Unlocked, like the rest.
@@ -337,10 +395,12 @@ export class ProductionOrdersService {
           quantity: row.quantity as string,
           lots: [],
           shortBy: null,
+          // Stock with no lot has no expiry, and an external line no stock.
+          expired: '0.0000',
         };
 
         if (line.supplyType === 'stocked' && line.tracksLots) {
-          const { candidates, shortBy } = await lotCandidates(tx, {
+          const { candidates, shortBy, expired } = await lotCandidates(tx, {
             organizationId,
             variantId: line.componentVariantId,
             locationId: query.sourceLocationId,
@@ -349,6 +409,7 @@ export class ProductionOrdersService {
 
           line.lots = candidates;
           line.shortBy = shortBy;
+          line.expired = expired ?? '0.0000';
         }
 
         lines.push(line);
@@ -655,4 +716,26 @@ export class ProductionOrdersService {
       );
     }
   }
+}
+
+/**
+ * A run a list's search finds (ADR-056; #783): by its reference, or by its
+ * item, its code or a name in any language, as itemMatches finds an item
+ * everywhere. The items are found once, as an array, and the run matched
+ * by its item's id, since an `in` inside an OR is a hashed subplan no
+ * index serves (database.md).
+ */
+function runMatches(terms: SearchTerms, organizationId: string): SQL {
+  return or(
+    codeMatches(productionOrders.reference, terms),
+    sql`${productionOrders.outputVariantId} = any(array(
+      select ${productVariants.id}
+      from ${productVariants}
+      join ${products}
+        on ${products.id} = ${productVariants.productId}
+       and ${products.organizationId} = ${organizationId}
+      where ${productVariants.organizationId} = ${organizationId}
+        and ${itemMatches(terms, organizationId)}
+    ))`,
+  )!;
 }

@@ -1,0 +1,41 @@
+Purchase order
+PO-000045
+Date Nov 30, 2026
+Deliver by Dec 14, 2026
+Your reference Q-2026-118
+FROM
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+Tax registration 123456789 RT0001
+TO
+Pacific Capsule Supply
+77 Industrial Way
+Vancouver, BC, V5K 0A1
+CA
+DELIVER TO
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+Code
+Item
+Quantity
+Unit price
+Amount
+GEL-00
+Gelatin capsules
+20 box
+$45.00
+$900.00
+
+Total of priced lines (CAD)
+$900.00
+Before tax
+Note: Deliver to dock 3
+Please quote PO-000045 on your delivery note and your invoice.
+Raised by Wei Chen, Purchasing · 604-555-0100
+Packing slip · SO-000017
+Page 1 of 2

@@ -280,6 +280,7 @@ export const KIND_WORDS: Record<ReferenceKind, Translatable> = {
   invoice: t({ id: 'audit.kind.invoice', defaultMessage: 'an invoice' }),
   tax_code: t({ id: 'audit.kind.taxCode', defaultMessage: 'a tax code' }),
   shipment: t({ id: 'audit.kind.shipment', defaultMessage: 'a shipment' }),
+  pick_list: t({ id: 'audit.kind.pickList', defaultMessage: 'a pick list' }),
   order_return: t({ id: 'audit.kind.orderReturn', defaultMessage: 'a return' }),
   role: t({ id: 'audit.kind.role', defaultMessage: 'a role' }),
   location: t({ id: 'audit.kind.location', defaultMessage: 'a location' }),
@@ -407,6 +408,19 @@ export const AUDIT_FIELDS = {
   country: {
     name: t({ id: 'audit.field.country', defaultMessage: 'Country' }),
     read: 'country',
+  },
+  // A shipment's, as typed (ADR-097, S15a): a carrier's name and its
+  // number, as an order's reference is kept, never a note.
+  carrier: {
+    name: t({ id: 'audit.field.carrier', defaultMessage: 'Carrier' }),
+    read: 'text',
+  },
+  trackingNumber: {
+    name: t({
+      id: 'audit.field.trackingNumber',
+      defaultMessage: 'Tracking number',
+    }),
+    read: 'text',
   },
   taxRegistrationNumber: {
     name: t({
@@ -579,6 +593,41 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  shipNeedsPickList: {
+    name: t({
+      id: 'audit.field.shipNeedsPickList',
+      defaultMessage: 'Ship needs a pick list',
+    }),
+    read: 'boolean',
+  },
+  shipNeedsSecondCheck: {
+    name: t({
+      id: 'audit.field.shipNeedsSecondCheck',
+      defaultMessage: 'A second person checks each shipment',
+    }),
+    read: 'boolean',
+  },
+  // A shipment beside the pick list it followed (ADR-097, R15).
+  asPrinted: {
+    name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
+    read: 'boolean',
+  },
+  differsReasonGiven: {
+    name: t({
+      id: 'audit.field.differsReasonGiven',
+      defaultMessage: 'Reason given',
+    }),
+    read: 'boolean',
+  },
+  // How many of a shipment's lots had fewer days left than its customer
+  // needs, on the day it left (ADR-097, A8, S37a).
+  shortDatedLots: {
+    name: t({
+      id: 'audit.field.shortDatedLots',
+      defaultMessage: 'Lots with fewer days left than the customer needs',
+    }),
+    read: 'text',
+  },
   logoOnDocuments: {
     name: t({
       id: 'audit.field.logoOnDocuments',
@@ -624,6 +673,14 @@ export const AUDIT_FIELDS = {
       defaultMessage: 'Second document language',
     }),
     read: 'language',
+  },
+  // A customer's, in days (ADR-097, 2a): a number as typed.
+  minDaysLeft: {
+    name: t({
+      id: 'audit.field.minDaysLeft',
+      defaultMessage: 'Days left needed on a lot',
+    }),
+    read: 'text',
   },
   requiredNameLanguages: {
     name: t({
@@ -888,6 +945,20 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
     read: 'text',
   },
+  // How many ways a shipment differs from its pick list (ADR-097, R15).
+  differences: {
+    name: t({ id: 'audit.field.differences', defaultMessage: 'Differences' }),
+    read: 'text',
+  },
+  // The names signed on a shipment's pick list, as typed (ADR-097, R16).
+  pickedBy: {
+    name: t({ id: 'audit.field.pickedBy', defaultMessage: 'Picked by' }),
+    read: 'text',
+  },
+  checkedBy: {
+    name: t({ id: 'audit.field.checkedBy', defaultMessage: 'Checked by' }),
+    read: 'text',
+  },
   search: {
     name: t({ id: 'audit.field.search', defaultMessage: 'Search' }),
     read: 'text',
@@ -914,6 +985,11 @@ export const AUDIT_FIELDS = {
   },
   shipmentId: {
     name: t({ id: 'audit.field.shipmentId', defaultMessage: 'Shipment' }),
+    read: 'reference',
+  },
+  // The pick list a shipment followed, by its print's number (R15).
+  pickListId: {
+    name: t({ id: 'audit.field.pickListId', defaultMessage: 'Pick list' }),
     read: 'reference',
   },
   returnId: {

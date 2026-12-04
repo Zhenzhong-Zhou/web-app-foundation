@@ -624,6 +624,48 @@
       "when": 1795978708660,
       "tag": "0088_stock_levels_by_lot",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796260873277,
+      "tag": "0089_order_picking_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796260929339,
+      "tag": "0090_pick_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796278717638,
+      "tag": "0091_partner_min_days_left",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796323169907,
+      "tag": "0092_organization_ship_needs_pick_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796325430666,
+      "tag": "0093_shipment_pick_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796328436597,
+      "tag": "0094_shipment_signed_names",
+      "breakpoints": true
     }
   ]
 }

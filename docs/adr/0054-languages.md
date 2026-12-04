@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-10-03
 areas: [documents, mail, i18n]
-amended-by: [ADR-071, ADR-076, ADR-081, ADR-092]
+amended-by: [ADR-071, ADR-076, ADR-081, ADR-092, ADR-097]
 ---
 
 # ADR-054 — Languages: the person's language for the app, the customer's for documents
@@ -12,6 +12,9 @@ amended-by: [ADR-071, ADR-076, ADR-081, ADR-092]
 >
 > **Amended by [ADR-081](0081-old-tabs-after-a-deploy.md).**
 > A language whose catalogue won't load says so, in its own words, and nothing is saved until it loads; at start the app falls back to English rather than a blank page.
+>
+> **Amended by [ADR-097](0097-expired-lots-and-the-pick-list.md)** ([#747](#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097)).
+> On a document in two languages a label holding its value prints the label in each language and the value once, and every date is written YYYY-MM-DD; a document in one language is as before.
 
 ## Context
 
@@ -1320,3 +1323,78 @@ so "development" no longer covers them.
 - `withoutDevAndTests` took `withoutPseudoLanguage`'s place: one check
   stops every build but the tests' that carries either, naming each
   and where.
+
+## Amendment (December 2026) — a value printed once on a document in two languages (#747, ADR-097)
+
+A label that held its value printed its whole phrase once for each
+language, so the value came twice: "Shipped Nov 30, 2026 / 发货日期 Nov
+30, 2026", the tracking number twice over four lines (#747; #739 had
+mended the slip's signing block). Decided on 30 November 2026 as 9a,
+drawn on the canvas's row "Orders v4", confirmed as S21a and S22a with
+three changes on the row "Orders v5", and built by ADR-097's branch as
+its step 20.
+
+- **A label and its value:** the label in each language, joined " / "
+  as a table's header is, in the sheet's quieter colour, then the value
+  once, in the text's own: "Shipped / 发货日期 2026-11-30", "Order / 订单
+  SO-000017". A label that reads the same in both languages prints once:
+  "Page 1 / 2" in French and English. One piece does it,
+  `doc.labelled` in `core/documents/document-text.ts`, drawn by `said`
+  in `sheet.ts`; every label holding a value on the six documents and in
+  the shared parts goes through it.
+- **The colon stays, once:** a phrase that has one today keeps one after
+  the label pair, written the first language's way: "Carrier / 承运商:
+  UPS", "承运商 / Carrier：UPS", « Transporteur / Carrier : UPS ». One
+  that has none has none, so the two are never told apart by colour
+  alone on a black-and-white copy where there was a colon to tell them.
+  The first language's phrase decides: Raised by has one with Chinese
+  first only, as 经办人： does today.
+- **The sentences** become a label and its values: "Credits invoice /
+  冲减发票 INV-000012 · 2026-11-12", Voids the same way, the word staying
+  with the label in both languages since it is read, not copied; Reason,
+  Note and Raised by with what was typed once, as typed, its commas the
+  first language's; a tax's line "GST 5% on / 计税金额 $125.00"; and the
+  return label's "From / 寄件方".
+- **The shared parts:** "Page / 页码 1 / 2", which readers of either
+  language follow without "of" or 共; "Tax registration / 税号" and the
+  number; "Total / 合计 (CAD)" and the purchase order's "Total of priced
+  lines (CAD)", the amount as before.
+- **Dates:** on a document in two languages every date is written
+  YYYY-MM-DD, ISO 8601, all digits, so a reader of either language
+  follows it and none swaps the month and the day, where "Nov 30, 2026"
+  asks a reader of the second to know the first's months (the canvas's
+  reasons for S22a): the masthead's, a table's expiry, a void's day, a
+  due day.
+  `doc.day` writes a calendar day and `doc.dayOf` a moment's day, in place
+  of each document's own. This changes the decision above, "Dates and
+  money are formatted once, in the first language", for dates on a
+  document in two languages; money and numbers keep the first language's
+  way.
+- **Kept together:** a value's spaces do not break, so where a line is
+  too short the whole value moves to the next, and a tax number or a
+  tracking number is never copied wrong from two halves. One longer than
+  a whole line breaks where the line ends rather than run off the paper.
+  Text a person typed, a carrier, a reason, a note or a name, wraps as
+  text does.
+- **A document in one language prints not a character differently,** its
+  dates in its language's way included: the old phrases stay for it, and
+  the new messages hold the label alone, with its colon where its
+  language's phrase has one ("Carrier:", « Transporteur : », 承运商：).
+  The pick list prints in one language and is not touched.
+- **Proved by** `server/src/core/documents/two-languages.spec.ts`: each of
+  the six drawn in English and Chinese, either first, prints each value
+  once and its dates as YYYY-MM-DD, with the colon where the phrase has
+  one; and each, in English or Chinese alone, prints the text kept under
+  `__text__/` from before this amendment.
+
+### Not changed
+
+- **Lines that stack, one sentence per language:** a void's banner,
+  "Voided {date}: {reason}", the purchase order's "Please quote {number}
+  on your delivery note and your invoice." and the return
+  authorization's "Write {number} on the outside of every box." Each is
+  a sentence a reader reads whole in their language, drawn on its own
+  line by `doc.lines`, not a label and a value; their dates are written
+  YYYY-MM-DD all the same.
+- **The purchase order's "2 lines have no price yet: please give them
+  when you confirm."**, a request whose count is part of its sentence.

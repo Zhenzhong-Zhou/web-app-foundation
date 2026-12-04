@@ -220,6 +220,15 @@ kept is in the [README](README.md).
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#prices-and-document-languages-settings) ·
   MC-1409
+- **A customer may need a number of days left on each lot it is sent,**
+  from 1 to 3650, set under Edit and said on its page; emptied, it is
+  none, as before. Picking for its sales then leaves out a lot with
+  fewer, as the stock rules say; another field saved leaves it as it is.
+  [ADR-052, amended](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#amendment-december-2026--a-customers-minimum-shelf-life-built-adr-097) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "keeps the days on a customer, clears them, and refuses none or a fraction" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "starts from the customer’s days, sends another, and an emptied one as none" ·
+  [Help](../../client/src/help/guides/en/partners.md#prices-and-document-languages-settings) ·
+  MC-620
 
 ## Exporting partners
 

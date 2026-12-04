@@ -12,6 +12,7 @@ import {
   orders,
   organizations,
   partners,
+  pickLists,
   priceLists,
   productCategories,
   productionOrders,
@@ -237,6 +238,12 @@ const RESOLVERS: Record<string, Resolver> = {
   order_line: async (db, id) => {
     const [row] = await db.select(orderLines, eq(orderLines.id, id));
     return row?.sku;
+  },
+
+  // A pick list a shipment followed, under its order: which print.
+  pick_list: async (db, id) => {
+    const [row] = await db.select(pickLists, eq(pickLists.id, id));
+    return row && String(row.number);
   },
 
   // A return received against an order: the order's number.

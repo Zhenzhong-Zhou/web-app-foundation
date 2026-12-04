@@ -354,6 +354,7 @@ const SAME_AS_ENGLISH = [
       "boms.notes",
       "common.notes",
       "documents.noteText",
+      "documents.noteText.label",
       "exports.column.note",
       "inventory.note",
     ],
@@ -363,6 +364,7 @@ const SAME_AS_ENGLISH = [
     french("Notifications, the Terms’ word"),
     ["layout.notifications.title"],
   ],
+  ["fr-CA", french("Page"), ["documents.pageOf.label"]],
   [
     "fr-CA",
     french("Permissions, the Terms’ word"),
@@ -454,6 +456,11 @@ const SAME_AS_ENGLISH = [
     language,
     "v, for a recipe’s version, as every language writes it",
     ["boms.versionOption"],
+  ]),
+  ...["fr-CA", "zh-Hans"].map((language) => [
+    language,
+    "a person’s name, job title and phone as typed, with no word of its own: only its comma is the language’s (#747)",
+    ["documents.raisedBy.who"],
   ]),
 ];
 

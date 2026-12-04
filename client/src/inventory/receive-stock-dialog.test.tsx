@@ -544,6 +544,7 @@ describe('ReceiveStockDialog', () => {
       purchasePriceListId: null,
       documentLanguage: null,
       documentSecondLanguage: null,
+      minDaysLeft: null,
       notes: null,
       isActive: true,
     };

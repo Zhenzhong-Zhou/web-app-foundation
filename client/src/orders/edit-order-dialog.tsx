@@ -15,6 +15,7 @@ import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
 import { SiteSelect } from '../locations/site-select';
+import { PickingNoteField } from './pick-list';
 
 /**
  * The header fields that can change after an order exists.
@@ -60,6 +61,9 @@ export function EditOrderDialog({
     order.direction === 'purchase' &&
     (order.status === 'draft' || order.status === 'confirmed');
   const [note, setNote] = useState(order.note ?? '');
+  // A sale's alone, for whoever picks it (ADR-097, R7).
+  const sale = order.direction === 'sale';
+  const [pickingNote, setPickingNote] = useState(order.pickingNote ?? '');
 
   // YYYY-MM-DD both ways, as the date input wants it (ADR-052).
   const [expectedAt, setExpectedAt] = useState(order.expectedAt ?? '');
@@ -97,6 +101,7 @@ export function EditOrderDialog({
            */
           reference: reference.trim(),
           note: note.trim(),
+          pickingNote: sale ? pickingNote.trim() : undefined,
           expectedAt: expectedAt || undefined,
           // Only when changed, and null for none (ADR-071, amended).
           deliverToId:
@@ -194,6 +199,10 @@ export function EditOrderDialog({
               onChange={(event) => setNote(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
+
+            {sale && (
+              <PickingNoteField value={pickingNote} onChange={setPickingNote} />
+            )}
 
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {intl.formatMessage({

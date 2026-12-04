@@ -1,8 +1,19 @@
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 import { IsLocale } from '../../../common/dto/locale';
 import { trim } from '../../../common/dto/trim';
 import type { Locale } from '../../../common/locales';
+
+/** Ten years: a customer's minimum is never longer than a shelf life. */
+export const MAX_DAYS_LEFT = 3650;
 
 export class CreatePartnerDto {
   @trim()
@@ -52,4 +63,15 @@ export class CreatePartnerDto {
   @IsOptional()
   @IsLocale()
   documentSecondLanguage?: Locale | null;
+
+  /**
+   * The days a lot must have left on the day it ships to this customer
+   * (ADR-097, 2a): picking for its sales leaves out a lot with fewer.
+   * Null or left out for none.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DAYS_LEFT)
+  minDaysLeft?: number | null;
 }

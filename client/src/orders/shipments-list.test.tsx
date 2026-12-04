@@ -1,0 +1,281 @@
+import { render, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
+import type { Shipment, ShipmentPickList } from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
+import { server } from '../test/setup';
+import { ShipmentsList } from './shipments-list';
+import type { Arrived } from './use-arrived-shipment';
+
+function shipment(
+  id: string,
+  pickList: ShipmentPickList | null,
+  names: Pick<Shipment, 'pickedBy' | 'checkedBy'> = {
+    pickedBy: null,
+    checkedBy: null,
+  },
+): Shipment {
+  return {
+    id,
+    fromLocationId: 'main',
+    carrier: null,
+    trackingNumber: null,
+    note: null,
+    voidedAt: null,
+    voidReason: null,
+    createdAt: '2026-12-03T18:50:00.000Z',
+    shippedByName: 'Dana Lee',
+    ...names,
+    pickList,
+    items: [],
+  };
+}
+
+const PRINT = {
+  id: 'pick-list-1',
+  number: 1,
+  printedAt: '2026-12-03T18:42:00.000Z',
+  pickedByRequired: false,
+  checkedByRequired: false,
+};
+
+function serve(shipments: Shipment[]) {
+  server.use(
+    http.get('/api/v1/orders/order-1/shipments', () =>
+      HttpResponse.json(shipments),
+    ),
+  );
+}
+
+function renderList(arrived: Arrived | null = null) {
+  render(
+    <MemoryRouter>
+      <ToastProvider>
+        <ShipmentsList
+          orderId="order-1"
+          arrived={arrived}
+          refreshKey={0}
+          canVoid={false}
+          canEditDetails={false}
+          orderClosed={false}
+          canViewInvoices={false}
+          canInvoice={false}
+          onVoided={() => undefined}
+        />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+/** The one shipment's card on the tab, by its heading. */
+async function card() {
+  return (await screen.findByRole('heading', { level: 3 })).closest(
+    '.MuiPaper-root',
+  ) as HTMLElement;
+}
+
+describe('ShipmentsList', () => {
+  /**
+   * A shipment just made: what left, as Ship's answer counted it, order
+   * lines and shelves (ADR-055), never counted by the screen (review 39).
+   */
+  it('says the order lines and shelves Ship counted for a shipment just made, and focuses it', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList({ id: 'shipment-1', counts: { orderLines: 2, shelves: 3 } });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Shipped. 2 lines from 3 shelves.',
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveFocus();
+  });
+
+  it('says Shipped alone where Ship counted nothing', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList({ id: 'shipment-1', counts: { orderLines: 0, shelves: 0 } });
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Shipped$/);
+  });
+
+  /**
+   * A shipment's record of its list (ADR-097, R15), in the board's three
+   * looks: none followed, as printed, and differing, with each difference
+   * the server worked out and why.
+   */
+  it('says nothing more for a shipment that followed no list', async () => {
+    serve([shipment('shipment-1', null)]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).queryByText(/Shipped by/)).not.toBeInTheDocument();
+    expect(within(one).queryByText(/Print 1/)).not.toBeInTheDocument();
+    expect(within(one).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says who shipped a shipment that left as printed, As Print 1 a link to the stored list in a new tab', async () => {
+    serve([
+      shipment('shipment-1', {
+        ...PRINT,
+        asPrinted: true,
+        differences: [],
+        differsReason: null,
+      }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).getByText(/^Shipped by Dana Lee/)).toBeInTheDocument();
+    const link = within(one).getByRole('link', { name: 'As Print 1' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('href')).toMatch(
+      /\/api\/v1\/orders\/order-1\/pick-lists\/pick-list-1\/pdf\?locale=en$/,
+    );
+    expect(within(one).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names each way a shipment differs from its list in amber, and why', async () => {
+    serve([
+      shipment('shipment-1', {
+        ...PRINT,
+        asPrinted: false,
+        differences: [
+          {
+            lineId: 'l1',
+            sku: 'FOCUS-60CT',
+            lotId: 'lot-1',
+            lotCode: 'F-2609',
+            locationId: 'shelf-1a',
+            locationName: 'Shelf',
+            locationCode: '1-A',
+            locationPath: ['Main'],
+            shipped: '190.0000',
+            printed: '200.0000',
+          },
+          {
+            lineId: 'l1',
+            sku: 'FOCUS-60CT',
+            lotId: 'lot-2',
+            lotCode: 'F-2610',
+            locationId: 'shelf-1b',
+            locationName: 'Shelf',
+            locationCode: '1-B',
+            locationPath: ['Main'],
+            shipped: '10.0000',
+            printed: null,
+          },
+          {
+            lineId: 'l2',
+            sku: 'SCOOP',
+            lotId: null,
+            lotCode: null,
+            locationId: 'shelf-a2',
+            locationName: 'A2',
+            locationCode: null,
+            locationPath: ['Main'],
+            shipped: null,
+            printed: '4.0000',
+          },
+        ],
+        differsReason: '10 bottles of F-2609 had crushed caps.',
+      }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(
+      within(one).getByRole('link', { name: 'Differs from Print 1' }),
+    ).toHaveAttribute('target', '_blank');
+    const differed = within(one).getByRole('alert');
+    expect(
+      within(differed)
+        .getAllByText(/./, { selector: 'p, div' })
+        .map((part) => part.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        'Differs from Print 1',
+        'F-2609, Shelf (1-A): 190 shipped, 200 printed.',
+        'F-2610, Shelf (1-B): 10 shipped, not on the list.',
+        'SCOOP, A2: 4 printed, none shipped.',
+        'Why: 10 bottles of F-2609 had crushed caps.',
+      ]),
+    );
+    // Each lot code and SKU kept whole, as a reference (review 45).
+    for (const code of ['F-2609', 'F-2610', 'SCOOP']) {
+      expect(within(differed).getByText(code)).toHaveAttribute(
+        'translate',
+        'no',
+      );
+    }
+  });
+
+  /**
+   * The names signed on the list (ADR-097, R16): both, one, and none,
+   * beside who shipped and when, said once: never "entered by", since a
+   * name may be typed later by someone else.
+   */
+  it('says both names signed on the list, and who shipped it and when once, beside the list', async () => {
+    serve([
+      shipment(
+        'shipment-1',
+        { ...PRINT, asPrinted: true, differences: [], differsReason: null },
+        { pickedBy: 'Sam Wu', checkedBy: 'Dana Lee' },
+      ),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(
+      within(one).getByText('Picked by Sam Wu · Checked by Dana Lee'),
+    ).toBeInTheDocument();
+    expect(
+      within(one).getByText(/^Shipped by Dana Lee · Dec [34], 2026/),
+    ).toBeInTheDocument();
+    expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
+    expect(within(one).queryByText(/entered by/)).not.toBeInTheDocument();
+  });
+
+  it('says who shipped it and when under the names, for a reader who sees no list', async () => {
+    serve([
+      shipment('shipment-1', null, { pickedBy: 'Sam Wu', checkedBy: null }),
+    ]);
+    renderList();
+
+    const one = await card();
+    expect(within(one).getByText('Picked by Sam Wu')).toBeInTheDocument();
+    expect(
+      within(one).getByText(/^Shipped by Dana Lee · Dec [34], 2026/),
+    ).toBeInTheDocument();
+  });
+
+  it('says the one name given, and nothing where neither was', async () => {
+    serve([
+      shipment(
+        'shipment-2',
+        { ...PRINT, asPrinted: true, differences: [], differsReason: null },
+        { pickedBy: 'Sam Wu', checkedBy: null },
+      ),
+    ]);
+    renderList();
+    const one = await card();
+    expect(within(one).getByText('Picked by Sam Wu')).toBeInTheDocument();
+    expect(within(one).queryByText(/Checked by/)).not.toBeInTheDocument();
+  });
+
+  it('says no names for a shipment with neither', async () => {
+    serve([
+      shipment('shipment-3', {
+        ...PRINT,
+        asPrinted: true,
+        differences: [],
+        differsReason: null,
+      }),
+    ]);
+    renderList();
+    const one = await card();
+    expect(
+      within(one).queryByText(/Picked by|Checked by/),
+    ).not.toBeInTheDocument();
+    expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
+  });
+});

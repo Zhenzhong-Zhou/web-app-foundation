@@ -2138,9 +2138,87 @@ describe('Orders (e2e)', () => {
       expect(await listed('fulfillment=none')).toEqual([nothing.id]);
       expect(await listed('fulfillment=part')).toEqual([part.id]);
       expect(await listed('status=all&fulfillment=all')).toEqual([all.id]);
-      expect(await listed('status=fulfilled&fulfillment=all')).toEqual([]);
+      // Received in full is done, so Fulfilled holds it and Open does not
+      // (#698).
+      expect(await listed('status=fulfilled&fulfillment=all')).toEqual([
+        all.id,
+      ]);
+      expect(await listed('status=fulfilled&fulfillment=part')).toEqual([]);
+      expect(await listed('fulfillment=all')).toEqual([]);
 
       await ctx.agent.get('/v1/orders?fulfillment=late').expect(400);
+    });
+
+    // #698: Open listed a purchase received in full, and Fulfilled held
+    // only the orders a person closed, so it was empty.
+    it('lists an order received or shipped in full under Fulfilled, not Open', async () => {
+      const ctx = await setup('alpha');
+      const draft = body<{ order: OrderResponse }>(
+        await ctx.agent
+          .post('/v1/orders')
+          .send(purchase(ctx.partnerId, ctx.variant.id))
+          .expect(201),
+      ).order;
+      const nothing = await confirmed(ctx);
+      const part = await confirmed(ctx);
+      await receive(ctx, part.id, part.lines[0].id, '10');
+      const received = await confirmed(ctx);
+      await receive(ctx, received.id, received.lines[0].id, '40');
+      // 113a: nothing is due, yet nothing came, so it is not received in
+      // full; it waits to be closed.
+      const closedShort = await confirmed(ctx);
+      await closeShort(ctx, closedShort.id, closedShort.lines[0].id);
+      const closed = await confirmed(ctx);
+      await receive(ctx, closed.id, closed.lines[0].id, '40');
+      await ctx.agent
+        .patch(`/v1/orders/${closed.id}`)
+        .send({ status: 'fulfilled' })
+        .expect(204);
+      const cancelled = await confirmed(ctx);
+      await ctx.agent
+        .patch(`/v1/orders/${cancelled.id}`)
+        .send({ status: 'cancelled' })
+        .expect(204);
+      // A sale: 6 of 10 capsules and all 5 scoops left, then the last 4.
+      const sale = await shippedSale(ctx.agent);
+      const shipped = sale.orderId;
+
+      const listed = async (query: string) =>
+        new Set(
+          body<OrderPage>(
+            await ctx.agent.get(`/v1/orders?${query}`).expect(200),
+          ).entries.map((entry) => entry.id),
+        );
+
+      expect(await listed('')).toEqual(
+        new Set([draft.id, nothing.id, part.id, closedShort.id, shipped]),
+      );
+      await ctx.agent
+        .post(`/v1/orders/${shipped}/shipments`)
+        .send({
+          fromLocationId: sale.shelf,
+          lines: [{ lineId: sale.capsulesLine, quantity: '4' }],
+        })
+        .expect(201);
+
+      const open = new Set([draft.id, nothing.id, part.id, closedShort.id]);
+      const done = new Set([received.id, closed.id, shipped]);
+      expect(await listed('')).toEqual(open);
+      expect(await listed('status=open')).toEqual(open);
+      expect(await listed('status=fulfilled')).toEqual(done);
+      // A status by name is that status alone, as a link gives it.
+      expect(await listed('status=confirmed')).toEqual(
+        new Set([nothing.id, part.id, received.id, closedShort.id, shipped]),
+      );
+      expect(await listed('status=cancelled')).toEqual(new Set([cancelled.id]));
+      expect((await listed('status=all')).size).toBe(8);
+      // Each direction keeps its own.
+      expect(await listed('status=fulfilled&direction=sale')).toEqual(
+        new Set([shipped]),
+      );
+      expect(await listed('status=fulfilled&direction=purchase')).toEqual(
+        new Set([received.id, closed.id]),
+      );
     });
   });
 

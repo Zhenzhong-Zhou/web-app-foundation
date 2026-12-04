@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-23
 areas: [orders, stock]
+amended-by: [ADR-097]
 ---
 
 # ADR-041 — Shipping: a shipment is a document, and stock leaves by lot
@@ -89,3 +90,37 @@ the lines' fulfilled quantities drop, which returns the order's holds;
 and the shipment is marked voided and kept. Lot trace and returns ignore
 voided shipments, because nothing left. A shipment that has had anything
 returned did leave, and is corrected with a return instead.
+
+## Amendment (December 2026) — a site as the source, and a pick list before Ship (ADR-097)
+
+- **A shipment's source may be a place with places inside it,** a site
+  or a zone: each lot leaves its own shelf, each movement records that
+  shelf, and the shipment keeps the place chosen. An exact place still
+  works as before.
+- **Lots leave by ADR-039's rule as ADR-097 amends it:** never an
+  expired one, by the rule or by hand.
+- **A pick list is printed from a confirmed sale,** and its latest
+  print is stored. Ship starts from that print's lots and still reads
+  the shelf as it is then: where the two differ, it names the lot and
+  the gap, and swaps nothing silently.
+- **The minimum remaining shelf life per customer,** deferred above, is
+  a step of ADR-097's branch that may drop; its as-built says whether
+  it was built.
+
+## Amendment (December 2026) — what a shipment keeps, and what is corrected after Ship (ADR-097)
+
+ADR-097's as-built changes two things said above, and settles a third.
+
+- **A shipment is no longer immutable apart from a void.** Its carrier
+  and its tracking number can be given or corrected after Ship, and so
+  can the two names signed on its pick list, in Edit shipment details.
+  What moved cannot: the lines, the lots, the place and the day change
+  only by a void or a return, and a voided shipment takes no
+  correction. There is still no `updated_at`: the Activity log keeps
+  each value before and after, and when.
+- **A shipment keeps the pick list it followed,** and why it differed
+  from it where it did, both written once, at Ship.
+- **The minimum remaining shelf life per customer is built,** as
+  ADR-052's amendment of the same month records: picking for a
+  customer's sales leaves out a lot with fewer days left, and one
+  chosen by hand ships with a warning.

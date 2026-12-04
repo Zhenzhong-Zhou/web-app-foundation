@@ -47,6 +47,21 @@ const DELIVER_TO_PURCHASE = () =>
       'Only a purchase is delivered to one of your sites. A sale goes to the customer.',
   });
 
+const PICKING_NOTE_SALE = () =>
+  t({
+    id: 'orders.pickingNoteSale',
+    defaultMessage:
+      'Only a sale has a picking note: a purchase is received, not picked. Put it in the note instead.',
+  });
+
+/**
+ * A picking note as stored (ADR-097, R7): typed words, or null for none,
+ * so an emptied field clears it; undefined leaves it alone.
+ */
+function pickingNoteOf(typed: string | undefined): string | null | undefined {
+  return typed === undefined ? undefined : typed || null;
+}
+
 /**
  * An order's own life: creating one, duplicating one (ADR-031), and changing
  * its header and status.
@@ -113,6 +128,10 @@ export class OrderLifecycleService {
           throw new BadRequestException(DELIVER_TO_PURCHASE());
         }
 
+        if (input.pickingNote && input.direction !== 'sale') {
+          throw new BadRequestException(PICKING_NOTE_SALE());
+        }
+
         if (input.deliverToId) {
           await assertSite(tx, organizationId, input.deliverToId);
         }
@@ -149,6 +168,7 @@ export class OrderLifecycleService {
             // A calendar day as it arrives, YYYY-MM-DD (ADR-052).
             expectedAt: input.expectedAt ?? null,
             note: input.note ?? null,
+            pickingNote: pickingNoteOf(input.pickingNote) ?? null,
             deliverToId,
             createdBy: actorId,
           })
@@ -276,6 +296,8 @@ export class OrderLifecycleService {
           direction: source.direction,
           isSample: source.isSample,
           note: source.note,
+          // The same customer's goods are picked the same way (ADR-097).
+          pickingNote: source.pickingNote,
           createdBy: actorId,
           duplicatedFromId: source.id,
           deliverToId,
@@ -349,6 +371,10 @@ export class OrderLifecycleService {
         const codes = statusChanges
           ? await lockOrderCodes(tx, organizationId, orderId)
           : [];
+
+        if (input.pickingNote && order.direction !== 'sale') {
+          throw new BadRequestException(PICKING_NOTE_SALE());
+        }
 
         /**
          * Where a purchase is delivered changes until its goods are in
@@ -483,6 +509,8 @@ export class OrderLifecycleService {
               : {}),
             reference: input.reference,
             note: input.note,
+            // At any status, as the note (ADR-097, R7).
+            pickingNote: pickingNoteOf(input.pickingNote),
             // YYYY-MM-DD as it arrives (ADR-052); undefined leaves it alone.
             expectedAt: input.expectedAt,
             // Null clears it; undefined leaves it alone.

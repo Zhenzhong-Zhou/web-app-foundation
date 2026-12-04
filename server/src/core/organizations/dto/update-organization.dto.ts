@@ -115,6 +115,24 @@ export class UpdateOrganizationDto {
   licenceRequired?: boolean;
 
   /**
+   * Whether Ship needs a pick list (ADR-097, R14): while on, Ship refuses
+   * a line the latest list printed from the place chosen does not cover.
+   * Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  shipNeedsPickList?: boolean;
+
+  /**
+   * Whether a second person checks each shipment (ADR-097, R16, S33a):
+   * refused on while Ship needs a pick list is off, and turned off with
+   * it in the same save. Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  shipNeedsSecondCheck?: boolean;
+
+  /**
    * What documents print in for partners with no choice of their own
    * (ADR-054). Never null: every document needs a language.
    */

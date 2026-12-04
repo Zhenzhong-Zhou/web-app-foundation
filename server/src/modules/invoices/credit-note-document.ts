@@ -5,13 +5,14 @@ import type {
   Drawing,
   Printable,
 } from '../../core/documents/documents.service';
-import { formatDay } from '../../core/documents/format';
 import {
+  DOT,
   kindAndNumber,
   linesTable,
   masthead,
   paragraph,
   party,
+  present,
   run,
   sellerParty,
   sideBySide,
@@ -33,32 +34,46 @@ export function creditNoteDocument(
   note: CreditNoteDetail,
   doc: DocumentText,
 ): Drawing {
-  const day = (value: string) => formatDay(value, doc.locale);
+  const kind = note.isVoid ? 'void' : 'credit';
+  const invoiceDate = note.invoiceDate ? doc.day(note.invoiceDate) : null;
 
   const content: Content[] = [];
 
   content.push(
     masthead(doc.label(TITLE), run(note.number, { fontSize: 15, bold: true }), [
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.dateOn', defaultMessage: 'Date {date}' },
-          { date: day(note.creditDate) },
+          { date: doc.day(note.creditDate) },
         ),
-      ),
-      doc.label(
-        t(
+        label: t({ id: 'documents.date', defaultMessage: 'Date' }),
+        value: doc.day(note.creditDate),
+      }),
+      // "Credits" and "Voids" are words to read, so they stay with the
+      // label in each language; the invoice and its day are values.
+      doc.labelled({
+        phrase: t(
           {
             id: 'documents.creditNote.against',
             defaultMessage:
               '{kind, select, void {Voids} other {Credits}} invoice {number}{date, select, none {} other { of {date}}}',
           },
           {
-            kind: note.isVoid ? 'void' : 'credit',
+            kind,
             number: note.invoiceNumber ?? '',
-            date: note.invoiceDate ? day(note.invoiceDate) : 'none',
+            date: invoiceDate ?? 'none',
           },
         ),
-      ),
+        label: t(
+          {
+            id: 'documents.creditNote.against.label',
+            defaultMessage:
+              '{kind, select, void {Voids} other {Credits}} invoice',
+          },
+          { kind },
+        ),
+        value: present([note.invoiceNumber, invoiceDate]).join(DOT),
+      }),
     ]),
   );
 
@@ -95,12 +110,15 @@ export function creditNoteDocument(
   // The reason as written: data, in whatever language it was typed.
   content.push(
     paragraph(
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.reason', defaultMessage: 'Reason: {reason}' },
           { reason: note.reason },
         ),
-      ),
+        label: t({ id: 'documents.reason.label', defaultMessage: 'Reason:' }),
+        value: note.reason,
+        typed: true,
+      }),
     ),
     linesTable(doc, note.currency, note.lines),
     totals(

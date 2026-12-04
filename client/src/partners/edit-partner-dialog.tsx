@@ -31,6 +31,7 @@ export function EditPartnerDialog({
     code: partner?.code ?? '',
     taxId: partner?.taxId ?? '',
     notes: partner?.notes ?? '',
+    minDaysLeft: partner?.minDaysLeft?.toString() ?? '',
     isActive: partner?.isActive ?? true,
   });
 
@@ -52,7 +53,7 @@ export function EditPartnerDialog({
     onClose();
   }
 
-  function update(field: 'name' | 'code' | 'taxId' | 'notes') {
+  function update(field: 'name' | 'code' | 'taxId' | 'notes' | 'minDaysLeft') {
     return (event: { target: { value: string } }) =>
       setForm((current) => ({ ...current, [field]: event.target.value }));
   }
@@ -76,6 +77,9 @@ export function EditPartnerDialog({
           code: form.code || undefined,
           taxId: form.taxId || undefined,
           notes: form.notes || undefined,
+          // Emptied, it clears: no minimum, as before (ADR-097, 2a).
+          minDaysLeft:
+            form.minDaysLeft.trim() === '' ? null : Number(form.minDaysLeft),
           isActive: form.isActive,
         }),
       }),
@@ -154,6 +158,24 @@ export function EditPartnerDialog({
               value={form.notes}
               onChange={update('notes')}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
+            />
+
+            <TextField
+              id="edit-partner-min-days-left"
+              label={intl.formatMessage({
+                id: 'partners.minDaysLeft',
+                defaultMessage: 'Days left needed on a lot',
+              })}
+              helperText={intl.formatMessage({
+                id: 'partners.minDaysLeft.help',
+                defaultMessage:
+                  'For a customer who refuses stock near its expiry: a lot with fewer days left is not picked for its orders. Leave empty for none.',
+              })}
+              type="number"
+              fullWidth
+              value={form.minDaysLeft}
+              onChange={update('minDaysLeft')}
+              slotProps={{ htmlInput: { min: 1, max: 3650, step: 1 } }}
             />
 
             <FormControlLabel

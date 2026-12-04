@@ -7,7 +7,9 @@ hold, what may be taken, stock found where it never was, a new lot at
 receipt, a lot's details corrected, lot tracking started, stock moved
 to another lot and Stock value's list, as ADR-093's Inventory branch
 completed it, its Movements branch grows it and ADR-094's lots at
-receipt grow it again. Each
+receipt grow it again; ADR-097 adds to what may be taken: expired lots
+never picked, Ship from a whole site, the pick list and a shipment's
+details after Ship. Each
 rule links the ADR that decided it, the test that proves it, the Help
 section where a person meets it, and the manual check that walks it by
 hand. Why a rule is so is in its ADR; how to do a task is in the
@@ -909,12 +911,291 @@ file is kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/inventory.md#if-something-is-refused-refused) ·
   MC-609
 - **With nothing held for anyone else, holds refuse nothing:** a place
-  short of stock is the stock check's refusal, naming the place, and
-  which lot a shipment takes is earliest expiry first, expired lots
-  included, until #333's picking half.
+  short of stock is the stock check's refusal, naming the place.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·
-  [ADR-093](../adr/0093-inventory-and-movements.md#deferred--each-with-what-brings-it-in) ·
   no test
+- **Picking never takes an expired lot,** by usable stock's own test: a
+  lot whose day is before the organization's today. A sale's Ship and
+  its preview, a run's release and its preview, a top-up, and the close
+  of a run made where its components sit take earliest expiry first
+  among the rest; a lot on its day still ships, and one with no day or
+  its expiry still to add is never expired. The preview lists an
+  expired lot last, taking nothing. A run's close of the lots it was
+  issued still consumes them, expired or not: they left the shelf at
+  release.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships all 50 from the good lot, the expired lot listed and left on the shelf (R1)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "takes a lot on its last day, never the day after, as usable stock counts it (R2)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "issues no expired lot, the preview listing it last and taking nothing (R1)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "tops up over plan past a lot expired since release, even one the run was issued" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "still consumes at close a lot the run was issued and that has expired since (A2)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes no expired lot at the close of a run made where its components sit (S1a)" ·
+  [Help](../../client/src/help/guides/en/orders.md#an-expired-lot-expired) ·
+  [Help](../../client/src/help/guides/en/production.md#release-a-run-release) ·
+  MC-608 · MC-611 · MC-502 · MC-504 · MC-514
+- **An expired lot chosen by hand, for a shipment or a release, is
+  refused,** naming the lot and saying to write it off on Inventory with
+  Correct the count; nothing moves.
+  Inventory's own Move, Ship out, Send sample and Correct the count still
+  take any lot, which is how expired stock leaves.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses an expired lot chosen by hand, naming it and what to do, and moves nothing (1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
+  MC-608 · MC-502
+- **Where expired lots are part of a place's shortfall, the refusal says
+  how many:** "Only 44 of CALM-90 can ship: 6 here have expired.", and
+  the same for a run's release, top-up and close, saying what to do next.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses too little, saying how many here have expired, and moves nothing" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "says the shortfall of a run made where its components sit before release, and refuses its close, saying how many have expired (S1a)" ·
+  [Help](../../client/src/help/guides/en/orders.md#an-expired-lot-expired) ·
+  MC-608 · MC-514
+- **A customer's minimum shelf life leaves out a lot with fewer days
+  left,** for that customer's sales alone: a number of days on the
+  partner, empty for none. Days left are a lot's printed day less the
+  organization's today, so a lot with exactly that many still ships, and
+  one with no day or its expiry still to add is always taken. Ship's own
+  pick, its preview and the pick list take earliest expiry first among
+  the lots with days enough, listing a lot with fewer after them, taking
+  nothing; Ship from says how much of a line such lots would have
+  covered, beside what can ship; a shortfall says the customer's days and
+  how many here have fewer; the pick list says the days at its top. A lot
+  with fewer chosen by hand still ships, with one amber line, and so does
+  one Ship follows from the latest print. A release, a top-up and a run's
+  close read no customer.
+  [ADR-052, amended](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#amendment-december-2026--a-customers-minimum-shelf-life-built-adr-097) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a lot with 103 days left for a customer who needs 180, takes the one with 668, and says what it leaves out" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "takes a lot with exactly the customer’s days left, and leaves out one with a day fewer (2a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "never counts an expired lot, nor one with no day; counts one with fewer days left than the minimum" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses more than the lots with days enough, saying the customer’s days and how many have fewer, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships a lot under the minimum chosen by hand (A8)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "picks earliest expiry first with no minimum, as before" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "always takes a lot with no day, or with its expiry still to add" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "lists no lot with fewer days left than the customer needs, and says their days at its top (2a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "marks a printed lot with fewer days left than the customer now needs, and still ships it as printed (2a, A8)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says the customer’s days before Ship, marks a lot with fewer in Choose lots, and says in amber when one is chosen by hand" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says in amber a printed lot that now has fewer days left than the customer needs, and still ships it as printed" ·
+  [Help](../../client/src/help/guides/en/orders.md#a-customer-who-needs-days-left-days-left) ·
+  MC-620
+- **Ship takes from an exact place, or from one with places inside it,**
+  a site or a zone. From an exact place, only its own stock, as before.
+  From a site or zone, every place inside it marked available, by usable
+  stock's own test: earliest expiry first across them, one lot on two
+  shelves and stock with no lot taken shelf by shelf in path order. Each
+  movement records the shelf it left, so Movements and a lot's
+  movements name it, and a void puts each lot back on its own shelf; the
+  shipment keeps the place chosen, which its packing slip prints as
+  Shipped from. A place with nothing inside it marked available is
+  refused, saying so and what to do.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from an exact shelf as before, nothing from the shelves beside it" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place inside marked not available, and refuses a place with nothing inside available, in plain words (A4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "puts each lot back on its own shelf when the shipment is voided" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "prints the site chosen as Shipped from, and as the place it left (S5)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses another organization’s place, at the preview and as a lot’s shelf" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-610 · MC-611
+- **A lot chosen by hand may name its shelf;** without one it leaves its
+  shelves inside the place chosen in path order. A shelf outside that
+  place, or one not marked available, is refused, and so is more of the
+  lot than its shelves there hold, each naming the lot; nothing moves.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "takes a lot chosen by hand from the shelf it names, or from its shelves in path order (S3)"
+- **An order's shipments name each lot's shelves, and how much left
+  each,** in the order they were picked; a place's name, code and path
+  only to a reader who may see places, its id always. The shipment's
+  Activity log entry names the place chosen.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-site-as-the-source-each-lot-from-its-own-shelf-r4) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "ships from a whole site, each lot from its own shelf in path order, the shipment keeping the site (R4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "names each shelf only to a reader who may see places, its id kept (ADR-093, 96a)" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-611
+- **A shipment made before its lot's code was corrected says the code
+  on its boxes:** "shipped as …" under the lot on the order's
+  Shipments tab, the code the lot had when the shipment left, as its
+  recall list says it. A shipment made after the correction, a lot never
+  corrected and an item with no lot say nothing more.
+  [ADR-094, amended](../adr/0094-lots-at-receipt.md#a-lots-former-codes) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "says the code a lot shipped as where its code was corrected since, and none after, for a lot never corrected or with no lot (#696)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says “shipped as” under a lot whose code was corrected after the shipment, and nothing on one after" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-911
+- **Ship from offers only the places that hold what the order still has
+  to ship:** each exact place holding some of it, usable or expired,
+  and each place above one, a site or zone counting its places marked
+  available. A place holding none of it, or one not marked available,
+  is not offered. For each line it says what can ship from there now,
+  the least of what the line still needs, the usable stock there and
+  what the order may take, so Ship takes it as it is; then what of the
+  rest other orders hold, what is not there, and how many there have
+  expired, naming their lots. The place that ships the most comes first, by each line's
+  share of what it still needs, then in path order, a site before the
+  places inside it. Where nothing can ship from the place chosen, Ship
+  is off until a lot is chosen by hand.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "answers the demo sale of 500: 338 can ship, 162 is held for other orders and 38 have expired, the site first, and Ship takes the 338 (R5)" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says 1 is held in the singular, names the expired lot, and keeps Ship off while nothing can ship from here" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "leaves out a place holding none of the order, and a place not marked available with all it holds (A4)" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "answers another organization’s order as not found" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  [Help](../../client/src/help/guides/en/orders.md#why-a-quantity-is-less-than-ordered-less) ·
+  MC-615
+- **Ship from shows every exact place the read gives, and a place with
+  places inside only where it ships more than any one place inside
+  it;** of nested places that ship the same, the highest alone, so a
+  zone that ships what its site ships, or a site that adds nothing to
+  its one shelf, is not shown beside it. The first is chosen already,
+  each line filled with what can ship from it, and an amber line says,
+  before Ship, why the rest cannot: held for other orders, not in stock
+  there, or expired there; or, where a place above ships more, which
+  place to choose and the shelves that hold the rest. Choosing another
+  place fills each line again. In Choose lots an expired lot is listed,
+  with "Expired N days ago", and takes no quantity, the line under the
+  table saying to write it off or send it back; each lot is sent with
+  its shelf.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../client/src/orders/ship-from.test.ts) "shows a site that ships more than any one shelf inside it, and not its zone that ships the same" ·
+  [test](../../client/src/orders/ship-from.test.ts) "leaves out a site that adds nothing to its one shelf, and shows every exact place" ·
+  [test](../../client/e2e/ship-from.spec.ts) "Ship opens with Ship from chosen, what can ship filled and why the rest cannot, and Escape gives focus back to Ship" ·
+  [test](../../client/e2e/ship-from.spec.ts) "changing Ship from reads again, fills what that place can ship, and says what changed" ·
+  [test](../../client/e2e/ship-from.spec.ts) "Choose lots opens the line’s lots, an expired lot taking no quantity, and Cancel or Use these lots goes back to Choose lots" ·
+  [Help](../../client/src/help/guides/en/orders.md#why-a-quantity-is-less-than-ordered-less) ·
+  [Help](../../client/src/help/guides/en/orders.md#an-expired-lot-expired) ·
+  MC-615
+- **Seeing where an order can ship from needs Locations as well as
+  Ship,** since it names places: a reader without Locations is refused,
+  told that shipping needs it and whom to ask.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a reader who may ship and may not see places, saying shipping needs Locations as well and whom to ask (S9a)"
+- **A pick list is printed from one place for a confirmed sale with
+  something still to ship,** worked out as Ship works it: what the order
+  may take there of each line, its lots earliest expiry first, the
+  expired never, one lot on one shelf a line, then stock with no lot
+  shelf by shelf, all in shelf order; what cannot be picked is said at
+  its top. Every print is kept, numbered within its order, and a later
+  one names the print it replaces. A draft, a cancelled or a fully
+  shipped order, a purchase, and a place holding none of the order are
+  refused, saying why. Only whoever may ship, and so see places, prints
+  or opens one; it prints in the language of whoever opens it, its
+  items named in that language or else their own, and the Activity log
+  keeps its number and place, never its lines.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-pick-list-a-seventh-document-internal-in-one-language-r6-5a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints what can ship now from a whole site, one lot on one shelf a line in shelf order, and says at its top what cannot (R6)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "numbers a second print 2 and names the first it replaces, every print kept" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints in the language of whoever opens it, never the customer’s (5a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a draft, a cancelled, a fully shipped order and a purchase, saying why" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a place holding none of the order, and another organization’s order and print" ·
+  [Help](../../client/src/help/guides/en/orders.md#print-a-pick-list-pick-list) ·
+  MC-616
+- **Ship follows the latest pick list printed from the place it takes
+  from:** a line the print lists, sent with no lots chosen, takes the
+  printed lots exactly, each from its shelf, never another lot, even one
+  received since that expires sooner. Where a printed lot has left its
+  shelf or expired since, or the quantity sent is not the print's, Ship
+  is refused and nothing moves, the refusal naming the lot and the gap
+  and the line (the code `pick_list_changed`); lots chosen by hand
+  settle the line. A line a shipment has carried since the print, a
+  print from another place, and an order with none are picked afresh.
+  Stock with no lot is taken shelf by shelf as before, as the print
+  listed it.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "ships the printed lots exactly, never a lot received since that expires sooner" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "names the lot and the gap after 10 units are moved away, and refuses Ship, nothing moved, until its lots are chosen" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "marks a printed lot that has expired since the print, and refuses Ship, nothing moved, naming it (R8)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "follows no print made from another place, picking afresh" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
+  MC-616
+- **At the latest print's place, Ship from gives what the print lists
+  and how much more can ship now,** for each line Ship follows it on,
+  the printed lots summed and "0.0000" where nothing more can; at every
+  other place, for stock with no lot and with no print, neither. The
+  preview says whether the quantity asked is the print's, so Ship knows
+  before it is pressed what it would refuse. Both are worked out by the
+  server, by the one rule of which lines a print covers.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "gives at the print’s place what it lists and how much more can ship, after a receipt and with none, and neither at another place (S20a)" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "flags whether the quantity asked is the print’s, and gives no flag where the print does not cover the line (S20a)" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
+  MC-616
+- **Pick list sits beside Ship on a confirmed sale with something
+  still to ship, for whoever may ship,** and prints from the place Ship
+  from would start at; Print pick list in Ship prints from the place
+  chosen there. The list's PDF opens in a new tab, in the app's
+  language, and the page then says when the latest was printed, which
+  print and from where, with Open it again. A draft, a cancelled or a
+  fully shipped sale has no Pick list, nor has a role that may not ship;
+  a print refused or failed stores nothing and says why.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-pick-list-a-seventh-document-internal-in-one-language-r6-5a) ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers Pick list beside Ship on a confirmed sale, for whoever may ship, and none on a draft or without shipping" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says why a list could not be made, nothing stored, and closes the tab it opened" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Pick list makes the list and opens its PDF in a new tab, and the page says when it was printed and which print" ·
+  [Help](../../client/src/help/guides/en/orders.md#print-a-pick-list-pick-list) ·
+  MC-616
+- **Ship from starts at the place the latest pick list was printed
+  from,** while it still holds some of the order, offered there even
+  where a place above it ships the same; else at the place that ships
+  the most. Each line the print lists then reads "Lots as on Print N"
+  with the printed lots, filled with what the print lists, even where
+  less can ship there now; a printed lot that has left its shelf or
+  expired since is named in amber with the gap before Ship, and a Ship
+  refused for it gives focus to that line's Choose lots, which starts
+  from what each shelf still holds.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-from.test.ts) "offers the place the latest list was printed from, where S14 would leave it out, and starts there" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "starts at the print’s place, fills what it lists and takes its lots as printed, names a lot short on its shelf, and shows the picking note" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship after the shelf changed since the print is refused, nothing moved, the amber line naming the lot and the gap, focus on its Choose lots" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
+  MC-616
+- **Where Ship follows a print, a quantity is never refused after Ship
+  without being said before it:** more that can ship than the print
+  lists is said in a plain line, printing the list again first, since
+  nobody has picked it; another quantity typed is said at its line,
+  asking for the lots it leaves from, and the printed lots are no
+  longer shown under it; Choose lots then opens with the lots the plan
+  takes for that quantity, earliest expiry first, and lots chosen
+  settle the line. Each Choose lots field
+  from a whole site is named with its shelf, so one lot on two shelves
+  is two names.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "says before Ship that more can ship than the print lists, and that another quantity needs its lots, which open as the plan takes them" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "names each field of a lot on two shelves by its shelf" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship after stock received since the print fills what the print lists, says before Ship that 10 more can ship, and ships the print with nothing refused" ·
+  [test](../../client/e2e/pick-list.spec.ts) "Ship with fewer typed than the print says so at its line, Choose lots opens with the lots for that quantity, and they ship" ·
+  [Help](../../client/src/help/guides/en/orders.md#when-the-paper-and-the-shelf-differ-paper) ·
+  MC-616
+- **A sale's picking note is for its own people:** on its pick list,
+  never on the packing slip, the invoice, the credit note, the pro
+  forma, the RMA or the purchase order, and kept out of the Activity log
+  as free text; shown on the order's page and at the top of Ship. A
+  purchase is refused one, and its form offers none.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-picking-note-on-the-order-r7) ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "keeps a note on a sale, changes and clears it, out of the audit payload, and refuses one on a purchase" ·
+  [test](../../server/test/pick-lists.e2e-spec.ts) "prints on none of the six documents a customer or supplier gets, nor do the names signed on a list (R16)" ·
+  [test](../../client/e2e/pick-list.spec.ts) "a picking note typed on the order’s form is saved with it and shown on its page" ·
+  [Help](../../client/src/help/guides/en/orders.md#print-a-pick-list-pick-list) ·
+  MC-617
+- **A shipment's carrier and tracking number are optional at Ship and
+  can be given or changed after it,** by whoever may ship: each is
+  trimmed, at most 100 characters, one left out stays as it was and an
+  empty one clears it. Nothing moves, and the packing slip printed again
+  shows what was saved. A voided shipment is refused, saying why, and
+  another organization's is not found. The Activity log keeps each field
+  that changed, from and to, as typed, and a save that changes nothing
+  writes no entry.
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-pick-list-a-seventh-document-internal-in-one-language-r6-5a) ·
+  [test](../../server/test/shipments.e2e-spec.ts) "adds the carrier and tracking number after Ship, trimmed, the packing slip printed again showing them, the Activity log keeping each from and to" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "clears a value sent empty, leaves one left out as it was, and refuses one over 100 characters" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a voided shipment, saying why, and changes nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a Viewer, who may not ship, and finds no other organization’s shipment" ·
+  [test](../../client/src/orders/edit-shipment-dialog.test.tsx) "starts from the shipment, sends both, an emptied one to clear it, and hands back what was saved" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers Edit shipment details on a shipment that stands, for whoever may ship, and none on a voided one" ·
+  [test](../../client/e2e/shipping.spec.ts) "ships with neither carrier nor tracking, adds both afterwards, and reads them on the Shipments tab" ·
+  [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship) ·
+  MC-618
 - **Transfers and corrections are never refused for holds:** they
   record what happened on the shelf.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·
@@ -1033,6 +1314,14 @@ file is kept is in the [README](README.md).
   a tab that sends none read the code before its tracking started.
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--a-lot-change-is-one-movement-counted-in-neither-in-nor-out) ·
   [test](../../server/test/lots-at-receipt.e2e-spec.ts) "says lot tracking has started, to reload, where a write sends no lot"
+- **A run's new batch takes a day no later than the lots it is made
+  from,** none where they have one, and never today or before unless
+  that day has itself come; a batch joined keeps its own day
+  ([production orders' rules](production-orders.md#recording-output)).
+  [ADR-032, amended](../adr/0032-production-runs.md#amendment-december-2026--a-new-batch-expires-no-later-than-its-lots-331-adr-097) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "gives the earliest day of the lots release moved, and refuses a later one, naming the lot" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "takes the day of an issued lot expired since, on or before it, and refuses a later one (S28a)" ·
+  MC-515
 
 ## Correcting a lot's details
 

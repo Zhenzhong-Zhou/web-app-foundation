@@ -47,6 +47,17 @@ Sous **Stock**, choisissez ce que fait le lancement d’un ordre quand la licenc
 1. Pour **Pas encore en vigueur** et pour **Expirée**, choisissez **Refuser**, **Refuser sauf dérogation, avec un motif**, ou **Permettre, et l’enregistrer**.
 2. Cochez **La recette doit avoir une licence pour permettre le lancement d’un ordre de fabrication** si chaque ordre en a besoin, puis appuyez sur **Enregistrer la politique de licences**.
 
+## Expédition {#shipping}
+
+Sous **Stock**, choisissez si une vente part seulement d’après une liste de prélèvement imprimée. Désactivé, par défaut, une liste de prélèvement peut être imprimée ou non.
+
+1. Activez **Expédier exige une liste de prélèvement**, puis appuyez sur **Enregistrer l’expédition**.
+2. Dès lors, **Expédier** refuse une ligne que la dernière liste de prélèvement imprimée depuis son emplacement ne couvre pas : imprimez-en une d’abord, sur la page de la vente ou dans Expédier. Moins que la liste part quand même, en choisissant les lots; une ligne expédiée en partie depuis l’impression exige une nouvelle liste.
+
+Tant qu’il est activé, une expédition qui suit une liste exige aussi **Prélevé par**, le nom signé sur celle-ci. Dessous, **Une deuxième personne vérifie chaque expédition** demande aussi **Vérifié par**, une autre personne que Prélevé par; laissez-le désactivé là où une seule personne prélève et vérifie. Désactiver **Expédier exige une liste de prélèvement** le désactive aussi.
+
+Le choix vaut pour toute l’organisation, chaque site de la même façon, et chaque changement figure dans le journal d’activité, avec qui l’a fait et quand.
+
 ## Image de marque {#branding}
 
 Sous **Image de marque**, choisissez l’apparence de l’application pour tout le monde ici.

@@ -84,6 +84,10 @@ export const AUDIT_ACTIONS = {
   ORDER_LINE_RECEIVED: 'order.line_received',
   ORDER_SHIPPED: 'order.shipped',
   ORDER_SHIPMENT_VOIDED: 'order.shipment_voided',
+  /** A shipment's carrier or tracking number changed after Ship (S15a). */
+  ORDER_SHIPMENT_UPDATED: 'order.shipment_updated',
+  /** A sale's pick list printed: its number and place, never its lines. */
+  ORDER_PICK_LIST_PRINTED: 'order.pick_list_printed',
   ORDER_RETURN_RECEIVED: 'order.return_received',
   ORDER_LINE_ADDED: 'order.line_added',
   ORDER_LINE_UPDATED: 'order.line_updated',

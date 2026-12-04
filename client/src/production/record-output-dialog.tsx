@@ -13,10 +13,12 @@ import { useIntl } from 'react-intl';
 import type { Lot, RunDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
+import { useFocusRefused } from '../components/use-focus-refused';
 import { lotExpiryPart } from '../inventory/lot-expiry';
 import { useFormerCodeRefusal } from '../inventory/lot-input';
-import { api } from '../lib/api';
+import { api, hasCode } from '../lib/api';
 import {
+  formatDay,
   formatQuantity,
   groupedNumberMessage,
   toApiDecimal,
@@ -48,7 +50,8 @@ export function RecordOutputDialog({
   const [quantityError, setQuantityError] = useState<string | null>(null);
   const [lotChoice, setLotChoice] = useState('');
   const [newCode, setNewCode] = useState('');
-  const [expiresAt, setExpiresAt] = useState('');
+  // Null until typed: filled with the latest day the run's lots allow.
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [lots, setLots] = useState<Lot[]>([]);
   const codeRef = useRef<HTMLInputElement>(null);
 
@@ -128,6 +131,17 @@ export function RecordOutputDialog({
     codeRef,
   );
 
+  /**
+   * Expires refused by Record output's rules (ADR-032 amended, #331):
+   * said under the field, focus there, as the former code is.
+   */
+  const expiryRefused = hasCode(errorCode, 'output_expiry_refused');
+  useFocusRefused('output-expires', expiryRefused);
+
+  // The latest day a new batch may expire, and the lot that gives it.
+  const latest = run.outputExpiry;
+  const expires = expiresAt ?? latest?.expiresBy ?? '';
+
   const openLot = run.outputLots[run.outputLots.length - 1] ?? '';
   const effective = lotChoice || openLot;
 
@@ -135,7 +149,7 @@ export function RecordOutputDialog({
     setQuantity('');
     setLotChoice('');
     setNewCode('');
-    setExpiresAt('');
+    setExpiresAt(null);
     setQuantityError(null);
     reset();
     onClose();
@@ -162,7 +176,7 @@ export function RecordOutputDialog({
               ? {
                   code: newCode,
                   // As typed, YYYY-MM-DD (ADR-052).
-                  expiresAt: expiresAt || undefined,
+                  expiresAt: expires || undefined,
                 }
               : undefined,
         }),
@@ -189,7 +203,9 @@ export function RecordOutputDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {error && !former.refused && <FormError message={error} />}
+            {error && !former.refused && !expiryRefused && (
+              <FormError message={error} />
+            )}
 
             <TextField
               id="output-quantity"
@@ -289,9 +305,50 @@ export function RecordOutputDialog({
                   })}
                   type="date"
                   fullWidth
-                  value={expiresAt}
-                  onChange={(event) => setExpiresAt(event.target.value)}
-                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={expires}
+                  onChange={(event) => {
+                    // The refusal was of the day sent.
+                    if (expiryRefused) reset();
+                    setExpiresAt(event.target.value);
+                  }}
+                  error={expiryRefused}
+                  helperText={
+                    expiryRefused
+                      ? error
+                      : latest &&
+                        (latest.expiredAsMade
+                          ? intl.formatMessage(
+                              {
+                                id: 'production.output.expiredAsMade',
+                                defaultMessage:
+                                  'Lot {code}’s expiry, {day}, has come: this batch is expired as it is made, so it can’t ship or go into a run. Record it, then write it off on Inventory with Correct the count.',
+                              },
+                              {
+                                code: latest.code,
+                                day: formatDay(latest.expiresBy),
+                              },
+                            )
+                          : intl.formatMessage(
+                              {
+                                id: 'production.output.expiresBy',
+                                defaultMessage:
+                                  'Lot {code} expires on {day}, so this batch can’t expire later.',
+                              },
+                              {
+                                code: latest.code,
+                                day: formatDay(latest.expiresBy),
+                              },
+                            ))
+                  }
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    formHelperText: {
+                      sx:
+                        !expiryRefused && latest?.expiredAsMade
+                          ? { color: 'warning.main' }
+                          : {},
+                    },
+                  }}
                 />
               </>
             )}

@@ -1,9 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { LicenceCheck, ProductionRun } from '../api/types.gen';
+import type { LicenceCheck, RunDetail } from '../api/types.gen';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -17,7 +18,7 @@ import { ReleaseRunDialog } from './release-run-dialog';
  * override only when one is asked for.
  */
 
-const RUN: ProductionRun = {
+const RUN: RunDetail = {
   id: 'run-1',
   outputVariantId: 'variant-output',
   bomId: 'bom-1',
@@ -35,6 +36,11 @@ const RUN: ProductionRun = {
   licenceOverrideReason: null,
   notes: null,
   createdAt: '2026-10-02T10:00:00.000Z',
+  licenceOverriddenByName: null,
+  lines: [],
+  componentLots: [],
+  outputExpiry: null,
+  outputLots: [],
 };
 
 const LICENCE = {
@@ -437,5 +443,187 @@ describe('ReleaseRunDialog without a recipe', () => {
       screen.queryByText('Could not load the item’s recipes.'),
     ).not.toBeInTheDocument();
     expect(reads).toBe(2);
+  });
+});
+
+/**
+ * Release's lots as ADR-097 draws them: Choose lots is the one table Ship
+ * draws too (#282), where an expired lot is listed so it is seen, takes no
+ * quantity and the line under the table says why (R3); and the shortfall
+ * the plan gives is said before release, with how much there has expired
+ * (S16), and for a run made where its components sit, that close takes
+ * them from there (S1a).
+ */
+describe('ReleaseRunDialog lots', () => {
+  const EXPIRED = {
+    lotId: 'lot-old',
+    code: 'BLEND-1910',
+    expiry: 'date',
+    // Long past, so the chip reads Expired whatever today is.
+    expiresAt: '2019-10-26',
+    onHand: '6.0000',
+    take: '0',
+    taken: false,
+    expired: true,
+  } as const;
+  const LINE = {
+    componentVariantId: 'variant-blend',
+    sku: 'BLEND-T',
+    unitOfMeasure: 'kg',
+    tracksLots: true,
+    supplyType: 'stocked',
+    quantity: '30.0000',
+    shortBy: null,
+    expired: '6.0000',
+    lots: [
+      {
+        lotId: 'lot-good',
+        code: 'BLEND-2609',
+        expiry: 'date',
+        expiresAt: '2098-09-30',
+        onHand: '60.0000',
+        take: '30.0000',
+        taken: true,
+        expired: false,
+      },
+      EXPIRED,
+    ],
+  } as const;
+
+  /** Serves the plan for any source, the run's own place among them. */
+  function serveLots(line: Record<string, unknown>) {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json(
+          [
+            { id: 'loc-shelf', name: 'SHELF' },
+            { id: RUN.locationId, name: 'BLENDING' },
+          ].map((place) => ({
+            ...place,
+            code: null,
+            parentId: null,
+            isAvailable: true,
+            isActive: true,
+          })),
+        ),
+      ),
+      http.get('/api/v1/production-orders/:id/issue-plan', () =>
+        HttpResponse.json({
+          lines: [line],
+          licenceCheck: { licence: null, status: 'none', outcome: 'allow' },
+        }),
+      ),
+      http.post(
+        '/api/v1/production-orders/:id/release',
+        async ({ request }) => {
+          sent.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json({ lines: [] });
+        },
+      ),
+    );
+    return sent;
+  }
+
+  // Within a router, as on the run's page: each lot is a link.
+  function open() {
+    renderWithAuth(
+      <MemoryRouter>
+        <ReleaseRunDialog
+          open
+          run={RUN}
+          canOverrideLicence={false}
+          canAttachRecipe
+          onClose={() => undefined}
+          onReleased={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  async function pickFrom(
+    user: ReturnType<typeof userEvent.setup>,
+    place: string,
+  ) {
+    await user.click(await screen.findByLabelText(/Pick components from/));
+    await user.click(await screen.findByRole('option', { name: place }));
+  }
+
+  it('lists an expired lot in Choose lots with no quantity, the line under the table saying why, and releases the lots used', async () => {
+    const sent = serveLots(LINE);
+    const user = userEvent.setup();
+    open();
+    await pickFrom(user, 'SHELF');
+
+    const choose = await screen.findByRole('button', { name: 'Choose lots' });
+    // The automatic pick, its quantity as the page writes it (#160).
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      /Choose lotsBLEND-2609 \(expires [^)]+\): 30Releasing/,
+    );
+    await user.click(choose);
+
+    const expiredRow = screen.getByRole('row', { name: /BLEND-1910/ });
+    expect(expiredRow).toHaveTextContent(/Expired [\d,]+ days ago/);
+    expect(
+      within(expiredRow).getByRole('link', { name: 'BLEND-1910' }),
+    ).toHaveAttribute('href', '/lots/lot-old');
+    expect(
+      screen.queryByLabelText('Use from lot BLEND-1910'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /has expired, so it cannot ship or go into a run\. Write it off on Inventory with Correct the count\./,
+      ),
+    ).toHaveTextContent(/^BLEND-1910 has expired/);
+    expect(screen.getByLabelText('Use from lot BLEND-2609')).toHaveValue(
+      '30.0000',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Release' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].lots).toEqual([
+      {
+        componentVariantId: 'variant-blend',
+        lots: [{ lotId: 'lot-good', quantity: '30.0000' }],
+      },
+    ]);
+  });
+
+  it('says the shortfall before release, how much there has expired, and where the run is made, that close takes them from there (S1a, S16)', async () => {
+    serveLots({
+      ...LINE,
+      shortBy: '24.0000',
+      lots: [{ ...LINE.lots[0], onHand: '6.0000', take: '6.0000' }, EXPIRED],
+    });
+    const user = userEvent.setup();
+    open();
+
+    await pickFrom(user, 'BLENDING');
+    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
+      'This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired. The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
+    );
+
+    await pickFrom(user, 'SHELF');
+    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
+      /^This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired\.$/,
+    );
+  });
+
+  it('says the shortfall across all its lots where none there has expired', async () => {
+    serveLots({
+      ...LINE,
+      shortBy: '24.0000',
+      // None, written as the plan writes it (S19): the dialog says nothing.
+      expired: '0.0000',
+      lots: [{ ...LINE.lots[0], onHand: '6.0000', take: '6.0000' }],
+    });
+    const user = userEvent.setup();
+    open();
+
+    await pickFrom(user, 'SHELF');
+    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
+      /^This location is 24.0000 kg short across all its lots\.$/,
+    );
   });
 });

@@ -125,8 +125,13 @@ describe('Organization deletion (e2e)', () => {
   /** An organization with records in many tables, and a file. */
   async function busy(slug: string): Promise<Org> {
     const org = await registerOrganization(app, slug);
-    const { shipmentId } = await shippedSale(org.agent);
+    const { shipmentId, orderId, shelf } = await shippedSale(org.agent);
     await org.agent.post('/v1/invoices').send({ shipmentId }).expect(201);
+    // A pick list for what is still to ship, in its two tables (ADR-097).
+    await org.agent
+      .post(`/v1/orders/${orderId}/pick-lists`)
+      .send({ fromLocationId: shelf })
+      .expect(201);
     // A reorder point, in stock's own table (ADR-085).
     const vitamin = await createVariant(org.agent, {
       type: 'good',
@@ -216,6 +221,13 @@ describe('Organization deletion (e2e)', () => {
       }
       expect(readCsv(zip.get('invoices.csv')!)).toHaveLength(1);
       expect(readCsv(zip.get('invoice_lines.csv')!)).toHaveLength(2);
+      // A print and its one line: the 4 capsules still to ship.
+      expect(readCsv(zip.get('pick_lists.csv')!)).toEqual([
+        expect.objectContaining({ number: '1' }),
+      ]);
+      expect(readCsv(zip.get('pick_list_lines.csv')!)).toEqual([
+        expect.objectContaining({ quantity: '4.0000', position: '1' }),
+      ]);
       expect(readCsv(zip.get('reorder_points.csv')!)).toEqual([
         expect.objectContaining({
           reorder_point: '2000.0000',
@@ -414,6 +426,14 @@ describe('Organization deletion (e2e)', () => {
       expect(readme).toContain('术语表：各列的含义');
       expect(readme).toContain('bill_to_…');
       expect(readme).toContain('在 invitations.csv 中，每一条邀请');
+      // A shipment's place may be a whole site (ADR-097, S7).
+      expect(readme).toContain('在 shipments.csv 中，发货时选择的库位');
+      // A print's lines, those with no shelf what could not be picked.
+      expect(readme).toContain('在 pick_lists.csv 中，为销售订单打印的');
+      // A shipment's list, its reason and the two typed names (R15, R16),
+      // said to be names and not members.
+      expect(readme).toContain('picked_by、checked_by —— 在 shipments.csv 中');
+      expect(readme).toContain('是名字，不是成员');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');

@@ -23,10 +23,13 @@ import { HomeService } from '../src/modules/home/home.service';
 import { InvoicesService } from '../src/modules/invoices/invoices.service';
 import { OrderReceiptsService } from '../src/modules/orders/order-receipts.service';
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
+import { PickListsService } from '../src/modules/orders/pick-lists.service';
 import { ReturnsService } from '../src/modules/orders/returns.service';
+import { ShipmentsService } from '../src/modules/orders/shipments.service';
 import { ShippingService } from '../src/modules/orders/shipping.service';
 import { PartnersService } from '../src/modules/partners/partners.service';
 import { PriceListsService } from '../src/modules/price-lists/price-lists.service';
+import { ProductionOrdersService } from '../src/modules/production-orders/production-orders.service';
 import { ProductCategoriesService } from '../src/modules/products/product-categories.service';
 import { ProductsService } from '../src/modules/products/products.service';
 import {
@@ -338,6 +341,36 @@ async function savedAndRolledBack(
 }
 
 /**
+ * A write's reads, the write itself in a transaction rolled back, so the
+ * probe writes nothing (review 56): the service's own transaction, which
+ * it opens through TenantDb, is rolled back once the write is done, and
+ * TenantDb is given back as it was. The capture keeps the reads alone.
+ */
+async function writtenAndRolledBack(
+  tenantDb: TenantDb,
+  write: () => Promise<unknown>,
+): Promise<void> {
+  // bind() is any here, strictBindCallApply being off in this repo.
+  const original = tenantDb.transaction.bind(
+    tenantDb,
+  ) as TenantDb['transaction'];
+  const rolledBack: TenantDb['transaction'] = (fn) =>
+    original(async (tx, organizationId) => {
+      const result = await fn(tx, organizationId);
+      tx.rollback();
+      return result;
+    });
+  tenantDb.transaction = rolledBack;
+  try {
+    await write();
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  } finally {
+    Reflect.deleteProperty(tenantDb, 'transaction');
+  }
+}
+
+/**
  * What the list screens and the ledger ask, in the first seeded
  * organization. Inputs (an order, a shelf, a cursor) are found first and
  * outside the capture, so only the query under test is explained.
@@ -354,6 +387,8 @@ async function buildProbes(
   const invoices = app.get(InvoicesService);
   const traces = app.get(LotTraceService);
   const shipping = app.get(ShippingService);
+  const shipments = app.get(ShipmentsService);
+  const pickLists = app.get(PickListsService);
   const costs = app.get(CostsService);
   const lookups = app.get(LookupService);
   const home = app.get(HomeService);
@@ -366,6 +401,7 @@ async function buildProbes(
   const reorder = app.get(ReorderPointsReadsService);
   const returns = app.get(ReturnsService);
   const rmas = app.get(ReturnAuthorizationsService);
+  const runs = app.get(ProductionOrdersService);
 
   const firstOrders = await orders.list({ status: 'all' });
   const deepOrders = await cursorAfter(
@@ -462,6 +498,12 @@ async function buildProbes(
   const probes: Probe[] = [
     { name: 'orders: open', run: () => orders.list({}) },
     { name: 'orders: all', run: () => orders.list({ status: 'all' }) },
+    // Closed, or received or shipped in full (#698): the large volume
+    // closes none, so every row is the second kind, worked out.
+    {
+      name: 'orders: fulfilled',
+      run: () => orders.list({ status: 'fulfilled' }),
+    },
     {
       name: 'orders: one customer',
       run: () => orders.list({ status: 'all', partnerId: org.customerId }),
@@ -865,7 +907,16 @@ async function buildProbes(
       name: 'price list',
       run: () => priceLists.findById(priceList.id, 'en'),
     },
+    // Each with whether a recipe is promoted for it, by the index that
+    // keeps one active recipe an output (#783); searched below.
     { name: 'item pickers', run: () => products.listActiveVariants('en') },
+    // Production's list, each run's item named for the reader, and its
+    // search by the item's code or name as well as the reference (#783).
+    { name: 'production runs', run: () => runs.list({}, 'zh-Hans') },
+    {
+      name: 'production runs: search',
+      run: () => runs.list({ search: 'focus' }, 'zh-Hans'),
+    },
     // Items as it opens, in Chinese: sorted and named by the name shown,
     // through a translation subquery a product (ADR-056, amended), a page
     // of fifty with its counts, and its rows' stock and status (ADR-092).
@@ -983,10 +1034,115 @@ async function buildProbes(
   probes.push({
     name: 'shipping preview (FEFO)',
     run: () =>
-      shipping.preview(sale.orderId, {
-        fromLocationId: sale.locationId,
-        lines: [{ lineId: sale.lineId, quantity: '1' }],
-      }),
+      shipping.preview(
+        sale.orderId,
+        {
+          fromLocationId: sale.locationId,
+          lines: [{ lineId: sale.lineId, quantity: '1' }],
+        },
+        true,
+      ),
+  });
+
+  // Ship from's places (ADR-097, R5): every place holding the sale's
+  // lines and the places above them, with what the order may take there.
+  probes.push({
+    name: 'ship from: the places that hold a sale',
+    run: () => shipping.places(sale.orderId),
+  });
+
+  // The largest sale to ship, from its whole site, with no pick list and
+  // following one (ADR-097, R10): the sale with the most lines still to
+  // ship, at the site with the most shelves, which is the organization's
+  // one. Found here and not assumed, as perf's own run finds it.
+  const {
+    rows: [site],
+  } = await app.get<Pool>(PG_POOL).query<{ id: string }>(
+    `select id from locations
+       where organization_id = $1 and type = 'site' and parent_id is null
+       order by id limit 1`,
+    [org.organizationId],
+  );
+  if (!site) throw new Error('No site: was this volume-seeded?');
+  const cases = await largestSales(orders, shipping);
+
+  for (const [kind, found] of [
+    ['', cases.unprinted],
+    [' following a print', cases.printed],
+  ] as const) {
+    probes.push({
+      name: `shipping preview: the largest sale from its site${kind}`,
+      run: () =>
+        shipping.preview(
+          found.orderId,
+          { fromLocationId: site.id, lines: found.lines },
+          true,
+        ),
+    });
+    probes.push({
+      name: `ship from: the largest sale${kind}`,
+      run: () => shipping.places(found.orderId),
+    });
+  }
+
+  // Ship itself on the largest sale from its site (review 56): each line
+  // at what Ship from says can ship there, so nothing is refused, the
+  // reads a Ship of many lines sends, rolled back, so nothing ships.
+  const fromSite = (await shipping.places(cases.unprinted.orderId)).places.find(
+    (place) => place.locationId === site.id,
+  );
+  const shipLines = (fromSite?.lines ?? [])
+    .filter((line) => toUnits(line.canShip) > 0n)
+    .map((line) => ({ lineId: line.lineId, quantity: line.canShip }));
+  if (shipLines.length === 0) {
+    throw new Error('Nothing of the largest sale can ship from its site.');
+  }
+  probes.push({
+    name: `ship: the largest sale from its site, ${shipLines.length} lines`,
+    run: () =>
+      writtenAndRolledBack(app.get(TenantDb), () =>
+        shipping.ship(
+          cases.unprinted.orderId,
+          { fromLocationId: site.id, lines: shipLines },
+          org.userId,
+        ),
+      ),
+  });
+
+  // The Shipments tab's read (review 56): the order with the most
+  // shipments that followed a list, then the most shipments, as a reader
+  // who sees places and pick lists reads it, its differences worked out.
+  const {
+    rows: [mostShipped],
+  } = await app.get<Pool>(PG_POOL).query<{ order_id: string }>(
+    `select order_id from shipments where organization_id = $1
+       group by order_id
+       order by count(pick_list_id) desc, count(*) desc, order_id limit 1`,
+    [org.organizationId],
+  );
+  if (!mostShipped) throw new Error('No shipment: was this volume-seeded?');
+  probes.push({
+    name: 'shipments tab: the order with the most shipments',
+    run: () => shipments.listForOrder(mostShipped.order_id, 'en', true, true),
+  });
+
+  // A print, the one write of the check beside the two that set a fill
+  // back (ADR-095, E15): the largest sale's list from its whole site,
+  // made for real and removed, its lines with it, so the sale has no list
+  // after, as before.
+  probes.push({
+    name: 'pick list: a print of the largest sale from its site',
+    run: async () => {
+      const printed = await pickLists.print(
+        cases.unprinted.orderId,
+        { fromLocationId: site.id },
+        org.userId,
+      );
+      await app
+        .get<Pool>(PG_POOL)
+        .query('delete from pick_lists where id = $1', [printed.id]);
+      return printed;
+    },
   });
 
   return probes;
@@ -1028,6 +1184,9 @@ async function firstSale(orders: OrdersService, grouped: StockGroupedService) {
       if (candidate.direction !== 'sale') continue;
 
       const order = await orders.findById(candidate.id, EVERYTHING, 'en');
+      // Its own probe follows no print: a seeded list would change what it
+      // reads (ADR-097, R8), which the printed sale's probes read instead.
+      if (order.pickList) continue;
       const line = order.lines.find(
         (entry) => entry.quantityFulfilled !== entry.quantityOrdered,
       );
@@ -1053,6 +1212,81 @@ async function firstSale(orders: OrdersService, grouped: StockGroupedService) {
   }
 
   return undefined;
+}
+
+/** Pages walked to find the sales still to ship, and sales looked into. */
+const LARGEST_PAGES = 80;
+const LARGEST_LOOKS = 80;
+
+/**
+ * The sale with the most lines still to ship, once with no pick list and
+ * once with one, and what a shipment of each would ask for: every line
+ * still to ship at what is outstanding, and a printed sale's lines at
+ * what its print lists, which Ship from's read says (ADR-097, R10).
+ */
+async function largestSales(orders: OrdersService, shipping: ShippingService) {
+  const sales: { id: string; lineCount: number }[] = [];
+  let before: string | undefined;
+
+  for (let page = 0; page < LARGEST_PAGES; page++) {
+    const { entries, nextCursor } = await orders.list({
+      status: 'confirmed',
+      direction: 'sale',
+      outstanding: 'true',
+      before,
+    });
+
+    sales.push(...entries);
+    if (!nextCursor) break;
+    before = nextCursor;
+  }
+
+  sales.sort((a, b) => b.lineCount - a.lineCount);
+
+  type Found = {
+    orderId: string;
+    lines: { lineId: string; quantity: string }[];
+  };
+  let unprinted: Found | undefined;
+  let printed: Found | undefined;
+
+  for (const sale of sales.slice(0, LARGEST_LOOKS)) {
+    if (unprinted && printed) break;
+
+    const order = await orders.findById(sale.id, EVERYTHING, 'en');
+
+    if (order.pickList) {
+      if (printed) continue;
+
+      const { places } = await shipping.places(sale.id);
+      const at = places.find((place) => place.lines.some((l) => l.printed));
+      const lines = (at?.lines ?? [])
+        .filter((line) => line.printed)
+        .map((line) => ({ lineId: line.lineId, quantity: line.printed! }));
+
+      if (lines.length > 0) printed = { orderId: sale.id, lines };
+      continue;
+    }
+
+    if (unprinted) continue;
+
+    const lines = order.lines
+      .filter((l) => !l.isClosedShort && toUnits(l.quantityOutstanding) > 0n)
+      .map((line) => ({
+        lineId: line.id,
+        quantity: line.quantityOutstanding,
+      }));
+
+    if (lines.length > 0) unprinted = { orderId: sale.id, lines };
+  }
+
+  if (!unprinted || !printed) {
+    throw new Error(
+      `No sale still to ship ${unprinted ? 'with a pick list' : 'without one'}: was this volume-seeded since ADR-097, which prints lists?`,
+    );
+  }
+
+  return { unprinted, printed };
 }
 
 async function explain(

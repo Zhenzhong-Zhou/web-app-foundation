@@ -1,0 +1,49 @@
+Credit note
+CN-000004
+Date Dec 2, 2026
+Credits invoice INV-000012 of Nov 12, 2026
+FROM
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+Tax registration 123456789 RT0001
+TO
+Northside Pharmacy
+9 Harbour Rd
+Burnaby, BC, V5C 1A1
+CA
+Reason: Damaged in transit
+Code
+Item
+Quantity
+Unit price
+Tax
+Amount
+B12-60CT
+Vitamin B12 500 mcg, 60 capsules
+10
+$6.25
+GST
+$62.50
+FOCUS-60CT
+Focus capsules
+5
+$12.50
+GST
+$62.50
+SCOOP
+Scoop
+1
+$12.50
+—
+$12.50
+
+Subtotal
+$137.50
+GST 5% on $125.00
+$6.25
+Total credited (CAD)
+$143.75
+Packing slip · SO-000017
+Page 1 of 2

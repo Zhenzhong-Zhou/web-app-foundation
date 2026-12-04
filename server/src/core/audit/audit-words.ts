@@ -284,7 +284,9 @@ function referenceOf(
 /**
  * Where a reference links: its own record; a shipment, which has no page,
  * its order, by the id stored beside it, so a row written before that is
- * plain text; a person or a record of no stated kind, nowhere.
+ * plain text; a person, a record of no stated kind, and a pick list,
+ * whose PDF its order's Shipments tab opens and whose entry sits under
+ * that order already (ADR-097, R15), nowhere.
  */
 function linkOf(
   kind: ReferenceKind,
@@ -297,7 +299,14 @@ function linkOf(
       ? { kind: 'order', id: orderId }
       : null;
   }
-  if (id === null || kind === 'person' || kind === 'record') return null;
+  if (
+    id === null ||
+    kind === 'person' ||
+    kind === 'record' ||
+    kind === 'pick_list'
+  ) {
+    return null;
+  }
   return { kind, id };
 }
 

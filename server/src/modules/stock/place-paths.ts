@@ -44,3 +44,59 @@ export async function pathsOf(
   `);
   return new Map(rows.map((row) => [row.place_id, row.path]));
 }
+
+/** A place as a reader sees it: its name, its code and the places above. */
+export interface PlaceSeen {
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: string[];
+}
+
+/**
+ * Each place given by its name, code and path (57a), for a reader with
+ * `locations.view`; for the rest a place with no name, no code and an
+ * empty path, its id kept by the caller (ADR-093, 96a), as Stock sends
+ * them. A shipment's shelves and the lots a Ship plan takes read it
+ * (ADR-097, R4).
+ */
+export async function placesSeen(
+  tx: Transaction,
+  organizationId: string,
+  placeIds: string[],
+  seesPlaces: boolean,
+): Promise<(placeId: string) => PlaceSeen> {
+  const unseen = (): PlaceSeen => ({
+    locationName: null,
+    locationCode: null,
+    locationPath: [],
+  });
+  const ids = [...new Set(placeIds)];
+  if (!seesPlaces || !ids.length) return unseen;
+
+  const { rows } = await tx.execute<{
+    id: string;
+    name: string;
+    code: string | null;
+  }>(sql`
+    select l.id, l.name, l.code
+    from locations l
+    where l.organization_id = ${organizationId}::uuid
+      and l.id in (${sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+  `);
+  const paths = await pathsOf(tx, organizationId, ids);
+  const named = new Map(rows.map((row) => [row.id, row]));
+
+  return (placeId) => {
+    const place = named.get(placeId);
+    return place
+      ? {
+          locationName: place.name,
+          locationCode: place.code,
+          locationPath: paths.get(placeId) ?? [],
+        }
+      : unseen();
+  };
+}

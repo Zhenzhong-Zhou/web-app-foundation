@@ -1211,6 +1211,10 @@ describe('Roles (e2e)', () => {
         'number',
         'partnerId',
         'partnerName',
+        // A Warehouse role ships, so it reads the latest pick list, none
+        // printed here (ADR-097, R6), and the picking note (R7).
+        'pickList',
+        'pickingNote',
         'quantities',
         'quantities.fulfilled',
         'quantities.ordered',

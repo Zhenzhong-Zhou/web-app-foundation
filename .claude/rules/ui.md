@@ -36,7 +36,7 @@ what to keep true when a component styles itself (ADR-055;
 - **The shared pieces first:** `ExpiryChip`, `displayQuantity`,
   `DetailLayout`, `ListTable`, `FilterRow`, `EmptyState`, `ListError`,
   `Reference`, `UndoSnackbar`, `PasswordField`, `NewPasswordField`,
-  `IconBadge`
+  `IconBadge`, `LotPickTable`
   ([conventions.md](../../docs/conventions.md#shared-pieces-for-screens-adr-055)).
 - **Each new screen is in SCREENS,** `client/e2e/accessibility.spec.ts`,
   its violations fixed, never excluded; a sentence's link `underline="always"`.
@@ -46,10 +46,9 @@ what to keep true when a component styles itself (ADR-055;
   `listNameParts` to draw each as a link or a code: the join spaces a
   Latin name from 和 and 或 in Chinese, and lint refuses any other
   (ADR-090; [conventions.md](../../docs/conventions.md#adding-text)).
-- **A link or `navigate()` to a top-level page passes `OFFER_BACK`**
-  (`client/src/lib/offer-back.ts`) as its router state, so the page offers
-  Back; the menu, the trail, an "up" link and a move after an action pass
-  none ([conventions.md](../../docs/conventions.md#back-from-a-link-inside-the-app)).
+- **A link or `navigate()` to a top-level page passes `OFFER_BACK`** as
+  its router state, so the page offers Back; the menu, the trail, an
+  "up" link and a move after an action pass none ([conventions.md](../../docs/conventions.md#back-from-a-link-inside-the-app)).
 - **A dialog's key goes on the component the page renders,** never on
   MUI's `Dialog`, which lint refuses
   ([conventions.md](../../docs/conventions.md#keys-that-rebuild-a-component)).

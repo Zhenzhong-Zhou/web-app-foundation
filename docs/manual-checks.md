@@ -41,7 +41,11 @@ The demo leaves known numbers to check against:
 - **FOC-2609-01**, the batch made from it, costed at **1292.00** over **980**
   bottles: **1.318367** each.
 - **SO-DEMO-2**, priced from the **Wholesale CAD** list, the organization's
-  default.
+  default; its 500 on two places of Main, 338 able to ship, 162 held for
+  **SO-DEMO-1** and 38 of **FOC-2510-01** expired, costed at **1.2000**
+  each, with a **picking note** and **Print 1** of its pick list, from Main,
+  whole site, listing the 338 and saying the 162 could not be picked
+  (ADR-097).
 - **SO-DEMO-1**, with an RMA received and credited.
 - A voided shipment.
 - **PO-DEMO-2**, bought in USD at a rate of **1.37**.
@@ -110,13 +114,14 @@ reorder points leave several Low. Equipment is **EQ-CAPFILL-01**, received at
 For Inventory's screens (ADR-093), nothing is set up by hand; the seed reads
 each of these back and stops if one is gone. **D3-B02** is in two places, 80
 on Main's **Shelf** and 40 on Richmond's **Shelf 1-B**, as are **THE-0812**,
-**ASH-0601** and **MAG-0703**, and **FOC-2609-01** is in three. **VC-0301**
+**ASH-0601** and **MAG-0703**, and **FOC-2609-01** is in four. **VC-0301**
 is expired in Richmond's **Quarantine**, and **VC-0402** past its date on its
 shelf, so **VITC-100** has 72 on hand and none usable. **BOTTLE-90**,
 **ASH-EXT-5**, **THEANINE** and **MAG-GLY** have stock issued to
 **CALM-RUN-01**, 1,000, 15, 5 and 20, which Free leaves out. **FOCUS-60CT**
 has 538 held for its confirmed sales, **SO-DEMO-1** and **SO-DEMO-2**, Free 0
-and 162 short, and 11 more not usable in Retention and Returns; **ELDER-250**
+and 162 short, and 49 more not usable, 11 in Retention and Returns and 38
+of **FOC-2510-01**, past its date in the Blending room; **ELDER-250**
 holds 60 of its 70, Free 10, not short. Coming reads **ELDER-250**'s 48
 (**PO-DEMO-12**) and **CARTON-24**'s 240 with their days, both late, and
 **CALM-90CT**'s 1,000 from the released run, with none. **SLEEP-60CT** and
@@ -496,7 +501,7 @@ a second organization.
   item's name or a lot's code; a search with no match says no items match
   these filters, with Show all stock.
 - **MC-309** *(ADR-093)* As the demo Owner, Stock's FOCUS-60CT row reads On
-  hand with "11 not usable" under it, Free 0 each with "162 short" in red
+  hand with "49 not usable" under it, Free 0 each with "162 short" in red
   under it, Held, and Low with "… left · reorder at …" under its chip.
   "162 short" opens FOCUS-60CT's page at Held, focus on it, and the line
   at Where it stands (MC-219); the item's name opens it too, and nothing
@@ -1180,11 +1185,24 @@ a second organization.
 - **MC-501** A recipe (BOM): draft, add lines, promote. A promoted recipe
   cannot be edited; a new version is a duplicate.
 - **MC-502** Plan a run from the recipe. Release: the dialog previews which
-  lots it will take, earliest expiry first, before anything moves.
+  lots it will take, earliest expiry first, before anything moves. With a
+  lot of a component expired on the source shelf *(ADR-097, R1)*, it is
+  listed last and takes nothing, and the run is released from the good
+  lots. In Choose lots, the table Ship draws too *(#282)*, each lot's
+  code is a link to its trace, and the expired lot reads "Expired N days
+  ago" with no field, the line under the table saying to write it off on
+  Inventory with Correct the count; Use
+  earliest expiry closes the table. Sent by hand anyway, Release is
+  refused, naming the lot and saying the same. With too few good lots
+  there, the dialog says before Release how short the place is across
+  its lots still in date and how much there has expired, as Ship says
+  it *(S16)*, and the refusal says how many there have expired.
 - **MC-503** Record output into a new batch number. A second recording
   offers the batch by its code.
 - **MC-504** Close over plan: the top-up comes from the shelf, and the
-  variance is flagged and notified.
+  variance is flagged and notified. A lot that expired after release is
+  passed over by the top-up, even one release took *(ADR-097)*, and
+  still consumed where the run was issued it.
 - **MC-505** The run's cost panel shows the material cost posted to the
   batch, and its unit cost.
 - **MC-506** A licence on the recipe shows on the run as it stood at
@@ -1231,6 +1249,57 @@ a second organization.
   from the lot made at the start, at the run's place, and from no other
   lot there; the run's cost panel shows the component at that lot's
   cost.
+- **MC-514** *(ADR-097, S1a)* A run made where its components sit, with
+  an expired lot of a component on that shelf beside good ones. Release
+  from the run's own place, then close: the good lots are consumed, the
+  expired one is left on the shelf. With fewer good lots there than the
+  run needs, the release dialog says the shortfall before release,
+  with how much there has expired, and that the run is made here, so
+  Release moves nothing and close takes the components from there;
+  close is then refused, saying how many there have expired, and nothing
+  is consumed.
+- **MC-515** *(ADR-032 amended, #331; ADR-097, 7a)* A new batch expires no
+  later than its lots. As the demo Owner, open CALM-RUN-01, in progress,
+  and press Record output: Expires is filled with THE-0812's day, 500
+  days from today, the earliest of the lots release moved to the run,
+  and the line under it reads "Lot THE-0812 expires on …, so this batch
+  can't expire later." Type 10 and a batch number, then a day after it,
+  and press Record: refused under Expires, focus there, "Lot THE-0812
+  expires on …, so a batch made from it can't expire later. Give a day
+  on or before …", nothing recorded. Empty Expires and Record: "A batch
+  made from lots that expire expires too: give a day on or before …".
+  Today's day: "A batch made today can't already be expired: give a day
+  after today." Cancel. On THE-0812's page, Edit lot details and set its
+  day to yesterday: Record output fills yesterday, and the line under
+  Expires reads in amber "Lot THE-0812's expiry, …, has come: this batch
+  is expired as it is made, …"; a day after yesterday is refused, and
+  yesterday or before would be taken. Cancel, set its day to today, and
+  open Record output again: today is filled, with no amber line, since a
+  lot is usable on its last day. Cancel, and set THE-0812's day back. On FOC-2609-01's trace, the batch expires on BF-2609's day, a
+  year off. In Français the line reads « Le lot THE-0812 se périme le
+  … », in 中文 "批次 THE-0812 的有效期至 …".
+- **MC-516** *(#783; ADR-097, S24a)* Making says which items have a
+  recipe, and Production names each run's item. As the demo Owner on
+  Production, press Plan a run and open Making: With a recipe comes first,
+  CALM-90CT, FOCUS-60CT, MAGCAP-SAMPLE, SLEEP-60CT and SLEEP-BLEND among
+  its items, SLEEP-BLEND though it is a raw material; No recipe yet
+  follows with the rest, K2-60CT and BOTTLE-60 among them, every item
+  still there to choose and its type at the end of its row. Type "sleep":
+  SLEEP-60CT and SLEEP-BLEND under With a recipe, nothing under No recipe
+  yet. Choose K2-60CT: "No promoted recipe for this item." under Making.
+  Quantity to make 10, Made at Main › Blending room (BLENDING), no
+  reference, Plan run. The columns read Item, Reference, Status, Quantity,
+  Produced, Made by, Created, then Open; the first row names "Vitamin K2
+  100 mcg, 60 capsules" with K2-60CT grey under it, Reference "—",
+  Planned, and today under Created. Search "k2": that run alone; "90ct":
+  the three CALM-90CT runs, found by their item, since no reference holds
+  it; "CALM-RUN-03": that run alone. Press Finished
+  with "k2" typed: "Nothing matches “k2” with Finished on.", with Show all
+  runs, which clears both and lists every run. Narrow the window until the
+  table scrolls sideways: Item stays where it is while the other columns
+  pass under it. In Français the groups read Avec une recette and Pas
+  encore de recette, the columns Article … Créé; in 中文 有配方 and 暂无配方,
+  物品 … 创建日期.
 
 ## 6. Selling
 
@@ -1251,16 +1320,261 @@ a second organization.
   a run made where the item is kept: on hand grows, but nothing more is
   held and Free stays as it was (ADR-093).
 - **MC-608** Ship part of a sale without choosing lots: earliest expiry goes
-  first. Ship the rest choosing a lot by hand.
+  first, and an expired lot never *(ADR-097, R1)*: with 6 expired beside 60
+  good and 50 to ship, all 50 leave the good lot. Ship the rest choosing a
+  lot by hand; an expired lot chosen is refused, naming it and saying to
+  write it off on Inventory with Correct the count or send it back to its
+  supplier, and nothing moves. With 6 expired beside 44 good and 50 to
+  ship, Ship is refused: only 44 can ship, 6 here have expired.
 - **MC-609** Shipping cannot take stock held for an earlier order. With an
   expired lot on the shelf, shipping the later order more than it holds is
   refused, saying how many are expired or issued and that the item's Where
   it stands shows which (ADR-093).
-- **MC-610** Void a shipment: its stock returns to the shelf, the order's
-  shipped quantity goes back down, and the shipment shows as voided.
+- **MC-610** Void a shipment: each lot returns to the shelf it left, the
+  order's shipped quantity goes back down, and the shipment shows as
+  voided.
 - **MC-611** The shipment dialog previews the lots before anything moves,
-  earliest expiry first. The shipments list and the packing slip name each
-  code and lot (demo: SO-DEMO-1).
+  earliest expiry first, an expired lot last and taking nothing (ADR-097).
+  The shipments list and the packing slip name each code and lot (demo:
+  SO-DEMO-1); the shipments list names, under From, the shelf each lot
+  left by its path, one row for each shelf (ADR-097, S6). The order's Activity log entry for the shipment names the
+  place it shipped from (ADR-097, S8). Ship SO-DEMO-2 from Main, then
+  open Movements for the order, and a lot's trace through its All
+  movements: each lists one shipment movement for each shelf the lot
+  left, by its path, never Main alone (ADR-097, R4, R9); void the
+  shipment afterwards.
+- **MC-615** *(ADR-097, R3 to R5, S14)* As the demo Owner, open Ship on
+  SO-DEMO-2: focus is on Ship from, chosen already as Main · whole site.
+  Its list holds Main first, "ships the most", Focus 60ct 338 of 500,
+  then Main › Shelf (SHELF) 300 of 500 and Main › Blending room
+  (BLENDING) 238 of 500, each place by its path; under it, a line says
+  how many other places hold none of the order. A note reads "Lots as on
+  Print 1", the demo's own print from Main (ADR-097, R10). Focus 60ct's
+  Ship reads 338.0000, and the amber line under it, before Ship, reads "338 of
+  Focus 60ct can ship now. 162 are held for other orders. 38 of lot
+  FOC-2510-01 here have expired. The rest stays on the order for a later
+  shipment." Its lots
+  read FOC-2609-01 from Blending room (BLENDING), 238, then from Shelf
+  (SHELF), 100, and never FOC-2510-01. Choose lots: focus on the first
+  quantity; FOC-2609-01 is listed once for each shelf, its code a link
+  to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
+  line under the table saying to write it off on Inventory with Correct
+  the count, and the one under the quantities reads "Must add up to
+  338." On a phone, 390 px wide, the table scrolls sideways and its Lot
+  column stays in view, as in Release's Choose lots. Cancel, and Use
+  these lots
+  after changing the quantities, each brings focus back to Choose lots,
+  the line then naming the lots chosen. Choose Shelf (SHELF) as Ship
+  from: Ship reads 300.0000, a line says it was read again for Shelf
+  (SHELF), and the amber line reads "Shelf (SHELF) can ship 300 of the 338.
+  Choose Main to take the rest from Blending room (BLENDING)." Choose
+  Main again and Ship: the Shipments tab opens with focus on the new
+  shipment, the message reads "Shipped. 1 line from 2 shelves.", and
+  its rows name Main › Blending room and Main › Shelf under From. The
+  browser's Back goes to the page before the order. Void the shipment
+  afterwards, so the demo stays as described. Escape, on a fresh Ship,
+  gives focus back to Ship. As Fatima Haddad (Sales), who may not ship,
+  SO-DEMO-2 shows in Ship's place "Your role does not include shipping.
+  To do more, ask …", naming who can grant it.
+- **MC-616** *(ADR-097, R6 and R8)* As the demo Owner, on SO-DEMO-2,
+  Pick list sits beside Ship, outlined, and under the two buttons a line
+  already reads "Pick list printed … · Print 1 · from Main", the demo's
+  own print, with Open it again: it opens the PDF in English, the
+  picking note at its top, Focus 60ct 338 of 500 with FOC-2609-01 from
+  Blending room 238 and from Shelf 100 and never FOC-2510-01, and a line
+  saying 162 could not be picked. Each line has its shelf first, then
+  FOCUS-60CT whole in bold and Focus 60ct on a line of their own, and
+  under them its lot, expiry and quantity, each under its heading.
+  Close the tab: the page is as it was.
+  Press Pick list: it reads "Making the list…" and cannot be pressed
+  twice, and a new tab opens the pick list's PDF in English, from Main,
+  whole site. Close the tab: focus is on Pick list, and the line reads
+  "… · Print 2 · from Main", with Open it again, which opens the same
+  PDF. Switch the app to 中文 and press Pick list again: the PDF is in
+  Chinese, and the line says 第 3 次打印. Open
+  Ship: Ship from is Main, a note reads "Lots as on Print 3, …", and
+  Focus 60ct's lots are those the list printed, its Ship 338.0000, what
+  the list prints. Type 300 there: an amber line under it reads "Print
+  3 lists 338. For another quantity, choose the lots it leaves from.",
+  the line below it reads "Choose lots for 300." where the printed lots
+  were, and Tab reaches its Choose lots, which opens with the lots for
+  300, earliest expiry first, each field named with its shelf ("Ship
+  from lot FOC-2609-01, …"); Use these lots: the line goes.
+  Use the lots as printed, type 300 again and press Ship at the
+  dialog's foot: the refusal "Print 3 lists 338 of FOCUS-60CT, not 300.
+  …" is said under the line, in view, and focus is on its Choose lots.
+  Close Ship, receive 10 more Focus 60ct into Main on Inventory, and
+  open Ship again: its Ship still reads 338.0000, and a plain line, not
+  amber, reads "Print 3 lists 338. 10 more can ship now: print the list
+  again to pick them, or choose lots."; correct those 10 away again.
+  Close it, correct the
+  count of FOC-2609-01 in Blending room down by 10 on Inventory, and
+  open Ship again: an amber line under Focus 60ct names FOC-2609-01,
+  what Blending room holds now, what the list says, and 10 short.
+  Press Ship: it is refused and nothing moves, the message, said under
+  Focus 60ct's line and not above the form, says the same, and focus is
+  on Focus 60ct's Choose lots, which starts from what
+  each shelf holds; make the lots add up and Use these lots, and Ship
+  goes. Void that shipment and correct the count back up, so the demo
+  stays as described. Print pick list in Ship prints from the place
+  chosen there, and the lines then follow the new print. A draft, a
+  cancelled or a fully shipped sale has no Pick list, and Fatima Haddad
+  (Sales) sees neither it nor Ship.
+- **MC-617** *(ADR-097, R7)* Raise an order as Selling: a Picking note
+  field sits under Note, saying it is printed on the pick list and shown
+  in Ship, never on a customer's document; as Buying there is none.
+  SO-DEMO-2 has one already ("Pallet jack by the Shelf. The Blending
+  room is locked after 4 pm: ask the shift lead for the key."): the page
+  shows it under "Picking note", Ship shows it at its top, and Print 1's
+  PDF prints it at its top. Change it with Edit: Ship and every print's
+  PDF, Print 1's among them, show the new words, since a print draws the
+  note as the order has it when opened. The packing slip,
+  the invoice and the pro forma never show it, and the Activity log's
+  entry for the change does not hold its words.
+- **MC-618** *(ADR-097, S15a)* As the demo Owner, open Ship on
+  SO-DEMO-2: under Carrier and Tracking number a line reads "No carrier
+  or tracking yet? You can add them after shipping."; close it. On
+  SO-DEMO-1's Shipments, its shipment has Edit shipment details. Press
+  it: Carrier reads Canada Post and Tracking number DEMO123456789CA.
+  Change the number to DEMO987654321CA and Save: "Shipment details
+  saved", focus back on Edit shipment details, the shipment's heading
+  reads the new number, and its Packing slip prints it. Empty Carrier and
+  Save: the heading and the slip show no carrier. The order's Activity
+  log shows "Shipment details changed" with each field from and to. Put
+  both back as they were. A voided shipment has no Edit shipment
+  details, and Fatima Haddad (Sales), who may not ship, sees it on none.
+- **MC-619** *(ADR-097, R9)* As the demo Owner, Help on Orders opens
+  Orders' guide. Ship a sale says Ship from offers only the places that
+  hold what the order still has to ship, the one that ships the most
+  first and chosen already, and that from a site each lot leaves its own
+  shelf; Why a quantity is less than ordered, An expired lot, Print a
+  pick list and When the paper and the shelf differ follow it, saying
+  what Ship does when more can ship than the list says, when another
+  quantity is typed and when a printed lot has left its shelf, and
+  Words you'll meet names the Pick list and the Picking note. Every word
+  in bold is on the screen under that name, among them Ship from, Choose
+  lots, Print pick list, Open it again, Use the lots as printed, Use
+  these lots and Correct the count. On Production, Release a run says an
+  expired lot is listed and takes nothing, and If something is refused
+  says what the dialog says before Release, and that a run made where its
+  components sit moves nothing at Release. In Français the new sections
+  are Pourquoi une quantité est inférieure à la commande, Un lot périmé,
+  Imprimer une liste de prélèvement and Quand le papier et la tablette
+  diffèrent; in 中文 为什么数量比订单少, 已过期的批次, 打印拣货单 and
+  纸和货架不一致时, the pick list reading Liste de prélèvement and 拣货单,
+  the picking note Note de prélèvement and 拣货说明, as the glossary has
+  them, a no-break space inside « » and before a colon.
+- **MC-620** *(ADR-097, 2a and A8)* As the demo Owner, open Harbour
+  Health, SO-DEMO-2's customer: its page says nothing of days left. Edit:
+  Days left needed on a lot is empty, its line under it saying a lot with
+  fewer days left is not picked for its orders. Type 800 and Save: the
+  page reads "Customer needs 800 days left on each lot it is sent. A lot
+  with fewer is not picked for its orders." Open Ship on SO-DEMO-2 and
+  choose Shelf (SHELF) as Ship from: Focus 60ct's Ship reads 0.0000 and
+  the amber line reads "Nothing of Focus 60ct can ship from here. 200 are
+  not in stock here. Customer needs 800 days left: 300 here have fewer."
+  Type 100: Ship stays off, as nothing can ship from here. Press Choose
+  lots: FOC-2609-01 reads "Fewer than 800 days left" under its expiry
+  and has a field, and a line under the table
+  reads "Customer needs 800 days left: a lot with fewer is not taken
+  unless you choose it." Type 100 into its field: an amber line reads
+  "FOC-2609-01 has fewer than 800 days left, which the customer needs.
+  Ship it only if the customer agrees.", and stays after Use these lots,
+  Ship then on.
+  Choose Main again, the print's place: FOC-2609-01, as printed, is said
+  once in the same amber line. Ship: the order's History, under Order
+  shipped, reads "Lots with fewer days left than the customer needs" 1,
+  and names no lot. Void the shipment, so the demo stays as described.
+  Back on Harbour Health, Edit, empty the field and Save: the page's line is
+  gone, and Ship on SO-DEMO-2 reads as MC-615 says. Typed as 1, the page
+  reads "Customer needs 1 day left", never "1 days". In Français the field
+  reads Jours restants exigés sur un lot, in 中文 批次所需剩余天数, and the
+  partner's History names the change "Days left needed on a lot".
+- **MC-621** *(ADR-097, R14)* As the demo Owner, on Organization's
+  Stock tab, Shipping has "Ship needs a pick list", off, the line under
+  it reading "Off: a pick list may be printed or not before Ship." Turn
+  it on: the line reads "On: every line must be on the latest pick list
+  printed from the place it ships from, and Picked by must be given.
+  …", and "A second person checks each shipment" shows under it, off
+  (MC-623); Save shipping: "Shipping
+  saved", and the organization's History shows Ship needs a pick list
+  from No to Yes. Open Ship on SO-DEMO-2: Ship from is Main, "Lots as on
+  Print 1", and Ship is on, as before. Choose Shelf (SHELF): a note reads
+  "This organization ships from a printed pick list. Print one for Shelf
+  (SHELF) first.", Print pick list is the filled button, and Ship is
+  off; choose Main again: the note goes and Ship is on. Type 100 in
+  Focus 60ct's Ship, Choose lots, put the 100 on Shelf and nothing on
+  Blending room, Use these lots, and Ship: it is refused at Picked by,
+  "Enter who picked this shipment, as signed on the list.", with the
+  focus there (R16); type "Sam Wu" in it and Ship: it is refused at "Why
+  it differs from Print 1", which reads "Say why this shipment differs
+  from Print 1." with the focus there, and nothing moves (R15); type
+  "Part now" and Ship. Open Ship again: under Focus
+  60ct an amber line reads "Focus 60ct is not on Print 1. Print the list
+  again, or clear its quantity to ship the other lines now.", and Ship
+  is off; clear the quantity: the amber line goes. Cancel, void that
+  shipment, and Ship opens as at first. Back on Stock, turn it off and
+  Save shipping: History shows both changes. In Français the switch
+  reads Expédier exige une liste de prélèvement under Expédition, in
+  中文 发货前要先有拣货单 under 发货.
+- **MC-622** *(ADR-097, R15)* As the demo Owner, open Ship on
+  SO-DEMO-2: "Lots as on Print 1", Focus 60ct's Ship 338.0000, and no
+  "Why it differs" field. Ship: on the Shipments tab, under the new
+  shipment's heading, "Shipped by Demo Owner", today's date and time,
+  and "As Print 1", the link
+  opening Print 1's PDF in a new tab, and no amber block; the order's
+  Activity log entry for it reads Pick list 1, As printed Yes,
+  Differences 0 and Reason given No. Void it. Receive 10 Focus 60ct into
+  Shelf on Inventory as lot FOC-TEST, expiring a year from today, then
+  open Ship: a plain line says
+  10 more can ship. Choose lots: put 228 on FOC-2609-01 at Blending room,
+  100 at Shelf and 10 on FOC-TEST, and Use these lots: "Why it differs
+  from Print 1" appears under the lines, reading "Optional. Kept on the
+  shipment, beside what differs."; type "10 bottles had crushed caps."
+  and Ship. The shipment reads "Differs from Print 1", and an amber block
+  under its lots reads "Differs from Print 1", "FOC-2609-01, Blending
+  room (BLENDING): 228 shipped, 238 printed.", "FOC-TEST, Shelf (SHELF):
+  10 shipped, not on the list." and "Why: 10 bottles had crushed caps.",
+  each lot code kept whole on a phone, never broken at its hyphen;
+  its Activity log entry reads As printed No, Differences 2 and Reason
+  given Yes, and never the reason's words. Void it and correct FOC-TEST's
+  10 away, so the demo stays as described. Correct the count of
+  FOC-2609-01 in Blending room down by 10 and open Ship: the amber line
+  naming it ends with "See what moved", which opens Movements in a new
+  tab for FOC-2609-01 at Blending room since Print 1's day, the
+  correction among its rows, while Ship keeps what was typed; correct the
+  count back up. On a sale of two lines printed together, ship part of
+  one by Choose lots, then the rest of it beside the other: the second
+  shipment reads "As Print 1", the first's lots never counted against
+  it. In Français the field reads "Pourquoi elle diffère de
+  l’impression 1" and the link "Diffère de l’impression 1", in 中文
+  "为什么与第 1 次打印不同" and "与第 1 次打印不同".
+- **MC-623** *(ADR-097, R16)* As the demo Owner, open Ship on
+  SO-DEMO-2: under the lines, "From the signed pick list" heads Picked by
+  (optional) and Checked by (optional), each empty, each reading "Name
+  as signed on the list", a "Use my name" button beside each. Type
+  "Sam Wu" in Picked by and press Use my name beside Checked by: it
+  reads Demo Owner. Ship: the new shipment reads "Shipped by Demo Owner ·"
+  with today's date and time, then "As Print 1", and under it "Picked by
+  Sam Wu · Checked by Demo Owner", with no "entered by". Edit shipment details: Picked
+  by reads Sam Wu, Use my name beside each field; make it "Sam Wong" and Save: the tab reads "Picked by
+  Sam Wong". The order's Activity log has two entries: Order shipped,
+  Picked by Sam Wu and Checked by Demo Owner; and the details changed,
+  Picked by from Sam Wu to Sam Wong. Void the shipment. On
+  Organization's Stock tab, turn on Ship needs a pick list: "A second
+  person checks each shipment" shows under it, off; turn it on, the line
+  under it reading "On: Checked by must be given too, …", and Save
+  shipping. Open Ship on SO-DEMO-2: neither field says (optional). Type
+  "Demo Owner" in Picked by and " demo owner" in Checked by, and Ship:
+  refused at Checked by, "Checked by must be a different person from
+  Picked by. …", with the focus there, what was typed kept, and nothing
+  moved. Make Checked by "Sam Wu" and Ship: it ships. Void it. Back on
+  Stock, turn Ship needs a pick list off: the second switch goes; Save
+  shipping, and History shows both turned from Yes to No in one entry.
+  The demo is as it was. In Français the heading reads "Selon la liste
+  de prélèvement signée", the fields Prélevé par and Vérifié par, and
+  the switch Une deuxième personne vérifie chaque expédition; in 中文
+  "照签过字的拣货单填写", 拣货人, 复核人 and 每次发货由第二个人复核.
 - **MC-612** Returns on a sale list each returned unit with its lot (demo: the
   5 units back on SO-DEMO-1).
 - **MC-613** Duplicate a sale: a new draft with the same lines and the same
@@ -1521,6 +1835,9 @@ search to having the list of customers; the target is **under two minutes**.
   …", the second "—"; at 390 px the first card has a Through lot line
   with the same words. The Export's Lot cell reads "ASH-0601 (shipped
   as ASH-06O1)" on the first row and today's code alone on the second.
+  On the order's Shipments tab, the shipment from before the correction
+  reads "shipped as …" under the lot's code, the one after it nothing
+  more (#696; demo: SO-DEMO-13's B12-2609).
   Return part of what left before the correction on its order: it is
   counted in the first row's Returned, never in a row of today's code.
   In French « anciennement … », « expédié sous … » and « (expédié sous
@@ -2168,7 +2485,7 @@ Paper is checked first because it must not change at all.
   the arrow keys move through it.
 - **MC-1519** On the Shipments and Returns tabs, a lot's quantity reads "400
   each", and a lot within 90 days of expiry shows its days left beside the
-  date (FOC-2609-01 is two years off, so the date alone).
+  date (FOC-2609-01 is a year off, so the date alone).
 - **MC-1520** On SO-DEMO-1, Ship is the one filled button, full width at the
   top of the summary, with Close order outlined under it and Edit and
   Duplicate side by side. On an order with nothing left to ship, Close order
@@ -2195,14 +2512,20 @@ Paper is checked first because it must not change at all.
   the demo's Owner. Every demo order starts so, from Order created.
 - **MC-1525** On Orders, Open, Fulfilled, Cancelled and All are a row of
   buttons above the list, Open pressed. Pressing Cancelled shows SO-DEMO-4
-  alone and presses only Cancelled; pressing it again keeps it.
+  alone and presses only Cancelled; pressing it again keeps it. Open lists
+  PO-DEMO-4, Partly received, and not PO-DEMO-14, All received; Fulfilled
+  lists PO-DEMO-14 beside PO-DEMO-3, which was closed (#698).
 - **MC-1526** Statuses are tinted by the one table: Draft grey, Confirmed
   quiet blue, Fulfilled green, Cancelled grey, in every language, with no CSS
   capitals. Fulfilled reads "400 / 600", right-aligned, without padding zeros.
 - **MC-1527** In an organization with no open orders, the list shows the empty
   message, and Raise an order stays where it always is, in the page header;
-  with Fulfilled pressed and none fulfilled, only "No orders match that
-  filter."
+  with Fulfilled pressed and none fulfilled, "No orders match:
+  Fulfilled." with Show all orders, which presses All and clears every
+  chip, the Expected days and the search (#698). A search on Open that
+  finds nothing reads "Nothing matches “zzz” with Open on.", with the same
+  button. In Français « Aucune commande ne correspond à : Exécutées. »,
+  in 中文 没有符合筛选条件的订单：已完成。
 - **MC-1528** *(108a)* Inventory's quick filters are a row of their own, Low
   stock, Out, Expiring soon, Expired, Waiting for a cost and Show emptied,
   each with its count and what it counts after a dot, codes, "Low stock ·
@@ -2365,7 +2688,8 @@ Paper is checked first because it must not change at all.
 - **MC-1557** Orders, Invoices, Returns and Production each have a Search box
   in their filter row: part of a number or reference, or a partner's name
   (without accents, or a Chinese name by pinyin), narrows the list as you
-  type, with the status buttons still applying. "Show all in Orders" from the
+  type, with the status buttons still applying; on Production, a run's
+  item by its code or name too (MC-516). "Show all in Orders" from the
   top bar opens Orders already narrowed, as do the Items, Lots and Partners
   links.
 - **MC-1558** Invoices → Period → Last month → Export: the file opens in Excel
@@ -3094,7 +3418,9 @@ await fetch(`${api}/v1/files/product-image`, {
   number and the same as Download PDF gives it; the draft is not there.
   README.txt ends with a glossary, a line per column, in the language
   the app shows (its `sku` line calling it the variant's Code, the
-  organization's own, not a barcode), even on an English browser: switch the app to 简体中文 and
+  organization's own, not a barcode, and a line saying a shipment's
+  `from_location_id` may be a whole site, each lot's shelf in
+  `stock_movements.csv`), even on an English browser: switch the app to 简体中文 and
   download again, and the README is Chinese. Open
   `organization.csv` in Excel or Numbers: `created_at` reads like
   `2026-10-16 03:31:59` and is taken as a date.
@@ -3130,7 +3456,8 @@ await fetch(`${api}/v1/files/product-image`, {
   is received or cancelled, Edit order no longer offers it. A sale has
   no Deliver to.
 - **MC-2508** *(ADR-071)* Send back to. Ship a sale from a bin inside a
-  site, then Authorize a return: Send back to starts at Where the goods
+  site, from a zone of it or from the whole site *(ADR-097, R4)*, then
+  Authorize a return: Send back to starts at Where the goods
   shipped from, and the new RMA says that site. Change it on the RMA:
   the page and its history show the new site; choose Not chosen and it
   says Registered address. Raise one with The customer is sending the
@@ -3167,7 +3494,8 @@ await fetch(`${api}/v1/files/product-image`, {
   it again: no box points to a label, and there is none.
 - **MC-2512** *(ADR-071)* Every page's foot. On each of the six documents,
   the foot of every page says what it is and its number, as Purchase
-  order · PO-000045, and Page 1 of 2. Add lines to an order until its
+  order · PO-000045, and Page 1 of 2; for a customer in two languages,
+  Page / 页码 1 / 2 (#747). Add lines to an order until its
   purchase order runs to a second page: both pages say so.
 - **MC-2504** *(ADR-071)* Settings → Organization → Documents has Paper
   size, set to Automatic. With a Canadian registered address, an invoice's
@@ -5470,6 +5798,36 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R124** *(A document in two languages printed each value once for
+  each language, its dates the first language's way, #747)* Set a
+  customer's Document languages to English then 简体中文. Ship one of its
+  sales with Carrier UPS and tracking number 1Z999AA10123456784,
+  invoice it and issue, credit part of it with a reason, make its pro
+  forma, and authorize a return with a reason; print a purchase order
+  for a supplier set the same way, with Deliver by, a reference and a
+  note. On each of the six PDFs a label reads in both languages, in grey,
+  and its value once, in black: Shipped / 发货日期, Order / 订单, Carrier /
+  承运商: UPS with one colon, the tracking number on a line of its own,
+  whole, Credits invoice / 冲减发票 INV-… · its day, Reason / 原因: as
+  typed, Raised by / 经办人 and your name once, Tax registration / 税号,
+  Total / 合计 (CAD), and Page / 页码 1 / 2 at every page's foot. Every
+  date, the lots' Expires and a due day included, reads like 2026-12-03.
+  Printed in black and white, a label with a colon still reads apart from
+  its value. Set the customer to 简体中文 then English and ship again:
+  承运商 / Carrier：UPS, with the Chinese colon and no space after it.
+  French then English: the foot reads Page 1 / 2, Page once. A customer
+  in English alone: Shipped Dec 3, 2026, Carrier: UPS and Page 1 of 2,
+  as before.
+
+- **MC-R123** *(Open listed purchases already received in full, and
+  Fulfilled pressed was empty with no way on, #698)* On Orders, Open does
+  not list PO-DEMO-14, which reads All received; press Fulfilled and it is
+  there, beside PO-DEMO-3. With Fulfilled pressed, choose Partly received
+  or shipped: the list reads "No orders match: Fulfilled and Partly
+  received or shipped.", with Show all orders. Press it: All is pressed,
+  the select reads Any, and every order shows. The same in Français and
+  简体中文.
+
 - **MC-R122** *(The gallery's and Home's Undo were the theme's filled
   button, their focus ring the accent, under 3 : 1 on the message, #545)*
   On an item's page, remove an image; on Home, as a newcomer, dismiss the
@@ -5489,6 +5847,7 @@ first.
   "dialog" and nothing more, #549)* With VoiceOver on, open an item's page
   and press History: the panel is announced as "History, dialog". The same
   in Français and 简体中文, by their word for History.
+
 - **MC-R119** *(On a type's tab, Uncategorised emptied said "Every item has
   a category." while other types still held items with none, #591)* On
   Items' Raw materials tab, with every raw material in a category and a
@@ -6250,11 +6609,11 @@ first.
   connecté »: a « never ends a line with its words on the next. Profile's
   Utiliser celui de cet appareil : … never starts a line with its colon.
 - **MC-R25** *(shipping on a phone)* At 320 px and 390 px with Larger
-  text, open Ship on SO-DEMO-2, choose the location that holds its lot,
-  and Choose lots: the line's Ship field sits under its words at the
-  right, showing 500.0000 whole; the lot reads FOC-2609-01 on one line,
-  and its own Ship field is wide enough for 500.0000, the table scrolling
-  inside its box to reach it; Carrier and Tracking number sit one under
+  text, open Ship on SO-DEMO-2, Ship from chosen already, and Choose
+  lots: the line's Ship field sits under its words at the right, showing
+  338.0000 whole; each lot reads on one line, and its own Ship field is
+  wide enough for 338.0000, the table scrolling inside its box to reach
+  it; Ship from's list wraps a long path rather than cutting it; Carrier and Tracking number sit one under
   the other, each label whole. At 1280 px each pair sits side by side as
   before.
 - **MC-R24** *(late on Home)* With something late, such as PO-DEMO-9, Home's
@@ -8313,6 +8672,39 @@ first.
   under it, says to refresh it: MC-R117 added.
 - 2026-12-02: #731, seed:volume refuses to replace another database's
   manifest unless told to, and keeps the one it replaces: MC-R118 added.
+- 2026-12-02: ADR-097, picking never takes an expired lot, nor by hand,
+  and a shortfall says how many have expired: MC-502, MC-504, MC-608 and
+  MC-611 extended, MC-514 added.
+- 2026-12-02: ADR-097, Ship takes from a whole site, each lot from its
+  own shelf; the Activity log names the place shipped from, and the
+  export's README a shipment's place: MC-610, MC-611 and MC-2502
+  extended.
+- 2026-12-02: ADR-097, the Ship dialog: Ship from lists the places that
+  hold the order, the one that ships the most chosen already, each line
+  filled with what can ship and why the rest cannot, an expired lot in
+  Choose lots taking nothing, and Ship landing on the Shipments tab, each
+  lot with its shelf; the demo's SO-DEMO-2 on two places of Main beside
+  an expired batch: MC-615 added, MC-309, MC-611 and MC-R25 extended,
+  the demo's figures for FOCUS-60CT.
+- 2026-12-02: ADR-097 and #282, Release's Choose lots is the table Ship
+  draws, an expired lot taking no quantity with the line under it saying
+  why, and the shortfall said before release, for a run made where its
+  components sit too: MC-502, MC-514 and MC-615 extended.
+- 2026-12-02: ADR-097, the pick list on a sale's page and in Ship, its
+  line saying when and which print, Ship following the latest print
+  with a changed shelf named in amber, and the picking note on the
+  order's form, its page and Ship: MC-616 and MC-617 added.
+- 2026-12-02: ADR-097, S15a, a shipment's carrier and tracking number
+  given or corrected after Ship by Edit shipment details on the Shipments
+  tab, and Ship saying they can come later: MC-618 added.
+- 2026-12-02: ADR-097, S16, Release's shortfall says how much there has
+  expired, as Ship's does, where it named the expired lots: MC-502 and
+  MC-514 changed.
+- 2026-12-02: ADR-097, S17a, Ship filled from the print: a line the
+  latest print covers is filled with what it lists, more that can ship
+  since is said in a plain line before Ship, another quantity typed is
+  said at its line, and Choose lots names each field with its shelf from
+  a whole site: MC-616 extended.
 - 2026-12-02: #549, History's side panel is named by its heading for a
   screen reader: MC-R120 added.
 - 2026-12-02: #591, Uncategorised emptied on a type's tab names that
@@ -8321,3 +8713,60 @@ first.
   and Show all items clears the search with them: MC-R121 added.
 - 2026-12-02: #545, one Undo for every message that offers it, the
   gallery's and Home's now with Items' colours and ring: MC-R122 added.
+- 2026-12-02: ADR-097, R10, the demo's SO-DEMO-2 comes with its picking
+  note and Print 1 of its pick list, and its older batch FOC-2510-01 with
+  a cost, so Stock value does not list it as waiting for one: MC-615,
+  MC-616 and MC-617 extended, and the demo's figures for SO-DEMO-2.
+- 2026-12-02: ADR-097, R9, Help's Orders and Production guides in three
+  languages say Ship from a whole site, why a quantity is less than
+  ordered, an expired lot and what to do with it, the pick list and the
+  picking note, and what Ship does when the paper and the shelf differ;
+  Release's shortfall and the expired count. The glossary gains the pick
+  list and the picking note. A site shipment's shelves on Movements and
+  a lot's trace, and an RMA's Send back to for a site: MC-619 added,
+  MC-611 and MC-2508 extended.
+- 2026-12-02: #698, a confirmed order received or shipped in full is
+  under Fulfilled, not Open, and a list the filters leave empty names
+  them, with Show all orders: MC-1525 and MC-1527 changed, MC-R123 added.
+- 2026-12-02: ADR-097, 2a, a customer's minimum shelf life: Days left
+  needed on a lot on a partner's Edit and page, Ship and the pick list
+  leaving out a lot with fewer, Ship from saying how many, and a lot with
+  fewer chosen by hand or followed from a print said in amber: MC-620
+  added.
+- 2026-12-02: #696, a shipment made before its lot's code was corrected
+  says "shipped as …" under the lot on the order's Shipments tab, as Who
+  received it does: MC-911 extended.
+- 2026-12-03: #331 and #442's first point, Record output fills a new
+  batch's Expires with the earliest day of the lots it is made from and
+  refuses a later day, none where those lots have one, and today or
+  before, but for a lot already expired: MC-515 added. The demo's
+  FOC-2609-01 and SLP-001 are dated by the rule, a year off: MC-1519
+  changed.
+- 2026-12-03: #747, a document in two languages prints a label in each
+  language and its value once, every date YYYY-MM-DD, a colon only where
+  the first language's phrase has one; a document in one language prints
+  as before: MC-R124 added, MC-2512 extended.
+- 2026-12-03: #783, Plan a run's Making lists the items with a promoted
+  recipe first and the rest under No recipe yet, and Production names
+  each run's item first, finds a run by it, heads the day it was made
+  Created, at the end, and names the filters that leave it empty, with
+  Show all runs: MC-516 added, MC-1557 extended.
+- 2026-12-03: ADR-097, R14, an organization's choice that Ship needs a
+  pick list, on its Stock tab, off by default: while on, Ship refuses a
+  line the latest list from the place chosen does not cover, says so
+  before Ship with Print pick list as its main button, and names such a
+  line in amber: MC-621 added.
+- 2026-12-03: ADR-097, R15, a shipment keeps the pick list it followed:
+  its Shipments tab says who shipped it and "As Print 1" or "Differs
+  from Print 1", a link to the list, with each difference and why in
+  amber; Ship asks why where it may differ, needed while Ship needs a
+  pick list, and a printed lot short on its shelf links to its
+  movements: MC-622 added, MC-621 extended.
+- 2026-12-03: ADR-097, R16 and S33a, the names signed on the list: Ship
+  takes Picked by and Checked by where it follows a list, each empty
+  with a button for one's own name, shown on the Shipments tab with who
+  entered them and when, and corrected in Edit shipment details, the
+  Activity log keeping both; Picked by is needed while Ship needs a pick
+  list, and Checked by, another name, while the organization's second
+  switch, "A second person checks each shipment", is on: MC-623 added,
+  MC-621 extended.

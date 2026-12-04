@@ -342,3 +342,14 @@ or legal entity, outside Canada.
 The prefix, the width and when a series starts again are each
 organization's, `INV-` and six digits only the defaults. Invoices stay
 gapless within a series and period, rather than within the organization.
+
+## Amendment (December 2026) — Close order closes whatever is outstanding (#652)
+
+Found while the orders rules file was written from the code and its
+tests. "Mark shipped" becomes "Close order" reads as if closing waited
+for every line to be shipped or closed short. It never has: Close
+order is a person's act, it closes any confirmed order, and it asks
+first only where something is still outstanding. A partly shipped or
+partly received order closes, nothing more being expected. The code
+and Help agree with each other, and `docs/rules/orders.md` holds the
+rule with its tests.

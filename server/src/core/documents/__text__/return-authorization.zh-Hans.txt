@@ -1,0 +1,40 @@
+退货授权
+RMA-000008
+日期 2026年12月1日
+订单 SO-000017
+发票 INV-000012
+出具方
+Acme Naturals
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+客户
+Northside Pharmacy
+9 Harbour Rd
+Vancouver, BC, V5K 0A1
+CA
+请在每个箱子外面写上 RMA-000008。
+请将货物寄往下方标签上的地址；未注明编号的箱子可能被拒收。
+原因：Two bottles arrived cracked
+编码
+物品
+数量
+处理方式
+FOCUS-60CT
+Focus capsules
+2
+开具贷项
+开具贷项：退回货物可退还相应货款。换货：免费重新发送相同货物。不开具贷项：退回货物仅供检查，双方互不欠款。
+
+经办人：Wei Chen，Purchasing · 604-555-0100
+剪下并贴在箱子上
+退回至
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+RMA-000008
+寄件方 Northside Pharmacy
+Packing slip · SO-000017
+第 1 页，共 2 页

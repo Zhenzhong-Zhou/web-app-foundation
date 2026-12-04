@@ -6,12 +6,6 @@ import {
   DialogTitle,
   MenuItem,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
@@ -29,16 +23,16 @@ import type {
   IssuePlanLine,
   LicenceCheck,
   Location,
-  ProductionRun,
+  RunDetail,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
-import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
+import { LotPickTable } from '../inventory/lot-pick-table';
 import { LotTaken } from '../inventory/lot-taken';
 import { placePaths } from '../inventory/stock-places';
 import { api } from '../lib/api';
-import { fromScaled, sumDecimals, toScaled } from '../lib/decimal';
+import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   formatDay,
@@ -51,7 +45,6 @@ import {
 import { useSubmit } from '../lib/use-submit';
 import { leavesOf } from '../locations/tree';
 import { withUnit } from '../products/units';
-import { rem } from '../theme/rem';
 import { RecipesFailed } from './recipes-failed';
 import { useRecipes } from './use-recipes';
 
@@ -94,7 +87,7 @@ export function ReleaseRunDialog({
   onReleased,
 }: {
   open: boolean;
-  run: ProductionRun;
+  run: RunDetail;
   /** production.override_licence, from the page (ADR-050). */
   canOverrideLicence: boolean;
   /**
@@ -221,11 +214,11 @@ export function ReleaseRunDialog({
     setPicks((current) => ({
       ...current,
       [line.componentVariantId]: Object.fromEntries(
-        // Shown the reader's way, 2,5000 in French, and read back the same.
-        line.lots.map((lot) => [
-          lot.lotId,
-          lot.taken ? formatQuantity(lot.take) : '',
-        ]),
+        // Shown the reader's way, 2,5000 in French, and read back the same;
+        // an expired lot takes nothing, so it has no amount (ADR-097, R3).
+        line.lots
+          .filter((lot) => !lot.expired)
+          .map((lot) => [lot.lotId, lot.taken ? formatQuantity(lot.take) : '']),
       ),
     }));
   }
@@ -243,6 +236,52 @@ export function ReleaseRunDialog({
       ...current,
       [componentVariantId]: { ...current[componentVariantId], [lotId]: value },
     }));
+  }
+
+  /**
+   * What a line's shortfall says, the preview's own figures with no sum of
+   * the screen's (ADR-055): how much there has expired, since none goes
+   * into a run, as Ship says it (ADR-097, R3; S16); and where the run is
+   * made here, that release moves nothing and close takes from this
+   * shelf, so the gap is said before production starts (S1a).
+   */
+  function shortfall(line: IssuePlanLine, shortBy: string): string {
+    const amount = withUnit(shortBy, line.unitOfMeasure, intl);
+    const short = !isZero(line.expired)
+      ? intl.formatMessage(
+          {
+            id: 'production.release.shortExpired',
+            defaultMessage:
+              'This location is {amount} short across its lots still in date: {expired} here have expired.',
+          },
+          {
+            amount,
+            // Written as the amount beside it is, padded until #160's
+            // Release half.
+            expired: withUnit(line.expired, line.unitOfMeasure, intl),
+          },
+        )
+      : intl.formatMessage(
+          {
+            id: 'production.release.short',
+            defaultMessage:
+              'This location is {amount} short across all its lots.',
+          },
+          { amount },
+        );
+
+    // One message around the other, so each language joins the two its own
+    // way, Chinese with no space between sentences.
+    return sourceLocationId === run.locationId
+      ? intl.formatMessage(
+          {
+            id: 'production.release.shortWhereMade',
+            defaultMessage:
+              '{short} The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
+          },
+          { short },
+        )
+      : short;
   }
 
   const { submitting, error, reset, submit } = useSubmit(
@@ -514,20 +553,7 @@ export function ReleaseRunDialog({
 
                   {line.shortBy && (
                     <Alert severity="warning">
-                      {intl.formatMessage(
-                        {
-                          id: 'production.release.short',
-                          defaultMessage:
-                            'This location is {amount} short across all its lots.',
-                        },
-                        {
-                          amount: withUnit(
-                            line.shortBy,
-                            line.unitOfMeasure,
-                            intl,
-                          ),
-                        },
-                      )}
+                      {shortfall(line, line.shortBy)}
                     </Alert>
                   )}
 
@@ -554,82 +580,27 @@ export function ReleaseRunDialog({
                   )}
 
                   {picking && (
-                    <TableContainer>
-                      <Table size="small">
-                        <TableHead>
-                          <TableRow>
-                            <TableCell>
-                              {intl.formatMessage({
-                                id: 'inventory.lot',
-                                defaultMessage: 'Lot',
-                              })}
-                            </TableCell>
-                            <TableCell>
-                              {intl.formatMessage({
-                                id: 'inventory.lot.expires',
-                                defaultMessage: 'Expires',
-                              })}
-                            </TableCell>
-                            <TableCell align="right">
-                              {intl.formatMessage({
-                                id: 'common.onHand',
-                                defaultMessage: 'On hand',
-                              })}
-                            </TableCell>
-                            <TableCell align="right">
-                              {intl.formatMessage({
-                                id: 'production.release.use',
-                                defaultMessage: 'Use',
-                              })}
-                            </TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {line.lots.map((lot) => (
-                            <TableRow key={lot.lotId}>
-                              <TableCell>
-                                <Reference>{lot.code}</Reference>
-                              </TableCell>
-                              <TableCell>
-                                <ExpiryChip
-                                  expiresAt={lot.expiresAt}
-                                  expiry={lot.expiry}
-                                />
-                              </TableCell>
-                              <TableCell align="right">
-                                {formatQuantity(lot.onHand)}
-                              </TableCell>
-                              <TableCell align="right" sx={{ width: rem(140) }}>
-                                <TextField
-                                  size="small"
-                                  value={picking[lot.lotId] ?? ''}
-                                  onChange={(event) =>
-                                    setPick(
-                                      line.componentVariantId,
-                                      lot.lotId,
-                                      event.target.value,
-                                    )
-                                  }
-                                  slotProps={{
-                                    htmlInput: {
-                                      inputMode: 'decimal',
-                                      maxLength: 19,
-                                      'aria-label': intl.formatMessage(
-                                        {
-                                          id: 'production.release.useFromLot',
-                                          defaultMessage: 'Use from lot {code}',
-                                        },
-                                        { code: lot.code },
-                                      ),
-                                    },
-                                  }}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
+                    <LotPickTable
+                      lots={line.lots}
+                      keyOf={(lot) => lot.lotId}
+                      values={picking}
+                      onChange={(lotId, value) =>
+                        setPick(line.componentVariantId, lotId, value)
+                      }
+                      column={intl.formatMessage({
+                        id: 'production.release.use',
+                        defaultMessage: 'Use',
+                      })}
+                      fieldLabel={(lot) =>
+                        intl.formatMessage(
+                          {
+                            id: 'production.release.useFromLot',
+                            defaultMessage: 'Use from lot {code}',
+                          },
+                          { code: lot.code },
+                        )
+                      }
+                    />
                   )}
 
                   {picking &&

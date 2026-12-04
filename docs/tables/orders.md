@@ -44,6 +44,7 @@ erDiagram
     text reference
     date expected_at
     text note
+    text picking_note
     uuid deliver_to_id FK
     uuid ship_to_address_id FK
     text ship_to_label
@@ -59,6 +60,23 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  pick_list_lines {
+    uuid id PK
+    uuid pick_list_id FK
+    uuid order_line_id FK
+    uuid lot_id FK
+    uuid location_id FK
+    numeric(18,4) quantity
+    integer position
+  }
+  pick_lists {
+    uuid id PK
+    uuid order_id FK
+    uuid location_id FK
+    integer number
+    uuid created_by FK
+    timestamptz created_at
+  }
   shipments {
     uuid id PK
     uuid order_id FK
@@ -66,6 +84,10 @@ erDiagram
     text carrier
     text tracking_number
     text note
+    uuid pick_list_id FK
+    text differs_reason
+    text picked_by
+    text checked_by
     text language
     text second_language
     uuid created_by FK
@@ -87,8 +109,16 @@ erDiagram
   orders }o--|| users : "created_by"
   orders }o--o| orders : "duplicated_from_id"
   orders }o--o| return_authorizations : "return_authorization_id"
+  pick_list_lines }o--|| pick_lists : "pick_list_id"
+  pick_list_lines }o--|| order_lines : "order_line_id"
+  pick_list_lines }o--o| lots : "lot_id"
+  pick_list_lines }o--o| locations : "location_id"
+  pick_lists }o--|| orders : "order_id"
+  pick_lists }o--|| locations : "location_id"
+  pick_lists }o--|| users : "created_by"
   shipments }o--|| orders : "order_id"
   shipments }o--|| locations : "from_location_id"
+  shipments }o--o| pick_lists : "pick_list_id"
   shipments }o--|| users : "created_by"
   shipments }o--o| users : "voided_by"
 ```
@@ -100,4 +130,5 @@ From other areas, drawn bare:
 - [price-lists](price-lists.md): `price_lists`
 - [products](products.md): `product_variants`
 - [return-authorizations](return-authorizations.md): `return_authorizations`
+- [stock](stock.md): `lots`
 - [users](users.md): `users`

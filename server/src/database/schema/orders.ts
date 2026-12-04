@@ -110,6 +110,14 @@ export const orders = pgTable(
     note: text('note'),
 
     /**
+     * For the organization's own people picking a sale (ADR-097, R7):
+     * printed at the top of its pick list and shown in Ship, never on a
+     * document the customer gets. Free text, so out of the audit payload
+     * (ADR-018). Null on a purchase, which is received, not picked.
+     */
+    pickingNote: text('picking_note'),
+
+    /**
      * Where a purchase is delivered (ADR-071, amended): one of our own
      * sites, whose name and address the purchase order prints, or the
      * registered address while the site has none. Set for the order when

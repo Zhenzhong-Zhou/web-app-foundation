@@ -117,21 +117,21 @@ test('ships a sale in two parts, by lot, and closes the order', async ({
   // Every outstanding line is offered, prefilled with what is outstanding.
   await expect(ship.getByLabel('Ship E2E-SHIP-FOCUS')).toHaveValue('25.0000');
 
+  // The one place that holds it, chosen already (ADR-097, R5).
+  await expect(ship.getByRole('combobox', { name: /Ship from/ })).toHaveText(
+    'E2E Shelf',
+  );
+
   // Zero leaves a line for later: partial is the normal case.
   await ship.getByLabel('Ship E2E-SHIP-SCOOP').fill('0');
 
-  await ship.getByLabel('Ship from').click();
-  await page.getByRole('option', { name: 'E2E Shelf' }).click();
-
   /**
    * 25 needed, 20 in each lot: all of the one expiring sooner, then 5 of the
-   * later one. Seeing it here means the dialog asked for the preview and
-   * rendered what came back.
+   * later one, as the page writes quantities (#160). Seeing it here means
+   * the dialog asked for the preview and rendered what came back.
    */
-  await expect(ship).toContainText('EARLY-SHIP');
-  await expect(ship).toContainText('20.0000');
-  await expect(ship).toContainText('LATE-SHIP');
-  await expect(ship).toContainText('5.0000');
+  await expect(ship).toContainText(/EARLY-SHIP \(expires [^)]+\): 20 · /);
+  await expect(ship).toContainText(/LATE-SHIP \(expires [^)]+\): 5(?![\d.])/);
 
   await ship.getByRole('button', { name: 'Ship', exact: true }).click();
   await expect(ship).toBeHidden();
@@ -149,9 +149,12 @@ test('ships a sale in two parts, by lot, and closes the order', async ({
   expect(words!.y).toBeLessThan(tick!.y + tick!.height);
   expect(close!.y).toBeLessThan(words!.y + words!.height);
 
-  // The shipment is listed with its lots, on the Shipments tab (ADR-055):
-  // the packing-slip view.
-  await page.getByRole('tab', { name: /Shipments/ }).click();
+  // The shipment is listed with its lots, on the Shipments tab, where Ship
+  // lands (ADR-055; ADR-097): the packing-slip view.
+  await expect(page.getByRole('tab', { name: /Shipments/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   const shipments = page.getByRole('tabpanel');
   await expect(shipments).toContainText('EARLY-SHIP');
   await expect(shipments).toContainText('LATE-SHIP');
@@ -163,9 +166,6 @@ test('ships a sale in two parts, by lot, and closes the order', async ({
 
   const rest = page.getByRole('dialog');
   await expect(rest.getByLabel('Ship E2E-SHIP-SCOOP')).toHaveValue('10.0000');
-
-  await rest.getByLabel('Ship from').click();
-  await page.getByRole('option', { name: 'E2E Shelf' }).click();
   await rest.getByRole('button', { name: 'Ship', exact: true }).click();
   await expect(rest).toBeHidden();
 
@@ -179,4 +179,55 @@ test('ships a sale in two parts, by lot, and closes the order', async ({
   await expect(
     page.getByRole('button', { name: 'Ship', exact: true }),
   ).toBeHidden();
+});
+
+/**
+ * Edit shipment details (ADR-097, S15a): Ship takes the carrier and the
+ * tracking number as optional and says they can come later; the Shipments
+ * tab takes them afterwards, focus back on the button that opened the
+ * dialog, and the shipment's heading reads them.
+ */
+test('ships with neither carrier nor tracking, adds both afterwards, and reads them on the Shipments tab', async ({
+  page,
+  freshOrg,
+}) => {
+  const { orderId } = await seedSale(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${orderId}`);
+
+  await page.getByRole('button', { name: 'Ship', exact: true }).click();
+  const ship = page.getByRole('dialog');
+  await expect(ship.getByLabel('Ship E2E-SHIP-SCOOP')).toHaveValue('10.0000');
+  await expect(ship).toContainText(
+    'No carrier or tracking yet? You can add them after shipping.',
+  );
+  await ship.getByLabel('Ship E2E-SHIP-FOCUS').fill('0');
+  await ship.getByRole('button', { name: 'Ship', exact: true }).click();
+  await expect(ship).toBeHidden();
+
+  const shipments = page.getByRole('tabpanel');
+  const heading = shipments.getByRole('heading', { level: 3 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).not.toContainText('Canada Post');
+
+  const edit = shipments.getByRole('button', { name: 'Edit shipment details' });
+  await edit.click();
+  const details = page.getByRole('dialog', { name: 'Edit shipment details' });
+  await details.getByLabel('Carrier').fill('Canada Post');
+  await details.getByLabel('Tracking number').fill('7023 4455 01');
+  await details.getByRole('button', { name: 'Save' }).click();
+
+  await expect(details).toBeHidden();
+  await expect(page.getByRole('status')).toContainText(
+    'Shipment details saved',
+  );
+  await expect(edit).toBeFocused();
+  await expect(heading).toContainText('Canada Post · 7023 4455 01');
+
+  // The order read again, as a reload does: the shipment keeps them.
+  await page.reload();
+  await page.getByRole('tab', { name: /Shipments/ }).click();
+  await expect(
+    page.getByRole('tabpanel').getByRole('heading', { level: 3 }),
+  ).toContainText('Canada Post · 7023 4455 01');
 });

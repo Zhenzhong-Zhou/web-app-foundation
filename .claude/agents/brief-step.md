@@ -135,6 +135,8 @@ where a step must act on it.
   which does both wrong.
 - A security fix is taken at once, its publisher and diff looked at first;
   any other exception is Bob's, named in its commit.
+- **The Dependabot alerts too,** for the lock files of `server/`,
+  `client/` and `scripts/fix-issue/`: `npm audit` lags behind them.
 - One commit, "Dependencies: …", naming each package. Nothing old enough:
   no commit, and the summary says so.
 

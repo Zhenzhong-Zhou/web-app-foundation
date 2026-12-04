@@ -17,6 +17,7 @@ function partner(id: string, name: string, code: string | null = null) {
     purchasePriceListId: null,
     documentLanguage: null,
     documentSecondLanguage: null,
+    minDaysLeft: null,
     notes: null,
     isActive: true,
   } satisfies Partner;

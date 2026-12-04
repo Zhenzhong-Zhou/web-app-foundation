@@ -264,7 +264,7 @@ export function MovementsPage() {
   // nothing of it.
   const [named, setNamed] = useState<Omit<
     VariantOption,
-    'tracksLots' | 'productId'
+    'tracksLots' | 'productId' | 'hasActiveRecipe'
   > | null>(null);
   if (fromRows && named?.id !== fromRows.variantId) {
     setNamed({

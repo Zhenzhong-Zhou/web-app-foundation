@@ -47,6 +47,7 @@ import type {
   OrderQuantities,
 } from './dto/order-response.dto';
 import type { OrderFulfillment } from './order-fulfillment';
+import { latestPrint, pickListOf } from './pick-lists';
 
 const DEFAULT_LIMIT = 25;
 
@@ -60,12 +61,18 @@ const DEFAULT_LIMIT = 25;
 export interface OrderSight {
   prices: boolean;
   invoices: boolean;
+  /**
+   * A sale's pick lists, for whoever may ship and see the places they
+   * name (ADR-097, R6; S13a).
+   */
+  pickLists: boolean;
 }
 
 export function sightOf(held: ReadonlySet<Permission>): OrderSight {
   return {
     prices: held.has('orders.view_prices'),
     invoices: held.has('invoices.view'),
+    pickLists: held.has('orders.ship') && held.has('locations.view'),
   };
 }
 
@@ -128,6 +135,22 @@ export function fulfillmentOf(): SQL<OrderFulfillment | null> {
         and ${orderLines.organizationId} = ${orders.organizationId}
     )
   end)`;
+}
+
+/**
+ * Received or shipped in full (#698): confirmed, and `all` as
+ * fulfillmentOf() reads it, so the row's label and the list's filters
+ * agree. Open leaves it out and Fulfilled holds it, beside the orders a
+ * person closed: nothing more is to come or go, though nobody pressed
+ * Close order, and status stays that person's decision (ADR-027).
+ *
+ * A boolean, never `= 'all'` alone: the planner then guessed one row in
+ * 200, summed the lines of every confirmed order and sorted them, 280 ms
+ * at large, where as a boolean it walks the list's order and stops at a
+ * page, a few milliseconds.
+ */
+function inFull(): SQL {
+  return sql`coalesce(${fulfillmentOf()} = 'all', false)`;
 }
 
 /**
@@ -270,8 +293,23 @@ export class OrdersService {
         if (match) scope.push(match);
       }
 
+      // Open is what someone still has to do something about, Fulfilled
+      // what is done, an order received or shipped in full among it
+      // (#698); a status a link names is that status alone. A fulfillment
+      // chosen already says whether in full, so neither asks it of the
+      // lines again: none and part are open, all is done, and the other
+      // asks for nothing. A second test of the lines halved the planner's
+      // guess and Partly received's page took 224 ms at large, not 2.
       if (!query.status || query.status === 'open') {
         scope.push(inArray(orders.status, [...OPEN_STATUSES]));
+        if (!query.fulfillment) scope.push(sql`not ${inFull()}`);
+        else if (query.fulfillment === 'all') scope.push(sql`false`);
+      } else if (query.status === 'fulfilled') {
+        if (!query.fulfillment) {
+          scope.push(sql`(${orders.status} = 'fulfilled' or ${inFull()})`);
+        } else if (query.fulfillment !== 'all') {
+          scope.push(sql`false`);
+        }
       } else if (query.status !== 'all') {
         scope.push(eq(orders.status, query.status));
       }
@@ -350,6 +388,7 @@ export class OrdersService {
           reference: orders.reference,
           expectedAt: orders.expectedAt,
           note: orders.note,
+          pickingNote: orders.pickingNote,
           duplicatedFromId: orders.duplicatedFromId,
           deliverToId: orders.deliverToId,
           deliverToName: locations.name,
@@ -763,6 +802,11 @@ export class OrdersService {
         ...rest
       } = order;
       const sale = order.direction === 'sale' && !order.isSample;
+      // A sample is picked and shipped as a sale is (ADR-042).
+      const print =
+        sight.pickLists && order.direction === 'sale'
+          ? await latestPrint(tx, organizationId, orderId)
+          : null;
 
       // Named from the catalogue beside the snapshot SKU, as the packing slip
       // does: read by a person, not kept as a record.
@@ -773,6 +817,13 @@ export class OrdersService {
             ? { id: deliverToId, name: deliverToName }
             : null,
         ...(sight.prices ? { totals, totalsComplete } : {}),
+        ...(sight.pickLists
+          ? {
+              pickList: print
+                ? await pickListOf(tx, organizationId, print)
+                : null,
+            }
+          : {}),
         ...(sight.invoices
           ? {
               money: sale

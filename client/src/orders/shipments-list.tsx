@@ -1,5 +1,6 @@
 import {
   Alert,
+  AlertTitle,
   Box,
   Button,
   Chip,
@@ -8,18 +9,40 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
-import type { InvoicePage, InvoiceSummary, Shipment } from '../api/types.gen';
+import type {
+  InvoicePage,
+  InvoiceSummary,
+  Shipment,
+  ShipmentDifference,
+  ShipmentPickList,
+} from '../api/types.gen';
 import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
 import { api, ApiError, messageFor } from '../lib/api';
-import { formatDate, formatDay, SEPARATOR } from '../lib/format';
+import {
+  displayQuantity,
+  formatDate,
+  formatDay,
+  formatWhen,
+  nameAndCode,
+  SEPARATOR,
+} from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
+import { EditShipmentDialog } from './edit-shipment-dialog';
 import { LotItemsTable } from './lot-items-table';
+import { type Arrived, useArrivedShipment } from './use-arrived-shipment';
 import { VoidShipmentDialog } from './void-shipment-dialog';
 
 /**
@@ -37,6 +60,27 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
  * (ADR-041): it was recorded, and hiding it would make its packing slip —
  * possibly printed already — impossible to explain.
  *
+ * A shipment just made (`arrived`) is said once the list has read it, how
+ * many order lines left from how many shelves, as Ship counted them, and
+ * focused, as Ship's last row
+ * in ADR-097's interaction table lands; each lot names the shelf it left
+ * (S6).
+ *
+ * A shipment that stands takes its carrier and tracking number after Ship,
+ * by Edit shipment details, for whoever may ship (ADR-097, S15a): a
+ * number often comes once the goods are packed. A voided one keeps them as
+ * they were.
+ *
+ * A shipment that followed a pick list says who shipped it and "As Print
+ * 1" or "Differs from Print 1", a link to the stored list's PDF in a new
+ * tab; where it differs, an amber block names each difference the server
+ * worked out and the reason given (ADR-097, R15). One that followed none
+ * says nothing more.
+ *
+ * Where names were signed on its list, "Picked by … · Checked by …", and
+ * who entered them and when, which is who shipped it and when (R16); a
+ * shipment with neither name says nothing.
+ *
  * Each standing shipment is where its invoice starts (ADR-046): an invoice
  * bills exactly what one shipment carried. Once one stands, the shipment
  * links to it instead, and offers no Void — the server refuses a void while
@@ -45,7 +89,10 @@ import { VoidShipmentDialog } from './void-shipment-dialog';
 export function ShipmentsList({
   orderId,
   refreshKey,
+  arrived = null,
+  onArrived,
   canVoid,
+  canEditDetails,
   orderClosed,
   canViewInvoices,
   canInvoice,
@@ -53,8 +100,14 @@ export function ShipmentsList({
 }: {
   orderId: string;
   refreshKey: number;
+  /** The shipment just made, said and focused once read. */
+  arrived?: Arrived | null;
+  /** Once it has been, so a later read says nothing. */
+  onArrived?: () => void;
   /** orders.ship on a confirmed or closed order; the server refuses anything else. */
   canVoid: boolean;
+  /** orders.ship: Edit shipment details on each shipment that stands. */
+  canEditDetails: boolean;
   /** Voiding a closed order's shipment reopens it, and the dialog says so. */
   orderClosed: boolean;
   /** invoices.view: whether to look up which shipments are billed. */
@@ -71,8 +124,13 @@ export function ShipmentsList({
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [voiding, setVoiding] = useState<Shipment | null>(null);
+  const [editing, setEditing] = useState<Shipment | null>(null);
   const [invoicing, setInvoicing] = useState<string | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  /** Which refreshKey the list was last read for, answered or failed. */
+  const [answered, setAnswered] = useState<number | null>(null);
+  /** Each shipment's heading, for focus on the one just made. */
+  const headings = useRef(new Map<string, HTMLHeadingElement>());
 
   useEffect(() => {
     let ignore = false;
@@ -94,6 +152,7 @@ export function ShipmentsList({
           setShipments(rows);
           setInvoices(page?.entries ?? []);
           setError(null);
+          setAnswered(refreshKey);
         }
       })
       .catch((caught: unknown) => {
@@ -106,6 +165,7 @@ export function ShipmentsList({
                   defaultMessage: 'Could not load shipments.',
                 }),
           );
+          setAnswered(refreshKey);
         }
       });
 
@@ -113,6 +173,22 @@ export function ShipmentsList({
       ignore = true;
     };
   }, [orderId, refreshKey, canViewInvoices, intl]);
+
+  // The shipment just made, said and focused once a read after it lands.
+  const afterIt = useMemo(
+    () => (answered === refreshKey ? { rows: error ? null : shipments } : null),
+    [answered, refreshKey, error, shipments],
+  );
+  const focusOn = useCallback(
+    (shipmentId: string) => headings.current.get(shipmentId)?.focus(),
+    [],
+  );
+  useArrivedShipment({
+    arrived,
+    read: afterIt,
+    focus: focusOn,
+    onArrived,
+  });
 
   /**
    * A draft for exactly what this shipment carried, then straight to it:
@@ -171,10 +247,23 @@ export function ShipmentsList({
 
         return (
           <Paper key={shipment.id} variant="outlined" sx={{ p: 2 }}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline' }}>
+            {/* Wrapping, so on a phone its actions go under the heading
+                rather than past the page's edge. */}
+            <Stack
+              direction="row"
+              spacing={2}
+              useFlexGap
+              sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}
+            >
               <Typography
                 variant="subtitle2"
                 component="h3"
+                // Focused when it has just been made.
+                tabIndex={-1}
+                ref={(heading: HTMLHeadingElement | null) => {
+                  if (heading) headings.current.set(shipment.id, heading);
+                  else headings.current.delete(shipment.id);
+                }}
                 sx={{ flexGrow: 1 }}
               >
                 {[
@@ -198,6 +287,19 @@ export function ShipmentsList({
                   })}
                   size="small"
                 />
+              )}
+
+              {canEditDetails && !voided && (
+                <Button
+                  variant="text"
+                  size="small"
+                  onClick={openDialog(() => setEditing(shipment))}
+                >
+                  {intl.formatMessage({
+                    id: 'orders.shipments.editDetails',
+                    defaultMessage: 'Edit shipment details',
+                  })}
+                </Button>
               )}
 
               {/* Before the slip link, so the destructive action is not
@@ -278,6 +380,18 @@ export function ShipmentsList({
               </Link>
             </Stack>
 
+            {shipment.pickList && (
+              <ListFollowed
+                orderId={orderId}
+                shipment={shipment}
+                list={shipment.pickList}
+              />
+            )}
+
+            {(shipment.pickedBy ?? shipment.checkedBy) !== null && (
+              <SignedNamesLine shipment={shipment} />
+            )}
+
             {shipment.voidedAt && (
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {intl.formatMessage(
@@ -317,9 +431,30 @@ export function ShipmentsList({
             >
               <LotItemsTable items={shipment.items} />
             </Box>
+
+            {shipment.pickList && !shipment.pickList.asPrinted && (
+              <WhatDiffered list={shipment.pickList} />
+            )}
           </Paper>
         );
       })}
+
+      {/* Keyed on the shipment, so its fields start from it each time.
+          What was saved is what its packing slip reads now. */}
+      <EditShipmentDialog
+        key={`edit-${editing?.id ?? 'none'}`}
+        open={editing !== null}
+        orderId={orderId}
+        shipment={editing}
+        onClose={() => setEditing(null)}
+        // As the server answered, read as this tab reads it (ADR-068).
+        onSaved={(saved) =>
+          setShipments(
+            (rows) =>
+              rows?.map((row) => (row.id === saved.id ? saved : row)) ?? rows,
+          )
+        }
+      />
 
       {/* Keyed on the shipment, so the reason starts empty each time. */}
       <VoidShipmentDialog
@@ -332,5 +467,185 @@ export function ShipmentsList({
         onVoided={onVoided}
       />
     </Stack>
+  );
+}
+
+/**
+ * Who shipped and when, the server sending the name only where the tab
+ * says it (ADR-063): beside the list followed, or under the names signed
+ * where the reader sees no list.
+ */
+function ShippedBy({ shipment }: { shipment: Shipment }) {
+  const intl = useIntl();
+  if (shipment.shippedByName === null) return null;
+  return (
+    <>
+      {intl.formatMessage(
+        {
+          id: 'orders.shipments.shippedBy',
+          defaultMessage: 'Shipped by {name}',
+        },
+        { name: shipment.shippedByName },
+      )}
+      {SEPARATOR}
+      {formatWhen(shipment.createdAt)}
+    </>
+  );
+}
+
+/**
+ * Who shipped and when, and the list it followed: "As Print 1" or
+ * "Differs from Print 1", a link to the stored list's PDF in a new tab
+ * (ADR-097, R15).
+ */
+function ListFollowed({
+  orderId,
+  shipment,
+  list,
+}: {
+  orderId: string;
+  shipment: Shipment;
+  list: ShipmentPickList;
+}) {
+  const intl = useIntl();
+  const links = usePdfLinks()(`/orders/${orderId}/pick-lists/${list.id}/pdf`);
+
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <ShippedBy shipment={shipment} />
+      {shipment.shippedByName !== null && SEPARATOR}
+      <Link
+        href={links.print}
+        target="_blank"
+        rel="noopener"
+        underline="always"
+      >
+        {list.asPrinted
+          ? intl.formatMessage(
+              {
+                id: 'orders.shipments.asPrint',
+                defaultMessage: 'As Print {number}',
+              },
+              { number: list.number },
+            )
+          : intl.formatMessage(
+              {
+                id: 'orders.shipments.differsFromPrint',
+                defaultMessage: 'Differs from Print {number}',
+              },
+              { number: list.number },
+            )}
+      </Link>
+    </Typography>
+  );
+}
+
+/**
+ * What differed from the list, each as the server worked it out by its
+ * ids, and why, as typed at Ship (ADR-097, R15).
+ */
+function WhatDiffered({ list }: { list: ShipmentPickList }) {
+  const intl = useIntl();
+
+  function said(difference: ShipmentDifference): ReactNode {
+    return intl.formatMessage(
+      {
+        id: 'orders.shipments.difference',
+        defaultMessage:
+          '{what}, {place}: {kind, select, notOnList {{shipped} shipped, not on the list.} notShipped {{printed} printed, none shipped.} other {{shipped} shipped, {printed} printed.}}',
+      },
+      {
+        what: <Reference>{difference.lotCode ?? difference.sku}</Reference>,
+        place: nameAndCode(
+          difference.locationName ?? '',
+          difference.locationCode,
+        ),
+        kind:
+          difference.printed === null
+            ? 'notOnList'
+            : difference.shipped === null
+              ? 'notShipped'
+              : 'both',
+        shipped: displayQuantity(difference.shipped ?? '0'),
+        printed: displayQuantity(difference.printed ?? '0'),
+      },
+    );
+  }
+
+  return (
+    <Alert severity="warning" sx={{ mt: 1 }}>
+      <AlertTitle>
+        {intl.formatMessage(
+          {
+            id: 'orders.shipments.differsFromPrint',
+            defaultMessage: 'Differs from Print {number}',
+          },
+          { number: list.number },
+        )}
+      </AlertTitle>
+      {list.differences.map((difference) => (
+        <Typography
+          key={`${difference.lineId} ${difference.lotId ?? ''} ${difference.locationId}`}
+          variant="body2"
+        >
+          {said(difference)}
+        </Typography>
+      ))}
+      {list.differsReason && (
+        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+          {intl.formatMessage(
+            {
+              id: 'orders.shipments.differsWhy',
+              defaultMessage: 'Why: {reason}',
+            },
+            { reason: list.differsReason },
+          )}
+        </Typography>
+      )}
+    </Alert>
+  );
+}
+
+/**
+ * The names signed on the list a shipment followed, as typed at Ship or
+ * corrected since (ADR-097, R16), then who shipped it and when where no
+ * list is shown above them. A name may have been typed later, by someone
+ * else, in Edit shipment details; the Activity log says who. The signed
+ * paper stays the original.
+ */
+function SignedNamesLine({ shipment }: { shipment: Shipment }) {
+  const intl = useIntl();
+  const said = [
+    shipment.pickedBy &&
+      intl.formatMessage(
+        {
+          id: 'orders.shipments.pickedBy',
+          defaultMessage: 'Picked by {name}',
+        },
+        { name: shipment.pickedBy },
+      ),
+    shipment.checkedBy &&
+      intl.formatMessage(
+        {
+          id: 'orders.shipments.checkedBy',
+          defaultMessage: 'Checked by {name}',
+        },
+        { name: shipment.checkedBy },
+      ),
+  ].filter(Boolean);
+
+  return (
+    <Box>
+      <Typography variant="body2">{said.join(SEPARATOR)}</Typography>
+      {shipment.pickList === null && shipment.shippedByName !== null && (
+        <Typography
+          variant="caption"
+          component="p"
+          sx={{ color: 'text.secondary' }}
+        >
+          <ShippedBy shipment={shipment} />
+        </Typography>
+      )}
+    </Box>
   );
 }

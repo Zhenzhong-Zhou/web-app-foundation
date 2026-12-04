@@ -282,7 +282,8 @@ test('Orders, Receiving › Partly received: the list narrows to orders partly r
 
   await signInAs(page, freshOrg.api);
   await page.goto('/locations');
-  await page.goto('/orders?direction=purchase');
+  // All, since Open leaves out the order received in full (#698).
+  await page.goto('/orders?direction=purchase&status=all');
   const number = (order: { number: string }) =>
     page.getByRole('link', { name: order.number, exact: true });
   await expect(number(none)).toBeVisible();

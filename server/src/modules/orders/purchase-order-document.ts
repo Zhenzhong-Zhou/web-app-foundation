@@ -5,11 +5,7 @@ import type {
   Drawing,
   Printable,
 } from '../../core/documents/documents.service';
-import {
-  formatDay,
-  formatMoney,
-  formatUnitPrice,
-} from '../../core/documents/format';
+import { formatMoney, formatUnitPrice } from '../../core/documents/format';
 import { addressParts } from '../../core/documents/parties';
 import {
   addressLines,
@@ -28,6 +24,7 @@ import {
   quantityWithUnit,
   raisedByLine,
   run,
+  said,
   sellerParty,
   sideBySide,
 } from '../../core/documents/sheet';
@@ -49,8 +46,10 @@ export function purchaseOrderDocument(
   po: PurchaseOrderPrint,
   doc: DocumentText,
 ): Drawing {
-  const day = (value: string) => formatDay(value, doc.locale);
   const content: Content[] = [];
+
+  // When it was raised, in the organization's zone (ADR-072).
+  const raised = doc.dayOf(po.createdAt);
 
   // A cancelled order printed again must not be supplied against.
   if (po.status === 'cancelled') {
@@ -69,30 +68,41 @@ export function purchaseOrderDocument(
 
   content.push(
     masthead(doc.label(TITLE), run(po.number, { fontSize: 15, bold: true }), [
-      doc.label(
-        t(
+      doc.labelled({
+        phrase: t(
           { id: 'documents.dateOn', defaultMessage: 'Date {date}' },
-          // When it was raised, in the organization's zone (ADR-072).
-          { date: doc.dayOf(po.createdAt) },
+          { date: raised },
         ),
-      ),
+        label: t({ id: 'documents.date', defaultMessage: 'Date' }),
+        value: raised,
+      }),
       po.expectedAt &&
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             { id: 'documents.deliverBy', defaultMessage: 'Deliver by {date}' },
-            { date: day(po.expectedAt) },
+            { date: doc.day(po.expectedAt) },
           ),
-        ),
+          label: t({
+            id: 'documents.deliverBy.label',
+            defaultMessage: 'Deliver by',
+          }),
+          value: doc.day(po.expectedAt),
+        }),
       po.reference &&
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             {
               id: 'documents.yourReference',
               defaultMessage: 'Your reference {reference}',
             },
             { reference: po.reference },
           ),
-        ),
+          label: t({
+            id: 'documents.yourReference.label',
+            defaultMessage: 'Your reference',
+          }),
+          value: po.reference,
+        }),
     ]),
   );
 
@@ -178,16 +188,21 @@ export function purchaseOrderDocument(
 
   if (po.totals.length > 0) {
     const body: TableCell[][] = po.totals.map((total) => [
-      run(
-        doc.label(
-          t(
+      said(
+        doc.labelled({
+          phrase: t(
             {
               id: 'documents.purchaseOrder.total',
               defaultMessage: 'Total of priced lines ({currency})',
             },
             { currency: total.currency },
           ),
-        ),
+          label: t({
+            id: 'documents.purchaseOrder.total.label',
+            defaultMessage: 'Total of priced lines',
+          }),
+          value: `(${total.currency})`,
+        }),
         { fontSize: 10.5, bold: true },
       ),
       run(formatMoney(total.amount, total.currency, doc.locale), {
@@ -230,12 +245,15 @@ export function purchaseOrderDocument(
   if (po.note) {
     content.push(
       paragraph(
-        doc.label(
-          t(
+        doc.labelled({
+          phrase: t(
             { id: 'documents.noteText', defaultMessage: 'Note: {note}' },
             { note: po.note },
           ),
-        ),
+          label: t({ id: 'documents.noteText.label', defaultMessage: 'Note:' }),
+          value: po.note,
+          typed: true,
+        }),
       ),
     );
   }

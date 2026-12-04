@@ -31,7 +31,12 @@ for people; a commit that changes one of those rules updates it (ADR-087).
   body carries one (ADR-050, amended).
 - **Lots are allocated in SQL** by `allocateFefo` and `lotCandidates`: a
   top-up with `preferRunId`, consumption with `fromRunId`, so close stays
-  within the lots the run was given (ADR-039).
+  within the lots the run was given (ADR-039); never an expired lot, by
+  `notExpired` (`stock/not-expired.ts`), but at a close with `fromRunId`;
+  a hand pick through `assertPickedLots`, as Ship's (ADR-097).
+- **A new batch's latest day is `outputExpiry`** (`output-expiry.ts`):
+  the run's detail gives it, `recordOutput` refuses by it (ADR-032,
+  amended).
 - **What takes unheld stock, release and a top-up,** calls `assertTakeable`
   over `inVariantOrder` before anything moves (ADR-045).
 - **An external line moves nothing:** no source, no lots, no

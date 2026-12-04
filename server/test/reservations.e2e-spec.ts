@@ -374,13 +374,13 @@ describe('Reservations (e2e)', () => {
         body<{ message: string }>(await refusal).message;
 
       expect(await message(handOut('fr-CA'))).toMatch(
-        /réservé pour des commandes confirmées\.$/,
+        /sont réservés pour des commandes confirmées\.$/,
       );
       expect(await message(handOut('zh-Hans'))).toMatch(
         /已为 已确认的订单 预留。$/,
       );
       expect(await message(ship('fr-CA'))).toMatch(
-        /réservé pour d’autres commandes\.$/,
+        /sont réservés pour d’autres commandes\.$/,
       );
       expect(await message(ship('zh-Hans'))).toMatch(/已为 其他订单 预留。$/);
     });
@@ -502,7 +502,8 @@ describe('Reservations (e2e)', () => {
       });
       await receive(alpha.agent, bottle, quarantine, '30', { code: 'L-NEW' });
       const bomId = await recipe(alpha.agent, focus, bottle, '1');
-      // Earliest expiry first issues the expired 40, then 60 good ones.
+      // Release takes 100 good ones, the expired 40 left on the shelf
+      // (ADR-097, R1).
       await run(
         alpha.agent,
         { outputId: focus, bomId, locationId: kitchen, quantityPlanned: '100' },
@@ -513,13 +514,13 @@ describe('Reservations (e2e)', () => {
 
       expect(await availabilityOf(alpha, 'BOTTLE')).toMatchObject({
         onHand: '570.0000',
-        notUsable: '130.0000',
+        notUsable: '170.0000',
         expired: '40.0000',
-        issued: '60.0000',
+        issued: '100.0000',
         unavailable: '30.0000',
         held: '400.0000',
-        // 440 usable on the shelf, less the 400 held.
-        free: '40.0000',
+        // 400 usable on the shelf, all of it held.
+        free: '0.0000',
         short: '0.0000',
       });
     });
@@ -568,7 +569,7 @@ describe('Reservations (e2e)', () => {
       // first order's 50 and 40 expired.
       const refusal = body<Refusal>(await shipping('20').expect(409));
       expect(refusal.message).toBe(
-        'Only 10.0000 VITC can be taken: 50.0000 is held for other orders, and 40.0000 more is expired or issued to a run. Where it stands, on the item’s page, shows which.',
+        'Only 10 VITC can be taken: 50 are held for other orders, and 40 more are expired or issued to a run. Where it stands, on the item’s page, shows which.',
       );
       expect(refusal.code).toBe('stock_not_usable');
       expect(refusal.details).toEqual({
@@ -576,10 +577,10 @@ describe('Reservations (e2e)', () => {
       });
       expect(
         body<Refusal>(await shipping('20', 'zh-Hans').expect(409)).message,
-      ).toMatch(/另有 40\.0000 已过期或已领用。/);
+      ).toMatch(/另有 40 已过期或已领用。/);
       expect(
         body<Refusal>(await shipping('20', 'fr-CA').expect(409)).message,
-      ).toMatch(/40\.0000 de plus est périmé/);
+      ).toMatch(/40 de plus sont périmés/);
 
       await shipping('10').expect(201);
     });
@@ -617,7 +618,7 @@ describe('Reservations (e2e)', () => {
           .expect(409),
       );
       expect(refusal.message).toMatch(
-        /^Only 10\.0000 BOTTLE can be taken: 60\.0000 is held for other orders, and 30\.0000 more is expired or issued to a run\./,
+        /^Only 10 BOTTLE can be taken: 60 are held for other orders, and 30 more are expired or issued to a run\./,
       );
       expect(refusal.code).toBe('stock_not_usable');
     });

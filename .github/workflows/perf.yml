@@ -66,7 +66,16 @@ jobs:
     # runner image changing underneath (ubuntu-latest moves to 26 on
     # 19 October 2026) would make two runs incomparable.
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.scale == 'large' && 350 || 90 }}
+    # Round 1 of a full run has 150 minutes at small, every other job 90
+    # (#751). It seeds fresh and then also runs the stress pass, and since
+    # ADR-095 the seed takes two to four times as long: on 30 November the
+    # seed took 40 minutes and the 90 cut the round off inside the stress
+    # pass, so it wrote no report and the median had nothing to judge. The
+    # rounds without the stress pass took 52 and 35 minutes. The expression
+    # reads the mode as the job's name does (a pull request's plan check and
+    # a budgets run keep their 90); large keeps its 350, GitHub's own limit
+    # being 360. Why the seed is slower is still #751's.
+    timeout-minutes: ${{ inputs.scale == 'large' && 350 || (matrix.round == 1 && github.event_name != 'pull_request' && (inputs.mode || 'full') == 'full' && 150 || 90) }}
 
     # A timed run's three rounds (perf/median.ts, ROUNDS), the plans mode's
     # one job. One after another, never two at once: like two runs, two

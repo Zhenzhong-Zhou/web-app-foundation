@@ -34,6 +34,7 @@ import { SelectField } from '../components/select-field';
 import { SortHeader } from '../components/sort-header';
 import { StatusChip } from '../components/status-chip';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import { rangeWords } from '../inventory/when-words';
 import type { OrderDirection, OrderFulfillment } from '../lib/api-names';
 import { withDays } from '../lib/date-range';
 import { daysUntil } from '../lib/expiry';
@@ -51,7 +52,9 @@ import { fulfillmentLabel, orderStatusLabel } from './status';
  * `status` is the document's lifecycle and says nothing about how much has
  * arrived — a confirmed order may be half received, and a received one may be
  * a short shipment somebody closed (ADR-027). The Fulfilled column is the
- * arithmetic; this is the decision.
+ * arithmetic; this is the decision. Open and Fulfilled read both: a
+ * confirmed order received or shipped in full is under Fulfilled, not Open,
+ * as the server decides (#698).
  */
 const FILTERS = [
   {
@@ -186,6 +189,72 @@ export function OrdersPage() {
     return <RevisionRefusalPage failure={refused} onRetry={reload} />;
   }
 
+  const directionLabel =
+    direction === 'sale'
+      ? intl.formatMessage({
+          id: 'orders.filter.sales',
+          defaultMessage: 'Sales only',
+        })
+      : intl.formatMessage({
+          id: 'orders.filter.purchases',
+          defaultMessage: 'Purchases only',
+        });
+  const outstandingLabel =
+    direction === 'sale'
+      ? intl.formatMessage({
+          id: 'orders.filter.toShip',
+          defaultMessage: 'Still to ship',
+        })
+      : direction === 'purchase'
+        ? intl.formatMessage({
+            id: 'orders.filter.toReceive',
+            defaultMessage: 'Still to receive',
+          })
+        : intl.formatMessage({
+            id: 'orders.filter.outstanding',
+            defaultMessage: 'Still to ship or receive',
+          });
+  const lateLabel = intl.formatMessage({
+    id: 'orders.filter.late',
+    defaultMessage: 'Late',
+  });
+  const pressed = FILTERS.find((option) => option.value === filter);
+  const statusName =
+    filter === 'draft' || filter === 'confirmed'
+      ? orderStatusLabel(filter, direction || 'sale')
+      : pressed && filter !== 'all'
+        ? intl.formatMessage(pressed.label)
+        : null;
+  // What No results names (#698): every filter on, as its button, chip or
+  // field shows it, Open among them; Open alone is the list as it opens,
+  // not narrowed, and keeps its own words.
+  const filterNames = [
+    statusName,
+    direction !== '' && directionLabel,
+    outstanding && outstandingLabel,
+    late && lateLabel,
+    fulfillment && fulfillmentLabel(fulfillment, direction),
+    (range.from || range.to) &&
+      intl.formatMessage(
+        { id: 'orders.empty.expected', defaultMessage: 'Expected {days}' },
+        { days: rangeWords(range, intl) },
+      ),
+  ].filter((name): name is string => !!name);
+  const narrowed = filterNames.length > (filter === 'open' ? 1 : 0);
+  // Every filter and the search in one press, onto All; the order stays.
+  const showAll = () => {
+    setText('');
+    setFilters({
+      status: 'all',
+      direction: '',
+      outstanding: false,
+      late: false,
+      fulfillment: '',
+      from: undefined,
+      to: undefined,
+    });
+  };
+
   return (
     <Stack spacing={3}>
       <PageHeader
@@ -276,16 +345,7 @@ export function OrdersPage() {
         chips={[
           direction !== '' && {
             id: 'direction',
-            label:
-              direction === 'sale'
-                ? intl.formatMessage({
-                    id: 'orders.filter.sales',
-                    defaultMessage: 'Sales only',
-                  })
-                : intl.formatMessage({
-                    id: 'orders.filter.purchases',
-                    defaultMessage: 'Purchases only',
-                  }),
+            label: directionLabel,
             onRemove: () => setFilters({ direction: '' }),
           },
           (filter === 'draft' || filter === 'confirmed') && {
@@ -295,29 +355,12 @@ export function OrdersPage() {
           },
           outstanding && {
             id: 'outstanding',
-            label:
-              direction === 'sale'
-                ? intl.formatMessage({
-                    id: 'orders.filter.toShip',
-                    defaultMessage: 'Still to ship',
-                  })
-                : direction === 'purchase'
-                  ? intl.formatMessage({
-                      id: 'orders.filter.toReceive',
-                      defaultMessage: 'Still to receive',
-                    })
-                  : intl.formatMessage({
-                      id: 'orders.filter.outstanding',
-                      defaultMessage: 'Still to ship or receive',
-                    }),
+            label: outstandingLabel,
             onRemove: () => setFilters({ outstanding: false }),
           },
           late && {
             id: 'late',
-            label: intl.formatMessage({
-              id: 'orders.filter.late',
-              defaultMessage: 'Late',
-            }),
+            label: lateLabel,
             onRemove: () => setFilters({ late: false }),
           },
           oldestFirst && {
@@ -486,23 +529,49 @@ export function OrdersPage() {
             </ListTable>
           ) : (
             // No Raise an order here: the page header already offers it, and
-            // a second button for the same act is one too many.
-            <EmptyState learnMore={{ guide: 'orders', section: 'raise' }}>
-              {search || range.from || range.to
-                ? intl.formatMessage({
-                    id: 'inventory.noMatch',
-                    defaultMessage: 'Nothing matches that search.',
-                  })
-                : filter === 'open' && !fulfillment
-                  ? intl.formatMessage({
-                      id: 'orders.empty.open',
-                      defaultMessage:
-                        'Nothing open. Raising an order records what you asked a partner for — receiving against it is what puts the stock on a shelf.',
-                    })
-                  : intl.formatMessage({
-                      id: 'orders.empty.filtered',
-                      defaultMessage: 'No orders match that filter.',
+            // a second button for the same act is one too many. A search or
+            // a filter that leaves it empty names what is on, with Show all
+            // orders as the way on (#698).
+            <EmptyState
+              learnMore={{ guide: 'orders', section: 'raise' }}
+              action={
+                search || narrowed ? (
+                  <Button variant="text" onClick={showAll}>
+                    {intl.formatMessage({
+                      id: 'orders.empty.showAll',
+                      defaultMessage: 'Show all orders',
                     })}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {search && filterNames.length > 0
+                ? intl.formatMessage(
+                    {
+                      id: 'orders.empty.noMatchFiltered',
+                      defaultMessage:
+                        'Nothing matches “{search}” with {filters} on.',
+                    },
+                    { search, filters: intl.formatList(filterNames) },
+                  )
+                : search
+                  ? intl.formatMessage({
+                      id: 'inventory.noMatch',
+                      defaultMessage: 'Nothing matches that search.',
+                    })
+                  : narrowed
+                    ? intl.formatMessage(
+                        {
+                          id: 'orders.empty.noneMatch',
+                          defaultMessage: 'No orders match: {filters}.',
+                        },
+                        { filters: intl.formatList(filterNames) },
+                      )
+                    : intl.formatMessage({
+                        id: 'orders.empty.open',
+                        defaultMessage:
+                          'Nothing open. Raising an order records what you asked a partner for — receiving against it is what puts the stock on a shelf.',
+                      })}
             </EmptyState>
           )}
         </Paper>

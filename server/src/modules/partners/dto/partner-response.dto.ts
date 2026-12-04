@@ -22,6 +22,12 @@ export class Partner {
    */
   documentLanguage!: Locale | null;
   documentSecondLanguage!: Locale | null;
+  /**
+   * The days a lot must have left on the day it ships to this customer,
+   * or null for none (ADR-097, 2a): picking for its sales leaves out a
+   * lot with fewer.
+   */
+  minDaysLeft!: number | null;
   notes!: string | null;
   isActive!: boolean;
 }

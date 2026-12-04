@@ -119,10 +119,13 @@ leave how it matches to this file. How this file is kept is in the
   partly tested ·
   MC-1557
 - **A production run: its reference,** in the top bar and on Production;
-  not by what it makes.
+  on Production, also by what it makes, its item's code or any of its
+  names, as an item is found everywhere. The top bar does not find a run
+  by its item.
   [ADR-056](../adr/0056-search.md#decision--what-is-searched-by-what) ·
-  no test ·
-  MC-1557
+  [test](../../server/test/production-orders.e2e-spec.ts) "names each run’s item, and finds a run by its item’s code or name as well as by its reference" ·
+  partly tested ·
+  MC-1557 · MC-516
 - **A lot: any part of its own code, of its supplier's lot or of a
   code it had before its code was corrected,** the supplier's own lot
   kept beside a code made here, in the top bar, Movements' find box,
