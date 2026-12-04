@@ -367,6 +367,14 @@ explained on it with no list and on a sale that has one (ADR-097, R10).
 A run stopped between the print and its removal leaves one list on one
 sale: delete it from `pick_lists`.
 
+Two more read what Ship and the Shipments tab send (ADR-097, review
+56). `ship: the largest sale from its site` ships that sale's lines, each
+at what Ship from says can ship from its site, in Ship's own transaction,
+rolled back once Ship is done, so nothing ships and nothing is kept.
+`shipments tab: the order with the most shipments` reads the tab of the
+order with the most shipments that followed a list, its differences
+worked out, as a reader who sees places and pick lists reads it.
+
 One probe, `one save: the code with the most lots`, explains a save's last
 statement, `keepCodeFacts`, for the code holding the most lots, written in
 a transaction it rolls back itself (ADR-095, S19a). Its trigger, 9 ms,

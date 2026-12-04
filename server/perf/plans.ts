@@ -25,6 +25,7 @@ import { OrderReceiptsService } from '../src/modules/orders/order-receipts.servi
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
 import { PickListsService } from '../src/modules/orders/pick-lists.service';
 import { ReturnsService } from '../src/modules/orders/returns.service';
+import { ShipmentsService } from '../src/modules/orders/shipments.service';
 import { ShippingService } from '../src/modules/orders/shipping.service';
 import { PartnersService } from '../src/modules/partners/partners.service';
 import { PriceListsService } from '../src/modules/price-lists/price-lists.service';
@@ -340,6 +341,36 @@ async function savedAndRolledBack(
 }
 
 /**
+ * A write's reads, the write itself in a transaction rolled back, so the
+ * probe writes nothing (review 56): the service's own transaction, which
+ * it opens through TenantDb, is rolled back once the write is done, and
+ * TenantDb is given back as it was. The capture keeps the reads alone.
+ */
+async function writtenAndRolledBack(
+  tenantDb: TenantDb,
+  write: () => Promise<unknown>,
+): Promise<void> {
+  // bind() is any here, strictBindCallApply being off in this repo.
+  const original = tenantDb.transaction.bind(
+    tenantDb,
+  ) as TenantDb['transaction'];
+  const rolledBack: TenantDb['transaction'] = (fn) =>
+    original(async (tx, organizationId) => {
+      const result = await fn(tx, organizationId);
+      tx.rollback();
+      return result;
+    });
+  tenantDb.transaction = rolledBack;
+  try {
+    await write();
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  } finally {
+    Reflect.deleteProperty(tenantDb, 'transaction');
+  }
+}
+
+/**
  * What the list screens and the ledger ask, in the first seeded
  * organization. Inputs (an order, a shelf, a cursor) are found first and
  * outside the capture, so only the query under test is explained.
@@ -356,6 +387,7 @@ async function buildProbes(
   const invoices = app.get(InvoicesService);
   const traces = app.get(LotTraceService);
   const shipping = app.get(ShippingService);
+  const shipments = app.get(ShipmentsService);
   const pickLists = app.get(PickListsService);
   const costs = app.get(CostsService);
   const lookups = app.get(LookupService);
@@ -1052,6 +1084,47 @@ async function buildProbes(
       run: () => shipping.places(found.orderId),
     });
   }
+
+  // Ship itself on the largest sale from its site (review 56): each line
+  // at what Ship from says can ship there, so nothing is refused, the
+  // reads a Ship of many lines sends, rolled back, so nothing ships.
+  const fromSite = (await shipping.places(cases.unprinted.orderId)).places.find(
+    (place) => place.locationId === site.id,
+  );
+  const shipLines = (fromSite?.lines ?? [])
+    .filter((line) => toUnits(line.canShip) > 0n)
+    .map((line) => ({ lineId: line.lineId, quantity: line.canShip }));
+  if (shipLines.length === 0) {
+    throw new Error('Nothing of the largest sale can ship from its site.');
+  }
+  probes.push({
+    name: `ship: the largest sale from its site, ${shipLines.length} lines`,
+    run: () =>
+      writtenAndRolledBack(app.get(TenantDb), () =>
+        shipping.ship(
+          cases.unprinted.orderId,
+          { fromLocationId: site.id, lines: shipLines },
+          org.userId,
+        ),
+      ),
+  });
+
+  // The Shipments tab's read (review 56): the order with the most
+  // shipments that followed a list, then the most shipments, as a reader
+  // who sees places and pick lists reads it, its differences worked out.
+  const {
+    rows: [mostShipped],
+  } = await app.get<Pool>(PG_POOL).query<{ order_id: string }>(
+    `select order_id from shipments where organization_id = $1
+       group by order_id
+       order by count(pick_list_id) desc, count(*) desc, order_id limit 1`,
+    [org.organizationId],
+  );
+  if (!mostShipped) throw new Error('No shipment: was this volume-seeded?');
+  probes.push({
+    name: 'shipments tab: the order with the most shipments',
+    run: () => shipments.listForOrder(mostShipped.order_id, 'en', true, true),
+  });
 
   // A print, the one write of the check beside the two that set a fill
   // back (ADR-095, E15): the largest sale's list from its whole site,
