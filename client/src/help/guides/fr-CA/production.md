@@ -27,7 +27,7 @@ Production liste les ordres du plus récent au plus ancien. Chaque ligne nomme s
 ## Enregistrer la production et clore {#close}
 
 1. À mesure que des unités sont terminées, appuyez sur **Enregistrer la production** et saisissez la **Quantité produite cette fois**, dans le même lot ou un nouveau. Un lot fabriqué sur plusieurs jours s’enregistre petit à petit. La **Date de péremption** d’un nouveau lot est remplie avec celle du lot le plus tôt dont il est fabriqué, et ne peut pas être plus tardive : un lot ne survit jamais à ses composants. Pour un ordre fabriqué là où ses composants se trouvent déjà, c’est le lot que la clôture prendrait en premier, donc la date est une prévision jusqu’à la clôture : si le stock y change d’ici là, vérifiez-la de nouveau.
-2. Quand l’ordre est terminé, appuyez sur **Clore l’ordre** et saisissez ce qui a été **Réellement utilisé**. Plus que prévu ne pose pas de problème; les composants inutilisés restent à l’emplacement de fabrication et doivent être rangés manuellement.
+2. Quand l’ordre est terminé, appuyez sur **Clore l’ordre** et saisissez ce qui a été **Réellement utilisé**. Plus que prévu ne pose pas de problème; les composants inutilisés restent à l’emplacement de fabrication et doivent être rangés manuellement. Un ordre sans production enregistrée est signalé d’abord, avec **Enregistrer la production…** pour l’enregistrer maintenant; **Clore quand même** le clôt comme un ordre qui n’a rien produit, et le coût de ses composants est une perte pour l’ordre. Un ordre clos ne peut pas être rouvert.
 
 > Seule une personne qui peut terminer des ordres voit **Enregistrer la production** et **Clore l’ordre**.
 

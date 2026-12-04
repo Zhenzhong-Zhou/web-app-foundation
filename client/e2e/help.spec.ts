@@ -178,6 +178,11 @@ test('a dialog opened beside Help leaves Help readable above its dimming', async
   const help = page.locator('#help-panel');
   const title = help.locator('h2');
   await expect(title).toHaveText('Locations');
+  // In its place, so what is measured below is where Help stays: until it
+  // has slid in, Help sits up to its own width to the right (#805).
+  await expect
+    .poll(() => help.evaluate((element) => getComputedStyle(element).transform))
+    .toBe('none');
 
   // Beside the page at this width, Help leaves Add location in view, and
   // the keyboard reaches it.
@@ -186,16 +191,20 @@ test('a dialog opened beside Help leaves Help readable above its dimming', async
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
 
-  // Help's words are on top, not under the dimming, and the dialog sits
-  // beside Help rather than under it.
-  await expect(title).toBeVisible();
+  // Help's words are on top, not under the dimming, waited for as the
+  // dialog finishes opening; what is on top instead is named, so a failure
+  // says what. And the dialog sits beside Help rather than under it.
   const box = (await title.boundingBox())!;
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const onTop = await page.evaluate(
-    ({ x, y }) => !!document.elementFromPoint(x, y)?.closest('#help-panel'),
-    point,
-  );
-  expect(onTop).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(({ x, y }) => {
+        const top = document.elementFromPoint(x, y);
+        if (top?.closest('#help-panel')) return 'help';
+        return top ? `${top.tagName} ${top.getAttribute('class')}` : 'nothing';
+      }, point),
+    )
+    .toBe('help');
   const panel = (await help.boundingBox())!;
   const paper = (await dialog.boundingBox())!;
   expect(paper.x + paper.width).toBeLessThanOrEqual(panel.x);
