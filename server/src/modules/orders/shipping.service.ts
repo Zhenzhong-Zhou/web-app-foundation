@@ -41,21 +41,21 @@ import { loadOrder } from './load-order';
 import { lineFor, type OrderLine, requestedLines } from './order-line-lookup';
 import {
   assertOnList,
-  coverFrom,
+  coverOf,
   type FollowedLot,
   latestPrint,
   lotsToFollow,
   pickListOf,
   printedPick,
   printedTotal,
+  printFrom,
   type PrintHeader,
-  shipNeedsPickList,
 } from './pick-lists';
 import { minDaysLeftOf, shipFromRows } from './ship-from';
 import { differencesOf } from './shipment-differences';
 import {
   assertSignedNames,
-  namesNeeded,
+  shippingRules,
   type SignedNames,
 } from './signed-names';
 
@@ -140,7 +140,7 @@ export class ShippingService {
         tx,
         organizationId,
         orderId,
-        input.fromLocationId,
+        await printFrom(tx, organizationId, orderId, input.fromLocationId),
         minDaysLeft,
       );
 
@@ -325,13 +325,13 @@ export class ShippingService {
         });
       }
 
-      const needed = await namesNeeded(tx, organizationId);
+      const rules = await shippingRules(tx, organizationId);
       return {
         places: [...places.values()],
         minDaysLeft,
-        shipNeedsPickList: await shipNeedsPickList(tx, organizationId),
-        pickedByRequired: needed.pickedBy,
-        checkedByRequired: needed.checkedBy,
+        shipNeedsPickList: rules.needsList,
+        pickedByRequired: rules.names.pickedBy,
+        checkedByRequired: rules.names.checkedBy,
       };
     });
   }
@@ -393,15 +393,19 @@ export class ShippingService {
       // to; lots chosen by hand may go under it (ADR-097, 2a, A8).
       const minDaysLeft = await minDaysLeftOf(tx, organizationId, orderId);
 
+      // The organization's switches, read once (R14, R16).
+      const rules = await shippingRules(tx, organizationId);
+      const needsList = rules.needsList;
       // The latest list from this place, and the lines it covers, read
-      // before this shipment exists (ADR-097, R14, R15).
-      const needsList = await shipNeedsPickList(tx, organizationId);
-      const cover = await coverFrom(
+      // before this shipment exists (ADR-097, R14, R15): the print once,
+      // for its cover and the lots Ship follows (R8).
+      const print = await printFrom(
         tx,
         organizationId,
         orderId,
         input.fromLocationId,
       );
+      const cover = await coverOf(tx, organizationId, orderId, print);
       // While the organization ships from a printed list, each line sent
       // must be on it, before anything is written (R14).
       if (needsList) {
@@ -429,7 +433,7 @@ export class ShippingService {
           }
         : { pickedBy: null, checkedBy: null };
       if (listFollowed) {
-        assertSignedNames(names, await namesNeeded(tx, organizationId));
+        assertSignedNames(names, rules.names);
       }
 
       // The latest pick list from this place, read before this shipment
@@ -438,7 +442,7 @@ export class ShippingService {
         tx,
         organizationId,
         orderId,
-        input.fromLocationId,
+        print,
         minDaysLeft,
       );
 
@@ -753,18 +757,17 @@ export class ShippingService {
 
   /**
    * The latest pick list, where it was printed from the place Ship takes
-   * from, with its lots still followed (ADR-097, R8); null otherwise, and
-   * Ship picks afresh.
+   * from (printFrom), with its lots still followed (ADR-097, R8); null
+   * otherwise, and Ship picks afresh.
    */
   private async following(
     tx: Tx,
     organizationId: string,
     orderId: string,
-    fromLocationId: string,
+    print: PrintHeader | null,
     minDaysLeft: number | null,
   ): Promise<Following | null> {
-    const print = await latestPrint(tx, organizationId, orderId);
-    if (!print || print.locationId !== fromLocationId) return null;
+    if (!print) return null;
     return {
       print,
       lots: await lotsToFollow(

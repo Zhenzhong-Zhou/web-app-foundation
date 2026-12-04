@@ -20,16 +20,25 @@ export interface NamesNeeded {
   checkedBy: boolean;
 }
 
+/** The organization's rules for shipping, read in one go. */
+export interface ShippingRules {
+  /** Ship needs a pick list (ADR-097, R14), off unless turned on. */
+  needsList: boolean;
+  /** The names a shipment that follows a list must give (R16, S33a). */
+  names: NamesNeeded;
+}
+
 /**
- * Which names the organization requires of a shipment that follows a
- * list, by its two switches (R16, S33a): Picked by while Ship needs a
- * pick list; Checked by too while a second person checks each shipment,
- * which the table never has on alone. Both off, either may be empty.
+ * The organization's two switches, one read of its row (review 22): Ship
+ * needs a pick list (R14); and which names it requires of a shipment that
+ * follows a list (R16, S33a), Picked by while Ship needs a pick list,
+ * Checked by too while a second person checks each shipment, which the
+ * table never has on alone. Both off, either name may be empty.
  */
-export async function namesNeeded(
+export async function shippingRules(
   tx: Tx,
   organizationId: string,
-): Promise<NamesNeeded> {
+): Promise<ShippingRules> {
   const [row] = (
     await tx.execute<{
       ship_needs_pick_list: boolean;
@@ -40,12 +49,22 @@ export async function namesNeeded(
       where o.id = ${organizationId}::uuid
     `)
   ).rows;
+  const needsList = row?.ship_needs_pick_list ?? false;
   return {
-    pickedBy: row?.ship_needs_pick_list ?? false,
-    checkedBy:
-      (row?.ship_needs_pick_list ?? false) &&
-      (row?.ship_needs_second_check ?? false),
+    needsList,
+    names: {
+      pickedBy: needsList,
+      checkedBy: needsList && (row?.ship_needs_second_check ?? false),
+    },
   };
+}
+
+/** Which names the organization requires, where nothing else is read. */
+export async function namesNeeded(
+  tx: Tx,
+  organizationId: string,
+): Promise<NamesNeeded> {
+  return (await shippingRules(tx, organizationId)).names;
 }
 
 /**

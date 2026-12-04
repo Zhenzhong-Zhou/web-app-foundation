@@ -197,7 +197,7 @@ export function followedLines(
  * covered by its shelf's row, though Ship still takes it shelf by shelf
  * (followedLines), so a line of it never waits on a list it is on.
  * Written once, for Ship's rule (assertOnList), the list a shipment keeps
- * (coverFrom; R15) and Ship from's flag (shipFromRows).
+ * (coverOf; R15) and Ship from's flag (shipFromRows).
  */
 export function coveredLines(
   organizationId: string,
@@ -211,24 +211,6 @@ export function coveredLines(
   `;
 }
 
-/**
- * The organization's choice that Ship needs a pick list (ADR-097, R14),
- * off unless it was turned on.
- */
-export async function shipNeedsPickList(
-  tx: Tx,
-  organizationId: string,
-): Promise<boolean> {
-  const [row] = (
-    await tx.execute<{ ship_needs_pick_list: boolean }>(sql`
-      select o.ship_needs_pick_list
-      from organizations o
-      where o.id = ${organizationId}::uuid
-    `)
-  ).rows;
-  return row?.ship_needs_pick_list ?? false;
-}
-
 /** The latest print from the place chosen, and the lines it covers. */
 export interface Cover {
   print: PrintHeader;
@@ -237,21 +219,35 @@ export interface Cover {
 }
 
 /**
- * What the order's latest list covers (coveredLines), where it was
- * printed from the place chosen (ADR-097, R14, R15); null where none was
- * printed, or the latest from another place, which covers nothing here.
- * Read before a shipment exists, so its own lines do not count as shipped
- * since the print: Ship's rule (assertOnList) and the list a shipment
- * keeps both read it.
+ * The order's latest print, where it was printed from the place chosen
+ * (ADR-097, R8, R14); null where none was, or the latest is from another
+ * place. Read once by Ship, for its cover and the lots it follows, and by
+ * the preview (review 22).
  */
-export async function coverFrom(
+export async function printFrom(
   tx: Tx,
   organizationId: string,
   orderId: string,
   fromLocationId: string,
-): Promise<Cover | null> {
+): Promise<PrintHeader | null> {
   const print = await latestPrint(tx, organizationId, orderId);
-  if (!print || print.locationId !== fromLocationId) return null;
+  return print && print.locationId === fromLocationId ? print : null;
+}
+
+/**
+ * What the print from the place chosen covers (coveredLines; ADR-097,
+ * R14, R15); null with no print from there (printFrom), which covers
+ * nothing here. Read before a shipment exists, so its own lines do not
+ * count as shipped since the print: Ship's rule (assertOnList) and the
+ * list a shipment keeps both read it.
+ */
+export async function coverOf(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+  print: PrintHeader | null,
+): Promise<Cover | null> {
+  if (!print) return null;
   const { rows } = await tx.execute<{ order_line_id: string }>(
     coveredLines(organizationId, orderId, print.id),
   );
@@ -261,7 +257,7 @@ export async function coverFrom(
 /**
  * Ship's rule while the organization needs a pick list (ADR-097, R14), in
  * one place, which Ship calls while the switch is on: each line sent must
- * be covered (coverFrom) by the order's latest list, printed from the
+ * be covered (coverOf) by the order's latest list, printed from the
  * place chosen. Refused, 409, nothing moved, naming the first line that
  * is not and carrying its id: with no list from here, print one; else
  * print again, or leave the line out. Fewer than the list is chosen lots,
