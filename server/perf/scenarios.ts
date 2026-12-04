@@ -704,6 +704,8 @@ interface Bench {
   purchase: OpenOrder;
   /** A sale of the org's hot items for the print, one of its own. */
   listed: string;
+  /** A sale of several hot items for Ship of many lines, one of its own. */
+  many: { orderId: string; lines: { lineId: string }[] };
   shipments: string[];
   drafts: { invoiceId: string; lineId: string }[];
   issued: { invoiceId: string; lineId: string }[];
@@ -742,6 +744,7 @@ export class WriteChain {
         worker,
         org,
         hot: org.hot[slot % org.hot.length],
+        many: manyHots(org, slot, Math.ceil(connections / this.orgs.length)),
         need:
           quota(requests, connections, worker) +
           quota(warmup, connections, worker),
@@ -752,13 +755,15 @@ export class WriteChain {
       const demand = new Map<Hot, number>();
 
       for (const entry of plan.filter((candidate) => candidate.org === org)) {
-        demand.set(entry.hot, (demand.get(entry.hot) ?? 0) + entry.need);
+        for (const hot of [entry.hot, ...entry.many]) {
+          demand.set(hot, (demand.get(hot) ?? 0) + entry.need);
+        }
       }
 
       await ensureSupply(org, demand, this.tag);
     }
 
-    await inParallel(plan, 10, async ({ worker, org, hot, need }) => {
+    await inParallel(plan, 10, async ({ worker, org, hot, many, need }) => {
       const reference = `PERF-${this.tag}-${worker}`;
 
       this.benches[worker] = {
@@ -779,6 +784,7 @@ export class WriteChain {
           `${reference}P`,
         ),
         listed: await openListedSale(org, `${reference}L`),
+        many: await openManyLineSale(org, many, need, `${reference}M`),
         shipments: [],
         drafts: [],
         issued: [],
@@ -840,6 +846,50 @@ export class WriteChain {
 
       return response;
     });
+  }
+
+  /**
+   * Ship of a sale of many lines (ADR-097, review 56): one unit of each of
+   * its lines from the organization's whole site, lots left to the
+   * server, so Ship walks every shelf and every lot of each line. Each
+   * connection ships its own sale of its own hot items, so no two wait on
+   * one product's lock (ADR-045).
+   */
+  shipMany(): Scenario {
+    return this.write('POST shipments (many lines)', (bench) =>
+      bench.org.session.send(
+        'POST',
+        `/orders/${bench.many.orderId}/shipments`,
+        {
+          fromLocationId: bench.org.siteId,
+          lines: bench.many.lines.map(({ lineId }) => ({
+            lineId,
+            quantity: '1',
+          })),
+        },
+      ),
+    );
+  }
+
+  /**
+   * The Shipments tab of the sale Ship of many lines shipped (ADR-097,
+   * review 56): by then its connection's every Ship, each of every line,
+   * the most shipments an order of this run has. Timed after that write,
+   * so it reads what the write made.
+   */
+  shipmentsTab(): Scenario {
+    return {
+      name: 'GET /orders/:id/shipments (many)',
+      kind: 'read',
+      budgetMs: READ_BUDGET_MS,
+      send: (worker) => {
+        const bench = this.benches[worker];
+        return bench.org.session.send(
+          'GET',
+          `/orders/${bench.many.orderId}/shipments`,
+        );
+      },
+    };
   }
 
   /** Untimed: a draft for every shipment the shipping run made. */
@@ -1158,6 +1208,49 @@ async function openListedSale(org: Org, reference: string): Promise<string> {
   });
 
   return order.id;
+}
+
+/**
+ * The hot items of one connection's sale of many lines: the org's hot
+ * items shared out among its connections, none shared, up to six lines,
+ * as many as a seeded sale has. Where there are more connections than hot
+ * items, one each, shared round.
+ */
+function manyHots(org: Org, slot: number, perOrg: number): Hot[] {
+  const count = Math.max(1, Math.min(6, Math.floor(org.hot.length / perOrg)));
+  return Array.from(
+    { length: count },
+    (_, index) => org.hot[(slot * count + index) % org.hot.length],
+  );
+}
+
+/** A confirmed sale of each item named, the quantity on every line. */
+async function openManyLineSale(
+  org: Org,
+  hots: Hot[],
+  quantity: number,
+  reference: string,
+): Promise<Bench['many']> {
+  const { order } = await org.session.json<CreatedOrder>('POST', '/orders', {
+    partnerId: org.anchors.customerId,
+    direction: 'sale',
+    reference,
+    lines: hots.map((hot) => ({
+      variantId: hot.variantId,
+      quantityOrdered: String(quantity),
+      unitPrice: '10.00',
+      currency: 'CAD',
+    })),
+  });
+
+  await org.session.json('PATCH', `/orders/${order.id}`, {
+    status: 'confirmed',
+  });
+
+  return {
+    orderId: order.id,
+    lines: order.lines.map((line) => ({ lineId: line.id })),
+  };
 }
 
 /** On hand for one product on one shelf, every lot, in exact units. */

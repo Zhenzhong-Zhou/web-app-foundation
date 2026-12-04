@@ -239,7 +239,9 @@ answers:
     from the organization's whole site: Ship from's places and the
     shipment's preview (a POST that writes nothing), each on a sale with
     no pick list and on one with a list to follow, the preview asked for
-    what the list prints;
+    what the list prints; and the Shipments tab (review 56) of the sale
+    the write below ships many lines of, read after that write, when it
+    holds every shipment its connection made;
   - Home (ADR-058), an owner's and a newcomer's, and Recently opened;
   - dates and sorting (ADR-057): the first page of the invoices by total
     and the orders by expected date, and the invoices and movements of the
@@ -252,8 +254,10 @@ answers:
   up to the next 100 ms (ADR-051, amended for #547).
 - **Writes, p95 under 500 ms:** receiving into a new lot, printing a pick
   list from the whole site for a sale of the organization's hot items,
-  six lines, shipping with lots chosen earliest expiry first, issuing an
-  invoice, issuing a credit.
+  six lines, shipping with lots chosen earliest expiry first, shipping one
+  unit of each line of a sale of many lines from the whole site (review
+  56: up to six, the organization's hot items shared out so no two
+  connections ship one product), issuing an invoice, issuing a credit.
   Perf makes its own orders and invoices for these before timing, so it
   reruns on the same seed.
 
