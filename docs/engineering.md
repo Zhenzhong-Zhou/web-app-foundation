@@ -314,7 +314,14 @@ steps; this section stays the rule.
   The runner cannot see a branch that is not pushed (2 December 2026):
   no pick that may add a manual check is run while a branch built on
   the Mac is unpushed. The runner's folder is freed before a run
-  starts, and a merge line never touches it. A probe costs about 12 US
+  starts, and a merge line never touches it. One runner fix at a time
+  (2 December 2026): the next starts once the one before it is merged.
+  Each adds its Regressions entry at the same line of
+  `docs/manual-checks.md`, so two open at once conflicted there (#778,
+  then #780), where one started after the other's merge did not
+  (#781). Beside a build a fix can also take longer than its guess:
+  #569's first full verify met a flaky test and ran whole again, 69
+  minutes. A probe costs about 12 US
   cents, and a pick takes 20 to 50 minutes by `--spent`'s own list:
   the chat had said a cent, and 30 minutes for #758's, which took 47.
 - **Cloud sessions** (Claude Code on the web, from October 2026): one new

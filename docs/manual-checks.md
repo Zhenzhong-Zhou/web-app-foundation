@@ -5847,6 +5847,7 @@ first.
   "dialog" and nothing more, #549)* With VoiceOver on, open an item's page
   and press History: the panel is announced as "History, dialog". The same
   in Français and 简体中文, by their word for History.
+
 - **MC-R119** *(On a type's tab, Uncategorised emptied said "Every item has
   a category." while other types still held items with none, #591)* On
   Items' Raw materials tab, with every raw material in a category and a

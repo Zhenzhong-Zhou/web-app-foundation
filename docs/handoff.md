@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 2 December 2026
+# web-app-foundation — handoff, 3 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 2 December 2026:
+On 3 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -25,21 +25,38 @@ On 2 December 2026:
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
 - **Expired lots and the pick list, ADR-097** ([#333], [#670], [#156]),
-  with [its ADR](adr/0097-expired-lots-and-the-pick-list.md): planned on
-  2 December on `adr-097-expired-lots-pick-list`, from `main` at
-  f906c9d0, `main` at 5407914f merged in the same day (0b73c38e), its
-  requirements confirmed before drafting and its questions answered 1a
-  to 8a. Picking never takes an expired lot, by
-  the usable-stock test, on Ship, a release and a top-up, by the rule
-  or by hand; Ship takes from a whole site, each lot from its own
-  shelf, and Ship from lists only the places that hold the goods; a
-  pick list is printed, stored, and followed by Ship; an order gains an
-  internal picking note. Six smaller steps may drop when the branch
-  runs past 6 December: [#698], a customer's minimum shelf life,
-  [#696], the orders rules file ([#652]), Record output's two expiry
-  rules ([#331], [#442]) and a value printed once ([#747]). Its boards
-  are the canvas's row "订单 第三版 · Orders v3". **Next:** its build,
-  by its brief in the ignored `tmp/adr-097-expired-lots-pick-list/`.
+  with
+  [its ADR and its as-built](adr/0097-expired-lots-and-the-pick-list.md):
+  planned on 2 December and built on 2 and 3 December on
+  `adr-097-expired-lots-pick-list`, from `main` at f906c9d0, by its
+  brief, versions 1 to 16, in the ignored
+  `tmp/adr-097-expired-lots-pick-list/`: 64 commits and its as-built,
+  pull request [#801]. Picking never takes an expired lot, by the
+  usable-stock test, on Ship, a release and a top-up, by the rule or by
+  hand. Ship takes from a whole site, each lot from its own shelf, and
+  Ship from lists only the places that hold the goods, each line filled
+  with what can ship. A pick list is printed, every print kept, and
+  Ship follows the latest; an order has an internal picking note.
+  Three requirements were added while it was built: an organization
+  may choose that Ship needs a pick list, off by default; a shipment
+  keeps the list it followed and says what differed and why; and Ship
+  takes the two names signed on the list, a second person's check
+  being the organization's second choice. A shipment's carrier and
+  tracking number can be corrected after Ship. All six steps that might
+  drop were built: [#698], a customer's minimum shelf life, [#696], the
+  orders rules file ([#652]), Record output's two expiry rules
+  ([#331], [#442]'s first point) and a value printed once ([#747]);
+  [#783] rode with them. Six migrations, 0089 to 0094, each adding
+  only; seven error codes; no breaking change, the revision still 7.
+  At large Ship of 5 lines reads 157 ms against 500. Its reviews walked
+  `ship` and `make`, every task finished, and left 59 findings: 31
+  mended, 19 filed as [#788] to [#799], 8 left. Filed beside the
+  build: [#777], [#785] to [#787] and [#800]. The full verify passed at
+  54d48dd2 on 3 December. One commit followed it, 77c42c57, the pick
+  list printing a long item code whole: its gate is the pull request's
+  checks and every browser, run by hand on it. **Left:** the merge and
+  what follows it (Still to do, by hand). **Next:** branch 2 of
+  December's plan, returns to a supplier ([#262], [#671]).
 - **A new password, ADR-096** ([#725]), with
   [its ADR and its as-built](adr/0096-a-new-password.md): planned on 30
   November and built on 1 December on `fix-725-leaked-passwords`, from
@@ -113,13 +130,32 @@ On 2 December 2026:
   for [#731] among them (39 minutes, 1.42 US dollars). The session
   that ran the last of them counts about 18.08 US dollars for its own
   picks, over seventeen runs and one probe.
-- **Drawn on the canvas and not built:** the rows "Orders v1" and
-  "Orders v3" (the pick list, Ship from a whole site, expired lots, the
-  flow and the states) wait for `adr-097-expired-lots-pick-list`, which
-  builds them. The returns board of "Orders v1" ([#671]) waits for the
-  branch after it, returns to a supplier ([#262]). Of "Orders v2", the
-  packing slip's signing block is built ([#746]). A value printed once
-  ([#747]) is still to draw, before its step.
+- **The fix runner beside the build, 2 December:** four more merged,
+  each squashed, none from the branch's areas: [#776] ([#591]),
+  Uncategorised emptied naming the open tab's type; [#778] ([#549]),
+  History's side panel named by its heading; [#780] ([#569]), Items'
+  No results naming the filters on; and [#781] (part of [#545]), one
+  Undo for every message that offers it. [#545] stays open under a new
+  title for what [#781] left: on a phone the message with Undo above
+  any pinned bar. Two fixes open at once conflicted in
+  `docs/manual-checks.md`, so the next now starts once the one before
+  it is merged ([engineering.md](engineering.md#how-code-is-delivered)).
+  [#782] is the flaky test [#569]'s full verify met, a run's close,
+  "lists each line off plan"; [#779], the bell showing only the newest
+  20 notifications, was filed the same day. The credit month stands at
+  about 53.65 of its 100 US dollars on 2 December. Shortlisted and not
+  run, each waiting on a choice: [#543], [#580], [#475], [#482], [#560]
+  and [#753]. Candidates for the runner before the credit's month ends
+  on 9 December, each `fix-now`: [#785], [#777], [#788] and [#792].
+- **Drawn on the canvas and not built:** of the row "Orders v1", the
+  returns board ([#671]) waits for the next branch, returns to a
+  supplier ([#262]). The rows "Orders v3" to "Orders v8" are built by
+  ADR-097's branch ([#801]): v3 the pick list, Ship from a whole site
+  and expired lots; v4 and v5 a value printed once ([#747]); v6 Ship
+  needs a pick list, and what a shipment differed by; v7 and v8 the
+  signed names and the second person's check. One thing differs from
+  the boards: Print pick list stays under Ship from, not beside Ship.
+  Of "Orders v2", the packing slip's signing block is built ([#746]).
 - **The counts kept ready, ADR-095** ([#716], [#625]), with
   [its ADR and its as-built](adr/0095-the-counts-kept-ready.md): built
   from 27 to 29 November on `adr-095-counts-kept-ready`, from `main` at
@@ -846,7 +882,7 @@ On 2 December 2026:
   ADR-090 a pick
   comes from an export of the issues, and one that names more than about
   five files goes to the Mac.
-- **About 3 December:** replace Render's free database before it expires
+- **4 December:** replace Render's free database before it expires
   on 5 December, by
   [`render.md`, "Replacing the database"](runbooks/render.md#replacing-the-database),
   warning anyone besides the maintainer who uses the app: three
@@ -859,8 +895,9 @@ On 2 December 2026:
   Render deletes the old one
   about 19 December. Record the new dates here. A free Render database lasts 30
   days, so until a paid one this comes back monthly; Neon and Supabase
-  are free candidates for the replacement. Not done on 2 December: it
-  is the first job by hand.
+  are free candidates for the replacement. Not done on 3 December: it
+  is the first job by hand on 4 December, in one sitting, with no run
+  going on and no merge during it.
 - **Each evening to 9 December:** the scheduled backup is read, and
   where none came that day it is run by hand, `gh workflow run
   backup.yml`. The last by hand was run 46924391604, on 2 December at
@@ -885,6 +922,36 @@ On 2 December 2026:
 
 ## Still to do, by hand
 
+- **[#801], before and after its merge:** first the pull request's
+  checks and the run of every browser on 77c42c57 (run 47273696644) are
+  read. Then the merge, as a merge commit, `gh pr merge 801 --merge`;
+  `main`'s Deploy, a green one meaning migrations 0089 to 0094 applied;
+  on the live site, a sale shipped from a whole site and its pick list
+  opened; the comment on [#751], waiting in the ignored
+  `tmp/adr-097-expired-lots-pick-list/issue-751-comment.md`; and the
+  weekly Performance run on `main`, cancelled on 30 November, run again
+  and read, to see that it judges (the review's 57). MC-615 to MC-623
+  and the new guides were written from the code and are still to walk
+  in a browser. The orders rules file's 35 findings wait in the ignored
+  `tmp/rules-file/orders.md` for one issue, as [#426] holds production
+  orders', unless `gh issue list --state all --search "what the rules
+  file found"` shows it filed. Then `/triage`,
+  `scripts/prune-branches.sh --yes`, `scripts/clean-local.sh`, Project
+  knowledge re-synced, and `foundation_perf_small` dropped, the small
+  volume's manifest now naming `foundation_perf_s97`.
+- **The staff's way in, still to decide:** when the staff see the
+  application (proposed: 15 minutes in person in the week of 14 to 18
+  December, invitations right after); what the live demo organization
+  holds; whether the last database of December is restored from the
+  backup, so accounts and what staff entered stay; and whether the
+  earlier inventory project's data is loaded by a one-off script
+  through the application's own API, its files kept out of the
+  repository. Known already: nobody is invited before a database is
+  replaced, since its replacement starts empty; the free web service
+  sleeps after 15 minutes, and the next visit waits about a minute;
+  `seed:demo` refuses a production database, so a live demo
+  organization starts empty; and the application has no scanning yet
+  ([#441]).
 - **After [#767]'s merge, as it stands on 2 December:** done on 1
   December: the merge, as a merge commit; `main`'s Deploy; the by-hand
   checks 2 and 3 on the live site, the start line in Render's log and a
@@ -1191,7 +1258,7 @@ to three days; the days are a guess, corrected as branches finish.
 
 | # | Branch | Issues | Days |
 | --- | --- | --- | --- |
-| 1 | Expired lots with the pick list, ADR-097 (Where things stand) | [#333], [#670], [#156] | 2 to 6 December |
+| 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, with [#671] | [#262] | 7 to 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
@@ -1199,6 +1266,8 @@ to three days; the days are a guess, corrected as branches finish.
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
 | 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
 
+- **Branch 1 took two of its five days,** so branch 2 can start once
+  [#801] is merged and the database replaced.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -1309,7 +1378,8 @@ them:
       ([#333], [#670]), and built with them, Ship from listing only
       the places that hold the order's items, with their quantities
       ([#156]), and a value printed once on a two-language document
-      ([#747]); then a pull request for the
+      ([#747]), built on 2 and 3 December as [#801] (Where things
+      stand); then a pull request for the
       later rules of the clean-up's list ([#724]), those that need a
       decision or a fix; then products renamed to items in the code, the API and the
       database ([#553]), ADR-092 amended, as two pull requests: first,
@@ -1318,7 +1388,8 @@ them:
       expand then contract, over two deploys. No fix runner pull
       request merges while the second is open;
       with the next branch that changes
-      orders, [#671], [#674] and [#652], an orders rules file; waiting
+      orders, [#671] and [#674], the orders rules file ([#652])
+      being built ([#801]); waiting
       on a trigger or a decision, [#667], [#668] and [#670]'s stages;
       each person choosing their main
       action and More's order, later; then [#310]'s
@@ -1330,7 +1401,12 @@ them:
    7. expired lots, built right after [#725] since 30 November (6,
       above): [#333] with [#331] and [#442], a new lot's expiry
       and its batch code, and [#670]'s pick list, Ship taking from a
-      whole site; lot labels ([#441], `later`) after it. Then, decided on
+      whole site, built as [#801] but for the batch code and a shelf
+      life per product ([#442]) and the stages of [#670]; lot labels
+      ([#441], `later`) after it, with a pick list printed with lots
+      chosen by hand ([#786]), a number of its own for a run, a
+      shipment and a pick list ([#787]), and one shipment without the
+      second check ([#800]), each `later`. Then, decided on
       10 November, demo data from an earlier inventory project through
       the app's own CSV import ([#552]), its own ADR: items, partners,
       locations, then opening stock by lot, the data anonymized and kept
@@ -1603,10 +1679,12 @@ Not repeated here; each list has one home:
 [#470]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/470
 [#472]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/472
 [#473]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/473
+[#475]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/475
 [#476]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/476
 [#477]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/477
 [#478]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/478
 [#481]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/481
+[#482]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/482
 [#483]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/483
 [#486]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/486
 [#487]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/487
@@ -1636,9 +1714,12 @@ Not repeated here; each list has one home:
 [#534]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/534
 [#536]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/536
 [#539]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/539
+[#543]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/543
+[#545]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/545
 [#546]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/546
 [#547]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/547
 [#548]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/548
+[#549]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/549
 [#550]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/550
 [#551]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/551
 [#552]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/552
@@ -1663,10 +1744,12 @@ Not repeated here; each list has one home:
 [#575]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/575
 [#576]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/576
 [#577]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/577
+[#580]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/580
 [#587]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/587
 [#588]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/588
 [#589]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/589
 [#590]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/590
+[#591]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/591
 [#593]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/593
 [#594]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/594
 [#595]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/595
@@ -1816,3 +1899,19 @@ Not repeated here; each list has one home:
 [#773]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/773
 [#774]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/774
 [#775]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/775
+[#776]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/776
+[#777]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/777
+[#778]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/778
+[#779]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/779
+[#780]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/780
+[#781]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/781
+[#782]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/782
+[#783]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/783
+[#785]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/785
+[#786]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/786
+[#787]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/787
+[#788]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/788
+[#792]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/792
+[#799]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/799
+[#800]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/800
+[#801]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/801

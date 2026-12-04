@@ -465,7 +465,7 @@ follows is what the order itself allows.
   settings switches it, on its Stock tab, for every site alike; each
   change is in the Activity log with what it was before, and a role
   that may ship and not change settings is refused.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "is changed only by whoever may change the organization’s settings, each change in the Activity log" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads its own organization’s switch alone" ·
   [test](../../client/src/settings/organization-page.test.tsx) "turns on Ship needs a pick list on Stock, saying what on means, and saves it" ·
@@ -482,7 +482,7 @@ follows is what the order itself allows.
   place covers nothing here. Lots chosen by hand ship once a list covers
   the line, so fewer than the list is chosen lots, with a reason (below).
   With it off, nothing is checked.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "off, the default: ships with no list as before, and the read says no list is needed and covers nothing" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a line of each kind with no list, nothing moved, saying to print first, with its line" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a list printed from another place, which covers its own place alone" ·
@@ -499,7 +499,7 @@ follows is what the order itself allows.
   until the list is printed, when the dialog follows it. A line the
   list does not cover is named in amber under it, with both ways on,
   print again or clear its quantity, and Ship is off while it has one.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-needs-a-pick-list-a-choice-for-each-organization-r14-s30b) ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "with the flag off, needs no list: Print pick list stays a quiet button and Ship is on" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "with no list from the place chosen, says so, Print pick list is the main button with the focus and Ship is off; printed, Ship is on" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "names a line the list does not cover in amber, Ship off while it has a quantity; cleared, the other line ships" ·
@@ -516,7 +516,7 @@ follows is what the order itself allows.
   more. The list reaches only whoever may ship and see places, as the
   order's pick lists do; who shipped is sent only with the list or a
   name signed, where the tab says it.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no list for a shipment that follows none, nor a reason sent with it, and sends no one as who shipped" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps the list a shipment followed as printed, what could not be picked no difference, and no reason sent with it" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "still reads its list and what differed once voided" ·
@@ -536,7 +536,7 @@ follows is what the order itself allows.
   a line another shipment standing since the print carried before it,
   which was done with the list and picked afresh. A lot's code corrected
   or a place renamed later changes nothing.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads a line the shipment leaves out as no difference" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "judges no line a shipment standing since the print carried before, so a second shipment beside a covered line reads as it left, while the switch is off" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "reads stock with no lot taken from another shelf than printed as its difference, by its place, shipped without a reason while the switch is off" ·
@@ -557,7 +557,7 @@ follows is what the order itself allows.
   not cover. The Activity log names the list, by reference, whether it
   left as printed, how many differences it had and whether a reason was
   given, never the reason's words.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "on: refuses a Ship that differs with no reason, at its field and nothing moved, and ships it with one" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "names in the Activity log the list followed, whether it left as printed, how many differences and that a reason was given, never its words" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "asks why only where it may differ: not as printed, but for another quantity, lots chosen by hand, or a line the list does not cover" ·
@@ -570,12 +570,12 @@ follows is what the order itself allows.
   left than the customer needs** on the day it left, chosen by hand or
   printed before they became so: a count, never a lot's code, and
   nothing where the customer has no minimum.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
   [test](../../server/test/shipments.e2e-spec.ts) "counts in the shipment’s Activity log entry the lots that left with fewer days than the customer needs, and says nothing without a minimum (S37a)"
 - **A printed lot short on its shelf links to its movements there since
   the print,** "See what moved" at the end of its amber line in Ship, in
   a new tab, so what is typed in Ship stays.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--a-shipment-keeps-the-list-it-followed-and-says-what-differed-and-why-r15-s31a) ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "links a printed lot short on its shelf to its movements there since the print, in a new tab, from the organization’s day (R15)" ·
   [test](../../client/e2e/pick-list.spec.ts) "the amber line for a lot short on its shelf links to its movements there since the print, in a new tab, and what was typed stays" ·
   [Help](../../client/src/help/guides/en/orders.md#when-a-shipment-differs-from-its-list-differs) ·
@@ -592,7 +592,7 @@ follows is what the order itself allows.
   typed later, by someone else, in Edit shipment details; no
   document a customer or supplier gets prints them. The shipment's
   Activity log entry holds both as given.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps both names as typed, trimmed, read back on the order’s shipments and held as given in the Activity log" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a name over 100 characters, at Ship and at a correction" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "keeps no names sent with a shipment that follows no list, at Ship or at a correction" ·
@@ -620,7 +620,7 @@ follows is what the order itself allows.
   on alone it is refused, saying to turn the first on, and the table
   refuses it too; turning the first off turns it off in the same save,
   the Activity log keeping both changes.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "both switches off, the default: ships a list followed with neither name" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "the first on: refuses no Picked by at its field, nothing moved, and ships with Picked by alone" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "both on: refuses no Checked by and the same name in other capitals, nothing moved, and ships with two names" ·
@@ -643,7 +643,7 @@ follows is what the order itself allows.
   made the same; a shipment made before a switch was turned on stays as
   it is until its names are corrected. Its log entry holds each name
   changed, from and to, so the first one entered outlives it.
-  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-latest-print-is-stored-and-ship-follows-it-r8-4a) ·
+  [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--the-names-signed-on-the-list-and-a-check-by-a-second-person-r16-s32a-s33a) ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "corrects one name in Edit shipment details, its entry holding the name before and after, the first entry kept" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a required name emptied at a correction, and the two made the same while a second person checks, leaving a shipment from before the switches as it is" ·
   [test](../../server/test/pick-lists.e2e-spec.ts) "refuses a correction to a role that may not edit shipment details" ·

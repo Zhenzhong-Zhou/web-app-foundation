@@ -106,3 +106,21 @@ returned did leave, and is corrected with a return instead.
 - **The minimum remaining shelf life per customer,** deferred above, is
   a step of ADR-097's branch that may drop; its as-built says whether
   it was built.
+
+## Amendment (December 2026) — what a shipment keeps, and what is corrected after Ship (ADR-097)
+
+ADR-097's as-built changes two things said above, and settles a third.
+
+- **A shipment is no longer immutable apart from a void.** Its carrier
+  and its tracking number can be given or corrected after Ship, and so
+  can the two names signed on its pick list, in Edit shipment details.
+  What moved cannot: the lines, the lots, the place and the day change
+  only by a void or a return, and a voided shipment takes no
+  correction. There is still no `updated_at`: the Activity log keeps
+  each value before and after, and when.
+- **A shipment keeps the pick list it followed,** and why it differed
+  from it where it did, both written once, at Ship.
+- **The minimum remaining shelf life per customer is built,** as
+  ADR-052's amendment of the same month records: picking for a
+  customer's sales leaves out a lot with fewer days left, and one
+  chosen by hand ships with a warning.

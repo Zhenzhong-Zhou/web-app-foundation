@@ -58,3 +58,15 @@ Re-ordering what already
 arrived. Copying only the shortfall is a backorder, which means something
 different, and one button with two behaviours depending on data is how a control
 becomes untrustworthy. Open below.
+
+## Amendment (December 2026) — what a duplicate copies today (#652)
+
+Found while the orders rules file was written from the code and its
+tests: the Copied list above is the one of September 2026, and later
+ADRs added fields without coming back to it. A duplicate also copies
+the sample mark, the picking note (ADR-097), each line's price with
+where it came from, a line with no price being priced from the list as
+a new line is, and a purchase's delivery site while that site is still
+in use (ADR-071, amended). The rule is unchanged: each of these is a
+choice a person made for the order, not a snapshot of something that
+happened. `docs/rules/orders.md` holds the list with its tests.

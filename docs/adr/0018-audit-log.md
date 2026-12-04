@@ -80,3 +80,19 @@ guarantee.
 `@Audited()` on a `@Public()` route logs a warning and writes
 nothing: `audit_log.organization_id` is `NOT NULL` by design, and there is no
 tenant to attribute the event to.
+
+## Amendment (December 2026) — two typed names in a payload, on purpose (#801)
+
+A payload is still opt-in and explicit, and it still holds a catalogue
+code or a quantity, never a note. One exception is made on purpose
+(ADR-097, R16): Picked by and Checked by, the two names typed from a
+signed pick list, are kept in the payload when a shipment is recorded
+and when Edit shipment details corrects one, the value before and
+after. A name that can be changed needs its first entry kept, and the
+Activity log is the only place that keeps it. They are names as
+signed on a paper, not accounts, and may be of people with no account.
+The comment on `recordContext`, which says a value never names a
+person, stands for every other caller; the call that records the names
+says why it differs. A shipment's carrier and tracking number are kept
+the same way, as an order's reference is: short typed values that are
+no note and name no person.
