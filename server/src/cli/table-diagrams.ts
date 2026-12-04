@@ -80,6 +80,12 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
     'valuation_pools',
     'waiting_pools',
   ],
+  'supplier-returns': [
+    'supplier_return_credits',
+    'supplier_return_lines',
+    'supplier_return_lots',
+    'supplier_returns',
+  ],
   'tax-codes': ['tax_code_components', 'tax_codes'],
   audit: ['audit_log'],
   auth: ['account_events', 'auth_tokens', 'sessions'],

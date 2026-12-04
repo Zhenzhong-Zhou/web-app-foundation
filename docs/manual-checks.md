@@ -5793,6 +5793,26 @@ site, after a deploy that changes the setting, the route or the relay.
   Account, Help's "If something is refused" says a new password too easy to
   guess, or found in a leak, is refused, and to choose a different one.
 
+## 44. Returns to a supplier (ADR-098)
+
+- **MC-4401** *(ADR-098, R1, R2)* Only what came can go back. On a
+  confirmed purchase that received 100 of an item and 30 and 18 of a
+  tracked one's two lots, raise a supplier return for 60 of the first and
+  10 of the first lot: it takes the next SR- number, reads Open, and
+  Inventory, Stock value and Reorder are as they were. Raise a second for
+  41 of the first item: refused, "Only 40 more of … can go back on PO-…
+  100 were received and 60 are already on returns.", and nothing is
+  saved, the next one raised taking the number the refused one did not.
+  Name a lot counted in by hand: refused, "Lot … did not come on PO-…",
+  saying to choose a lot it received or to raise a return with no
+  purchase order. Cancel the first return, and all 100 may go again. A
+  draft, a cancelled purchase and a sale are refused, each saying which.
+  Raised with no purchase, naming a supplier and a typed price, it is
+  held to what is on hand instead. A role with Orders' view alone reads a
+  return and raises none; one without See prices reads no price. In
+  Français and 中文 each refusal reads in its language, quantities as the
+  page writes them, 40 not 40.0000.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -8813,3 +8833,5 @@ first.
   offers Record output…: MC-R127 added.
 - 2026-12-04: #777, Release offers no Choose lots where the run is made,
   and the server refuses lots sent there: MC-R128 added.
+- 2026-12-04: ADR-098, supplier returns raised, changed and cancelled on
+  the server: section 44, MC-4401.

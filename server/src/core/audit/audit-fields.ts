@@ -937,6 +937,22 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.lot', defaultMessage: 'Lot codes' }),
     read: 'text',
   },
+  // The supplier return series' settings in a numbering change (ADR-098).
+  supplierReturn: {
+    name: t({
+      id: 'audit.field.supplierReturn',
+      defaultMessage: 'Supplier returns',
+    }),
+    read: 'text',
+  },
+  // The supplier's own number for a return to them (ADR-098).
+  supplierReturnNumber: {
+    name: t({
+      id: 'audit.field.supplierReturnNumber',
+      defaultMessage: 'Supplier’s return number',
+    }),
+    read: 'text',
+  },
   filters: {
     name: t({ id: 'audit.field.filters', defaultMessage: 'Filters' }),
     read: 'text',

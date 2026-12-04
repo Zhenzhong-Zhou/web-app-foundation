@@ -5,14 +5,9 @@ import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { dayIn } from '../../common/today';
 import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
-import {
-  DEFAULT_NUMBERING,
-  documentNumbering,
-  lotFormerCodes,
-  lots,
-} from '../../database/schema';
+import { lotFormerCodes, lots } from '../../database/schema';
 import { calendarDay, t } from '../../i18n/translate';
-import { takeNumber } from './document-numbers';
+import { openSeries, takeNumber } from './document-numbers';
 
 /**
  * Writes the lot series' default for an organization that has none
@@ -25,16 +20,7 @@ export async function openLotSeries(
   tx: Transaction,
   organizationId: string,
 ): Promise<void> {
-  await tx
-    .insert(documentNumbering)
-    .values({ organizationId, documentType: 'lot', ...DEFAULT_NUMBERING.lot })
-    // The series' own key, so no other conflict is ever swallowed.
-    .onConflictDoNothing({
-      target: [
-        documentNumbering.organizationId,
-        documentNumbering.documentType,
-      ],
-    });
+  await openSeries(tx, organizationId, 'lot');
 }
 
 /**

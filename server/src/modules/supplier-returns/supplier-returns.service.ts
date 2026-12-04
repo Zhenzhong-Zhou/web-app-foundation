@@ -1,0 +1,725 @@
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, eq, sql } from 'drizzle-orm';
+
+import type { Locale } from '../../common/locales';
+import { recordPrevious } from '../../core/audit/audit-context';
+import { todayOf } from '../../core/organizations/time-zone';
+import type { Transaction } from '../../database/database.module';
+import {
+  partners,
+  type SupplierReturnAnswer,
+  supplierReturnLines,
+  supplierReturnLots,
+  type SupplierReturnReason,
+  supplierReturns,
+  type SupplierReturnStatus,
+} from '../../database/schema';
+import { TenantDb } from '../../database/tenant-db.service';
+import { t } from '../../i18n/translate';
+import { openSeries, takeNumber } from '../numbering/document-numbers';
+import { loadOrder } from '../orders/load-order';
+import { itemName, namesIn } from '../stock/item-name';
+import { placesSeen } from '../stock/place-paths';
+import type {
+  RaiseSupplierReturnDto,
+  SupplierReturnLineDto,
+} from './dto/raise-supplier-return.dto';
+import type {
+  SupplierReturnableLine,
+  SupplierReturnablePurchase,
+  SupplierReturnDetail,
+  SupplierReturnLine,
+  SupplierReturnLot,
+} from './dto/supplier-return-response.dto';
+import type { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
+import { lockOpen, NO_SUCH_RETURN } from './lock-open';
+import {
+  assertReturnablePurchase,
+  type CheckedLine,
+  checkedLines,
+  type ReturnSource,
+} from './return-limits';
+
+const uuid = (id: string) => sql`${id}::uuid`;
+
+/** A line whose reason is Other, kept without a note to say why (A4). */
+const OTHER_NEEDS_NOTE = () =>
+  t({
+    id: 'supplierReturns.otherNeedsNote',
+    defaultMessage:
+      'A line whose reason is Other needs a note saying why it goes back.',
+  });
+
+/**
+ * Supplier returns (ADR-098): raised from a purchase or with no purchase,
+ * read, changed and cancelled while open, and what may still go back from
+ * a purchase. Raising moves nothing: stock, its value and every count stay
+ * as they were until Ship back.
+ */
+@Injectable()
+export class SupplierReturnsService {
+  private readonly logger = new Logger(SupplierReturnsService.name);
+
+  constructor(private readonly tenantDb: TenantDb) {}
+
+  /**
+   * A return with its lines and their lots, each item named in the
+   * reader's language; a line's price only to a reader who may see an
+   * order's prices (ADR-080).
+   */
+  findById(
+    supplierReturnId: string,
+    seesPrices: boolean,
+    locale: Locale,
+  ): Promise<SupplierReturnDetail> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const org = uuid(organizationId);
+      const { rows } = await tx.execute<{
+        id: string;
+        number: string;
+        status: SupplierReturnStatus;
+        partner_id: string;
+        partner_name: string;
+        order_id: string | null;
+        order_number: string | null;
+        supplier_return_number: string | null;
+        note: string | null;
+        raised_by_name: string;
+        created_at: Date;
+        closed_at: Date | null;
+        cancelled_at: Date | null;
+      }>(sql`
+        select sr.id, sr.number, sr.status, sr.partner_id,
+          p.name as partner_name, sr.order_id, o.number as order_number,
+          sr.supplier_return_number, sr.note, u.name as raised_by_name,
+          sr.created_at, sr.closed_at, sr.cancelled_at
+        from supplier_returns sr
+        join partners p
+          on p.id = sr.partner_id and p.organization_id = sr.organization_id
+        join users u on u.id = sr.created_by
+        left join orders o
+          on o.id = sr.order_id and o.organization_id = sr.organization_id
+        where sr.organization_id = ${org}
+          and sr.id = ${uuid(supplierReturnId)}
+      `);
+
+      const [row] = rows;
+      if (!row) throw new NotFoundException(NO_SUCH_RETURN());
+
+      return {
+        id: row.id,
+        number: row.number,
+        status: row.status,
+        partnerId: row.partner_id,
+        partnerName: row.partner_name,
+        orderId: row.order_id,
+        orderNumber: row.order_number,
+        supplierReturnNumber: row.supplier_return_number,
+        note: row.note,
+        raisedByName: row.raised_by_name,
+        createdAt: new Date(row.created_at),
+        closedAt: row.closed_at && new Date(row.closed_at),
+        cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
+        lines: await linesOf(tx, organizationId, row.id, seesPrices, locale),
+      };
+    });
+  }
+
+  /**
+   * What may still go back to the supplier from one purchase (R2), the one
+   * read Return to supplier… shows as sent: each received line with what
+   * came, what returns not cancelled already hold and what can still go;
+   * for a tracked line the lots this purchase received, how much of each
+   * came on it and how much is on hand, by place. A place's name only with
+   * locations.view, a price only with orders.view_prices.
+   */
+  returnable(
+    orderId: string,
+    seesPrices: boolean,
+    seesPlaces: boolean,
+    locale: Locale,
+  ): Promise<SupplierReturnablePurchase> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const order = await loadOrder(tx, organizationId, orderId, {
+        lock: false,
+      });
+      assertReturnablePurchase(order);
+
+      const [supplier] = await tx
+        .select({ name: partners.name })
+        .from(partners)
+        .where(
+          and(
+            eq(partners.organizationId, organizationId),
+            eq(partners.id, order.partnerId),
+          ),
+        );
+
+      const org = uuid(organizationId);
+      const names = namesIn(locale, organizationId);
+      const lines = await tx.execute<{
+        order_line_id: string;
+        variant_id: string;
+        product_id: string;
+        sku: string;
+        product_name: string;
+        variant_name: string | null;
+        tracks_lots: boolean;
+        received: string;
+        on_returns: string;
+        can_still_go: string;
+        unit_price: string | null;
+        currency: string | null;
+      }>(sql`
+        select ol.id as order_line_id, ol.variant_id,
+          product_variants.product_id, ol.sku,
+          ${names.productName} as product_name,
+          ${names.variantName} as variant_name,
+          product_variants.tracks_lots,
+          ol.quantity_fulfilled::text as received,
+          held.quantity::text as on_returns,
+          greatest(ol.quantity_fulfilled - held.quantity, 0)
+            ::numeric(18, 4)::text as can_still_go,
+          ol.unit_price::text as unit_price, ol.currency
+        from order_lines ol
+        join product_variants
+          on product_variants.id = ol.variant_id
+          and product_variants.organization_id = ol.organization_id
+        join products
+          on products.id = product_variants.product_id
+          and products.organization_id = ol.organization_id
+        cross join lateral (
+          select coalesce(sum(srl.quantity), 0)::numeric(18, 4) as quantity
+          from supplier_return_lines srl
+          join supplier_returns sr
+            on sr.id = srl.supplier_return_id
+            and sr.organization_id = srl.organization_id
+          where srl.organization_id = ${org}
+            and srl.order_line_id = ol.id
+            and sr.status <> 'cancelled'
+        ) held
+        where ol.organization_id = ${org}
+          and ol.order_id = ${uuid(order.id)}
+          and ol.quantity_fulfilled > 0
+        order by ol.id
+      `);
+
+      const lots = await tx.execute<{
+        variant_id: string;
+        lot_id: string;
+        code: string;
+        supplier_lot: string | null;
+        expires_at: string | null;
+        came: string;
+        on_hand: string;
+      }>(sql`
+        select m.variant_id, m.lot_id, l.code, l.supplier_lot,
+          l.expires_at::text as expires_at,
+          sum(m.quantity)::numeric(18, 4)::text as came,
+          (
+            select coalesce(sum(sl.quantity), 0)::numeric(18, 4)::text
+            from stock_levels sl
+            where sl.organization_id = ${org}
+              and sl.variant_id = m.variant_id
+              and sl.lot_id = m.lot_id
+          ) as on_hand
+        from stock_movements m
+        join lots l on l.id = m.lot_id and l.organization_id = m.organization_id
+        where m.organization_id = ${org}
+          and m.reference_type = 'purchase_order'
+          and m.reference_id = ${uuid(order.id)}
+          and m.reason = 'receipt'
+          and m.lot_id is not null
+        group by m.variant_id, m.lot_id, l.code, l.supplier_lot, l.expires_at
+        order by l.code
+      `);
+
+      const lotIds = lots.rows.map((lot) => lot.lot_id);
+      const places = lotIds.length
+        ? (
+            await tx.execute<{
+              lot_id: string;
+              location_id: string;
+              is_available: boolean;
+              quantity: string;
+            }>(sql`
+              select sl.lot_id, sl.location_id, loc.is_available,
+                sl.quantity::text as quantity
+              from stock_levels sl
+              join locations loc
+                on loc.id = sl.location_id
+                and loc.organization_id = sl.organization_id
+              where sl.organization_id = ${org}
+                and sl.lot_id in (${sql.join(lotIds.map(uuid), sql`, `)})
+                and sl.quantity > 0
+              order by sl.quantity desc, sl.location_id
+            `)
+          ).rows
+        : [];
+      const seen = await placesSeen(
+        tx,
+        organizationId,
+        places.map((place) => place.location_id),
+        seesPlaces,
+      );
+
+      return {
+        orderId: order.id,
+        orderNumber: order.number,
+        status: order.status,
+        partnerId: order.partnerId,
+        partnerName: supplier.name,
+        lines: lines.rows.map((line): SupplierReturnableLine => ({
+          orderLineId: line.order_line_id,
+          variantId: line.variant_id,
+          productId: line.product_id,
+          sku: line.sku,
+          description: itemName(line.product_name, line.variant_name),
+          tracksLots: line.tracks_lots,
+          received: line.received,
+          onReturns: line.on_returns,
+          canStillGo: line.can_still_go,
+          ...(seesPrices
+            ? { unitPrice: line.unit_price, currency: line.currency }
+            : {}),
+          lots: lots.rows
+            .filter((lot) => lot.variant_id === line.variant_id)
+            .map((lot) => ({
+              lotId: lot.lot_id,
+              code: lot.code,
+              supplierLot: lot.supplier_lot,
+              expiresAt: lot.expires_at,
+              came: lot.came,
+              onHand: lot.on_hand,
+              places: places
+                .filter((place) => place.lot_id === lot.lot_id)
+                .map((place) => ({
+                  locationId: place.location_id,
+                  ...seen(place.location_id),
+                  isAvailable: place.is_available,
+                  quantity: place.quantity,
+                })),
+            })),
+        })),
+      };
+    });
+  }
+
+  /**
+   * Raises a supplier return, open, with its number (ADR-098, R1, R2):
+   * from a purchase, confirmed or closed, held to what it received; or
+   * with no purchase, naming the supplier, held to what is on hand.
+   * Nothing moves.
+   *
+   * Refusals come before any write, in order: the purchase and the
+   * supplier both named, and a line whose reason is Other with no note
+   * (400); the purchase (404), a sale (400), a draft or a cancelled one
+   * (409), or a supplier of another organization (400); then each line's
+   * (checkedLines). The purchase is locked, so two returns raised from it
+   * at once each count the other.
+   */
+  async raise(
+    input: RaiseSupplierReturnDto,
+    actorId: string,
+  ): Promise<{ id: string }> {
+    if (input.orderId !== undefined && input.partnerId !== undefined) {
+      throw new BadRequestException(
+        t({
+          id: 'supplierReturns.purchaseOrSupplier',
+          defaultMessage:
+            'A return from a purchase goes back to its supplier. Send the purchase or the supplier, not both.',
+        }),
+      );
+    }
+    assertNoted(input.note, input.lines);
+
+    const raised = await this.tenantDb.transaction(
+      async (tx, organizationId) => {
+        let source: ReturnSource;
+        let partnerId: string;
+        if (input.orderId !== undefined) {
+          const order = await loadOrder(tx, organizationId, input.orderId);
+          assertReturnablePurchase(order);
+          source = { kind: 'purchase', order, except: null };
+          partnerId = order.partnerId;
+        } else {
+          partnerId = await this.supplier(tx, organizationId, input.partnerId!);
+          source = { kind: 'stock' };
+        }
+
+        const lines = await checkedLines(
+          tx,
+          organizationId,
+          input.lines,
+          source,
+        );
+
+        // After every refusal, so a refused return leaves no gap in the
+        // series; opened first for an organization registered while the
+        // deploy went on, which has no row for it yet.
+        await openSeries(tx, organizationId, 'supplier_return');
+        const number = await takeNumber(
+          tx,
+          organizationId,
+          'supplier_return',
+          await todayOf(tx, organizationId),
+        );
+
+        const [row] = await tx
+          .insert(supplierReturns)
+          .values({
+            organizationId,
+            number,
+            partnerId,
+            orderId: input.orderId ?? null,
+            supplierReturnNumber: input.supplierReturnNumber || null,
+            note: input.note || null,
+            createdBy: actorId,
+          })
+          .returning({
+            id: supplierReturns.id,
+            number: supplierReturns.number,
+          });
+
+        await insertLines(tx, organizationId, row.id, lines);
+        return row;
+      },
+    );
+
+    this.logger.log(`Supplier return ${raised.number} raised`);
+    return { id: raised.id };
+  }
+
+  /**
+   * Changes an open return (A3): its supplier's number, its note, and its
+   * lines, which replace every line and are held to the same limits,
+   * leaving this return's own out of what is already on returns. Where
+   * less is to leave than was raised, this is how the return is made to
+   * say so before Ship back (R3).
+   */
+  async update(
+    supplierReturnId: string,
+    input: UpdateSupplierReturnDto,
+  ): Promise<void> {
+    const previous = await this.tenantDb.transaction(
+      async (tx, organizationId) => {
+        const row = await lockOpen(
+          tx,
+          organizationId,
+          supplierReturnId,
+          'change',
+        );
+        const before = await sentLinesOf(tx, organizationId, row.id);
+
+        const note = input.note !== undefined ? input.note || null : row.note;
+        const reasons =
+          input.lines ?? before.map((line) => ({ reason: line.reason }));
+        assertNoted(note, reasons);
+
+        let lines: CheckedLine[] | null = null;
+        if (input.lines) {
+          const source: ReturnSource = row.orderId
+            ? {
+                kind: 'purchase',
+                order: await loadOrder(tx, organizationId, row.orderId),
+                except: row.id,
+              }
+            : { kind: 'stock' };
+          lines = await checkedLines(tx, organizationId, input.lines, source);
+        }
+
+        await tx
+          .update(supplierReturns)
+          .set({
+            supplierReturnNumber:
+              input.supplierReturnNumber !== undefined
+                ? input.supplierReturnNumber || null
+                : row.supplierReturnNumber,
+            note,
+          })
+          .where(
+            and(
+              eq(supplierReturns.organizationId, organizationId),
+              eq(supplierReturns.id, row.id),
+            ),
+          );
+
+        if (lines) {
+          await tx
+            .delete(supplierReturnLines)
+            .where(
+              and(
+                eq(supplierReturnLines.organizationId, organizationId),
+                eq(supplierReturnLines.supplierReturnId, row.id),
+              ),
+            );
+          await insertLines(tx, organizationId, row.id, lines);
+        }
+
+        return { row, lines: before };
+      },
+    );
+
+    // What it held, in the shape it is sent (ADR-018): the note stays out.
+    recordPrevious({
+      supplierReturnNumber: previous.row.supplierReturnNumber,
+      ...(input.lines ? { lines: previous.lines } : {}),
+    });
+    this.logger.log(`Supplier return ${previous.row.number} changed`);
+  }
+
+  /** Cancelled while open: nothing has left, so nothing comes back (A3). */
+  async cancel(supplierReturnId: string, actorId: string): Promise<void> {
+    await this.tenantDb.transaction(async (tx, organizationId) => {
+      const row = await lockOpen(
+        tx,
+        organizationId,
+        supplierReturnId,
+        'cancel',
+      );
+      await tx
+        .update(supplierReturns)
+        .set({
+          status: 'cancelled',
+          cancelledAt: new Date(),
+          cancelledBy: actorId,
+        })
+        .where(
+          and(
+            eq(supplierReturns.organizationId, organizationId),
+            eq(supplierReturns.id, row.id),
+          ),
+        );
+    });
+  }
+
+  /** The supplier of a return with no purchase: this organization's (400). */
+  private async supplier(
+    tx: Transaction,
+    organizationId: string,
+    partnerId: string,
+  ): Promise<string> {
+    const [partner] = await tx
+      .select({ id: partners.id })
+      .from(partners)
+      .where(
+        and(
+          eq(partners.organizationId, organizationId),
+          eq(partners.id, partnerId),
+        ),
+      );
+    if (!partner) {
+      throw new BadRequestException(
+        t({
+          id: 'supplierReturns.suchSupplier',
+          defaultMessage: 'No such supplier',
+        }),
+      );
+    }
+    return partner.id;
+  }
+}
+
+/** Other needs a note (A4): refused before anything is read. */
+function assertNoted(
+  note: string | null | undefined,
+  lines: { reason: SupplierReturnReason }[],
+): void {
+  if (!note && lines.some((line) => line.reason === 'other')) {
+    throw new BadRequestException(OTHER_NEEDS_NOTE());
+  }
+}
+
+/** Writes a return's lines, then their lots. */
+async function insertLines(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+  lines: CheckedLine[],
+): Promise<void> {
+  const inserted = await tx
+    .insert(supplierReturnLines)
+    .values(
+      lines.map((line) => ({
+        organizationId,
+        supplierReturnId,
+        orderLineId: line.orderLineId,
+        variantId: line.variantId,
+        sku: line.sku,
+        quantity: line.quantity,
+        reason: line.reason,
+        answerWanted: line.answerWanted,
+        unitPrice: line.unitPrice,
+        currency: line.currency,
+      })),
+    )
+    .returning({
+      id: supplierReturnLines.id,
+      variantId: supplierReturnLines.variantId,
+    });
+
+  const lots = lines.flatMap((line) => {
+    const { id } = inserted.find((row) => row.variantId === line.variantId)!;
+    return line.lots.map((lot) => ({
+      organizationId,
+      supplierReturnLineId: id,
+      lotId: lot.lotId,
+      quantity: lot.quantity,
+    }));
+  });
+  if (lots.length) await tx.insert(supplierReturnLots).values(lots);
+}
+
+/** A return's lines as they were sent, for the audit's previous values. */
+async function sentLinesOf(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+): Promise<
+  (Pick<SupplierReturnLineDto, 'variantId' | 'answerWanted'> & {
+    reason: SupplierReturnReason;
+    quantity: string;
+    lots: { lotId: string; quantity: string }[];
+  })[]
+> {
+  const lines = await tx
+    .select({
+      id: supplierReturnLines.id,
+      variantId: supplierReturnLines.variantId,
+      quantity: supplierReturnLines.quantity,
+      reason: supplierReturnLines.reason,
+      answerWanted: supplierReturnLines.answerWanted,
+    })
+    .from(supplierReturnLines)
+    .where(
+      and(
+        eq(supplierReturnLines.organizationId, organizationId),
+        eq(supplierReturnLines.supplierReturnId, supplierReturnId),
+      ),
+    )
+    .orderBy(supplierReturnLines.id);
+  const lots = await lotsOfLines(
+    tx,
+    organizationId,
+    lines.map((line) => line.id),
+  );
+  return lines.map(({ id, ...line }) => ({
+    ...line,
+    lots: lots
+      .filter((lot) => lot.lineId === id)
+      .map((lot) => ({ lotId: lot.lotId, quantity: lot.quantity })),
+  }));
+}
+
+/** The lots of the lines given, by code. */
+async function lotsOfLines(
+  tx: Transaction,
+  organizationId: string,
+  lineIds: string[],
+) {
+  if (!lineIds.length) return [];
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string;
+    code: string;
+    supplier_lot: string | null;
+    expires_at: string | null;
+    quantity: string;
+  }>(sql`
+    select srl.supplier_return_line_id as line_id, srl.lot_id, l.code,
+      l.supplier_lot, l.expires_at::text as expires_at,
+      srl.quantity::text as quantity
+    from supplier_return_lots srl
+    join lots l on l.id = srl.lot_id and l.organization_id = srl.organization_id
+    where srl.organization_id = ${uuid(organizationId)}
+      and srl.supplier_return_line_id in (${sql.join(lineIds.map(uuid), sql`, `)})
+    order by l.code
+  `);
+  return rows.map((row) => ({
+    lineId: row.line_id,
+    lotId: row.lot_id,
+    code: row.code,
+    supplierLot: row.supplier_lot,
+    expiresAt: row.expires_at,
+    quantity: row.quantity,
+  }));
+}
+
+/** A return's lines as the read sends them. */
+async function linesOf(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+  seesPrices: boolean,
+  locale: Locale,
+): Promise<SupplierReturnLine[]> {
+  const names = namesIn(locale, organizationId);
+  const { rows } = await tx.execute<{
+    id: string;
+    order_line_id: string | null;
+    variant_id: string;
+    product_id: string;
+    sku: string;
+    product_name: string;
+    variant_name: string | null;
+    quantity: string;
+    reason: SupplierReturnReason;
+    answer_wanted: SupplierReturnAnswer;
+    answer: SupplierReturnAnswer | null;
+    unit_price: string | null;
+    currency: string | null;
+  }>(sql`
+    select srl.id, srl.order_line_id, srl.variant_id,
+      product_variants.product_id, srl.sku,
+      ${names.productName} as product_name,
+      ${names.variantName} as variant_name,
+      srl.quantity::text as quantity, srl.reason, srl.answer_wanted,
+      srl.answer, srl.unit_price::text as unit_price, srl.currency
+    from supplier_return_lines srl
+    join product_variants
+      on product_variants.id = srl.variant_id
+      and product_variants.organization_id = srl.organization_id
+    join products
+      on products.id = product_variants.product_id
+      and products.organization_id = srl.organization_id
+    where srl.organization_id = ${uuid(organizationId)}
+      and srl.supplier_return_id = ${uuid(supplierReturnId)}
+    order by srl.id
+  `);
+
+  const lots = await lotsOfLines(
+    tx,
+    organizationId,
+    rows.map((row) => row.id),
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    orderLineId: row.order_line_id,
+    variantId: row.variant_id,
+    productId: row.product_id,
+    sku: row.sku,
+    description: itemName(row.product_name, row.variant_name),
+    quantity: row.quantity,
+    reason: row.reason,
+    answerWanted: row.answer_wanted,
+    answer: row.answer,
+    ...(seesPrices
+      ? { unitPrice: row.unit_price, currency: row.currency }
+      : {}),
+    lots: lots
+      .filter((lot) => lot.lineId === row.id)
+      .map((lot): SupplierReturnLot => ({
+        lotId: lot.lotId,
+        code: lot.code,
+        supplierLot: lot.supplierLot,
+        expiresAt: lot.expiresAt,
+        quantity: lot.quantity,
+      })),
+  }));
+}

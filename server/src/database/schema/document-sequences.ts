@@ -25,6 +25,8 @@ export const DOCUMENT_TYPES = [
   // No document: a lot's code, made where a delivery shows none (ADR-073,
   // amended by ADR-094).
   'lot',
+  // Goods going back to a supplier (ADR-098).
+  'supplier_return',
 ] as const;
 
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
@@ -90,7 +92,7 @@ export const documentSequences = pgTable(
 
     check(
       'document_sequences_document_type_check',
-      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot')`,
+      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return')`,
     ),
 
     check('document_sequences_next_value_check', sql`${t.nextValue} >= 1`),

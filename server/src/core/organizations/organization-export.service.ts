@@ -595,6 +595,11 @@ const GLOSSARY = [
       'In pick_lists.csv, each pick list printed for a sale: number, which print of its order; location_id, the place picked from; created_by and created_at, who printed it and when. Its lines are in pick_list_lines.csv: what to take of an order line, lot_id the lot and location_id the shelf, in the printed order, position. A line with no location_id is what of the order line could not be picked when it was printed.',
   }),
   t({
+    id: 'organization.export.glossary.supplierReturns',
+    defaultMessage:
+      'In supplier_returns.csv, each return of goods to a supplier: number, its own SR- number; partner_id, the supplier; order_id, the purchase it goes back against, empty for stock that came with none; supplier_return_number, the supplier’s own number for it; status, open, sent, closed or cancelled. Its lines are in supplier_return_lines.csv: variant_id and sku, the item; order_line_id, the purchase line; reason, damaged, wrong_item, too_many, expired_or_quality, recalled or other; answer_wanted and answer, credit, replace or none; unit_price and currency, the price for the credit expected, as raised. A tracked line’s lots are in supplier_return_lots.csv, and the supplier’s answer in money in supplier_return_credits.csv, one row a currency: kind, credit_note, refund or off_invoice; reference, credit_date and amount, before tax.',
+  }),
+  t({
     id: 'organization.export.glossary.audit',
     defaultMessage:
       'action, resource_type, resource_id, payload — in audit_log.csv, what happened, named for the thing and then the event (user.created, invoice.issued), what it happened to, and its details as JSON. The app’s Audit log shows each in words.',

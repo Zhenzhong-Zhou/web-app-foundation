@@ -344,6 +344,18 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.returnAuthorizationUpdated',
     defaultMessage: 'Return authorization updated',
   }),
+  'supplier_return.cancelled': t({
+    id: 'audit.action.supplierReturnCancelled',
+    defaultMessage: 'Supplier return cancelled',
+  }),
+  'supplier_return.created': t({
+    id: 'audit.action.supplierReturnCreated',
+    defaultMessage: 'Supplier return raised',
+  }),
+  'supplier_return.updated': t({
+    id: 'audit.action.supplierReturnUpdated',
+    defaultMessage: 'Supplier return changed',
+  }),
   'role.created': t({
     id: 'audit.action.roleCreated',
     defaultMessage: 'Role made',
@@ -425,6 +437,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   return_authorization: t({
     id: 'audit.type.returnAuthorization',
     defaultMessage: 'Return',
+  }),
+  supplier_return: t({
+    id: 'audit.type.supplierReturn',
+    defaultMessage: 'Supplier return',
   }),
   organization: t({
     id: 'audit.type.organization',

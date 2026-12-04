@@ -27,6 +27,10 @@ import {
   REORDER_SOURCES,
   RETURN_AUTHORIZATION_STATUSES,
   RETURN_RESOLUTIONS,
+  SUPPLIER_CREDIT_KINDS,
+  SUPPLIER_RETURN_ANSWERS,
+  SUPPLIER_RETURN_REASONS,
+  SUPPLIER_RETURN_STATUSES,
   VALUATION_KINDS,
 } from '../src/database/schema';
 import {
@@ -122,6 +126,11 @@ describe('schema invariants', () => {
     ['invoices_status_check', INVOICE_STATUSES],
     ['return_authorizations_status_check', RETURN_AUTHORIZATION_STATUSES],
     ['return_authorization_lines_resolution_check', RETURN_RESOLUTIONS],
+    ['supplier_returns_status_check', SUPPLIER_RETURN_STATUSES],
+    ['supplier_return_lines_reason_check', SUPPLIER_RETURN_REASONS],
+    ['supplier_return_lines_answer_wanted_check', SUPPLIER_RETURN_ANSWERS],
+    ['supplier_return_lines_answer_check', SUPPLIER_RETURN_ANSWERS],
+    ['supplier_return_credits_kind_check', SUPPLIER_CREDIT_KINDS],
     ['stock_valuations_kind_check', VALUATION_KINDS],
     ['price_lists_direction_check', PRICE_LIST_DIRECTIONS],
     ['order_lines_price_source_check', ORDER_LINE_PRICE_SOURCES],

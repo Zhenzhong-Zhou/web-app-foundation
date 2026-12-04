@@ -34,6 +34,8 @@ export class Numbering {
    * last is the latest lot made here.
    */
   lot!: NumberingSeries;
+  /** Goods going back to a supplier (ADR-098). */
+  supplierReturn!: NumberingSeries;
   documentsInDateOrder!: boolean;
   /** The organization's today (ADR-072), which a preview prints. */
   today!: string;

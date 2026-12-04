@@ -47,6 +47,7 @@ import { RecentModule } from './modules/recent/recent.module';
 import { ReturnAuthorizationsModule } from './modules/return-authorizations/return-authorizations.module';
 import { SearchModule } from './modules/search/search.module';
 import { StockModule } from './modules/stock/stock.module';
+import { SupplierReturnsModule } from './modules/supplier-returns/supplier-returns.module';
 import { TaxCodesModule } from './modules/tax-codes/tax-codes.module';
 
 @Module({
@@ -114,6 +115,7 @@ import { TaxCodesModule } from './modules/tax-codes/tax-codes.module';
     OrdersModule,
     InvoicesModule,
     ReturnAuthorizationsModule,
+    SupplierReturnsModule,
 
     // Infrastructure, not domain: a liveness probe, and the browser's error
     // reports, each unversioned and public.

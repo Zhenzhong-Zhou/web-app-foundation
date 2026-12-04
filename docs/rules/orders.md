@@ -4,8 +4,8 @@ What the app allows, refuses and works out for orders, as the code does it
 today: raising a purchase or a sale, duplicating it, its lines and prices,
 confirming, closing and cancelling it, closing a line short, how much has
 come, receiving a purchase, shipping a sale, voiding a shipment, taking a
-return, the packing slip and the purchase order, Orders' list and who may
-do what. Each rule links the ADR that decided it, the test that proves it,
+return, sending goods back to a supplier, the packing slip and the
+purchase order, Orders' list and who may do what. Each rule links the ADR that decided it, the test that proves it,
 the Help section where a person meets it, and the manual check that walks
 it by hand. Why a rule is so is in its ADR; how to do a task is in the
 [Help guide](../../client/src/help/guides/en/orders.md). How this file is
@@ -756,6 +756,66 @@ that area's.
   [test](../../server/test/returns.e2e-spec.ts) "does not find another organization order" ·
   partly tested
 
+## Sending goods back to a supplier
+
+A supplier return is raised before anything moves, and nothing in stock,
+its value or any count changes until it is shipped back.
+
+- **A supplier return is raised from a purchase that received something,**
+  a confirmed one or a closed one, since most faults are found after an
+  order is done; a sale, a draft and a cancelled purchase are refused,
+  each saying which. It takes the next number of its own series, SR- and
+  six digits by default, dated the day it is raised, and a refused one
+  gives its number back. It reads Open.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a confirmed purchase, numbered, priced as bought, and moves nothing" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a closed purchase" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses a sale, a draft and a cancelled order, saying which" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "takes the number in the save and gives it back when refused" ·
+  MC-4401
+- **Only what came can go back:** never more of a line than it received
+  less what returns not cancelled already hold, shipped back or not; and
+  a tracked line names lots that purchase received, never more of a lot
+  than came on it less what returns hold of it. An item is on a return
+  once. Each refusal says how much may still go back, and nothing is
+  saved.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised" ·
+  MC-4401
+- **A cancelled return holds nothing,** so its quantities may go back on
+  another; a return is changed or cancelled only while it is open.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "gives a cancelled return’s quantities back, and refuses changing it after" ·
+  MC-4401
+- **Changing an open return replaces its lines,** held to the same limits
+  with its own left out of what returns already hold; its supplier's
+  return number may be added, changed or cleared.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "changes an open return, its lines held to the limits without its own"
+- **Each line says why, from a fixed six,** Damaged, Wrong item, Too many
+  delivered, Expired or quality, Recalled by the supplier and Other, and
+  what is asked, Credit, Replace or Nothing; a line whose reason is Other
+  needs the return's note. A tracked item names its lots and an item
+  without lots its quantity, a line's quantity its lots' sum, worked out
+  on the server.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came"
+- **A line from a purchase keeps the price it was bought at,** the credit
+  expected's, never the cost it leaves at; a price sent for it is
+  refused.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a confirmed purchase, numbered, priced as bought, and moves nothing" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came"
+- **A return with no purchase names its supplier** and is held to what is
+  on hand, of an item at every place or of each lot, usable or not; its
+  price is typed, with its currency, or left empty. Another
+  organization's supplier, item or lot is refused as not found.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-return-with-no-purchase-2b-12a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "names the supplier, takes a typed price, and is held to what is on hand" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
+  MC-4401
+
 ## The packing slip and the purchase order
 
 - **A purchase prints as a purchase order and a sale as a pro forma
@@ -964,6 +1024,15 @@ that area's.
   [test](../../client/src/orders/order-detail-page.test.tsx) "says, in Ship’s place, that the role does not include shipping, and whom to ask" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
+- **Seeing a supplier return is `orders.view`; raising, changing and
+  cancelling one is `orders.update`.** No permission of its own: a line's
+  price needs `orders.view_prices` and a place's name `locations.view`,
+  and the server sends neither without them. A Viewer reads one and is
+  refused each write.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
+  MC-4401
 - **The built-in roles:** an Owner and an Admin hold every order
   permission, a Viewer holds `orders.view` and `orders.view_prices`; the
   Warehouse template holds view, receive and ship, Sales holds view,
@@ -972,9 +1041,10 @@ that area's.
   [test](../../server/test/roles.e2e-spec.ts) "reads an order without its prices, totals or tax, and refuses its priced documents" ·
   partly tested ·
   MC-3302
-- **Another organization's order, line, shipment or return is never
-  found,** whatever the route.
+- **Another organization's order, line, shipment, return or supplier
+  return is never found,** whatever the route.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses an order in another organization" ·
   [test](../../server/test/orders.e2e-spec.ts) "does not duplicate another organization order" ·
-  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order"
+  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "finds no other organization’s return"

@@ -2764,6 +2764,7 @@ export type Numbering = {
   saleOrder: NumberingSeries;
   purchaseOrder: NumberingSeries;
   lot: NumberingSeries;
+  supplierReturn: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2786,6 +2787,7 @@ export type UpdateNumberingDto = {
   saleOrder: NumberingSeriesDto;
   purchaseOrder: NumberingSeriesDto;
   lot?: NumberingSeriesDto;
+  supplierReturn?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -4135,6 +4137,139 @@ export type CreditNotePage = {
   nextCursor: string | null;
 };
 
+export type SupplierReturnablePlace = {
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  isAvailable: boolean;
+  quantity: string;
+};
+
+export type SupplierReturnableLot = {
+  lotId: string;
+  code: string;
+  supplierLot: string | null;
+  expiresAt: string | null;
+  came: string;
+  onHand: string;
+  places: Array<SupplierReturnablePlace>;
+};
+
+export type SupplierReturnableLine = {
+  orderLineId: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  tracksLots: boolean;
+  received: string;
+  onReturns: string;
+  canStillGo: string;
+  unitPrice?: string | null;
+  currency?: string | null;
+  lots: Array<SupplierReturnableLot>;
+};
+
+export type SupplierReturnablePurchase = {
+  orderId: string;
+  orderNumber: string;
+  status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
+  partnerId: string;
+  partnerName: string;
+  lines: Array<SupplierReturnableLine>;
+};
+
+export type SupplierReturnablePurchaseEnvelope = {
+  purchase: SupplierReturnablePurchase;
+};
+
+export type SupplierReturnLot = {
+  lotId: string;
+  code: string;
+  supplierLot: string | null;
+  expiresAt: string | null;
+  quantity: string;
+};
+
+export type SupplierReturnLine = {
+  id: string;
+  orderLineId: string | null;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  quantity: string;
+  reason:
+    | 'damaged'
+    | 'other'
+    | 'wrong_item'
+    | 'too_many'
+    | 'expired_or_quality'
+    | 'recalled';
+  answerWanted: 'replace' | 'none' | 'credit';
+  answer: 'replace' | 'none' | 'credit' | null;
+  unitPrice?: string | null;
+  currency?: string | null;
+  lots: Array<SupplierReturnLot>;
+};
+
+export type SupplierReturnDetail = {
+  id: string;
+  number: string;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  supplierReturnNumber: string | null;
+  note: string | null;
+  raisedByName: string;
+  createdAt: string;
+  closedAt: string | null;
+  cancelledAt: string | null;
+  lines: Array<SupplierReturnLine>;
+};
+
+export type SupplierReturnEnvelope = {
+  supplierReturn: SupplierReturnDetail;
+};
+
+export type SupplierReturnLotDto = {
+  lotId: string;
+  quantity: string;
+};
+
+export type SupplierReturnLineDto = {
+  variantId: string;
+  quantity?: string;
+  lots?: Array<SupplierReturnLotDto>;
+  reason:
+    | 'damaged'
+    | 'wrong_item'
+    | 'too_many'
+    | 'expired_or_quality'
+    | 'recalled'
+    | 'other';
+  answerWanted: 'credit' | 'replace' | 'none';
+  unitPrice?: string;
+  currency?: string;
+};
+
+export type RaiseSupplierReturnDto = {
+  orderId?: string;
+  partnerId?: string;
+  supplierReturnNumber?: string;
+  note?: string;
+  lines: Array<SupplierReturnLineDto>;
+};
+
+export type UpdateSupplierReturnDto = {
+  supplierReturnNumber?: string;
+  note?: string;
+  lines?: Array<SupplierReturnLineDto>;
+};
+
 export type Health = {
   status: string;
   uptime: number;
@@ -4312,6 +4447,9 @@ export const AuditAction = {
   RETURN_AUTHORIZATION_RETURN_LINKED: 'return_authorization.return_linked',
   RETURN_AUTHORIZATION_REPLACEMENT_RAISED:
     'return_authorization.replacement_raised',
+  SUPPLIER_RETURN_CREATED: 'supplier_return.created',
+  SUPPLIER_RETURN_UPDATED: 'supplier_return.updated',
+  SUPPLIER_RETURN_CANCELLED: 'supplier_return.cancelled',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -4992,6 +5130,9 @@ export type AuditControllerListV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5113,6 +5254,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5446,6 +5590,9 @@ export type WorkControllerActivityV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5567,6 +5714,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -8967,6 +9117,93 @@ export type ProFormaControllerPdfV1Responses = {
 
 export type ProFormaControllerPdfV1Response =
   ProFormaControllerPdfV1Responses[keyof ProFormaControllerPdfV1Responses];
+
+export type SupplierReturnsControllerReturnableV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    orderId: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/returnable/{orderId}';
+};
+
+export type SupplierReturnsControllerReturnableV1Responses = {
+  200: SupplierReturnablePurchaseEnvelope;
+};
+
+export type SupplierReturnsControllerReturnableV1Response =
+  SupplierReturnsControllerReturnableV1Responses[keyof SupplierReturnsControllerReturnableV1Responses];
+
+export type SupplierReturnsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}';
+};
+
+export type SupplierReturnsControllerGetV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerGetV1Response =
+  SupplierReturnsControllerGetV1Responses[keyof SupplierReturnsControllerGetV1Responses];
+
+export type SupplierReturnsControllerUpdateV1Data = {
+  body: UpdateSupplierReturnDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}';
+};
+
+export type SupplierReturnsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerUpdateV1Response =
+  SupplierReturnsControllerUpdateV1Responses[keyof SupplierReturnsControllerUpdateV1Responses];
+
+export type SupplierReturnsControllerRaiseV1Data = {
+  body: RaiseSupplierReturnDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/supplier-returns';
+};
+
+export type SupplierReturnsControllerRaiseV1Responses = {
+  201: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerRaiseV1Response =
+  SupplierReturnsControllerRaiseV1Responses[keyof SupplierReturnsControllerRaiseV1Responses];
+
+export type SupplierReturnsControllerCancelV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/cancel';
+};
+
+export type SupplierReturnsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerCancelV1Response =
+  SupplierReturnsControllerCancelV1Responses[keyof SupplierReturnsControllerCancelV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

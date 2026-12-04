@@ -76,6 +76,21 @@ interface Items {
   items: Line[];
 }
 
+/** One of the item's lot back to the purchase's supplier (ADR-098). */
+function supplierReturnOf(world: World) {
+  return {
+    orderId: world.purchaseId,
+    lines: [
+      {
+        variantId: world.variantId,
+        reason: 'damaged',
+        answerWanted: 'credit',
+        lots: [{ lotId: world.lotId, quantity: '1' }],
+      },
+    ],
+  };
+}
+
 /**
  * Every read that names an item for a person (ADR-056): asked in Chinese,
  * the Chinese name; in English, the base. The writes among them return
@@ -325,6 +340,50 @@ const NAMED_READS: NamedRead[] = [
         )
       ).entries;
       return itemName(receipt.productName, receipt.variantName);
+    },
+  },
+  {
+    // What may still go back from a purchase (ADR-098, R2).
+    operation: 'GET /v1/supplier-returns/returnable/{orderId}',
+    of: 'item',
+    ask: async (world, language) =>
+      (
+        await read<{ purchase: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/supplier-returns/returnable/${world.purchaseId}`,
+        )
+      ).purchase.lines[0].description,
+  },
+  {
+    operation: 'POST /v1/supplier-returns',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .set('Accept-Language', language)
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/supplier-returns/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      return (
+        await read<{ supplierReturn: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/supplier-returns/${raised.id}`,
+        )
+      ).supplierReturn.lines[0].description;
     },
   },
   {

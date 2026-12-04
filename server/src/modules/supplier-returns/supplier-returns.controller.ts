@@ -1,0 +1,146 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+
+import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
+import { Audited } from '../../core/audit/audited.decorator';
+import { CurrentUser } from '../../core/auth/current-user.decorator';
+import type { RequestContext } from '../../core/auth/request-context';
+import { PERMISSIONS } from '../../core/authorization/permissions';
+import { PermissionsService } from '../../core/authorization/permissions.service';
+import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
+import { AcceptLanguage } from '../../i18n/accept-language.decorator';
+import { localeOf } from '../../i18n/translate';
+import { RaiseSupplierReturnDto } from './dto/raise-supplier-return.dto';
+import type {
+  SupplierReturnablePurchaseEnvelope,
+  SupplierReturnEnvelope,
+} from './dto/supplier-return-response.dto';
+import { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
+import { SupplierReturnsService } from './supplier-returns.service';
+
+/**
+ * Supplier returns (ADR-098): raised, read, changed and cancelled while
+ * open, and what may still go back from a purchase. No permission of their
+ * own (8a): seeing one is orders.view, raising, changing and cancelling
+ * one orders.update, whoever raises purchases; a line's price needs
+ * orders.view_prices, and a place's name locations.view.
+ *
+ * Cancel is a POST to an action, as an RMA's is: an event, not a status
+ * someone edits.
+ */
+@Controller({ path: 'supplier-returns', version: '1' })
+export class SupplierReturnsController {
+  constructor(
+    private readonly returns: SupplierReturnsService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  /** Return to supplier… from a purchase: what it may still send back. */
+  @Get('returnable/:orderId')
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
+  async returnable(
+    @Param('orderId', ParseUUIDPipe) orderId: string,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnablePurchaseEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return {
+      purchase: await this.returns.returnable(
+        orderId,
+        held.has(PERMISSIONS.ORDERS_VIEW_PRICES),
+        held.has(PERMISSIONS.LOCATIONS_VIEW),
+        localeOf(acceptLanguage),
+      ),
+    };
+  }
+
+  @Get(':id')
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
+  async get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnEnvelope> {
+    return {
+      supplierReturn: await this.returns.findById(
+        id,
+        await this.seesPrices(user),
+        localeOf(acceptLanguage),
+      ),
+    };
+  }
+
+  /** From a purchase, naming it, or with no purchase, naming the supplier. */
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_CREATED,
+    resourceType: 'supplier_return',
+    resourceId: (response: { supplierReturn: { id: string } }) =>
+      response.supplierReturn.id,
+    // Not the note: free text stays on the document (ADR-018).
+    fields: ['orderId', 'partnerId', 'supplierReturnNumber', 'lines'],
+  })
+  async raise(
+    @Body() dto: RaiseSupplierReturnDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnEnvelope> {
+    const { id } = await this.returns.raise(dto, user.userId);
+    return {
+      supplierReturn: await this.returns.findById(
+        id,
+        await this.seesPrices(user),
+        localeOf(acceptLanguage),
+      ),
+    };
+  }
+
+  /** Its supplier's number, its note or its lines, while it is open. */
+  @Patch(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_UPDATED,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['supplierReturnNumber', 'lines'],
+  })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSupplierReturnDto,
+  ): Promise<void> {
+    await this.returns.update(id, dto);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_CANCELLED,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.returns.cancel(id, user.userId);
+  }
+
+  /** Whether the reader may see an order's prices (ADR-080). */
+  private async seesPrices(user: RequestContext): Promise<boolean> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return held.has(PERMISSIONS.ORDERS_VIEW_PRICES);
+  }
+}

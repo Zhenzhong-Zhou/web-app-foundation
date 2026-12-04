@@ -177,6 +177,11 @@ export const AUDIT_ACTIONS = {
   /** A draft sale at zero for an RMA's replace lines; carries the order. */
   RETURN_AUTHORIZATION_REPLACEMENT_RAISED:
     'return_authorization.replacement_raised',
+  /** Raised from a purchase or with none (ADR-098); carries its lines. */
+  SUPPLIER_RETURN_CREATED: 'supplier_return.created',
+  /** Its supplier's number or its lines, changed while open (A3). */
+  SUPPLIER_RETURN_UPDATED: 'supplier_return.updated',
+  SUPPLIER_RETURN_CANCELLED: 'supplier_return.cancelled',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

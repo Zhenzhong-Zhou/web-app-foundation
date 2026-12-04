@@ -106,7 +106,7 @@ export const stockMovements = pgTable(
     /** Always positive. Direction lives in the location columns, not the sign. */
     quantity: numeric('quantity', { precision: 18, scale: 4 }).notNull(),
 
-    reason: text('reason').notNull(),
+    reason: text('reason').$type<MovementReason>().notNull(),
 
     /** "damaged", "expired", "miscount". Free text under a closed reason. */
     reasonDetail: text('reason_detail'),

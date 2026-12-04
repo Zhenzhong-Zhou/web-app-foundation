@@ -666,6 +666,13 @@
       "when": 1796328436597,
       "tag": "0094_shipment_signed_names",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796422997395,
+      "tag": "0095_supplier_returns",
+      "breakpoints": true
     }
   ]
 }

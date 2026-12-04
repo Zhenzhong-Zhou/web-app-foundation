@@ -132,6 +132,8 @@ const DRAFT =
   'A draft order or run: it counts for nothing until confirmed or released';
 const RMA =
   'A return authorization: its replacement is a draft sale, its receipt the return’s route';
+const SUPPLIER_RETURN =
+  'A supplier return raised, changed or cancelled: nothing moves until Ship back (ADR-098)';
 const ITEM_TEXT =
   'An item’s names, images, translations or category: no fact reads them';
 const SETTING = 'An organization’s setting no fact reads';
@@ -278,6 +280,9 @@ const NO_FACTS = new Map<string, string>([
     'ShipmentsController.updateDetails',
     'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
   ],
+  ['SupplierReturnsController.cancel', SUPPLIER_RETURN],
+  ['SupplierReturnsController.raise', SUPPLIER_RETURN],
+  ['SupplierReturnsController.update', SUPPLIER_RETURN],
 ]);
 
 describe('code facts coverage', () => {
