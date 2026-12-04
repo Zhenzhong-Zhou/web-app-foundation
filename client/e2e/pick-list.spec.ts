@@ -2,7 +2,11 @@ import type { APIRequestContext, Page, Request } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { created, createLocation, daysFromNow, signInAs } from './support/api';
-import { demoSale } from './support/demo-sale';
+import {
+  demoSale,
+  printedDemoSale,
+  shippedTwoBoxes,
+} from './support/demo-sale';
 import { saidBy, saidOn } from './support/said';
 import { moveLot, receive } from './support/stock';
 
@@ -444,32 +448,12 @@ test('with Ship needs a pick list turned on, a line not on the list is named in 
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, site } = await demoSale(api);
-  const switched = await api.patch('/v1/organization', {
-    data: { shipNeedsPickList: true },
+  const { orderId, site } = await printedDemoSale(api, {
+    shipNeedsPickList: true,
   });
-  expect(switched.ok(), await switched.text()).toBeTruthy();
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
   // Two of the six boxes ship as printed: the rest is off Print 1.
-  const order = (await (await api.get(`/v1/orders/${orderId}`)).json()) as {
-    lines: { id: string; sku: string }[];
-  };
-  const boxes = order.lines.find((line) => line.sku === 'E2E-BOX-S')!;
   // Fewer than printed: a difference, which needs its reason (R15).
-  await created(
-    await api.post(`/v1/orders/${orderId}/shipments`, {
-      data: {
-        fromLocationId: site.id,
-        lines: [{ lineId: boxes.id, quantity: '2' }],
-        differsReason: 'Two boxes now, the rest with the bottles.',
-        pickedBy: 'Sam Wu',
-      },
-    }),
-  );
+  await shippedTwoBoxes(api, orderId, site.id);
 
   await signInAs(page, api);
   await page.goto('/orders');
@@ -513,14 +497,9 @@ test('a lot swapped by hand asks why it differs, and Ship lands on the Shipments
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, focus, site, shelfB } = await demoSale(api);
   // Printed: F-2609, 200 on Shelf 1-A, F-2611, 138 on Shelf 1-B. Then 10
   // of F-2612 arrive on Shelf 1-B, on no paper.
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
+  const { orderId, focus, shelfB } = await printedDemoSale(api);
   await receive(api, focus, shelfB, '10', {
     code: 'F-2612',
     expiresAt: daysFromNow(400),
@@ -599,12 +578,7 @@ test('an order shipped as printed reads As Print 1 on the Shipments tab, and ask
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, site } = await demoSale(api);
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
+  const { orderId } = await printedDemoSale(api);
 
   await signInAs(page, api);
   await page.goto('/orders');
@@ -640,12 +614,7 @@ test('the amber line for a lot short on its shelf links to its movements there s
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, focus, site, shelfA, f2609 } = await demoSale(api);
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
+  const { orderId, focus, shelfA, f2609 } = await printedDemoSale(api);
   const overflow = await createLocation(api, { name: 'Overflow' });
   await moveLot(api, focus, f2609, shelfA, overflow, '10');
 
@@ -689,12 +658,7 @@ test('names typed at Ship read on the Shipments tab, and a name changed in Edit 
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, site } = await demoSale(api);
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
+  const { orderId } = await printedDemoSale(api);
   await signInAs(page, api);
   const ship = await openShip(page, orderId);
 
@@ -756,16 +720,9 @@ test('with Ship needs a pick list on, an empty Picked by is refused at its field
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, site } = await demoSale(api);
-  const switched = await api.patch('/v1/organization', {
-    data: { shipNeedsPickList: true },
+  const { orderId } = await printedDemoSale(api, {
+    shipNeedsPickList: true,
   });
-  expect(switched.ok(), await switched.text()).toBeTruthy();
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
   await signInAs(page, api);
   const ship = await openShip(page, orderId);
 
@@ -801,16 +758,10 @@ test('with a second person’s check on too, the same name twice is refused at C
   freshOrg,
 }) => {
   const api = freshOrg.api;
-  const { orderId, site } = await demoSale(api);
-  const switched = await api.patch('/v1/organization', {
-    data: { shipNeedsPickList: true, shipNeedsSecondCheck: true },
+  const { orderId } = await printedDemoSale(api, {
+    shipNeedsPickList: true,
+    shipNeedsSecondCheck: true,
   });
-  expect(switched.ok(), await switched.text()).toBeTruthy();
-  await created(
-    await api.post(`/v1/orders/${orderId}/pick-lists`, {
-      data: { fromLocationId: site.id },
-    }),
-  );
   await signInAs(page, api);
   const ship = await openShip(page, orderId);
 

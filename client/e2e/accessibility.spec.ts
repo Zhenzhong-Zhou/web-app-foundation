@@ -22,6 +22,7 @@ import {
 } from './support/api';
 import { numberingChangedSevenWays } from './support/audit';
 import { shownCards } from './support/customise-home';
+import { printedDemoSale, shippedTwoBoxes } from './support/demo-sale';
 import { dragByKeyboard } from './support/drag';
 import { confirmEmailInDatabase } from './support/mail';
 import { releasedRun } from './support/stock';
@@ -768,6 +769,59 @@ const SCREENS: Screen[] = [
     },
     ready: (page) =>
       page.getByRole('dialog').getByText(/expiry has not been entered\./),
+  },
+  {
+    // ADR-097, R15 and R16: two of the six boxes shipped on Print 1, a
+    // shipment that differs from its list, with its reason and who
+    // picked it, as steps 29 to 31's tests start.
+    name: 'an order, the Shipments tab with a shipment that differs from its list',
+    path: (seed) => `/orders/${seed.more.orderId}?tab=shipments`,
+    more: async (api) => {
+      const { orderId, site } = await printedDemoSale(api, {
+        shipNeedsPickList: true,
+      });
+      await shippedTwoBoxes(api, orderId, site.id);
+      return { orderId };
+    },
+    ready: (page) => page.getByText('Differs from Print 1').first(),
+  },
+  {
+    // The names corrected after Ship (R16), on the same shipment.
+    name: 'an order, Edit shipment details',
+    path: (seed) => `/orders/${seed.more.orderId}?tab=shipments`,
+    more: async (api) => {
+      const { orderId, site } = await printedDemoSale(api, {
+        shipNeedsPickList: true,
+      });
+      await shippedTwoBoxes(api, orderId, site.id);
+      return { orderId };
+    },
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Edit shipment details' }).click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Edit shipment details' })
+        .getByRole('textbox', { name: /^Picked by/ }),
+  },
+  {
+    // Ship with Print 1 to follow and both names asked (R14, R16, S33a).
+    name: 'an order, Ship with a list and both names asked',
+    path: (seed) => `/orders/${seed.more.orderId}`,
+    more: async (api) => {
+      const { orderId } = await printedDemoSale(api, {
+        shipNeedsPickList: true,
+        shipNeedsSecondCheck: true,
+      });
+      return { orderId };
+    },
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Ship', exact: true }).click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog')
+        .getByRole('textbox', { name: 'Checked by', exact: true }),
   },
   { name: 'invoices', path: () => '/invoices', ready: heading },
   { name: 'credit notes', path: () => '/credit-notes', ready: heading },
