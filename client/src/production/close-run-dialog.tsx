@@ -1,6 +1,8 @@
 import {
   Alert,
+  Button,
   Dialog,
+  DialogActions,
   DialogContent,
   DialogTitle,
   Stack,
@@ -21,6 +23,7 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api } from '../lib/api';
+import { isZero } from '../lib/decimal';
 import {
   formatQuantity,
   groupedNumberMessage,
@@ -41,19 +44,26 @@ export interface CloseResult {
  * Every line is pre-filled with what was planned, so the only thing to type is
  * what differed. Leaving one alone means "this went as planned", which is what
  * the operator is asserting by closing.
+ *
+ * A run with no output recorded is said first, and closing it now would say
+ * it made nothing, for good: Record output… leads, Close anyway second (#788).
  */
 export function CloseRunDialog({
   open,
   run,
   onClose,
   onClosed,
+  onRecordOutput,
 }: {
   open: boolean;
   run: RunDetail;
   onClose: () => void;
   onClosed: (result: CloseResult) => Promise<void> | void;
+  /** Closes this dialog and opens Record output. */
+  onRecordOutput: () => void;
 }) {
   const intl = useIntl();
+  const nothingMade = isZero(run.quantityProduced);
   const stocked = run.lines.filter((line) => line.supplyType === 'stocked');
 
   // Pre-filled the reader's way, 2,5000 in French, and read back the same.
@@ -85,7 +95,12 @@ export function CloseRunDialog({
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
+    // Enter in a field does not close a run with nothing recorded: only
+    // Close anyway does, once the warning has been read.
+    if (!nothingMade) closeRun();
+  }
 
+  function closeRun() {
     // Each amount in the API's form; a line still at its plan is not sent.
     const used = stocked.map((line) => ({
       line,
@@ -137,6 +152,16 @@ export function CloseRunDialog({
           <Stack spacing={2} sx={{ pt: 1 }}>
             {(numberError ?? error) && (
               <FormError message={(numberError ?? error)!} />
+            )}
+
+            {nothingMade && (
+              <Alert severity="warning">
+                {intl.formatMessage({
+                  id: 'production.close.noOutput',
+                  defaultMessage:
+                    'No output is recorded for this run. Closing it now says the run made nothing, and a closed run cannot be opened again.',
+                })}
+              </Alert>
             )}
 
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -224,18 +249,52 @@ export function CloseRunDialog({
           </Stack>
         </DialogContent>
 
-        <DialogFooter
-          submitting={submitting}
-          onCancel={close}
-          label={intl.formatMessage({
-            id: 'production.close.action',
-            defaultMessage: 'Close run',
-          })}
-          pendingLabel={intl.formatMessage({
-            id: 'orders.closeLine.pending',
-            defaultMessage: 'Closing…',
-          })}
-        />
+        {nothingMade ? (
+          <DialogActions>
+            <Button variant="text" onClick={close} disabled={submitting}>
+              {intl.formatMessage({
+                id: 'common.cancel',
+                defaultMessage: 'Cancel',
+              })}
+            </Button>
+            <Button variant="outlined" onClick={closeRun} disabled={submitting}>
+              {submitting
+                ? intl.formatMessage({
+                    id: 'orders.closeLine.pending',
+                    defaultMessage: 'Closing…',
+                  })
+                : intl.formatMessage({
+                    id: 'production.close.anyway',
+                    defaultMessage: 'Close anyway',
+                  })}
+            </Button>
+            <Button
+              disabled={submitting}
+              onClick={() => {
+                close();
+                onRecordOutput();
+              }}
+            >
+              {intl.formatMessage({
+                id: 'production.close.recordOutput',
+                defaultMessage: 'Record output…',
+              })}
+            </Button>
+          </DialogActions>
+        ) : (
+          <DialogFooter
+            submitting={submitting}
+            onCancel={close}
+            label={intl.formatMessage({
+              id: 'production.close.action',
+              defaultMessage: 'Close run',
+            })}
+            pendingLabel={intl.formatMessage({
+              id: 'orders.closeLine.pending',
+              defaultMessage: 'Closing…',
+            })}
+          />
+        )}
       </form>
     </Dialog>
   );

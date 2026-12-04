@@ -395,6 +395,48 @@ test('Record output fills Expires with the day of the run’s earliest lot and r
 });
 
 /**
+ * A run with no output recorded (#788): Close says so first and offers
+ * Record output…; Close anyway finishes it, and the note after it says the
+ * components' cost is a loss, not a yield to check (ADR-048).
+ */
+test('Close says a run has no output recorded, and Close anyway closes it as a loss', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedRecipe(freshOrg.api);
+  const { productionOrder: run } = await created<{
+    productionOrder: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: seeded.output,
+        bomId: seeded.bomId,
+        locationId: seeded.blending,
+        quantityPlanned: '1000',
+      },
+    }),
+  );
+  await created(
+    await freshOrg.api.post(`/v1/production-orders/${run.id}/release`, {
+      data: { sourceLocationId: seeded.shelf },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/production/${run.id}`);
+
+  await page.getByRole('button', { name: 'Close run' }).click();
+  const close = page.getByRole('dialog', { name: 'Close this run' });
+  await expect(close).toContainText('No output is recorded for this run.');
+
+  await close.getByRole('button', { name: 'Close anyway' }).click();
+  await expect(close).toBeHidden();
+
+  await expect(page.getByText(/closed with no output recorded/)).toBeVisible();
+  await expect(page.getByText(/yield/)).toBeHidden();
+  await expect(page.getByText(/^Finished\./)).toBeVisible();
+});
+
+/**
  * Plan a run's Making lists what has a promoted recipe first, then the
  * rest under No recipe yet, still to be chosen; and the Production list
  * names each run's item, so a run planned with no reference is told

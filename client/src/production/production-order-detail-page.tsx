@@ -28,6 +28,7 @@ import { Reference } from '../components/reference';
 import { RunCostPanel } from '../costs/run-cost-panel';
 import { LoadFailure } from '../errors/load-failure';
 import { listNameParts } from '../i18n/list-names';
+import { isZero } from '../lib/decimal';
 import { displayQuantity, NO_VALUE, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
@@ -278,7 +279,18 @@ export function ProductionOrderDetailPage() {
       {/* The yield against its plan, on the same threshold as the
           components and shown the same way: once, at the moment somebody can
           act on it. Recorded, never refused (ADR-032). */}
-      {outputVariance && (
+      {/* A run closed with nothing recorded is not a yield to check: what
+          its components cost is a loss on the run (ADR-048, #788). */}
+      {outputVariance && isZero(outputVariance.quantityProduced) && (
+        <Alert severity="warning">
+          {intl.formatMessage({
+            id: 'production.variance.noOutput',
+            defaultMessage:
+              'This run was closed with no output recorded. What its components cost is a loss on the run.',
+          })}
+        </Alert>
+      )}
+      {outputVariance && !isZero(outputVariance.quantityProduced) && (
         <Alert severity="warning">
           {intl.formatMessage(
             {
@@ -542,6 +554,7 @@ export function ProductionOrderDetailPage() {
         open={closing}
         run={run}
         onClose={() => setClosing(false)}
+        onRecordOutput={() => setRecording(true)}
         onClosed={async (result) => {
           setVariances(result.variances);
           setOutputVariance(result.outputVariance);

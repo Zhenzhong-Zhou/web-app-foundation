@@ -415,6 +415,19 @@ file is kept is in the [README](README.md).
   [test](../../server/test/production-orders.e2e-spec.ts) "tells everyone who can close a run about a variance" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "says nothing when everything went to plan" ·
   MC-504
+- **A run with no output recorded is said before it closes, and closed
+  only on purpose.** Close says no output is recorded, that closing now
+  says the run made nothing and cannot be undone, and offers Record
+  output… first, Close anyway second; Enter in an amount closes nothing.
+  The page's note after it says the run closed with no output recorded
+  and its components' cost is a loss on the run, not a yield to check.
+  [ADR-032](../adr/0032-production-runs.md#decision--variance-warns-it-never-blocks) ·
+  [ADR-048](../adr/0048-cost.md#decision--a-batch-is-valued-at-close-from-what-its-run-consumed) ·
+  [test](../../client/src/production/production-order-detail-page.test.tsx) "says no output is recorded before Close, and Record output… opens Record output" ·
+  [test](../../client/src/production/production-order-detail-page.test.tsx) "closes a run with no output by Close anyway, and calls it a loss rather than a yield to check" ·
+  [test](../../client/e2e/production.spec.ts) "Close says a run has no output recorded, and Close anyway closes it as a loss" ·
+  [Help](../../client/src/help/guides/en/production.md#record-output-and-close-close) ·
+  MC-R127
 - **Closing values the batch at what its run consumed:** the material
   cost of our own components, its unit cost per unit made, carried to
   what already left, and to what moved to another lot before the close,
