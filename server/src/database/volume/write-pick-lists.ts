@@ -3,7 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import type { PickListsService } from '../../modules/orders/pick-lists.service';
 
 /** Every second open sale has its list printed. */
-export const PRINT_EVERY = 2;
+const PRINT_EVERY = 2;
 /** And of those, every fifth is printed a second time. */
 export const REPRINT_EVERY = 5;
 

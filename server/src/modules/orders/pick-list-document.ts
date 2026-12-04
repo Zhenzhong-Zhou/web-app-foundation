@@ -6,13 +6,13 @@ import type {
   Printable,
 } from '../../core/documents/documents.service';
 import {
-  formatDay,
   formatMoment,
   formatQuantity,
   NO_VALUE,
 } from '../../core/documents/format';
 import {
   cell,
+  DOT,
   GAP,
   head,
   kindAndNumber,
@@ -42,10 +42,7 @@ const PATH = ' › ';
  * was picked, a box to tick and a blank for another lot taken; the rule
  * that chose the lots; Picked by and Checked by.
  */
-export function pickListDocument(
-  print: PickListPrint,
-  doc: DocumentText,
-): Drawing {
+function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
   const say = (message: Translatable) => doc.label(message);
   const moment = (value: Date) => formatMoment(value, doc.locale, doc.timeZone);
   const small = (text: string) => run(text, { fontSize: 10.5 });
@@ -239,7 +236,7 @@ export function pickListDocument(
     cell(line.lotCode ?? NO_VALUE),
     cell(
       line.expiresAt
-        ? formatDay(line.expiresAt, doc.locale)
+        ? doc.day(line.expiresAt)
         : line.expiry === 'unknown'
           ? say(
               t({
@@ -347,7 +344,10 @@ export function printablePickList(print: PickListPrint): Printable {
     sellerCountry: null,
     name: () => `pick-list-${print.order.number}-${print.number}.pdf`,
     which: (doc) =>
-      kindAndNumber(doc.label(TITLE), `${print.order.number} · ${which(doc)}`),
+      kindAndNumber(
+        doc.label(TITLE),
+        `${print.order.number}${DOT}${which(doc)}`,
+      ),
     draw: (doc) => pickListDocument(print, doc),
   };
 }
