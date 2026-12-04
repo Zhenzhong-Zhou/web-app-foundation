@@ -1382,7 +1382,10 @@ a second organization.
   own print, with Open it again: it opens the PDF in English, the
   picking note at its top, Focus 60ct 338 of 500 with FOC-2609-01 from
   Blending room 238 and from Shelf 100 and never FOC-2510-01, and a line
-  saying 162 could not be picked. Close the tab: the page is as it was.
+  saying 162 could not be picked. Each line has its shelf first, then
+  FOCUS-60CT whole in bold and Focus 60ct on a line of their own, and
+  under them its lot, expiry and quantity, each under its heading.
+  Close the tab: the page is as it was.
   Press Pick list: it reads "Making the list…" and cannot be pressed
   twice, and a new tab opens the pick list's PDF in English, from Main,
   whole site. Close the tab: focus is on Pick list, and the line reads

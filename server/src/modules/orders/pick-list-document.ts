@@ -1,4 +1,9 @@
-import type { Column, Content, TableCell } from 'pdfmake/interfaces';
+import type {
+  Column,
+  Content,
+  ContentTable,
+  TableCell,
+} from 'pdfmake/interfaces';
 
 import type { DocumentText } from '../../core/documents/document-text';
 import type {
@@ -30,6 +35,15 @@ const TITLE = t({ id: 'documents.pickList', defaultMessage: 'Pick list' });
 
 /** Between a shelf's names, "Zone A › Shelf 1", as the screens write it. */
 const PATH = ' › ';
+
+/**
+ * The longest code a list keeps whole on one line: one word, never broken
+ * at a hyphen or in its middle. It starts a line of its own, across every
+ * column but the shelf, so even 20 of the widest letter fit on A4. A
+ * longer code may break at any letter, so it wraps there and never runs
+ * off the page.
+ */
+const WHOLE_CODE = 20;
 
 /**
  * A sale's pick list as a PDF (ADR-097, R6), drawn by the documents' own
@@ -205,61 +219,96 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
     );
   }
 
+  // A line is one row, kept on one page: its shelf, then its code and
+  // name on a line of their own, across the row, and under them its lot,
+  // in columns the heading's row draws alike, so they align.
   const header: TableCell[] = [
     head(say(t({ id: 'documents.pickList.shelf', defaultMessage: 'Shelf' }))),
-    head(say(t({ id: 'documents.item', defaultMessage: 'Item' }))),
-    head(say(t({ id: 'documents.lot', defaultMessage: 'Lot' }))),
-    head(say(t({ id: 'documents.expires', defaultMessage: 'Expires' }))),
-    head(
-      say(t({ id: 'documents.pickList.pick', defaultMessage: 'Pick' })),
-      'right',
-    ),
-    head(say(t({ id: 'documents.pickList.picked', defaultMessage: 'Picked' }))),
-    head(say(t({ id: 'documents.pickList.done', defaultMessage: 'Done' }))),
-    head(
-      say(
-        t({
-          id: 'documents.pickList.otherLot',
-          defaultMessage: 'Other lot taken',
-        }),
-      ),
-    ),
+    {
+      stack: [
+        head(say(t({ id: 'documents.item', defaultMessage: 'Item' }))),
+        underItem([
+          head(say(t({ id: 'documents.lot', defaultMessage: 'Lot' }))),
+          head(say(t({ id: 'documents.expires', defaultMessage: 'Expires' }))),
+          head(
+            say(t({ id: 'documents.pickList.pick', defaultMessage: 'Pick' })),
+            'right',
+          ),
+          head(
+            say(
+              t({ id: 'documents.pickList.picked', defaultMessage: 'Picked' }),
+            ),
+          ),
+          head(
+            say(t({ id: 'documents.pickList.done', defaultMessage: 'Done' })),
+          ),
+          head(
+            say(
+              t({
+                id: 'documents.pickList.otherLot',
+                defaultMessage: 'Other lot taken',
+              }),
+            ),
+          ),
+        ]),
+      ],
+    },
   ];
   const rows: TableCell[][] = print.lines.map((line) => [
     cell(line.shelf.join(PATH)),
     {
       stack: [
-        run(line.sku, { fontSize: 10.5, bold: true }),
-        run(line.description, { fontSize: 10.5 }),
+        {
+          text: [
+            run(line.sku, {
+              bold: true,
+              ...(line.sku.length <= WHOLE_CODE
+                ? { noWrap: true }
+                : { wordBreak: 'break-all' }),
+            }),
+            ' ',
+            run(line.description),
+          ],
+          fontSize: 10.5,
+        },
+        underItem([
+          cell(line.lotCode ?? NO_VALUE),
+          cell(
+            line.expiresAt
+              ? doc.day(line.expiresAt)
+              : line.expiry === 'unknown'
+                ? say(
+                    t({
+                      id: 'documents.pickList.expiryToAdd',
+                      defaultMessage: 'Expiry to add',
+                    }),
+                  )
+                : NO_VALUE,
+          ),
+          // Its column fixed, a long figure wraps rather than run into
+          // the next.
+          {
+            ...cell(
+              quantityWithUnit(doc, line.quantity, line.unitOfMeasure),
+              'right',
+            ),
+            noWrap: false,
+          },
+          // Blanks to write on, and a box to tick.
+          cell(''),
+          {
+            canvas: [
+              { type: 'rect', x: 0, y: 1, w: 10, h: 10, lineWidth: 0.75 },
+            ],
+          },
+          cell(''),
+        ]),
       ],
     },
-    cell(line.lotCode ?? NO_VALUE),
-    cell(
-      line.expiresAt
-        ? doc.day(line.expiresAt)
-        : line.expiry === 'unknown'
-          ? say(
-              t({
-                id: 'documents.pickList.expiryToAdd',
-                defaultMessage: 'Expiry to add',
-              }),
-            )
-          : NO_VALUE,
-    ),
-    cell(quantityWithUnit(doc, line.quantity, line.unitOfMeasure), 'right'),
-    // Blanks to write on, and a box to tick.
-    cell(''),
-    { canvas: [{ type: 'rect', x: 0, y: 1, w: 10, h: 10, lineWidth: 0.75 }] },
-    cell(''),
   ]);
 
-  content.push(
-    linesOf(
-      ['auto', '*', 'auto', 'auto', 'auto', 48, 'auto', 72],
-      header,
-      rows,
-    ),
-  );
+  const lines = linesOf(['auto', '*'], header, rows) as ContentTable;
+  content.push({ ...lines, table: { ...lines.table, dontBreakRows: true } });
 
   content.push(
     paragraph(
@@ -277,6 +326,23 @@ function pickListDocument(print: PickListPrint, doc: DocumentText): Drawing {
 
   return { info: { title }, content };
 }
+
+/**
+ * The columns under a line's code and name, and under Item in the
+ * heading, the same widths in every row, so they align: Lot, Expires,
+ * Pick, Picked, Done, and Other lot taken, which takes what is left.
+ */
+function underItem(cells: Content[]): Content {
+  return {
+    columns: cells.map((each, index) => ({
+      width: UNDER_ITEM[index],
+      stack: [each],
+    })),
+    columnGap: 8,
+  };
+}
+
+const UNDER_ITEM = [72, 80, 60, 48, 28, '*'];
 
 /**
  * Picked by and Checked by, each a ruled line with its label under it, as

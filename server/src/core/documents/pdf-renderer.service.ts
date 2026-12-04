@@ -2,7 +2,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 // The default import, not named ones: pdfmake exports a single instance
 // whose methods use `this`, which a named import's call would lose.
 import pdfmake from 'pdfmake';
-import type { TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { TCreatedPdf, TDocumentDefinitions } from 'pdfmake/interfaces';
 
 import type { PaperSize } from '../../database/schema';
 import { CHINESE, FAMILIES, fonts, LATIN } from './fonts';
@@ -58,13 +58,19 @@ export class PdfRenderer implements OnModuleInit {
    * any of them but the paper.
    */
   render(definition: TDocumentDefinitions, paper: PaperSize): Promise<Buffer> {
-    return pdfmake
-      .createPdf({
-        pageMargins: MARGIN,
-        defaultStyle: { font: LATIN, fontSize: 9.5, lineHeight: 1.25 },
-        ...definition,
-        pageSize: paper === 'letter' ? 'LETTER' : 'A4',
-      })
-      .getBuffer();
+    return this.document(definition, paper).getBuffer();
+  }
+
+  /**
+   * The document laid out as render draws it, before it is a file: a test
+   * reads from it where each line fell.
+   */
+  document(definition: TDocumentDefinitions, paper: PaperSize): TCreatedPdf {
+    return pdfmake.createPdf({
+      pageMargins: MARGIN,
+      defaultStyle: { font: LATIN, fontSize: 9.5, lineHeight: 1.25 },
+      ...definition,
+      pageSize: paper === 'letter' ? 'LETTER' : 'A4',
+    });
   }
 }
