@@ -5803,6 +5803,13 @@ first.
   without reloading, press Close run: each stocked component's Actually
   used is filled with its planned amount, and Close run closes the run
   with no error.
+- **MC-R125** *(A long tracking number ran off the packing slip's right
+  edge, #785)* Ship a sale, then in Edit shipment details type 100
+  letters W as the tracking number and 100 letters M as the carrier.
+  Print its packing slip on A4: the number and the carrier each wrap
+  inside the Shipment block, nothing passes the page's right edge, and
+  Ship to, Shipped from and Shipment keep their equal widths. Do the
+  same for a customer whose Document languages are two.
 
 - **MC-R124** *(A document in two languages printed each value once for
   each language, its dates the first language's way, #747)* Set a
@@ -8778,3 +8785,5 @@ first.
   MC-621 extended.
 - 2026-12-04: #792, Close filled after Release without a reload: MC-R126
   added.
+- 2026-12-04: #785, a long tracking number or carrier on the packing
+  slip wraps inside its block and stays on the paper: MC-R125 added.
