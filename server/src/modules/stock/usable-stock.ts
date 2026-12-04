@@ -1,6 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
-import { notExpired } from './not-expired';
+import { notExpired, shortDated } from './not-expired';
 
 /**
  * The rule's two tests, each written once: a lot not expired, notExpired,
@@ -18,8 +18,14 @@ export const AVAILABLE = sql`loc.is_available`;
  * available (ADR-085): on hand in lots not expired by the organization's
  * today (ADR-072), less what released runs at that location were issued
  * and have not consumed; beside it, what was left out as expired and as
- * issued. Rows `variant_id, location_id, usable, expired, issued`, for
- * the items in `variants`, a parenthesised list or subquery of ids.
+ * issued. Rows `variant_id, location_id, usable, expired, issued,
+ * short_dated`, for the items in `variants`, a parenthesised list or
+ * subquery of ids.
+ *
+ * With a customer's minimum shelf life, `minDaysLeft` (ADR-097, 2a),
+ * `short_dated` is what of the stock not expired has fewer days left
+ * than it today (shortDated), beside `expired`, so what Ship from says
+ * can ship reads this rule and no copy of it (review 18); 0 without one.
  *
  * Issued is read from the runs' lines, not the ledger: a release whose
  * source is the run's own location moves nothing, and the run still
@@ -39,6 +45,7 @@ export function usableByLocation(
   organizationId: string,
   today: string,
   variants: SQL,
+  minDaysLeft: number | null = null,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
 
@@ -48,7 +55,8 @@ export function usableByLocation(
       s.location_id,
       greatest(0, s.unexpired - coalesce(i.quantity, 0)) as usable,
       s.expired,
-      least(s.unexpired, coalesce(i.quantity, 0)) as issued
+      least(s.unexpired, coalesce(i.quantity, 0)) as issued,
+      s.short_dated
     from (
       select
         sl.variant_id,
@@ -58,7 +66,14 @@ export function usableByLocation(
         ), 0) as expired,
         coalesce(sum(sl.quantity) filter (
           where ${notExpired(today)}
-        ), 0) as unexpired
+        ), 0) as unexpired,
+        ${
+          minDaysLeft
+            ? sql`coalesce(sum(sl.quantity) filter (
+                where ${shortDated(today, minDaysLeft)}
+              ), 0)`
+            : sql`0::numeric`
+        } as short_dated
       from stock_levels sl
       left join lots lt
         on lt.id = sl.lot_id

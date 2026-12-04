@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { takeableFor } from '../stock/availability';
-import { notExpired, shortDated } from '../stock/not-expired';
+import { notExpired } from '../stock/not-expired';
 import type { Tx } from '../stock/stock.service';
 import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
 import { coveredLines, followedLines, type PrintHeader } from './pick-lists';
@@ -49,7 +49,8 @@ export type ShipFromRow = {
  * names them (review 5). An order has one line per item.
  *
  * With the customer's minimum shelf life, `minDaysLeft` (2a), usable
- * stock with fewer days left today (shortDated) is not what can ship:
+ * stock with fewer days left today, usable stock's own `short_dated`
+ * (usableByLocation; review 18), is not what can ship:
  * `short_dated`, what of the line it would have covered, joins the three
  * above in the sum. Taken from the usable as a whole, as though what
  * released runs were issued there had days enough, so it is never more
@@ -130,8 +131,9 @@ export async function shipFromRows(
     at_place as (
       select p.id as place_id, u.variant_id,
         sum(u.usable) as usable,
-        sum(u.expired) as expired
-      from (${usableByLocation(organizationId, today, variants)}) u
+        sum(u.expired) as expired,
+        sum(u.short_dated) as short_dated
+      from (${usableByLocation(organizationId, today, variants, minDaysLeft)}) u
       join tree leaf on leaf.id = u.location_id
       cross join unnest(leaf.ids) as p(id)
       where u.usable > 0 or u.expired > 0
@@ -156,30 +158,6 @@ export async function shipFromRows(
         and not ${notExpired(today)}
       group by p.id, sl.variant_id
     ),
-    short_at_place as (
-      ${
-        minDaysLeft
-          ? sql`
-            select p.id as place_id, sl.variant_id, sum(sl.quantity) as quantity
-            from stock_levels sl
-            join lots lt
-              on lt.id = sl.lot_id
-              and lt.organization_id = ${org}
-            join locations loc
-              on loc.id = sl.location_id
-              and loc.organization_id = ${org}
-              and ${AVAILABLE}
-            join tree leaf on leaf.id = sl.location_id
-            cross join unnest(leaf.ids) as p(id)
-            where sl.organization_id = ${org}
-              and sl.variant_id in ${variants}
-              and sl.quantity > 0
-              and ${shortDated(today, minDaysLeft)}
-            group by p.id, sl.variant_id
-          `
-          : sql`select null::uuid as place_id, null::uuid as variant_id, null::numeric as quantity where false`
-      }
-    ),
     figures as (
       select
         pl.place_id,
@@ -190,11 +168,11 @@ export async function shipFromRows(
         -- What the customer's minimum leaves of it: all of it without one.
         least(
           ln.outstanding,
-          greatest(coalesce(a.usable, 0) - coalesce(sh.quantity, 0), 0)
+          greatest(coalesce(a.usable, 0) - coalesce(a.short_dated, 0), 0)
         ) as long_enough,
         least(
           ln.outstanding,
-          greatest(coalesce(a.usable, 0) - coalesce(sh.quantity, 0), 0),
+          greatest(coalesce(a.usable, 0) - coalesce(a.short_dated, 0), 0),
           coalesce(tk.takeable, 0)
         ) as can_ship,
         coalesce(a.expired, 0) as expired,
@@ -207,9 +185,6 @@ export async function shipFromRows(
       left join expired_lots ex
         on ex.place_id = pl.place_id
         and ex.variant_id = ln.variant_id
-      left join short_at_place sh
-        on sh.place_id = pl.place_id
-        and sh.variant_id = ln.variant_id
       left join takeable tk on tk.variant_id = ln.variant_id
     )
     select
