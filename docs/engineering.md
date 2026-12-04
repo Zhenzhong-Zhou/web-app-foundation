@@ -77,7 +77,9 @@
   rider included: the issues its commits name are the list checked before
   it opens (2 November 2026: #361 fixed seven and closed none), with the
   issues its ADR names (25 November 2026: #717 fixed #665, which no
-  commit's subject named).
+  commit's subject named). Each number takes the word itself, "Closes
+  #333, closes #783": a list after one "Closes", ending "and #783",
+  left #783 open on #801 (3 December 2026).
 - **A review files an issue only for what a person meets, or for a rule
   that is wrong** (6 November 2026): every smaller tidy-up from the same
   reviews goes into one issue, "Left from ADR-NNN's reviews",
@@ -324,6 +326,9 @@ steps; this section stays the rule.
   minutes. A probe costs about 12 US
   cents, and a pick takes 20 to 50 minutes by `--spent`'s own list:
   the chat had said a cent, and 30 minutes for #758's, which took 47.
+  A candidate that leaves one choice open becomes a pick once the
+  maintainer's choice is a comment on its issue, which the runner
+  reads (4 December 2026: #785, #777 and #788).
 - **Cloud sessions** (Claude Code on the web, from October 2026): one new
   session per task, from `main`, each cloning the repository fresh, so
   nothing is pulled first; a long session pays for its whole history at
@@ -410,9 +415,15 @@ steps; this section stays the rule.
   reaches the chat in `check.txt`, or saved to a file in `tmp/` by
   `gh issue view <N> --json number,title,labels,body,comments`; a
   description the chat is to replace is saved to `tmp/` first, in the
-  same command. A zip packed for the chat keeps its folders, never
+  same command. One issue's page at a time may answer the chat's web
+  fetch, as a summary and never as its words, and two asked at once
+  are refused (3 December 2026): a decision still rests on `check.txt`.
+  A zip packed for the chat keeps its folders, never
   `zip -j`, which refuses two files of one name. After its command,
-  `open -R <zip>` shows it in Finder, to attach (29 November 2026). A
+  `open -R <zip>` shows it in Finder, to attach (29 November 2026).
+  Where a command writes `check.txt` and then packs a zip, the reply
+  says the zip is the one file to attach: the check's own line,
+  "Attach it to the chat", sent its file alone (4 December 2026). A
   file card is downloaded before its command runs, and the command that
   moves or unpacks it stops when it is not there, `mv` or `unzip`
   chained with `&&` to what follows: a brief's move ran twice before
@@ -612,6 +623,16 @@ twice:
   issue for a check after each deploy was recommended before
   `.github/workflows/deploy.yml` was read, which already makes it, and
   an issue's text named docs nobody had checked, and was sent again.
+- **A requirement that changes what a table lets through reads the
+  table's checks before the playback recommends it** (4 December
+  2026): receiving a replacement on a purchase line met the line's own
+  check, received never above ordered, only when ADR-098 was written,
+  after its playback had said the migrations add only.
+- **A new action's or document's name is searched in the catalogue and
+  the glossary before it is played back** (4 December 2026): Send
+  back, for goods going to a supplier, sat beside a return
+  authorization's "Send back to" until the boards were drawn, and
+  became Ship back.
 - **An index proposed from a plan is tried on the volume database
   before it is promised** (29 November 2026): step 36 of ADR-095's
   branch was promised "no query changes", and the planner did not take

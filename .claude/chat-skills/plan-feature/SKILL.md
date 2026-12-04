@@ -58,6 +58,12 @@ Activity log, the searches, the exports and the documents. ADR-094's
 branch after drew a lot's former code on three screens and missed
 Movements, where the log and the row then named one lot by two codes.
 
+**A requirement that changes a limit reads the table's checks, and a
+new action's or document's name the catalogue and the glossary,**
+before either is played back. ADR-098's replacement met a purchase
+line's check only when its ADR was written, and Send back sat beside
+a return authorization's "Send back to" until the boards were drawn.
+
 **Then the check,** as `docs/engineering.md`, "Process", asks, before
 anything is drafted. For each area the change touches, by its name in
 `AREAS`
@@ -215,7 +221,9 @@ gets:
   As patches.
 - When work ends in a pull request: its title, and its description as
   plain Markdown, unasked, with `Closes #N` for each issue the branch
-  fixes, riders included, and `Part of #N` for one fixed in part. The
+  fixes, riders included, the word before every number, since a list
+  after one "Closes" left #783 open on #801; and `Part of #N` for one
+  fixed in part. The
   issues its commits name are the list to check, with the issues its
   ADR names, since #665 was in no commit's subject:
   `git log --format=%s origin/main..HEAD | grep -oE '#[0-9]+' | sort -u`,
@@ -270,7 +278,8 @@ scripts/cloud-picks.sh <N> <N> <N>
 ```
 
 The chat picks only what the skill would not stop on: read whole,
-comments included, from the second; no choice left open, no `later` or `decision` label;
+comments included, from the second; no choice left open, or its
+choice posted as a comment on the issue first; no `later` or `decision` label;
 small, an issue that names more than about five files going to a Mac
 branch instead; and no commit on
 `main` already fixing it,
