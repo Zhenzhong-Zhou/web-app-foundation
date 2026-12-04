@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { reportFault } from '../common/faults/tracker';
 import type { Env } from '../config/env';
 import { PG_POOL, UNSAFE_GLOBAL_DB } from './database.tokens';
 import * as schema from './schema';
@@ -20,6 +21,35 @@ export * from './database.tokens';
 export type Database = NodePgDatabase<typeof schema>;
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * An idle connection the database ends (a restart, a failover) makes the
+ * pool emit `error`, which with no listener stops the process (#807). The
+ * pool has already dropped that connection and opens another when next
+ * asked, so this only tells: each error in the log, with its code alone,
+ * since a connection error's message can carry the database's address,
+ * and to the tracker at most once an hour, since a restart ends every
+ * idle connection at once.
+ */
+function watchIdleErrors(pool: Pool): void {
+  const logger = new Logger('DatabaseModule');
+  let reportedAt = -Infinity;
+  pool.on('error', (error: Error & { code?: string }) => {
+    const code = error.code ?? 'no code';
+    logger.warn(
+      `An idle database connection failed (${code}): the pool dropped it and opens another when needed`,
+    );
+    const now = Date.now();
+    if (now - reportedAt >= HOUR) {
+      reportedAt = now;
+      reportFault(new Error(`An idle database connection failed, ${code}`), {
+        failed: 'an idle database connection',
+      });
+    }
+  });
+}
 
 /**
  * Global so feature modules don't each import DatabaseModule. The pool is
@@ -51,7 +81,7 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
           throw new Error('DATABASE_URL_TEST is required when NODE_ENV=test');
         }
 
-        return new Pool({
+        const pool = new Pool({
           connectionString: url,
           max: 10,
           idleTimeoutMillis: 30_000,
@@ -67,6 +97,8 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
           // DATABASE_URL carrying its own `options` would replace this.
           options: '-c jit=off',
         });
+        watchIdleErrors(pool);
+        return pool;
       },
     },
     {
