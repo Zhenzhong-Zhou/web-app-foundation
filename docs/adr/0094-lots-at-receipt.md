@@ -332,7 +332,9 @@ names a made code. Each row below is a browser test (step 22).
 - **Which lot a shipment takes among lots with no date.** Trigger:
   #333's picking half.
 - **A past expiry at receipt asking for a reason (#442).** Trigger:
-  expired lots' batch; the three choices leave room for it.
+  the first receipt of stock already past its day that someone
+  questions; expired lots' batch, the trigger written here first, took
+  Record output's rule and left this one (ADR-097).
 
 ## Consequences
 

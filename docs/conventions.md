@@ -1424,9 +1424,11 @@ names.
 ## Dependencies
 
 - **Every branch** takes the in-range updates as a commit of its own at its
-  start, and again before the reviews (`npm outdated`, then `npm update`, in
-  `server/` and `client/`). No overrides, except a patched release of the
-  same major under a package that pins the vulnerable one exactly, as
+  start, and again before the reviews (`npm outdated` in `server/` and
+  `client/`, then each package it names taken by name at the version the
+  next rule allows, never a bare `npm update`). No overrides, except a
+  patched release of the same major under a package that pins the
+  vulnerable one exactly, as
   js-yaml's is, or a development tool's copy taken across a major where
   every command that uses it is shown working, as esbuild's under
   drizzle-kit is (ADR-019, amended); each named in its commit with what

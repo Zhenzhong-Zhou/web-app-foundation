@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-09-26
 areas: [invoices, return-authorizations]
-amended-by: [ADR-073]
+amended-by: [ADR-073, ADR-098]
 ---
 
 # ADR-047 — Return authorizations, and credit notes for what comes back
@@ -261,3 +261,18 @@ Credit notes
 and RMAs follow their series' settings, as invoices do; a credit note's
 period is its credit date, an RMA's the day it is raised in the
 organization's zone.
+
+## Amendment (December 2026) — returns to suppliers, and an authorization seen from its order (ADR-098)
+
+- **The Deferred line "Returns to suppliers as a document" is taken**
+  by ADR-098. What a supplier owes for one is a record on the return,
+  the credit expected and then the supplier's answer; it is no credit
+  note of this ADR's, and the application still keeps no payables.
+- **The rules above stay, and the screens now say them (#671).** Take
+  a return chooses the order's one open authorization that expects
+  goods, asks where there are several, and warns with one line where
+  none is chosen; it still never refuses. The order's Returns tab
+  lists its authorizations beside what came back, and an
+  authorization's page offers Take a return….
+- **Returns in the menu** opens two tabs, From customers, the
+  authorizations as they were listed, and To suppliers.

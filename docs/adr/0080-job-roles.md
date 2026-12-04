@@ -3,6 +3,7 @@ status: accepted
 date: 2026-10-21
 areas: [authorization, organizations]
 amends: [ADR-004, ADR-016, ADR-035, ADR-070, ADR-071, ADR-077, ADR-079]
+amended-by: [ADR-098]
 ---
 
 # ADR-080 — Job roles: roles an organization makes, several to a member (amends ADR-004, ADR-016, ADR-035, ADR-070, ADR-071, ADR-077 and ADR-079)
@@ -491,3 +492,13 @@ What building settled:
   shows costs to readers without them), #182 (permissions read twice on some
   requests), #183 (a flaky phone sign-in), #184 (straight apostrophes).
   #148, #155 and #169 have parts left, each said in #176.
+
+## Amendment (December 2026) — the Warehouse template sees return authorizations (ADR-098)
+
+The Warehouse template gains `return_authorizations.view`: whoever
+takes a customer's return at the dock must see the authorization it
+is counted against, or Take a return can offer none (#671). A
+template only ticks boxes, so a role already made from it is not
+changed. ADR-098 adds no permission for a return to a supplier: it is
+seen with `orders.view`, raised and answered with `orders.update`, and
+shipped back with `orders.ship`.

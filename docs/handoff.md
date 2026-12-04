@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 3 December 2026
+# web-app-foundation — handoff, 4 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 3 December 2026:
+On 4 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,6 +24,23 @@ On 3 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **Returns to a supplier, ADR-098** ([#262], [#671]), with
+  [its ADR](adr/0098-returns-to-a-supplier.md): planned on 3 and 4
+  December on `adr-098-supplier-returns`, from `main` at 7ff630cd, its
+  requirements R1 to R14 confirmed before drafting and its choices 1a
+  to 17a answered, with 2b. A supplier return is raised against what a
+  purchase received, or with no purchase, and nothing moves; Ship back
+  then writes the stock out, as a movement of its own kind; and the
+  supplier's answer is recorded, a credit, a replacement or nothing,
+  with no payables. With it: a paper to travel with the goods; Returns
+  in two tabs, From customers and To suppliers; [#671] whole; and an
+  expired lot's refusal offering its supplier again. Its check found
+  the riders its R13 and R14 list, [#784]'s findings 14, 17, 20 and 28
+  among them. Its brief goes in the ignored
+  `tmp/adr-098-supplier-returns/`. **Left:** its build, on 5 and 6
+  December, once the database is replaced (Dates); its reviews and
+  merge on 7 December. **Next:** branch 3 of December's plan, out and
+  expected back.
 - **Expired lots and the pick list, ADR-097** ([#333], [#670], [#156]),
   with
   [its ADR and its as-built](adr/0097-expired-lots-and-the-pick-list.md):
@@ -54,9 +71,12 @@ On 3 December 2026:
   build: [#777], [#785] to [#787] and [#800]. The full verify passed at
   54d48dd2 on 3 December. One commit followed it, 77c42c57, the pick
   list printing a long item code whole: its gate is the pull request's
-  checks and every browser, run by hand on it. **Left:** the merge and
-  what follows it (Still to do, by hand). **Next:** branch 2 of
-  December's plan, returns to a supplier ([#262], [#671]).
+  checks and every browser, run by hand on it. Both passed, "Performance,
+  plans" among the checks (run 47275681782, 31 minutes) and every
+  browser as run 47273696644. Merged on 3 December as a merge commit
+  (7ff630cd) and deployed, `main`'s CI and Deploy 47281733485 green.
+  **Left:** what follows the merge (Still to do, by hand). **Next:**
+  the branch above.
 - **A new password, ADR-096** ([#725]), with
   [its ADR and its as-built](adr/0096-a-new-password.md): planned on 30
   November and built on 1 December on `fix-725-leaked-passwords`, from
@@ -146,10 +166,23 @@ On 3 December 2026:
   about 53.65 of its 100 US dollars on 2 December. Shortlisted and not
   run, each waiting on a choice: [#543], [#580], [#475], [#482], [#560]
   and [#753]. Candidates for the runner before the credit's month ends
-  on 9 December, each `fix-now`: [#785], [#777], [#788] and [#792].
-- **Drawn on the canvas and not built:** of the row "Orders v1", the
-  returns board ([#671]) waits for the next branch, returns to a
-  supplier ([#262]). The rows "Orders v3" to "Orders v8" are built by
+  on 9 December, each `fix-now`: [#785], [#777], [#788] and [#792],
+  run on 4 December, after the database is replaced and before
+  ADR-098's build starts, one at a time.
+- **The triage after [#801]'s merge,** 3 December, applied: [#783]
+  closed, which [#801] built and its description left open by writing
+  "and" before its number where "Closes" belonged; [#784]
+  `when-touched`; [#442] and [#674] `later`, [#674] a feature of its
+  own; [#802] and [#803] filed, each `when-touched`; and fifteen
+  comments, the one on [#262] naming the clause 43bbd2c5 took out.
+  222 open: 22 `fix-now`, 132 `when-touched` and 68 `later`. [#770]'s
+  refresh of the lock files' indirect packages stays a pull request of
+  its own on `main`, between branches; its text's Trigger line still
+  says a branch's dependency step, a one-line edit for the next
+  triage.
+- **Drawn on the canvas and not built:** the row "Orders v9", seven
+  boards, waits for ADR-098's branch, with the returns board of
+  "Orders v1" ([#671]), which it builds. The rows "Orders v3" to "Orders v8" are built by
   ADR-097's branch ([#801]): v3 the pick list, Ship from a whole site
   and expired lots; v4 and v5 a value printed once ([#747]); v6 Ship
   needs a pick list, and what a shipment differed by; v7 and v8 the
@@ -625,7 +658,9 @@ On 3 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 2 December, the fix runner's [#774] and
+- **The last merges:** on 3 December, [#801] (expired lots and the
+  pick list, ADR-097) as a merge commit (7ff630cd), deployed by Deploy
+  47281733485. On 2 December, the fix runner's [#774] and
   then [#775], each squashed, `main` then at 5407914f. Late on 1 December, [#767] (a new
   password, ADR-096) as a merge commit (9534a74b), then the fix
   runner's [#768], [#771], [#772] and [#773], each squashed. Earlier
@@ -730,7 +765,7 @@ On 3 December 2026:
   amended, 26 October) and [#247] (the brand, ADR-082, 25 October).
 - **The release:** v0.7.0, tagged on 16 October 2026; both packages'
   versions are 0.7.0.
-- **Migrations** through 0088 (the kept facts' table and an index on stock levels by lot, in [#726]), 89 files in
+- **Migrations** through 0094 (ADR-097's six, 0089 to 0094, in [#801]), 95 files in
   `server/src/database/migrations/`.
 - **Render:** a free database (`foundation-db`, created 5 November 2026,
   replacing the first, whose rows all went with it)
@@ -897,7 +932,8 @@ On 3 December 2026:
   days, so until a paid one this comes back monthly; Neon and Supabase
   are free candidates for the replacement. Not done on 3 December: it
   is the first job by hand on 4 December, in one sitting, with no run
-  going on and no merge during it.
+  going on and no merge during it, a backup run by hand first.
+  ADR-098's build starts only once it is done.
 - **Each evening to 9 December:** the scheduled backup is read, and
   where none came that day it is run by hand, `gh workflow run
   backup.yml`. The last by hand was run 46924391604, on 2 December at
@@ -922,23 +958,20 @@ On 3 December 2026:
 
 ## Still to do, by hand
 
-- **[#801], before and after its merge:** first the pull request's
-  checks and the run of every browser on 77c42c57 (run 47273696644) are
-  read. Then the merge, as a merge commit, `gh pr merge 801 --merge`;
-  `main`'s Deploy, a green one meaning migrations 0089 to 0094 applied;
-  on the live site, a sale shipped from a whole site and its pick list
-  opened; the comment on [#751], waiting in the ignored
-  `tmp/adr-097-expired-lots-pick-list/issue-751-comment.md`; and the
+- **After [#801]'s merge,** done on 3 December: the pull request's
+  checks and the run of every browser read; the merge, as a merge
+  commit; `main`'s CI and Deploy read green; `npm run migrate:all` on
+  the Mac, for migrations 0089 to 0094; the comment on [#751];
+  `/triage` (Where things stand), with the orders rules file's 35
+  findings filed as [#784]; the prune and the clean-up, what ADR-098's
+  brief reads kept in the ignored `tmp/from-adr-097/`; and Project
+  knowledge re-synced from `main` at 7ff630cd. Still to do: on the live
+  site, a sale shipped from a whole site and its pick list opened; the
   weekly Performance run on `main`, cancelled on 30 November, run again
-  and read, to see that it judges (the review's 57). MC-615 to MC-623
-  and the new guides were written from the code and are still to walk
-  in a browser. The orders rules file's 35 findings wait in the ignored
-  `tmp/rules-file/orders.md` for one issue, as [#426] holds production
-  orders', unless `gh issue list --state all --search "what the rules
-  file found"` shows it filed. Then `/triage`,
-  `scripts/prune-branches.sh --yes`, `scripts/clean-local.sh`, Project
-  knowledge re-synced, and `foundation_perf_small` dropped, the small
-  volume's manifest now naming `foundation_perf_s97`.
+  and read, to see that it judges (the review's 57); MC-615 to MC-623
+  and the new guides, written from the code, walked in a browser; and
+  `foundation_perf_small` dropped, the small volume's manifest now
+  naming `foundation_perf_s97`.
 - **The staff's way in, still to decide:** when the staff see the
   application (proposed: 15 minutes in person in the week of 14 to 18
   December, invitations right after); what the live demo organization
@@ -1259,15 +1292,17 @@ to three days; the days are a guess, corrected as branches finish.
 | # | Branch | Issues | Days |
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
-| 2 | Return to a supplier, with [#671] | [#262] | 7 to 9 December |
+| 2 | Return to a supplier, ADR-098, with [#671]: planned (Where things stand) | [#262] | 4 to 7 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
 | 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
 
-- **Branch 1 took two of its five days,** so branch 2 can start once
-  [#801] is merged and the database replaced.
+- **Branch 1 took two of its five days,** so branch 2 was planned on
+  3 and 4 December and is built on 5 and 6, once the database is
+  replaced, with its reviews and merge on 7 December; 8 and 9 December
+  are slack.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -1387,9 +1422,10 @@ them:
       then the rename, the API revision raised, the tables renamed
       expand then contract, over two deploys. No fix runner pull
       request merges while the second is open;
-      with the next branch that changes
-      orders, [#671] and [#674], the orders rules file ([#652])
-      being built ([#801]); waiting
+      with returns to a supplier
+      (ADR-098), [#671]; [#674], `later` since 3 December, a feature
+      of its own; the orders rules file ([#652]) built ([#801]), its
+      findings [#784]; waiting
       on a trigger or a decision, [#667], [#668] and [#670]'s stages;
       each person choosing their main
       action and More's order, later; then [#310]'s
@@ -1453,7 +1489,7 @@ them:
    one person in two organizations, then a practice organization
    (ADR-077, *Deferred*); a public demo, plans and billing, and the
    operator's console and support access, each with its entry in Open
-   decisions; returns to suppliers ([#262]); stock by site or warehouse,
+   decisions; returns to suppliers ([#262]), planned as ADR-098; stock by site or warehouse,
    and a summary by location ([#409]); a partner's history and when
    a customer will order next ([#300]); and special prices with a
    quantity limit ([#298]).
@@ -1907,6 +1943,7 @@ Not repeated here; each list has one home:
 [#781]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/781
 [#782]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/782
 [#783]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/783
+[#784]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/784
 [#785]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/785
 [#786]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/786
 [#787]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/787
@@ -1915,3 +1952,5 @@ Not repeated here; each list has one home:
 [#799]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/799
 [#800]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/800
 [#801]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/801
+[#802]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/802
+[#803]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/803
