@@ -13,7 +13,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { siteAbove } from '../locations/sites';
 import { codeThen } from '../stock/former-codes';
-import { placesSeen } from '../stock/place-paths';
+import { type PlaceSeen, placesSeen } from '../stock/place-paths';
 import type { Tx } from '../stock/stock.service';
 import type {
   PackingSlip,
@@ -24,7 +24,7 @@ import type {
 } from './dto/shipment-response.dto';
 import type { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { lotItemsOf, withLotItems } from './lot-items';
-import { differencesOf } from './shipment-differences';
+import { type Difference, differencesOf } from './shipment-differences';
 import { assertSignedNames, namesNeeded } from './signed-names';
 
 /**
@@ -88,8 +88,31 @@ export class ShipmentsService {
         )
         .orderBy(desc(shipments.createdAt));
 
+      const ids = rows.map((row) => row.id);
+      // What differed from each list followed, worked out on this read
+      // (R15), for a reader the order's pick lists reach.
+      const differences = seesPickLists
+        ? await differencesOf(
+            tx,
+            organizationId,
+            rows.filter((row) => row.pickListId !== null).map((row) => row.id),
+          )
+        : new Map<string, Difference[]>();
+      // Each lot's shelves and its code then, one read of the movements.
+      const left = await this.lotsLeft(tx, organizationId, ids);
+      // Every place named once: the shelves and the differences together
+      // (review 23).
+      const seen = await placesSeen(
+        tx,
+        organizationId,
+        [
+          ...left.map((row) => row.location_id),
+          ...[...differences.values()].flat().map((each) => each.locationId),
+        ],
+        seesPlaces,
+      );
       const lists = seesPickLists
-        ? await this.listsFollowed(tx, organizationId, rows, seesPlaces)
+        ? await this.listsFollowed(tx, organizationId, rows, differences, seen)
         : new Map<string, ShipmentPickList>();
       // Who shipped goes only where the tab says it, beside a list
       // followed or the names signed (ADR-063).
@@ -120,25 +143,36 @@ export class ShipmentsService {
         { referenceType: 'shipment', reason: 'shipment' },
         locale,
       );
-      const shelvesOf = await this.shelves(
-        tx,
-        organizationId,
-        headers.map((header) => header.id),
-        seesPlaces,
-      );
-      const codeThenOf = await this.codesThen(
-        tx,
-        organizationId,
-        headers.map((header) => header.id),
-      );
+      // Keyed as lotItemsOf groups them, by SKU and lot code, which one
+      // shipment never repeats for two items.
+      const key = (shipmentId: string, sku: string, lotCode: string | null) =>
+        `${shipmentId}\u0000${sku}\u0000${lotCode ?? ''}`;
+      const byItem = new Map<
+        string,
+        { shelves: ShipmentShelf[]; codeThen: string | null }
+      >();
+      for (const row of left) {
+        const at = key(row.shipment_id, row.sku, row.lot_code);
+        const item = byItem.get(at) ?? { shelves: [], codeThen: null };
+        item.shelves.push({
+          locationId: row.location_id,
+          ...seen(row.location_id),
+          quantity: row.quantity,
+        });
+        item.codeThen = row.code_then;
+        byItem.set(at, item);
+      }
 
       return listed.map((shipment) => ({
         ...shipment,
-        items: shipment.items.map((item) => ({
-          ...item,
-          shelves: shelvesOf(shipment.id, item.sku, item.lotCode),
-          lotCodeThen: codeThenOf(shipment.id, item.sku, item.lotCode),
-        })),
+        items: shipment.items.map((item) => {
+          const found = byItem.get(key(shipment.id, item.sku, item.lotCode));
+          return {
+            ...item,
+            shelves: found?.shelves ?? [],
+            lotCodeThen: found?.codeThen ?? null,
+          };
+        }),
       }));
     });
   }
@@ -146,9 +180,9 @@ export class ShipmentsService {
   /**
    * The pick list each shipment followed, set at Ship, and how it left
    * beside it (ADR-097, R15): its print's number and day, and each
-   * difference, worked out now from the list's lines and the shipment's
-   * movements by their ids (differencesOf), each place named for a reader
-   * who may see places. A voided shipment keeps its list; one that
+   * difference, worked out on the list's read from the list's lines and
+   * the shipment's movements by their ids (differencesOf), each place
+   * named as `seen` names it, for a reader who may see places. A voided shipment keeps its list; one that
    * followed none has no entry.
    */
   private async listsFollowed(
@@ -159,7 +193,8 @@ export class ShipmentsService {
       pickListId: string | null;
       differsReason: string | null;
     }[],
-    seesPlaces: boolean,
+    differences: Map<string, Difference[]>,
+    seen: (placeId: string) => PlaceSeen,
   ): Promise<Map<string, ShipmentPickList>> {
     const following = rows.filter((row) => row.pickListId !== null);
     const lists = new Map<string, ShipmentPickList>();
@@ -185,17 +220,6 @@ export class ShipmentsService {
           )
       ).map((print) => [print.id, print]),
     );
-    const differences = await differencesOf(
-      tx,
-      organizationId,
-      following.map((row) => row.id),
-    );
-    const seen = await placesSeen(
-      tx,
-      organizationId,
-      [...differences.values()].flat().map((each) => each.locationId),
-      seesPlaces,
-    );
     // What a correction of the names must keep, as Ship's rule reads it.
     const needed = await namesNeeded(tx, organizationId);
 
@@ -220,45 +244,57 @@ export class ShipmentsService {
   }
 
   /**
-   * The code each lot of some shipments had when it left, where a
-   * correction has changed it since (ADR-094 amended, E3a; #696): by
-   * former-codes.ts's codeThen, as a lot's recall list reads it, so the
-   * Shipments tab and Who received it name the same code on the boxes.
-   * Keyed as lotItemsOf groups them; null for a lot never corrected since.
+   * The shelves each lot of some shipments left, and how much from each,
+   * in the order they were picked, which is path order (ADR-097, A5): a
+   * movement's id is a uuidv7, whose text sorts as it was made, so the
+   * first movement off a shelf says when it was picked. Beside each, the
+   * code its lot had when it left, where a correction has changed it
+   * since (ADR-094 amended, E3a; #696), by former-codes.ts's codeThen, as
+   * a lot's recall list reads it, so the Shipments tab and Who received it
+   * name the same code on the boxes; null for a lot never corrected since,
+   * and with no lot. One read of the movements for both (review 23).
    */
-  private async codesThen(
+  private async lotsLeft(
     tx: Tx,
     organizationId: string,
     shipmentIds: string[],
-  ): Promise<
-    (shipmentId: string, sku: string, lotCode: string | null) => string | null
-  > {
-    if (!shipmentIds.length) return () => null;
+  ) {
+    if (!shipmentIds.length) return [];
 
     const { rows } = await tx.execute<{
       shipment_id: string;
       sku: string;
-      lot_code: string;
+      lot_code: string | null;
+      location_id: string;
+      quantity: string;
       code_then: string | null;
     }>(sql`
       select
         m.shipment_id,
         m.sku,
         m.lot_code,
-        ${codeThen(
+        m.location_id,
+        m.quantity,
+        case when m.lot_id is not null then ${codeThen(
           { id: sql`m.lot_id`, code: sql`m.lot_code` },
           sql`m.left_at`,
           organizationId,
-        )} as code_then
+        )} end as code_then
       from (
         select
           sm.reference_id as shipment_id,
           sm.sku,
           l.id as lot_id,
           l.code as lot_code,
-          min(sm.created_at) as left_at
+          sm.from_location_id as location_id,
+          sum(sm.quantity)::text as quantity,
+          -- When the lot left in this shipment, from any of its shelves.
+          min(min(sm.created_at)) over (
+            partition by sm.reference_id, sm.sku, l.id
+          ) as left_at,
+          min(sm.id::text) as first_move
         from stock_movements sm
-        join lots l
+        left join lots l
           on l.id = sm.lot_id and l.organization_id = ${organizationId}::uuid
         where sm.organization_id = ${organizationId}::uuid
           and sm.reference_type = 'shipment'
@@ -267,93 +303,11 @@ export class ShipmentsService {
             shipmentIds.map((id) => sql`${id}::uuid`),
             sql`, `,
           )})
-        group by sm.reference_id, sm.sku, l.id, l.code
+        group by sm.reference_id, sm.sku, l.id, l.code, sm.from_location_id
       ) m
+      order by m.first_move
     `);
-
-    const key = (shipmentId: string, sku: string, lotCode: string | null) =>
-      `${shipmentId}\u0000${sku}\u0000${lotCode ?? ''}`;
-    const byItem = new Map(
-      rows.map((row) => [
-        key(row.shipment_id, row.sku, row.lot_code),
-        row.code_then,
-      ]),
-    );
-
-    return (shipmentId, sku, lotCode) =>
-      lotCode === null
-        ? null
-        : (byItem.get(key(shipmentId, sku, lotCode)) ?? null);
-  }
-
-  /**
-   * The shelves each lot of some shipments left, and how much from each,
-   * in the order they were picked, which is path order (ADR-097, A5): a
-   * movement's id is a uuidv7, whose text sorts as it was made, so the
-   * first movement off a shelf says when it was picked. Keyed as lotItemsOf groups them, by SKU and lot code,
-   * which one shipment never repeats for two items.
-   */
-  private async shelves(
-    tx: Tx,
-    organizationId: string,
-    shipmentIds: string[],
-    seesPlaces: boolean,
-  ): Promise<
-    (shipmentId: string, sku: string, lotCode: string | null) => ShipmentShelf[]
-  > {
-    if (!shipmentIds.length) return () => [];
-
-    const { rows } = await tx.execute<{
-      shipment_id: string;
-      sku: string;
-      lot_code: string | null;
-      location_id: string;
-      quantity: string;
-    }>(sql`
-      select
-        sm.reference_id as shipment_id,
-        sm.sku,
-        l.code as lot_code,
-        sm.from_location_id as location_id,
-        sum(sm.quantity)::text as quantity
-      from stock_movements sm
-      left join lots l
-        on l.id = sm.lot_id and l.organization_id = ${organizationId}::uuid
-      where sm.organization_id = ${organizationId}::uuid
-        and sm.reference_type = 'shipment'
-        and sm.reason = 'shipment'
-        and sm.reference_id in (${sql.join(
-          shipmentIds.map((id) => sql`${id}::uuid`),
-          sql`, `,
-        )})
-      group by sm.reference_id, sm.sku, l.code, sm.from_location_id
-      order by min(sm.id::text)
-    `);
-
-    const seen = await placesSeen(
-      tx,
-      organizationId,
-      rows.map((row) => row.location_id),
-      seesPlaces,
-    );
-    const key = (shipmentId: string, sku: string, lotCode: string | null) =>
-      `${shipmentId}\u0000${sku}\u0000${lotCode ?? ''}`;
-    const byItem = new Map<string, ShipmentShelf[]>();
-
-    for (const row of rows) {
-      const at = key(row.shipment_id, row.sku, row.lot_code);
-      byItem.set(at, [
-        ...(byItem.get(at) ?? []),
-        {
-          locationId: row.location_id,
-          ...seen(row.location_id),
-          quantity: row.quantity,
-        },
-      ]);
-    }
-
-    return (shipmentId, sku, lotCode) =>
-      byItem.get(key(shipmentId, sku, lotCode)) ?? [];
+    return rows;
   }
 
   /**
