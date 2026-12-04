@@ -767,8 +767,9 @@ On 4 December 2026:
   versions are 0.7.0.
 - **Migrations** through 0094 (ADR-097's six, 0089 to 0094, in [#801]), 95 files in
   `server/src/database/migrations/`.
-- **Render:** a free database (`foundation-db`, created 5 November 2026,
-  replacing the first, whose rows all went with it)
+- **Render:** a free database (`foundation-db`, created 4 December 2026,
+  the third, replacing the one of 5 November, whose rows all went with
+  it; it stops answering on 3 January 2027)
   and a free web service, with the static site. Deploy runs from the
   `production` environment, which allows `main` alone and holds both
   deploy hooks (ADR-081; [`render.md`, "Deploys"](runbooks/render.md#deploys-adr-081)).
@@ -917,28 +918,28 @@ On 4 December 2026:
   ADR-090 a pick
   comes from an export of the issues, and one that names more than about
   five files goes to the Mac.
-- **4 December:** replace Render's free database before it expires
-  on 5 December, by
+- **4 December, done:** Render's free database was replaced that
+  morning, by
   [`render.md`, "Replacing the database"](runbooks/render.md#replacing-the-database),
-  warning anyone besides the maintainer who uses the app: three
-  organizations use it on 30 November, so their people are told first.
-  `org:invite` takes the External URL as Render gives it, and adds
-  `sslmode=verify-full` itself ([#738]); the runbook's own `psql` line
-  asks for `sslmode=verify-full&sslrootcert=system` since [#767],
-  which needs `psql` 16 or later, 17.12 on the Mac on 1 December. The
-  uptime monitor will say the database is down during the change.
-  Render deletes the old one
-  about 19 December. Record the new dates here. A free Render database lasts 30
-  days, so until a paid one this comes back monthly; Neon and Supabase
-  are free candidates for the replacement. Not done on 3 December: it
-  is the first job by hand on 4 December, in one sitting, with no run
-  going on and no merge during it, a backup run by hand first.
-  ADR-098's build starts only once it is done.
+  starting empty: every organization and account on the old one went
+  with it, and each is invited again with `org:invite`. The uptime
+  monitor counted the application down for 10 minutes 10 seconds, from
+  9:20 am; `/api/health/ready` then said the database was up, the
+  migrations counted 95, the number of files, and backup run
+  47376791911 passed on the new database. The error tracker's reports
+  from the change are still to read and resolve (Still to do, by hand).
+- **3 January 2027:** the free database created on 4 December stops
+  answering, as its page says ("Your database will expire on January
+  3, 2027"), and Render deletes it about 17 January. December's last
+  database (below) replaces it before then. A free Render database
+  lasts 30 days, so until a paid one this comes back monthly; Neon and
+  Supabase are free candidates for the replacement.
 - **Each evening to 9 December:** the scheduled backup is read, and
   where none came that day it is run by hand, `gh workflow run
-  backup.yml`. The last by hand was run 46924391604, on 2 December at
-  09:19; that day's scheduled run, set for 3:07 am, had not come by
-  then.
+  backup.yml`. The last by hand was run 47376791911, on 4 December at
+  about 9:30 am, the first on the new database; the one before it was
+  run 46924391604, on 2 December at 09:19, that day's scheduled run,
+  set for 3:07 am, not having come by then.
 - **9 December:** the API credit's month ends (Where things stand,
   "Small fixes on the API credit"). The same day a week of scheduled
   runs is read, with one comment on [#723]: if runs are still dropped,
@@ -958,6 +959,16 @@ On 4 December 2026:
 
 ## Still to do, by hand
 
+- **After the database's change of 4 December:** the error tracker's
+  reports from that morning read and resolved. Two groups came: at
+  about 9:18 am, the old database's connections ended and its host no
+  longer found, as expected; and at about 9:30 am, as the health check
+  came back, seven hourly jobs' queries failing once, their reason
+  still to read in the first line of one report. A report later than
+  the deploy, or one naming the new host, is looked into. Then the
+  maintainer's own organization invited again, the other
+  organizations' people when they ask, and the test uploads emptied
+  from the files bucket, the backups' bucket left alone.
 - **After [#801]'s merge,** done on 3 December: the pull request's
   checks and the run of every browser read; the merge, as a merge
   commit; `main`'s CI and Deploy read green; `npm run migrate:all` on
