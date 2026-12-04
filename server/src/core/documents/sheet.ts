@@ -82,7 +82,9 @@ const NO_BREAK = '\u00a0';
  * where the line is too short the value moves to the next whole, as a word
  * does, and a tax number or a tracking number is never split in its middle
  * while it fits a line. One longer than a whole line is broken where the
- * line ends rather than run off the paper. Typed text wraps as text does.
+ * line ends rather than run off the paper: in sideBySide's blocks, where
+ * its block ends, since each block keeps its share (#785). Typed text
+ * wraps as text does.
  */
 export function said(text: Said, style: Style = {}): ContentText {
   if (typeof text === 'string') return run(text, style);
@@ -174,9 +176,19 @@ export function masthead(
   };
 }
 
-/** Blocks side by side, as a sheet's parties sit. */
+/**
+ * Blocks side by side, as a sheet's parties sit, each an equal share of
+ * the line (#785). A share, not pdfmake's '*': a star column widens to its
+ * longest unbroken word, so a long tracking number pushed the row past the
+ * paper; in a share of its own it breaks where its block ends.
+ */
 export function sideBySide(blocks: Content[]): Content {
-  return { columns: blocks, columnGap: 36, margin: [0, 0, 0, GAP] };
+  const share = `${100 / blocks.length}%`;
+  return {
+    columns: blocks.map((each) => ({ width: share, stack: [each] })),
+    columnGap: 36,
+    margin: [0, 0, 0, GAP],
+  };
 }
 
 /** A heading, then one line for each part there is. */

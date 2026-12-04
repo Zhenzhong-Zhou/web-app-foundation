@@ -5798,6 +5798,14 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R125** *(A long tracking number ran off the packing slip's right
+  edge, #785)* Ship a sale, then in Edit shipment details type 100
+  letters W as the tracking number and 100 letters M as the carrier.
+  Print its packing slip on A4: the number and the carrier each wrap
+  inside the Shipment block, nothing passes the page's right edge, and
+  Ship to, Shipped from and Shipment keep their equal widths. Do the
+  same for a customer whose Document languages are two.
+
 - **MC-R124** *(A document in two languages printed each value once for
   each language, its dates the first language's way, #747)* Set a
   customer's Document languages to English then 简体中文. Ship one of its
@@ -8770,3 +8778,5 @@ first.
   list, and Checked by, another name, while the organization's second
   switch, "A second person checks each shipment", is on: MC-623 added,
   MC-621 extended.
+- 2026-12-04: #785, a long tracking number or carrier on the packing
+  slip wraps inside its block and stays on the paper: MC-R125 added.

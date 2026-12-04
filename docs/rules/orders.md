@@ -773,7 +773,10 @@ that area's.
   what it carried by lot, the order's number and the partner's reference,
   the customer, the site it left (never the shelf), dated and named by the
   organization's day, with one signing block whose labels read in each
-  language. Another organization's shipment is not printed.
+  language. Another organization's shipment is not printed. A carrier or
+  a tracking number of up to 100 characters, the most Edit shipment
+  details takes, wraps inside its own block, and the row's blocks keep
+  their widths on the paper (#785).
   [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
   [test](../../server/test/shipments.e2e-spec.ts) "draws the packing slip as a PDF, to download (ADR-071)" ·
   [test](../../server/test/shipments.e2e-spec.ts) "dates and names the packing slip by the organization's day" ·
@@ -781,6 +784,8 @@ that area's.
   [test](../../server/test/shipments.e2e-spec.ts) "prints the site the goods left from, never the shelf" ·
   [test](../../server/test/shipments.e2e-spec.ts) "prints one signing block, its labels in each language" ·
   [test](../../server/test/shipments.e2e-spec.ts) "does not print another organization shipment" ·
+  [test](../../server/src/modules/orders/packing-slip-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
+  [test](../../server/src/modules/orders/packing-slip-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·
   MC-R106 ·
   MC-R111
