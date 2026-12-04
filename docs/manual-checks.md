@@ -5798,6 +5798,15 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R128** *(Release offered Choose lots where the run is made, took
+  the lots chosen and never used them, #777)* With a lot-tracked
+  component in two lots on one shelf, plan a run Made at that shelf and
+  press Release; Pick components from that shelf: the component reads
+  Already here, with no Choose lots, and a line under the lots says
+  nothing moves now and close takes these lots then, earliest expiry
+  first and never an expired one. Pick another shelf: Choose lots is
+  back and the line is gone. Do it in Français and 简体中文 too.
+
 - **MC-R127** *(Close finished a run with no output recorded, with no
   warning, then blamed the yield, #788)* Release a run and, recording no
   output, press Close run: an amber block above the fields says no output
@@ -8802,3 +8811,5 @@ first.
   slip wraps inside its block and stays on the paper: MC-R125 added.
 - 2026-12-04: #788, Close says a run has no output recorded first and
   offers Record output…: MC-R127 added.
+- 2026-12-04: #777, Release offers no Choose lots where the run is made,
+  and the server refuses lots sent there: MC-R128 added.

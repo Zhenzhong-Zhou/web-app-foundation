@@ -240,6 +240,25 @@ export class ProductionExecutionService {
             ),
           );
         }
+
+        /**
+         * A line already where the run is made moves nothing at release, so
+         * its lots are not read there: close takes them then, earliest
+         * expiry first (ADR-097, S1a). Accepting a pick it would never use
+         * let a person believe the batch held lots it may not (#777).
+         */
+        if (line.sourceLocationId === run.locationId) {
+          throw new BadRequestException(
+            t(
+              {
+                id: 'production.lotsAlreadyWhereMade',
+                defaultMessage:
+                  '{sku} is already where the run is made, so Release moves none of it and close takes its lots, earliest expiry first. Release without choosing its lots.',
+              },
+              { sku: line.sku },
+            ),
+          );
+        }
       }
 
       /**

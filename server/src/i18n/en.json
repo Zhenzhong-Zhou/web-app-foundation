@@ -1068,6 +1068,7 @@
   "production.licence.unknownDate": "an unknown date",
   "production.licence.withdrawn": "{name} has been withdrawn, so nothing can be made under it",
   "production.lineLineidRun": "No line {lineId} on this run",
+  "production.lotsAlreadyWhereMade": "{sku} is already where the run is made, so Release moves none of it and close takes its lots, earliest expiry first. Release without choosing its lots.",
   "production.lotsWereGivenComponent": "Lots were given for a component this run does not issue from stock",
   "production.nameHoldsStockUse": "{name} holds stock that is not for use. Pick components from an available location.",
   "production.output.expiryAfterLot": "Lot {code} expires on {day}, so a batch made from it can’t expire later. Give a day on or before {day}.",
