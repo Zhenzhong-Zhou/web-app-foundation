@@ -5798,6 +5798,11 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R126** *(After Release, Close opened with empty amounts until the
+  page was reloaded, #792)* Plan a run, open it and Release it, then,
+  without reloading, press Close run: each stocked component's Actually
+  used is filled with its planned amount, and Close run closes the run
+  with no error.
 - **MC-R125** *(A long tracking number ran off the packing slip's right
   edge, #785)* Ship a sale, then in Edit shipment details type 100
   letters W as the tracking number and 100 letters M as the carrier.
@@ -8778,5 +8783,7 @@ first.
   list, and Checked by, another name, while the organization's second
   switch, "A second person checks each shipment", is on: MC-623 added,
   MC-621 extended.
+- 2026-12-04: #792, Close filled after Release without a reload: MC-R126
+  added.
 - 2026-12-04: #785, a long tracking number or carrier on the packing
   slip wraps inside its block and stays on the paper: MC-R125 added.

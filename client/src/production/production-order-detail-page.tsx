@@ -538,6 +538,7 @@ export function ProductionOrderDetailPage() {
         onRecorded={reload}
       />
       <CloseRunDialog
+        key={closing ? `close-${run.id}` : 'close-closed'}
         open={closing}
         run={run}
         onClose={() => setClosing(false)}
