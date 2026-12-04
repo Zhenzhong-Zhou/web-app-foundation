@@ -16,7 +16,7 @@ import {
   AT_POOL_AVERAGE,
   lockPool,
   lockPools,
-  shipmentsReversed,
+  movementsReversed,
 } from './valuation';
 
 /**
@@ -195,15 +195,16 @@ async function spread(
  * out takes them in proportion: its quantity times those units, over what
  * the pool held just before; the last unit out takes what is left. A row in
  * dilutes them, all but the acquisition's own rows, which add their units,
- * and a row that brings back stock a shipment took: an order's return, or a
- * voided shipment's reversal, from the shipments shipmentsReversed
- * (valuation.ts) names, their rows in this pool, stock back
- * from before lot tracking among them, by its lot change (review 74). It takes
- * back the units the shipment took, times the quantity coming back over the
- * quantity shipped, so they are in the pool again, and their share is not
- * issued. A return whose shipment took none, and a "Returned" receipt with
- * no order, bring nothing back. Once the pool holds none of the units and
- * no later row can bring any back, the walk stops.
+ * and a row that brings back stock a shipment took: an order's return, a
+ * voided shipment's reversal, or a supplier return's ship back undone
+ * (ADR-098, R4), from the movements movementsReversed (valuation.ts) names,
+ * their rows in this pool, stock back from before lot tracking among them,
+ * by its lot change (review 74). It takes back the units the shipment took,
+ * times the quantity coming back over the quantity shipped, so they are in
+ * the pool again, and their share is not issued. A return whose shipment
+ * took none, and a "Returned" receipt with no order, bring nothing back.
+ * Once the pool holds none of the units and no later row can bring any
+ * back, the walk stops.
  *
  * What a row out took goes where its stock went: a lot change's to its row
  * in, where the walk goes on (a hop, in that pool, the row in its
@@ -262,7 +263,8 @@ async function plan(
     -- before its own out of the pool with no lot, both in one transaction
     -- under that pool's lock (StockService.recordWithin's fromBefore).
     reversals as (
-      select r.id, m.reason, m.reference_type, m.reference_id
+      select r.id, m.id as movement_id, m.reason, m.reference_type,
+             m.reference_id
       from history r
       cross join lateral (
         select r.movement_id as id
@@ -300,27 +302,23 @@ async function plan(
         and (
           (m.reason = 'return' and m.reference_type = 'order_return')
           or m.reference_type = 'shipment'
+          or (m.reason = 'adjustment' and m.reference_type = 'supplier_return')
         )
     ),
     backs as (
       select r.id, array_agg(s.id) as shipments, -sum(s.quantity) as shipped
       from reversals r
       cross join lateral (
-        ${shipmentsReversed(
+        ${movementsReversed(
           organizationId,
           sql`r.reference_type`,
           sql`r.reference_id`,
+          sql`r.movement_id`,
         )}
       ) reversed
-      join stock_movements sm
-        on sm.organization_id = ${organizationId}::uuid
-       and sm.variant_id = ${variantId}::uuid
-       and sm.reason = 'shipment'
-       and sm.reference_type = 'shipment'
-       and sm.reference_id = reversed.id
       join stock_valuations s
         on s.organization_id = ${organizationId}::uuid
-       and s.movement_id = sm.id
+       and s.movement_id = reversed.id
        and s.kind = 'movement'
        and s.variant_id = ${variantId}::uuid
        and ${lotIs(sql`s.lot_id`, acquisition.lotId)}

@@ -705,8 +705,9 @@ that area's.
 
 - **A return is taken against a sale that shipped,** a confirmed one or
   a closed one, since most arrive after the order is done. A purchase
-  takes none: goods sent back to a supplier are an adjustment. A draft or
-  a cancelled order has shipped nothing to return.
+  takes none: goods go back to a supplier on a supplier return
+  ([below](#sending-goods-back-to-a-supplier)). A draft or a cancelled
+  order has shipped nothing to return.
   [ADR-043](../adr/0043-customer-returns.md#decision--a-return-is-a-document-against-a-sales-order) ·
   [test](../../server/test/returns.e2e-spec.ts) "refuses a return against a purchase" ·
   [test](../../server/test/returns.e2e-spec.ts) "accepts a return against a fulfilled order" ·
@@ -815,6 +816,45 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-returns.e2e-spec.ts) "names the supplier, takes a typed price, and is held to what is on hand" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
   MC-4401
+- **Ship back sends an open return once and whole,** each lot from the
+  shelves named, a shelf for each lot, or from those the server
+  proposes, places marked not available first, where goods set apart
+  wait, then the fullest. The purchase line's Returned rises and its
+  Received stays; the return waits for its supplier, Sent, or closes
+  there where every line wants Nothing, each line's answer Nothing.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes the shelves named, a shelf for each lot" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "closes at Ship back where every line wants Nothing" ·
+  MC-4402
+- **Ship back is refused, nothing moved,** for a return not open; for a
+  line or lot with less on hand than the return sends, saying to edit
+  the return to what leaves first; for shelves that do not add up to
+  the return, or name a line or lot not on it; and for a shelf holding
+  less than asked, naming the place by its path. Held and issued stock
+  are Stock's rules ([Taking stock](stock.md#taking-stock)).
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a return not open, and one with less on hand than it sends, saying to edit it first" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a shelf that holds less than asked, and shelves that do not cover the return, moving nothing" ·
+  MC-4402
+- **Carrier, tracking number and Collected by are optional,** up to the
+  lengths a shipment's take, given at Ship back or corrected afterwards
+  while the return is not cancelled; one sent empty is cleared.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "corrects the shipment details while not cancelled" ·
+  MC-4402
+- **Undo ship back puts each lot back on the shelf it left,** a reason
+  required: the purchase line's Returned falls, and the return is open
+  again, its ship back kept with who undid it, when and why, and may be
+  shipped back again. It is refused once the supplier's answer is
+  recorded, saying to remove the answer first, and where there is no
+  ship back to undo.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "puts each lot back on the shelf it left, Returned falling, the return open again with its ship back kept" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "closes at Ship back where every line wants Nothing" ·
+  MC-4402
 
 ## The packing slip and the purchase order
 
@@ -1025,12 +1065,14 @@ its value or any count changes until it is shipped back.
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
 - **Seeing a supplier return is `orders.view`; raising, changing and
-  cancelling one is `orders.update`.** No permission of its own: a line's
-  price needs `orders.view_prices` and a place's name `locations.view`,
-  and the server sends neither without them. A Viewer reads one and is
-  refused each write.
+  cancelling one is `orders.update`; Ship back, its undo, its shelves and
+  its shipment details are `orders.ship`.** No permission of its own: a
+  line's price needs `orders.view_prices` and a place's name
+  `locations.view`, and the server sends neither without them. A Viewer
+  reads one and is refused each write.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   MC-4401
 - **The built-in roles:** an Owner and an Admin hold every order

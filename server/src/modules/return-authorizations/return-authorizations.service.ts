@@ -221,7 +221,7 @@ export class ReturnAuthorizationsService {
             t({
               id: 'rmas.saleReturnedAgainstGoods',
               defaultMessage:
-                'Only a sale is returned against. Goods sent back to a supplier are an adjustment.',
+                'Only a sale is returned against. To send goods back to a supplier, use Return to supplier… on the purchase.',
             }),
           );
         }

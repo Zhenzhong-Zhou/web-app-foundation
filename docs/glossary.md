@@ -232,6 +232,9 @@ as the catalogues word it.
 | Close RMA / Closed | Clore l’autorisation / Close | 关闭退货授权 / 已关闭 | |
 | Supplier return / Supplier's return number | Retour au fournisseur / Numéro de retour du fournisseur | 供应商退货 / 供应商退货编号 | Goods going back to a supplier, raised from a purchase or with none, numbered SR-000001 by its own series; and the supplier's own number for it, their RMA, added when they give one (ADR-098). Not a Return authorization, which is a customer's. |
 | Sent, waiting for the supplier | Envoyé, en attente du fournisseur | 已发回，等供应商答复 | A supplier return's status once shipped back, until every line has the supplier's answer (ADR-098). |
+| Ship back / Undo ship back | Renvoyer / Annuler le renvoi | 发回 / 撤回发回 | A supplier return's goods leaving stock, each lot from its shelves, and the same recorded by mistake taken back, each lot on the shelf it left (ADR-098). Not Send back, which a return authorization's field already says for a customer. |
+| Returned to supplier | Retourné au fournisseur | 已退回供应商 | Movements' reason for goods a ship back took out, beside Returned, a customer's goods back (ADR-098). |
+| Collected by | Pris en charge par | 取货人 | Who took a supplier return's goods away, the name on the signed paper (ADR-098). |
 | Open (a return) | En cours | 未结 | Returns' filter and an RMA's status; Home's tile adds the kind: Open returns / Retours en cours / 未结退货 (ADR-091). Orders' Open stays Ouvertes / 未完成. |
 
 ### Money and settings

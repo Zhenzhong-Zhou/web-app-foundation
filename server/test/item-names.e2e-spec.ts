@@ -91,6 +91,15 @@ function supplierReturnOf(world: World) {
   };
 }
 
+/** A return shipped back, undone and cancelled: nothing of it stays. */
+async function undoAndCancel(world: World, id: string) {
+  await world.agent
+    .post(`/v1/supplier-returns/${id}/undo-ship-back`)
+    .send({ reason: 'Asked for its words' })
+    .expect(200);
+  await world.agent.post(`/v1/supplier-returns/${id}/cancel`).expect(204);
+}
+
 /**
  * Every read that names an item for a person (ADR-056): asked in Chinese,
  * the Chinese name; in English, the base. The writes among them return
@@ -384,6 +393,56 @@ const NAMED_READS: NamedRead[] = [
           `/v1/supplier-returns/${raised.id}`,
         )
       ).supplierReturn.lines[0].description;
+    },
+  },
+  {
+    // Ship back and its undo return the return as its read does (R3, R4).
+    operation: 'POST /v1/supplier-returns/{id}/ship-back',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      const named = body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post(`/v1/supplier-returns/${raised.id}/ship-back`)
+          .set('Accept-Language', language)
+          .send({})
+          .expect(200),
+      ).supplierReturn.lines[0].description;
+      // Its stock and what it held given back, for the reads after.
+      await undoAndCancel(world, raised.id);
+      return named;
+    },
+  },
+  {
+    operation: 'POST /v1/supplier-returns/{id}/undo-ship-back',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/ship-back`)
+        .send({})
+        .expect(200);
+      const named = body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post(`/v1/supplier-returns/${raised.id}/undo-ship-back`)
+          .set('Accept-Language', language)
+          .send({ reason: 'Recorded a day early' })
+          .expect(200),
+      ).supplierReturn.lines[0].description;
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/cancel`)
+        .expect(204);
+      return named;
     },
   },
   {

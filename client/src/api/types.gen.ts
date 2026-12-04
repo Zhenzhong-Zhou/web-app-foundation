@@ -4192,6 +4192,16 @@ export type SupplierReturnLot = {
   quantity: string;
 };
 
+export type SupplierReturnPickablePlace = {
+  lotId: string | null;
+  lotCode: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  quantity: string;
+};
+
 export type SupplierReturnLine = {
   id: string;
   orderLineId: string | null;
@@ -4212,6 +4222,8 @@ export type SupplierReturnLine = {
   unitPrice?: string | null;
   currency?: string | null;
   lots: Array<SupplierReturnLot>;
+  pickable: string;
+  pickableAt: Array<SupplierReturnPickablePlace>;
 };
 
 export type SupplierReturnDetail = {
@@ -4228,11 +4240,44 @@ export type SupplierReturnDetail = {
   createdAt: string;
   closedAt: string | null;
   cancelledAt: string | null;
+  carrier: string | null;
+  trackingNumber: string | null;
+  collectedBy: string | null;
+  shippedAt: string | null;
+  shippedByName: string | null;
+  undoneAt: string | null;
+  undoneByName: string | null;
+  undoReason: string | null;
   lines: Array<SupplierReturnLine>;
 };
 
 export type SupplierReturnEnvelope = {
   supplierReturn: SupplierReturnDetail;
+};
+
+export type SupplierReturnShipBackPlace = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  expired: boolean;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  isAvailable: boolean;
+  onHand: string;
+  quantity: string;
+};
+
+export type SupplierReturnShipBack = {
+  places: Array<SupplierReturnShipBackPlace>;
+};
+
+export type SupplierReturnShipBackEnvelope = {
+  shipBack: SupplierReturnShipBack;
 };
 
 export type SupplierReturnLotDto = {
@@ -4268,6 +4313,30 @@ export type UpdateSupplierReturnDto = {
   supplierReturnNumber?: string;
   note?: string;
   lines?: Array<SupplierReturnLineDto>;
+};
+
+export type ShipBackPlaceDto = {
+  lineId: string;
+  lotId?: string;
+  locationId: string;
+  quantity: string;
+};
+
+export type ShipBackDto = {
+  places?: Array<ShipBackPlaceDto>;
+  carrier?: string;
+  trackingNumber?: string;
+  collectedBy?: string;
+};
+
+export type UndoShipBackDto = {
+  reason: string;
+};
+
+export type ShipBackDetailsDto = {
+  carrier?: string;
+  trackingNumber?: string;
+  collectedBy?: string;
 };
 
 export type Health = {
@@ -4450,6 +4519,9 @@ export const AuditAction = {
   SUPPLIER_RETURN_CREATED: 'supplier_return.created',
   SUPPLIER_RETURN_UPDATED: 'supplier_return.updated',
   SUPPLIER_RETURN_CANCELLED: 'supplier_return.cancelled',
+  SUPPLIER_RETURN_SHIPPED_BACK: 'supplier_return.shipped_back',
+  SUPPLIER_RETURN_SHIP_BACK_UNDONE: 'supplier_return.ship_back_undone',
+  SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5133,6 +5205,9 @@ export type AuditControllerListV1Data = {
       | 'supplier_return.created'
       | 'supplier_return.updated'
       | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5257,6 +5332,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'supplier_return.created'
       | 'supplier_return.updated'
       | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5593,6 +5671,9 @@ export type WorkControllerActivityV1Data = {
       | 'supplier_return.created'
       | 'supplier_return.updated'
       | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5717,6 +5798,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'supplier_return.created'
       | 'supplier_return.updated'
       | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6708,7 +6792,8 @@ export type StockControllerListMovementsV1Data = {
       | 'consumption'
       | 'sample'
       | 'return'
-      | 'lot_change';
+      | 'lot_change'
+      | 'supplier_return';
     from?: string;
     until?: string;
     order?: 'asc' | 'desc';
@@ -6759,7 +6844,8 @@ export type StockControllerExportMovementsV1Data = {
       | 'consumption'
       | 'sample'
       | 'return'
-      | 'lot_change';
+      | 'lot_change'
+      | 'supplier_return';
     from?: string;
     until?: string;
     order?: 'asc' | 'desc';
@@ -9172,6 +9258,41 @@ export type SupplierReturnsControllerUpdateV1Responses = {
 export type SupplierReturnsControllerUpdateV1Response =
   SupplierReturnsControllerUpdateV1Responses[keyof SupplierReturnsControllerUpdateV1Responses];
 
+export type SupplierReturnsControllerShipBackPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/ship-back';
+};
+
+export type SupplierReturnsControllerShipBackPlanV1Responses = {
+  200: SupplierReturnShipBackEnvelope;
+};
+
+export type SupplierReturnsControllerShipBackPlanV1Response =
+  SupplierReturnsControllerShipBackPlanV1Responses[keyof SupplierReturnsControllerShipBackPlanV1Responses];
+
+export type SupplierReturnsControllerShipBackV1Data = {
+  body: ShipBackDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/ship-back';
+};
+
+export type SupplierReturnsControllerShipBackV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerShipBackV1Response =
+  SupplierReturnsControllerShipBackV1Responses[keyof SupplierReturnsControllerShipBackV1Responses];
+
 export type SupplierReturnsControllerRaiseV1Data = {
   body: RaiseSupplierReturnDto;
   headers?: {
@@ -9204,6 +9325,41 @@ export type SupplierReturnsControllerCancelV1Responses = {
 
 export type SupplierReturnsControllerCancelV1Response =
   SupplierReturnsControllerCancelV1Responses[keyof SupplierReturnsControllerCancelV1Responses];
+
+export type SupplierReturnsControllerUndoShipBackV1Data = {
+  body: UndoShipBackDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/undo-ship-back';
+};
+
+export type SupplierReturnsControllerUndoShipBackV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerUndoShipBackV1Response =
+  SupplierReturnsControllerUndoShipBackV1Responses[keyof SupplierReturnsControllerUndoShipBackV1Responses];
+
+export type SupplierReturnsControllerUpdateShipmentV1Data = {
+  body: ShipBackDetailsDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/shipment';
+};
+
+export type SupplierReturnsControllerUpdateShipmentV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerUpdateShipmentV1Response =
+  SupplierReturnsControllerUpdateShipmentV1Responses[keyof SupplierReturnsControllerUpdateShipmentV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

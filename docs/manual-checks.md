@@ -5812,6 +5812,23 @@ site, after a deploy that changes the setting, the route or the relay.
   return and raises none; one without See prices reads no price. In
   Français and 中文 each refusal reads in its language, quantities as the
   page writes them, 40 not 40.0000.
+- **MC-4402** *(ADR-098, R3, R4)* Ship back and its undo, on the server
+  until the dialog comes (step 11). With 8 of a lot moved to a place
+  marked not available and the rest on a shelf, raise a return for 12
+  of an item and 10 of that lot, and ship it back with no shelves named:
+  the 8 leave the place not available first, then 2 from the shelf; the
+  purchase's Received stays and Returned reads 12 and 10; Movements has
+  three rows, Returned to supplier; the Activity log reads "Supplier
+  return shipped back" with what left; it reads Sent, waiting for the
+  supplier. With a confirmed sale holding all but 5 of the item, a
+  return of 12 from the shelf is refused, "Only 5 of … can go: … are
+  held for SO-…"; moved to the place not available first, it goes. An
+  expired lot goes. Undo ship back with a reason: each lot is back on
+  the shelf it left, Returned falls, it reads Open again, and Stock
+  value is what it was before, 110.00 for 20 bought at 5.00 and 6.00
+  with 4 shipped back and undone. A return whose every line wants
+  Nothing closes at Ship back, and its undo is refused until the answer
+  is removed. In Français and 中文 each refusal reads in its language.
 
 ## Regressions
 
@@ -8835,3 +8852,5 @@ first.
   and the server refuses lots sent there: MC-R128 added.
 - 2026-12-04: ADR-098, supplier returns raised, changed and cancelled on
   the server: section 44, MC-4401.
+- 2026-12-04: ADR-098, Ship back and its undo on the server: MC-4402
+  added.

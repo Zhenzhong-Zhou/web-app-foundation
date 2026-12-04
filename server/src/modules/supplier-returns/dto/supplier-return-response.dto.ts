@@ -23,6 +23,24 @@ export class SupplierReturnLot {
   quantity!: string;
 }
 
+/**
+ * Where some of an open return's goods sit at a place marked available,
+ * not expired, so they can still be picked for a sale (ADR-098, 11a): an
+ * open return holds no stock, and Move… sets them apart. A place's name,
+ * code and path only with locations.view, its id always.
+ */
+export class SupplierReturnPickablePlace {
+  /** The line's lot; null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  locationId!: string;
+  locationName!: string | null;
+  locationCode!: string | null;
+  locationPath!: string[];
+  /** What of the item, or of that lot, is there. */
+  quantity!: string;
+}
+
 /** One item going back, why, and what is asked for it. */
 export class SupplierReturnLine {
   id!: string;
@@ -45,6 +63,14 @@ export class SupplierReturnLine {
   currency?: string | null;
   /** A tracked item's lots; none for an item without lots. */
   lots!: SupplierReturnLot[];
+  /**
+   * While the return is open, how much of what it sends back can still be
+   * picked for a sale, at places marked available (11a), each lot's no
+   * more than the return holds of it; "0" once it is not open.
+   */
+  pickable!: string;
+  /** Where that stock sits, by lot and place; none once it is not open. */
+  pickableAt!: SupplierReturnPickablePlace[];
 }
 
 export class SupplierReturnDetail {
@@ -65,6 +91,18 @@ export class SupplierReturnDetail {
   createdAt!: Date;
   closedAt!: Date | null;
   cancelledAt!: Date | null;
+  /** The ship back's details, as given or corrected (R3). */
+  carrier!: string | null;
+  trackingNumber!: string | null;
+  /** The name on the signed paper. */
+  collectedBy!: string | null;
+  /** When it was shipped back, and by whom; kept once undone (R4). */
+  shippedAt!: Date | null;
+  shippedByName!: string | null;
+  /** When its ship back was undone, by whom and why; null while it stands. */
+  undoneAt!: Date | null;
+  undoneByName!: string | null;
+  undoReason!: string | null;
   lines!: SupplierReturnLine[];
 }
 
@@ -133,4 +171,43 @@ export class SupplierReturnablePurchase {
 
 export class SupplierReturnablePurchaseEnvelope {
   purchase!: SupplierReturnablePurchase;
+}
+
+/**
+ * One shelf a line's goods may leave from at Ship back (ADR-098, R3): each
+ * pile of the line's item, or of each of its lots, wherever it sits, an
+ * expired lot and a place marked not available among them, with what the
+ * server proposes it gives, places not available first; "0" where it
+ * proposes none, so Choose shelves offers it. A place's name, code and path
+ * only with locations.view, its id always.
+ */
+export class SupplierReturnShipBackPlace {
+  lineId!: string;
+  variantId!: string;
+  sku!: string;
+  /** The line's lot; null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  /** YYYY-MM-DD (ADR-052). */
+  expiresAt!: string | null;
+  /** Expired by the organization's today. */
+  expired!: boolean;
+  locationId!: string;
+  locationName!: string | null;
+  locationCode!: string | null;
+  locationPath!: string[];
+  isAvailable!: boolean;
+  /** What the shelf holds of it. */
+  onHand!: string;
+  /** What the server proposes leaves from it. */
+  quantity!: string;
+}
+
+export class SupplierReturnShipBack {
+  places!: SupplierReturnShipBackPlace[];
+}
+
+/** The shelves Ship back proposes, for its dialog. */
+export class SupplierReturnShipBackEnvelope {
+  shipBack!: SupplierReturnShipBack;
 }

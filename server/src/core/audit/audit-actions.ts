@@ -182,6 +182,12 @@ export const AUDIT_ACTIONS = {
   /** Its supplier's number or its lines, changed while open (A3). */
   SUPPLIER_RETURN_UPDATED: 'supplier_return.updated',
   SUPPLIER_RETURN_CANCELLED: 'supplier_return.cancelled',
+  /** Its goods out of stock (R3); carries what left, and closed if so. */
+  SUPPLIER_RETURN_SHIPPED_BACK: 'supplier_return.shipped_back',
+  /** A ship back recorded by mistake, undone (R4); the reason stays out. */
+  SUPPLIER_RETURN_SHIP_BACK_UNDONE: 'supplier_return.ship_back_undone',
+  /** Its carrier, tracking number or who collected, given or corrected. */
+  SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

@@ -385,7 +385,7 @@ export class ReturnsService {
         t({
           id: 'orders.salesOrderTakesReturns',
           defaultMessage:
-            'Only a sales order takes returns. Goods sent back to a supplier are an adjustment.',
+            'Only a sales order takes returns. To send goods back to a supplier, use Return to supplier… on the purchase.',
         }),
       );
     }

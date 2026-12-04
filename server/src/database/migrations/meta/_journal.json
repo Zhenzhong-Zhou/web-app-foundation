@@ -673,6 +673,13 @@
       "when": 1796422997395,
       "tag": "0095_supplier_returns",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796425251327,
+      "tag": "0096_supplier_returns_ship_back",
+      "breakpoints": true
     }
   ]
 }

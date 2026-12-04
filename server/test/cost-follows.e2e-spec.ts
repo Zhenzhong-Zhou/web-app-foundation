@@ -33,7 +33,8 @@ import {
  * E5a): two bugs in a row, review 76's and #678, came from examples chosen
  * by hand. Each run is a new code, tracked by lot, and an order of up to ten
  * events among three lots: receipts with a price and without, shipments by
- * hand, sales shipped and then returned on their order or voided, and moves
+ * hand, sales shipped and then returned on their order or voided, goods
+ * shipped back to their supplier on a supplier return (ADR-098), and moves
  * to another lot; somewhere among them, one receipt with no price. That
  * receipt is then given its cost, and the three checks hold.
  *
@@ -86,6 +87,7 @@ type Lot = Code | 'S' | '-';
 type Step =
   | { do: 'receive'; lot: Code; quantity: number; priced: boolean }
   | { do: 'ship'; lot: number; quantity: number }
+  | { do: 'shipBack'; lot: number; quantity: number }
   | { do: 'sell'; lot: number; quantity: number }
   | { do: 'return'; sale: number; quantity: number }
   | { do: 'void'; sale: number }
@@ -125,6 +127,14 @@ const step: fc.Arbitrary<Step> = fc.oneof(
     weight: 1,
     arbitrary: fc.record({
       do: fc.constant('ship' as const),
+      lot: fc.nat(2),
+      quantity,
+    }),
+  },
+  {
+    weight: 1,
+    arbitrary: fc.record({
+      do: fc.constant('shipBack' as const),
       lot: fc.nat(2),
       quantity,
     }),
@@ -351,6 +361,43 @@ describe('A late cost over generated orders (e2e)', () => {
                 reason: 'shipment',
               });
               add(lot, -units);
+              break;
+            }
+            case 'shipBack': {
+              // Raised with no purchase, naming the supplier, then shipped
+              // back from the one shelf the server proposes (R3).
+              const lot = stocked(event.lot);
+              if (!lot) break;
+              const units = String(Math.min(event.quantity, held(lot)));
+              const { supplierReturn } = body<{
+                supplierReturn: { id: string };
+              }>(
+                await agent
+                  .post('/v1/supplier-returns')
+                  .send({
+                    partnerId: supplier,
+                    lines: [
+                      {
+                        variantId,
+                        reason: 'damaged',
+                        answerWanted: 'credit',
+                        ...(lot === '-'
+                          ? { quantity: units }
+                          : {
+                              lots: [
+                                { lotId: lotIds.get(lot), quantity: units },
+                              ],
+                            }),
+                      },
+                    ],
+                  })
+                  .expect(201),
+              );
+              await agent
+                .post(`/v1/supplier-returns/${supplierReturn.id}/ship-back`)
+                .send({})
+                .expect(200);
+              add(lot, -Number(units));
               break;
             }
             case 'sell': {

@@ -56,6 +56,14 @@ const KEEPS_FACTS = new Map<string, string>([
   ],
   ['ReturnsController.receive', 'Usable stock and expiry; it may wait'],
   [
+    'SupplierReturnsController.shipBack',
+    'Stock goes back to its supplier: usable stock, expiry and listed fall; every code locked before its holds are read (ADR-098, R3)',
+  ],
+  [
+    'SupplierReturnsController.undoShipBack',
+    'Each lot back on the shelf it left: usable stock, expiry and listed rise (R4)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],
@@ -283,6 +291,10 @@ const NO_FACTS = new Map<string, string>([
   ['SupplierReturnsController.cancel', SUPPLIER_RETURN],
   ['SupplierReturnsController.raise', SUPPLIER_RETURN],
   ['SupplierReturnsController.update', SUPPLIER_RETURN],
+  [
+    'SupplierReturnsController.updateShipment',
+    'A supplier return’s carrier, tracking number and who collected: text no fact reads (ADR-098, R3)',
+  ],
 ]);
 
 describe('code facts coverage', () => {

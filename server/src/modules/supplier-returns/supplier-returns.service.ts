@@ -24,7 +24,9 @@ import { t } from '../../i18n/translate';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { loadOrder } from '../orders/load-order';
 import { itemName, namesIn } from '../stock/item-name';
+import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
+import { AVAILABLE } from '../stock/usable-stock';
 import type {
   RaiseSupplierReturnDto,
   SupplierReturnLineDto,
@@ -35,6 +37,7 @@ import type {
   SupplierReturnDetail,
   SupplierReturnLine,
   SupplierReturnLot,
+  SupplierReturnPickablePlace,
 } from './dto/supplier-return-response.dto';
 import type { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
 import { lockOpen, NO_SUCH_RETURN } from './lock-open';
@@ -76,6 +79,7 @@ export class SupplierReturnsService {
     supplierReturnId: string,
     seesPrices: boolean,
     locale: Locale,
+    seesPlaces = false,
   ): Promise<SupplierReturnDetail> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const org = uuid(organizationId);
@@ -93,15 +97,28 @@ export class SupplierReturnsService {
         created_at: Date;
         closed_at: Date | null;
         cancelled_at: Date | null;
+        carrier: string | null;
+        tracking_number: string | null;
+        collected_by: string | null;
+        shipped_at: Date | null;
+        shipped_by_name: string | null;
+        undone_at: Date | null;
+        undone_by_name: string | null;
+        undo_reason: string | null;
       }>(sql`
         select sr.id, sr.number, sr.status, sr.partner_id,
           p.name as partner_name, sr.order_id, o.number as order_number,
           sr.supplier_return_number, sr.note, u.name as raised_by_name,
-          sr.created_at, sr.closed_at, sr.cancelled_at
+          sr.created_at, sr.closed_at, sr.cancelled_at, sr.carrier,
+          sr.tracking_number, sr.collected_by, sr.shipped_at,
+          su.name as shipped_by_name, sr.undone_at,
+          uu.name as undone_by_name, sr.undo_reason
         from supplier_returns sr
         join partners p
           on p.id = sr.partner_id and p.organization_id = sr.organization_id
         join users u on u.id = sr.created_by
+        left join users su on su.id = sr.shipped_by
+        left join users uu on uu.id = sr.undone_by
         left join orders o
           on o.id = sr.order_id and o.organization_id = sr.organization_id
         where sr.organization_id = ${org}
@@ -125,7 +142,22 @@ export class SupplierReturnsService {
         createdAt: new Date(row.created_at),
         closedAt: row.closed_at && new Date(row.closed_at),
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
-        lines: await linesOf(tx, organizationId, row.id, seesPrices, locale),
+        carrier: row.carrier,
+        trackingNumber: row.tracking_number,
+        collectedBy: row.collected_by,
+        shippedAt: row.shipped_at && new Date(row.shipped_at),
+        shippedByName: row.shipped_by_name,
+        undoneAt: row.undone_at && new Date(row.undone_at),
+        undoneByName: row.undone_by_name,
+        undoReason: row.undo_reason,
+        lines: await linesOf(
+          tx,
+          organizationId,
+          row.id,
+          seesPrices,
+          locale,
+          row.status === 'open' ? seesPlaces : null,
+        ),
       };
     });
   }
@@ -650,6 +682,70 @@ async function lotsOfLines(
   }));
 }
 
+/**
+ * Where an open return's goods can still be picked for a sale (ADR-098,
+ * 11a): each line's item, or each of its lots, at places marked available
+ * and not expired, by the usable rule's two tests (usable-stock.ts); and
+ * for each line how much of what it sends that comes to, a lot's no more
+ * than the return holds of it. Worked out in SQL (ADR-025).
+ */
+async function pickableOf(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+) {
+  const org = uuid(organizationId);
+  const today = await todayOf(tx, organizationId);
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string | null;
+    lot_code: string | null;
+    location_id: string | null;
+    quantity: string | null;
+    pickable: string;
+  }>(sql`
+    with need as (
+      select srl.id as line_id, srl.variant_id, lo.lot_id, l.code as lot_code,
+        coalesce(lo.quantity, srl.quantity) as quantity
+      from supplier_return_lines srl
+      left join supplier_return_lots lo
+        on lo.supplier_return_line_id = srl.id and lo.organization_id = ${org}
+      left join lots l on l.id = lo.lot_id and l.organization_id = ${org}
+      where srl.organization_id = ${org}
+        and srl.supplier_return_id = ${uuid(supplierReturnId)}
+    ),
+    there as (
+      select n.line_id, n.lot_id, n.lot_code, n.quantity as need,
+        sl.location_id, sl.quantity
+      from need n
+      join stock_levels sl
+        on sl.organization_id = ${org}
+        and sl.variant_id = n.variant_id
+        and sl.lot_id is not distinct from n.lot_id
+        and sl.quantity > 0
+      join locations loc
+        on loc.id = sl.location_id
+        and loc.organization_id = ${org}
+        and ${AVAILABLE}
+      left join lots lt on lt.id = sl.lot_id and lt.organization_id = ${org}
+      where ${notExpired(today)}
+    )
+    select t.line_id, t.lot_id, t.lot_code, t.location_id,
+      t.quantity::text as quantity, null as pickable
+    from there t
+    union all
+    select p.line_id, null, null, null, null,
+      sum(p.pickable)::numeric(18, 4)::text
+    from (
+      select t.line_id, least(t.need, sum(t.quantity)) as pickable
+      from there t
+      group by t.line_id, t.lot_id, t.need
+    ) p
+    group by p.line_id
+  `);
+  return rows;
+}
+
 /** A return's lines as the read sends them. */
 async function linesOf(
   tx: Transaction,
@@ -657,6 +753,8 @@ async function linesOf(
   supplierReturnId: string,
   seesPrices: boolean,
   locale: Locale,
+  /** Whether the reader sees places, or null once the return is not open. */
+  seesPlaces: boolean | null,
 ): Promise<SupplierReturnLine[]> {
   const names = namesIn(locale, organizationId);
   const { rows } = await tx.execute<{
@@ -698,6 +796,18 @@ async function linesOf(
     rows.map((row) => row.id),
   );
 
+  const pickable =
+    seesPlaces === null
+      ? []
+      : await pickableOf(tx, organizationId, supplierReturnId);
+  const at = pickable.filter((place) => place.location_id !== null);
+  const seen = await placesSeen(
+    tx,
+    organizationId,
+    at.map((place) => place.location_id!),
+    seesPlaces ?? false,
+  );
+
   return rows.map((row) => ({
     id: row.id,
     orderLineId: row.order_line_id,
@@ -720,6 +830,18 @@ async function linesOf(
         supplierLot: lot.supplierLot,
         expiresAt: lot.expiresAt,
         quantity: lot.quantity,
+      })),
+    pickable:
+      pickable.find((one) => one.line_id === row.id && one.pickable !== null)
+        ?.pickable ?? '0',
+    pickableAt: at
+      .filter((place) => place.line_id === row.id)
+      .map((place): SupplierReturnPickablePlace => ({
+        lotId: place.lot_id,
+        lotCode: place.lot_code,
+        locationId: place.location_id!,
+        ...seen(place.location_id!),
+        quantity: place.quantity!,
       })),
   }));
 }

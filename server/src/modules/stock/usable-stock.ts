@@ -87,21 +87,35 @@ export function usableByLocation(
       on loc.id = s.location_id
       and loc.organization_id = ${org}
       and ${AVAILABLE}
-    left join (
-      select
-        pol.component_variant_id as variant_id,
-        po.location_id,
-        sum(pol.quantity_planned - pol.quantity_consumed) as quantity
-      from production_orders po
-      join production_order_lines pol
-        on pol.production_order_id = po.id
-        and pol.organization_id = ${org}
-      where po.organization_id = ${org}
-        and po.status = 'released'
-        and pol.supply_type = 'stocked'
-        and pol.component_variant_id in ${variants}
-      group by pol.component_variant_id, po.location_id
-    ) i on i.variant_id = s.variant_id and i.location_id = s.location_id
+    left join (${issuedByPlace(organizationId, variants)}) i
+      on i.variant_id = s.variant_id and i.location_id = s.location_id
+  `;
+}
+
+/**
+ * What released runs were issued and have not consumed, per item and the
+ * run's place, read from the runs' lines (usableByLocation's issued, before
+ * it is taken from the stock not expired): the one figure a ship back to a
+ * supplier is held to at any place, marked available or not (ADR-098, R3).
+ * Rows `variant_id, location_id, quantity`, for the items in `variants`.
+ */
+export function issuedByPlace(organizationId: string, variants: SQL): SQL {
+  const org = sql`${organizationId}::uuid`;
+
+  return sql`
+    select
+      pol.component_variant_id as variant_id,
+      po.location_id,
+      sum(pol.quantity_planned - pol.quantity_consumed) as quantity
+    from production_orders po
+    join production_order_lines pol
+      on pol.production_order_id = po.id
+      and pol.organization_id = ${org}
+    where po.organization_id = ${org}
+      and po.status = 'released'
+      and pol.supply_type = 'stocked'
+      and pol.component_variant_id in ${variants}
+    group by pol.component_variant_id, po.location_id
   `;
 }
 

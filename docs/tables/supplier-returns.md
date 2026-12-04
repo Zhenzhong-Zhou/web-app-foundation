@@ -49,6 +49,14 @@ erDiagram
     uuid closed_by FK
     timestamptz cancelled_at
     uuid cancelled_by FK
+    text carrier
+    text tracking_number
+    text collected_by
+    timestamptz shipped_at
+    uuid shipped_by FK
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
     timestamptz created_at
     timestamptz updated_at
   }
@@ -63,6 +71,8 @@ erDiagram
   supplier_returns }o--|| users : "created_by"
   supplier_returns }o--o| users : "closed_by"
   supplier_returns }o--o| users : "cancelled_by"
+  supplier_returns }o--o| users : "shipped_by"
+  supplier_returns }o--o| users : "undone_by"
 ```
 
 From other areas, drawn bare:

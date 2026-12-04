@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
 
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
+import { StockModule } from '../stock/stock.module';
+import { ShipBackService } from './ship-back.service';
 import { SupplierReturnsController } from './supplier-returns.controller';
 import { SupplierReturnsService } from './supplier-returns.service';
 
 @Module({
-  // For PermissionsService: what of a return the reader may see (ADR-080).
-  imports: [AuthorizationModule],
+  // For PermissionsService: what of a return the reader may see (ADR-080);
+  // for StockService: Ship back and its undo write movements (ADR-023).
+  imports: [AuthorizationModule, StockModule],
   controllers: [SupplierReturnsController],
-  providers: [SupplierReturnsService],
+  providers: [SupplierReturnsService, ShipBackService],
 })
 export class SupplierReturnsModule {}

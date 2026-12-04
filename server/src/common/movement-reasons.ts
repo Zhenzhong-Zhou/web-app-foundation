@@ -52,6 +52,13 @@ export const LOT_CHANGE_WORDS: Record<LotChangeDetail, Translatable> = {
 export const SHIPMENT_VOIDED = 'shipment_voided';
 
 /**
+ * A supplier return's ship back undone, an adjustment's detail (ADR-098,
+ * R4): a key the screens translate, Movements' "Corrected: ship back
+ * undone", as a voided shipment's is.
+ */
+export const SHIP_BACK_UNDONE = 'ship_back_undone';
+
+/**
  * A detail as stored, read as the key it means: until November 2026 a
  * voided shipment's goods back were stored as the English text "shipment
  * voided" (#647), so every reader sends that row as the key.
@@ -87,5 +94,9 @@ export const MOVEMENT_REASON_WORDS: Record<MovementReason, Translatable> = {
   lot_change: t({
     id: 'stock.reason.lotChanges',
     defaultMessage: 'Lot changes',
+  }),
+  supplier_return: t({
+    id: 'stock.reason.supplierReturn',
+    defaultMessage: 'Returned to supplier',
   }),
 };

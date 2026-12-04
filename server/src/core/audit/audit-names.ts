@@ -356,6 +356,18 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.supplierReturnUpdated',
     defaultMessage: 'Supplier return changed',
   }),
+  'supplier_return.shipped_back': t({
+    id: 'audit.action.supplierReturnShippedBack',
+    defaultMessage: 'Supplier return shipped back',
+  }),
+  'supplier_return.ship_back_undone': t({
+    id: 'audit.action.supplierReturnShipBackUndone',
+    defaultMessage: 'Ship back undone',
+  }),
+  'supplier_return.shipment_updated': t({
+    id: 'audit.action.supplierReturnShipmentUpdated',
+    defaultMessage: 'Supplier return shipment details changed',
+  }),
   'role.created': t({
     id: 'audit.action.roleCreated',
     defaultMessage: 'Role made',

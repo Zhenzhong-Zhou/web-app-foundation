@@ -341,12 +341,15 @@ async function valueInbound(
     }
 
     default: {
-      // An inbound adjustment. A voided shipment's reversal comes back at
-      // the cost it left at; found stock rides at its pool's average, since
-      // it was bought at the price its pool already carries, and waits for
-      // a cost while that pool does.
+      // An inbound adjustment. A voided shipment's reversal, and a supplier
+      // return's ship back undone (ADR-098, R4), come back at the cost they
+      // left at; found stock rides at its pool's average, since it was
+      // bought at the price its pool already carries, and waits for a cost
+      // while that pool does.
       const reversed =
-        movement.referenceType === 'shipment' && movement.referenceId
+        (movement.referenceType === 'shipment' ||
+          movement.referenceType === 'supplier_return') &&
+        movement.referenceId
           ? await shippedAt(tx, organizationId, movement)
           : null;
 
@@ -439,9 +442,59 @@ export function shipmentsReversed(
 }
 
 /**
- * The unit cost at which this stock left on the shipments it reverses
- * (shipmentsReversed), applied to what is coming back. Null when none of it was valued — a shipment from
- * before valuation began.
+ * The movements a row in brings stock back from, by its movement's
+ * reference: a shipment's, from the shipments shipmentsReversed names; or,
+ * for a supplier return's ship back undone (ADR-098, R4), the movements of
+ * that return's latest ship back before it, the one it undoes: a return is
+ * shipped back once at a time, and an undo makes it open again, so its ship
+ * backs and undos take turns. One select of their ids, for the cost it
+ * comes back at (shippedAt) and the late cost's walk (revaluation.ts)
+ * alike, its aliases its own, so the reference and the movement may name
+ * the caller's row.
+ */
+export function movementsReversed(
+  organizationId: string,
+  referenceType: SQL,
+  referenceId: SQL,
+  movementId: SQL,
+): SQL {
+  return sql`
+    select reversed_movement.id
+    from stock_movements reversed_movement
+    where reversed_movement.organization_id = ${organizationId}::uuid
+      and reversed_movement.reason = 'shipment'
+      and reversed_movement.reference_type = 'shipment'
+      and reversed_movement.reference_id in (${shipmentsReversed(
+        organizationId,
+        referenceType,
+        referenceId,
+      )})
+    union all
+    select shipped_back.id
+    from stock_movements shipped_back
+    where ${referenceType} = 'supplier_return'
+      and shipped_back.organization_id = ${organizationId}::uuid
+      and shipped_back.reason = 'supplier_return'
+      and shipped_back.reference_type = 'supplier_return'
+      and shipped_back.reference_id = ${referenceId}
+      and shipped_back.created_at = (
+        select latest.created_at
+        from stock_movements latest
+        where latest.organization_id = ${organizationId}::uuid
+          and latest.reason = 'supplier_return'
+          and latest.reference_type = 'supplier_return'
+          and latest.reference_id = ${referenceId}
+          and latest.id < ${movementId}
+        order by latest.id desc
+        limit 1
+      )
+  `;
+}
+
+/**
+ * The unit cost at which this stock left on the movements it reverses
+ * (movementsReversed), applied to what is coming back. Null when none of
+ * it was valued — a shipment from before valuation began.
  *
  * The shipments' movements are matched by their own lot, the one the stock
  * comes back with, and the value taken from their value rows, whatever lot
@@ -466,12 +519,11 @@ async function shippedAt(
       and v.variant_id = ${movement.variantId}::uuid
       and m.organization_id = ${organizationId}::uuid
       and m.lot_id is not distinct from ${movement.lotId}::uuid
-      and m.reason = 'shipment'
-      and m.reference_type = 'shipment'
-      and m.reference_id in (${shipmentsReversed(
+      and m.id in (${movementsReversed(
         organizationId,
         sql`${movement.referenceType}::text`,
         sql`${movement.referenceId}::uuid`,
+        sql`${movement.id}::uuid`,
       )})
     having sum(v.quantity) <> 0
   `);

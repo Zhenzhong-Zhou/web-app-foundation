@@ -910,6 +910,32 @@ file is kept is in the [README](README.md).
   [test](../../server/test/reservations.e2e-spec.ts) "refuses a shipment that would take stock issued to a run another order needs" ·
   [Help](../../client/src/help/guides/en/inventory.md#if-something-is-refused-refused) ·
   MC-609
+- **A supplier return's ship back may take any lot from any place,** an
+  expired lot and a place marked not available among them, since that
+  is their way out; never usable stock a confirmed sale holds, by the
+  figures a hand-out reads, nor stock a released run was issued at its
+  place, at any place. Each refusal names the item or its lots, how
+  many can go and the orders or the run in the way, and nothing moves.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "lets an expired lot and a place not available go, and refuses usable stock a confirmed sale holds, naming the order" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses stock a released run was issued at its place" ·
+  MC-4402
+- **A ship back leaves at its pool's cost, as every outbound, and its
+  undo brings back the value that left,** never the day's average: of
+  10 at 5.00 and 10 at 6.00 with no lots, 4 shipped back leave at
+  22.00, the pool 88.00, and the undo makes it 110.00 again; with 10
+  more at 7.00 between, 180.00, not 182.31. A cost given late before
+  the ship back leaves with it and comes back with it; one given after
+  the undo follows the units the undo brought back; one given while the
+  goods are away is issued for them, 20.00 of 50.00 for 4 of 10, which
+  the undo does not yet bring back (the question #693 asks, still open).
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "leaves at its pool’s average and the undo brings back what left: 110.00, 88.00, 110.00" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "brings back what left when more came in between, not the day’s average: 180.00, not 182.31" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "a late cost, then the ship back, then its undo: the 4 leave at 20.00 and come back at it" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "the ship back, then its undo, then a late cost: the cost follows the units the undo brought back" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "the ship back, then a late cost: the 4 away carry 20.00 and the pool keeps 30.00" ·
+  partly tested
 - **With nothing held for anyone else, holds refuse nothing:** a place
   short of stock is the stock check's refusal, naming the place.
   [ADR-045](../adr/0045-reservations.md#decision--enforced-where-stock-leaves-or-is-committed) ·

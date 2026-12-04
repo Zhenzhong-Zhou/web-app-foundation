@@ -20,11 +20,18 @@ import { RequirePermissions } from '../../core/authorization/require-permissions
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { RaiseSupplierReturnDto } from './dto/raise-supplier-return.dto';
+import {
+  ShipBackDetailsDto,
+  ShipBackDto,
+  UndoShipBackDto,
+} from './dto/ship-back.dto';
 import type {
   SupplierReturnablePurchaseEnvelope,
   SupplierReturnEnvelope,
+  SupplierReturnShipBackEnvelope,
 } from './dto/supplier-return-response.dto';
 import { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
+import { ShipBackService } from './ship-back.service';
 import { SupplierReturnsService } from './supplier-returns.service';
 
 /**
@@ -34,13 +41,17 @@ import { SupplierReturnsService } from './supplier-returns.service';
  * one orders.update, whoever raises purchases; a line's price needs
  * orders.view_prices, and a place's name locations.view.
  *
- * Cancel is a POST to an action, as an RMA's is: an event, not a status
- * someone edits.
+ * Ship back, its undo and its shipment details are orders.ship, whoever
+ * packs boxes (8a).
+ *
+ * Cancel, Ship back and its undo are POSTs to an action, as an RMA's are:
+ * events, not a status someone edits.
  */
 @Controller({ path: 'supplier-returns', version: '1' })
 export class SupplierReturnsController {
   constructor(
     private readonly returns: SupplierReturnsService,
+    private readonly shipBacks: ShipBackService,
     private readonly permissions: PermissionsService,
   ) {}
 
@@ -70,12 +81,32 @@ export class SupplierReturnsController {
     @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<SupplierReturnEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
     return {
       supplierReturn: await this.returns.findById(
         id,
-        await this.seesPrices(user),
+        held.has(PERMISSIONS.ORDERS_VIEW_PRICES),
         localeOf(acceptLanguage),
+        held.has(PERMISSIONS.LOCATIONS_VIEW),
       ),
+    };
+  }
+
+  /** The shelves Ship back proposes, each pile its lines may leave from. */
+  @Get(':id/ship-back')
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  async shipBackPlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+  ): Promise<SupplierReturnShipBackEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return {
+      shipBack: {
+        places: await this.shipBacks.plan(
+          id,
+          held.has(PERMISSIONS.LOCATIONS_VIEW),
+        ),
+      },
     };
   }
 
@@ -136,6 +167,68 @@ export class SupplierReturnsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.returns.cancel(id, user.userId);
+  }
+
+  /**
+   * Ship back (R3): the goods leave, from the shelves named or those the
+   * server proposes. The return as it now is, waiting or closed.
+   */
+  @Post(':id/ship-back')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_SHIPPED_BACK,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['carrier', 'trackingNumber', 'collectedBy'],
+  })
+  async shipBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ShipBackDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnEnvelope> {
+    await this.shipBacks.shipBack(id, dto, user.userId);
+    return this.get(id, user, acceptLanguage);
+  }
+
+  /**
+   * Undo ship back (R4): each lot back on the shelf it left; the return
+   * open again. Why stays on the return, out of the payload (ADR-018).
+   */
+  @Post(':id/undo-ship-back')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_SHIP_BACK_UNDONE,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async undoShipBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UndoShipBackDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnEnvelope> {
+    await this.shipBacks.undo(id, dto, user.userId);
+    return this.get(id, user, acceptLanguage);
+  }
+
+  /** Edit shipment details, while the return is not cancelled (R3). */
+  @Patch(':id/shipment')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_SHIPMENT_UPDATED,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['carrier', 'trackingNumber', 'collectedBy'],
+  })
+  async updateShipment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ShipBackDetailsDto,
+  ): Promise<void> {
+    await this.shipBacks.updateDetails(id, dto);
   }
 
   /** Whether the reader may see an order's prices (ADR-080). */

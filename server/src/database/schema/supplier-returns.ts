@@ -93,6 +93,34 @@ export const supplierReturns = pgTable(
       onDelete: 'restrict',
     }),
 
+    /**
+     * The ship back's details, free text as a shipment's are, each optional
+     * (R3): given at Ship back and corrected afterwards while the return is
+     * not cancelled, as Edit shipment details does a shipment's (ADR-097,
+     * S15a). Collected by is the name on the signed paper.
+     */
+    carrier: text('carrier'),
+    trackingNumber: text('tracking_number'),
+    collectedBy: text('collected_by'),
+
+    /**
+     * Its ship back, when and by whom (R3): set at Ship back, and kept
+     * when it is undone, so the record stays, struck through, with who
+     * undid it, when and why (R4), as a voided shipment's does. A second
+     * ship back after an undo writes both again, the undo cleared.
+     */
+    shippedAt: timestamp('shipped_at', { withTimezone: true }),
+    shippedBy: uuid('shipped_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneBy: uuid('undone_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    /** Why it was undone: free text, kept here, never in the audit payload. */
+    undoReason: text('undo_reason'),
+
     // Its status and fields change, so it needs updated_at, and the
     // trigger with it.
     ...timestamps,
@@ -118,6 +146,20 @@ export const supplierReturns = pgTable(
       'supplier_returns_cancelled_shape_check',
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)
           and (${t.cancelledAt} is null) = (${t.cancelledBy} is null)`,
+    ),
+
+    // Sent and closed have shipped back, and their ship back stands; an
+    // open return has none, or one undone.
+    check(
+      'supplier_returns_shipped_shape_check',
+      sql`(${t.shippedAt} is null) = (${t.shippedBy} is null)
+          and (${t.undoneAt} is null) = (${t.undoneBy} is null)
+          and (${t.undoneAt} is null) = (${t.undoReason} is null)
+          and (${t.undoneAt} is null or ${t.shippedAt} is not null)
+          and (${t.status} not in ('sent', 'closed')
+               or (${t.shippedAt} is not null and ${t.undoneAt} is null))
+          and (${t.status} <> 'open'
+               or ${t.shippedAt} is null or ${t.undoneAt} is not null)`,
     ),
 
     uniqueIndex('supplier_returns_org_number_key').on(

@@ -422,6 +422,12 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // Who collected a supplier return's goods, the name on the signed paper
+  // (ADR-098, R3), as typed, as Picked by is.
+  collectedBy: {
+    name: t({ id: 'audit.field.collectedBy', defaultMessage: 'Collected by' }),
+    read: 'text',
+  },
   taxRegistrationNumber: {
     name: t({
       id: 'audit.field.taxRegistrationNumber',
@@ -651,6 +657,12 @@ export const AUDIT_FIELDS = {
   },
   reopened: {
     name: t({ id: 'audit.field.reopened', defaultMessage: 'Reopened' }),
+    read: 'boolean',
+  },
+  // A supplier return closed at Ship back, every line wanting Nothing
+  // (ADR-098, R5).
+  closed: {
+    name: t({ id: 'audit.field.closed', defaultMessage: 'Closed' }),
     read: 'boolean',
   },
   withAccount: {
