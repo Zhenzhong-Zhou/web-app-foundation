@@ -193,16 +193,22 @@ file is kept is in the [README](README.md).
 - **Lots chosen by hand must add up to exactly what the line needs,
   and none may have expired.** Lots chosen for a component the maker
   supplies, or for one that does not track lots, are refused; so is an
-  expired lot, the refusal naming it and saying to write it off. Where the components already sit where the
-  run is made, the lots chosen are not checked nor used, and close takes
-  its own, a fault (#777).
+  expired lot, the refusal naming it and saying to write it off. So are
+  lots chosen for a component already where the run is made, saying that
+  close takes its lots: Release moves none of it. The dialog offers no
+  Choose lots there; the component reads "Already here", and a line
+  under the table says that nothing moves now and that close takes these
+  lots then, earliest expiry first and never an expired one.
   [ADR-039](../adr/0039-component-lots.md#decision--a-person-can-replace-the-pick-for-a-line) ·
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "takes hand-picked lots instead of the default" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses hand-picked lots that do not add up" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses an expired lot chosen by hand at release, naming it, and moves nothing (1a)" ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses lots chosen for a component already where the run is made, and releases nothing (#777)" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "offers no Choose lots where the run is made, saying close takes the lots then, and sends none (S1a, #777)" ·
   partly tested ·
-  [Help](../../client/src/help/guides/en/production.md#release-a-run-release)
+  [Help](../../client/src/help/guides/en/production.md#release-a-run-release) ·
+  MC-R128
 - **A place short of a component cannot release the run, and nothing
   moves.** For a lot-tracked component the refusal names it and how
   short it is, or, where expired lots there are part of the gap, how

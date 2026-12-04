@@ -197,6 +197,10 @@ export function ReleaseRunDialog({
     (line) => line.supplyType === 'stocked' && line.tracksLots,
   );
 
+  // Components already where the run is made: Release moves none of them,
+  // and close takes their lots then (ADR-097, S1a).
+  const madeHere = sourceLocationId === run.locationId;
+
   /**
    * Every hand-picked line adds up to what it needs. Release waits for it:
    * the server refuses a mismatch anyway, and a button that can only fail is
@@ -272,7 +276,7 @@ export function ReleaseRunDialog({
 
     // One message around the other, so each language joins the two its own
     // way, Chinese with no space between sentences.
-    return sourceLocationId === run.locationId
+    return madeHere
       ? intl.formatMessage(
           {
             id: 'production.release.shortWhereMade',
@@ -530,25 +534,40 @@ export function ReleaseRunDialog({
                         },
                       )}
                     </Typography>
-                    <Button
-                      variant="text"
-                      size="small"
-                      onClick={() =>
-                        picking
-                          ? stopPicking(line.componentVariantId)
-                          : startPicking(line)
-                      }
-                    >
-                      {picking
-                        ? intl.formatMessage({
-                            id: 'orders.ship.earliestExpiry',
-                            defaultMessage: 'Use earliest expiry',
-                          })
-                        : intl.formatMessage({
-                            id: 'orders.ship.chooseLots',
-                            defaultMessage: 'Choose lots',
-                          })}
-                    </Button>
+                    {/* Already where the run is made, nothing moves at
+                        release and its lots are close's to take, so a pick
+                        here would never be used (ADR-097, S1a; #777). */}
+                    {madeHere ? (
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        {intl.formatMessage({
+                          id: 'production.release.alreadyHere',
+                          defaultMessage: 'Already here',
+                        })}
+                      </Typography>
+                    ) : (
+                      <Button
+                        variant="text"
+                        size="small"
+                        onClick={() =>
+                          picking
+                            ? stopPicking(line.componentVariantId)
+                            : startPicking(line)
+                        }
+                      >
+                        {picking
+                          ? intl.formatMessage({
+                              id: 'orders.ship.earliestExpiry',
+                              defaultMessage: 'Use earliest expiry',
+                            })
+                          : intl.formatMessage({
+                              id: 'orders.ship.chooseLots',
+                              defaultMessage: 'Choose lots',
+                            })}
+                      </Button>
+                    )}
                   </Stack>
 
                   {line.shortBy && (
@@ -672,6 +691,16 @@ export function ReleaseRunDialog({
                 </Stack>
               );
             })}
+
+            {madeHere && trackedLines.length > 0 && (
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                {intl.formatMessage({
+                  id: 'production.release.lotsAtClose',
+                  defaultMessage:
+                    'Nothing moves now: close takes these lots then, earliest expiry first and never an expired one.',
+                })}
+              </Typography>
+            )}
 
             {needsRecipe && (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>

@@ -19,7 +19,7 @@ Production liste les ordres du plus récent au plus ancien. Chaque ligne nomme s
 ## Lancer un ordre {#release}
 
 1. Ouvrez l’ordre planifié et appuyez sur **Lancer**.
-2. Sous **Prélever les composants dans**, choisissez l’emplacement de prélèvement. Les lots sont pris par péremption la plus proche, jamais un lot périmé, ou **Choisir les lots** pour les choisir vous-même. Un lot périmé est listé, indique **Expiré depuis 35 jours** et n’accepte aucune quantité.
+2. Sous **Prélever les composants dans**, choisissez l’emplacement de prélèvement. Les lots sont pris par péremption la plus proche, jamais un lot périmé, ou **Choisir les lots** pour les choisir vous-même. Un lot périmé est listé, indique **Expiré depuis 35 jours** et n’accepte aucune quantité. Si l’ordre est fabriqué à cet endroit même, un composant indique **Déjà sur place** et n’offre pas **Choisir les lots** : rien n’est déplacé maintenant, et **Clore l’ordre** en prélèvera les lots, la péremption la plus proche d’abord, et jamais un lot périmé.
 3. Appuyez sur **Lancer**. La recette est copiée sur l’ordre et les composants sont déplacés vers le lieu de fabrication; modifier la recette ensuite ne peut donc pas changer cet ordre.
 
 > Seule une personne qui peut lancer des ordres voit **Lancer** et **Annuler l’ordre**.

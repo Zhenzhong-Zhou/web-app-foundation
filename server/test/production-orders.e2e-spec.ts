@@ -831,6 +831,40 @@ describe('Production orders (e2e)', () => {
       });
     });
 
+    it('refuses lots chosen for a component already where the run is made, and releases nothing (#777)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+
+      const inPlace = await createRun(alpha, {
+        outputVariantId: s.output,
+        bomId: s.bomId,
+        locationId: s.shelf,
+        quantityPlanned: '1000',
+      });
+
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${inPlace.id}/release`)
+        .send({
+          sourceLocationId: s.shelf,
+          lots: [
+            {
+              componentVariantId: s.blend,
+              lots: [{ lotId: await lotIdOf('NEVER'), quantity: '2400' }],
+            },
+          ],
+        })
+        .expect(400);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        said('en', 'production.lotsAlreadyWhereMade', { sku: 'BLEND-T' }),
+      );
+
+      const detail = await alpha.agent
+        .get(`/v1/production-orders/${inPlace.id}`)
+        .expect(200);
+      expect(body<RunDetailResponse>(detail).status).toBe('draft');
+    });
+
     it('tops up over plan from the next lot to expire', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await trackedScenario(alpha);
