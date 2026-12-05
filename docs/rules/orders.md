@@ -1023,6 +1023,40 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "undoes a ship back under More, asking why, and reads it open again with its ship back struck through" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a waiting return’s More, then Undo ship back: asks why, each lot back on its shelf, open again, its ship back struck through (row 10)" ·
   MC-4407
+- **Record the supplier's answer… is offered on a waiting return to
+  whoever may change orders,** and in its place a reader who may not
+  reads one line saying whom to ask; once closed, Remove the answer sits
+  under More for them, asking first, and the return waits again.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "offers Record the supplier’s answer… on a waiting return to whoever may change orders, and a reader who may not reads whom to ask" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "records the answer and reads it closed, the credit with what was expected, how much less and why; Remove the answer asks first and it waits again" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a waiting return’s Record the supplier’s answer…: each line’s answer, focus on the first; Escape or Cancel, the page (row 11)" ·
+  MC-4408
+- **The answer's dialog proposes each line's answer as it was asked,**
+  and asks how the credit came for each currency a line saying Credit
+  is priced in, the line's own, or one whose currency is typed where no
+  such line has a price; none where no line says Credit. What was
+  expected is the server's figure, a line's amount, or the return's
+  credit expected while the answers are those it counted, never added
+  up on the screen: the amount typed is compared with it exactly, and a
+  different one is said in amber as less or more than expected, how much
+  being the page's once saved. A date and an amount are said at their
+  field before the server is asked.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "opens with each line’s answer as it was asked, focus on the first, and what each expects as the server sent it" ·
+  [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "says in amber where less came than expected, never drawing how much less, and sends why" ·
+  [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "asks no credit where no line says Credit, and a credit in each currency a line says Credit in" ·
+  [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "says at its field what the credit needs, focus on it, and sends nothing" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Save the answer: recorded, the return closed at its title, the credit and how much less came; Back, where it was opened from (row 12)" ·
+  MC-4408
+- **A closed return reads each credit:** how it came, their reference
+  and its date to every reader; its amount, what was expected and how
+  much less or more came, with why, only with orders.view_prices, as the
+  server sent them.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "reads a closed return’s credit by how it came, its reference and its date alone for a reader without prices" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  MC-4408
 
 ## The packing slip, the purchase order and the supplier return
 

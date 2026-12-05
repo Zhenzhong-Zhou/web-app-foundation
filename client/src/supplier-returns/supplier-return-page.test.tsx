@@ -510,4 +510,167 @@ describe('SupplierReturnPage', () => {
       ]),
     );
   });
+  it('offers Record the supplier’s answer… on a waiting return to whoever may change orders, and a reader who may not reads whom to ask', async () => {
+    server.use(
+      http.get('/api/v1/account/membership', () =>
+        HttpResponse.json({ whomToAsk: [{ name: 'Demo Owner' }] }),
+      ),
+    );
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+    };
+    const { unmount } = renderPage(SENT, [
+      'orders.view',
+      'orders.update',
+      'orders.view_prices',
+    ]);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Record the supplier’s answer…',
+      }),
+    ).toBeVisible();
+    unmount();
+
+    renderPage(withoutPrices(SENT), ['orders.view', 'orders.ship']);
+    expect(
+      await screen.findByText(
+        'Your role does not include recording the supplier’s answer. To do more, ask Demo Owner.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Record the supplier’s answer…' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('records the answer and reads it closed, the credit with what was expected, how much less and why; Remove the answer asks first and it waits again', async () => {
+    const user = userEvent.setup();
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+    };
+    const CLOSED: SupplierReturnDetail = {
+      ...SENT,
+      status: 'closed',
+      closedAt: '2026-12-17T18:00:00.000Z',
+      lines: [{ ...OPEN.lines[0]!, answer: 'credit' }],
+      credits: [
+        {
+          currency: 'CAD',
+          kind: 'credit_note',
+          reference: 'CN-5531',
+          creditDate: '2026-12-17',
+          amount: '45.4000',
+          expected: '50.40',
+          difference: '-5.0000',
+          note: 'Restocking fee, 10%',
+        },
+      ],
+    };
+    let state: SupplierReturnDetail = SENT;
+    const posted: string[] = [];
+    renderPage(SENT, ['orders.view', 'orders.update', 'orders.view_prices']);
+    server.use(
+      http.get('/api/v1/supplier-returns/sr-7', () =>
+        HttpResponse.json({ supplierReturn: state }),
+      ),
+      http.post('/api/v1/supplier-returns/sr-7/answer', () => {
+        posted.push('answer');
+        state = CLOSED;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/v1/supplier-returns/sr-7/remove-answer', () => {
+        posted.push('remove');
+        state = SENT;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Record the supplier’s answer…',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record the supplier’s answer · SR-000007',
+    });
+    await user.type(
+      within(dialog).getByLabelText(/^Amount, before tax/),
+      '45.40',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save the answer' }),
+    );
+
+    await waitFor(() => expect(posted).toEqual(['answer']));
+    // Focus on its title is row 12's, in the browser.
+    expect(await screen.findByText('Closed')).toBeVisible();
+    expect(
+      screen.getByText('Credit note', { exact: false }).closest('p'),
+    ).toHaveTextContent('Credit note CN-5531 · Dec 17, 2026 · CA$45.40');
+    expect(
+      screen.getByText('CA$50.40 · CA$5.00 less: Restocking fee, 10%'),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Record the supplier’s answer…' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Remove the answer' }),
+    );
+    const asked = await screen.findByRole('dialog', {
+      name: 'Remove the answer to SR-000007?',
+    });
+    expect(asked).toHaveTextContent(
+      'Each line’s answer and how the credit came are removed. It waits for Pacific Extracts again, and its ship back can be undone.',
+    );
+    await user.click(
+      within(asked).getByRole('button', { name: 'Remove the answer' }),
+    );
+
+    await waitFor(() => expect(posted).toEqual(['answer', 'remove']));
+    expect(
+      await screen.findByText(/^Sent, waiting for the supplier · /),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole('button', {
+        name: 'Record the supplier’s answer…',
+      }),
+    ).toBeVisible();
+  });
+
+  it('reads a closed return’s credit by how it came, its reference and its date alone for a reader without prices', async () => {
+    const CLOSED: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'closed',
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+      closedAt: '2026-12-17T18:00:00.000Z',
+      lines: [{ ...OPEN.lines[0]!, answer: 'credit' }],
+      credits: [
+        {
+          currency: 'CAD',
+          kind: 'credit_note',
+          reference: 'CN-5531',
+          creditDate: '2026-12-17',
+        },
+      ],
+    };
+    renderPage(withoutPrices(CLOSED), ['orders.view']);
+
+    const credit = await screen.findByText('Credit note', { exact: false });
+    expect(credit.closest('p')).toHaveTextContent(
+      /^Credit note CN-5531 · Dec 17, 2026$/,
+    );
+    expect(screen.queryByText(/CA\$/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Expected')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'More' }),
+    ).not.toBeInTheDocument();
+  });
 });

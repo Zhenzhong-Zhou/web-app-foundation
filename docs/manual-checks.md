@@ -5845,7 +5845,8 @@ site, after a deploy that changes the setting, the route or the relay.
   Nothing closes at Ship back, and its undo is refused until the answer
   is removed. In Français and 中文 each refusal reads in its language.
 - **MC-4403** *(ADR-098, R5)* The supplier's answer and the credit
-  expected, on the server until the dialogs come (steps 10 and 12). On a
+  expected, as the server takes them; MC-4406 walks raising's figure and
+  MC-4408 the answer's dialog. On a
   purchase of 100 at 4.20 and lots at 2.00, raise a return for 12 for a
   credit and 4 of a lot to be replaced: its read sends 50.40 expected,
   the 4 counting for nothing, and the preview asked first with the same
@@ -5989,6 +5990,41 @@ site, after a deploy that changes the setting, the route or the relay.
   supplier. To do more, ask …"; one with Orders' view alone reads "…
   changing supplier returns or shipping them back …". In Français and 中文
   every word reads in its language.
+- **MC-4408** *(ADR-098, R5)* The supplier's answer on the return's
+  page. On a return of 12 of a lot bought at 4.20, wanting Credit, and
+  4 of another item wanting Replace, shipped back: as a role that may
+  change orders, the page offers Record the supplier’s answer…. It opens
+  "Record the supplier’s answer · SR-…", "… What they agreed, for each
+  line.", each line its name with its code grey after, how many were
+  shipped back, its answer as asked and what it expects, CA$50.40 and
+  "4 to come again"; focus on the first answer. Escape, or Cancel: focus
+  back on the button. Under the lines, the credit in CAD: How the credit
+  came, Credit note; Their reference; Date, today; Amount, before tax,
+  "Expected CA$50.40"; Currency CAD, "The line’s own", not to be
+  changed; Why it differs, Optional. Type 45.40: in amber "Less than
+  expected. Expected CA$50.40.", and no CA$5.00 anywhere in the dialog;
+  type 60: "More than expected.". Empty the amount and press Save the
+  answer: under it "Type the amount they credited, before tax, as a
+  number such as 45.40.", focus on it, nothing saved. Answer the
+  vitamin Replace: the credit's fields go; Credit again, and they come
+  back as typed. Type CN-5531, 2026-12-17, 45.40 and "Restocking fee,
+  10%", and Save the answer: "Answer recorded. SR-… is closed.", focus
+  on its title, Closed; Credit "Credit note CN-5531 · Dec 17, 2026 ·
+  CA$45.40"; Expected "CA$50.40 · CA$5.00 less: Restocking fee, 10%";
+  the lines' Answer column; the browser's Back is the page it was opened
+  from. More, then Remove the answer: "Remove the answer to SR-…?",
+  saying each line's answer and how the credit came are removed; Remove
+  the answer: "Answer removed. SR-… waits for … again.", Sent, waiting
+  for the supplier, with Record the supplier’s answer… again, and Undo
+  ship back under More for a role that may ship. On a return with a line
+  in CAD and one in USD, both wanting Credit, the dialog asks "Credit in
+  CAD" and "Credit in USD"; on a return with no purchase and no price
+  typed, the credit's currency is asked, and refused empty with "Give
+  the credit’s currency, such as CAD.". A role with Orders' view alone
+  reads, on a waiting return, "Your role does not include recording the
+  supplier’s answer. To do more, ask …" and no button; on the closed
+  one, "Credit note CN-5531 · Dec 17, 2026", no amount, no Expected and
+  no More. In Français and 中文 every word reads in its language.
 
 ## Regressions
 
@@ -9029,3 +9065,6 @@ first.
 - 2026-12-04: ADR-098, the Ship back dialog, its amber lines, Move…, the
   undo and the shipment's details on the return's page: MC-4407 added;
   MC-4402 is the server's half.
+- 2026-12-04: ADR-098, the supplier's answer on the return's page, its
+  dialog, the closed page's credit and Remove the answer: MC-4408
+  added; MC-4403 is the server's half.

@@ -27,6 +27,7 @@ import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   StockCodePlaces,
   StockPile,
+  SupplierReturnCredit,
   SupplierReturnDetail,
   SupplierReturnEnvelope,
   SupplierReturnLine,
@@ -45,7 +46,7 @@ import { LoadFailure } from '../errors/load-failure';
 import { MoveStockDialog } from '../inventory/move-stock-dialog';
 import { placeName } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
-import { toScaled } from '../lib/decimal';
+import { isZero, toScaled } from '../lib/decimal';
 import { daysUntil } from '../lib/expiry';
 import {
   displayQuantity,
@@ -68,10 +69,17 @@ import { leavesOf } from '../locations/tree';
 import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
+import { RemoveAnswerDialog } from './remove-answer-dialog';
 import { ShipBackDetailsDialog } from './ship-back-details-dialog';
 import { ShipBackDialog } from './ship-back-dialog';
+import { SupplierAnswerDialog } from './supplier-answer-dialog';
 import { UndoShipBackDialog } from './undo-ship-back-dialog';
-import { answerLabel, reasonLabel, supplierReturnStatus } from './words';
+import {
+  answerLabel,
+  creditKindLabel,
+  reasonLabel,
+  supplierReturnStatus,
+} from './words';
 
 /**
  * Where Edit and Cancel return would be, on an open return, for a role
@@ -101,6 +109,23 @@ const NO_SHIP = defineMessages({
     id: 'supplierReturns.noShip.none',
     defaultMessage:
       'Your role does not include shipping goods back to a supplier.',
+  },
+});
+
+/**
+ * The same where Record the supplier's answer… would be, on a return
+ * waiting for its supplier (the seventh board's Not allowed).
+ */
+const NO_ANSWER = defineMessages({
+  ask: {
+    id: 'supplierReturns.noAnswer.ask',
+    defaultMessage:
+      'Your role does not include recording the supplier’s answer. To do more, ask {names}.',
+  },
+  none: {
+    id: 'supplierReturns.noAnswer.none',
+    defaultMessage:
+      'Your role does not include recording the supplier’s answer.',
   },
 });
 
@@ -173,6 +198,8 @@ export function SupplierReturnPage() {
   const [cancelling, setCancelling] = useState(false);
   const [shipping, setShipping] = useState(false);
   const [undoing, setUndoing] = useState(false);
+  const [answering, setAnswering] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   // Inventory's own Move, for goods still at a place marked available
   // (11a): the pile as Stock reads it, and how much of it to move.
@@ -220,6 +247,7 @@ export function SupplierReturnPage() {
 
   const open = supplierReturn.status === 'open';
   const sent = supplierReturn.status === 'sent';
+  const closed = supplierReturn.status === 'closed';
   const canUpdate = can('orders.update');
   const canShip = can('orders.ship');
   // Move…, Inventory's own: moving stock, reading its piles and places.
@@ -342,19 +370,42 @@ export function SupplierReturnPage() {
                 })}
               </Button>
             )}
-            {/* Recorded by mistake (R4), under More (the first board). */}
-            {sent && canShip && (
-              <MoreMenu
-                actions={[
-                  {
-                    label: intl.formatMessage({
-                      id: 'supplierReturns.undo.action',
-                      defaultMessage: 'Undo ship back',
-                    }),
-                    onSelect: () => setUndoing(true),
-                  },
-                ]}
-              />
+            {/* Recorded by mistake, under More (the first board): a ship
+                back (R4) while it waits, an answer (R5) once closed. */}
+            <MoreMenu
+              actions={[
+                ...(sent && canShip
+                  ? [
+                      {
+                        label: intl.formatMessage({
+                          id: 'supplierReturns.undo.action',
+                          defaultMessage: 'Undo ship back',
+                        }),
+                        onSelect: () => setUndoing(true),
+                      },
+                    ]
+                  : []),
+                ...(closed && canUpdate
+                  ? [
+                      {
+                        label: intl.formatMessage({
+                          id: 'supplierReturns.removeAnswer.action',
+                          defaultMessage: 'Remove the answer',
+                        }),
+                        onSelect: () => setRemoving(true),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            {/* What the supplier agreed (R5), whoever raises purchases. */}
+            {sent && canUpdate && (
+              <Button onClick={openDialog(() => setAnswering(true))}>
+                {intl.formatMessage({
+                  id: 'supplierReturns.answer.open',
+                  defaultMessage: 'Record the supplier’s answer…',
+                })}
+              </Button>
             )}
           </>
         }
@@ -365,6 +416,7 @@ export function SupplierReturnPage() {
       )}
       {open && !canUpdate && canShip && <WhomToAskRead {...NO_UPDATE} />}
       {open && canUpdate && !canShip && <WhomToAskRead {...NO_SHIP} />}
+      {sent && !canUpdate && <WhomToAskRead {...NO_ANSWER} />}
 
       {/* An open return holds no stock (5a): what of it can still be
           picked for a sale, and Move… to set it apart (11a). */}
@@ -393,6 +445,10 @@ export function SupplierReturnPage() {
 
       {open && supplierReturn.shippedAt && supplierReturn.undoneAt && (
         <UndoneShipBack supplierReturn={supplierReturn} />
+      )}
+
+      {supplierReturn.credits.length > 0 && (
+        <Credits credits={supplierReturn.credits} />
       )}
 
       <Lines supplierReturn={supplierReturn} seesPrices={seesPrices} />
@@ -435,6 +491,29 @@ export function SupplierReturnPage() {
         onUndone={async () => {
           await reload();
           // Open again, at its title: More has gone with the ship back.
+          title.current?.focus();
+        }}
+      />
+
+      <SupplierAnswerDialog
+        key={answering ? `answer-${supplierReturn.id}` : 'answer-closed'}
+        open={answering}
+        supplierReturn={supplierReturn}
+        onClose={() => setAnswering(false)}
+        onAnswered={async () => {
+          await reload();
+          // The return's page, closed, at its title (row 12).
+          title.current?.focus();
+        }}
+      />
+
+      <RemoveAnswerDialog
+        open={removing}
+        supplierReturn={supplierReturn}
+        onClose={() => setRemoving(false)}
+        onRemoved={async () => {
+          await reload();
+          // Waiting again, at its title: More has changed with it.
           title.current?.focus();
         }}
       />
@@ -669,6 +748,118 @@ function PickableLine({
         },
       )}
     </Alert>
+  );
+}
+
+/**
+ * The supplier's answer in money once recorded (R5; the fourth board),
+ * one currency at a time: how it came, their reference and its date; and
+ * for whoever may see prices its amount, what was expected and how much
+ * less or more came, with why, each as the server sent it (ADR-055,
+ * ADR-080). The difference is read from its sign, nothing worked out.
+ */
+function Credits({ credits }: { credits: SupplierReturnCredit[] }) {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          sm: 'repeat(auto-fill, minmax(14rem, 1fr))',
+        },
+        gap: 2,
+      }}
+    >
+      {credits.map((credit) => (
+        <CreditRecorded key={credit.currency} credit={credit} />
+      ))}
+    </Box>
+  );
+}
+
+/** One currency's credit, and what was expected of it. */
+function CreditRecorded({ credit }: { credit: SupplierReturnCredit }) {
+  const intl = useIntl();
+  const size = credit.difference?.replace(/^-/, '') ?? null;
+  const differs =
+    credit.difference && size && !isZero(size)
+      ? intl.formatMessage(
+          {
+            id: 'supplierReturns.credit.differs',
+            defaultMessage:
+              '{way, select, less {{difference} less} other {{difference} more}}',
+          },
+          {
+            way: credit.difference.startsWith('-') ? 'less' : 'more',
+            difference: formatMoney(size, credit.currency),
+          },
+        )
+      : null;
+  const why =
+    differs && credit.note
+      ? intl.formatMessage(
+          {
+            id: 'supplierReturns.credit.why',
+            defaultMessage: '{differs}: {note}',
+          },
+          { differs, note: credit.note },
+        )
+      : (differs ?? credit.note ?? null);
+
+  return (
+    <>
+      <LabelledValue
+        label={intl.formatMessage({
+          id: 'supplierReturns.credit.label',
+          defaultMessage: 'Credit',
+        })}
+        value={
+          <>
+            {credit.reference
+              ? intl.formatMessage(
+                  {
+                    id: 'supplierReturns.credit.kindReference',
+                    defaultMessage: '{kind} {reference}',
+                  },
+                  {
+                    kind: creditKindLabel(credit.kind),
+                    reference: <Reference>{credit.reference}</Reference>,
+                  },
+                )
+              : creditKindLabel(credit.kind)}
+            {SEPARATOR}
+            {formatDay(credit.creditDate)}
+            {credit.amount !== undefined && (
+              <>
+                {SEPARATOR}
+                <strong>{formatMoney(credit.amount, credit.currency)}</strong>
+              </>
+            )}
+          </>
+        }
+      />
+      {credit.expected ? (
+        <LabelledValue
+          label={intl.formatMessage({
+            id: 'supplierReturns.answer.expected',
+            defaultMessage: 'Expected',
+          })}
+          value={[formatMoney(credit.expected, credit.currency), why]
+            .filter(Boolean)
+            .join(SEPARATOR)}
+        />
+      ) : (
+        why && (
+          <LabelledValue
+            label={intl.formatMessage({
+              id: 'supplierReturns.answer.why',
+              defaultMessage: 'Why it differs',
+            })}
+            value={why}
+          />
+        )
+      )}
+    </>
   );
 }
 

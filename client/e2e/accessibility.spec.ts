@@ -897,6 +897,81 @@ const SCREENS: Screen[] = [
           shelves === 'chosen' ? 'Use the shelves proposed' : 'Choose shelves',
       }),
   })),
+  ...(['answering', 'closed'] as const).map((moment) => ({
+    // The supplier's answer (ADR-098, R5): Record the supplier's answer…
+    // on a return shipped back, each line's answer and how the credit came;
+    // then the return closed with it, the credit, what was expected and
+    // how much less came.
+    name:
+      moment === 'answering'
+        ? 'a supplier return, Record the supplier’s answer…'
+        : 'a supplier return, closed with its answer',
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string; lines: { id: string }[] };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            supplierReturnNumber: 'PX-RMA-8821',
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      await created(
+        await api.post(`/v1/supplier-returns/${supplierReturn.id}/ship-back`, {
+          data: {},
+        }),
+      );
+      if (moment === 'closed') {
+        const answered = await api.post(
+          `/v1/supplier-returns/${supplierReturn.id}/answer`,
+          {
+            data: {
+              lines: [
+                { lineId: supplierReturn.lines[0]!.id, answer: 'credit' },
+              ],
+              credits: [
+                {
+                  currency: 'CAD',
+                  kind: 'credit_note',
+                  reference: 'CN-5531',
+                  creditDate: '2026-12-17',
+                  amount: '7.40',
+                  note: 'Restocking fee',
+                },
+              ],
+            },
+          },
+        );
+        expect(answered.ok(), await answered.text()).toBeTruthy();
+      }
+      return { supplierReturnId: supplierReturn.id };
+    },
+    ...(moment === 'answering' && {
+      open: async (page: Page) => {
+        await page
+          .getByRole('button', { name: 'Record the supplier’s answer…' })
+          .click();
+      },
+    }),
+    ready: (page: Page) =>
+      moment === 'answering'
+        ? page
+            .getByRole('dialog')
+            .getByRole('combobox', { name: 'How the credit came' })
+        : page.getByText('CA$8.40 · CA$1.00 less: Restocking fee'),
+  })),
   {
     // Return to supplier… from a purchase (ADR-098, R1): what it received,
     // by lot, its places and the credit expected as the preview sends it.

@@ -24,6 +24,7 @@ import type {
   StockGroupedControllerByCodeV1Data,
   StockGroupedControllerByLotV1Data,
   StoredFile,
+  SupplierReturnCredit,
   SupplierReturnDetail,
   SupplierReturnLine,
 } from '../api/types.gen';
@@ -168,6 +169,9 @@ export type SupplierReturnReason = SupplierReturnLine['reason'];
 
 /** What a line asks of the supplier, and what they answered (R5). */
 export type SupplierReturnAnswer = SupplierReturnLine['answerWanted'];
+
+/** How a supplier's credit came (R5, 13a): a credit note, a refund, off their invoice. */
+export type SupplierCreditKind = SupplierReturnCredit['kind'];
 
 export type ValuationKind = LotCostEntry['kind'];
 

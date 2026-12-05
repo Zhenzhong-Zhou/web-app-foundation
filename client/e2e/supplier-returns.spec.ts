@@ -13,7 +13,8 @@ import {
 /**
  * Raising a return to a supplier through the browser (ADR-098, R1, R2):
  * rows 1 to 4 of the ADR's interaction table; shipping it back and its
- * undo (R3, R4), rows 5 to 10. Seeded through the API up to a confirmed
+ * undo (R3, R4), rows 5 to 10; the supplier's answer (R5), rows 11 and
+ * 12. Seeded through the API up to a confirmed
  * purchase received in part: receiving has its own journey. freshOrg,
  * because numbers are asserted from SR-000001.
  */
@@ -608,4 +609,103 @@ test('a waiting return’s More, then Undo ship back: asks why, each lot back on
   await expect(shipBack(page)).toBeVisible();
   expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(['60.0000']);
   expect(await returnedOn(freshOrg.api, seeded.orderId)).toBe('0.0000');
+});
+
+/** Lot VC-0402's return, 12 at 4.20 for a credit, shipped back. */
+async function waiting(
+  api: APIRequestContext,
+  seeded: Awaited<ReturnType<typeof seedReceived>>,
+) {
+  const supplierReturn = await raised(api, seeded, 'PX-RMA-8821');
+  await created(
+    await api.post(`/v1/supplier-returns/${supplierReturn.id}/ship-back`, {
+      data: { carrier: 'Purolator' },
+    }),
+  );
+  return supplierReturn;
+}
+
+const recordAnswer = (page: Page) =>
+  page.getByRole('button', {
+    name: 'Record the supplier’s answer…',
+    exact: true,
+  });
+
+test('a waiting return’s Record the supplier’s answer…: each line’s answer, focus on the first; Escape or Cancel, the page (row 11)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await waiting(freshOrg.api, seeded);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await recordAnswer(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Record the supplier’s answer · ${supplierReturn.number}`,
+  });
+  const first = dialog.getByRole('combobox', { name: 'Answer, E2E-VITC' });
+  await expect(first).toBeFocused();
+  await expect(first).toHaveText('Credit');
+  await expect(dialog.getByRole('cell', { name: 'CA$50.40' })).toBeVisible();
+  await expect(dialog.getByText('Expected CA$50.40')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(recordAnswer(page)).toBeFocused();
+
+  await recordAnswer(page).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(recordAnswer(page)).toBeFocused();
+  await expect(
+    page.getByText(/^Sent, waiting for the supplier · /),
+  ).toBeVisible();
+});
+
+test('Save the answer: recorded, the return closed at its title, the credit and how much less came; Back, where it was opened from (row 12)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await waiting(freshOrg.api, seeded);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${seeded.orderId}`);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await recordAnswer(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Record the supplier’s answer · ${supplierReturn.number}`,
+  });
+  await dialog.getByLabel('Their reference').fill('CN-5531');
+  await dialog.getByLabel(/^Date/).fill('2026-12-17');
+  await dialog.getByLabel(/^Amount, before tax/).fill('45.40');
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Less than expected. Expected CA$50.40.',
+  );
+  await dialog.getByLabel('Why it differs').fill('Restocking fee, 10%');
+  await dialog.getByRole('button', { name: 'Save the answer' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText(`Answer recorded. ${supplierReturn.number} is closed.`),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: supplierReturn.number }),
+  ).toBeFocused();
+  await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Credit note CN-5531 · Dec 17, 2026 · CA$45.40'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('CA$50.40 · CA$5.00 less: Restocking fee, 10%'),
+  ).toBeVisible();
+  await expect(recordAnswer(page)).toBeHidden();
+  const read = (await (
+    await freshOrg.api.get(`/v1/supplier-returns/${supplierReturn.id}`)
+  ).json()) as { supplierReturn: { status: string } };
+  expect(read.supplierReturn.status).toBe('closed');
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}$`));
 });

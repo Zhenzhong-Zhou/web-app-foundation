@@ -3,6 +3,7 @@ import { defineMessages } from 'react-intl';
 
 import { intl } from '../i18n/intl';
 import type {
+  SupplierCreditKind,
   SupplierReturnAnswer,
   SupplierReturnReason,
   SupplierReturnStatus,
@@ -52,6 +53,19 @@ const ANSWER = defineMessages({
   none: { id: 'supplierReturns.answer.none', defaultMessage: 'Nothing' },
 });
 
+/** How the credit came (R5, 13a; glossary): a record, not payables. */
+const CREDIT_KIND = defineMessages({
+  credit_note: {
+    id: 'supplierReturns.creditKind.creditNote',
+    defaultMessage: 'Credit note',
+  },
+  refund: { id: 'supplierReturns.creditKind.refund', defaultMessage: 'Refund' },
+  off_invoice: {
+    id: 'supplierReturns.creditKind.offInvoice',
+    defaultMessage: 'Taken off their invoice',
+  },
+});
+
 /** The reasons in the order a select offers them, Other last. */
 export const REASONS: SupplierReturnReason[] = [
   'damaged',
@@ -64,6 +78,13 @@ export const REASONS: SupplierReturnReason[] = [
 
 /** The answers in the order a select offers them. */
 export const ANSWERS: SupplierReturnAnswer[] = ['credit', 'replace', 'none'];
+
+/** How the credit came, in the order a select offers them (the fourth board). */
+export const CREDIT_KINDS: SupplierCreditKind[] = [
+  'credit_note',
+  'refund',
+  'off_invoice',
+];
 
 /** How a supplier return's status reads on its chip, its tone from the table. */
 export function supplierReturnStatus(status: SupplierReturnStatus): {
@@ -82,4 +103,8 @@ export function reasonLabel(reason: SupplierReturnReason): string {
 
 export function answerLabel(answer: SupplierReturnAnswer): string {
   return intl().formatMessage(ANSWER[answer]);
+}
+
+export function creditKindLabel(kind: SupplierCreditKind): string {
+  return intl().formatMessage(CREDIT_KIND[kind]);
 }
