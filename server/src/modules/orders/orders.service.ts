@@ -111,7 +111,18 @@ export function outstandingOrder(): SQL {
  */
 function lineStillDue(): SQL {
   return sql`(not ${orderLines.isClosedShort}
-    and ${orderLines.quantityOrdered} > ${orderLines.quantityFulfilled})`;
+    and ${lineExpects()} > ${orderLines.quantityFulfilled})`;
+}
+
+/**
+ * What a line expects to receive or ship: what was ordered, and on a
+ * purchase what was shipped back to be replaced, which comes again on the
+ * same line (ADR-098, R6); zero on a sale. The one figure Still to
+ * receive, the label beside Status, what is outstanding and whether a
+ * line is complete read, as the table's check bounds Received by it.
+ */
+function lineExpects(): SQL {
+  return sql`(${orderLines.quantityOrdered} + ${orderLines.quantityReturnedToReplace})`;
 }
 
 /**
@@ -408,7 +419,7 @@ export class OrdersService {
            */
           fullyFulfilled: sql<boolean>`coalesce((
             select bool_and(
-              ${orderLines.quantityFulfilled} >= ${orderLines.quantityOrdered}
+              ${orderLines.quantityFulfilled} >= ${lineExpects()}
               or ${orderLines.isClosedShort}
             )
             from ${orderLines} where ${orderLines.orderId} = ${orders.id}
@@ -588,7 +599,7 @@ export class OrdersService {
                 'outstanding', sum(case
                   when ${orderLines.isClosedShort} then 0
                   else greatest(
-                    ${orderLines.quantityOrdered} - ${orderLines.quantityFulfilled},
+                    ${lineExpects()} - ${orderLines.quantityFulfilled},
                     0
                   )
                 end)::numeric(18,4)::text
@@ -675,7 +686,21 @@ export class OrdersService {
           quantityOutstanding: sql<string>`case
           when ${orderLines.isClosedShort} then 0::numeric(18,4)
           else greatest(
-            ${orderLines.quantityOrdered} - ${orderLines.quantityFulfilled}, 0
+            ${lineExpects()} - ${orderLines.quantityFulfilled}, 0
+          )
+        end::text`,
+
+          /**
+           * Of what is outstanding, what comes to replace goods shipped
+           * back (ADR-098, R6): what was shipped back to be replaced, less
+           * what has come beyond what was ordered, never more than is
+           * outstanding. Zero on a line closed short, and on a sale.
+           */
+          quantityReplacementToCome: sql<string>`case
+          when ${orderLines.isClosedShort} then 0::numeric(18,4)
+          else least(
+            ${orderLines.quantityReturnedToReplace},
+            greatest(${lineExpects()} - ${orderLines.quantityFulfilled}, 0)
           )
         end::text`,
 
@@ -698,7 +723,7 @@ export class OrdersService {
            * scale changes.
            */
           isComplete: sql<boolean>`
-          ${orderLines.quantityFulfilled} >= ${orderLines.quantityOrdered}
+          ${orderLines.quantityFulfilled} >= ${lineExpects()}
           or ${orderLines.isClosedShort}
         `,
 

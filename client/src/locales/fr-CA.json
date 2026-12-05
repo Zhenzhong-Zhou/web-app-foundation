@@ -1561,6 +1561,7 @@
   "orders.lines.receiveFor": "Recevoir {sku}",
   "orders.lines.remove": "Retirer {sku}",
   "orders.lines.reopen": "Rouvrir",
+  "orders.lines.replacementToCome": "Remplacement à venir",
   "orders.lines.returnsNote": "Un retour ne rouvre pas la ligne de commande. Pour envoyer des articles de remplacement, créez une nouvelle commande client.",
   "orders.lines.saved": "Ligne enregistrée",
   "orders.lines.ship": "Expédier",

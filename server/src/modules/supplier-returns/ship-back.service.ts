@@ -14,10 +14,10 @@ import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { isCheckViolation } from '../../database/errors';
-import { stockMovements, supplierReturns } from '../../database/schema';
+import { orders, stockMovements, supplierReturns } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { loadOrder } from '../orders/load-order';
+import { loadOrder, lockOrderCodes } from '../orders/load-order';
 import { holdsSql, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { notExpired } from '../stock/not-expired';
@@ -190,7 +190,9 @@ export class ShipBackService {
       async (tx, organizationId) => {
         const row = await lockReturn(tx, organizationId, supplierReturnId);
         if (row.status !== 'open') throw notOpen(row, 'ship');
-        if (row.orderId) await loadOrder(tx, organizationId, row.orderId);
+        const order = row.orderId
+          ? await loadOrder(tx, organizationId, row.orderId)
+          : null;
         if (
           !row.supplierReturnNumber &&
           (await needsSupplierNumber(tx, organizationId))
@@ -207,10 +209,25 @@ export class ShipBackService {
           );
         }
 
+        // A closed purchase reopens where a line goes back to be replaced
+        // (ADR-098, R6, 3a), as a voided shipment reopens a closed sale
+        // (ADR-046): it was closed on what arrived, and some of that is
+        // now to come again, so every open line of it is coming again.
+        const reopens =
+          order?.status === 'fulfilled' &&
+          (await toReplace(tx, organizationId, row.id));
+
         // The code's lock before its stock is read, its kept facts last
         // (ADR-095, 11a); the same lock the holds read under (lockProduct).
-        const codes = await codesOf(tx, organizationId, row.id);
-        await lockCodes(tx, organizationId, codes);
+        // Every code on the purchase where it reopens, the return's among
+        // them, since it is raised against that purchase's lines.
+        let codes: string[];
+        if (order && reopens) {
+          codes = await lockOrderCodes(tx, organizationId, order.id);
+        } else {
+          codes = await codesOf(tx, organizationId, row.id);
+          await lockCodes(tx, organizationId, codes);
+        }
 
         const needs = await needsOf(tx, organizationId, row.id);
         const short = needs.find((need) => need.short);
@@ -268,8 +285,9 @@ export class ShipBackService {
         }
 
         // Summed in SQL (ADR-025): Received stays, Returned rises beside
-        // it (A5); a return with no purchase has no line to raise.
-        await returnedBy(tx, organizationId, row.id, '+');
+        // it (A5), and what a line wants replaced with it (R6); a return
+        // with no purchase has no line to raise.
+        await returnedBy(tx, organizationId, row.id, '+', order?.number);
 
         // Every line wants Nothing: nothing will come of it, so it closes
         // with each line's answer said (R5).
@@ -306,8 +324,22 @@ export class ShipBackService {
             ),
           );
 
+        // Part of the same transaction and the same audit row as the ship
+        // back, which the purchase's History holds.
+        if (order && reopens) {
+          await tx
+            .update(orders)
+            .set({ status: 'confirmed' })
+            .where(
+              and(
+                eq(orders.organizationId, organizationId),
+                eq(orders.id, order.id),
+              ),
+            );
+        }
+
         await keepCodeFacts(tx, organizationId, codes);
-        return { row, picks, closed: nothingAsked };
+        return { row, picks, closed: nothingAsked, reopened: reopens };
       },
     );
 
@@ -315,6 +347,7 @@ export class ShipBackService {
     recordContext({
       items: shipped.picks.map((pick) => `${pick.sku} ${pick.quantity}`),
       ...(shipped.closed ? { closed: true } : {}),
+      ...(shipped.reopened ? { purchaseReopened: true } : {}),
     });
     this.logger.log(`Supplier return ${shipped.row.number} shipped back`);
   }
@@ -356,7 +389,9 @@ export class ShipBackService {
           );
         }
         if (row.status !== 'sent') throw notOpen(row, 'undo');
-        if (row.orderId) await loadOrder(tx, organizationId, row.orderId);
+        const order = row.orderId
+          ? await loadOrder(tx, organizationId, row.orderId)
+          : null;
 
         const moved = await shippedBack(tx, organizationId, row.id);
         const codes = moved.map((movement) => movement.variantId);
@@ -382,7 +417,9 @@ export class ShipBackService {
           );
         }
 
-        await returnedBy(tx, organizationId, row.id, '-');
+        // The purchase stays open: what it still expects falls, and a
+        // person closes it again (ADR-098, R6).
+        await returnedBy(tx, organizationId, row.id, '-', order?.number);
 
         await tx
           .update(supplierReturns)
@@ -999,21 +1036,28 @@ async function assertNotHeld(
 
 /**
  * The purchase lines' Returned, raised at Ship back or lowered at its
- * undo by what the return's lines send, in SQL (ADR-025); the table's
- * check that no line returns more than it received is translated.
+ * undo by what the return's lines send, in SQL (ADR-025), and with it
+ * what a line that wants Replace sends back to be replaced, which comes
+ * again on the same line (R6). The table's checks are translated: that
+ * no line returns more than it received, and, at the undo, that no line
+ * holds more received than it then expects, its replacement having come.
  */
 async function returnedBy(
   tx: Transaction,
   organizationId: string,
   supplierReturnId: string,
   sign: '+' | '-',
+  /** The purchase's number, for the undo's refusal. */
+  number: string | undefined,
 ): Promise<void> {
   const org = uuid(organizationId);
+  const by = sign === '+' ? sql`+` : sql`-`;
   try {
     await tx.execute(sql`
       update order_lines ol
-      set quantity_returned = ol.quantity_returned
-        ${sign === '+' ? sql`+` : sql`-`} srl.quantity
+      set quantity_returned = ol.quantity_returned ${by} srl.quantity,
+        quantity_returned_to_replace = ol.quantity_returned_to_replace ${by}
+          case when srl.answer_wanted = 'replace' then srl.quantity else 0 end
       from supplier_return_lines srl
       where srl.organization_id = ${org}
         and srl.supplier_return_id = ${uuid(supplierReturnId)}
@@ -1032,8 +1076,41 @@ async function returnedBy(
         }),
       );
     }
+    if (
+      sign === '-' &&
+      isCheckViolation(error, 'order_lines_fulfilled_within_ordered_check')
+    ) {
+      throw new ConflictException(
+        t(
+          {
+            id: 'supplierReturns.undo.replacementReceived',
+            defaultMessage:
+              'A replacement for these goods has already been received on {number}, so they did go back and the ship back stands. Record the supplier’s answer instead.',
+          },
+          { number: number ?? '' },
+        ),
+      );
+    }
     throw error;
   }
+}
+
+/** Whether a line of the return wants its purchase line's goods replaced. */
+async function toReplace(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+): Promise<boolean> {
+  const { rows } = await tx.execute(sql`
+    select 1
+    from supplier_return_lines srl
+    where srl.organization_id = ${uuid(organizationId)}
+      and srl.supplier_return_id = ${uuid(supplierReturnId)}
+      and srl.order_line_id is not null
+      and srl.answer_wanted = 'replace'
+    limit 1
+  `);
+  return rows.length > 0;
 }
 
 /**

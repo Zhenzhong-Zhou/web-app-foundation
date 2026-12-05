@@ -2,10 +2,10 @@
 status: accepted
 date: 2026-12-04
 areas: [orders, return-authorizations, stock]
-amends: [ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097]
+amends: [ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097]
 ---
 
-# ADR-098 — Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded (amends ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097)
+# ADR-098 — Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded (amends ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097)
 
 ## Context
 

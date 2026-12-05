@@ -3330,6 +3330,7 @@ export type OrderLine = {
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
+  quantityReplacementToCome: string;
   unitPrice?: string | null;
   currency?: string | null;
   priceSource?: 'list' | 'manual' | null;
@@ -3455,6 +3456,7 @@ export type AddedOrderLine = {
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
+  quantityReplacementToCome: string;
   unitPrice?: string | null;
   currency?: string | null;
   priceSource?: 'list' | 'manual' | null;

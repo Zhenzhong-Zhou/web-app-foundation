@@ -23894,6 +23894,9 @@
           "quantityOutstanding": {
             "type": "string"
           },
+          "quantityReplacementToCome": {
+            "type": "string"
+          },
           "unitPrice": {
             "type": [
               "string",
@@ -23963,6 +23966,7 @@
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
+          "quantityReplacementToCome",
           "isComplete",
           "isClosedShort",
           "closedReason"
@@ -24498,6 +24502,9 @@
           "quantityOutstanding": {
             "type": "string"
           },
+          "quantityReplacementToCome": {
+            "type": "string"
+          },
           "unitPrice": {
             "type": [
               "string",
@@ -24570,6 +24577,7 @@
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
+          "quantityReplacementToCome",
           "isComplete",
           "isClosedShort",
           "closedReason"

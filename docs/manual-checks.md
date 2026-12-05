@@ -6273,6 +6273,30 @@ site, after a deploy that changes the setting, the route or the relay.
   d’un fournisseur; in 中文: 客户退回 · 未结, 退给供应商 · 待发回, 退给供应商 · 等供应商答复, and
   没有未结的客户退回, 没有待发回的退货, 没有等供应商答复的退货. On a phone (390 px) the longer names
   wrap inside their tiles, nothing cut.
+- **MC-4417** *(ADR-098, R6; ADR-027's amendment)* A replacement
+  received on the same purchase. As the demo Owner, open **PO-DEMO-17**,
+  all received, and press Close order. On Home, note To receive's count.
+  Back on PO-DEMO-17, More, Return to supplier…: 4 of CU-2MG's lot,
+  Reason Damaged, Answer wanted Replace; Raise return, then Ship back…
+  and Ship back. Open PO-DEMO-17 again: Confirmed, Partly received, and
+  Items has a column Replacement to come after Returned, CU-2MG reading
+  4 each there, in Returned and in Outstanding, the other lines a dash;
+  CU-2MG's Receive is back. History shows the ship back with Purchase
+  reopened: Yes, and Home's To receive counts one more. Receive CU-2MG,
+  5 into the Blending room as a new lot, CU-R1: refused at the dialog,
+  Only 4 more of CU-2MG can
+  come on PO-…: 90 ordered, 90 received and 4 shipped back to be
+  replaced., nothing received. Receive 4: Received reads 94 each, Kept 90
+  each, the column is gone, the order reads All received with Everything
+  has arrived. Close the order?, and To receive counts as it did. On the
+  return's page, More, Undo ship back: refused, A replacement for these
+  goods has already been received on PO-…, so they did go back and the
+  ship back stands. Record the supplier’s answer instead. Raise a second
+  return of 2 CU-2MG wanting Credit and ship it back: Replacement to come
+  does not come back, and Receive CU-2MG with 1 is refused as more than
+  was ordered. In Français the column reads Remplacement à venir and the
+  refusal Il ne peut plus arriver que 4 de CU-2MG sur PO-…; in 中文 待收换货
+  and PO-… 上的 CU-2MG 最多还能收 4.
 
 ## Regressions
 
@@ -9353,3 +9377,7 @@ first.
   customers' tile named Returns from customers · Open (S11a, S12a,
   S13a): MC-4416 added; MC-1534, MC-1563 and Home's order of tiles read
   the new name.
+- 2026-12-05: ADR-098, R6: a replacement received on the same purchase,
+  Replacement to come on its items, a closed purchase reopened at the
+  ship back, and Receive's refusal naming what was shipped back to be
+  replaced: MC-4417 added.

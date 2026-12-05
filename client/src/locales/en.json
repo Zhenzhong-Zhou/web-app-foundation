@@ -1561,6 +1561,7 @@
   "orders.lines.receiveFor": "Receive {sku}",
   "orders.lines.remove": "Remove {sku}",
   "orders.lines.reopen": "Reopen",
+  "orders.lines.replacementToCome": "Replacement to come",
   "orders.lines.returnsNote": "Returns don’t reopen an item. To send replacements, raise a new sale.",
   "orders.lines.saved": "Line saved",
   "orders.lines.ship": "Ship",

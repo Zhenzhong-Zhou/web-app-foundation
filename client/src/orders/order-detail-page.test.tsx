@@ -1917,6 +1917,94 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
     expect(screen.getByText('Nov 22, 2026')).toBeVisible();
   });
 
+  /**
+   * A replacement comes on the same purchase (ADR-098, R6): what the
+   * server sends as still to come for it reads in a column of its own,
+   * after Returned, a dash on a line with none, and the line's Receive is
+   * offered again; with nothing to come, no column.
+   */
+  it('reads Replacement to come as the server sends it, and offers Receive for it', async () => {
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityOrdered: '48.0000',
+            quantityFulfilled: '48.0000',
+            quantityReturned: '4.0000',
+            quantityKept: '44.0000',
+            quantityOutstanding: '4.0000',
+            quantityReplacementToCome: '4.0000',
+          }),
+          orderLine({
+            id: 'line-2',
+            quantityOrdered: '10.0000',
+            quantityFulfilled: '10.0000',
+            quantityKept: '10.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const row = await rowFor('WIDGET-1');
+    const table = row.closest('table')!;
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers.slice(2, 8)).toEqual([
+      'Ordered',
+      'Received',
+      'Returned',
+      'Replacement to come',
+      'Kept',
+      'Outstanding',
+    ]);
+    const figures = (tr: HTMLElement) =>
+      within(tr)
+        .getAllByRole('cell')
+        .slice(2, 8)
+        .map((cell) => cell.textContent);
+    expect(figures(row)).toEqual([
+      '48 each',
+      '48 each',
+      '4 each',
+      '4 each',
+      '44 each',
+      '4 each',
+    ]);
+    expect(figures(await rowFor('WIDGET-2'))[3]).toBe('—');
+    expect(
+      within(row).getByRole('button', { name: 'Receive WIDGET-1' }),
+    ).toBeVisible();
+  });
+
+  it('draws no Replacement to come where nothing is to come', async () => {
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '4.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const table = (await rowFor('WIDGET-1')).closest('table')!;
+    expect(
+      within(table).queryByRole('columnheader', {
+        name: 'Replacement to come',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the sale’s note on a sale whose goods came back', async () => {
     serve(
       order({

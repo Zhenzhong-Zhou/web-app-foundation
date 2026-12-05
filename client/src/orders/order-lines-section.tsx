@@ -25,7 +25,7 @@ import type { LineHold, OrderDetail, OrderLine } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { isZero } from '../lib/decimal';
-import { displayQuantity, formatMoney } from '../lib/format';
+import { displayQuantity, formatMoney, NO_VALUE } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { displayWithUnit } from '../products/units';
 import { cutEdge } from '../theme/cut-edge';
@@ -130,6 +130,14 @@ export function OrderLinesSection({
   /** Each figure with what it counts (#706): kilograms beside bottles. */
   const counted = (quantity: string, line: OrderLine) =>
     displayWithUnit(quantity, line.unitOfMeasure, intl);
+  /**
+   * Goods shipped back to their supplier to be replaced come again on the
+   * same line (ADR-098, R6): a column of its own while any is still to
+   * come, as the server works it out.
+   */
+  const replacing =
+    order.direction === 'purchase' &&
+    order.lines.some((line) => !isZero(line.quantityReplacementToCome));
 
   return (
     <Box>
@@ -249,6 +257,14 @@ export function OrderLinesSection({
                     defaultMessage: 'Returned',
                   })}
                 </TableCell>
+                {replacing && (
+                  <TableCell align="right">
+                    {intl.formatMessage({
+                      id: 'orders.lines.replacementToCome',
+                      defaultMessage: 'Replacement to come',
+                    })}
+                  </TableCell>
+                )}
                 {/* What a credit note gave back for those returns (ADR-055):
                     beside Returned, the gap is what nobody has settled. */}
                 {order.direction === 'sale' && !order.isSample && (
@@ -323,6 +339,13 @@ export function OrderLinesSection({
                   <TableCell align="right">
                     {counted(line.quantityReturned, line)}
                   </TableCell>
+                  {replacing && (
+                    <TableCell align="right">
+                      {isZero(line.quantityReplacementToCome)
+                        ? NO_VALUE
+                        : counted(line.quantityReplacementToCome, line)}
+                    </TableCell>
+                  )}
                   {order.direction === 'sale' && !order.isSample && (
                     <TableCell align="right">
                       {/* Amber while some of this line's returns wait for

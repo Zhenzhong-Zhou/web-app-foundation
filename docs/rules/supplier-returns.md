@@ -433,6 +433,51 @@ document follows, a label in each language and a value once, is
   [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4408
 
+## A replacement on the same purchase
+
+- **A line that wants Replace comes again on its purchase.** At Ship
+  back, what such a line sends back is added to what its purchase line
+  expects, beside Returned, and its undo takes it away again; the
+  replacement's receipt never lowers it, Received counting it. Until it
+  comes, the line reads it as Replacement to come, its Outstanding and
+  what is coming count it, the purchase reads Partly received and Home
+  counts it to receive. A line wanting Credit or Nothing adds nothing,
+  and a return with no purchase has no line: its replacement is
+  received by hand, naming the supplier.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [ADR-027, amended](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#amendment-december-2026--a-replacement-comes-on-the-same-line-adr-098) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "10 ordered, 10 received, 4 shipped back to be replaced: every reader of what is coming reads 4, Receive refuses 5 saying why and takes 4" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "raises nothing to be replaced for a line that wants Credit, so Receive still refuses more than was ordered" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "reads Replacement to come as the server sends it, and offers Receive for it" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s page, a replacement to come: Receive takes up to what is to be replaced, refusing more and saying why; the purchase’s page (row 13)" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
+  MC-4417
+- **A closed purchase reopens at a ship back with a line to be
+  replaced,** as a voided shipment reopens a closed sale, the ship back's
+  row in its History saying Purchase reopened; the undo leaves it open,
+  and a person closes it again. A ship back with no such line leaves a
+  closed purchase closed.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "reopens a closed purchase at a ship back with a line to be replaced, says so in its History, and the undo leaves it open; a Credit line does not reopen it" ·
+  [Help](../../client/src/help/guides/en/orders.md#send-goods-back-to-a-supplier-return) ·
+  MC-4417
+- **Undo ship back is refused once a replacement for its goods has been
+  received on the purchase,** nothing moved, saying to record the
+  supplier's answer instead: the goods did go back, and the line would
+  hold more received than it then expects.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "the undo takes the 4 away again; once the replacement has come it is refused, nothing moved" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
+  MC-4417
+- **A line whose replacement the supplier will not send is closed short
+  on the purchase,** which a line still expecting a replacement allows;
+  nothing is then coming. The supplier's answer recorded on the return
+  does not change what the line expects.
+  [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--a-flag-on-the-line-and-the-quantities-stay-true) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "closes short a line whose replacement is still to come, and nothing is then coming" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
+  partly tested
+
 ## What a return shows, and where
 
 What a ship back and its undo read as in Movements and its export, what
@@ -501,7 +546,8 @@ purchase's line is below.
   [test](../../client/src/rmas/returns-page.test.tsx) "shows a holder of return_authorizations.view alone From customers and no second tab, from an address naming To suppliers too" ·
   MC-4409
 - **A purchase's line reads Returned beside Received:** Returned rises at
-  Ship back and falls at its undo; Received and how much has come stay.
+  Ship back and falls at its undo; Received and how much has come stay,
+  but for a line shipped back to be replaced ([a replacement](#a-replacement-on-the-same-purchase)).
   A sale's note, "To send replacements, raise a new sale.", never shows
   on a purchase.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·

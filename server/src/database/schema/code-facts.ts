@@ -27,8 +27,11 @@ import { productVariants } from './product-variants';
  * again. Here, beside the tables, rather than beside the rule, since a new
  * organization starts filled at it (provision-organization.ts), and core
  * may not import a module.
+ *
+ * 2: a purchase line's coming counts what was shipped back to be
+ * replaced (ADR-098, R6).
  */
-export const CODE_FACTS_VERSION = 1;
+export const CODE_FACTS_VERSION = 2;
 
 /**
  * A code's facts kept ready (ADR-095, 9a): what the counts read of it,

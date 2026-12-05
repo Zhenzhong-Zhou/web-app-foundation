@@ -698,6 +698,15 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.closed', defaultMessage: 'Closed' }),
     read: 'boolean',
   },
+  // A closed purchase reopened at a ship back with a line to be replaced
+  // (ADR-098, R6), on the return's row in the purchase's History.
+  purchaseReopened: {
+    name: t({
+      id: 'audit.field.purchaseReopened',
+      defaultMessage: 'Purchase reopened',
+    }),
+    read: 'boolean',
+  },
   withAccount: {
     name: t({
       id: 'audit.field.withAccount',

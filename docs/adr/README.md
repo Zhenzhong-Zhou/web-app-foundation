@@ -64,7 +64,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-024] | Locations are one tree, and stock sits only at leaves | accepted | 2026-09-04 | | |
 | [ADR-025] | Quantity is decimal, and the stock cache is the lock | accepted | 2026-09-08 | [ADR-023] | |
 | [ADR-026] | Customers and suppliers are one table | accepted | 2026-09-10 | | |
-| [ADR-027] | Orders are purchase and sale, and nothing else | accepted | 2026-09-10 | | |
+| [ADR-027] | Orders are purchase and sale, and nothing else | accepted | 2026-09-10 | | [ADR-098] |
 | [ADR-028] | Addresses and contacts are shared tables with an exclusive arc | accepted | 2026-09-11 | | |
 | [ADR-029] | A bill of materials is a header plus lines, and nesting is data | accepted | 2026-09-15 | | |
 | [ADR-030] | Who supplies a component is a property of the run | accepted | 2026-09-15 | | |
@@ -135,7 +135,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-095] | The counts kept ready: facts for each code, written with the save | accepted | 2026-11-27 | [ADR-045], [ADR-051], [ADR-093] | |
 | [ADR-096] | A new password: fifteen characters, and never a leaked or obvious one | accepted | 2026-11-30 | [ADR-011] | |
 | [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-054], [ADR-071] | [ADR-098] |
-| [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-097] | |
+| [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-097] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md

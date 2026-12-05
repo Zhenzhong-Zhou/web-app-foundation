@@ -96,6 +96,21 @@ export const orderLines = pgTable(
       .default('0'),
 
     /**
+     * Of Returned, what went back to a purchase's supplier to be replaced
+     * (ADR-098, R6, 3a): raised at Ship back for a line that wants
+     * Replace, lowered at its undo, in the same transaction as the
+     * movements, and never at the replacement's receipt, which Received
+     * counts. What the line expects is what was ordered and this, so the
+     * replacement comes on the same line. Zero on a sale.
+     */
+    quantityReturnedToReplace: numeric('quantity_returned_to_replace', {
+      precision: 18,
+      scale: 4,
+    })
+      .notNull()
+      .default('0'),
+
+    /**
      * What was agreed per unit (ADR-035).
      *
      * Nullable because existing lines have none and one cannot be invented.
@@ -164,12 +179,14 @@ export const orderLines = pgTable(
      * finished ones, which ADR-051 measured growing with order history:
      * 19,953 lines read for 1,874 open at the small scale. History only
      * grows; open demand does not. Keep the predicate identical to
-     * holdsSql's, or Postgres cannot use this index.
+     * holdsSql's and comingOf's, or Postgres cannot use this index. A line
+     * expects what was ordered and what was shipped back to be replaced
+     * (ADR-098, R6), the second zero on a sale.
      */
     index('order_lines_open_idx')
       .on(t.organizationId, t.variantId)
       .where(
-        sql`not ${t.isClosedShort} and ${t.quantityOrdered} > ${t.quantityFulfilled}`,
+        sql`not ${t.isClosedShort} and ${t.quantityOrdered} + ${t.quantityReturnedToReplace} > ${t.quantityFulfilled}`,
       ),
 
     check(
@@ -186,16 +203,25 @@ export const orderLines = pgTable(
      * screen renders sensibly. Receiving the excess as a movement with no
      * reference keeps the stock honest and the order truthful, and revisiting
      * this is a check constraint change if that proves too strict.
+     *
+     * What was shipped back to be replaced comes again on the same line
+     * (ADR-098, R6): the bound is what was ordered and that.
      */
     check(
       'order_lines_fulfilled_within_ordered_check',
-      sql`${t.quantityFulfilled} >= 0 and ${t.quantityFulfilled} <= ${t.quantityOrdered}`,
+      sql`${t.quantityFulfilled} >= 0 and ${t.quantityFulfilled} <= ${t.quantityOrdered} + ${t.quantityReturnedToReplace}`,
     ),
 
     // Nothing comes back that did not go out.
     check(
       'order_lines_returned_within_fulfilled_check',
       sql`${t.quantityReturned} >= 0 and ${t.quantityReturned} <= ${t.quantityFulfilled}`,
+    ),
+
+    // What goes back to be replaced is part of what went back.
+    check(
+      'order_lines_replace_within_returned_check',
+      sql`${t.quantityReturnedToReplace} >= 0 and ${t.quantityReturnedToReplace} <= ${t.quantityReturned}`,
     ),
 
     // Zero rather than positive: a free-of-charge line is real — a

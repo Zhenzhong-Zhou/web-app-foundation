@@ -537,7 +537,7 @@ const GLOSSARY = [
   t({
     id: 'organization.export.glossary.quantity',
     defaultMessage:
-      'quantity_ordered, quantity_fulfilled, quantity_returned — how many were ordered, shipped or received, and returned.',
+      'quantity_ordered, quantity_fulfilled, quantity_returned — how many were ordered, shipped or received, and returned. quantity_returned_to_replace — of those returned on a purchase, how many went back to the supplier to be replaced.',
   }),
   t({
     id: 'organization.export.glossary.price',

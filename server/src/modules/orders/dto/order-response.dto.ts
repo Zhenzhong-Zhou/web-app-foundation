@@ -80,7 +80,16 @@ export class OrderLine {
   quantityCredited!: string;
   /** On returns with no RMA yet (ADR-047). Zero on a purchase or sample. */
   quantityUnsettled!: string;
+  /**
+   * What is still to come or go: what was ordered, and on a purchase what
+   * was shipped back to be replaced (ADR-098, R6), less what came.
+   */
   quantityOutstanding!: string;
+  /**
+   * Of what is outstanding on a purchase, what comes to replace goods
+   * shipped back (ADR-098, R6). Zero on a sale.
+   */
+  quantityReplacementToCome!: string;
   /**
    * The price and what it came to, absent for a reader without
    * orders.view_prices (ADR-080), as are the four fields below.

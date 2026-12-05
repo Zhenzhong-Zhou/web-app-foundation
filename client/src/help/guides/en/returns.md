@@ -78,7 +78,7 @@ An open return holds no stock. While any of its goods sit at a place marked avai
 
 Press **Print** to open the paper in a new tab, in the supplier’s document languages: both numbers, the purchase and the supplier’s reference, From and To, each item with its lot, the supplier’s lot, expiry, quantity and reason, the carrier and tracking number once shipped back, and a signing block for whoever collects. It has no prices, so whoever may see the return may print it, while it is open too, without the carrier. After an undo it prints as void.
 
-Shipped back by mistake? On a waiting return press **More**, then **Undo ship back**, and say why. Each lot goes back on the shelf it left, at the value that left with it, a late cost included; **Returned** falls and the return is open again, its ship back kept on its page, struck through, with who undid it, when and why. It cannot be undone once the supplier’s answer is recorded: **Remove the answer** first. A carrier, tracking number or collector typed wrongly is corrected with **Edit shipment details**, beside **Shipped back**.
+Shipped back by mistake? On a waiting return press **More**, then **Undo ship back**, and say why. Each lot goes back on the shelf it left, at the value that left with it, a late cost included; **Returned** falls and the return is open again, its ship back kept on its page, struck through, with who undid it, when and why. It cannot be undone once the supplier’s answer is recorded: **Remove the answer** first. Nor once a replacement for its goods has been received on the purchase: the goods did go back. A carrier, tracking number or collector typed wrongly is corrected with **Edit shipment details**, beside **Shipped back**.
 
 > Only someone who may ship sees **Ship back…**, **Undo ship back** and **Edit shipment details**. To do more, ask someone who may change roles.
 
@@ -95,7 +95,7 @@ An answer recorded wrongly is removed with **Remove the answer**, under **More**
 
 The application keeps no supplier bills or payments, so the answer is a record of what they agreed. **Credit expected** is worked out from each line’s price, before tax and one currency at a time. **Value that left stock** is the cost the goods left stock at, and **Difference** the first less the second, shown only where both are in your organization’s currency: it is a gap between a price and a cost, never money owed. Whoever may not see prices on orders sees no amount.
 
-A line that says **Replace** is recorded as answered, but the purchase has received all it ordered, so the replacement is not received on it: receive it with **Receive stock** on [Inventory](/inventory), as stock that came with no order, naming the supplier under **From**.
+A line whose answer wanted is **Replace** comes again on its purchase: from its ship back, the purchase’s line expects what went back, reads it as **Replacement to come**, and **Receive** takes it as any delivery, a closed purchase reopening. Where the supplier credits it instead, choose **Close short** on the purchase’s line. A return with no purchase has no line: receive its replacement with **Receive stock** on [Inventory](/inventory), naming the supplier under **From**.
 
 ## Words you’ll meet {#words}
 
@@ -113,6 +113,7 @@ A line that says **Replace** is recorded as answered, but the purchase has recei
 - A replacement for a retired customer cannot be raised. Put them back in use on [Partners](/partners) first.
 - An RMA that has a credit against it is closed rather than cancelled.
 - A supplier return takes no more of a line than the purchase received, less what other returns already hold. The refusal says how much may still go back, and a cancelled return gives its quantities back.
+- Receive takes no more on a purchase’s line than was ordered and shipped back to be replaced, and the refusal says how many more can come.
 - A lot the purchase did not receive cannot go back on it. Choose a lot it received, or raise the return with **No purchase order**.
 - A sale, a draft and a cancelled purchase take no supplier return, and the refusal says which it is.
 - Ship back moves nothing where stock is held for a confirmed sale or issued to a run, or where a shelf holds less than the dialog asks. The line names the lot and the gap: edit the return, or choose other shelves.

@@ -14,6 +14,7 @@ erDiagram
     numeric(18,4) quantity_ordered
     numeric(18,4) quantity_fulfilled
     numeric(18,4) quantity_returned
+    numeric(18,4) quantity_returned_to_replace
     numeric(18,4) unit_price
     char(3) currency
     text price_source

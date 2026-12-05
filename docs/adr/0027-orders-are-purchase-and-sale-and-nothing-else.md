@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-10
 areas: [orders]
+amended-by: [ADR-098]
 ---
 
 # ADR-027 — Orders are purchase and sale, and nothing else
@@ -129,3 +130,23 @@ currency and tax and belong with invoicing. Partial-line cancellation, which
 needs a reason and is a question about what a line means once fulfilment has
 started. Expected dates per line rather than per order, which matters for
 staggered deliveries and not before.
+
+## Amendment (December 2026) — a replacement comes on the same line (ADR-098)
+
+- **A purchase line may receive more than was ordered, by what went
+  back to be replaced.** ADR-098 ships goods back to a supplier, and a
+  line whose answer wanted is Replace expects them again:
+  `quantity_returned_to_replace` rises at that ship back and falls at
+  its undo, never at the replacement's receipt, which
+  `quantity_fulfilled` counts. The table's check becomes fulfilled no
+  more than ordered plus that figure, and a second check holds it to
+  what was returned.
+- **Fulfilment is still worked out from the lines,** against what a line
+  expects, ordered and that figure: what is outstanding, the label
+  beside Status, Home's purchases to receive and what is coming read the
+  one figure, and Receive's refusal names all three quantities.
+- **`received` is still a person's decision, with two exceptions now:**
+  a voided shipment reopens a closed sale (ADR-046), and a ship back with
+  a line to be replaced reopens a closed purchase, since some of what it
+  was closed on is to come again. The undo leaves it open; a person
+  closes it.

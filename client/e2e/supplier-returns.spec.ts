@@ -14,7 +14,8 @@ import {
  * Raising a return to a supplier through the browser (ADR-098, R1, R2):
  * rows 1 to 4 of the ADR's interaction table; shipping it back and its
  * undo (R3, R4), rows 5 to 10; the supplier's answer (R5), rows 11 and
- * 12; Returns, To suppliers (R8), row 14. Seeded through the API up to a
+ * 12; a replacement received on the same purchase (R6), row 13;
+ * Returns, To suppliers (R8), row 14. Seeded through the API up to a
  * confirmed
  * purchase received in part: receiving has its own journey. freshOrg,
  * because numbers are asserted from SR-000001.
@@ -115,6 +116,7 @@ async function seedReceived(api: APIRequestContext) {
     partner,
     shelf,
     vitamin: vitamin.variantId,
+    caps: caps.variantId,
     lot0402: lotId('VC-0402'),
   };
 }
@@ -719,6 +721,80 @@ test('Save the answer: recorded, the return closed at its title, the credit and 
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}$`));
+});
+
+test('a purchase’s page, a replacement to come: Receive takes up to what is to be replaced, refusing more and saying why; the purchase’s page (row 13)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  // 4 of the 50 caps shipped back to be replaced, through the API.
+  const { supplierReturn } = await created<{
+    supplierReturn: { id: string };
+  }>(
+    await freshOrg.api.post('/v1/supplier-returns', {
+      data: {
+        orderId: seeded.orderId,
+        lines: [
+          {
+            variantId: seeded.caps,
+            quantity: '4',
+            reason: 'damaged',
+            answerWanted: 'replace',
+          },
+        ],
+      },
+    }),
+  );
+  const shipped = await freshOrg.api.post(
+    `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+    { data: {} },
+  );
+  expect(shipped.ok(), await shipped.text()).toBeTruthy();
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${seeded.orderId}`);
+
+  const main = page.getByRole('main');
+  await expect(
+    main.getByText('Partly received', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('columnheader', { name: 'Replacement to come' }),
+  ).toBeVisible();
+  const caps = main.getByRole('row', { name: /E2E-CAP/ });
+  await expect(
+    caps.getByRole('cell', { name: '4 each', exact: true }),
+  ).toHaveCount(3);
+
+  const receive = caps.getByRole('button', {
+    name: 'Receive E2E-CAP',
+    exact: true,
+  });
+  await receive.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Into').click();
+  await page.getByRole('option', { name: /Main/ }).click();
+  await dialog.getByLabel('Quantity').fill('5');
+  await dialog.getByRole('button', { name: 'Receive' }).click();
+  await expect(
+    dialog.getByText(
+      `Only 4 more of E2E-CAP can come on ${seeded.orderNumber}: 50 ordered, 50 received and 4 shipped back to be replaced.`,
+    ),
+  ).toBeVisible();
+
+  await dialog.getByLabel('Quantity').fill('4');
+  await dialog.getByRole('button', { name: 'Receive' }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}$`));
+  await expect(
+    caps.getByRole('cell', { name: '54 each', exact: true }),
+  ).toBeVisible();
+  await expect(main.getByText('All received', { exact: true })).toBeVisible();
+  await expect(
+    main.getByRole('columnheader', { name: 'Replacement to come' }),
+  ).toBeHidden();
+  await expect(receive).toBeHidden();
 });
 
 test('Returns, To suppliers: open a row, the return’s page; Back, the list as it was, focus on that row (row 14)', async ({

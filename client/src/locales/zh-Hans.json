@@ -1561,6 +1561,7 @@
   "orders.lines.receiveFor": "收货 {sku}",
   "orders.lines.remove": "移除 {sku}",
   "orders.lines.reopen": "重新开启",
+  "orders.lines.replacementToCome": "待收换货",
   "orders.lines.returnsNote": "退货不会重新开启订单明细。如需寄送换货商品，请新建销售订单。",
   "orders.lines.saved": "已保存",
   "orders.lines.ship": "发货",

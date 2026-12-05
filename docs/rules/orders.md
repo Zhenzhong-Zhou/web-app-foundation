@@ -300,13 +300,16 @@ rules file yet.
 - **A closed order takes no receipt and no shipment:** closing says
   nothing more is coming. What still arrives after a purchase is closed
   is received on Inventory with no order, and what still leaves after a
-  sale is closed is shipped with no order; only a voided shipment
-  reopens a closed sale.
+  sale is closed is shipped with no order. Two ways reopen one: a voided
+  shipment reopens a closed sale, and a ship back with a line to be
+  replaced reopens a closed purchase.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  [ADR-027, amended](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#amendment-december-2026--a-replacement-comes-on-the-same-line-adr-098) ·
   [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses a closed purchase and a cancelled one, saying its status, and moves nothing" ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses a closed sale, saying its status, and moves nothing" ·
-  [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order"
+  [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "reopens a closed purchase at a ship back with a line to be replaced, says so in its History, and the undo leaves it open; a Credit line does not reopen it"
 
 ## Closing a line short
 
@@ -372,11 +375,12 @@ rules file yet.
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
   MC-409
 - **What is outstanding on a line is worked out on the server:** what
-  was ordered less what has come, never below zero and zero on a line
-  closed short; a line is complete when all of it has come or it is
-  closed short.
+  was ordered, and on a purchase what was shipped back to be replaced,
+  less what has come, never below zero and zero on a line closed short;
+  a line is complete when all of it has come or it is closed short.
   [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--completeness-is-derived-and-the-orders-status-is-not) ·
   [test](../../server/test/orders.e2e-spec.ts) "reports what is outstanding and when a line is done" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "closes short a line whose replacement is still to come, and nothing is then coming" ·
   MC-1521
 - **What a line kept is worked out on the server:** on a sale what the
   customer kept, shipped less returned; on a purchase what stayed,
@@ -426,6 +430,18 @@ rules file yet.
   [ADR-090](../adr/0090-the-design-language.md#decision--the-patterns) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, saying both as the page writes them, and moves nothing" ·
   MC-325
+- **A line expects what was ordered and what was shipped back to be
+  replaced,** so a replacement is received on the same line: Receive
+  takes up to that much, and refuses more saying what was ordered,
+  received and shipped back to be replaced, and how many more can come.
+  What is outstanding, whether a line is complete, the label beside
+  Status, Home's purchases to receive and what is coming read the one
+  figure ([Supplier returns](supplier-returns.md#a-replacement-on-the-same-purchase)).
+  [ADR-027, amended](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#amendment-december-2026--a-replacement-comes-on-the-same-line-adr-098) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "10 ordered, 10 received, 4 shipped back to be replaced: every reader of what is coming reads 4, Receive refuses 5 saying why and takes 4" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s page, a replacement to come: Receive takes up to what is to be replaced, refusing more and saying why; the purchase’s page (row 13)" ·
+  [Help](../../client/src/help/guides/en/orders.md#send-goods-back-to-a-supplier-return) ·
+  MC-4417
 - **A receipt goes to one of this organization's places,** another's
   being refused, saying to choose one from the list, with nothing moved.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
@@ -1023,7 +1039,8 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
   MC-4404
 - **A purchase's line reads Returned beside Received:** Returned rises at
-  Ship back and falls at its undo; Received and how much has come stay.
+  Ship back and falls at its undo; Received and how much has come stay,
+  but for a line shipped back to be replaced ([a replacement](supplier-returns.md#a-replacement-on-the-same-purchase)).
   A sale's note, "To send replacements, raise a new sale.", never shows
   on a purchase.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
