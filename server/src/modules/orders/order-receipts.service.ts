@@ -9,6 +9,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { KeysetQueryDto } from '../../common/dto/keyset-query.dto';
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import { isCheckViolation } from '../../database/errors';
@@ -304,9 +305,10 @@ export class OrderReceiptsService {
                 defaultMessage:
                   'That is more than was ordered. {quantityOrdered} ordered, {quantityFulfilled} already received.',
               },
+              // As the page writes them, 40 not 40.0000 (#160).
               {
-                quantityOrdered: line.quantityOrdered,
-                quantityFulfilled: line.quantityFulfilled,
+                quantityOrdered: readableQuantity(line.quantityOrdered),
+                quantityFulfilled: readableQuantity(line.quantityFulfilled),
               },
             ),
           );

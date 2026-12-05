@@ -1660,14 +1660,19 @@ describe('Orders (e2e)', () => {
       expect(row.status).toBe('confirmed');
     });
 
-    it('refuses more than was ordered, and moves nothing', async () => {
+    it('refuses more than was ordered, saying both as the page writes them, and moves nothing', async () => {
       const ctx = await setup('alpha');
       const order = await confirmed(ctx);
 
-      await ctx.agent
+      const refused = await ctx.agent
         .post(`/v1/orders/${order.id}/lines/${order.lines[0].id}/receipts`)
         .send({ toLocationId: ctx.locationId, quantity: '41' })
         .expect(409);
+
+      // 40, not 40.0000 (#160).
+      expect(body<{ message: string }>(refused).message).toBe(
+        'That is more than was ordered. 40 ordered, 0 already received.',
+      );
 
       /**
        * The whole transaction rolls back — a movement recorded against a

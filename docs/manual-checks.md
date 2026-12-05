@@ -692,7 +692,8 @@ a second organization.
   L-…. Write this code on the delivery." with Copy code, Open the lot
   and, over Stock, Open the order; its lines read "60 of 100 received so
   far." and "Up to 40 each still outstanding.", as the order's page
-  does (#160). In Français Créer un code pour nous, Pas encore connue,
+  does (#160); receive 41 there: refused, "That is more than was
+  ordered. 100 ordered, 60 already received.", never 100.0000. In Français Créer un code pour nous, Pas encore connue,
   N'expire pas; in 中文 生成批次编码, 尚不清楚, 不过期 and 保存时生成，例如 …,
   the field then named 批次编码, never the printed 批号.
 - **MC-326** *(ADR-094, R11, R12)* Why there is no order, and from whom.
@@ -9261,3 +9262,5 @@ first.
 - 2026-12-05: ADR-098, an open return's amber line counts only what it
   could still lose to a sale, the goods set apart counting for it (S9a):
   MC-4407 walks a part set apart and an expired lot.
+- 2026-12-05: #160, Receive's refusal of more than was ordered writes
+  its quantities as the page does: MC-325 receives one too many.

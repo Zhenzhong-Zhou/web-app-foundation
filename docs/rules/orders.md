@@ -408,9 +408,12 @@ rules file yet.
   MC-402 ·
   MC-404
 - **More than was ordered is refused, saying how much was ordered and
-  how much has come, and nothing moves.**
+  how much has come, and nothing moves,** each quantity as the page
+  writes it, 40 and not 40.0000.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
-  [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, and moves nothing"
+  [ADR-090](../adr/0090-the-design-language.md#decision--the-patterns) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, saying both as the page writes them, and moves nothing" ·
+  MC-325
 - **A receipt goes to one of this organization's places,** another's
   being refused, saying to choose one from the list, with nothing moved.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
