@@ -1696,6 +1696,88 @@ describe('Orders (e2e)', () => {
         .expect(409);
     });
 
+    it('refuses a sale, saying a sale is shipped, and moves nothing', async () => {
+      const ctx = await setup('alpha');
+      const sale = body<{ order: OrderResponse }>(
+        await ctx.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: ctx.partnerId,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: ctx.variant.id,
+                quantityOrdered: '40',
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await ctx.agent
+        .patch(`/v1/orders/${sale.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+
+      const refused = await ctx.agent
+        .post(`/v1/orders/${sale.id}/lines/${sale.lines[0].id}/receipts`)
+        .send({ toLocationId: ctx.locationId, quantity: '10' })
+        .expect(400);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        'Only a purchase order is received. A sale is shipped.',
+      );
+      expect(await db.select().from(stockMovements)).toHaveLength(0);
+    });
+
+    /**
+     * Closed, nothing more is coming (ADR-027, ADR-046): stock that comes
+     * after the close is received on Inventory with no order, as it is
+     * after a cancel (#784's 14 and 28).
+     */
+    it('refuses a closed purchase and a cancelled one, saying its status, and moves nothing', async () => {
+      const ctx = await setup('alpha');
+      const closed = await confirmed(ctx);
+      const receipt = (order: OrderResponse) =>
+        ctx.agent
+          .post(`/v1/orders/${order.id}/lines/${order.lines[0].id}/receipts`)
+          .send({ toLocationId: ctx.locationId, quantity: '10' });
+      await receipt(closed).expect(201);
+      await ctx.agent
+        .patch(`/v1/orders/${closed.id}`)
+        .send({ status: 'fulfilled' })
+        .expect(204);
+      const cancelled = await confirmed(ctx);
+      await ctx.agent
+        .patch(`/v1/orders/${cancelled.id}`)
+        .send({ status: 'cancelled' })
+        .expect(204);
+
+      const refusals = [
+        await receipt(closed).expect(409),
+        await receipt(cancelled).expect(409),
+      ];
+
+      expect(
+        refusals.map((res) => body<{ message: string }>(res).message),
+      ).toEqual([
+        'A fulfilled order cannot be received against',
+        'A cancelled order cannot be received against',
+      ]);
+      // The first receipt alone, and each line as it was.
+      expect(await db.select().from(stockMovements)).toHaveLength(1);
+      const lines = await db
+        .select({
+          orderId: orderLines.orderId,
+          received: orderLines.quantityFulfilled,
+        })
+        .from(orderLines);
+      expect(
+        Object.fromEntries(lines.map((line) => [line.orderId, line.received])),
+      ).toEqual({ [closed.id]: '10.0000', [cancelled.id]: '0.0000' });
+    });
+
     it('refuses a line belonging to another order', async () => {
       const ctx = await setup('alpha');
       const first = await confirmed(ctx);

@@ -297,6 +297,16 @@ rules file yet.
   [test](../../client/e2e/shipping.spec.ts) "ships a sale in two parts, by lot, and closes the order" ·
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
   MC-R61
+- **A closed order takes no receipt and no shipment:** closing says
+  nothing more is coming. What still arrives after a purchase is closed
+  is received on Inventory with no order, and what still leaves after a
+  sale is closed is shipped with no order; only a voided shipment
+  reopens a closed sale.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a closed purchase and a cancelled one, saying its status, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a closed sale, saying its status, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order"
 
 ## Closing a line short
 
@@ -383,7 +393,8 @@ rules file yet.
   instead, with a reason.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses a draft order" ·
-  partly tested ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a sale, saying a sale is shipped, and moves nothing" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a closed purchase and a cancelled one, saying its status, and moves nothing" ·
   [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
   MC-402
 - **A receipt is one movement that names the order, written with the
@@ -423,6 +434,7 @@ follows is what the order itself allows.
   closed or a cancelled sale takes no shipment, saying its status.
   [ADR-041](../adr/0041-shipping.md#decision--one-lifecycle-labelled-by-direction) ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses to ship against a purchase" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a closed sale, saying its status, and moves nothing" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
 - **A shipment is one record from one place carrying every line sent,

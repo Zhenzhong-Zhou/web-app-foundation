@@ -747,6 +747,34 @@ describe('Shipments (e2e)', () => {
       expect(await fulfilled(s.bottleLine)).toBe('0.0000');
     });
 
+    /**
+     * Closed, nothing more leaves against it (ADR-027, ADR-046): only a
+     * void reopens a closed sale; what still goes is shipped with no order
+     * (#784's 28).
+     */
+    it('refuses a closed sale, saying its status, and moves nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await scenario(alpha);
+      const ship = () =>
+        alpha.agent.post(`/v1/orders/${s.order.id}/shipments`).send({
+          fromLocationId: s.shelf,
+          lines: [{ lineId: s.bottleLine, quantity: '4' }],
+        });
+      await ship().expect(201);
+      await alpha.agent
+        .patch(`/v1/orders/${s.order.id}`)
+        .send({ status: 'fulfilled' })
+        .expect(204);
+
+      const refused = await ship().expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        'A fulfilled order cannot be shipped against',
+      );
+      expect(await shipmentMovements()).toHaveLength(1);
+      expect(await fulfilled(s.bottleLine)).toBe('4.0000');
+    });
+
     it('refuses more than was ordered', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await scenario(alpha);
