@@ -409,7 +409,7 @@ describe('MovementsPage', () => {
     const row = await rowFor(
       movement({
         reason: 'sample',
-        recipient: { id: PARTNER, name: 'Northside Pharmacy' },
+        recipient: { id: PARTNER, name: 'Northside Pharmacy', end: null },
       }),
     );
 
@@ -454,7 +454,7 @@ describe('MovementsPage', () => {
       {
         ...RECEIPT,
         reasonDetail: 'returned',
-        recipient: { id: PARTNER, name: 'Northside Pharmacy' },
+        recipient: { id: PARTNER, name: 'Northside Pharmacy', end: 'from' },
       },
       [...EVERYONE, 'partners.view'],
     );
@@ -508,7 +508,7 @@ describe('MovementsPage', () => {
         toLocationCode: null,
         toLocationPath: [],
         reasonDetail: 'returned',
-        recipient: { id: PARTNER, name: 'Northside Pharmacy' },
+        recipient: { id: PARTNER, name: 'Northside Pharmacy', end: 'from' },
       },
       [...SALES, 'partners.view'],
     );
@@ -528,7 +528,7 @@ describe('MovementsPage', () => {
       {
         ...RECEIPT,
         reasonDetail: 'returned',
-        recipient: { id: PARTNER, name: 'Northside Pharmacy' },
+        recipient: { id: PARTNER, name: 'Northside Pharmacy', end: 'from' },
       },
       [...EVERYONE, 'partners.view'],
     );
@@ -549,7 +549,7 @@ describe('MovementsPage', () => {
       id: SUPPLIER_RETURN,
       number: 'SR-000007',
     },
-    recipient: { id: PARTNER, name: 'Pacific Extracts' },
+    recipient: { id: PARTNER, name: 'Pacific Extracts', end: 'to' },
   });
   const UNDONE = movement({
     reason: 'adjustment',
@@ -567,7 +567,8 @@ describe('MovementsPage', () => {
     quantityOut: null,
     change: '12.0000',
     document: SHIP_BACK.document,
-    recipient: SHIP_BACK.recipient,
+    // The server names its supplier at neither end (#669's 56).
+    recipient: { id: PARTNER, name: 'Pacific Extracts', end: null },
   });
 
   it('reads a ship back as Returned to supplier, to its supplier, For its return; its undo as Corrected: ship back undone, For the return (ADR-098)', async () => {
@@ -629,6 +630,40 @@ describe('MovementsPage', () => {
     );
     expect(cellUnder(row, 'For')).toHaveTextContent(/^SR-000007$/);
   });
+
+  // #669's 56: which end a partner is comes from the server, never from
+  // the reason, so a kind this tab does not know yet names its partner
+  // where the server says, and For stays the document's.
+  it.each([
+    [
+      'From',
+      { ...RECEIPT, reason: 'consignment' },
+      'from' as const,
+      'Pacific Extracts→Main warehouse › Shelf A (A)',
+    ],
+    [
+      'To',
+      movement({ reason: 'consignment' }),
+      'to' as const,
+      'Main warehouse › Shelf A (A)→Pacific Extracts',
+    ],
+  ])(
+    'names a partner at its %s end as the server sends it, for a reason this tab does not know (#669’s 56)',
+    async (_end, entry, end, ends) => {
+      const row = await rowFor(
+        { ...entry, recipient: { id: PARTNER, name: 'Pacific Extracts', end } },
+        [...EVERYONE, 'partners.view'],
+      );
+
+      expect(cellUnder(row, 'From → to')).toHaveTextContent(ends);
+      expect(
+        within(cellUnder(row, 'From → to')).getByRole('link', {
+          name: 'Pacific Extracts',
+        }),
+      ).toHaveAttribute('href', `/partners/${PARTNER}`);
+      expect(cellUnder(row, 'For')).toHaveTextContent(/^—$/);
+    },
+  );
 
   // ADR-094, D2: the lot's expiry as every screen words it, one not
   // known yet "Expiry to add", never left out as one that does not expire.

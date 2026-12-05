@@ -17844,6 +17844,17 @@
       "MovementRecipient": {
         "type": "object",
         "properties": {
+          "end": {
+            "enum": [
+              "from",
+              "to",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -17852,6 +17863,7 @@
           }
         },
         "required": [
+          "end",
           "id",
           "name"
         ]

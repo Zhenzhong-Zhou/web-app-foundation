@@ -378,13 +378,13 @@ export function Figure({
 }
 
 /**
- * The partner at a movement's end outside the warehouse: whom a receipt
- * came from, its From (ADR-094, D3), and the supplier a ship back went
- * to, its To (ADR-098, R8); null for every other end.
+ * The partner at a movement's end outside the warehouse, at the end the
+ * server says it is, never worked out here from the reason (#669's 56):
+ * whom a receipt came from, its From (ADR-094, D3), and the supplier a
+ * ship back went to, its To (ADR-098, R8); null for every other end.
  */
 function partnerEnd(movement: Movement, side: 'from' | 'to') {
-  const end = side === 'from' ? 'receipt' : 'supplier_return';
-  return movement.reason === end ? movement.recipient : null;
+  return movement.recipient?.end === side ? movement.recipient : null;
 }
 
 /**
@@ -664,18 +664,17 @@ export function MovementLot({
 /**
  * The document it was for (55a): the order received, shipped or returned
  * on, the supplier return shipped back or undone (ADR-098, R8), or the
- * run, a link to its page; else a sample's recipient, a link to the
- * partner (125); only what the reader may see comes. A receipt's partner
- * is its From end and a ship back's supplier its To, never here
- * (ADR-094, D3), as the export's For reads.
+ * run, a link to its page; else a partner at neither end, a sample's
+ * recipient, a link to the partner (125); only what the reader may see
+ * comes. A receipt's partner is its From end and a ship back's supplier
+ * its To, as the server says, never here (ADR-094, D3; #669's 56), as
+ * the export's For reads.
  */
 export function MovementFor({ movement }: { movement: Movement }) {
   const intl = useIntl();
   const { document } = movement;
   const recipient =
-    movement.reason === 'receipt' || movement.reason === 'supplier_return'
-      ? null
-      : movement.recipient;
+    movement.recipient?.end === null ? movement.recipient : null;
 
   if (!document) {
     return recipient ? (

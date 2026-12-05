@@ -338,25 +338,14 @@ function receiptEnd(detail: string | null): keyof typeof OUTSIDE_WORDS {
 }
 
 /**
- * A receipt's partner, the end it came from (ADR-094, D3, amending
- * ADR-093's 82a): who it came from, by name, as the reader may see it;
- * null for every other movement, which names its partner under For.
+ * The partner at this end, by name, as the reader may see it, at the end
+ * the server says it is (#669's 56): whom a receipt came from, its From
+ * (ADR-094, D3, amending ADR-093's 82a), the supplier a ship back went
+ * to, its To (ADR-098, R8); null at any other end, a partner at neither
+ * being whom the movement was for, which For names.
  */
-function receivedFrom(movement: Movement): string | null {
-  return movement.reason === 'receipt'
-    ? (movement.recipient?.name ?? null)
-    : null;
-}
-
-/**
- * A ship back's supplier, the end it went to (ADR-098, R8), as a
- * receipt's partner is its From: by name, as the reader may see it; null
- * for every other movement. For names the return.
- */
-function sentBackTo(movement: Movement): string | null {
-  return movement.reason === 'supplier_return'
-    ? (movement.recipient?.name ?? null)
-    : null;
+function partnerAt(movement: Movement, side: 'from' | 'to'): string | null {
+  return movement.recipient?.end === side ? movement.recipient.name : null;
 }
 
 /**
@@ -506,10 +495,8 @@ export function movementColumns(options: {
       OUTSIDE_WORDS,
       of((movement) => outsideEnd(movement, side)),
     );
-    const place = of((movement) =>
-      side === 'from'
-        ? (placeInWords(movement, side) ?? receivedFrom(movement))
-        : (placeInWords(movement, side) ?? sentBackTo(movement)),
+    const place = of(
+      (movement) => placeInWords(movement, side) ?? partnerAt(movement, side),
     );
     return {
       header,
@@ -657,15 +644,13 @@ export function movementColumns(options: {
     ),
     {
       header: t({ id: 'exports.column.for', defaultMessage: 'For' }),
-      // The document, or a sample's partner; a receipt's partner is its
-      // From (ADR-094, D3), a ship back's its To (ADR-098, R8).
+      // The document, or a partner at neither end, a sample's; a
+      // receipt's partner is its From (ADR-094, D3), a ship back's its To
+      // (ADR-098, R8), as the server says (#669's 56).
       value: of(
         (movement) =>
           movement.document?.number ??
-          (movement.reason === 'receipt' ||
-          movement.reason === 'supplier_return'
-            ? null
-            : (movement.recipient?.name ?? null)),
+          (movement.recipient?.end === null ? movement.recipient.name : null),
       ),
     },
     {

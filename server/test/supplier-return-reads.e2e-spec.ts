@@ -64,7 +64,11 @@ interface Movement {
   reasonDetail: string | null;
   quantity: string;
   document: { kind: string; id: string; number: string | null } | null;
-  recipient: { id: string; name: string } | null;
+  recipient: {
+    id: string;
+    name: string;
+    end: 'from' | 'to' | null;
+  } | null;
 }
 
 interface AuditEntry {
@@ -597,7 +601,9 @@ describe('Supplier returns read (e2e)', () => {
         reason: 'supplier_return',
         quantity: '6.0000',
         document: { kind: 'supplierReturn', id: sr.id, number: sr.number },
-        recipient: { id: w.pacific, name: 'Pacific Extracts' },
+        // Its To, as the server says, never worked out from the reason
+        // by each reader (#669's 56).
+        recipient: { id: w.pacific, name: 'Pacific Extracts', end: 'to' },
       });
 
       const ofReturn = await movements(`supplierReturnId=${sr.id}`);
@@ -605,6 +611,13 @@ describe('Supplier returns read (e2e)', () => {
         ['adjustment', 'ship_back_undone'],
         ['supplier_return', null],
       ]);
+      // The undo, a correction counted in, names its supplier at neither
+      // end, For being its return's.
+      expect(ofReturn[0].recipient).toEqual({
+        id: w.pacific,
+        name: 'Pacific Extracts',
+        end: null,
+      });
       expect(
         ofReturn.every((row) => row.document?.kind === 'supplierReturn'),
       ).toBe(true);

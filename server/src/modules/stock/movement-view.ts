@@ -20,6 +20,7 @@ import { notInThisList, type SortOrder } from '../../common/sorted-page';
 import {
   locations,
   lots,
+  type MovementReason,
   partners,
   products,
   type ProductType,
@@ -35,6 +36,7 @@ import type {
   MovementPage,
   MovementPeriod,
   MovementRecipient,
+  PartnerEnd,
   RecordedMovement,
 } from './dto/stock-response.dto';
 import { codeThen } from './former-codes';
@@ -848,15 +850,17 @@ async function documentsOf(
  * came from (ADR-094, R11), which only these two may carry, checked
  * against this organization when it was (ADR-042; `referenceFor`); or the
  * supplier a supplier return's ship back went to, and its undo came back
- * from, read through the return its movement names (ADR-098, R8). For
- * the page's rows alone, and only for a reader with partners.view. A
- * movement with no partner recorded has none here.
+ * from, read through the return its movement names (ADR-098, R8). Each
+ * with the end of From → to it is (`endOf`). For the page's rows alone,
+ * and only for a reader with partners.view. A movement with no partner
+ * recorded has none here.
  */
 async function recipientsOf(
   tx: Tx,
   organizationId: string,
   rows: {
     id: string;
+    reason: MovementReason;
     referenceType: string | null;
     referenceId: string | null;
   }[],
@@ -912,7 +916,7 @@ async function recipientsOf(
           ),
         )
     : [];
-  const byReference = new Map<string, MovementRecipient>([
+  const byReference = new Map<string, { id: string; name: string }>([
     ...found.map(
       (partner) =>
         [
@@ -934,9 +938,38 @@ async function recipientsOf(
       const partner = byReference.get(
         `${row.referenceType}:${row.referenceId}`,
       );
-      return partner ? [[row.id, partner] as const] : [];
+      return partner
+        ? [
+            [
+              row.id,
+              { id: partner.id, name: partner.name, end: endOf(row.reason) },
+            ] as const,
+          ]
+        : [];
     }),
   );
+}
+
+/**
+ * Which end of From → to a movement's partner is, here alone, so the
+ * list, its export and the screen read it as sent, never each from the
+ * reason (#669's 56): a receipt's partner where it came from, its From
+ * (ADR-094, D3, amending ADR-093's 82a); a ship back's supplier where it
+ * went, its To (ADR-098, R8). Null for a partner at neither end, whom
+ * the movement was for, which For names where no document is: a
+ * sample's recipient, its To reading "sample" (125), and the supplier of
+ * a ship back undone, a correction whose From reads "counted in"
+ * (ADR-098, R4).
+ */
+function endOf(reason: MovementReason): PartnerEnd | null {
+  switch (reason) {
+    case 'receipt':
+      return 'from';
+    case 'supplier_return':
+      return 'to';
+    default:
+      return null;
+  }
 }
 
 /** An item as a movement's row names it, today. */

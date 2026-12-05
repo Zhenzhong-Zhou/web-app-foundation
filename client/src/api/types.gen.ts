@@ -1882,6 +1882,7 @@ export type MovementDocument = {
 };
 
 export type MovementRecipient = {
+  end: 'from' | 'to' | null;
   id: string;
   name: string;
 };
