@@ -54,9 +54,9 @@ export class SupplierReturnLot {
 
 /**
  * Where some of an open return's goods sit at a place marked available,
- * not expired, so they can still be picked for a sale (ADR-098, 11a): an
- * open return holds no stock, and Move… sets them apart. A place's name,
- * code and path only with locations.view, its id always.
+ * not expired, so they can still be picked for a sale (ADR-098, 11a; S9a):
+ * an open return holds no stock, and Move… sets them apart. A place's
+ * name, code and path only with locations.view, its id always.
  */
 export class SupplierReturnPickablePlace {
   /** The line's lot; null for an item without lots. */
@@ -66,7 +66,10 @@ export class SupplierReturnPickablePlace {
   locationName!: string | null;
   locationCode!: string | null;
   locationPath!: string[];
-  /** What of the item, or of that lot, is there. */
+  /**
+   * What of the item, or of that lot, could still go to a sale from there:
+   * what is there, at most what the return could still lose of it.
+   */
   quantity!: string;
 }
 
@@ -99,8 +102,10 @@ export class SupplierReturnLine {
   lots!: SupplierReturnLot[];
   /**
    * While the return is open, how much of what it sends back can still be
-   * picked for a sale, at places marked available (11a), each lot's no
-   * more than the return holds of it; "0" once it is not open.
+   * picked for a sale (11a; S9a): for each lot, or the item without lots,
+   * the smallest of what it holds, what the open returns hold together less
+   * what sits at places not available, and what sits at places marked
+   * available and not expired; "0" once it is not open.
    */
   pickable!: string;
   /** Where that stock sits, by lot and place; none once it is not open. */

@@ -395,7 +395,10 @@ describe('Supplier returns shipped back (e2e)', () => {
         ],
       });
 
-      // Open, its goods at Main can still be picked for a sale (11a).
+      // Open, what of its goods a sale could still pick at Main (11a). Of
+      // the 10 of ELD-A, the 8 already set apart at Quarantine count for
+      // the return, so only 2 more could go (S9a), where the 22 at Main
+      // once read as all 10; each place says what could go from it.
       const open = await read(w, sr.id);
       expect(
         open.lines.map((line) => [
@@ -408,8 +411,8 @@ describe('Supplier returns shipped back (e2e)', () => {
           ]),
         ]),
       ).toEqual([
-        ['VITC-100', '12.0000', [[null, 'Main', '100.0000']]],
-        ['ELD-250', '10.0000', [['ELD-A', 'Main', '22.0000']]],
+        ['VITC-100', '12.0000', [[null, 'Main', '12.0000']]],
+        ['ELD-250', '2.0000', [['ELD-A', 'Main', '2.0000']]],
       ]);
 
       expect(
@@ -837,6 +840,131 @@ describe('Supplier returns shipped back (e2e)', () => {
         .expect(404);
 
       expect((await read(w, sr.id)).status).toBe('open');
+    });
+  });
+
+  describe('what an open return could still lose to a sale (S9a)', () => {
+    /** Each line's figure, and each place with what could go from it. */
+    const saidOf = (line: ReturnLine) => [
+      line.pickable,
+      line.pickableAt.map((at) => [at.lotCode, at.locationName, at.quantity]),
+    ];
+
+    /**
+     * A lot of its own for each row, received by hand from the supplier at
+     * Main, marked available, and some moved to Quarantine, not available;
+     * a return of 4 of it with no purchase, beside another open one of 4
+     * where the row has one. The rows are ADR-098's S9a table.
+     */
+    it('says the smallest of what it holds, what the open returns hold less what is set apart, and what sits available and not expired, lot by lot', async () => {
+      const w = await world('alpha');
+      // Received, then how many of them are moved to Quarantine: the rest
+      // stay available at Main, 22, 20, 18, 4 and 22.
+      const rows = [
+        { code: 'ELD-S1', others: false, received: '22', apart: '0' },
+        { code: 'ELD-S2', others: false, received: '22', apart: '2' },
+        { code: 'ELD-S3', others: false, received: '22', apart: '4' },
+        { code: 'ELD-S4', others: true, received: '8', apart: '4' },
+        {
+          code: 'ELD-S5',
+          others: false,
+          received: '22',
+          apart: '0',
+          expired: true,
+        },
+      ];
+      const fourOf = (lotId: string) =>
+        raised(w, {
+          partnerId: w.supplier,
+          lines: [
+            {
+              variantId: w.syrup,
+              reason: 'damaged',
+              answerWanted: 'replace',
+              lots: [{ lotId, quantity: '4' }],
+            },
+          ],
+        });
+
+      const said: unknown[] = [];
+      for (const row of rows) {
+        await w.org.agent
+          .post('/v1/stock/movements')
+          .send({
+            variantId: w.syrup,
+            toLocationId: w.main,
+            quantity: row.received,
+            reason: 'receipt',
+            recipientPartnerId: w.supplier,
+            lot: row.expired
+              ? { code: row.code, expiry: 'date', expiresAt: '2025-01-31' }
+              : { code: row.code },
+          })
+          .expect(201);
+        const lotId = await lotOf(w, row.code);
+        if (row.apart !== '0') {
+          await transfer(w, {
+            variantId: w.syrup,
+            lotId,
+            fromLocationId: w.main,
+            toLocationId: w.quarantine,
+            quantity: row.apart,
+          });
+        }
+        const sr = await fourOf(lotId);
+        const other = row.others ? await fourOf(lotId) : null;
+        said.push([
+          row.code,
+          saidOf((await read(w, sr.id)).lines[0]),
+          ...(other ? [saidOf((await read(w, other.id)).lines[0])] : []),
+        ]);
+      }
+
+      expect(said).toEqual([
+        // Nothing set apart: all 4 it holds.
+        ['ELD-S1', ['4.0000', [['ELD-S1', 'Main', '4.0000']]]],
+        // 2 set apart count for it: 2 more could go.
+        ['ELD-S2', ['2.0000', [['ELD-S2', 'Main', '2.0000']]]],
+        // All 4 set apart: nothing, and no line.
+        ['ELD-S3', ['0.0000', []]],
+        // Two returns of 4, with 4 set apart between them: 4 on each,
+        // never 0 on each, as one counting alone would say.
+        [
+          'ELD-S4',
+          ['4.0000', [['ELD-S4', 'Main', '4.0000']]],
+          ['4.0000', [['ELD-S4', 'Main', '4.0000']]],
+        ],
+        // Expired, no sale can pick it: nothing, and no line.
+        ['ELD-S5', ['0.0000', []]],
+      ]);
+    });
+
+    it('takes all of an item without lots at places not available as set apart for its open returns', async () => {
+      const w = await world('alpha');
+      const sr = await raised(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '12')],
+      });
+
+      await transfer(w, {
+        variantId: w.vitamin,
+        fromLocationId: w.main,
+        toLocationId: w.quarantine,
+        quantity: '5',
+      });
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([
+        '7.0000',
+        [[null, 'Main', '7.0000']],
+      ]);
+
+      // Whose they are, no place can say: 12 or more apart covers the 12.
+      await transfer(w, {
+        variantId: w.vitamin,
+        fromLocationId: w.main,
+        toLocationId: w.quarantine,
+        quantity: '7',
+      });
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual(['0.0000', []]);
     });
   });
 

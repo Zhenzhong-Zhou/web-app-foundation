@@ -5979,8 +5979,11 @@ site, after a deploy that changes the setting, the route or the relay.
   number, all of the lot on a shelf marked available: the page says in
   amber "60 of lot … can still be picked for a sale. They sit at …, a
   place marked available.", with Move…; it opens Move to another
-  location with the lot and 60 filled; move them to a place marked not
-  available, and the line goes. Ship back…: "Ship back · SR-…", "The
+  location with the lot and 60 filled; change it to 20 and move them to a
+  place marked not available: the line reads 40, since the 20 set apart
+  count for the return, and Move… fills 40; move those too, and the line
+  goes. A return of an expired lot on a shelf marked available has no
+  such line, since no sale can pick it. Ship back…: "Ship back · SR-…", "The
   goods are leaving now. This takes them out of stock.", focus on
   Carrier; the lot and the shelf it leaves from, Not available beside
   that place, an expired lot marked Expired and taken; "No supplier's
@@ -9255,3 +9258,6 @@ first.
   sending goods back to a supplier, Learn more on To suppliers' empty
   state, and the three order permissions' words with Your access:
   MC-4413 added; MC-3208 and MC-3309 read the new words.
+- 2026-12-05: ADR-098, an open return's amber line counts only what it
+  could still lose to a sale, the goods set apart counting for it (S9a):
+  MC-4407 walks a part set apart and an expired lot.

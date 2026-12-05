@@ -133,26 +133,6 @@ function countOf(quantity: string): 'one' | 'other' {
 }
 
 /**
- * How much of what the return sends sits at one available place: the
- * smaller of the two figures the server sent, the pile there and what the
- * return holds of its lot or item, compared exactly (ADR-025), nothing
- * added up.
- */
-function pickableThere(
-  line: SupplierReturnLine,
-  place: SupplierReturnPickablePlace,
-): string {
-  const held =
-    line.lots.find((lot) => lot.lotId === place.lotId)?.quantity ??
-    line.quantity;
-  const there = toScaled(place.quantity);
-  const wanted = toScaled(held);
-  return there !== null && wanted !== null && wanted < there
-    ? held
-    : place.quantity;
-}
-
-/**
  * One return to a supplier (ADR-098; the first board): its status and,
  * while it waits, how many of the organization's days it has waited; the
  * supplier, the purchase and the supplier's own number; each line with
@@ -276,7 +256,7 @@ export function SupplierReturnPage() {
     openDialog(() =>
       setMoving({
         row,
-        filled: formatQuantity(pickableThere(line, place)),
+        filled: formatQuantity(place.quantity),
       }),
     )({ currentTarget: button });
   }
@@ -681,8 +661,9 @@ function Fields({
 
 /**
  * Goods of an open return still at a place marked available (11a): how
- * many can still be picked for a sale and where, in one amber line, with
- * Move…, Inventory's own, to set them apart.
+ * many can still be picked for a sale and where, in one amber line, as
+ * the server worked it out (S9a), with Move…, Inventory's own, to set
+ * them apart.
  */
 function PickableLine({
   line,
@@ -695,7 +676,7 @@ function PickableLine({
   onMove?: (button: HTMLElement) => void;
 }) {
   const intl = useIntl();
-  const quantity = pickableThere(line, place);
+  const quantity = place.quantity;
   return (
     <Alert
       severity="warning"

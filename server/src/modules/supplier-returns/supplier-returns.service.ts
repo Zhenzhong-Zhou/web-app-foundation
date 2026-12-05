@@ -896,11 +896,20 @@ async function lotsOfLines(
 }
 
 /**
- * Where an open return's goods can still be picked for a sale (ADR-098,
- * 11a): each line's item, or each of its lots, at places marked available
- * and not expired, by the usable rule's two tests (usable-stock.ts); and
- * for each line how much of what it sends that comes to, a lot's no more
- * than the return holds of it. Worked out in SQL (ADR-025).
+ * What an open return could still lose to a sale (ADR-098, 11a; S9a): for
+ * each line, or each of its lots, the smallest of what this return holds
+ * of it; what all the open returns hold of that lot together, of that item
+ * where it has no lots, less what sits at places not available, never
+ * below zero; and what sits at places marked available and not expired,
+ * by the usable rule's two tests (usable-stock.ts). The open returns are
+ * counted together, so two never each count the same stock set apart as
+ * their own; an item without lots cannot say whose stock a place not
+ * available holds, so all of it counts as set apart for them.
+ *
+ * Rows of two kinds: each available place that lot or item sits at, with
+ * what of it could go from there, the pile at most that amount, where it
+ * is more than nothing; and each line's sum of those amounts. Worked out
+ * in SQL (ADR-025).
  */
 async function pickableOf(
   tx: Transaction,
@@ -927,6 +936,31 @@ async function pickableOf(
       where srl.organization_id = ${org}
         and srl.supplier_return_id = ${uuid(supplierReturnId)}
     ),
+    held as (
+      select ol.variant_id, olo.lot_id,
+        sum(coalesce(olo.quantity, ol.quantity)) as quantity
+      from supplier_returns r
+      join supplier_return_lines ol
+        on ol.supplier_return_id = r.id and ol.organization_id = ${org}
+      left join supplier_return_lots olo
+        on olo.supplier_return_line_id = ol.id and olo.organization_id = ${org}
+      where r.organization_id = ${org}
+        and r.status = 'open'
+        and ol.variant_id in (select n.variant_id from need n)
+      group by ol.variant_id, olo.lot_id
+    ),
+    apart as (
+      select sl.variant_id, sl.lot_id, sum(sl.quantity) as quantity
+      from stock_levels sl
+      join locations loc
+        on loc.id = sl.location_id
+        and loc.organization_id = ${org}
+        and not ${AVAILABLE}
+      where sl.organization_id = ${org}
+        and sl.variant_id in (select n.variant_id from need n)
+        and sl.quantity > 0
+      group by sl.variant_id, sl.lot_id
+    ),
     there as (
       select n.line_id, n.lot_id, n.lot_code, n.quantity as need,
         sl.location_id, sl.quantity
@@ -942,19 +976,35 @@ async function pickableOf(
         and ${AVAILABLE}
       left join lots lt on lt.id = sl.lot_id and lt.organization_id = ${org}
       where ${notExpired(today)}
+    ),
+    each_one as (
+      select n.line_id, n.lot_id,
+        least(
+          n.quantity,
+          greatest(coalesce(h.quantity, 0) - coalesce(a.quantity, 0), 0),
+          coalesce((
+            select sum(t.quantity) from there t
+            where t.line_id = n.line_id and t.lot_id is not distinct from n.lot_id
+          ), 0)
+        ) as pickable
+      from need n
+      left join held h
+        on h.variant_id = n.variant_id and h.lot_id is not distinct from n.lot_id
+      left join apart a
+        on a.variant_id = n.variant_id and a.lot_id is not distinct from n.lot_id
     )
     select t.line_id, t.lot_id, t.lot_code, t.location_id,
-      t.quantity::text as quantity, null as pickable
+      least(t.quantity, e.pickable)::numeric(18, 4)::text as quantity,
+      null as pickable
     from there t
+    join each_one e
+      on e.line_id = t.line_id and e.lot_id is not distinct from t.lot_id
+    where e.pickable > 0
     union all
-    select p.line_id, null, null, null, null,
-      sum(p.pickable)::numeric(18, 4)::text
-    from (
-      select t.line_id, least(t.need, sum(t.quantity)) as pickable
-      from there t
-      group by t.line_id, t.lot_id, t.need
-    ) p
-    group by p.line_id
+    select e.line_id, null, null, null, null,
+      sum(e.pickable)::numeric(18, 4)::text
+    from each_one e
+    group by e.line_id
   `);
   return rows;
 }

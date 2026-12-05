@@ -1105,6 +1105,23 @@ its value or any count changes until it is shipped back.
   [test](../../client/e2e/supplier-returns.spec.ts) "an open return’s goods at a place marked available: Move…, Inventory’s Move with the lot and quantity filled; saved, the line read again (row 5)" ·
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
+- **What can still be picked counts only what this return could still
+  lose to a sale,** so the line goes once its goods are set apart. For
+  each lot, or the item where it has no lots, it is the smallest of what
+  this return holds; what all the open returns hold of it together, less
+  what sits at places not available, never below zero; and what sits at
+  places marked available and is not expired. The open returns are
+  counted together, so two never each count the same stock set apart as
+  their own. An item without lots cannot say whose stock a place not
+  available holds, so all of it counts as set apart for its open returns.
+  Each place's line says what could go from there, at most that figure.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "says the smallest of what it holds, what the open returns hold less what is set apart, and what sits available and not expired, lot by lot" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes all of an item without lots at places not available as set apart for its open returns" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "an open return’s goods at a place marked available: Move…, Inventory’s Move with the lot and quantity filled; saved, the line read again (row 5)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
+  MC-4407
 - **A ship back undone stays on the return's page, struck through,**
   with who shipped it back and when, then who undid it, when and why.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
