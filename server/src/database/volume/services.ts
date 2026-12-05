@@ -2,6 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import { OrganizationsService } from '../../core/organizations/organizations.service';
 import { BomsService } from '../../modules/boms/boms.service';
+import { CostsService } from '../../modules/costs/costs.service';
 import { ExchangeRatesService } from '../../modules/costs/exchange-rates.service';
 import { CreditNotesService } from '../../modules/invoices/credit-notes.service';
 import { InvoiceDraftsService } from '../../modules/invoices/invoice-drafts.service';
@@ -26,6 +27,9 @@ import { LotTrackingService } from '../../modules/stock/lot-tracking.service';
 import { LotsService } from '../../modules/stock/lots.service';
 import { ReorderPointsService } from '../../modules/stock/reorder-points.service';
 import { StockService } from '../../modules/stock/stock.service';
+import { ShipBackService } from '../../modules/supplier-returns/ship-back.service';
+import { SupplierAnswersService } from '../../modules/supplier-returns/supplier-answers.service';
+import { SupplierReturnsService } from '../../modules/supplier-returns/supplier-returns.service';
 import { TaxCodesService } from '../../modules/tax-codes/tax-codes.service';
 
 /**
@@ -44,6 +48,7 @@ export interface Services {
   partnerAddresses: PartnerAddressesService;
   taxCodes: TaxCodesService;
   exchangeRates: ExchangeRatesService;
+  costs: CostsService;
   priceLists: PriceListsService;
   orders: OrderLifecycleService;
   receipts: OrderReceiptsService;
@@ -62,6 +67,9 @@ export interface Services {
   invoiceIssuing: InvoiceIssuingService;
   creditNotes: CreditNotesService;
   rmas: ReturnAuthorizationsService;
+  supplierReturns: SupplierReturnsService;
+  shipBacks: ShipBackService;
+  supplierAnswers: SupplierAnswersService;
   reorderPoints: ReorderPointsService;
 }
 
@@ -75,6 +83,7 @@ export function servicesOf(app: INestApplicationContext): Services {
     partnerAddresses: app.get(PartnerAddressesService),
     taxCodes: app.get(TaxCodesService),
     exchangeRates: app.get(ExchangeRatesService),
+    costs: app.get(CostsService),
     priceLists: app.get(PriceListsService),
     orders: app.get(OrderLifecycleService),
     receipts: app.get(OrderReceiptsService),
@@ -93,6 +102,9 @@ export function servicesOf(app: INestApplicationContext): Services {
     invoiceIssuing: app.get(InvoiceIssuingService),
     creditNotes: app.get(CreditNotesService),
     rmas: app.get(ReturnAuthorizationsService),
+    supplierReturns: app.get(SupplierReturnsService),
+    shipBacks: app.get(ShipBackService),
+    supplierAnswers: app.get(SupplierAnswersService),
     reorderPoints: app.get(ReorderPointsService),
   };
 }

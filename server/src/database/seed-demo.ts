@@ -49,6 +49,7 @@ import { addCategories } from './seed-demo-categories';
 import { addLots } from './seed-demo-lots';
 import { addMarkets } from './seed-demo-markets';
 import { orderSteps } from './seed-demo-orders';
+import { addReturns } from './seed-demo-returns';
 import { readBackStock } from './seed-demo-stock';
 import {
   addTeam,
@@ -1017,6 +1018,17 @@ async function seedDemo(): Promise<void> {
           },
         );
 
+        // Goods sent back to a supplier (ADR-098): a return open, one
+        // waiting for the supplier and one closed with a credit that
+        // differs, and a purchase with four tracked lines still to receive
+        // (#712), on items of their own, after every figure above.
+        const returnStates = await addReturns(app, db, audited, {
+          actorId: actor,
+          shelfId: shelf.id,
+          blendingId: blending.id,
+          supplierId: supplier.id,
+        });
+
         // What Inventory's screens read (ADR-093), read back through its
         // own reads, so a step above that stops making one fails the seed.
         const stockStates = await readBackStock(
@@ -1031,6 +1043,7 @@ async function seedDemo(): Promise<void> {
         logger.log(sorted);
         logger.log(markets);
         logger.log(lotStates);
+        logger.log(returnStates);
         logger.log(describeTeam(team, DEMO_PASSWORD));
       },
     );

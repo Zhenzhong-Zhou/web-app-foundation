@@ -150,6 +150,32 @@ of them with a list (131 prints); at large about 2,150, 1,075 with a list
 (1,300 prints). A volume seeded before 2 December 2026 has none: perf names
 it and stops.
 
+Supplier returns (ADR-098, R11): at the year's end, after the pick lists,
+one purchase received in full in 25 has goods sent back to its supplier, by
+position and never from the random source, so the year before it is the
+year it was: one or two of its lines, a twentieth of what came, a lot named
+for a tracked item. Of every ten returns, one is left open, two are shipped
+back and wait for the supplier, six are answered (credit, a credit note, a
+refund or an amount off an invoice by turns, every third for nine tenths of
+what was expected, and every twentieth with Nothing on every line, so it
+closes at Ship back) and one is cancelled. A return the server refuses, as
+Ship back does for stock a confirmed sale holds or for a lot with less on
+hand than it asked, is counted and left open, as a person's would be: about
+one in three at small and one in four at large, so more are left open than
+the tenth the position says. At small an organization ends the year with
+about 53 returns (about 26 shipped back, 18 of them answered), at large
+about 530.
+
+A pool that has had many late costs (ADR-098, R4; #693), last of all: the
+good `LATE-0001`, 600 received with no price, so its stock waits for a cost;
+a shipment of 5 that a void could reverse, a shipment of 5 with a return
+authorized and not received, and a supplier return of 4 shipped back and
+waiting; then the cost set 24 times, the 5.00 and the 6.00 by turns, all
+after that stock left. A void, a customer's return and an undone ship back
+each work the share of every later late cost out again from the walk, so
+each reads and walks once for each of the 24. The manifest names the three
+for the plan check, which runs each and rolls it back, so none is used up.
+
 Former codes (ADR-094 amended, R8): the code made here of every second
 made-code lot, two in a row of each four, is corrected as the lot is
 received, to `LC-…`, saying why, so about one lot in 40 has a former code,
@@ -242,6 +268,11 @@ answers:
     what the list prints; and the Shipments tab (review 56) of the sale
     the write below ships many lines of, read after that write, when it
     holds every shipment its connection made;
+  - Returns, To suppliers (ADR-098, R11): the list with its counts, the
+    quick filter that waits for the supplier, a closed return's page, the
+    shelves Ship back proposes for an open one, and what may still go back
+    for the purchase with the most lines, of the latest 250 received in
+    full, which perf finds and does not assume;
   - Home (ADR-058), an owner's and a newcomer's, and Recently opened;
   - dates and sorting (ADR-057): the first page of the invoices by total
     and the orders by expected date, and the invoices and movements of the
@@ -252,7 +283,10 @@ answers:
   at a time, so ten connections queue behind each other: its budget is
   its first median on GitHub's runners, 931 ms, divided by 0.8 and rounded
   up to the next 100 ms (ADR-051, amended for #547).
-- **Writes, p95 under 500 ms:** receiving into a new lot, printing a pick
+- **Writes, p95 under 500 ms:** shipping an open supplier return back
+  (ADR-098, R3; run first, since the lot it takes from is one perf made
+  for it, a purchase and a return of one unit for each request), receiving
+  into a new lot, printing a pick
   list from the whole site for a sale of the organization's hot items,
   six lines, shipping with lots chosen earliest expiry first, shipping one
   unit of each line of a sale of many lines from the whole site (review
@@ -378,6 +412,27 @@ rolled back once Ship is done, so nothing ships and nothing is kept.
 `shipments tab: the order with the most shipments` reads the tab of the
 order with the most shipments that followed a list, its differences
 worked out, as a reader who sees places and pick lists reads it.
+
+Returns to suppliers (ADR-098, R11) have their reads explained, each on a
+volume that has them: the list's first page with its counts, waiting for
+the supplier, a find by a lot's code and a next page; a closed return's
+page and an open one's; the shelves Ship back proposes; what may still go
+back for the purchase with the most lines; and Movements' new reason. Ship
+back itself runs in its own transaction, rolled back, on the first open
+return the server would ship, each tried in turn since stock a confirmed
+sale holds is refused as it is for a person. A volume seeded before the
+returns names none and the check stops.
+
+Three probes, `late costs: a voided shipment`, `a customer's return` and
+`an undone ship back`, each run on the pool the seed gave 24 late costs
+(ADR-098, R4; #693) and rolled back, so none is used up. Each is also timed
+whole, five runs, and the median and the slowest printed beside the
+report. Each statement takes a few milliseconds and the cost is how many
+there are, about 1.5 for each late cost, so the slowest statement says
+nothing and the check stops instead when the median passes 250 ms, half
+the write budget: past it, the walk that works each later late cost's
+share out again for every return, void and undo is worth storing as the
+pool's own row when the cost is given.
 
 One probe, `one save: the code with the most lots`, explains a save's last
 statement, `keepCodeFacts`, for the code holding the most lots, written in

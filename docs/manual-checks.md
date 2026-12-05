@@ -173,6 +173,23 @@ cost history (MC-806); and **B12-2610**, 20 opening stock with no price
 and 2 of them "Returned" by Harbour Health, both waiting for a cost on
 Stock value, the return taking one (MC-806).
 
+For goods sent back to a supplier (ADR-098, R11) and for Receive (#712),
+the seed reads each back and stops if one is gone. **PO-DEMO-17** bought
+four tracked items of their own, **ZN-25MG** 120, **SE-200MCG** 80,
+**IOD-150MCG** 60 and **CU-2MG** 90, received whole, ZN and IOD on Main's
+**Shelf**, SE and CU in the **Blending room**, each into a lot of its own
+(**ZN-2609**, **SE-2609**, **IOD-2609**, **CU-2609**). Three returns stand
+on it: **SR-000001** open, 12 of ZN-2609 damaged, its goods on a shelf
+marked available, so its page says how many a sale could still pick and
+offers Move…; **SR-000002** waiting for the supplier, 20 of SE-2609, the
+supplier's number **RMA-48213**, Purolator, **PUR-7301-2288**, collected by
+Marcus Webb, shipped back nine days ago, so To suppliers lists it with its
+wait; and **SR-000003** closed, 15 of IOD-2609 wrong item, answered with
+credit note **CN-20418** for 64.80 of the 72.00 expected, "Restocking fee of
+10%". **PO-DEMO-18** is the same four items again, 200, 150, 100 and 120,
+confirmed and not received, so Receive has four tracked lines to take, each
+item already kept in the place its stock sits in (MC-4412).
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -6119,6 +6136,23 @@ site, after a deploy that changes the setting, the route or the relay.
   returns after Return authorizations, its next number and Last; a
   prefix changed and saved is the next return's. In Français and 中文
   every word reads in its language.
+- **MC-4412** *(ADR-098, R11; #712)* The demo's supplier returns and its
+  purchase to receive, as the Owner, on a freshly seeded demo. Returns ›
+  To suppliers lists **SR-000002** first, Waiting for the supplier, 9
+  days, then **SR-000001**, To ship back, and **SR-000003**, Closed.
+  Open SR-000001: Open, 12 of ZN-2609 damaged, the amber line saying how
+  many of them a sale could still pick, 12, with Move…, which opens
+  Inventory's own Move for that lot. Open SR-000002: Sent, waiting for the
+  supplier, RMA-48213, Purolator, PUR-7301-2288, Collected by Marcus Webb,
+  Print opening the paper with them, and Undo ship back under More. Open
+  SR-000003: Closed; Credit "Credit note CN-20418 · … · CA$64.80"; Expected
+  "CA$72.00 · CA$7.20 less: Restocking fee of 10%"; Remove the answer under
+  More. PO-DEMO-17's Returns tab counts 3, and Returned shows beside
+  Received on its lines. Receive on **PO-DEMO-18** offers four lines,
+  ZN-25MG, SE-200MCG, IOD-150MCG and CU-2MG, each asking for a lot and its
+  expiry; Stock lists each of the four where its stock sits, ZN and IOD on
+  Main's Shelf, SE and CU in the Blending room. In Français and 中文 every
+  word reads in its language.
 
 ## Regressions
 
@@ -9176,3 +9210,5 @@ first.
 - 2026-12-04: ADR-098, a supplier return read on the screens: Movements'
   row, Reason and find box, a lot's trace and its cost, the top bar's
   search, Recently opened and Numbering: MC-4411 added.
+- 2026-12-05: ADR-098, the demo's supplier returns and PO-DEMO-18 to
+  receive (#712): MC-4412 added, and the demo's preamble names them.

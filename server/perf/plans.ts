@@ -1,7 +1,11 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type INestApplicationContext, Logger } from '@nestjs/common';
+import {
+  HttpException,
+  type INestApplicationContext,
+  Logger,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { TransactionRollbackError } from 'drizzle-orm';
 import type { Pool } from 'pg';
@@ -25,6 +29,7 @@ import { OrderReceiptsService } from '../src/modules/orders/order-receipts.servi
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
 import { PickListsService } from '../src/modules/orders/pick-lists.service';
 import { ReturnsService } from '../src/modules/orders/returns.service';
+import { ShipmentVoidsService } from '../src/modules/orders/shipment-voids.service';
 import { ShipmentsService } from '../src/modules/orders/shipments.service';
 import { ShippingService } from '../src/modules/orders/shipping.service';
 import { PartnersService } from '../src/modules/partners/partners.service';
@@ -47,6 +52,9 @@ import { ReorderPointsReadsService } from '../src/modules/stock/reorder-points-r
 import { StockGroupedService } from '../src/modules/stock/stock-grouped.service';
 import { StockReadsService } from '../src/modules/stock/stock-reads.service';
 import { WhereItStandsService } from '../src/modules/stock/where-it-stands.service';
+import { ShipBackService } from '../src/modules/supplier-returns/ship-back.service';
+import { SupplierReturnListService } from '../src/modules/supplier-returns/supplier-return-list.service';
+import { SupplierReturnsService } from '../src/modules/supplier-returns/supplier-returns.service';
 import { type Captured, QueryCapture } from './capture';
 import { pickCategories } from './categories';
 import { readManifest } from './manifest';
@@ -144,6 +152,12 @@ const ALLOWED: { probe: string; table: string; reason: string }[] = [
       'once it passes 150 ms at large.',
   },
 ];
+
+/**
+ * What a void, a return or an undo may take on the pool with many late costs,
+ * half the write budget (ADR-098, R4).
+ */
+const LATE_WALK_MS = 250;
 
 interface Probe {
   name: string;
@@ -402,6 +416,10 @@ async function buildProbes(
   const returns = app.get(ReturnsService);
   const rmas = app.get(ReturnAuthorizationsService);
   const runs = app.get(ProductionOrdersService);
+  const voids = app.get(ShipmentVoidsService);
+  const supplierReturns = app.get(SupplierReturnsService);
+  const supplierReturnList = app.get(SupplierReturnListService);
+  const shipBacks = app.get(ShipBackService);
 
   const firstOrders = await orders.list({ status: 'all' });
   const deepOrders = await cursorAfter(
@@ -1144,6 +1162,197 @@ async function buildProbes(
       return printed;
     },
   });
+
+  // Returns, To suppliers (ADR-098, R8): the list's first page with the
+  // counts beside it, the status the quick filter names, a find by a lot's
+  // code and the next page, as a reader who sees prices reads them.
+  const firstReturns = await supplierReturnList.list({}, true, 'en');
+  if (firstReturns.entries.length === 0) {
+    throw new Error('No supplier return: was this volume-seeded?');
+  }
+  probes.push(
+    {
+      name: 'supplier returns: the first page, with its counts',
+      run: () => supplierReturnList.list({}, true, 'en'),
+    },
+    {
+      name: 'supplier returns: waiting for the supplier',
+      run: () => supplierReturnList.list({ status: 'sent' }, true, 'en'),
+    },
+    {
+      name: 'supplier returns: a find by a lot’s code',
+      run: () => supplierReturnList.list({ search: valuationLot }, true, 'en'),
+    },
+  );
+  if (firstReturns.nextCursor) {
+    const cursor = firstReturns.nextCursor;
+    probes.push({
+      name: 'supplier returns: a next page',
+      run: () => supplierReturnList.list({ cursor }, true, 'en'),
+    });
+  }
+
+  // A return's page, the one with the most lines of those answered, and an
+  // open one for Ship back's proposal and its write.
+  const pg = app.get<Pool>(PG_POOL);
+  const returnWith = async (status: string) => {
+    const {
+      rows: [found],
+    } = await pg.query<{ id: string }>(
+      `select r.id from supplier_returns r
+         where r.organization_id = $1 and r.status = $2
+         order by (select count(*) from supplier_return_lines l
+                    where l.supplier_return_id = r.id) desc, r.id limit 1`,
+      [org.organizationId, status],
+    );
+    if (!found) {
+      throw new Error(`No ${status} supplier return: was this volume-seeded?`);
+    }
+    return found.id;
+  };
+  const answeredId = await returnWith('closed');
+  // An open one the server would ship back: stock a confirmed sale holds is
+  // refused, as it is for a person, so each is tried, outside the capture
+  // and rolled back, until one is not.
+  const { rows: openOnes } = await pg.query<{ id: string }>(
+    `select id from supplier_returns
+       where organization_id = $1 and status = 'open' order by id limit 20`,
+    [org.organizationId],
+  );
+  let openId: string | undefined;
+  for (const candidate of openOnes) {
+    try {
+      await writtenAndRolledBack(app.get(TenantDb), () =>
+        shipBacks.shipBack(candidate.id, {}, org.userId),
+      );
+      openId = candidate.id;
+      break;
+    } catch (error) {
+      if (!(error instanceof HttpException)) throw error;
+    }
+  }
+  if (!openId) {
+    throw new Error('No open supplier return can be shipped back: seed again.');
+  }
+  probes.push(
+    {
+      name: 'supplier return: a closed one’s page',
+      run: () => supplierReturns.findById(answeredId, true, 'en', true),
+    },
+    {
+      name: 'supplier return: an open one’s page',
+      run: () => supplierReturns.findById(openId, true, 'en', true),
+    },
+    {
+      name: 'ship back: the shelves proposed for an open return',
+      run: () => shipBacks.plan(openId, true),
+    },
+    {
+      name: 'ship back: an open return, rolled back',
+      run: () =>
+        writtenAndRolledBack(app.get(TenantDb), () =>
+          shipBacks.shipBack(openId, {}, org.userId),
+        ),
+    },
+  );
+
+  // What may still go back, for the purchase with the most lines: each
+  // received line, its lots and where they sit (R1).
+  const {
+    rows: [mostLines],
+  } = await pg.query<{ order_id: string }>(
+    `select l.order_id from order_lines l
+       join orders o on o.id = l.order_id and o.organization_id = l.organization_id
+       where l.organization_id = $1 and o.direction = 'purchase'
+         and o.status in ('confirmed', 'closed')
+       group by l.order_id order by count(*) desc, l.order_id limit 1`,
+    [org.organizationId],
+  );
+  if (!mostLines) throw new Error('No purchase: was this volume-seeded?');
+  probes.push({
+    name: 'supplier returns: what may still go back, the purchase with most lines',
+    run: () => supplierReturns.returnable(mostLines.order_id, true, true, 'en'),
+  });
+
+  // Movements, since a reason was added (ADR-098, R3): the new reason's
+  // own filter, beside the list's first page that every reader opens.
+  probes.push({
+    name: 'movements: returned to a supplier',
+    run: () =>
+      stock.listMovements({ reason: 'supplier_return' }, 'en', EVERY_PART),
+  });
+
+  // A pool that has had many late costs (ADR-098, R4; #693): what brings
+  // stock back at the value that left works the share of every later late
+  // cost out again, one read and one walk for each. A void, a customer's
+  // return and an undone ship back, each run and rolled back on the pool
+  // the seed wrote, so none is used up. Each statement is fast, a few
+  // milliseconds, and the cost is how many there are, so the slowest
+  // statement says nothing: each is timed whole, outside the capture, five
+  // runs, the median and the slowest printed, and the check stops when the
+  // median passes half the write budget, since the write does its own work
+  // beside the walk.
+  const late = org.latePool;
+  if (!late) throw new Error('No late cost pool: seed again.');
+  const lateProbe = async (
+    name: string,
+    write: () => Promise<unknown>,
+  ): Promise<Probe> => {
+    const runs: number[] = [];
+    for (let run = 0; run < 5; run++) {
+      const started = performance.now();
+      await writtenAndRolledBack(app.get(TenantDb), write);
+      runs.push(performance.now() - started);
+    }
+    runs.sort((a, b) => a - b);
+    console.log(
+      `${name}: median ${runs[2].toFixed(0)} ms, slowest ${runs[4].toFixed(0)} ms over 5 runs`,
+    );
+    if (runs[2] > LATE_WALK_MS) {
+      throw new Error(
+        `${name} took a median of ${runs[2].toFixed(0)} ms, past ${LATE_WALK_MS} ms. Store each late cost’s share of what left when it is given, as the pool’s own row, rather than walking it again for every return, void and undo (ADR-098, R4).`,
+      );
+    }
+    return {
+      name,
+      run: () => writtenAndRolledBack(app.get(TenantDb), write),
+    };
+  };
+  probes.push(
+    await lateProbe(
+      'late costs: a voided shipment on a pool with 24 of them',
+      () =>
+        voids.void(
+          late.voidOrderId,
+          late.voidShipmentId,
+          { reason: 'Plan check' },
+          org.userId,
+        ),
+    ),
+    await lateProbe(
+      'late costs: a customer’s return on a pool with 24 of them',
+      () =>
+        returns.receive(
+          late.returnOrderId,
+          {
+            toLocationId: org.dockLocationId,
+            returnAuthorizationId: late.returnAuthorizationId,
+            reason: 'damaged',
+            lines: [{ lineId: late.returnLineId, quantity: '2' }],
+          },
+          org.userId,
+        ),
+    ),
+    await lateProbe(
+      'late costs: an undone ship back on a pool with 24 of them',
+      () =>
+        shipBacks.undo(
+          late.supplierReturnId,
+          { reason: 'Plan check' },
+          org.userId,
+        ),
+    ),
+  );
 
   return probes;
 }
