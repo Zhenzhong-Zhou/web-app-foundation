@@ -818,6 +818,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-returns.e2e-spec.ts) "takes the number in the save and gives it back when refused" ·
   [test](../../client/src/settings/numbering-section.test.tsx) "numbers supplier returns in a row of their own beside return authorizations, refusing a prefix another series prints" ·
   [test](../../client/e2e/lots-at-receipt.spec.ts) "Organization › Documents, Supplier returns: its row after SR-000001; change the prefix and Save: the next return takes it (ADR-098, R8)" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4401 ·
   MC-4411
 - **Only what came can go back:** never more of a line than it received
@@ -829,17 +830,21 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
+  [Help](../../client/src/help/guides/en/returns.md#if-something-is-refused-refused) ·
   MC-4401
 - **A cancelled return holds nothing,** so its quantities may go back on
   another; a return is changed or cancelled only while it is open.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "gives a cancelled return’s quantities back, and refuses changing it after" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4401
 - **Changing an open return replaces its lines,** held to the same limits
   with its own left out of what returns already hold; its supplier's
   return number may be added, changed or cleared.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "changes an open return, its lines held to the limits without its own"
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "changes an open return, its lines held to the limits without its own" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier)
 - **Each line says why, from a fixed six,** Damaged, Wrong item, Too many
   delivered, Expired or quality, Recalled by the supplier and Other, and
   what is asked, Credit, Replace or Nothing; a line whose reason is Other
@@ -847,7 +852,8 @@ its value or any count changes until it is shipped back.
   without lots its quantity, a line's quantity its lots' sum, worked out
   on the server.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came"
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier)
 - **A line from a purchase keeps the price it was bought at,** the credit
   expected's, never the cost it leaves at; a price sent for it is
   refused.
@@ -861,6 +867,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-return-with-no-purchase-2b-12a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "names the supplier, takes a typed price, and is held to what is on hand" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4401
 - **Ship back sends an open return once and whole,** each lot from the
   shelves named, a shelf for each lot, or from those the server
@@ -873,6 +880,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes the shelves named, a shelf for each lot" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "closes at Ship back where every line wants Nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4402
 - **Ship back is refused, nothing moved,** for a return not open; for a
   line or lot with less on hand than the return sends, saying to edit
@@ -883,12 +891,15 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a return not open, and one with less on hand than it sends, saying to edit it first" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a shelf that holds less than asked, and shelves that do not cover the return, moving nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
+  [Help](../../client/src/help/guides/en/returns.md#if-something-is-refused-refused) ·
   MC-4402
 - **Carrier, tracking number and Collected by are optional,** up to the
   lengths a shipment's take, given at Ship back or corrected afterwards
   while the return is not cancelled; one sent empty is cleared.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "corrects the shipment details while not cancelled" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4402
 - **Undo ship back puts each lot back on the shelf it left,** a reason
   required: the purchase line's Returned falls, and the return is open
@@ -900,6 +911,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "puts each lot back on the shelf it left, Returned falling, the return open again with its ship back kept" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "closes at Ship back where every line wants Nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4402
 - **The credit expected is worked out from each line's price,** as it
   was bought or typed, never the cost it left at: a line's quantity at
@@ -915,6 +927,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "answers what a line asks differently, the credit expected following the answer given" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "answers what the return’s read sends after raising, to the cent, from a purchase and with typed prices in two currencies" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "is refused by raising’s own rules, and without orders.view_prices, writing nothing either way" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4403
 - **Beside it, the value that left stock** with the ship back, in the
   organization's currency, with every late cost given since while the
@@ -925,6 +938,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sets the value that left beside the credit expected, the difference where every line says Credit in the organization’s currency: 22.00 left, 20.00 expected" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "counts a late cost given while the goods are away in the value that left, as the undo would bring it back: 20.00" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4403
 - **The supplier's answer is recorded on a sent return, every line's at
   once,** Credit, Replace or Nothing, and for the lines that say Credit
@@ -940,6 +954,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records a credit in each of two currencies, and closes a return whose every answer is Replace or Nothing with none" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a line missing, twice or another return’s, a currency twice, a credit no line asks for, and a Credit line’s currency left out, saving nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4403
 - **An answer recorded wrongly is removed:** every line's answer and the
   credits go, and the return waits for its supplier again, when its ship
@@ -947,6 +962,7 @@ its value or any count changes until it is shipped back.
   closed at Ship back by Nothing included.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4403
 - **Returns, To suppliers lists the longest wait first:** waiting for
   the supplier, the earliest shipped back first, with the days it has
@@ -986,6 +1002,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "raises Returned on its line at Ship back and lowers it at the undo, Received and how much has come unchanged" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "reads Returned on its lines and its Returns tab by the server’s count, each return with its wait and goods, never the sale’s note" ·
+  [Help](../../client/src/help/guides/en/orders.md#send-goods-back-to-a-supplier-return) ·
   MC-4402 ·
   MC-4409
 - **A purchase's Returns tab lists its returns to the supplier,**
@@ -996,6 +1013,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "counts its returns to the supplier for its Returns tab, a cancelled one too, and none of another purchase" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "Raise return: the return’s page with its number, focus on its title, stock unchanged; Back, the purchase’s Returns tab (row 2)" ·
+  [Help](../../client/src/help/guides/en/orders.md#send-goods-back-to-a-supplier-return) ·
   MC-4409
 - **A purchase's History holds its supplier returns' writes** beside its
   own, each in words, a changed line's quantities as the page writes
@@ -1015,6 +1033,7 @@ its value or any count changes until it is shipped back.
   [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s More, then Return to supplier…: what was received and its lots, focus on the first quantity; Escape, focus on More (row 1)" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a lot’s page, Return to supplier…: its purchase’s dialog, the lot chosen; Cancel, back on the page (row 4)" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a Stock row’s Actions, Return to supplier…: a lot received by hand opens the dialog with no purchase, its supplier first; Cancel, its row (row 4)" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4406
 - **Raising says at its field what cannot go,** before the server is
   asked: more of a line than can still go, in the server's own words, and
@@ -1023,6 +1042,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
   [test](../../client/e2e/supplier-returns.spec.ts) "more than can still go is refused at its field, focus on it, nothing saved (row 3)" ·
   [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says at the field how much may still go, and sends nothing" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4406
 - **The credit expected while raising is the server's preview,** asked a
   moment after the quantities stop changing, the answer to what is
@@ -1033,6 +1053,7 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "shows the credit expected as the preview sent it, and never an answer for earlier quantities over a later one" ·
   [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says a failed preview beside the figure, and still raises" ·
   [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "neither asks nor draws the credit expected for a reader without prices" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4406
 - **A return's page offers Edit and Cancel return while it is open,** to
   whoever may change orders, Cancel asking first; a reader who may not
@@ -1042,6 +1063,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws no money and no change for a reader with orders.view alone, and says whom to ask" ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "asks before cancelling, and reads the return again after" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4406
 - **Ship back… is offered on an open return to whoever may ship,** and
   in its place a reader who may not reads one line saying whom to ask;
@@ -1050,6 +1072,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "offers Ship back… to whoever may ship, and a buyer without orders.ship reads whom to ask" ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "edits a waiting return’s shipment details, for whoever may ship" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **Ship back sends the shelves it shows:** the server's proposal, or
   those Choose shelves names, Ship's lot table with an expired lot
@@ -1063,12 +1086,14 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "chooses shelves through Ship’s lot table, an expired lot taking a quantity, and sends what is typed" ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says where less is on hand than it sends, links to Edit or the lot, and keeps Ship back off" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "Ship back after the shelf changed, or with stock held: refused, nothing moved, the lot and the gap named, focus on Choose shelves (row 8)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **A missing supplier's return number is one amber line at Ship back,
   never a refusal,** its Add it opening Edit at that field for whoever
   may change the return, the shelves read again once it is saved.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says in amber that the supplier’s return number is missing, never refusing, and Add it opens Edit at it" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **An open return's page says in amber how much of its goods can still
   be picked for a sale, and where,** a line for each lot at each place
@@ -1078,12 +1103,14 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "says in amber what can still be picked, and Move… opens Inventory’s Move with the lot and quantity filled, the line read again after" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "an open return’s goods at a place marked available: Move…, Inventory’s Move with the lot and quantity filled; saved, the line read again (row 5)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **A ship back undone stays on the return's page, struck through,**
   with who shipped it back and when, then who undid it, when and why.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "undoes a ship back under More, asking why, and reads it open again with its ship back struck through" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a waiting return’s More, then Undo ship back: asks why, each lot back on its shelf, open again, its ship back struck through (row 10)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **Record the supplier's answer… is offered on a waiting return to
   whoever may change orders,** and in its place a reader who may not
@@ -1093,6 +1120,7 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "offers Record the supplier’s answer… on a waiting return to whoever may change orders, and a reader who may not reads whom to ask" ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "records the answer and reads it closed, the credit with what was expected, how much less and why; Remove the answer asks first and it waits again" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a waiting return’s Record the supplier’s answer…: each line’s answer, focus on the first; Escape or Cancel, the page (row 11)" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4408
 - **The answer's dialog proposes each line's answer as it was asked,**
   and asks how the credit came for each currency a line saying Credit
@@ -1110,6 +1138,7 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "asks no credit where no line says Credit, and a credit in each currency a line says Credit in" ·
   [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "says at its field what the credit needs, focus on it, and sends nothing" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "Save the answer: recorded, the return closed at its title, the credit and how much less came; Back, where it was opened from (row 12)" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4408
 - **A closed return reads each credit:** how it came, their reference
   and its date to every reader; its amount, what was expected and how
@@ -1118,6 +1147,7 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "reads a closed return’s credit by how it came, its reference and its date alone for a reader without prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4408
 
 ## The packing slip, the purchase order and the supplier return
@@ -1176,6 +1206,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4405
 - **The packing slip's languages are fixed as the box leaves:** the
   partner's pair, else the organization's, so a slip printed again says
@@ -1374,7 +1405,12 @@ its value or any count changes until it is shipped back.
   credit expected's preview needs `orders.update` and
   `orders.view_prices`. The Activity log, which keeps a typed price and
   a credit's amount, is read only with `orders.view_prices` (ADR-080). A
-  Viewer reads one and is refused each write.
+  Viewer reads one and is refused each write. The three permissions say
+  so in their words: See purchase and sales orders, and returns to
+  suppliers; Edit, confirm or cancel an order, and manage returns to
+  suppliers; Ship stock against a sales order, and ship goods back to a
+  supplier. Your access says it as manage returns to suppliers and ship
+  goods back to a supplier, in Français and 中文 too.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
@@ -1383,7 +1419,14 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return" ·
   [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
-  MC-4401 · MC-4403
+  [test](../../server/test/roles.e2e-spec.ts) "refuses what stays the Owners’, a permission without its needs, and a name that cannot be used" ·
+  [test](../../server/test/roles.e2e-spec.ts) "changes a made role, logging what moved, and refuses a save made after someone else’s, naming them" ·
+  [test](../../client/src/account/access-phrases.test.ts) "says what a Viewer may see, area by area" ·
+  [test](../../client/src/account/access-phrases.test.ts) "says the verbs done to one thing once, and only those held, each phrase apart" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
+  MC-4401 ·
+  MC-4403 ·
+  MC-4413
 - **The built-in roles:** an Owner and an Admin hold every order
   permission, a Viewer holds `orders.view` and `orders.view_prices`; the
   Warehouse template holds view, receive and ship, Sales holds view,

@@ -148,7 +148,9 @@ describe('the welcome card', () => {
       within(region).getByRole('heading', { name: 'What you can do here' }),
     ).toBeVisible();
     expect(
-      within(region).getByText('See purchase and sales orders.'),
+      within(region).getByText(
+        'See purchase and sales orders and returns to suppliers.',
+      ),
     ).toBeVisible();
     expect(
       within(region).getByText(
@@ -667,7 +669,9 @@ describe('the welcome card', () => {
       expect(open).toHaveTextContent('Fold');
       expect(within(region).getByRole('figure')).toBeVisible();
       expect(
-        within(region).getByText('See purchase and sales orders.'),
+        within(region).getByText(
+          'See purchase and sales orders and returns to suppliers.',
+        ),
       ).toBeVisible();
       const week = within(region).getByRole('list', {
         name: 'Your first week',

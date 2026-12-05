@@ -4177,8 +4177,9 @@ The pages, in a private window unless a check says otherwise.
   link, which then reads Sent, with focus on it (with the server stopped,
   it says Could not reach the server. and stays). What you can do here
   says each thing once with all its verbs, a semicolon between phrases:
-  Orders reads See purchase and sales orders; raise, change, confirm and
-  cancel orders; …, and Invoices and returns … change and delete drafts;
+  Orders reads See purchase and sales orders, returns to suppliers and
+  their prices; raise, change, confirm and cancel orders; manage returns
+  to suppliers; …, and Invoices and returns … change and delete drafts;
   authorize, cancel and close returns. With VoiceOver, each phrase is
   heard apart. It has no To do more, ask … line. The yellow banner asking to
   confirm is not on Home, not even for a moment as Home opens, and is on
@@ -4377,13 +4378,14 @@ The pages, in a private window unless a check says otherwise.
   says what they allow; at 390 px it is below them. Open Orders and tick
   Raise an order: See prices on orders and See customers and suppliers tick
   with it (Warehouse already sees the catalogue), and the line above the
-  areas says so; untick See purchase and sales orders and everything that
-  needs it unticks, said the same way. See prices on orders says what
-  leaving it out does; Edit, confirm or cancel an order says it is also told
+  areas says so; untick See purchase and sales orders, and returns to
+  suppliers and everything that needs it unticks, said the same way. See
+  prices on orders says what leaving it out does; Edit, confirm or cancel
+  an order, and manage returns to suppliers says it is also told
   when a line closes short, and Raise an order when a bought item falls
   below its reorder point, if the role can see stock too. Tick Read the
   audit log under People and the organization: See prices on orders and
-  See purchase and sales orders tick
+  See purchase and sales orders, and returns to suppliers tick
   with it, since the log keeps what orders were priced at. People and the
   organization shows its first three ticked and greyed, with why, and no
   Make a role or Close the organization. Tick all and Clear on Stock and
@@ -6153,6 +6155,43 @@ site, after a deploy that changes the setting, the route or the relay.
   expiry; Stock lists each of the four where its stock sits, ZN and IOD on
   Main's Shelf, SE and CU in the Blending room. In Français and 中文 every
   word reads in its language.
+- **MC-4413** *(ADR-098, R11)* Help for goods going back to a supplier, and
+  the three order permissions' words. As the demo Owner, on Returns, To
+  suppliers, open Help: Returns' guide begins by saying Returns has two
+  tabs, From customers and To suppliers, and after Credit or replace
+  holds Return goods to a supplier, Ship the goods back and Record the
+  supplier's answer; Words you'll meet and If something is refused name
+  the supplier return's words and refusals. Every word in bold is on the
+  screen under that name: Return to supplier…, Raise return, Reason,
+  Answer wanted, Supplier's return number, Ship back…, Choose shelves,
+  Carrier, Tracking number, Collected by, Print the paper, Undo ship
+  back, Edit shipment details, Record the supplier's answer…, How the
+  credit came, Save the answer, Remove the answer. Ship the goods back
+  says the amber line counts only what this return could still lose to a
+  sale and goes once those goods are set apart at a place marked not
+  available (MC-4407 walks the line), and Record the supplier's answer
+  says Difference is the gap between a price and a cost, never money
+  owed. With no returns to suppliers, as a new organization, the empty
+  state has Learn more beside New supplier return, which opens Help at
+  Return goods to a supplier. On Orders, on PO-DEMO-17, Help has Send
+  goods back to a supplier after Receive a purchase, saying Returned
+  shows beside Received and linking to Returns; on Inventory, Move, ship
+  or correct lists Return to supplier… and says an open return does not
+  hold its goods. Press each link: Returns' guide opens at its section.
+  In Français the guides are Retours, Commandes and Inventaire, with a
+  no-break space before each colon; in 中文 退货, 订单 and 库存. Your
+  access, as an Admin: Orders reads See purchase and sales orders,
+  returns to suppliers and their prices; raise, change, confirm and
+  cancel orders; manage returns to suppliers; receive what was ordered;
+  ship what was sold; ship goods back to a supplier. As a Viewer it
+  reads See purchase and sales orders, returns to suppliers and their
+  prices. On Roles, Make a role, Orders' three boxes read See purchase
+  and sales orders, and returns to suppliers; Edit, confirm or cancel an
+  order, and manage returns to suppliers; Ship stock against a sales
+  order, and ship goods back to a supplier. In Français they read Voir
+  les bons de commande et les commandes client, et les retours aux
+  fournisseurs and its two, in 中文 查看采购订单和销售订单，以及供应商退货
+  and its two.
 
 ## Regressions
 
@@ -9212,3 +9251,7 @@ first.
   search, Recently opened and Numbering: MC-4411 added.
 - 2026-12-05: ADR-098, the demo's supplier returns and PO-DEMO-18 to
   receive (#712): MC-4412 added, and the demo's preamble names them.
+- 2026-12-05: ADR-098, Help's Returns, Orders and Inventory guides for
+  sending goods back to a supplier, Learn more on To suppliers' empty
+  state, and the three order permissions' words with Your access:
+  MC-4413 added; MC-3208 and MC-3309 read the new words.

@@ -464,14 +464,15 @@ leave how it matches to this file. How this file is kept is in the
 ## Who finds what, and what History keeps
 
 - **The top bar searches only the kinds a person may see:** orders with
-  See purchase and sales orders; invoices and credit notes with See
-  invoices and credit notes; lots with See what is on hand and where;
-  items with See the product catalogue; partners with See customers and
-  suppliers; runs with See production runs and what they consumed; returns
-  with See return authorizations; supplier returns with See purchase and
-  sales orders, found by their number or the supplier's own, the
-  supplier and where it stands on their second line, "Pacific Extracts ·
-  Waiting for the supplier". A kind not held is not searched, so
+  See purchase and sales orders, and returns to suppliers; invoices and
+  credit notes with See invoices and credit notes; lots with See what is
+  on hand and where; items with See the product catalogue; partners with
+  See customers and suppliers; runs with See production runs and what
+  they consumed; returns with See return authorizations; supplier
+  returns with See purchase and sales orders, and returns to suppliers,
+  found by their number or the supplier's own, the supplier and where it
+  stands on their second line, "Pacific Extracts · Waiting for the
+  supplier". A kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
   grant, as the Stock look-up template finds lots and items only. A list

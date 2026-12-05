@@ -101,6 +101,10 @@ const THINGS = defineMessages({
     id: 'account.access.thing.orders',
     defaultMessage: 'purchase and sales orders',
   },
+  supplierReturns: {
+    id: 'account.access.thing.supplierReturns',
+    defaultMessage: 'returns to suppliers',
+  },
   orderPrices: {
     id: 'account.access.thing.orderPrices',
     defaultMessage: 'their prices',
@@ -206,6 +210,14 @@ const ACTS = defineMessages({
   ordersShip: {
     id: 'account.access.act.ordersShip',
     defaultMessage: 'ship what was sold',
+  },
+  supplierReturnsManage: {
+    id: 'account.access.act.supplierReturnsManage',
+    defaultMessage: 'manage returns to suppliers',
+  },
+  supplierReturnsShipBack: {
+    id: 'account.access.act.supplierReturnsShipBack',
+    defaultMessage: 'ship goods back to a supplier',
   },
   productionComplete: {
     id: 'account.access.act.productionComplete',
@@ -338,7 +350,7 @@ const GRANTS: Record<Permission, Grant> = {
   'product_licences.create': add('products', 'licences'),
   'product_licences.update': change('products', 'licences'),
 
-  'orders.view': see('orders', 'orders'),
+  'orders.view': see('orders', 'orders', 'supplierReturns'),
   // Needs orders.view (permissions.ts), so always said after the orders.
   'orders.view_prices': see('orders', 'orderPrices'),
   'orders.create': doing('orders', 'orders', DOING.raise),
@@ -404,6 +416,17 @@ const GRANTS: Record<Permission, Grant> = {
 };
 
 /**
+ * What a permission does besides what its grant says, each said as an act
+ * of its own after it, once: a supplier return is raised, changed and
+ * answered with the order's update, and shipped back with its ship
+ * (ADR-098, 8a).
+ */
+const ALSO: Partial<Record<Permission, readonly MessageDescriptor[]>> = {
+  'orders.update': [ACTS.supplierReturnsManage],
+  'orders.ship': [ACTS.supplierReturnsShipBack],
+};
+
+/**
  * An area's permissions in the order its sentence says them, what is seen
  * first: the role editor's sections (ADR-080), so each box sits in the
  * area whose sentence it changes.
@@ -434,10 +457,10 @@ export function accessAreas(
   const held = new Set(permissions);
 
   return AREAS.flatMap((area) => {
-    const grants = (Object.keys(GRANTS) as Permission[])
-      .filter((permission) => held.has(permission))
-      .map((permission) => GRANTS[permission])
-      .filter((grant) => grant.area === area);
+    const mine = (Object.keys(GRANTS) as Permission[]).filter(
+      (permission) => held.has(permission) && GRANTS[permission].area === area,
+    );
+    const grants = mine.map((permission) => GRANTS[permission]);
 
     const by = (verb: 'see' | 'add' | 'change') =>
       new Set(
@@ -465,7 +488,8 @@ export function accessAreas(
     // orders".
     const doings: (MessageDescriptor | ActedOn)[] = [];
     const verbsOf = new Map<ActedOn, MessageDescriptor[]>();
-    for (const grant of grants) {
+    for (const permission of mine) {
+      const grant = GRANTS[permission];
       if ('act' in grant) {
         if (!doings.includes(grant.act)) doings.push(grant.act);
       } else if ('actsOn' in grant) {
@@ -476,6 +500,9 @@ export function accessAreas(
           verbsOf.set(grant.actsOn, [...grant.verbs]);
           doings.push(grant.actsOn);
         }
+      }
+      for (const words of ALSO[permission] ?? []) {
+        if (!doings.includes(words)) doings.push(words);
       }
     }
     const acts = doings.map((doing) => {

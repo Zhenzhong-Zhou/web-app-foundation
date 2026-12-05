@@ -147,7 +147,7 @@ export const GUIDES = {
       '/supplier-returns/:id',
     ],
     label: NAV_LABELS.returns,
-    sections: ['authorize'],
+    sections: ['authorize', 'supplier'],
   },
   production: {
     routes: ['/production', '/production/:id'],

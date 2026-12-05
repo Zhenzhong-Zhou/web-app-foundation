@@ -409,7 +409,10 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
           ) : (
             // First use: what it is and where to start; where the action
             // is not the role's, whom to ask.
-            <EmptyState action={newReturn || <WhomToAskRead {...NO_UPDATE} />}>
+            <EmptyState
+              action={newReturn || <WhomToAskRead {...NO_UPDATE} />}
+              learnMore={{ guide: 'returns', section: 'supplier' }}
+            >
               {intl.formatMessage({
                 id: 'supplierReturns.list.empty',
                 defaultMessage:

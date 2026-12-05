@@ -367,7 +367,7 @@ describe('Roles (e2e)', () => {
       );
       expect(needs.code).toBe('permission_requires');
       expect(needs.message).toBe(
-        '“Receive stock against an order” needs “See purchase and sales orders” and “See warehouses, zones and bins” too.',
+        '“Receive stock against an order” needs “See purchase and sales orders, and returns to suppliers” and “See warehouses, zones and bins” too.',
       );
       // The audit log keeps orders' prices, so it brings them with it.
       const audit = body<Refusal>(
@@ -504,7 +504,7 @@ describe('Roles (e2e)', () => {
         '“Correct a count when the system is wrong”',
       );
       expect(field('Permissions removed')?.value?.text).toBe(
-        '“Ship stock against a sales order”',
+        '“Ship stock against a sales order, and ship goods back to a supplier”',
       );
     });
 

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { type ReactNode, useRef } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +10,8 @@ import type {
   SupplierReturnCounts,
   SupplierReturnSummary,
 } from '../api/types.gen';
+import { HelpFrame } from '../help/help-panel';
+import { HelpProvider } from '../help/help-provider';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -115,11 +118,26 @@ const BOTH = [
   'orders.view_prices',
 ];
 
-function renderAt(address: string, permissions = BOTH) {
+/** The page inside Help's frame, so a Learn more opens the guide. */
+function WithHelp({ children }: { children: ReactNode }) {
+  const bar = useRef<HTMLElement>(null);
+  return (
+    <HelpProvider>
+      <header ref={bar} />
+      <HelpFrame bar={bar}>{children}</HelpFrame>
+    </HelpProvider>
+  );
+}
+
+function renderAt(address: string, permissions = BOTH, help = false) {
+  const page = <ReturnsPage />;
   return renderWithAuth(
     <MemoryRouter initialEntries={[address]}>
       <Routes>
-        <Route path="/return-authorizations" element={<ReturnsPage />} />
+        <Route
+          path="/return-authorizations"
+          element={help ? <WithHelp>{page}</WithHelp> : page}
+        />
       </Routes>
     </MemoryRouter>,
     { permissions },
@@ -246,6 +264,28 @@ describe('Returns, To suppliers (ADR-098, R8)', () => {
     expect(
       screen.getAllByRole('button', { name: 'New supplier return' }),
     ).toHaveLength(2);
+  });
+
+  it('opens Help at sending goods back to a supplier from the list with none', async () => {
+    const user = userEvent.setup();
+    answer([], { open: 0, sent: 0, closed: 0, cancelled: 0, all: 0 });
+    renderAt('/return-authorizations?tab=suppliers', BOTH, true);
+
+    const empty = (
+      await screen.findByText(/^No returns to suppliers yet\./)
+    ).closest('div');
+    expect(empty).not.toBeNull();
+    await user.click(
+      within(empty!).getByRole('button', { name: 'Learn more' }),
+    );
+
+    const help = screen.getByRole('complementary', { name: 'Help' });
+    expect(
+      await within(help).findByRole('heading', {
+        level: 3,
+        name: 'Return goods to a supplier',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('names the filters that emptied it, and Clear filters clears them', async () => {

@@ -105,7 +105,9 @@ describe('AccountPage', () => {
       within(block).getByRole('heading', { name: 'What you can do here' }),
     ).toBeInTheDocument();
     expect(
-      within(block).getByText('See purchase and sales orders.'),
+      within(block).getByText(
+        'See purchase and sales orders and returns to suppliers.',
+      ),
     ).toBeInTheDocument();
     expect(
       within(block).getByRole('link', { name: 'Mei Lin' }),
