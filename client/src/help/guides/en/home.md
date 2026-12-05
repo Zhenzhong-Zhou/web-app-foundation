@@ -35,7 +35,9 @@ A tile opens its list with just what it counts, the most urgent first:
 - **Expiring soon**: Inventory, grouped by lot, the lots that expire soonest and the expired first. It counts lots at each place, and says so, “4 lots”: a lot in two places is two.
 - **Stock value · Waiting for a cost**: Stock value, where you set the cost of stock that arrived without one.
 - **Invoices · To issue**: Invoices, the drafts.
-- **Open returns**: Returns, the open ones.
+- **Returns from customers · Open**: Returns, From customers, the open ones.
+- **Returns to suppliers · To ship back**: Returns, To suppliers, the returns raised and not yet shipped back, the oldest first.
+- **Returns to suppliers · Waiting for the supplier**: Returns, To suppliers, the goods shipped back with no answer yet, the longest waiting first. Both tiles of returns to suppliers are hidden until you show them in Customise Home.
 - **Production · In progress**: Production, the runs released and not yet closed.
 - **Licences expiring**: Licences, the soonest to expire first.
 

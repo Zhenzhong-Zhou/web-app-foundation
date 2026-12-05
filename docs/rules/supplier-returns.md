@@ -473,6 +473,23 @@ purchase's line is below.
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "sends no credit expected to a reader without orders.view_prices, on the list or in its export, and refuses one without orders.view" ·
   [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
   MC-4404
+- **Home has two tiles for returns to suppliers, each one status:**
+  To ship back counts the open returns and Waiting for the supplier the
+  sent ones, each every row Returns, To suppliers lists with that quick
+  filter chosen, the oldest first, never late. Both are seen with
+  `orders.view`, hidden until shown in Customise Home; To ship back
+  leads for whoever may ship (`orders.ship`), Waiting for the supplier
+  for whoever may update orders (`orders.update`). One part of Home's
+  statement counts both; a reader without `orders.view` is sent neither,
+  and Home reads no return for them.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [ADR-091](../adr/0091-home-redesigned.md#decision--home-is-a-few-large-tiles-each-opening-its-list) ·
+  [test](../../server/test/home.e2e-spec.ts) "opens, from each tile, as many rows as it counts, the late among them" ·
+  [test](../../server/test/home.e2e-spec.ts) "sends the two tiles of returns to suppliers only to a reader with orders.view, reading none for one without" ·
+  [test](../../server/test/home.e2e-spec.ts) "leads with the tiles whose work the member may do" ·
+  [test](../../client/src/home/home-page.test.tsx) "lists the two tiles of returns to suppliers in Customise Home, hidden until shown" ·
+  [Help](../../client/src/help/guides/en/home.md#where-each-tile-leads-tiles) ·
+  MC-4416
 - **The menu's Returns shows to whoever may see either of its tabs:**
   From customers, the return authorizations, with
   `return_authorizations.view`, and To suppliers with `orders.view`. A

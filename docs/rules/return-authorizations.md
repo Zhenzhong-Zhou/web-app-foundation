@@ -360,12 +360,15 @@ supplier is not an RMA: it is the supplier return, in
   [test](../../client/src/rmas/returns-page.test.tsx) "opens on From customers for whoever may see both, and To suppliers by its tab, leaving the other’s filters behind" ·
   [test](../../client/src/rmas/returns-page.test.tsx) "shows a holder of return_authorizations.view alone From customers and no second tab, from an address naming To suppliers too" ·
   MC-4409
-- **Home's Open returns tile counts the open RMAs** for whoever may see
-  them, leading for whoever may update them, and opens the list with Open
-  chosen.
-  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+- **Home's tile Returns from customers · Open counts the open RMAs** for
+  whoever may see them, leading for whoever may update them, and opens
+  the list with Open chosen; its name says they are customers' returns,
+  beside the two tiles of returns to suppliers.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/home.e2e-spec.ts) "opens, from each tile, as many rows as it counts, the late among them" ·
-  partly tested
+  [test](../../client/src/home/home-cards.test.ts) "names each returns tile by its list and its filter, and says when it is quiet, in each language" ·
+  [Help](../../client/src/help/guides/en/home.md#where-each-tile-leads-tiles) ·
+  MC-4416
 
 ## Who may do what, and what History keeps
 

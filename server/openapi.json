@@ -21134,6 +21134,8 @@
               "costsWaiting",
               "invoicesToIssue",
               "returnsOpen",
+              "toShipBack",
+              "waitingForSupplier",
               "licences"
             ]
           },
@@ -21178,6 +21180,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "licences"
               ]
             }
@@ -21196,6 +21200,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "licences"
               ]
             }
@@ -21260,7 +21266,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 10,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "enum": [
@@ -21272,6 +21278,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "production",
                 "licences"
               ]
@@ -21280,7 +21288,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 10,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "enum": [
@@ -21292,6 +21300,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "production",
                 "licences"
               ]

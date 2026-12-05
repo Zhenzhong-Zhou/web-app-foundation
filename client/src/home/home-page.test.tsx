@@ -152,6 +152,8 @@ describe('HomePage', () => {
             homeCard({ kind: 'lowStock', count: 3, anyPoint: true }),
             homeCard({ kind: 'invoicesToIssue', count: 4 }),
             homeCard({ kind: 'returnsOpen', count: 1 }),
+            homeCard({ kind: 'toShipBack', count: 2 }),
+            homeCard({ kind: 'waitingForSupplier', count: 3 }),
             homeCard({ kind: 'production', count: 2 }),
             homeCard({ kind: 'licences', count: 5 }),
           ],
@@ -162,10 +164,12 @@ describe('HomePage', () => {
               'lowStock',
               'invoicesToIssue',
               'returnsOpen',
+              'toShipBack',
+              'waitingForSupplier',
               'production',
               'licences',
             ],
-            hidden: ['drafts'],
+            hidden: ['drafts', 'toShipBack', 'waitingForSupplier'],
             recent: true,
           },
         } satisfies HomeResponse),
@@ -189,7 +193,20 @@ describe('HomePage', () => {
       ['Orders · Draft, 3', '/orders?status=draft&order=asc'],
       ['Low stock, 3 codes', '/inventory?tab=reorder&status=low'],
       ['Invoices · To issue, 4', '/invoices?status=draft'],
-      ['Open returns, 1', '/return-authorizations?status=open'],
+      // Whose returns, and which way the goods go: the list named first
+      // (ADR-098, S11a, S13a), each opening its tab with its filter.
+      [
+        'Returns from customers · Open, 1',
+        '/return-authorizations?status=open',
+      ],
+      [
+        'Returns to suppliers · To ship back, 2',
+        '/return-authorizations?tab=suppliers&status=open',
+      ],
+      [
+        'Returns to suppliers · Waiting for the supplier, 3',
+        '/return-authorizations?tab=suppliers&status=sent',
+      ],
       ['Production · In progress, 2', '/production?status=released'],
       ['Licences expiring, 5', '/licences?expiring=1'],
     ]) {
@@ -338,6 +355,63 @@ describe('HomePage', () => {
     expect(
       within(panel).getByRole('button', { name: 'Show To ship' }),
     ).toHaveTextContent('Show');
+  });
+
+  /**
+   * Returns to suppliers' two tiles (ADR-098, S11a): hidden until shown,
+   * so Home draws neither, and Customise Home lists both under Hidden
+   * tiles, each with Show, which puts it back in its place.
+   */
+  it('lists the two tiles of returns to suppliers in Customise Home, hidden until shown', async () => {
+    serve({
+      gettingStarted: COMPLETE,
+      cards: [
+        homeCard({ kind: 'toShip', count: 3 }),
+        homeCard({ kind: 'returnsOpen', count: 1 }),
+        homeCard({ kind: 'toShipBack', hidden: true, count: 2 }),
+        homeCard({ kind: 'waitingForSupplier', hidden: true }),
+      ],
+    });
+    const router = createMemoryRouter([{ path: '/', element: <HomePage /> }]);
+    renderWithAuth(<RouterProvider router={router} />, {
+      permissions: ['orders.view', 'return_authorizations.view'],
+    });
+    const user = userEvent.setup();
+
+    const today = await screen.findByRole('region', {
+      name: 'What needs you today',
+    });
+    expect(
+      within(today)
+        .getAllByRole('link')
+        .map((tile) => tile.getAttribute('aria-label')),
+    ).toEqual(['To ship, 3', 'Returns from customers · Open, 1']);
+
+    await user.click(screen.getByRole('button', { name: 'Customise Home' }));
+    const panel = await screen.findByRole('region', { name: 'Customise Home' });
+    const hidden = within(
+      within(panel).getByRole('region', { name: 'Hidden tiles' }),
+    );
+    expect(
+      hidden.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining('Returns to suppliers · To ship back'),
+      expect.stringContaining(
+        'Returns to suppliers · Waiting for the supplier',
+      ),
+    ]);
+
+    await user.click(
+      hidden.getByRole('button', {
+        name: 'Show Returns to suppliers · To ship back',
+      }),
+    );
+    expect(
+      within(panel).getByRole('listitem', {
+        name: 'Returns to suppliers · To ship back',
+      }),
+    ).toBeVisible();
+    expect(hidden.getAllByRole('listitem')).toHaveLength(1);
   });
 
   /**

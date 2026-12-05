@@ -23,6 +23,8 @@ const EVERY: HomeKind[] = [
   'costsWaiting',
   'invoicesToIssue',
   'returnsOpen',
+  'toShipBack',
+  'waitingForSupplier',
   'production',
   'licences',
 ];

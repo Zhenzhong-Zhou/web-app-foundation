@@ -2596,8 +2596,8 @@ Paper is checked first because it must not change at all.
   customers its statuses as a row of buttons, Open pressed. Open reads
   quiet blue, Closed and Cancelled grey, on the list and on RMA-000001's
   header. In Français the button and the status read En cours, in 中文 未结,
-  as Home's Retours en cours and 未结退货 do; Orders' Open stays Ouvertes
-  and 未完成.
+  as Home's Retours des clients · En cours and 客户退回 · 未结 do; Orders'
+  Open stays Ouvertes and 未完成.
 - **MC-1535** On RMA-000001, Authorized, Received and Credited read 2, not
   2.0000. With a filter that matches nothing, the list names it, "No
   return authorizations match: Closed.", with Clear filters, in the
@@ -2792,7 +2792,8 @@ Paper is checked first because it must not change at all.
   soon and on, as before; as Fatima Haddad (Sales), who raises orders,
   Low stock comes first, then To ship and To receive; in a role made from
   the Finance template, Stock value · Waiting for a cost, Invoices · To
-  issue and Open returns, then To ship and To receive. Orders · Draft is
+  issue and Returns from customers · Open, then To ship and To receive.
+  Orders · Draft is
   on no one's Home until they show it (Customise Home, Show); shown, it
   sits after To receive, reads Orders · Draft (订单 · 草稿, Commandes ·
   Brouillon), the page first and the filter's word after, and counts as
@@ -2851,7 +2852,8 @@ Paper is checked first because it must not change at all.
   screen reader reads each lock with its part, Greeting: Fixed, cannot
   move, and What is late: (问候语：, 逾期的事： in 中文). Each
   card has its handle, its icon, its name, its count (4 · 1 late; a quiet
-  one its words, No returns open), its icon red while late and grey while
+  one its words, No open returns from customers), its icon red while
+  late and grey while
   quiet, as its tile on Home, and Up, Down and Hide: Up on the
   first and Down on the last are grey and do nothing. A screen reader
   names each with its tile, Move To receive up, Move To receive down,
@@ -6242,6 +6244,36 @@ site, after a deploy that changes the setting, the route or the relay.
   FOCUS-60CT and the buttons Recevoir ZN-25MG; in 中文 留下, 专注胶囊 60 粒 ·
   FOCUS-60CT and 收货 ZN-25MG.
 
+- **MC-4416** *(ADR-098, R14; S11a, S12a, S13a)* Home's tiles for returns.
+  As the demo Owner, on Home: the customers' tile reads Returns from
+  customers · Open, opening Returns, From customers, with Open chosen, as
+  before; with none open it reads No open returns from customers. Neither
+  tile of returns to suppliers is on Home. Customise Home lists both under
+  Hidden tiles: Returns to suppliers · To ship back and Returns to
+  suppliers · Waiting for the supplier. Show both and press Done: they sit
+  after the customers' tile, To ship back counting 1, SR-000001, and
+  Waiting for the supplier 1, SR-000002, never late. To ship back opens
+  Returns, To suppliers, with To ship back chosen
+  (`?tab=suppliers&status=open` in the address), the oldest raised first,
+  as many rows as the tile counts, with Back to Home; Waiting for the
+  supplier opens it with Waiting for the supplier chosen (`&status=sent`),
+  the longest waiting first. Each tile's figure equals its quick filter's
+  count there. Ship SR-000001 back: on Home again, To ship back is quiet,
+  No returns to ship back, and Waiting for the supplier counts 2; record
+  the supplier's answer on both and it is quiet too, No returns waiting
+  for a supplier. As Sarah Chen (Viewer), who may see orders, Customise
+  Home lists both too; give a member a role with Returns' view and no
+  Orders' view: Customise Home lists neither, and Returns from customers ·
+  Open stays. Shown, To ship back sits with the work of a role made from
+  the Warehouse template, after To ship and To receive; Waiting for the
+  supplier with Fatima Haddad's (Sales), after Low stock. In Français:
+  Retours des clients · En cours, Retours aux fournisseurs · À renvoyer,
+  Retours aux fournisseurs · En attente du fournisseur, and Aucun retour
+  de client en cours, Aucun retour à renvoyer, Aucun retour en attente
+  d’un fournisseur; in 中文: 客户退回 · 未结, 退给供应商 · 待发回, 退给供应商 · 等供应商答复, and
+  没有未结的客户退回, 没有待发回的退货, 没有等供应商答复的退货. On a phone (390 px) the longer names
+  wrap inside their tiles, nothing cut.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -9316,3 +9348,8 @@ first.
   Kept, shipped or received less returned (#706, #25), each line's
   Receive named for it (#706), and an authorization's lines by name
   (#296): MC-4415 added.
+- 2026-12-05: ADR-098, R14: Home's two tiles of returns to suppliers,
+  To ship back and Waiting for the supplier, hidden until shown, and the
+  customers' tile named Returns from customers · Open (S11a, S12a,
+  S13a): MC-4416 added; MC-1534, MC-1563 and Home's order of tiles read
+  the new name.

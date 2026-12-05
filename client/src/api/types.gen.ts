@@ -2608,6 +2608,8 @@ export type HomeCard = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences';
   hidden: boolean;
   count: number;
@@ -2626,6 +2628,8 @@ export type HomeDefaultLayout = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences'
   >;
   hidden: Array<
@@ -2638,6 +2642,8 @@ export type HomeDefaultLayout = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences'
   >;
   recent: boolean;
@@ -2662,6 +2668,8 @@ export type HomeLayoutDto = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'production'
     | 'licences'
   >;
@@ -2674,6 +2682,8 @@ export type HomeLayoutDto = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'production'
     | 'licences'
   >;

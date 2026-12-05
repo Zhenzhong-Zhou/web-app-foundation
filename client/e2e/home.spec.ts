@@ -615,10 +615,14 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
   await expect(
     card(page, 'To receive').getByRole('button', { name: 'Drag To receive' }),
   ).toBeFocused();
+  // The two of returns to suppliers wait there too, hidden until shown
+  // (ADR-098, S11a).
   const hidden = panel.getByRole('region', { name: 'Hidden tiles' });
   await expect(hidden.getByRole('listitem')).toHaveText([
-    /To ship/,
-    /Orders · Draft/,
+    /^To ship/,
+    /^Orders · Draft/,
+    /^Returns to suppliers · To ship back/,
+    /^Returns to suppliers · Waiting for the supplier/,
   ]);
 
   // The drafts shown, in their place after To receive, focus on their
@@ -640,8 +644,10 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
   await panel.getByRole('button', { name: 'Done' }).click();
   const write = await saved;
   expect(write.method()).toBe('PUT');
+  // Hidden as hidden in turn: the two of returns to suppliers by default,
+  // then To ship.
   expect(write.postDataJSON()).toMatchObject({
-    hidden: ['toShip'],
+    hidden: ['toShipBack', 'waitingForSupplier', 'toShip'],
     recent: true,
   });
   await expect(panel).toBeHidden();
@@ -756,7 +762,11 @@ test('while Done saves, nothing in Customise Home can be moved', async ({
   // Inert until it is back: the cards' buttons, their handles and the
   // switch, but not Done's row.
   const resting = panel.locator('[inert]');
-  await expect(resting.getByRole('button', { name: 'Up' })).toHaveCount(9);
+  // Each shown card's Up, "Move To receive up", whole: as a part, "up"
+  // would find Show Returns to suppliers… too.
+  await expect(
+    resting.getByRole('button', { name: /^Move .+ up$/ }),
+  ).toHaveCount(9);
   await expect(resting.getByRole('button', { name: /^Drag / })).toHaveCount(9);
   await expect(resting.getByRole('switch')).toHaveCount(1);
   await expect(resting.getByRole('button', { name: 'Saving…' })).toHaveCount(0);

@@ -27,8 +27,63 @@ describe("a tile's words", () => {
       tileWords(intl, homeCard({ kind: 'returnsOpen' }), 30),
     ).toMatchObject({
       tone: 'quiet',
-      summary: 'No returns open',
+      summary: 'No open returns from customers',
     });
+  });
+
+  // ADR-098, S11a and S13a: each returns tile names its list first, so it
+  // says whose returns they are and which way the goods go, the filter's
+  // own word after it; and its quiet words, in each language.
+  it('names each returns tile by its list and its filter, and says when it is quiet, in each language', () => {
+    const words = (
+      locale: string,
+      messages: Record<string, string>,
+      kind: 'returnsOpen' | 'toShipBack' | 'waitingForSupplier',
+    ) => {
+      const { title, summary } = tileWords(
+        intlFor(locale, messages),
+        homeCard({ kind }),
+        30,
+      );
+      return [title, summary];
+    };
+
+    expect(words('en', en, 'returnsOpen')).toEqual([
+      'Returns from customers · Open',
+      'No open returns from customers',
+    ]);
+    expect(words('en', en, 'toShipBack')).toEqual([
+      'Returns to suppliers · To ship back',
+      'No returns to ship back',
+    ]);
+    expect(words('en', en, 'waitingForSupplier')).toEqual([
+      'Returns to suppliers · Waiting for the supplier',
+      'No returns waiting for a supplier',
+    ]);
+    expect(words('fr-CA', fr, 'returnsOpen')).toEqual([
+      'Retours des clients · En cours',
+      'Aucun retour de client en cours',
+    ]);
+    expect(words('fr-CA', fr, 'toShipBack')).toEqual([
+      'Retours aux fournisseurs · À renvoyer',
+      'Aucun retour à renvoyer',
+    ]);
+    expect(words('fr-CA', fr, 'waitingForSupplier')).toEqual([
+      'Retours aux fournisseurs · En attente du fournisseur',
+      'Aucun retour en attente d’un fournisseur',
+    ]);
+    expect(words('zh-Hans', zh, 'returnsOpen')).toEqual([
+      '客户退回 · 未结',
+      '没有未结的客户退回',
+    ]);
+    expect(words('zh-Hans', zh, 'toShipBack')).toEqual([
+      '退给供应商 · 待发回',
+      '没有待发回的退货',
+    ]);
+    expect(words('zh-Hans', zh, 'waitingForSupplier')).toEqual([
+      '退给供应商 · 等供应商答复',
+      '没有等供应商答复的退货',
+    ]);
   });
 
   // 108a: Low stock counts codes and Expiring soon lots at each place,
