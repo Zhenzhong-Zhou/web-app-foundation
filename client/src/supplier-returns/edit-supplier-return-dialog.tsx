@@ -41,11 +41,17 @@ export function EditSupplierReturnDialog({
   supplierReturn,
   onClose,
   onSaved,
+  focusOn = 'quantity',
 }: {
   open: boolean;
   supplierReturn: SupplierReturnDetail;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  /**
+   * Where it opens: the first quantity, or the supplier's return number,
+   * which Ship back's amber line asks for (ADR-098, 10a).
+   */
+  focusOn?: 'quantity' | 'supplierNumber';
 }) {
   const intl = useIntl();
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
@@ -249,7 +255,11 @@ export function EditSupplierReturnDialog({
                       key={field}
                       id={field}
                       label={label}
-                      autoFocus={index === 0 && fieldIndex === 0}
+                      autoFocus={
+                        focusOn === 'quantity' &&
+                        index === 0 &&
+                        fieldIndex === 0
+                      }
                       value={quantities[field] ?? ''}
                       onChange={(event) =>
                         setQuantities((current) => ({
@@ -320,6 +330,7 @@ export function EditSupplierReturnDialog({
                 id: 'supplierReturns.supplierReturnNumber',
                 defaultMessage: 'Supplier’s return number',
               })}
+              autoFocus={focusOn === 'supplierNumber'}
               value={supplierNumber}
               onChange={(event) => setSupplierNumber(event.target.value)}
               slotProps={{ htmlInput: { maxLength: 100 } }}

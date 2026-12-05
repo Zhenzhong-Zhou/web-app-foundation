@@ -12,9 +12,10 @@ import {
 
 /**
  * Raising a return to a supplier through the browser (ADR-098, R1, R2):
- * rows 1 to 4 of the ADR's interaction table. Seeded through the API up to
- * a confirmed purchase received in part: receiving has its own journey.
- * freshOrg, because numbers are asserted from SR-000001.
+ * rows 1 to 4 of the ADR's interaction table; shipping it back and its
+ * undo (R3, R4), rows 5 to 10. Seeded through the API up to a confirmed
+ * purchase received in part: receiving has its own journey. freshOrg,
+ * because numbers are asserted from SR-000001.
  */
 
 /**
@@ -111,9 +112,59 @@ async function seedReceived(api: APIRequestContext) {
     orderNumber: order.number,
     partner,
     shelf,
+    vitamin: vitamin.variantId,
     lot0402: lotId('VC-0402'),
   };
 }
+
+/** Lot VC-0402 raised to go back, 12 of it, through the API: rows 1 to 4. */
+async function raised(
+  api: APIRequestContext,
+  seeded: Awaited<ReturnType<typeof seedReceived>>,
+  supplierReturnNumber?: string,
+  quantity = '12',
+) {
+  const { supplierReturn } = await created<{
+    supplierReturn: { id: string; number: string };
+  }>(
+    await api.post('/v1/supplier-returns', {
+      data: {
+        orderId: seeded.orderId,
+        supplierReturnNumber,
+        lines: [
+          {
+            variantId: seeded.vitamin,
+            lots: [{ lotId: seeded.lot0402, quantity }],
+            reason: 'damaged',
+            answerWanted: 'credit',
+          },
+        ],
+      },
+    }),
+  );
+  return supplierReturn;
+}
+
+/** A place marked not available, where goods set apart wait (ADR-042). */
+async function quarantine(api: APIRequestContext) {
+  const place = await createLocation(api, { name: 'Quarantine' });
+  const marked = await api.patch(`/v1/locations/${place.id}`, {
+    data: { isAvailable: false },
+  });
+  expect(marked.ok(), await marked.text()).toBeTruthy();
+  return place;
+}
+
+/** What the purchase's line of the vitamin says it returned. */
+async function returnedOn(api: APIRequestContext, orderId: string) {
+  const order = (await (await api.get(`/v1/orders/${orderId}`)).json()) as {
+    lines: { sku: string; quantityReturned: string }[];
+  };
+  return order.lines.find((line) => line.sku === 'E2E-VITC')!.quantityReturned;
+}
+
+const shipBack = (page: Page) =>
+  page.getByRole('button', { name: 'Ship back…', exact: true });
 
 /** What a lot's page says of where it is, as the API reads it. */
 async function onHand(api: APIRequestContext, lotId: string) {
@@ -270,4 +321,291 @@ test('a Stock row’s Actions, Return to supplier…: a lot received by hand ope
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   await expect(actions).toBeFocused();
+});
+
+test('an open return’s goods at a place marked available: Move…, Inventory’s Move with the lot and quantity filled; saved, the line read again (row 5)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  await quarantine(freshOrg.api);
+  // The whole lot, all of it at the shelf.
+  const supplierReturn = await raised(
+    freshOrg.api,
+    seeded,
+    'PX-RMA-8821',
+    '60',
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  const line = page.getByRole('alert').filter({
+    hasText: '60 of lot VC-0402 can still be picked for a sale.',
+  });
+  await expect(line).toContainText(
+    `They sit at ${seeded.shelf.name}, a place marked available.`,
+  );
+  await line.getByRole('button', { name: 'Move…' }).click();
+
+  const move = page.getByRole('dialog', { name: 'Move to another location' });
+  await expect(move.getByText(/lot VC-0402 at/)).toBeVisible();
+  await expect(move.getByRole('textbox', { name: 'Quantity' })).toHaveValue(
+    '60.0000',
+  );
+  await move.getByRole('combobox', { name: 'To' }).click();
+  await page.getByRole('option', { name: 'Quarantine' }).click();
+  await move.getByRole('button', { name: 'Move', exact: true }).click();
+
+  await expect(move).toBeHidden();
+  await expect(line).toBeHidden();
+  await expect(page).toHaveURL(
+    new RegExp(`/supplier-returns/${supplierReturn.id}$`),
+  );
+});
+
+test('Ship back…: each lot’s shelves proposed, the place not available first, focus on Carrier; Escape, focus on Ship back… (row 6)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const apart = await quarantine(freshOrg.api);
+  await created(
+    await freshOrg.api.post('/v1/stock/movements', {
+      data: {
+        variantId: seeded.vitamin,
+        lotId: seeded.lot0402,
+        fromLocationId: seeded.shelf.id,
+        toLocationId: apart.id,
+        quantity: '8',
+        reason: 'transfer',
+      },
+    }),
+  );
+  const supplierReturn = await raised(freshOrg.api, seeded);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await shipBack(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Ship back · ${supplierReturn.number}`,
+  });
+  await expect(dialog.getByLabel('Carrier')).toBeFocused();
+  const rows = dialog.getByRole('row');
+  // The 8 set apart first, then 4 from the shelf.
+  await expect(rows.nth(1)).toContainText('Quarantine');
+  await expect(rows.nth(1)).toContainText('Not available');
+  await expect(rows.nth(1)).toContainText('8');
+  await expect(rows.nth(2)).toContainText(seeded.shelf.name);
+  await expect(rows.nth(2)).toContainText('4');
+  await expect(
+    dialog.getByText('No supplier’s return number yet.'),
+  ).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(shipBack(page)).toBeFocused();
+});
+
+test('Ship back: stock falls, the purchase’s Returned rises, it waits for its supplier at its title; Back, where it was opened from (row 7)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await raised(freshOrg.api, seeded, 'PX-RMA-8821');
+  const before = await onHand(freshOrg.api, seeded.lot0402);
+  expect(before).toEqual(['60.0000']);
+  await signInAs(page, freshOrg.api);
+  // The Returns page, where To suppliers will list it (step 13).
+  await page.goto('/return-authorizations');
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await shipBack(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Ship back · ${supplierReturn.number}`,
+  });
+  await dialog.getByLabel('Carrier').fill('Purolator');
+  await dialog.getByLabel('Collected by').fill('Sam Lee');
+  await dialog.getByRole('button', { name: 'Ship back', exact: true }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText(
+      `Shipped back. ${supplierReturn.number} now waits for Pacific Extracts.`,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: supplierReturn.number }),
+  ).toBeFocused();
+  await expect(
+    page.getByText(/^Sent, waiting for the supplier · /),
+  ).toBeVisible();
+  await expect(page.getByText(/Purolator/)).toBeVisible();
+  expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(['48.0000']);
+  expect(await returnedOn(freshOrg.api, seeded.orderId)).toBe('12.0000');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/return-authorizations$/);
+});
+
+test('Ship back after the shelf changed, or with stock held: refused, nothing moved, the lot and the gap named, focus on Choose shelves (row 8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await raised(freshOrg.api, seeded, 'PX-RMA-8821');
+  const aisle = await createLocation(freshOrg.api, { name: 'Aisle 2' });
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await shipBack(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Ship back · ${supplierReturn.number}`,
+  });
+  await expect(dialog.getByRole('row').nth(1)).toContainText('12');
+
+  // Moved while the dialog was open: the shelf proposed holds 5 now.
+  await created(
+    await freshOrg.api.post('/v1/stock/movements', {
+      data: {
+        variantId: seeded.vitamin,
+        lotId: seeded.lot0402,
+        fromLocationId: seeded.shelf.id,
+        toLocationId: aisle.id,
+        quantity: '55',
+        reason: 'transfer',
+      },
+    }),
+  );
+  const before = await onHand(freshOrg.api, seeded.lot0402);
+  await dialog.getByRole('button', { name: 'Ship back', exact: true }).click();
+
+  await expect(dialog).toContainText(
+    `${seeded.shelf.name} holds 5 of lot VC-0402, not 12. Choose shelves again; nothing moved.`,
+  );
+  await expect(
+    dialog.getByRole('button', { name: 'Choose shelves' }),
+  ).toBeFocused();
+  expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(before);
+
+  // Read again: the 12 proposed from Aisle 2 now. A confirmed sale of
+  // 100 holds all but 6 of the 106 usable.
+  await expect(dialog.getByRole('row').nth(1)).toContainText('Aisle 2');
+  const customer = await createPartner(freshOrg.api, {
+    name: 'Harbour Foods',
+  });
+  const { order: sale } = await created<{
+    order: { id: string; number: string };
+  }>(
+    await freshOrg.api.post('/v1/orders', {
+      data: {
+        partnerId: customer.id,
+        direction: 'sale',
+        lines: [
+          {
+            variantId: seeded.vitamin,
+            quantityOrdered: '100',
+            unitPrice: '9.50',
+            currency: 'CAD',
+          },
+        ],
+      },
+    }),
+  );
+  const confirmed = await freshOrg.api.patch(`/v1/orders/${sale.id}`, {
+    data: { status: 'confirmed' },
+  });
+  expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+
+  await dialog.getByRole('button', { name: 'Ship back', exact: true }).click();
+  await expect(dialog).toContainText(
+    `Only 6 of VC-0402 can go: 100 are held for ${sale.number}. Ship that order first, or choose another lot.`,
+  );
+  await expect(
+    dialog.getByRole('button', { name: 'Choose shelves' }),
+  ).toBeFocused();
+  expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(before);
+});
+
+test('a waiting return’s Print opens the paper in a new tab (row 9)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await raised(freshOrg.api, seeded, 'PX-RMA-8821');
+  await created(
+    await freshOrg.api.post(
+      `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+      { data: { carrier: 'Purolator' } },
+    ),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+  await expect(
+    page.getByText(/^Sent, waiting for the supplier · /),
+  ).toBeVisible();
+
+  const opened = page.waitForEvent('popup');
+  const asked = page
+    .context()
+    .waitForEvent('request', (request) =>
+      request.url().includes(`/supplier-returns/${supplierReturn.id}/pdf`),
+    );
+  await page.getByRole('link', { name: 'Print', exact: true }).click();
+  const tab = await opened;
+
+  // The paper, in the app's language, in the tab just opened.
+  const pdf = await asked;
+  expect(new URL(pdf.url()).searchParams.get('locale')).toBe('en');
+  const file = await page.request.get(pdf.url());
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-type']).toContain('application/pdf');
+  await tab.close();
+});
+
+test('a waiting return’s More, then Undo ship back: asks why, each lot back on its shelf, open again, its ship back struck through (row 10)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const supplierReturn = await raised(freshOrg.api, seeded, 'PX-RMA-8821');
+  await created(
+    await freshOrg.api.post(
+      `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+      { data: { carrier: 'Purolator' } },
+    ),
+  );
+  expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(['48.0000']);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page
+    .getByRole('menuitem', { name: 'Undo ship back', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', {
+    name: `Undo ship back · ${supplierReturn.number}`,
+  });
+  await expect(dialog.getByRole('textbox', { name: 'Why' })).toBeFocused();
+  await dialog
+    .getByRole('textbox', { name: 'Why' })
+    .fill('Recorded a day early');
+  await dialog.getByRole('button', { name: 'Undo ship back' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText(`Ship back undone. ${supplierReturn.number} is open again.`),
+  ).toBeVisible();
+  await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Shipped back .* · Purolator$/)).toHaveCSS(
+    'text-decoration-line',
+    'line-through',
+  );
+  await expect(
+    page.getByText(
+      /^Undone .*: Recorded a day early\. Each lot went back on the shelf it left\.$/,
+    ),
+  ).toBeVisible();
+  await expect(shipBack(page)).toBeVisible();
+  expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(['60.0000']);
+  expect(await returnedOn(freshOrg.api, seeded.orderId)).toBe('0.0000');
 });

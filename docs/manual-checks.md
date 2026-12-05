@@ -5824,8 +5824,8 @@ site, after a deploy that changes the setting, the route or the relay.
   return and raises none; one without See prices reads no price. In
   Français and 中文 each refusal reads in its language, quantities as the
   page writes them, 40 not 40.0000.
-- **MC-4402** *(ADR-098, R3, R4)* Ship back and its undo, on the server
-  until the dialog comes (step 11). With 8 of a lot moved to a place
+- **MC-4402** *(ADR-098, R3, R4)* Ship back and its undo, as the server
+  takes them; MC-4407 walks the dialog. With 8 of a lot moved to a place
   marked not available and the rest on a shelf, raise a return for 12
   of an item and 10 of that lot, and ship it back with no shelves named:
   the 8 leave the place not available first, then 2 from the shelf; the
@@ -5951,6 +5951,44 @@ site, after a deploy that changes the setting, the route or the relay.
   Where it stands, with expired stock not usable, says to send it back
   to its supplier from its lot's page or write it off. In Français and
   中文 every word reads in its language.
+- **MC-4407** *(ADR-098, R3, R4)* Ship back and its undo on the return's
+  page. On an open return of a whole lot, with no supplier's return
+  number, all of the lot on a shelf marked available: the page says in
+  amber "60 of lot … can still be picked for a sale. They sit at …, a
+  place marked available.", with Move…; it opens Move to another
+  location with the lot and 60 filled; move them to a place marked not
+  available, and the line goes. Ship back…: "Ship back · SR-…", "The
+  goods are leaving now. This takes them out of stock.", focus on
+  Carrier; the lot and the shelf it leaves from, Not available beside
+  that place, an expired lot marked Expired and taken; "No supplier's
+  return number yet." in amber, never refused, its Add it opening Edit
+  at Supplier's return number, and once saved the line goes and what was
+  typed stays. Escape: focus back on Ship back…. Choose shelves draws the
+  lot at each shelf with a field, an expired one too, and "Lot … must
+  add up to 60."; Use the shelves proposed goes back. Move some of the
+  lot off the shelf proposed while the dialog is open and press Ship
+  back: refused, "… holds … of lot …, not 60. Choose shelves again;
+  nothing moved.", focus on Choose shelves, the shelves read again. A
+  confirmed sale holding the stock: refused, "Only … of … can go: … are
+  held for SO-…". With less on hand than the return sends: "Only … of
+  the 60 of lot … are on hand. A return goes back whole: edit it to …
+  first, then ship it back.", with Edit the return, and Ship back off;
+  with none, "None of lot … is on hand.", with See the lot. Ship back
+  with a carrier and Collected by: "Shipped back. SR-… now waits for
+  …", focus on its title, "Sent, waiting for the supplier · since
+  today", Shipped back with the day and the carrier, Collected by;
+  Inventory falls and the purchase's Returned rises. Edit shipment
+  details: add the tracking number, and the page and the paper read it.
+  Print, on the page and in the dialog as Print the paper, opens the PDF
+  in a new tab. More, then Undo ship back: "Undo ship back · SR-…", Why
+  required; undone, "Ship back undone. SR-… is open again.", focus on its
+  title, Open, the ship back struck through with who and when, "Undone …
+  by …: the reason given. Each lot went back on the shelf it left.", and
+  Inventory as it was. A role without Ship (a buyer) has no Ship back…
+  and reads "Your role does not include shipping goods back to a
+  supplier. To do more, ask …"; one with Orders' view alone reads "…
+  changing supplier returns or shipping them back …". In Français and 中文
+  every word reads in its language.
 
 ## Regressions
 
@@ -8988,3 +9026,6 @@ first.
   and with none, its four ways in, and an expired lot's "send it back to
   its supplier" again (R9): MC-4406 added; MC-4405 opened by Print; two
   Choose lots checks name the link again.
+- 2026-12-04: ADR-098, the Ship back dialog, its amber lines, Move…, the
+  undo and the shipment's details on the return's page: MC-4407 added;
+  MC-4402 is the server's half.

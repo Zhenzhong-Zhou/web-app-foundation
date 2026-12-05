@@ -4,7 +4,11 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { SupplierReturnDetail } from '../api/types.gen';
+import type {
+  Location,
+  StockCodePlaces,
+  SupplierReturnDetail,
+} from '../api/types.gen';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { SupplierReturnPage } from './supplier-return-page';
@@ -142,9 +146,12 @@ describe('SupplierReturnPage', () => {
     ).not.toBeInTheDocument();
     expect(
       await screen.findByText(
-        'Your role does not include changing supplier returns. To do more, ask Demo Owner.',
+        'Your role does not include changing supplier returns or shipping them back. To do more, ask Demo Owner.',
       ),
     ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ship back…' }),
+    ).not.toBeInTheDocument();
   });
 
   it('says how many days it has waited once sent', async () => {
@@ -226,5 +233,281 @@ describe('SupplierReturnPage', () => {
         },
       ],
     });
+  });
+
+  it('offers Ship back… to whoever may ship, and a buyer without orders.ship reads whom to ask', async () => {
+    server.use(
+      http.get('/api/v1/account/membership', () =>
+        HttpResponse.json({ whomToAsk: [{ name: 'Demo Owner' }] }),
+      ),
+    );
+    const { unmount } = renderPage(OPEN, ['orders.view', 'orders.ship']);
+    expect(
+      await screen.findByRole('button', { name: 'Ship back…' }),
+    ).toBeVisible();
+    unmount();
+
+    renderPage(OPEN, ['orders.view', 'orders.update']);
+    expect(
+      await screen.findByText(
+        'Your role does not include shipping goods back to a supplier. To do more, ask Demo Owner.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ship back…' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('says in amber what can still be picked, and Move… opens Inventory’s Move with the lot and quantity filled, the line read again after', async () => {
+    const user = userEvent.setup();
+    const AISLE: Location = {
+      id: 'aisle-1a',
+      type: 'shelf',
+      name: '1-A',
+      code: null,
+      parentId: null,
+      isAvailable: true,
+      isActive: true,
+      address: null,
+    };
+    const QUARANTINE: Location = {
+      ...AISLE,
+      id: 'quarantine',
+      name: 'Quarantine',
+      isAvailable: false,
+    };
+    const PICKABLE: SupplierReturnDetail = {
+      ...OPEN,
+      lines: [
+        {
+          ...OPEN.lines[0]!,
+          pickable: '4.0000',
+          pickableAt: [
+            {
+              lotId: 'lot-0402',
+              lotCode: 'VC-0402',
+              locationId: 'aisle-1a',
+              locationName: '1-A',
+              locationCode: null,
+              locationPath: ['Main', 'Aisle 1'],
+              quantity: '4.0000',
+            },
+          ],
+        },
+      ],
+    };
+    const PLACES: StockCodePlaces = {
+      places: [
+        {
+          locationId: 'aisle-1a',
+          locationName: '1-A',
+          locationCode: null,
+          locationPath: ['Main', 'Aisle 1'],
+          isAvailable: true,
+          onHand: '4.0000',
+          lots: [
+            {
+              id: 'pile-1',
+              variantId: 'v-vitc',
+              sku: 'VITC-100',
+              productName: 'Vitamin C 500 mg',
+              variantName: '100 tablets',
+              unitOfMeasure: 'bottle',
+              locationId: 'aisle-1a',
+              locationName: '1-A',
+              locationCode: null,
+              lotId: 'lot-0402',
+              lotCode: 'VC-0402',
+              lotExpiresAt: '2027-06-30',
+              lotExpiry: 'date',
+              lotIsAssigned: false,
+              lotSupplierLot: null,
+              lotFormerCode: null,
+              quantity: '4.0000',
+              emptiedOn: null,
+              issuedToRun: null,
+            },
+          ],
+        },
+      ],
+    };
+    const moved: unknown[] = [];
+    renderPage(PICKABLE, [
+      'orders.view',
+      'orders.ship',
+      'stock.view',
+      'stock.move',
+      'locations.view',
+    ]);
+    server.use(
+      http.get('/api/v1/supplier-returns/sr-7', () =>
+        HttpResponse.json({ supplierReturn: moved.length ? OPEN : PICKABLE }),
+      ),
+      http.get('/api/v1/stock/by-code/v-vitc/places', ({ request }) =>
+        new URL(request.url).searchParams.get('locationId') === 'aisle-1a'
+          ? HttpResponse.json(PLACES)
+          : HttpResponse.json({ places: [] }),
+      ),
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([AISLE, QUARANTINE]),
+      ),
+      http.post('/api/v1/stock/movements', async ({ request }) => {
+        moved.push(await request.json());
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    const line = await screen.findByText('can still be picked for a sale.', {
+      exact: false,
+    });
+    expect(line.closest('[role="alert"]')).toHaveTextContent(
+      '4 of lot VC-0402 can still be picked for a sale. They sit at Main › Aisle 1 › 1-A, a place marked available.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Move…' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Move to another location',
+    });
+    expect(within(dialog).getByText(/lot/)).toHaveTextContent(
+      'VITC-100 · lot VC-0402 at 1-A',
+    );
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Quantity' }),
+    ).toHaveValue('4.0000');
+    await user.click(within(dialog).getByRole('combobox', { name: 'To' }));
+    await user.click(screen.getByRole('option', { name: 'Quarantine' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+
+    await waitFor(() => expect(moved).toHaveLength(1));
+    expect(moved[0]).toMatchObject({
+      variantId: 'v-vitc',
+      lotId: 'lot-0402',
+      fromLocationId: 'aisle-1a',
+      toLocationId: 'quarantine',
+      quantity: '4.0000',
+      reason: 'transfer',
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByText('can still be picked for a sale.', {
+          exact: false,
+        }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('undoes a ship back under More, asking why, and reads it open again with its ship back struck through', async () => {
+    const user = userEvent.setup();
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      carrier: 'Purolator',
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+    };
+    const sent: unknown[] = [];
+    renderPage(SENT, ['orders.view', 'orders.ship']);
+    server.use(
+      http.get('/api/v1/supplier-returns/sr-7', () =>
+        HttpResponse.json({
+          supplierReturn: sent.length
+            ? {
+                ...SENT,
+                status: 'open',
+                undoneAt: '2026-12-06T18:00:00.000Z',
+                undoneByName: 'Demo Owner',
+                undoReason: 'Recorded a day early',
+              }
+            : SENT,
+        }),
+      ),
+      http.post(
+        '/api/v1/supplier-returns/sr-7/undo-ship-back',
+        async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({ supplierReturn: SENT });
+        },
+      ),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Undo ship back' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Undo ship back · SR-000007',
+    });
+    const why = within(dialog).getByRole('textbox', { name: 'Why' });
+    await waitFor(() => expect(why).toHaveFocus());
+    await user.type(why, 'Recorded a day early');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Undo ship back' }),
+    );
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ reason: 'Recorded a day early' }]),
+    );
+    expect(await screen.findByText('Open')).toBeVisible();
+    const struck = screen.getByText(
+      /^Shipped back .* by Dock Hand · Purolator$/,
+    );
+    expect(struck).toHaveStyle({ textDecoration: 'line-through' });
+    expect(
+      screen.getByText(
+        /^Undone .* by Demo Owner: Recorded a day early\. Each lot went back on the shelf it left\.$/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'More' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ship back…' })).toBeVisible();
+  });
+
+  it('edits a waiting return’s shipment details, for whoever may ship', async () => {
+    const user = userEvent.setup();
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      carrier: 'Purolator',
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+    };
+    const sent: unknown[] = [];
+    server.use(
+      http.patch(
+        '/api/v1/supplier-returns/sr-7/shipment',
+        async ({ request }) => {
+          sent.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    renderPage(SENT, ['orders.view', 'orders.ship']);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit shipment details' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Edit shipment details',
+    });
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Tracking number' }),
+      '3312 8840 119',
+    );
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Collected by' }),
+      'Sam Lee',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          carrier: 'Purolator',
+          trackingNumber: '3312 8840 119',
+          collectedBy: 'Sam Lee',
+        },
+      ]),
+    );
   });
 });

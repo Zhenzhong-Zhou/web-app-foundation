@@ -857,6 +857,46 @@ const SCREENS: Screen[] = [
     },
     ready: (page) => page.getByText('Credit expected, before tax'),
   },
+  ...(['proposed', 'chosen'] as const).map((shelves) => ({
+    // Ship back… (ADR-098, R3): the shelves proposed, then Choose shelves'
+    // lot table; the amber line for the supplier's number missing.
+    name: `a supplier return, Ship back…${shelves === 'chosen' ? ', Choose shelves' : ''}`,
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open: async (page: Page) => {
+      await page.getByRole('button', { name: 'Ship back…' }).click();
+      if (shelves === 'chosen') {
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Choose shelves' })
+          .click();
+      }
+    },
+    ready: (page: Page) =>
+      page.getByRole('dialog').getByRole('button', {
+        name:
+          shelves === 'chosen' ? 'Use the shelves proposed' : 'Choose shelves',
+      }),
+  })),
   {
     // Return to supplier… from a purchase (ADR-098, R1): what it received,
     // by lot, its places and the credit expected as the preview sends it.

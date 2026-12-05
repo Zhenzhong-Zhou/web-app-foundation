@@ -981,6 +981,48 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws no money and no change for a reader with orders.view alone, and says whom to ask" ·
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "asks before cancelling, and reads the return again after" ·
   MC-4406
+- **Ship back… is offered on an open return to whoever may ship,** and
+  in its place a reader who may not reads one line saying whom to ask;
+  Undo ship back sits under More while the return waits, and Edit
+  shipment details beside its Shipped back, for whoever may ship.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "offers Ship back… to whoever may ship, and a buyer without orders.ship reads whom to ask" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "edits a waiting return’s shipment details, for whoever may ship" ·
+  MC-4407
+- **Ship back sends the shelves it shows:** the server's proposal, or
+  those Choose shelves names, Ship's lot table with an expired lot
+  taking a quantity, so a shelf changed since the dialog read it, or
+  stock held meanwhile, is refused with nothing moved, the shelves read
+  again and focus on Choose shelves. Where less of a lot or item is on
+  hand than the return sends, the dialog says so before the press, with
+  Edit, and Ship back stays off: a return goes back whole.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "sends the shelves shown and the details typed, an empty one clearing" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "chooses shelves through Ship’s lot table, an expired lot taking a quantity, and sends what is typed" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says where less is on hand than it sends, links to Edit or the lot, and keeps Ship back off" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Ship back after the shelf changed, or with stock held: refused, nothing moved, the lot and the gap named, focus on Choose shelves (row 8)" ·
+  MC-4407
+- **A missing supplier's return number is one amber line at Ship back,
+  never a refusal,** its Add it opening Edit at that field for whoever
+  may change the return, the shelves read again once it is saved.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says in amber that the supplier’s return number is missing, never refusing, and Add it opens Edit at it" ·
+  MC-4407
+- **An open return's page says in amber how much of its goods can still
+  be picked for a sale, and where,** a line for each lot at each place
+  marked available as the server sends it, with Move…, Inventory's own,
+  its lot and quantity filled, the line read again once it is saved.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "says in amber what can still be picked, and Move… opens Inventory’s Move with the lot and quantity filled, the line read again after" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "an open return’s goods at a place marked available: Move…, Inventory’s Move with the lot and quantity filled; saved, the line read again (row 5)" ·
+  MC-4407
+- **A ship back undone stays on the return's page, struck through,**
+  with who shipped it back and when, then who undid it, when and why.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "undoes a ship back under More, asking why, and reads it open again with its ship back struck through" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a waiting return’s More, then Undo ship back: asks why, each lot back on its shelf, open again, its ship back struck through (row 10)" ·
+  MC-4407
 
 ## The packing slip, the purchase order and the supplier return
 

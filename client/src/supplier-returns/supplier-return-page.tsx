@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -18,30 +19,40 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
+  StockCodePlaces,
+  StockPile,
   SupplierReturnDetail,
   SupplierReturnEnvelope,
+  SupplierReturnLine,
+  SupplierReturnPickablePlace,
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
 import { FormError } from '../components/form-error';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
+import { MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
-import { api } from '../lib/api';
+import { MoveStockDialog } from '../inventory/move-stock-dialog';
+import { placeName } from '../inventory/stock-places';
+import { api, withQuery } from '../lib/api';
+import { toScaled } from '../lib/decimal';
 import { daysUntil } from '../lib/expiry';
 import {
   displayQuantity,
+  formatDate,
   formatDay,
   formatMoney,
+  formatQuantity,
   NO_VALUE,
   SEPARATOR,
 } from '../lib/format';
@@ -50,11 +61,16 @@ import { useRecordOpened } from '../lib/recent';
 import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useFocusWhen } from '../lib/use-focus-when';
+import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { leavesOf } from '../locations/tree';
 import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
+import { ShipBackDetailsDialog } from './ship-back-details-dialog';
+import { ShipBackDialog } from './ship-back-dialog';
+import { UndoShipBackDialog } from './undo-ship-back-dialog';
 import { answerLabel, reasonLabel, supplierReturnStatus } from './words';
 
 /**
@@ -73,6 +89,59 @@ const NO_UPDATE = defineMessages({
     defaultMessage: 'Your role does not include changing supplier returns.',
   },
 });
+
+/** The same where Ship back… would be (the seventh board's Not allowed). */
+const NO_SHIP = defineMessages({
+  ask: {
+    id: 'supplierReturns.noShip.ask',
+    defaultMessage:
+      'Your role does not include shipping goods back to a supplier. To do more, ask {names}.',
+  },
+  none: {
+    id: 'supplierReturns.noShip.none',
+    defaultMessage:
+      'Your role does not include shipping goods back to a supplier.',
+  },
+});
+
+/** Neither: one line for both. */
+const NO_CHANGE_OR_SHIP = defineMessages({
+  ask: {
+    id: 'supplierReturns.noChangeOrShip.ask',
+    defaultMessage:
+      'Your role does not include changing supplier returns or shipping them back. To do more, ask {names}.',
+  },
+  none: {
+    id: 'supplierReturns.noChangeOrShip.none',
+    defaultMessage:
+      'Your role does not include changing supplier returns or shipping them back.',
+  },
+});
+
+/** Which verb a quantity takes, "1 sits", "4 sit": one read as text. */
+function countOf(quantity: string): 'one' | 'other' {
+  return toScaled(quantity) === 10_000n ? 'one' : 'other';
+}
+
+/**
+ * How much of what the return sends sits at one available place: the
+ * smaller of the two figures the server sent, the pile there and what the
+ * return holds of its lot or item, compared exactly (ADR-025), nothing
+ * added up.
+ */
+function pickableThere(
+  line: SupplierReturnLine,
+  place: SupplierReturnPickablePlace,
+): string {
+  const held =
+    line.lots.find((lot) => lot.lotId === place.lotId)?.quantity ??
+    line.quantity;
+  const there = toScaled(place.quantity);
+  const wanted = toScaled(held);
+  return there !== null && wanted !== null && wanted < there
+    ? held
+    : place.quantity;
+}
 
 /**
  * One return to a supplier (ADR-098; the first board): its status and,
@@ -96,7 +165,24 @@ export function SupplierReturnPage() {
   useRecordOpened('supplierReturn', id, supplierReturn !== null);
   const showSkeleton = useDelayedFlag(loading);
   const [editing, setEditing] = useState(false);
+  const [editFocus, setEditFocus] = useState<'quantity' | 'supplierNumber'>(
+    'quantity',
+  );
+  // Ship back's, where Edit was opened over it: its shelves read again.
+  const [afterEdit, setAfterEdit] = useState<(() => void) | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [shipping, setShipping] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
+  // Inventory's own Move, for goods still at a place marked available
+  // (11a): the pile as Stock reads it, and how much of it to move.
+  const [moving, setMoving] = useState<{
+    row: StockPile;
+    filled: string;
+  } | null>(null);
+  // The places, read once a Move… is first pressed, for Move's To.
+  const [movedOnce, setMovedOnce] = useState(false);
+  const { locations, answered: placesAnswered } = useLocations(movedOnce);
 
   // Just raised: focus on its title, where the page begins (ADR-098's
   // table, row 2).
@@ -133,9 +219,55 @@ export function SupplierReturnPage() {
   }
 
   const open = supplierReturn.status === 'open';
+  const sent = supplierReturn.status === 'sent';
   const canUpdate = can('orders.update');
+  const canShip = can('orders.ship');
+  // Move…, Inventory's own: moving stock, reading its piles and places.
+  const canMove =
+    can('stock.move') && can('stock.view') && can('locations.view');
   const status = supplierReturnStatus(supplierReturn.status);
   const seesPrices = supplierReturn.creditExpected !== undefined;
+
+  /** Edit, from the page or over Ship back, at the field it names. */
+  function edit(focusOn: 'quantity' | 'supplierNumber', edited?: () => void) {
+    setAfterEdit(() => edited ?? null);
+    setEditFocus(focusOn);
+    setEditing(true);
+  }
+
+  /**
+   * Move… (11a): the pile read as Stock reads it, then Inventory's Move,
+   * its quantity filled; focus back on Move… as it closes.
+   */
+  async function startMoving(
+    button: HTMLElement,
+    line: SupplierReturnLine,
+    place: SupplierReturnPickablePlace,
+  ) {
+    setMovedOnce(true);
+    const { places } = await api<StockCodePlaces>(
+      withQuery(`/stock/by-code/${line.variantId}/places`, {
+        locationId: place.locationId,
+      }),
+    );
+    const row = places
+      .flatMap((each) => each.lots)
+      .find(
+        (pile) =>
+          pile.locationId === place.locationId && pile.lotId === place.lotId,
+      );
+    // Moved meanwhile: the line read again says where they are now.
+    if (!row) {
+      await reload();
+      return;
+    }
+    openDialog(() =>
+      setMoving({
+        row,
+        filled: formatQuantity(pickableThere(line, place)),
+      }),
+    )({ currentTarget: button });
+  }
 
   return (
     <Stack spacing={3}>
@@ -193,7 +325,7 @@ export function SupplierReturnPage() {
             {open && canUpdate && (
               <Button
                 variant="outlined"
-                onClick={openDialog(() => setEditing(true))}
+                onClick={openDialog(() => edit('quantity'))}
               >
                 {intl.formatMessage({
                   id: 'common.edit',
@@ -201,25 +333,133 @@ export function SupplierReturnPage() {
                 })}
               </Button>
             )}
+            {/* The goods leave (R3), whoever packs boxes. */}
+            {open && canShip && (
+              <Button onClick={openDialog(() => setShipping(true))}>
+                {intl.formatMessage({
+                  id: 'supplierReturns.shipBack.open',
+                  defaultMessage: 'Ship back…',
+                })}
+              </Button>
+            )}
+            {/* Recorded by mistake (R4), under More (the first board). */}
+            {sent && canShip && (
+              <MoreMenu
+                actions={[
+                  {
+                    label: intl.formatMessage({
+                      id: 'supplierReturns.undo.action',
+                      defaultMessage: 'Undo ship back',
+                    }),
+                    onSelect: () => setUndoing(true),
+                  },
+                ]}
+              />
+            )}
           </>
         }
       />
 
-      {open && !canUpdate && <WhomToAskRead {...NO_UPDATE} />}
+      {open && !canUpdate && !canShip && (
+        <WhomToAskRead {...NO_CHANGE_OR_SHIP} />
+      )}
+      {open && !canUpdate && canShip && <WhomToAskRead {...NO_UPDATE} />}
+      {open && canUpdate && !canShip && <WhomToAskRead {...NO_SHIP} />}
 
-      <Fields supplierReturn={supplierReturn} />
+      {/* An open return holds no stock (5a): what of it can still be
+          picked for a sale, and Move… to set it apart (11a). */}
+      {open &&
+        supplierReturn.lines.flatMap((line) =>
+          line.pickableAt.map((place) => (
+            <PickableLine
+              key={`${line.id} ${place.lotId ?? ''} ${place.locationId}`}
+              line={line}
+              place={place}
+              onMove={
+                canMove
+                  ? (button) => void startMoving(button, line, place)
+                  : undefined
+              }
+            />
+          )),
+        )}
+
+      <Fields
+        supplierReturn={supplierReturn}
+        onEditDetails={
+          canShip ? openDialog(() => setEditingDetails(true)) : undefined
+        }
+      />
+
+      {open && supplierReturn.shippedAt && supplierReturn.undoneAt && (
+        <UndoneShipBack supplierReturn={supplierReturn} />
+      )}
 
       <Lines supplierReturn={supplierReturn} seesPrices={seesPrices} />
 
       {seesPrices && <Money supplierReturn={supplierReturn} />}
 
+      <ShipBackDialog
+        key={shipping ? `ship-${supplierReturn.id}` : 'ship-closed'}
+        open={shipping}
+        supplierReturn={supplierReturn}
+        canUpdate={canUpdate}
+        onClose={() => setShipping(false)}
+        onEdit={edit}
+        onShipped={async () => {
+          await reload();
+          // The return's page, now waiting, at its title (the third
+          // board).
+          title.current?.focus();
+        }}
+      />
+
+      {/* After Ship back, so Edit opened from it stands over it. */}
       <EditSupplierReturnDialog
         key={editing ? `edit-${supplierReturn.id}` : 'edit-closed'}
         open={editing}
         supplierReturn={supplierReturn}
+        focusOn={editFocus}
         onClose={() => setEditing(false)}
+        onSaved={async () => {
+          await reload();
+          afterEdit?.();
+        }}
+      />
+
+      <UndoShipBackDialog
+        key={undoing ? `undo-${supplierReturn.id}` : 'undo-closed'}
+        open={undoing}
+        supplierReturn={supplierReturn}
+        onClose={() => setUndoing(false)}
+        onUndone={async () => {
+          await reload();
+          // Open again, at its title: More has gone with the ship back.
+          title.current?.focus();
+        }}
+      />
+
+      <ShipBackDetailsDialog
+        key={editingDetails ? `details-${supplierReturn.id}` : 'details-closed'}
+        open={editingDetails}
+        supplierReturn={supplierReturn}
+        onClose={() => setEditingDetails(false)}
         onSaved={reload}
       />
+
+      {moving && placesAnswered && (
+        <MoveStockDialog
+          mode="transfer"
+          row={moving.row}
+          filled={moving.filled}
+          locations={leavesOf(locations).filter((each) => each.isActive)}
+          tree={locations}
+          canSeePartners={can('partners.view')}
+          onClose={() => setMoving(null)}
+          // The line read again: gone once they sit apart (11a).
+          onMoved={reload}
+        />
+      )}
 
       <CancelDialog
         open={cancelling}
@@ -280,8 +520,17 @@ function Subtitle({
   );
 }
 
-/** The supplier's number, the ship back's details once it left, the note. */
-function Fields({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
+/**
+ * The supplier's number, the ship back's details once it left with Edit
+ * shipment details for whoever may ship back (the first board), the note.
+ */
+function Fields({
+  supplierReturn,
+  onEditDetails,
+}: {
+  supplierReturn: SupplierReturnDetail;
+  onEditDetails?: (event: { currentTarget: HTMLElement }) => void;
+}) {
   const intl = useIntl();
   const shipped = supplierReturn.shippedAt && !supplierReturn.undoneAt;
   return (
@@ -314,13 +563,30 @@ function Fields({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
             id: 'supplierReturns.shippedBack',
             defaultMessage: 'Shipped back',
           })}
-          value={[
-            formatDay(organizationDayOf(supplierReturn.shippedAt!)),
-            supplierReturn.carrier,
-            supplierReturn.trackingNumber,
-          ]
-            .filter(Boolean)
-            .join(SEPARATOR)}
+          value={
+            <>
+              {[
+                formatDay(organizationDayOf(supplierReturn.shippedAt!)),
+                supplierReturn.carrier,
+                supplierReturn.trackingNumber,
+              ]
+                .filter(Boolean)
+                .join(SEPARATOR)}
+              {onEditDetails && (
+                <Button
+                  variant="text"
+                  size="small"
+                  onClick={onEditDetails}
+                  sx={{ ml: 1 }}
+                >
+                  {intl.formatMessage({
+                    id: 'orders.shipmentDetails.title',
+                    defaultMessage: 'Edit shipment details',
+                  })}
+                </Button>
+              )}
+            </>
+          }
         />
       )}
       {shipped && (
@@ -345,6 +611,114 @@ function Fields({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
           }
         />
       )}
+    </Box>
+  );
+}
+
+/**
+ * Goods of an open return still at a place marked available (11a): how
+ * many can still be picked for a sale and where, in one amber line, with
+ * Move…, Inventory's own, to set them apart.
+ */
+function PickableLine({
+  line,
+  place,
+  onMove,
+}: {
+  line: SupplierReturnLine;
+  place: SupplierReturnPickablePlace;
+  /** Move…, for whoever may move stock; none otherwise. */
+  onMove?: (button: HTMLElement) => void;
+}) {
+  const intl = useIntl();
+  const quantity = pickableThere(line, place);
+  return (
+    <Alert
+      severity="warning"
+      action={
+        onMove && (
+          <Button
+            variant="outlined"
+            color="inherit"
+            size="small"
+            onClick={(event) => onMove(event.currentTarget)}
+          >
+            {intl.formatMessage({
+              id: 'inventory.menu.move',
+              defaultMessage: 'Move…',
+            })}
+          </Button>
+        )
+      }
+    >
+      {intl.formatMessage(
+        {
+          id: 'supplierReturns.pickable.line',
+          defaultMessage:
+            '<b>{quantity} of {tracked, select, yes {lot {lot}} other {{sku}}} can still be picked for a sale.</b> {count, select, one {It sits} other {They sit}} at {seen, select, yes {{place}, a place} other {a place}} marked available.',
+        },
+        {
+          b: (chunks: ReactNode[]) => <strong>{chunks}</strong>,
+          quantity: displayQuantity(quantity),
+          tracked: place.lotCode ? 'yes' : 'no',
+          lot: place.lotCode ?? '',
+          sku: line.sku,
+          count: countOf(quantity),
+          seen: place.locationName === null ? 'no' : 'yes',
+          place: placeName(place),
+        },
+      )}
+    </Alert>
+  );
+}
+
+/**
+ * A ship back undone (R4), kept as a voided shipment is: struck through,
+ * with who shipped it and when, then who undid it, when and why.
+ */
+function UndoneShipBack({
+  supplierReturn,
+}: {
+  supplierReturn: SupplierReturnDetail;
+}) {
+  const intl = useIntl();
+  return (
+    <Box>
+      <Typography
+        variant="body2"
+        sx={{ color: 'text.secondary', textDecoration: 'line-through' }}
+      >
+        {[
+          intl.formatMessage(
+            {
+              id: 'supplierReturns.undone.shipped',
+              defaultMessage: 'Shipped back {date} by {name}',
+            },
+            {
+              date: formatDay(organizationDayOf(supplierReturn.shippedAt!)),
+              name: supplierReturn.shippedByName ?? NO_VALUE,
+            },
+          ),
+          supplierReturn.carrier,
+          supplierReturn.trackingNumber,
+        ]
+          .filter(Boolean)
+          .join(SEPARATOR)}
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {intl.formatMessage(
+          {
+            id: 'supplierReturns.undone.note',
+            defaultMessage:
+              'Undone {date} by {name}: {reason}. Each lot went back on the shelf it left.',
+          },
+          {
+            date: formatDate(supplierReturn.undoneAt!),
+            name: supplierReturn.undoneByName ?? NO_VALUE,
+            reason: supplierReturn.undoReason,
+          },
+        )}
+      </Typography>
     </Box>
   );
 }

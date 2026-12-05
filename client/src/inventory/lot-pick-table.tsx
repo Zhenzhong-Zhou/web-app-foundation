@@ -52,12 +52,16 @@ const lotPinned = (ground: 'head' | 'paper') => (theme: Theme) => {
 
 /**
  * What the table reads of a lot: Ship's preview and Release's plan alike;
- * Ship's alone says whether it is short of the customer's days (2a).
+ * Ship's alone says whether it is short of the customer's days (2a). Ship
+ * back's shelves (ADR-098, R3) are piles, an item without lots among them,
+ * with no lot and an expiry it does not know the kind of.
  */
-type PickableLot = Pick<
-  IssuePlanLot,
-  'lotId' | 'code' | 'expiresAt' | 'expiry' | 'onHand' | 'expired'
-> & { shortDated?: boolean };
+type PickableLot = Pick<IssuePlanLot, 'expiresAt' | 'onHand' | 'expired'> & {
+  lotId: string | null;
+  code: string | null;
+  expiry: IssuePlanLot['expiry'] | null;
+  shortDated?: boolean;
+};
 
 /**
  * Choose lots, as Ship and Release both draw it (#282): a line's lots, each
@@ -70,6 +74,11 @@ type PickableLot = Pick<
  * cannot disagree. A lot with fewer days left than the customer needs,
  * the server's `shortDated`, says so under its expiry and may still be
  * taken (2a, A8).
+ *
+ * Ship back takes an expired lot, its way out (ADR-098, R3): with
+ * `takesExpired` it has a field like any other and no line says it cannot
+ * go. Piles of an item without lots, Ship back's alone, draw no Lot and no
+ * Expires column.
  */
 export function LotPickTable<L extends PickableLot>({
   lots,
@@ -81,6 +90,7 @@ export function LotPickTable<L extends PickableLot>({
   fieldLabel,
   focusFirst = false,
   minDaysLeft = null,
+  takesExpired = false,
 }: {
   lots: L[];
   /** What a lot's quantity is kept under: its id, or its id and shelf. */
@@ -101,15 +111,21 @@ export function LotPickTable<L extends PickableLot>({
   focusFirst?: boolean;
   /** The customer's minimum shelf life, for a sale's lots (2a). */
   minDaysLeft?: number | null;
+  /** An expired lot may be taken: Ship back's (ADR-098, R3). */
+  takesExpired?: boolean;
 }) {
   const intl = useIntl();
-  const firstOpen = lots.find((lot) => !lot.expired);
+  const firstOpen = lots.find((lot) => takesExpired || !lot.expired);
   // Said once for a lot, though it sits on two shelves of a site.
-  const expired = lots.filter(
-    (lot, index) =>
-      lot.expired &&
-      lots.findIndex((each) => each.lotId === lot.lotId) === index,
-  );
+  const expired = takesExpired
+    ? []
+    : lots.filter(
+        (lot, index) =>
+          lot.expired &&
+          lots.findIndex((each) => each.lotId === lot.lotId) === index,
+      );
+  // An item without lots: its shelves alone.
+  const lotless = lots.every((lot) => lot.lotId === null);
 
   return (
     <>
@@ -117,12 +133,14 @@ export function LotPickTable<L extends PickableLot>({
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell sx={lotPinned('head')}>
-                {intl.formatMessage({
-                  id: 'inventory.lot',
-                  defaultMessage: 'Lot',
-                })}
-              </TableCell>
+              {!lotless && (
+                <TableCell sx={lotPinned('head')}>
+                  {intl.formatMessage({
+                    id: 'inventory.lot',
+                    defaultMessage: 'Lot',
+                  })}
+                </TableCell>
+              )}
               {shelf && (
                 <TableCell>
                   {intl.formatMessage({
@@ -131,12 +149,14 @@ export function LotPickTable<L extends PickableLot>({
                   })}
                 </TableCell>
               )}
-              <TableCell>
-                {intl.formatMessage({
-                  id: 'inventory.lot.expires',
-                  defaultMessage: 'Expires',
-                })}
-              </TableCell>
+              {!lotless && (
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'inventory.lot.expires',
+                    defaultMessage: 'Expires',
+                  })}
+                </TableCell>
+              )}
               <TableCell align="right">
                 {intl.formatMessage({
                   id: 'common.onHand',
@@ -149,35 +169,44 @@ export function LotPickTable<L extends PickableLot>({
           <TableBody>
             {lots.map((lot) => (
               <TableRow key={keyOf(lot)}>
-                <TableCell sx={lotPinned('paper')}>
-                  <LotLink id={lot.lotId} code={lot.code} />
-                </TableCell>
+                {!lotless && (
+                  <TableCell sx={lotPinned('paper')}>
+                    {lot.lotId && lot.code ? (
+                      <LotLink id={lot.lotId} code={lot.code} />
+                    ) : (
+                      NO_VALUE
+                    )}
+                  </TableCell>
+                )}
                 {shelf && <TableCell>{shelf(lot)}</TableCell>}
-                <TableCell>
-                  <ExpiryChip expiresAt={lot.expiresAt} expiry={lot.expiry} />
-                  {lot.shortDated && minDaysLeft !== null && (
-                    <Typography
-                      variant="caption"
-                      component="div"
-                      sx={{ color: 'text.secondary' }}
-                    >
-                      {intl.formatMessage(
-                        {
-                          id: 'orders.ship.fewerDaysLeft',
-                          defaultMessage:
-                            'Fewer than {days, plural, one {# day} other {# days}} left',
-                        },
-                        { days: minDaysLeft },
-                      )}
-                    </Typography>
-                  )}
-                </TableCell>
+                {!lotless && (
+                  <TableCell>
+                    <ExpiryChip expiresAt={lot.expiresAt} expiry={lot.expiry} />
+                    {lot.shortDated && minDaysLeft !== null && (
+                      <Typography
+                        variant="caption"
+                        component="div"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        {intl.formatMessage(
+                          {
+                            id: 'orders.ship.fewerDaysLeft',
+                            defaultMessage:
+                              'Fewer than {days, plural, one {# day} other {# days}} left',
+                          },
+                          { days: minDaysLeft },
+                        )}
+                      </Typography>
+                    )}
+                  </TableCell>
+                )}
                 <TableCell align="right">
                   {displayQuantity(lot.onHand)}
                 </TableCell>
                 <TableCell align="right" sx={{ width: rem(140) }}>
-                  {/* Listed so it is seen, never taken (ADR-097, R3). */}
-                  {lot.expired ? (
+                  {/* Listed so it is seen, never taken (ADR-097, R3), but
+                      by Ship back, its way out (ADR-098, R3). */}
+                  {lot.expired && !takesExpired ? (
                     NO_VALUE
                   ) : (
                     <TextField
@@ -208,7 +237,7 @@ export function LotPickTable<L extends PickableLot>({
       </TableContainer>
 
       {expired.map((lot) => (
-        <Alert key={lot.lotId} severity="warning">
+        <Alert key={lot.lotId ?? ''} severity="warning">
           {intl.formatMessage(
             {
               id: 'orders.ship.lotExpired',
