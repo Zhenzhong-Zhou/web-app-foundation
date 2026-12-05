@@ -714,6 +714,98 @@ describe('LotTracePage, ADR-094', () => {
     ).toBeVisible();
   });
 
+  // ADR-098, R8 (the sixth board): what went back to its supplier has a
+  // line of its own under the recall list, never among its recipients,
+  // the lot it went through named where not this one.
+  const SENT_BACK: LotTrace['sentBack'][number] = {
+    supplierReturnId: 'sr-7',
+    number: 'SR-000007',
+    supplierReturnNumber: 'PX-RMA-8821',
+    status: 'sent',
+    partnerId: 'partner-9',
+    partnerName: 'Pacific Extracts',
+    lotId: 'lot-1',
+    lotCode: 'OIL-0425',
+    sku: 'OIL',
+    quantity: '12.0000',
+    leftOn: '2026-12-05',
+  };
+
+  it('says what went back to its supplier on a line of its own under Who received it, never counted among them (ADR-098)', async () => {
+    renderTraced(
+      {
+        ...MOVED,
+        recipients: [MOVED.recipients[0]],
+        sentBack: [
+          SENT_BACK,
+          {
+            ...SENT_BACK,
+            supplierReturnId: 'sr-8',
+            number: 'SR-000008',
+            lotId: 'lot-b',
+            lotCode: 'OIL-0425-B',
+            quantity: '2.5000',
+          },
+        ],
+      },
+      ['stock.view', 'orders.view', 'partners.view'],
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Received by 1 partner' }),
+    ).toBeVisible();
+    const recall = screen.getByRole('table', { name: 'Who received it' });
+    expect(recall).not.toHaveTextContent('Pacific Extracts');
+    const [own, through] = screen
+      .getAllByRole('listitem')
+      .filter((line) => line.textContent?.startsWith('Back to its supplier'));
+    expect(own).toHaveTextContent(
+      'Back to its supplier · Pacific Extracts · SR-000007 — 12 kg, Dec 5, 2026',
+    );
+    expect(
+      within(own!).getByRole('link', { name: 'SR-000007' }),
+    ).toHaveAttribute('href', '/supplier-returns/sr-7');
+    expect(
+      within(own!).getByRole('link', { name: 'Pacific Extracts' }),
+    ).toHaveAttribute('href', '/partners/partner-9');
+    expect(through).toHaveTextContent(
+      'Back to its supplier · Pacific Extracts · SR-000008, through lot OIL-0425-B — 2.5 kg, Dec 5, 2026',
+    );
+    expect(
+      within(through!).getByRole('link', { name: 'OIL-0425-B' }),
+    ).toHaveAttribute('href', '/lots/lot-b');
+  });
+
+  it('says none reached a customer where all that left went back to its supplier, the return and supplier as text for whoever may not open them (ADR-098)', async () => {
+    renderTraced({ ...TRACE, recipients: [], sentBack: [SENT_BACK] }, [
+      'stock.view',
+    ]);
+
+    expect(
+      await screen.findAllByText(
+        'Nothing from this lot has reached a customer: what left went back to its supplier.',
+      ),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByText('Nothing from this lot has left the business.'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .some((line) =>
+          line.textContent?.startsWith(
+            'Back to its supplier · Pacific Extracts · SR-000007',
+          ),
+        ),
+    ).toBe(true);
+    expect(
+      screen.queryByRole('link', { name: 'SR-000007' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Pacific Extracts' }),
+    ).not.toBeInTheDocument();
+  });
+
   // #617: on a phone each recipient is a card with what it received, the
   // numbers that matter alone, the lot it came through where not this.
   it('lists each recipient as a card below 600 px, a sample’s by what it sampled', async () => {

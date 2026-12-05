@@ -51,10 +51,15 @@ import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
 import { rem } from '../theme/rem';
 
+/**
+ * The series in the order their rows show, a supplier return's beside an
+ * authorization's (ADR-098, the sixth board), lot codes last.
+ */
 const SERIES = [
   'invoice',
   'creditNote',
   'returnAuthorization',
+  'supplierReturn',
   'saleOrder',
   'purchaseOrder',
   'lot',
@@ -71,6 +76,7 @@ const LETTERS: Record<SeriesKey, string> = {
   invoice: 'INV',
   creditNote: 'CN',
   returnAuthorization: 'RMA',
+  supplierReturn: 'SR',
   saleOrder: 'SO',
   purchaseOrder: 'PO',
   lot: 'L',
@@ -96,6 +102,10 @@ const SERIES_NAME = defineMessages({
   returnAuthorization: {
     id: 'settings.numbering.returnAuthorization',
     defaultMessage: 'Return authorizations',
+  },
+  supplierReturn: {
+    id: 'settings.numbering.supplierReturn',
+    defaultMessage: 'Supplier returns',
   },
   saleOrder: {
     id: 'settings.numbering.saleOrder',
@@ -399,8 +409,9 @@ function NumberingForm({
     void submit(() =>
       api('/organization/numbering', {
         method: 'PUT',
-        // Every series, the lot codes' too: the server keeps one not sent
-        // as it stands only for a tab opened before them (ADR-094).
+        // Every series, the lot codes' and supplier returns' too: the
+        // server keeps one not sent as it stands only for a tab opened
+        // before them (ADR-094, ADR-098).
         body: JSON.stringify({
           ...Object.fromEntries(
             SERIES.map((key) => [

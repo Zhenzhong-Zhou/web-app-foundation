@@ -32,6 +32,7 @@ const SHELF = '22222222-2222-4222-8222-222222222222';
 const LOT = '33333333-3333-4333-8333-333333333333';
 const ORDER = '44444444-4444-4444-8444-444444444444';
 const PARTNER = '55555555-5555-4555-8555-555555555555';
+const SUPPLIER_RETURN = '66666666-6666-4666-8666-666666666666';
 
 const SHELF_A2: Location = {
   id: SHELF,
@@ -378,6 +379,7 @@ describe('MovementsPage', () => {
       'Used in a run',
       'Sampled',
       'Returned',
+      'Returned to supplier',
       'Lot changes',
     ]);
 
@@ -532,6 +534,100 @@ describe('MovementsPage', () => {
     );
 
     expect(cellUnder(row, 'Reason')).toHaveTextContent(/^Received: returned$/);
+  });
+
+  // ADR-098, R8 (the sixth board): a ship back reads as its own kind, To
+  // its supplier, For its return, as the export writes it; its undo as a
+  // correction that names the return, never the supplier, under For.
+  const SHIP_BACK = movement({
+    reason: 'supplier_return',
+    quantity: '12.0000',
+    quantityOut: '12.0000',
+    change: '-12.0000',
+    document: {
+      kind: 'supplierReturn',
+      id: SUPPLIER_RETURN,
+      number: 'SR-000007',
+    },
+    recipient: { id: PARTNER, name: 'Pacific Extracts' },
+  });
+  const UNDONE = movement({
+    reason: 'adjustment',
+    reasonDetail: 'ship_back_undone',
+    note: 'Recorded on the wrong return',
+    fromLocationId: null,
+    fromLocationName: null,
+    fromLocationCode: null,
+    fromLocationPath: [],
+    toLocationId: 'location-shelf-a',
+    toLocationName: 'Shelf A',
+    toLocationCode: 'A',
+    toLocationPath: ['Main warehouse'],
+    quantityIn: '12.0000',
+    quantityOut: null,
+    change: '12.0000',
+    document: SHIP_BACK.document,
+    recipient: SHIP_BACK.recipient,
+  });
+
+  it('reads a ship back as Returned to supplier, to its supplier, For its return; its undo as Corrected: ship back undone, For the return (ADR-098)', async () => {
+    const row = await rowFor(SHIP_BACK, [...EVERYONE, 'partners.view']);
+
+    expect(cellUnder(row, 'Reason')).toHaveTextContent(
+      /^Returned to supplier$/,
+    );
+    const ends = cellUnder(row, 'From → to');
+    expect(ends).toHaveTextContent(
+      'Main warehouse › Shelf A (A)→Pacific Extracts',
+    );
+    expect(
+      within(ends).getByRole('link', { name: 'Pacific Extracts' }),
+    ).toHaveAttribute('href', `/partners/${PARTNER}`);
+    const forCell = cellUnder(row, 'For');
+    expect(forCell).toHaveTextContent(/^SR-000007$/);
+    expect(
+      within(forCell).getByRole('link', { name: 'SR-000007' }),
+    ).toHaveAttribute('href', `/supplier-returns/${SUPPLIER_RETURN}`);
+  });
+
+  it('reads a ship back undone as a correction For its return, never its supplier (ADR-098)', async () => {
+    const row = await rowFor(UNDONE, [...EVERYONE, 'partners.view']);
+
+    expect(cellUnder(row, 'Reason')).toHaveTextContent(
+      'Corrected: ship back undoneRecorded on the wrong return',
+    );
+    expect(cellUnder(row, 'From → to')).toHaveTextContent(
+      'counted in→Main warehouse › Shelf A (A)',
+    );
+    expect(cellUnder(row, 'For')).toHaveTextContent(/^SR-000007$/);
+  });
+
+  // Without partners.view the server names no supplier: the end reads
+  // "supplier" in grey words, and For still the return.
+  it('ends a ship back at “supplier” where its supplier is not the reader’s to see (ADR-098)', async () => {
+    const row = await rowFor({ ...SHIP_BACK, recipient: null });
+
+    expect(cellUnder(row, 'From → to')).toHaveTextContent(
+      'Main warehouse › Shelf A (A)→supplier',
+    );
+    expect(cellUnder(row, 'For')).toHaveTextContent(/^SR-000007$/);
+  });
+
+  it('names a ship back’s supplier after its reason for a reader with no From → to (S7; ADR-098)', async () => {
+    const row = await rowFor(
+      {
+        ...SHIP_BACK,
+        fromLocationName: null,
+        fromLocationCode: null,
+        fromLocationPath: [],
+      },
+      [...SALES, 'partners.view'],
+    );
+
+    expect(cellUnder(row, 'Reason')).toHaveTextContent(
+      /^Returned to supplier · to Pacific Extracts$/,
+    );
+    expect(cellUnder(row, 'For')).toHaveTextContent(/^SR-000007$/);
   });
 
   // ADR-094, D2: the lot's expiry as every screen words it, one not
@@ -867,6 +963,67 @@ describe('MovementsPage', () => {
         ),
       };
     };
+
+    // ADR-098, R8: a supplier return by ours or the supplier's number, in
+    // To suppliers' words; chosen, its movements, In and Out kept.
+    it('finds a supplier return, its supplier and where it stands; chosen, its chip, In and Out kept', async () => {
+      const user = userEvent.setup();
+      const asked = answer([
+        movement({
+          variantId: ITEM,
+          reason: 'supplier_return',
+          document: {
+            kind: 'supplierReturn',
+            id: SUPPLIER_RETURN,
+            number: 'SR-000007',
+          },
+        }),
+      ]);
+      found([
+        {
+          kind: 'supplierReturn',
+          results: [
+            result({
+              id: SUPPLIER_RETURN,
+              title: 'SR-000007',
+              detail: 'Pacific Extracts',
+              status: 'sent',
+            }),
+          ],
+        },
+      ]);
+      renderAt('/movements');
+
+      await user.type(
+        await screen.findByRole('combobox', { name: FIND }),
+        'PX-RMA',
+      );
+      expect(await offered()).toEqual({
+        options: ['SR-000007 · Pacific Extracts · Waiting for the supplier'],
+        headings: ['Supplier returns'],
+      });
+      await user.keyboard('{Enter}');
+
+      expect(
+        new URLSearchParams(addressOf().textContent ?? '').get(
+          'supplierReturnId',
+        ),
+      ).toBe(SUPPLIER_RETURN);
+      expect(
+        await screen.findByRole('button', {
+          name: 'Remove filter: Supplier return: SR-000007',
+        }),
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(asked.at(-1)!.get('supplierReturnId')).toBe(SUPPLIER_RETURN),
+      );
+      expect(
+        screen.getByRole('columnheader', { name: 'Out' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('columnheader', { name: 'Change' }),
+      ).not.toBeInTheDocument();
+    });
 
     // 126's polish: an exact match leaves the close ones out, a typo's.
     it('offers only the exact matches while any match exactly', async () => {

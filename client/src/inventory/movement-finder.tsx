@@ -2,18 +2,22 @@ import { Autocomplete, Box, TextField } from '@mui/material';
 import { useIntl } from 'react-intl';
 
 import type { LookupResult, VariantOption } from '../api/types.gen';
-import type { OrderStatus } from '../lib/api-names';
+import type { OrderStatus, SupplierReturnStatus } from '../lib/api-names';
 import { itemName } from '../lib/format';
 import { fulfillmentLabel, orderStatusLabel } from '../orders/status';
 import { KIND_LABELS } from '../search/lookup-kinds';
 import { lookupLongEnough } from '../search/lookup-minimum';
 import { useLookup } from '../search/use-lookup';
+import { supplierReturnListStatus } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
 import { lotExpiryPart } from './lot-expiry';
 import { wasCode } from './was-code';
 
-/** The kinds Movements filters by; never a run or a return (126). */
-const FINDS = ['item', 'lot', 'order'] as const;
+/**
+ * The kinds Movements filters by: a supplier return by either number
+ * (ADR-098, R8), never a run or a customer's return (126).
+ */
+const FINDS = ['item', 'lot', 'order', 'supplierReturn'] as const;
 type Find = (typeof FINDS)[number];
 
 interface Option {
@@ -23,7 +27,9 @@ interface Option {
 
 /** What a choice writes to the address, by 95a's keys. */
 export type FoundFilter =
-  { variantId: string; lotId: string } | { orderId: string };
+  | { variantId: string; lotId: string }
+  | { orderId: string }
+  | { supplierReturnId: string };
 
 const SEPARATOR = ' · ';
 
@@ -53,10 +59,12 @@ function offered(options: Option[], query: string): Option[] {
 /**
  * Movements' Item field as one find box (126): as one types, the top
  * bar's lookup (useLookup, `GET /v1/lookup`, its kinds by the reader's
- * permissions) offers matching items, lots and orders, grouped and in
- * words, the exact first (offered); a lot by its code or its supplier's
- * lot (ADR-094, R6). An item sets the Item filter; a lot its item and
- * the lot, so the stock card counts that lot (85a); an order the order.
+ * permissions) offers matching items, lots, orders and supplier returns,
+ * grouped and in words, the exact first (offered); a lot by its code or
+ * its supplier's lot (ADR-094, R6), a supplier return by ours or the
+ * supplier's number (ADR-098, R8). An item sets the Item filter; a lot
+ * its item and the lot, so the stock card counts that lot (85a); an
+ * order the order; a supplier return the return.
  * Each shows as a chip under the row, the box emptied; typed text alone
  * never filters.
  *
@@ -117,6 +125,18 @@ export function MovementFinder({
         .filter(Boolean)
         .join(SEPARATOR);
     }
+    // Its number, its supplier and where it stands, as To suppliers
+    // names it, "SR-000007 · Pacific Extracts · Waiting for the supplier".
+    if (kind === 'supplierReturn') {
+      return [
+        result.title,
+        result.detail,
+        result.status &&
+          supplierReturnListStatus(result.status as SupplierReturnStatus),
+      ]
+        .filter(Boolean)
+        .join(SEPARATOR);
+    }
     const direction = result.direction ?? 'purchase';
     const state = result.fulfillment
       ? fulfillmentLabel(result.fulfillment, direction)
@@ -129,6 +149,7 @@ export function MovementFinder({
   function choose({ kind, result }: Option) {
     lookup.clear();
     if (kind === 'order') onFind({ orderId: result.id });
+    else if (kind === 'supplierReturn') onFind({ supplierReturnId: result.id });
     else if (kind === 'item') onFind({ variantId: result.id, lotId: '' });
     else
       onFind({ variantId: itemOf(result.detail)?.id ?? '', lotId: result.id });

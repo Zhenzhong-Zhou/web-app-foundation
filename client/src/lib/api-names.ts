@@ -21,6 +21,7 @@ import type {
   ReturnAuthorizationLine,
   ReturnAuthorizationSummary,
   RunDetail,
+  StockControllerListMovementsV1Data,
   StockGroupedControllerByCodeV1Data,
   StockGroupedControllerByLotV1Data,
   StoredFile,
@@ -84,6 +85,15 @@ export type LicenceStatusAtRelease = NonNullable<
 
 /** Kinds of record the top bar's lookup finds (ADR-056). */
 export type LookupKind = LookupResponse['groups'][number]['kind'];
+
+/**
+ * Why stock moved, as Movements' Reason filter takes it (ADR-023): every
+ * reason the server records, so one it adds, as a ship back to a
+ * supplier was (ADR-098), reaches the filter's words at compile time.
+ */
+export type MovementReason = NonNullable<
+  NonNullable<StockControllerListMovementsV1Data['query']>['reason']
+>;
 
 export type OrderDirection = OrderSummary['direction'];
 

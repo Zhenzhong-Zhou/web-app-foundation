@@ -808,14 +808,18 @@ its value or any count changes until it is shipped back.
   a confirmed one or a closed one, since most faults are found after an
   order is done; a sale, a draft and a cancelled purchase are refused,
   each saying which. It takes the next number of its own series, SR- and
-  six digits by default, dated the day it is raised, and a refused one
-  gives its number back. It reads Open.
+  six digits by default, set on Organization → Documents as any
+  document's, its row after Return authorizations; dated the day it is
+  raised, and a refused one gives its number back. It reads Open.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a confirmed purchase, numbered, priced as bought, and moves nothing" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a closed purchase" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses a sale, a draft and a cancelled order, saying which" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "takes the number in the save and gives it back when refused" ·
-  MC-4401
+  [test](../../client/src/settings/numbering-section.test.tsx) "numbers supplier returns in a row of their own beside return authorizations, refusing a prefix another series prints" ·
+  [test](../../client/e2e/lots-at-receipt.spec.ts) "Organization › Documents, Supplier returns: its row after SR-000001; change the prefix and Save: the next return takes it (ADR-098, R8)" ·
+  MC-4401 ·
+  MC-4411
 - **Only what came can go back:** never more of a line than it received
   less what returns not cancelled already hold, shipped back or not; and
   a tracked line names lots that purchase received, never more of a lot

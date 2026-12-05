@@ -73,7 +73,8 @@ const OUTSIDE = defineMessages({
  * (ADR-094, D3); a return or a voided shipment from a customer, a run's
  * output from the run, a correction counted in; a shipment to a
  * customer, a run's use to the run, a sample to "sample", read as a
- * shipment is (125), a correction counted out.
+ * shipment is (125), a ship back to "supplier" where its supplier is not
+ * named (ADR-098, R8), a correction counted out. As the export's.
  */
 function outsideEnd(
   movement: Movement,
@@ -91,6 +92,8 @@ function outsideEnd(
       return 'run';
     case 'sample':
       return 'sample';
+    case 'supplier_return':
+      return 'supplier';
     case 'adjustment':
       return coming ? 'countedIn' : 'countedOut';
     default:
@@ -375,11 +378,22 @@ export function Figure({
 }
 
 /**
+ * The partner at a movement's end outside the warehouse: whom a receipt
+ * came from, its From (ADR-094, D3), and the supplier a ship back went
+ * to, its To (ADR-098, R8); null for every other end.
+ */
+function partnerEnd(movement: Movement, side: 'from' | 'to') {
+  const end = side === 'from' ? 'receipt' : 'supplier_return';
+  return movement.reason === end ? movement.recipient : null;
+}
+
+/**
  * "Corrected: miscount", the note a correction must carry under it. A
- * receipt's partner is its From end; with no From → to column, for a
- * reader without `locations.view`, it follows the reason, "Received:
- * returned · from Harbour Foods": a partner is not a place, so places'
- * permission does not hide it (ADR-094, S7).
+ * receipt's partner is its From end, a ship back's supplier its To; with
+ * no From → to column, for a reader without `locations.view`, it follows
+ * the reason, "Received: returned · from Harbour Foods", "Returned to
+ * supplier · to Pacific Extracts": a partner is not a place, so places'
+ * permission does not hide it (ADR-094, S7; ADR-098, R8).
  */
 export function MovementReason({
   movement,
@@ -390,8 +404,8 @@ export function MovementReason({
   places: boolean;
 }) {
   const intl = useIntl();
-  const sender =
-    !places && movement.reason === 'receipt' ? movement.recipient : null;
+  const sender = places ? null : partnerEnd(movement, 'from');
+  const sentTo = places ? null : partnerEnd(movement, 'to');
 
   return (
     <>
@@ -403,6 +417,15 @@ export function MovementReason({
             values={{
               reason: reasonWords(movement, intl),
               partner: <Sender sender={sender} underline="always" />,
+            }}
+          />
+        ) : sentTo ? (
+          <FormattedMessage
+            id="inventory.movements.reasonTo"
+            defaultMessage="{reason} · to {partner}"
+            values={{
+              reason: reasonWords(movement, intl),
+              partner: <Sender sender={sentTo} underline="always" />,
             }}
           />
         ) : (
@@ -515,12 +538,9 @@ export function MovementEnd({
   }
 
   // A receipt's partner is where it came from (ADR-094, D3, amending
-  // ADR-093's 82a).
-  const sender =
-    side === 'from' && movement.reason === 'receipt'
-      ? movement.recipient
-      : null;
-  if (sender) return <Sender sender={sender} />;
+  // ADR-093's 82a), a ship back's supplier where it went (ADR-098, R8).
+  const partner = partnerEnd(movement, side);
+  if (partner) return <Sender sender={partner} />;
 
   const outside = id ? null : outsideEnd(movement, side);
   return (
@@ -531,8 +551,9 @@ export function MovementEnd({
 }
 
 /**
- * Whom a receipt came from (ADR-094, D3): a link for whoever may open
- * partners, grey words for the rest.
+ * Whom a receipt came from (ADR-094, D3), or to whom a ship back went
+ * (ADR-098, R8): a link for whoever may open partners, grey words for
+ * the rest.
  */
 function Sender({
   sender,
@@ -642,17 +663,22 @@ export function MovementLot({
 
 /**
  * The document it was for (55a): the order received, shipped or returned
- * on, or the run, a link to its page; a sample's recipient, a link to the
+ * on, the supplier return shipped back or undone (ADR-098, R8), or the
+ * run, a link to its page; else a sample's recipient, a link to the
  * partner (125); only what the reader may see comes. A receipt's partner
- * is its From end, never here (ADR-094, D3).
+ * is its From end and a ship back's supplier its To, never here
+ * (ADR-094, D3), as the export's For reads.
  */
 export function MovementFor({ movement }: { movement: Movement }) {
   const intl = useIntl();
   const { document } = movement;
-  const recipient = movement.reason === 'receipt' ? null : movement.recipient;
+  const recipient =
+    movement.reason === 'receipt' || movement.reason === 'supplier_return'
+      ? null
+      : movement.recipient;
 
-  if (recipient) {
-    return (
+  if (!document) {
+    return recipient ? (
       <Link
         component={RouterLink}
         to={`/partners/${recipient.id}`}
@@ -660,9 +686,10 @@ export function MovementFor({ movement }: { movement: Movement }) {
       >
         {recipient.name}
       </Link>
+    ) : (
+      NO_VALUE
     );
   }
-  if (!document) return NO_VALUE;
 
   return (
     <Link

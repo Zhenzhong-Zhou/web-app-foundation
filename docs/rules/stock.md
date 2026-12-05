@@ -354,22 +354,27 @@ file is kept is in the [README](README.md).
   [test](../../server/test/movements.e2e-spec.ts) "works each row’s balance back from today’s on hand, across every place and at one, the same on every page and either way" ·
   MC-306
 - **Movements' filters are in the address, each by its id,** never a
-  code, which can change: the item, place, lot and order, the reason,
+  code, which can change: the item, place, lot, order and supplier
+  return, the reason,
   and the days from and until, `until` the last day included, in the
   organization's days. A reload, a link and Back keep them; every filter
   that is set shows as a chip under the row, on a phone too: the item,
-  the place, the lot, the order, the reason and the days, each chip's ×
-  clearing its own filter alone; a lot and an order each by its code or
-  number though no movement listed carries it. The item, a lot and an
-  order are chosen in one find box, Find an item, lot or order, which
-  reads the top bar's lookup, its kinds by the reader's permissions, and
-  offers items, lots and orders alone, never a run or a return, the
+  the place, the lot, the order, the supplier return, the reason and the
+  days, each chip's × clearing its own filter alone; a lot, an order and
+  a supplier return each by its code or number though no movement listed
+  carries it. The item, a lot, an order and a supplier return are chosen
+  in one find box, Find an item, lot or order, which reads the top bar's
+  lookup, its kinds by the reader's permissions, and offers items, lots,
+  orders and supplier returns alone, a supplier return by ours or the
+  supplier's number with its supplier and where it stands, never a run
+  or a customer's return, the
   exact matches alone while any match, a lot by its code, its
   supplier's lot or a former code, the supplier's lot named on its
   option, a whole lot code, supplier's lot or former code its lot alone,
   and the close ones, a typo's, under Close matches only when none does:
   an item sets the item, a lot its item and the lot, an order the order,
-  each then a chip, the box emptied; what is typed alone never filters. An archived code,
+  a supplier return the return, In and Out kept as for an order, each
+  then a chip, the box emptied; what is typed alone never filters. An archived code,
   which the item list does not hold, is named on its chip from its
   movements, and kept once a
   filter leaves none; one that neither the list nor a movement names,
@@ -390,6 +395,8 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/movements-page.test.tsx) "offers a lot whose whole supplier’s lot is typed alone, naming it" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "offers a lot whose whole former code is typed alone, though another lot’s code starts with it" ·
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a lot by the keyboard: its item and the lot, each a chip, a stock card; › an order: its chip" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "finds a supplier return, its supplier and where it stands; chosen, its chip, In and Out kept" ·
+  [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a supplier return by the supplier’s number: its chip, In and Out; the ship back to its supplier, its undo a correction, each For the return; Reason › Returned to supplier (ADR-098, R8)" ·
   [test](../../server/test/lookup.e2e-spec.ts) "says an order's direction and how much of it has come, and neither for other kinds" ·
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "names a lot no row carries, on its chip and in what no result names" ·
@@ -666,13 +673,24 @@ file is kept is in the [README](README.md).
   ship back undone", naming the same return. A return's movements, its
   ship back and the undo, are found by the return, and a purchase's
   movements hold its returns'; a reader without orders.view is refused
-  either, as an order's. In the export the ship back's To is the
-  supplier by name, "supplier" where the reader may not see partners,
-  and its For the return's number.
+  either, as an order's. On the page and in the export alike the ship
+  back's To is the supplier by name, "supplier" where the reader may
+  not see partners, and its For the return's number; the undo's For is
+  the return too, never the supplier. With no From → to, for a reader
+  without locations.view, the supplier follows the reason, "Returned to
+  supplier · to Pacific Extracts", as a receipt's partner does. A lot's
+  cost history names the two in the same words, never Other change or
+  Counted in.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "lists a ship back under its own reason and its return, names the return and its supplier, and finds both rows by the return or the purchase" ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "exports a ship back to its supplier, For its return, and its undo in words" ·
-  MC-4404
+  [test](../../client/src/inventory/movements-page.test.tsx) "reads a ship back as Returned to supplier, to its supplier, For its return; its undo as Corrected: ship back undone, For the return (ADR-098)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "reads a ship back undone as a correction For its return, never its supplier (ADR-098)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a ship back’s supplier after its reason for a reader with no From → to (S7; ADR-098)" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "puts each lot back on the shelf it left, Returned falling, the return open again with its ship back kept" ·
+  [test](../../client/src/costs/lot-cost-panel.test.tsx) "names a ship back and its undo as Movements does, and a late cost back with its stock as coming in" ·
+  MC-4404 ·
+  MC-4411
 
 ## A lot's trace
 
@@ -762,10 +780,17 @@ file is kept is in the [README](README.md).
   return, its supplier, the lot and how much left, less what an undo
   brought back, with the day it left. It is never among the recipients
   a recall reaches, nor in the recall list; a ship back undone whole
-  leaves no line.
+  leaves no line. The page writes it under Who received it, "Back to its
+  supplier · Pacific Extracts · SR-000007 — 12 each", the lot it went
+  through where not this one; with no recipient, the section says
+  nothing reached a customer, what left went back to its supplier.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "shows what went back to its supplier on a line of its own, never among the recipients nor in the recall list, and none once undone" ·
-  MC-4404
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "says what went back to its supplier on a line of its own under Who received it, never counted among them (ADR-098)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "says none reached a customer where all that left went back to its supplier, the return and supplier as text for whoever may not open them (ADR-098)" ·
+  [test](../../client/e2e/lots-at-receipt.spec.ts) "A lot’s page, 12 of it shipped back to its supplier: Back to its supplier on a line of its own under Who received it, never among it; its return a link to its page; Back, the lot’s page (ADR-098, R8)" ·
+  MC-4404 ·
+  MC-4411
 
 ## Where it stands
 
@@ -1643,7 +1668,9 @@ file is kept is in the [README](README.md).
   to issued, on its own row, with a row against issued for each cost
   given since: in the example the 3 returned after the cost come back at
   30.00, and the lot ends at 70.00 held and 30.00 issued, as in the
-  other order (#693). Nothing already recorded changes: a return
+  other order (#693). A lot's cost history reads that row as "Cost back
+  with stock that returned", an amount coming in, beside "Cost of stock
+  already gone" (S1a). Nothing already recorded changes: a return
   recorded before this rule keeps its value. None of the stock moved is
   recorded as gone, and each lot's cost history shows the part carried
   on, or the part that came, naming the other lot. The answer to a cost
@@ -1663,6 +1690,8 @@ file is kept is in the [README](README.md).
   [test](../../server/test/costs.e2e-spec.ts) "brings back a return’s part of what its shipment took from a mixed lot: 9 of the 90 back at 1.20 before the cost, 64.80 issued, the 19 on hand holding 38.00" ·
   [test](../../server/test/costs.e2e-spec.ts) "brings back on a return the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped, 3 returned, costed at 10.00 before the shipment, while away or after the return, each lot’s 7 holding 70.00; costed again at 12.00, 84.00 (#693)" ·
   [test](../../server/test/costs.e2e-spec.ts) "brings back on a voided shipment the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped and voided, costed at 10.00 before the shipment, while away or after the void, each lot’s 10 holding 100.00, nothing left issued; costed again at 12.00, 120.00 (#693)" ·
+  [test](../../client/src/costs/lot-cost-panel.test.tsx) "names a ship back and its undo as Movements does, and a late cost back with its stock as coming in" ·
+  [test](../../client/e2e/costs.spec.ts) "a lot’s cost, a ship back, a cost corrected while its 12 were away, then its undo: each row in Movements’ words, the cost back with them coming in (ADR-098, R8, S1a)" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "brings back a return’s share of a cost given later where stock was on hand at the start, its history in the start lot (F9, review 74)" ·
   [test](../../server/test/costs.e2e-spec.ts) "carries a correction after the move, upward and then downward, by what the lot held when it moved" ·
   [test](../../server/test/costs.e2e-spec.ts) "carries a batch’s cost at close to its output moved to another lot before it" ·

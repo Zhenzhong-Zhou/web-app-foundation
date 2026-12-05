@@ -26,6 +26,11 @@ import type { LotCost, LotCostEntry } from '../api/types.gen';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
 import {
+  inSentence,
+  reasonDetailLabel,
+  reasonLabel,
+} from '../inventory/movement-reasons';
+import {
   displayQuantity,
   formatDate,
   formatMoney,
@@ -51,6 +56,15 @@ const WORDS = defineMessages({
     id: 'costs.entry.issued',
     defaultMessage: 'Cost of stock already gone',
   },
+  /**
+   * A late cost's part for stock that left, back with it: a return, a
+   * voided shipment or a ship back undone (ADR-098, S1a), the row that
+   * takes it off what was gone.
+   */
+  issuedBack: {
+    id: 'costs.entry.issuedBack',
+    defaultMessage: 'Cost back with stock that returned',
+  },
   receipt: { id: 'orders.status.received', defaultMessage: 'Received' },
   production: { id: 'costs.entry.made', defaultMessage: 'Made' },
   consumption: { id: 'costs.entry.usedInRun', defaultMessage: 'Used in a run' },
@@ -71,9 +85,10 @@ const WORDS = defineMessages({
  * sign test on the string, not arithmetic (ADR-025): an inbound adjustment
  * is positive, an outbound one negative, as a lot change's row in and its
  * row out are. A late cost carried with stock moved between lots names
- * the other lot, whichever way it went (ADR-094, D5). A kind or a reason
- * this tab does not know reads "Other change", never its stored key
- * (D4). The other lot is a link to its page.
+ * the other lot, whichever way it went (ADR-094, D5). A ship back and
+ * its undo read as Movements reads them (ADR-098, R8). A kind or a
+ * reason this tab does not know reads "Other change", never its stored
+ * key (D4). The other lot is a link to its page.
  */
 function describe(entry: LotCostEntry, intl: IntlShape): ReactNode {
   const what = described(entry, intl);
@@ -88,6 +103,24 @@ function describe(entry: LotCostEntry, intl: IntlShape): ReactNode {
         { what },
       )
     : what;
+}
+
+/**
+ * A late cost's part come back with stock that returned (ADR-098, S1a):
+ * an `issued` row with a minus, what was gone less, read by the sign on
+ * its string (ADR-025).
+ */
+function issuedBack(entry: LotCostEntry): boolean {
+  return entry.kind === 'issued' && entry.value.startsWith('-');
+}
+
+/**
+ * A row's value as it reads: a late cost's part back with stock as an
+ * amount coming in, never "already gone" with a minus (S1a), its sign
+ * dropped on the string; every other as the server sends it.
+ */
+function valueOf(entry: LotCostEntry): string {
+  return issuedBack(entry) ? entry.value.slice(1) : entry.value;
 }
 
 /** The row's own words, before the mark of how it was valued. */
@@ -119,10 +152,13 @@ function described(entry: LotCostEntry, intl: IntlShape): ReactNode {
   }
 
   switch (entry.kind) {
+    case 'issued':
+      return intl.formatMessage(
+        issuedBack(entry) ? WORDS.issuedBack : WORDS.issued,
+      );
     case 'opening':
     case 'run_close':
     case 'correction':
-    case 'issued':
       return intl.formatMessage(WORDS[entry.kind]);
     case 'lot_change':
       if (entry.otherLotCode) {
@@ -157,7 +193,26 @@ function described(entry: LotCostEntry, intl: IntlShape): ReactNode {
     case 'sample':
     case 'return':
       return intl.formatMessage(WORDS[entry.reason]);
+    // A ship back and its undo in Movements' words (ADR-098, R8):
+    // "Returned to supplier", "Corrected: ship back undone".
+    case 'supplier_return':
+      return reasonLabel(entry.reason, intl);
     case 'adjustment':
+      if (entry.reasonDetail === 'ship_back_undone') {
+        return intl.formatMessage(
+          {
+            id: 'inventory.movements.reasonDetail',
+            defaultMessage: '{reason}: {detail}',
+          },
+          {
+            reason: reasonLabel(entry.reason, intl),
+            detail: inSentence(
+              reasonDetailLabel(entry.reasonDetail, intl),
+              intl,
+            ),
+          },
+        );
+      }
       return intl.formatMessage(out ? WORDS.countedOut : WORDS.countedIn);
     default:
       return intl.formatMessage(WORDS.other);
@@ -342,7 +397,7 @@ export function LotCostPanel({ lotId }: { lotId: string }) {
                         : NO_VALUE}
                     </TableCell>
                     <TableCell align="right">
-                      {formatMoney(entry.value, currency)}
+                      {formatMoney(valueOf(entry), currency)}
                     </TableCell>
                     <TableCell>
                       {entry.unitPrice

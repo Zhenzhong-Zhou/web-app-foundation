@@ -2853,6 +2853,7 @@ export type LotCostEntry = {
     | 'correction'
     | 'opening';
   reason: string | null;
+  reasonDetail: string | null;
   quantity: string;
   value: string;
   unitPrice: string | null;

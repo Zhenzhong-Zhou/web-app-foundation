@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { createPartner, signInAs } from './support/api';
+import { shippedBack } from './support/supplier-returns';
 
 /**
  * Recently opened (ADR-058): a record page, once opened, is on Home and in
@@ -42,4 +43,34 @@ test('a partner once opened is on Home and in the empty search', async ({
   ).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/partners/${partner.id}$`));
+});
+
+test('a supplier return once opened is on Home, its supplier first, its number and kind after (ADR-098, R8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { supplierReturn } = await shippedBack(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+
+  // Once its record has loaded, as a partner's page above.
+  const remembered = page.waitForResponse(
+    (res) => res.url().endsWith('/recent') && res.request().method() === 'POST',
+  );
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: supplierReturn.number }),
+  ).toBeVisible();
+  expect((await remembered).status()).toBe(204);
+
+  await page.goto('/');
+  const opened = page
+    .getByRole('region', { name: 'Recently opened' })
+    .getByRole('link', { name: /^Pacific Extracts/ });
+  await expect(opened).toContainText(
+    `${supplierReturn.number} · Supplier return`,
+  );
+  await opened.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/supplier-returns/${supplierReturn.id}$`),
+  );
 });

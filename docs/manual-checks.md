@@ -6092,6 +6092,33 @@ site, after a deploy that changes the setting, the route or the relay.
   RMA-…" and no button. A role made from the Warehouse template now
   ticks Return authorizations' view; one made before keeps what it had.
   In Français and 中文 every word reads in its language.
+- **MC-4411** *(ADR-098, R8, S1a)* Where a supplier return is read, on
+  the screens; MC-4404 is the server's half. Ship back 12 of a lot on a
+  return whose supplier's number is PX-RMA-8821; on a second, set the
+  receipt's cost again on Stock value while its goods are away, then
+  undo its ship back. On Movements, Reason offers Returned to supplier
+  after Returned; the ship back reads Returned to supplier, From → to
+  its shelf → the supplier, a link, and For the return's number, a link
+  to its page; the undo reads "Corrected: ship back undone", its reason
+  under it, For the return, never the supplier. Find an item, lot or
+  order, typing PX-RMA-8821, offers "SR-… · the supplier · Waiting for
+  the supplier" under Supplier returns; chosen, a chip "Supplier return:
+  SR-…", its movements with In and Out and no Balance. A role without
+  Locations' view reads "Returned to supplier · to" the supplier. The
+  first lot's page lists "Back to its supplier · the supplier · SR-… —
+  12 each, the day" under Who received it, never in its table nor in
+  its export; with no customer, it and the line under the title read
+  "Nothing from this lot has reached a customer: what left went back to
+  its supplier.". The second lot's Cost reads Returned to supplier and
+  Corrected: ship back undone, never Other change nor Counted in, and
+  "Cost back with stock that returned" with no minus beside "Cost of
+  stock already gone". The top bar's search, by either number, reads
+  the supplier and Waiting for the supplier; once its page is opened,
+  Home's Recently opened holds it, the supplier first, "SR-… · Supplier
+  return" after. Organization › Documents › Numbering has Supplier
+  returns after Return authorizations, its next number and Last; a
+  prefix changed and saved is the next return's. In Français and 中文
+  every word reads in its language.
 
 ## Regressions
 
@@ -9146,3 +9173,6 @@ first.
   page with its goods and Take a return…; the message after the last
   box; the Warehouse template: MC-4410 added; MC-R108 and MC-R55 read
   the new words.
+- 2026-12-04: ADR-098, a supplier return read on the screens: Movements'
+  row, Reason and find box, a lot's trace and its cost, the top bar's
+  search, Recently opened and Numbering: MC-4411 added.

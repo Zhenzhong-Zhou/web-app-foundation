@@ -21929,6 +21929,12 @@
               "null"
             ]
           },
+          "reasonDetail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "quantity": {
             "type": "string"
           },
@@ -21996,6 +22002,7 @@
           "id",
           "kind",
           "reason",
+          "reasonDetail",
           "quantity",
           "value",
           "unitPrice",

@@ -910,6 +910,21 @@ describe('Supplier returns shipped back (e2e)', () => {
         ]),
       );
 
+      // The lot's cost history names each as Movements does, its undo by
+      // its detail, so its panel says "Corrected: ship back undone"
+      // (ADR-098, R8; the inventory's item 4).
+      const history = body<{
+        lotCost: { entries: { reason: string; reasonDetail: string | null }[] };
+      }>(
+        await w.org.agent.get(`/v1/costs/lots/${lotA}`).expect(200),
+      ).lotCost.entries.map((entry) => [entry.reason, entry.reasonDetail]);
+      expect(history).toEqual(
+        expect.arrayContaining([
+          ['supplier_return', null],
+          ['adjustment', 'ship_back_undone'],
+        ]),
+      );
+
       // Open again, it may be shipped back once more, and undone again,
       // each undo taking back the ship back before it.
       await shipBack(w, sr.id).expect(200);

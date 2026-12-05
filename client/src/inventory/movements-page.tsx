@@ -22,6 +22,7 @@ import type {
   MovementPage,
   OrderDetail,
   StockVariant,
+  SupplierReturnEnvelope,
   VariantOption,
 } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
@@ -94,15 +95,17 @@ const PAGE_SIZE = 25;
 /**
  * Movements' state in the address (ADR-093, R10; 95a), each filter by the
  * name the API takes and an id, never a code, since a code can change:
- * the item, the place, the lot, the order, the reason, and the When
- * range's first and last day, both included, in the organization's days.
- * `sort` and `order` are the sort's (useListSort).
+ * the item, the place, the lot, the order, the supplier return (ADR-098,
+ * R8), the reason, and the When range's first and last day, both
+ * included, in the organization's days. `sort` and `order` are the
+ * sort's (useListSort).
  */
 const ADDRESS_FILTERS = {
   variantId: id,
   locationId: id,
   lotId: id,
   orderId: id,
+  supplierReturnId: id,
   reason: oneOf<(typeof MOVEMENT_REASONS)[number] | ''>(
     ['', ...MOVEMENT_REASONS],
     '',
@@ -147,8 +150,9 @@ export function MovementsPage() {
   // A filter the reader cannot use is ignored, as Stock's address is
   // (stock-tab.tsx; ADR-093, 95a and 96a): a place without
   // locations.view, or one no stock can sit at once the places are
-  // read, reads Everywhere; an order without orders.view, which the
-  // server would refuse, every movement, with no chip.
+  // read, reads Everywhere; an order or a supplier return without
+  // orders.view, which the server would refuse, every movement, with no
+  // chip.
   const locationId =
     seesPlaces &&
     (!answered ||
@@ -158,6 +162,10 @@ export function MovementsPage() {
       : '';
   const place = leaves.find((location) => location.id === locationId) ?? null;
   const orderId = seesOrders ? filters.orderId : '';
+  const supplierReturnId = seesOrders ? filters.supplierReturnId : '';
+  // A document's movements, an order's or a supplier return's, keep In
+  // and Out alone, as the server's cardOf reads them.
+  const ofDocument = !!orderId || !!supplierReturnId;
   const range = dayRangeProps(filters, setFilters, {
     from: 'from',
     to: 'until',
@@ -166,14 +174,14 @@ export function MovementsPage() {
   const oldestFirst = sort?.order === 'asc';
 
   // As the server's cardOf reads the same filters (movement-view.ts):
-  // one code, a variant or its lot, is a stock card; a reason or an
-  // order keeps In and Out alone (91a, R24); several items, the change.
+  // one code, a variant or its lot, is a stock card; a reason or a
+  // document keeps In and Out alone (91a, R24); several items, the change.
   const oneCode = !!variantId || !!lotId;
   const columns: MovementColumns = {
     figures:
-      oneCode && !reason && !orderId
+      oneCode && !reason && !ofDocument
         ? 'balance'
-        : oneCode || orderId
+        : oneCode || ofDocument
           ? 'inOut'
           : 'change',
     places: seesPlaces,
@@ -184,6 +192,7 @@ export function MovementsPage() {
     locationId: locationId || undefined,
     lotId: lotId || undefined,
     orderId: orderId || undefined,
+    supplierReturnId: supplierReturnId || undefined,
     reason: reason || undefined,
   };
   /**
@@ -252,6 +261,19 @@ export function MovementsPage() {
       orderId && rows?.length === 0 ? `/orders/${orderId}` : null,
     ).data?.number ?? null;
   const orderNumber = listedOrder ?? readOrder;
+  const listedReturn =
+    rows?.find(
+      (row) =>
+        row.document?.kind === 'supplierReturn' &&
+        row.document.id === supplierReturnId,
+    )?.document?.number ?? null;
+  const readReturn =
+    useResource<SupplierReturnEnvelope>(
+      supplierReturnId && rows?.length === 0
+        ? `/supplier-returns/${supplierReturnId}`
+        : null,
+    ).data?.supplierReturn.number ?? null;
+  const returnNumber = listedReturn ?? readReturn;
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -307,6 +329,7 @@ export function MovementsPage() {
     !!locationId ||
     !!lotId ||
     !!orderId ||
+    !!supplierReturnId ||
     !!reason ||
     !!filters.from ||
     !!filters.until;
@@ -318,12 +341,14 @@ export function MovementsPage() {
       locationId: null,
       lotId: null,
       orderId: null,
+      supplierReturnId: null,
       reason: null,
       from: null,
       until: null,
     } satisfies Record<keyof typeof ADDRESS_FILTERS, null>);
   // A phone's Filters sheet clears its own fields alone (review 48): the
-  // lot's and the order's chips sit outside it, each with its ×.
+  // lot's, the order's and the return's chips sit outside it, each with
+  // its ×.
   const clearSheet = () =>
     writeAddress({
       variantId: null,
@@ -347,9 +372,10 @@ export function MovementsPage() {
     }),
   };
 
-  // One find box for an item, a lot or an order (126), each choice a
-  // chip under the row: an item chosen leaves a lot behind, since
-  // another item has none of its lots; a lot sets its item with it.
+  // One find box for an item, a lot, an order or a supplier return (126;
+  // ADR-098, R8), each choice a chip under the row: an item chosen
+  // leaves a lot behind, since another item has none of its lots; a lot
+  // sets its item with it.
   const itemFilter = (
     <MovementFinder
       id="movements-find"
@@ -445,6 +471,7 @@ export function MovementsPage() {
     place && nameAndCode(place.name, place.code),
     lotId && lotCode,
     orderId && orderNumber,
+    supplierReturnId && returnNumber,
     reason && inSentence(reasonLabel(reason, intl), intl),
     days,
   ].filter((name): name is string => !!name);
@@ -513,8 +540,9 @@ export function MovementsPage() {
 
       {/* Every filter that is set, each removable by its own ×, on a
           phone too, where the sheet hides the fields (review 4): the
-          item, the place, a lot's and an order's, which no field shows
-          (R24), the reason, and the days When chose (review 1). */}
+          item, the place, a lot's, an order's and a supplier return's,
+          which no field shows (R24), the reason, and the days When chose
+          (review 1). */}
       <FilterChips
         chips={[
           variantId !== '' && {
@@ -567,6 +595,17 @@ export function MovementsPage() {
             ),
             onRemove: () => setFilters({ orderId: '' }),
           },
+          supplierReturnId !== '' && {
+            id: 'supplierReturn',
+            label: intl.formatMessage(
+              {
+                id: 'inventory.movements.supplierReturnChip',
+                defaultMessage: 'Supplier return: {number}',
+              },
+              { number: returnNumber ?? '…' },
+            ),
+            onRemove: () => setFilters({ supplierReturnId: '' }),
+          },
           reason !== '' && {
             id: 'reason',
             label: intl.formatMessage(
@@ -596,9 +635,9 @@ export function MovementsPage() {
         oneCode={oneCode}
         place={place ? nameAndCode(place.name, place.code) : null}
         reason={!!reason}
-        // An order keeps In and Out alone, so only a place asks for one
+        // A document keeps In and Out alone, so only a place asks for one
         // item (R24; review 30, 101a).
-        hint={!oneCode && !!locationId && !orderId}
+        hint={!oneCode && !!locationId && !ofDocument}
         onClearReason={() => setFilters({ reason: '' })}
       />
 

@@ -130,6 +130,7 @@ interface EntryRow {
   carried: CostCarried | null;
   created_at: Date;
   reason: string | null;
+  reason_detail: string | null;
   to_location_id: string | null;
 }
 
@@ -432,7 +433,8 @@ export class CostsService {
       const entries = await tx.execute(sql`
         select v.id, v.kind, v.quantity, v.value, v.unit_price, v.currency,
                v.exchange_rate, v.needs_cost, v.reference_type,
-               v.reference_id, v.created_at, m.reason, m.to_location_id,
+               v.reference_id, v.created_at, m.reason, m.reason_detail,
+               m.to_location_id,
                ol.id as other_lot_id, ol.code as other_lot_code,
                case
                  when ri.id is null then null
@@ -480,6 +482,7 @@ export class CostsService {
           id: row.id,
           kind: row.kind,
           reason: row.reason,
+          reasonDetail: detailOf(row.reason_detail),
           quantity: row.quantity,
           value: row.value,
           unitPrice: row.unit_price,

@@ -470,7 +470,8 @@ leave how it matches to this file. How this file is kept is in the
   suppliers; runs with See production runs and what they consumed; returns
   with See return authorizations; supplier returns with See purchase and
   sales orders, found by their number or the supplier's own, the
-  supplier on their second line. A kind not held is not searched, so
+  supplier and where it stands on their second line, "Pacific Extracts ·
+  Waiting for the supplier". A kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
   grant, as the Stock look-up template finds lots and items only. A list
@@ -479,7 +480,10 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-080](../adr/0080-job-roles.md#decision--roles-an-organization-makes-from-a-template-or-a-copy) ·
   [test](../../server/test/lookup.e2e-spec.ts) "leaves out every kind the member may not view" ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "finds a return by either number with its status and supplier, only for a reader with orders.view" ·
-  partly tested
+  [test](../../client/src/search/lookup-box.test.tsx) "reads a supplier return with its supplier and where it stands, opening its page" ·
+  [test](../../client/e2e/search.spec.ts) "finds a supplier return from the top bar by the supplier’s number, with its supplier and where it stands, and opens its page (ADR-098, R8)" ·
+  partly tested ·
+  MC-4411
 - **Another organization's records are never found,** by the top bar, a
   list or a picker, whatever their names and codes.
   [ADR-056](../adr/0056-search.md#decision--permissions-and-tenancy-decide-what-is-found) ·

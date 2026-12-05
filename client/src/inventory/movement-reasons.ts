@@ -1,10 +1,17 @@
-import { defineMessages, type IntlShape } from 'react-intl';
+import {
+  defineMessages,
+  type IntlShape,
+  type MessageDescriptor,
+} from 'react-intl';
+
+import type { MovementReason } from '../lib/api-names';
 
 /**
  * Why stock moved, as the server records it (ADR-023), in the order the
- * movements filter offers them. Each reads in the boards' words, Received,
- * Corrected, Used in a run, as the export writes them (ADR-093, 100a),
- * with its capital wherever it stands alone (136a).
+ * movements filter offers them, goods back to a supplier beside goods
+ * back from a customer (ADR-098, R8). Each reads in the boards' words,
+ * Received, Corrected, Used in a run, as the export writes them (ADR-093,
+ * 100a), with its capital wherever it stands alone (136a).
  */
 export const MOVEMENT_REASONS = [
   'receipt',
@@ -15,8 +22,9 @@ export const MOVEMENT_REASONS = [
   'consumption',
   'sample',
   'return',
+  'supplier_return',
   'lot_change',
-] as const;
+] as const satisfies readonly MovementReason[];
 
 /** What a correction says it was, chosen when the count is corrected. */
 export const REASON_DETAILS = [
@@ -27,7 +35,8 @@ export const REASON_DETAILS = [
   'found',
 ] as const;
 
-const REASONS = defineMessages({
+/** Every reason the server records has its words: the compiler says so. */
+const REASONS: Record<MovementReason, MessageDescriptor> = defineMessages({
   receipt: { id: 'inventory.reason.receipt', defaultMessage: 'Received' },
   shipment: { id: 'inventory.reason.shipment', defaultMessage: 'Shipped' },
   transfer: { id: 'inventory.reason.transfer', defaultMessage: 'Moved' },
@@ -42,6 +51,11 @@ const REASONS = defineMessages({
   },
   sample: { id: 'inventory.reason.sample', defaultMessage: 'Sampled' },
   return: { id: 'inventory.reason.return', defaultMessage: 'Returned' },
+  /** Goods shipped back to their supplier on a supplier return (ADR-098). */
+  supplier_return: {
+    id: 'inventory.reason.supplierReturn',
+    defaultMessage: 'Returned to supplier',
+  },
   /**
    * Stock put from one lot into another at one place, counted in neither
    * In nor Out (ADR-094, 4a): as lot tracking starts, between two of the
@@ -88,8 +102,10 @@ export const RECEIPT_DETAILS = [
 
 /**
  * A correction's details by name, a receipt's with no order, Movements
- * reading "Received: opening stock" (R11), and a voided shipment's goods
- * back, the server's `shipment_voided`, which no one chooses (#647).
+ * reading "Received: opening stock" (R11), a voided shipment's goods
+ * back, the server's `shipment_voided`, which no one chooses (#647), and
+ * a supplier return's goods back on the shelf, its ship back undone,
+ * "Corrected: ship back undone" (ADR-098, R4).
  */
 const DETAILS = defineMessages({
   miscount: { id: 'inventory.detail.miscount', defaultMessage: 'Miscount' },
@@ -105,6 +121,10 @@ const DETAILS = defineMessages({
     id: 'inventory.detail.shipmentVoided',
     defaultMessage: 'Shipment voided',
   },
+  ship_back_undone: {
+    id: 'inventory.detail.shipBackUndone',
+    defaultMessage: 'Ship back undone',
+  },
 });
 
 /**
@@ -114,7 +134,7 @@ const DETAILS = defineMessages({
  */
 export function reasonLabel(reason: string, intl: IntlShape): string {
   return reason in REASONS
-    ? intl.formatMessage(REASONS[reason as keyof typeof REASONS])
+    ? intl.formatMessage(REASONS[reason as MovementReason])
     : reason;
 }
 

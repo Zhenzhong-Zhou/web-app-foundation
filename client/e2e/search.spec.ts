@@ -7,6 +7,7 @@ import {
   signInAs,
 } from './support/api';
 import { saidOn } from './support/said';
+import { shippedBack } from './support/supplier-returns';
 
 /**
  * The top bar's lookup (ADR-056), end to end: a lot code typed in part,
@@ -45,6 +46,36 @@ test('finds a lot from the top bar and opens its trace', async ({
 
   await expect(page).toHaveURL(/\/lots\//);
   await expect(page.getByText('E2E-LOOK-2609').first()).toBeVisible();
+});
+
+test('finds a supplier return from the top bar by the supplier’s number, with its supplier and where it stands, and opens its page (ADR-098, R8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { supplierReturn } = await shippedBack(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto('/inventory');
+
+  const box = page.getByRole('combobox', { name: 'Search everything' });
+  await box.fill('PX-RMA-8821');
+
+  const option = page.getByRole('option', {
+    name: new RegExp(`^${supplierReturn.number}`),
+  });
+  await expect(option).toContainText(
+    'Pacific Extracts · Waiting for the supplier',
+  );
+  await expect(
+    page.getByText('Supplier returns', { exact: true }),
+  ).toBeVisible();
+  await box.press('Enter');
+
+  await expect(page).toHaveURL(
+    new RegExp(`/supplier-returns/${supplierReturn.id}$`),
+  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: supplierReturn.number }),
+  ).toBeVisible();
 });
 
 test('opens the lookup with / from anywhere on the page', async ({

@@ -11,6 +11,7 @@ const RECEIPT: LotCostEntry = {
   id: 'entry-1',
   kind: 'movement',
   reason: 'receipt',
+  reasonDetail: null,
   quantity: '48.0000',
   value: '276.192000',
   unitPrice: '4.2000',
@@ -200,5 +201,65 @@ describe('LotCostPanel', () => {
     expect(average).toHaveTextContent('Returned, at the lot’s average');
     expect(shipped).toHaveTextContent('Returned');
     expect(shipped).not.toHaveTextContent('average');
+  });
+
+  // ADR-098, R8 and S1a (the inventory's item 4): a ship back and its
+  // undo in Movements' words, where they read Other change and Counted
+  // in; and a late cost's part back with the stock as an amount coming
+  // in, where it read "already gone" with a minus.
+  it('names a ship back and its undo as Movements does, and a late cost back with its stock as coming in', async () => {
+    const moved = {
+      ...RECEIPT,
+      unitPrice: null,
+      currency: null,
+      exchangeRate: null,
+    };
+    const late = {
+      ...moved,
+      kind: 'issued',
+      reason: null,
+      quantity: '0.0000',
+    } as const;
+    const [shippedBack, undone, counted, back, gone] = await historyOf([
+      {
+        ...moved,
+        id: 'ship-back',
+        reason: 'supplier_return',
+        quantity: '-4.0000',
+        value: '-22.000000',
+      },
+      {
+        ...moved,
+        id: 'undo',
+        reason: 'adjustment',
+        reasonDetail: 'ship_back_undone',
+        quantity: '4.0000',
+        value: '22.000000',
+      },
+      {
+        ...moved,
+        id: 'counted',
+        reason: 'adjustment',
+        reasonDetail: 'found',
+        quantity: '1.0000',
+        value: '5.500000',
+      },
+      { ...late, id: 'back', value: '-20.000000' },
+      { ...late, id: 'gone', value: '20.000000' },
+    ]);
+
+    expect(shippedBack).toHaveTextContent('Returned to supplier');
+    expect(undone).toHaveTextContent('Corrected: ship back undone');
+    expect(counted).toHaveTextContent('Counted in');
+    for (const row of [shippedBack, undone]) {
+      expect(row).not.toHaveTextContent(/Other change|Counted in/);
+    }
+    const [, what, , value] = within(back).getAllByRole('cell');
+    expect(what).toHaveTextContent('Cost back with stock that returned');
+    expect(value).toHaveTextContent(/^CA\$20\.00$/);
+    expect(gone).toHaveTextContent('Cost of stock already gone');
+    expect(within(gone).getAllByRole('cell')[3]).toHaveTextContent(
+      /^CA\$20\.00$/,
+    );
   });
 });

@@ -20,6 +20,7 @@ import {
   type StockScene,
   stockScene,
 } from './support/stock';
+import { shippedBack, undoShipBack } from './support/supplier-returns';
 
 /**
  * Movements (ADR-093, Movements' branch), row by row: each row of the
@@ -808,6 +809,58 @@ test('Movements, Find an item, lot or order › a lot by the keyboard: its item 
       name: `Remove filter: Order: ${scene.purchase.number}`,
     }),
   ).toBeVisible();
+});
+
+test('Movements, Find an item, lot or order › a supplier return by the supplier’s number: its chip, In and Out; the ship back to its supplier, its undo a correction, each For the return; Reason › Returned to supplier (ADR-098, R8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { supplierReturn } = await shippedBack(freshOrg.api);
+  await undoShipBack(freshOrg.api, supplierReturn.id);
+  await signInAs(page, freshOrg.api);
+  await movementsFrom(page);
+
+  await page
+    .getByRole('combobox', { name: 'Find an item, lot or order' })
+    .fill('PX-RMA-8821');
+  await expect(
+    page.getByRole('option', {
+      name: `${supplierReturn.number} · Pacific Extracts · To ship back`,
+    }),
+  ).toBeVisible();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(
+    new RegExp(`/movements\\?supplierReturnId=${supplierReturn.id}$`),
+  );
+  await expect(
+    page.getByRole('button', {
+      name: `Remove filter: Supplier return: ${supplierReturn.number}`,
+    }),
+  ).toBeVisible();
+  await expect(head(page, 'In')).toBeVisible();
+  await expect(head(page, 'Out')).toBeVisible();
+  await expect(rows(page)).toHaveCount(2);
+
+  // Newest first: the undo, a correction that names the return.
+  const [undone, sent] = [rows(page).nth(0), rows(page).nth(1)];
+  await expect(undone).toContainText('Corrected: ship back undone');
+  await expect(
+    undone.getByRole('link', { name: supplierReturn.number }),
+  ).toBeVisible();
+  await expect(sent).toContainText('Returned to supplier');
+  await expect(sent).toContainText('Main→Pacific Extracts');
+  await expect(
+    sent.getByRole('link', { name: supplierReturn.number }),
+  ).toHaveAttribute('href', `/supplier-returns/${supplierReturn.id}`);
+
+  await page.getByRole('combobox', { name: 'Reason' }).click();
+  await page
+    .getByRole('option', { name: 'Returned to supplier', exact: true })
+    .click();
+  await expect(page).toHaveURL(/[?&]reason=supplier_return(&|$)/);
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText('Returned to supplier');
 });
 
 // ---------------------------------------------------------------------------

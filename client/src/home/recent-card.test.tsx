@@ -57,6 +57,35 @@ describe('RecentCard', () => {
     expect(within(invoice).getByText('Invoice (draft)')).toBeTruthy();
   });
 
+  // ADR-098, R8: a supplier return opened reads as an order does, its
+  // supplier first, its number and kind after, opening its page.
+  it('holds a supplier return opened, its supplier first, its number and kind after', async () => {
+    server.use(
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'supplierReturn',
+              id: 'sr-7',
+              title: 'SR-000007',
+              detail: 'Pacific Extracts',
+              openedAt: minutesAgo(5),
+            },
+          ] satisfies RecentEntry[],
+        }),
+      ),
+    );
+    renderCard();
+
+    const opened = await screen.findByRole('link', {
+      name: /^Pacific Extracts/,
+    });
+    expect(opened.getAttribute('href')).toBe('/supplier-returns/sr-7');
+    expect(
+      within(opened).getByText('SR-000007 · Supplier return'),
+    ).toBeTruthy();
+  });
+
   /** A kind is in sentence case, as every caption is (#223). */
   it('writes each kind in sentence case, not capitals', async () => {
     server.use(
