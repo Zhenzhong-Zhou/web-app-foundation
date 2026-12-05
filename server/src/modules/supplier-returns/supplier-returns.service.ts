@@ -26,7 +26,16 @@ import { loadOrder } from '../orders/load-order';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
+import { baseCurrency } from '../stock/rates';
 import { AVAILABLE } from '../stock/usable-stock';
+import { valueAway } from '../stock/valuation';
+import {
+  type CreditExpected,
+  creditExpected,
+  creditExpectedSql,
+  placesOf,
+  storedLines,
+} from './credit-expected';
 import type {
   RaiseSupplierReturnDto,
   SupplierReturnLineDto,
@@ -34,9 +43,12 @@ import type {
 import type {
   SupplierReturnableLine,
   SupplierReturnablePurchase,
+  SupplierReturnCredit,
+  SupplierReturnCreditPreview,
   SupplierReturnDetail,
   SupplierReturnLine,
   SupplierReturnLot,
+  SupplierReturnMoney,
   SupplierReturnPickablePlace,
 } from './dto/supplier-return-response.dto';
 import type { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
@@ -128,6 +140,18 @@ export class SupplierReturnsService {
       const [row] = rows;
       if (!row) throw new NotFoundException(NO_SUCH_RETURN());
 
+      const money = seesPrices
+        ? await moneyOf(tx, organizationId, row.id, row.status)
+        : null;
+      const lines = await linesOf(
+        tx,
+        organizationId,
+        row.id,
+        money?.expected ?? null,
+        locale,
+        row.status === 'open' ? seesPlaces : null,
+      );
+
       return {
         id: row.id,
         number: row.number,
@@ -150,14 +174,70 @@ export class SupplierReturnsService {
         undoneAt: row.undone_at && new Date(row.undone_at),
         undoneByName: row.undone_by_name,
         undoReason: row.undo_reason,
-        lines: await linesOf(
-          tx,
-          organizationId,
-          row.id,
-          seesPrices,
-          locale,
-          row.status === 'open' ? seesPlaces : null,
-        ),
+        lines,
+        ...(money
+          ? {
+              creditExpected: money.expected.byCurrency,
+              valueLeft: money.valueLeft,
+              difference: money.difference,
+            }
+          : {}),
+        credits: await creditsOf(tx, organizationId, row.id, seesPrices),
+      };
+    });
+  }
+
+  /**
+   * What a return about to be raised would expect back (ADR-098, S3b): the
+   * raise dialog's figure, asked as its quantities change. Checked by
+   * raising's own rules (checkedLines), each line priced as raising would
+   * keep it, and worked out by the piece the return's read asks
+   * (credit-expected.ts), so the dialog shows what the page will. Writes
+   * nothing and takes no number: a read, a POST for its body.
+   */
+  previewCredit(
+    input: RaiseSupplierReturnDto,
+  ): Promise<SupplierReturnCreditPreview> {
+    assertOneSource(input);
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      let source: ReturnSource;
+      if (input.orderId !== undefined) {
+        const order = await loadOrder(tx, organizationId, input.orderId, {
+          lock: false,
+        });
+        assertReturnablePurchase(order);
+        source = { kind: 'purchase', order, except: null };
+      } else {
+        await this.supplier(tx, organizationId, input.partnerId!);
+        source = { kind: 'stock' };
+      }
+
+      const lines = await checkedLines(tx, organizationId, input.lines, source);
+      const expected = await creditExpected(
+        tx,
+        sql`
+          select v.key, v.quantity, v.unit_price, v.currency, v.answer
+          from (values ${sql.join(
+            lines.map(
+              (line) => sql`(
+                ${line.variantId}::text, ${line.quantity}::numeric,
+                ${line.unitPrice}::numeric, ${line.currency}::text,
+                ${line.answerWanted}::text
+              )`,
+            ),
+            sql`, `,
+          )}) as v(key, quantity, unit_price, currency, answer)
+        `,
+      );
+
+      return {
+        lines: lines.map((line) => ({
+          variantId: line.variantId,
+          unitPrice: expected.prices.get(line.variantId) ?? null,
+          currency: line.currency,
+          amount: expected.amounts.get(line.variantId) ?? null,
+        })),
+        creditExpected: expected.byCurrency,
       };
     });
   }
@@ -359,15 +439,7 @@ export class SupplierReturnsService {
     input: RaiseSupplierReturnDto,
     actorId: string,
   ): Promise<{ id: string }> {
-    if (input.orderId !== undefined && input.partnerId !== undefined) {
-      throw new BadRequestException(
-        t({
-          id: 'supplierReturns.purchaseOrSupplier',
-          defaultMessage:
-            'A return from a purchase goes back to its supplier. Send the purchase or the supplier, not both.',
-        }),
-      );
-    }
+    assertOneSource(input);
     assertNoted(input.note, input.lines);
 
     const raised = await this.tenantDb.transaction(
@@ -555,6 +627,133 @@ export class SupplierReturnsService {
     }
     return partner.id;
   }
+}
+
+/** A purchase or a supplier, never both: refused before anything is read. */
+function assertOneSource(input: RaiseSupplierReturnDto): void {
+  if (input.orderId !== undefined && input.partnerId !== undefined) {
+    throw new BadRequestException(
+      t({
+        id: 'supplierReturns.purchaseOrSupplier',
+        defaultMessage:
+          'A return from a purchase goes back to its supplier. Send the purchase or the supplier, not both.',
+      }),
+    );
+  }
+}
+
+/**
+ * A return's money, for a reader who may see prices (ADR-098, R5): each
+ * line's amount and the credit expected, by the one piece; the value that
+ * left with its ship back while it stands, from the valuation (valueAway);
+ * and their difference where both are in the organization's currency and
+ * cover the same goods, every line saying Credit at a price. Rounded and
+ * subtracted in SQL (ADR-025).
+ */
+async function moneyOf(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+  status: SupplierReturnStatus,
+): Promise<{
+  expected: CreditExpected;
+  valueLeft: SupplierReturnMoney | null;
+  difference: SupplierReturnMoney | null;
+}> {
+  const lines = storedLines(uuid(organizationId), uuid(supplierReturnId));
+  const expected = await creditExpected(tx, lines);
+
+  const base = await baseCurrency(tx, organizationId);
+  const away =
+    base !== null && (status === 'sent' || status === 'closed')
+      ? await valueAway(tx, organizationId, supplierReturnId)
+      : null;
+  if (base === null || away === null) {
+    return { expected, valueLeft: null, difference: null };
+  }
+
+  const { rows } = await tx.execute<{
+    value_left: string;
+    difference: string | null;
+  }>(sql`
+    with given as materialized (${lines}),
+    expected as (${creditExpectedSql(sql`select * from given`)}),
+    alike as (
+      select count(*) > 0
+        and bool_and(
+          g.answer = 'credit' and g.unit_price is not null
+          and g.currency = ${base}
+        ) as alike
+      from given g
+    )
+    select round(${away}::numeric, ${placesOf(sql`${base}::text`)})::text
+             as value_left,
+           case when (select a.alike from alike a) then (
+             select (e.amount - round(
+               ${away}::numeric, ${placesOf(sql`${base}::text`)}
+             ))::text
+             from expected e
+           ) end as difference
+  `);
+  const [row] = rows;
+  return {
+    expected,
+    valueLeft: { currency: base, amount: row.value_left },
+    difference:
+      row.difference === null
+        ? null
+        : { currency: base, amount: row.difference },
+  };
+}
+
+/**
+ * The supplier's answer in money, one row a currency, by its code: how it
+ * came, their reference and its date to every reader; the amount, the
+ * credit expected in its currency, their difference and why only to a
+ * reader who may see prices (ADR-080).
+ */
+async function creditsOf(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+  seesPrices: boolean,
+): Promise<SupplierReturnCredit[]> {
+  const org = uuid(organizationId);
+  const id = uuid(supplierReturnId);
+  const { rows } = await tx.execute<{
+    currency: string;
+    kind: SupplierReturnCredit['kind'];
+    reference: string | null;
+    credit_date: string;
+    amount: string;
+    note: string | null;
+    expected: string | null;
+    difference: string | null;
+  }>(sql`
+    select c.currency, c.kind, c.reference, c.credit_date::text as credit_date,
+      c.amount::text as amount, c.note, e.amount::text as expected,
+      (c.amount - e.amount)::text as difference
+    from supplier_return_credits c
+    left join (${creditExpectedSql(storedLines(org, id))}) e
+      on e.currency = c.currency
+    where c.organization_id = ${org}
+      and c.supplier_return_id = ${id}
+    order by c.currency
+  `);
+  return rows.map((row) => ({
+    currency: row.currency,
+    kind: row.kind,
+    reference: row.reference,
+    creditDate: row.credit_date,
+    ...(seesPrices
+      ? {
+          amount: row.amount,
+          expected: row.expected,
+          difference: row.difference,
+          note: row.note,
+        }
+      : {}),
+  }));
 }
 
 /** Other needs a note (A4): refused before anything is read. */
@@ -751,7 +950,8 @@ async function linesOf(
   tx: Transaction,
   organizationId: string,
   supplierReturnId: string,
-  seesPrices: boolean,
+  /** Each line's amount, for a reader who may see prices; null otherwise. */
+  expected: CreditExpected | null,
   locale: Locale,
   /** Whether the reader sees places, or null once the return is not open. */
   seesPlaces: boolean | null,
@@ -819,8 +1019,12 @@ async function linesOf(
     reason: row.reason,
     answerWanted: row.answer_wanted,
     answer: row.answer,
-    ...(seesPrices
-      ? { unitPrice: row.unit_price, currency: row.currency }
+    ...(expected
+      ? {
+          unitPrice: row.unit_price,
+          currency: row.currency,
+          amount: expected.amounts.get(row.id) ?? null,
+        }
       : {}),
     lots: lots
       .filter((lot) => lot.lineId === row.id)

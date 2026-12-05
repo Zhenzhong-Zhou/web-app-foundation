@@ -13,6 +13,30 @@ export const NO_SUCH_RETURN = () =>
   });
 
 /**
+ * The supplier return, locked, whatever its status: a ship back, its undo,
+ * its details and the supplier's answer start here, each saying what its
+ * status lets it do.
+ */
+export async function lockReturn(
+  tx: Transaction,
+  organizationId: string,
+  supplierReturnId: string,
+) {
+  const [row] = await tx
+    .select()
+    .from(supplierReturns)
+    .where(
+      and(
+        eq(supplierReturns.organizationId, organizationId),
+        eq(supplierReturns.id, supplierReturnId),
+      ),
+    )
+    .for('update');
+  if (!row) throw new NotFoundException(NO_SUCH_RETURN());
+  return row;
+}
+
+/**
  * The supplier return, locked, and only while it is open (ADR-098, A3):
  * changing and cancelling one start here.
  */

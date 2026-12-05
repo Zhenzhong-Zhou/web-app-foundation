@@ -5838,6 +5838,24 @@ site, after a deploy that changes the setting, the route or the relay.
   10 (#693). A return whose every line wants
   Nothing closes at Ship back, and its undo is refused until the answer
   is removed. In Français and 中文 each refusal reads in its language.
+- **MC-4403** *(ADR-098, R5)* The supplier's answer and the credit
+  expected, on the server until the dialogs come (steps 10 and 12). On a
+  purchase of 100 at 4.20 and lots at 2.00, raise a return for 12 for a
+  credit and 4 of a lot to be replaced: its read sends 50.40 expected,
+  the 4 counting for nothing, and the preview asked first with the same
+  lines sends the same, saving nothing and taking no number. Ship it
+  back: the value that left reads 58.40 and no difference, a Replace
+  line being among them. Record the answer, the 12 Credit with a credit
+  note of 45.40 and "Restocking fee, 10%", the 4 Replace: it reads
+  Closed, the credit 5.00 less than the 50.40 expected; Undo ship back
+  is refused; Remove the answer and it reads Sent, waiting for the
+  supplier, again, and the undo goes. Of 10 at 5.00 and 10 at 6.00, 4
+  returned from the first purchase for a credit: 20.00 expected, 22.00
+  left, a difference of -2.00. A role with Orders' view alone reads the
+  credit note's reference and date and no amount; the Activity log
+  reads "Supplier’s answer recorded" with each line's answer and the
+  credit, never why it differs. In Français and 中文 each refusal reads
+  in its language.
 
 ## Regressions
 
@@ -8865,3 +8883,5 @@ first.
   added.
 - 2026-12-04: ADR-098, R4 and #693, stock back after a late cost brings
   back its share of it: MC-803 and MC-4402 extended.
+- 2026-12-04: ADR-098, the supplier's answer and the credit expected on
+  the server: MC-4403 added.

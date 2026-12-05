@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { StockModule } from '../stock/stock.module';
 import { ShipBackService } from './ship-back.service';
+import { SupplierAnswersService } from './supplier-answers.service';
 import { SupplierReturnsController } from './supplier-returns.controller';
 import { SupplierReturnsService } from './supplier-returns.service';
 
@@ -11,6 +12,6 @@ import { SupplierReturnsService } from './supplier-returns.service';
   // for StockService: Ship back and its undo write movements (ADR-023).
   imports: [AuthorizationModule, StockModule],
   controllers: [SupplierReturnsController],
-  providers: [SupplierReturnsService, ShipBackService],
+  providers: [SupplierReturnsService, ShipBackService, SupplierAnswersService],
 })
 export class SupplierReturnsModule {}

@@ -31,7 +31,7 @@ import type {
   UndoShipBackDto,
 } from './dto/ship-back.dto';
 import type { SupplierReturnShipBackPlace } from './dto/supplier-return-response.dto';
-import { NO_SUCH_RETURN } from './lock-open';
+import { lockReturn, NO_SUCH_RETURN } from './lock-open';
 
 const uuid = (id: string) => sql`${id}::uuid`;
 
@@ -422,26 +422,6 @@ export class ShipBackService {
       collectedBy: before.collectedBy,
     });
   }
-}
-
-/** The return, locked: a ship back, its undo and its details start here. */
-async function lockReturn(
-  tx: Transaction,
-  organizationId: string,
-  supplierReturnId: string,
-): Promise<Locked> {
-  const [row] = await tx
-    .select()
-    .from(supplierReturns)
-    .where(
-      and(
-        eq(supplierReturns.organizationId, organizationId),
-        eq(supplierReturns.id, supplierReturnId),
-      ),
-    )
-    .for('update');
-  if (!row) throw new NotFoundException(NO_SUCH_RETURN());
-  return row;
 }
 
 /** Why a return in this status cannot do this, saying what it is. */

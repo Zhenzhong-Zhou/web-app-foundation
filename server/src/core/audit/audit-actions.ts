@@ -188,6 +188,10 @@ export const AUDIT_ACTIONS = {
   SUPPLIER_RETURN_SHIP_BACK_UNDONE: 'supplier_return.ship_back_undone',
   /** Its carrier, tracking number or who collected, given or corrected. */
   SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
+  /** The supplier's answer recorded (R5): each line's, how the credit came. */
+  SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
+  /** An answer recorded wrongly, removed; the return waits again. */
+  SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

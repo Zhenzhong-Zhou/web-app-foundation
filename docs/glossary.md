@@ -235,6 +235,8 @@ as the catalogues word it.
 | Ship back / Undo ship back | Renvoyer / Annuler le renvoi | 发回 / 撤回发回 | A supplier return's goods leaving stock, each lot from its shelves, and the same recorded by mistake taken back, each lot on the shelf it left (ADR-098). Not Send back, which a return authorization's field already says for a customer. |
 | Returned to supplier | Retourné au fournisseur | 已退回供应商 | Movements' reason for goods a ship back took out, beside Returned, a customer's goods back (ADR-098). |
 | Collected by | Pris en charge par | 取货人 | Who took a supplier return's goods away, the name on the signed paper (ADR-098). |
+| Credit / Replace / Nothing | Crédit / Remplacement / Rien | 退款 / 换货 / 不处理 | What a supplier return's line asks of the supplier, and what they answered (ADR-098, R5). Not an RMA's resolution, whose Credit is a credit note we issue. |
+| Credit note / Refund / Taken off their invoice | Note de crédit / Remboursement / Déduit de leur facture | 贷项通知单 / 直接退款 / 从其发票扣除 | How a supplier's credit came, for a supplier return's lines that say Credit (ADR-098, 13a). A record, not payables. |
 | Open (a return) | En cours | 未结 | Returns' filter and an RMA's status; Home's tile adds the kind: Open returns / Retours en cours / 未结退货 (ADR-091). Orders' Open stays Ouvertes / 未完成. |
 
 ### Money and settings

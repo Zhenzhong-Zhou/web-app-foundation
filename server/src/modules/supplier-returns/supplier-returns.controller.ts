@@ -19,6 +19,7 @@ import { PermissionsService } from '../../core/authorization/permissions.service
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
+import { RecordSupplierAnswerDto } from './dto/answer.dto';
 import { RaiseSupplierReturnDto } from './dto/raise-supplier-return.dto';
 import {
   ShipBackDetailsDto,
@@ -27,11 +28,13 @@ import {
 } from './dto/ship-back.dto';
 import type {
   SupplierReturnablePurchaseEnvelope,
+  SupplierReturnCreditPreviewEnvelope,
   SupplierReturnEnvelope,
   SupplierReturnShipBackEnvelope,
 } from './dto/supplier-return-response.dto';
 import { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
 import { ShipBackService } from './ship-back.service';
+import { SupplierAnswersService } from './supplier-answers.service';
 import { SupplierReturnsService } from './supplier-returns.service';
 
 /**
@@ -42,7 +45,9 @@ import { SupplierReturnsService } from './supplier-returns.service';
  * orders.view_prices, and a place's name locations.view.
  *
  * Ship back, its undo and its shipment details are orders.ship, whoever
- * packs boxes (8a).
+ * packs boxes (8a). The supplier's answer, recorded or removed, is
+ * orders.update, whoever raises purchases; its amounts reach only a reader
+ * with orders.view_prices (R5).
  *
  * Cancel, Ship back and its undo are POSTs to an action, as an RMA's are:
  * events, not a status someone edits.
@@ -52,6 +57,7 @@ export class SupplierReturnsController {
   constructor(
     private readonly returns: SupplierReturnsService,
     private readonly shipBacks: ShipBackService,
+    private readonly answers: SupplierAnswersService,
     private readonly permissions: PermissionsService,
   ) {}
 
@@ -108,6 +114,23 @@ export class SupplierReturnsController {
         ),
       },
     };
+  }
+
+  /**
+   * The credit expected of a return not yet raised (S3b), for Return to
+   * supplier…'s figure: the body raising takes, checked by its rules and
+   * priced as it would be, by the piece the return's read asks. A POST
+   * only because the question has a body; it writes nothing, so it is not
+   * audited. Its answer is money, so it needs orders.view_prices beside
+   * orders.update.
+   */
+  @Post('preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE, PERMISSIONS.ORDERS_VIEW_PRICES)
+  async previewCredit(
+    @Body() dto: RaiseSupplierReturnDto,
+  ): Promise<SupplierReturnCreditPreviewEnvelope> {
+    return { credit: await this.returns.previewCredit(dto) };
   }
 
   /** From a purchase, naming it, or with no purchase, naming the supplier. */
@@ -229,6 +252,41 @@ export class SupplierReturnsController {
     @Body() dto: ShipBackDetailsDto,
   ): Promise<void> {
     await this.shipBacks.updateDetails(id, dto);
+  }
+
+  /**
+   * The supplier's answer (R5): each line's, and how the credit came, one
+   * a currency. The return closes; the page reads it again. Their
+   * reference is kept in the payload as a number they gave; why an amount
+   * differs is free text and stays out (ADR-018).
+   */
+  @Post(':id/answer')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_ANSWERED,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async recordAnswer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordSupplierAnswerDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.answers.record(id, dto, user.userId);
+  }
+
+  /** An answer recorded wrongly, removed: the return waits again (R5). */
+  @Post(':id/remove-answer')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.ORDERS_UPDATE)
+  @Audited({
+    action: AUDIT_ACTIONS.SUPPLIER_RETURN_ANSWER_REMOVED,
+    resourceType: 'supplier_return',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async removeAnswer(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.answers.remove(id);
   }
 
   /** Whether the reader may see an order's prices (ADR-080). */

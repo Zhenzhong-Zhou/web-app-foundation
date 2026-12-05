@@ -855,6 +855,53 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "puts each lot back on the shelf it left, Returned falling, the return open again with its ship back kept" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "closes at Ship back where every line wants Nothing" ·
   MC-4402
+- **The credit expected is worked out from each line's price,** as it
+  was bought or typed, never the cost it left at: a line's quantity at
+  its price, rounded to its currency's smallest unit, then the lines
+  that say Credit added up, one currency at a time and before tax. A
+  line's answer once recorded decides, its answer wanted until then; an
+  unpriced line counts for nothing. Return to supplier… asks the server
+  for the same figure before raising, checked by raising's own rules and
+  writing nothing, so what the dialog shows is what the page shows after.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "works it out from each line’s price, the lines saying Credit alone, and shows the value that left beside it once shipped back" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "expects a credit in each currency apart, a typed price among them, and no difference outside the organization’s currency" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "answers what a line asks differently, the credit expected following the answer given" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "answers what the return’s read sends after raising, to the cent, from a purchase and with typed prices in two currencies" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "is refused by raising’s own rules, and without orders.view_prices, writing nothing either way" ·
+  MC-4403
+- **Beside it, the value that left stock** with the ship back, in the
+  organization's currency, with every late cost given since while the
+  goods are away: what Undo ship back would bring back. None while the
+  return is open or once its ship back is undone. Their difference is
+  shown only where both cover the same goods in the organization's
+  currency, every line saying Credit at a price in it.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sets the value that left beside the credit expected, the difference where every line says Credit in the organization’s currency: 22.00 left, 20.00 expected" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "counts a late cost given while the goods are away in the value that left, as the undo would bring it back: 20.00" ·
+  MC-4403
+- **The supplier's answer is recorded on a sent return, every line's at
+  once,** Credit, Replace or Nothing, and for the lines that say Credit
+  how the credit came, one for each currency: a credit note, a refund or
+  an amount taken off their invoice, with their reference, its date and
+  its amount before tax, and why it differs from what was expected. The
+  return closes. It is refused, nothing saved, on a return not sent,
+  saying to ship it back or remove the answer first; for a line left
+  out, named twice or not on the return; for a currency given twice; for
+  a credit where no line says Credit; and where a line says Credit with
+  no credit given in its currency, or none at all.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records a credit in each of two currencies, and closes a return whose every answer is Replace or Nothing with none" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a line missing, twice or another return’s, a currency twice, a credit no line asks for, and a Credit line’s currency left out, saving nothing" ·
+  MC-4403
+- **An answer recorded wrongly is removed:** every line's answer and the
+  credits go, and the return waits for its supplier again, when its ship
+  back may be undone. Only a closed return has one to remove, a return
+  closed at Ship back by Nothing included.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
+  MC-4403
 
 ## The packing slip and the purchase order
 
@@ -1065,16 +1112,27 @@ its value or any count changes until it is shipped back.
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
 - **Seeing a supplier return is `orders.view`; raising, changing and
-  cancelling one is `orders.update`; Ship back, its undo, its shelves and
-  its shipment details are `orders.ship`.** No permission of its own: a
-  line's price needs `orders.view_prices` and a place's name
-  `locations.view`, and the server sends neither without them. A Viewer
-  reads one and is refused each write.
+  cancelling one, and recording or removing the supplier's answer, are
+  `orders.update`; Ship back, its undo, its shelves and its shipment
+  details are `orders.ship`.** No permission of its own: every amount,
+  a line's price and amount, the credit expected, the value that left,
+  a credit's amount, what was expected of it, a difference and why it
+  differs, needs `orders.view_prices`, and a place's name
+  `locations.view`, and the server sends none of them without; how a
+  credit came, its reference and its date reach every reader. The
+  credit expected's preview needs `orders.update` and
+  `orders.view_prices`. The Activity log, which keeps a typed price and
+  a credit's amount, is read only with `orders.view_prices` (ADR-080). A
+  Viewer reads one and is refused each write.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
-  MC-4401
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return" ·
+  [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
+  MC-4401 · MC-4403
 - **The built-in roles:** an Owner and an Admin hold every order
   permission, a Viewer holds `orders.view` and `orders.view_prices`; the
   Warehouse template holds view, receive and ship, Sales holds view,

@@ -344,6 +344,14 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.returnAuthorizationUpdated',
     defaultMessage: 'Return authorization updated',
   }),
+  'supplier_return.answered': t({
+    id: 'audit.action.supplierReturnAnswered',
+    defaultMessage: 'Supplier’s answer recorded',
+  }),
+  'supplier_return.answer_removed': t({
+    id: 'audit.action.supplierReturnAnswerRemoved',
+    defaultMessage: 'Supplier’s answer removed',
+  }),
   'supplier_return.cancelled': t({
     id: 'audit.action.supplierReturnCancelled',
     defaultMessage: 'Supplier return cancelled',

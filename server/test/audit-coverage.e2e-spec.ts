@@ -130,6 +130,10 @@ const NOT_AUDITED = new Map<string, string>([
     'Computes a credit and stores nothing — a POST only because it carries a body (ADR-047)',
   ],
   [
+    'SupplierReturnsController.previewCredit',
+    'Computes the credit expected of a return not yet raised and stores nothing, its number untaken: a POST only because it carries a body (ADR-098, S3b)',
+  ],
+  [
     'ErrorsController.report',
     'Relays a browser’s error report to the tracker and stores nothing; public, so a fault before sign-in reaches it (ADR-084)',
   ],

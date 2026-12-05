@@ -15,6 +15,8 @@ import type {
   ReorderRule,
   ReorderSource,
   ReturnResolution,
+  SupplierCreditKind,
+  SupplierReturnAnswer,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
 import type { SystemRole } from '../authorization/permissions';
@@ -85,6 +87,26 @@ const RESOLUTION_WORDS: Record<ReturnResolution, Translatable> = {
     defaultMessage: 'Replace',
   }),
   none: t({ id: 'audit.value.resolution.none', defaultMessage: 'None' }),
+};
+
+/** answer: a supplier return line's (ADR-098, R5). */
+const ANSWER_WORDS: Record<SupplierReturnAnswer, Translatable> = {
+  credit: t({ id: 'audit.value.answer.credit', defaultMessage: 'Credit' }),
+  replace: t({ id: 'audit.value.answer.replace', defaultMessage: 'Replace' }),
+  none: t({ id: 'audit.value.answer.none', defaultMessage: 'Nothing' }),
+};
+
+/** creditKind: how a supplier's credit came (ADR-098, 13a). */
+const CREDIT_KIND_WORDS: Record<SupplierCreditKind, Translatable> = {
+  credit_note: t({
+    id: 'audit.value.creditKind.creditNote',
+    defaultMessage: 'Credit note',
+  }),
+  refund: t({ id: 'audit.value.creditKind.refund', defaultMessage: 'Refund' }),
+  off_invoice: t({
+    id: 'audit.value.creditKind.offInvoice',
+    defaultMessage: 'Taken off their invoice',
+  }),
 };
 
 /** policy */
@@ -971,6 +993,28 @@ export const AUDIT_FIELDS = {
   },
   lines: {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
+    read: 'text',
+  },
+  // A supplier's answer (ADR-098, R5): each line's, by its code, and how
+  // each credit came, one a currency, its amount before tax.
+  answers: {
+    name: t({ id: 'audit.field.answers', defaultMessage: 'Answers' }),
+    read: 'text',
+  },
+  answer: {
+    name: t({ id: 'audit.field.answer', defaultMessage: 'Answer' }),
+    read: { set: ANSWER_WORDS },
+  },
+  credits: {
+    name: t({ id: 'audit.field.credits', defaultMessage: 'Credits' }),
+    read: 'text',
+  },
+  creditKind: {
+    name: t({ id: 'audit.field.creditKind', defaultMessage: 'How it came' }),
+    read: { set: CREDIT_KIND_WORDS },
+  },
+  amount: {
+    name: t({ id: 'audit.field.amount', defaultMessage: 'Amount' }),
     read: 'text',
   },
   // How many ways a shipment differs from its pick list (ADR-097, R15).

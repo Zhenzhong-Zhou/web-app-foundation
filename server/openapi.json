@@ -983,6 +983,8 @@
                 "supplier_return.shipped_back",
                 "supplier_return.ship_back_undone",
                 "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1180,6 +1182,8 @@
                 "supplier_return.shipped_back",
                 "supplier_return.ship_back_undone",
                 "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1758,6 +1762,8 @@
                 "supplier_return.shipped_back",
                 "supplier_return.ship_back_undone",
                 "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1955,6 +1961,8 @@
                 "supplier_return.shipped_back",
                 "supplier_return.ship_back_undone",
                 "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -10798,6 +10806,37 @@
         ]
       }
     },
+    "/v1/supplier-returns/preview": {
+      "post": {
+        "operationId": "SupplierReturnsController_previewCredit_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseSupplierReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnCreditPreviewEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
     "/v1/supplier-returns": {
       "post": {
         "operationId": "SupplierReturnsController_raise_v1",
@@ -10932,6 +10971,62 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/answer": {
+      "post": {
+        "operationId": "SupplierReturnsController_recordAnswer_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupplierAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/remove-answer": {
+      "post": {
+        "operationId": "SupplierReturnsController_removeAnswer_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
@@ -27565,6 +27660,12 @@
               "null"
             ]
           },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -27595,6 +27696,73 @@
           "lots",
           "pickable",
           "pickableAt"
+        ]
+      },
+      "SupplierReturnMoney": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ]
+      },
+      "SupplierReturnCredit": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "credit_note",
+              "refund",
+              "off_invoice"
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "creditDate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "kind",
+          "reference",
+          "creditDate"
         ]
       },
       "SupplierReturnDetail": {
@@ -27721,6 +27889,38 @@
             "items": {
               "$ref": "#/components/schemas/SupplierReturnLine"
             }
+          },
+          "creditExpected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          },
+          "valueLeft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnCredit"
+            }
           }
         },
         "required": [
@@ -27745,7 +27945,8 @@
           "undoneAt",
           "undoneByName",
           "undoReason",
-          "lines"
+          "lines",
+          "credits"
         ]
       },
       "SupplierReturnEnvelope": {
@@ -27963,6 +28164,70 @@
           "lines"
         ]
       },
+      "SupplierReturnCreditPreviewLine": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "variantId",
+          "unitPrice",
+          "currency",
+          "amount"
+        ]
+      },
+      "SupplierReturnCreditPreview": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnCreditPreviewLine"
+            }
+          },
+          "creditExpected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          }
+        },
+        "required": [
+          "lines",
+          "creditExpected"
+        ]
+      },
+      "SupplierReturnCreditPreviewEnvelope": {
+        "type": "object",
+        "properties": {
+          "credit": {
+            "$ref": "#/components/schemas/SupplierReturnCreditPreview"
+          }
+        },
+        "required": [
+          "credit"
+        ]
+      },
       "UpdateSupplierReturnDto": {
         "type": "object",
         "properties": {
@@ -28063,6 +28328,86 @@
             "maxLength": 100
           }
         }
+      },
+      "SupplierAnswerLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "replace",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "answer"
+        ]
+      },
+      "SupplierCreditDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "credit_note",
+              "refund",
+              "off_invoice"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "creditDate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "currency",
+          "kind",
+          "creditDate",
+          "amount"
+        ]
+      },
+      "RecordSupplierAnswerDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierAnswerLineDto"
+            }
+          },
+          "credits": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCreditDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
       },
       "Health": {
         "type": "object",
@@ -28283,6 +28628,8 @@
           "supplier_return.shipped_back",
           "supplier_return.ship_back_undone",
           "supplier_return.shipment_updated",
+          "supplier_return.answered",
+          "supplier_return.answer_removed",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

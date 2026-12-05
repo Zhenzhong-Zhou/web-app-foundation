@@ -1157,6 +1157,62 @@ describe('Roles (e2e)', () => {
           })
           .expect(201),
       ).order;
+      // A return of 2 to that supplier, shipped back and answered with a
+      // credit that differs (ADR-098, R5).
+      const shelf = await createLocation(alpha.agent, {
+        type: 'site',
+        name: 'Dock',
+      });
+      const ordered = body<{ lines: { id: string }[] }>(
+        await alpha.agent.get(`/v1/orders/${purchase.id}`).expect(200),
+      );
+      await alpha.agent
+        .patch(`/v1/orders/${purchase.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+      await alpha.agent
+        .post(`/v1/orders/${purchase.id}/lines/${ordered.lines[0].id}/receipts`)
+        .send({ toLocationId: shelf, quantity: '5' })
+        .expect(201);
+      const sentBack = body<{
+        supplierReturn: { id: string; lines: { id: string }[] };
+      }>(
+        await alpha.agent
+          .post('/v1/supplier-returns')
+          .send({
+            orderId: purchase.id,
+            lines: [
+              {
+                variantId: variant,
+                quantity: '2',
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          })
+          .expect(201),
+      ).supplierReturn;
+      await alpha.agent
+        .post(`/v1/supplier-returns/${sentBack.id}/ship-back`)
+        .send({})
+        .expect(200);
+      await alpha.agent
+        .post(`/v1/supplier-returns/${sentBack.id}/answer`)
+        .send({
+          lines: [{ lineId: sentBack.lines[0].id, answer: 'credit' }],
+          credits: [
+            {
+              currency: 'CAD',
+              kind: 'refund',
+              reference: 'R-1',
+              creditDate: '2026-12-17',
+              amount: '3.50',
+              note: 'Freight kept',
+            },
+          ],
+        })
+        .expect(204);
+
       const warehouse = await make(alpha, 'Warehouse', template('warehouse'));
       const dock = await join(alpha, 'sam@example.com', [warehouse.id], 'Sam');
 
@@ -1246,6 +1302,59 @@ describe('Roles (e2e)', () => {
       expect(exported.replace(/^\uFEFF/, '')).toBe(
         'Number,Reference,Direction,Status,Partner,Expected date,Lines,Quantity ordered,Quantity received or shipped,Created',
       );
+
+      // A supplier return the same way: how the credit came and its
+      // reference, never an amount, what was expected or why it differs.
+      const returned = fieldsOf(
+        body(
+          await dock.agent
+            .get(`/v1/supplier-returns/${sentBack.id}`)
+            .expect(200),
+        ),
+      );
+      expect([...new Set(returned)].sort()).toEqual([
+        'supplierReturn',
+        'supplierReturn.cancelledAt',
+        'supplierReturn.carrier',
+        'supplierReturn.closedAt',
+        'supplierReturn.collectedBy',
+        'supplierReturn.createdAt',
+        'supplierReturn.credits',
+        'supplierReturn.credits[].creditDate',
+        'supplierReturn.credits[].currency',
+        'supplierReturn.credits[].kind',
+        'supplierReturn.credits[].reference',
+        'supplierReturn.id',
+        'supplierReturn.lines',
+        'supplierReturn.lines[].answer',
+        'supplierReturn.lines[].answerWanted',
+        'supplierReturn.lines[].description',
+        'supplierReturn.lines[].id',
+        'supplierReturn.lines[].lots',
+        'supplierReturn.lines[].orderLineId',
+        'supplierReturn.lines[].pickable',
+        'supplierReturn.lines[].pickableAt',
+        'supplierReturn.lines[].productId',
+        'supplierReturn.lines[].quantity',
+        'supplierReturn.lines[].reason',
+        'supplierReturn.lines[].sku',
+        'supplierReturn.lines[].variantId',
+        'supplierReturn.note',
+        'supplierReturn.number',
+        'supplierReturn.orderId',
+        'supplierReturn.orderNumber',
+        'supplierReturn.partnerId',
+        'supplierReturn.partnerName',
+        'supplierReturn.raisedByName',
+        'supplierReturn.shippedAt',
+        'supplierReturn.shippedByName',
+        'supplierReturn.status',
+        'supplierReturn.supplierReturnNumber',
+        'supplierReturn.trackingNumber',
+        'supplierReturn.undoReason',
+        'supplierReturn.undoneAt',
+        'supplierReturn.undoneByName',
+      ]);
     });
   });
 

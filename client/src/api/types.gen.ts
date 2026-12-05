@@ -4221,9 +4221,26 @@ export type SupplierReturnLine = {
   answer: 'replace' | 'none' | 'credit' | null;
   unitPrice?: string | null;
   currency?: string | null;
+  amount?: string | null;
   lots: Array<SupplierReturnLot>;
   pickable: string;
   pickableAt: Array<SupplierReturnPickablePlace>;
+};
+
+export type SupplierReturnMoney = {
+  currency: string;
+  amount: string;
+};
+
+export type SupplierReturnCredit = {
+  currency: string;
+  kind: 'credit_note' | 'refund' | 'off_invoice';
+  reference: string | null;
+  creditDate: string;
+  amount?: string;
+  expected?: string | null;
+  difference?: string | null;
+  note?: string | null;
 };
 
 export type SupplierReturnDetail = {
@@ -4249,6 +4266,10 @@ export type SupplierReturnDetail = {
   undoneByName: string | null;
   undoReason: string | null;
   lines: Array<SupplierReturnLine>;
+  creditExpected?: Array<SupplierReturnMoney>;
+  valueLeft?: SupplierReturnMoney | null;
+  difference?: SupplierReturnMoney | null;
+  credits: Array<SupplierReturnCredit>;
 };
 
 export type SupplierReturnEnvelope = {
@@ -4309,6 +4330,22 @@ export type RaiseSupplierReturnDto = {
   lines: Array<SupplierReturnLineDto>;
 };
 
+export type SupplierReturnCreditPreviewLine = {
+  variantId: string;
+  unitPrice: string | null;
+  currency: string | null;
+  amount: string | null;
+};
+
+export type SupplierReturnCreditPreview = {
+  lines: Array<SupplierReturnCreditPreviewLine>;
+  creditExpected: Array<SupplierReturnMoney>;
+};
+
+export type SupplierReturnCreditPreviewEnvelope = {
+  credit: SupplierReturnCreditPreview;
+};
+
 export type UpdateSupplierReturnDto = {
   supplierReturnNumber?: string;
   note?: string;
@@ -4337,6 +4374,25 @@ export type ShipBackDetailsDto = {
   carrier?: string;
   trackingNumber?: string;
   collectedBy?: string;
+};
+
+export type SupplierAnswerLineDto = {
+  lineId: string;
+  answer: 'credit' | 'replace' | 'none';
+};
+
+export type SupplierCreditDto = {
+  currency: string;
+  kind: 'credit_note' | 'refund' | 'off_invoice';
+  reference?: string;
+  creditDate: string;
+  amount: string;
+  note?: string;
+};
+
+export type RecordSupplierAnswerDto = {
+  lines: Array<SupplierAnswerLineDto>;
+  credits?: Array<SupplierCreditDto>;
 };
 
 export type Health = {
@@ -4522,6 +4578,8 @@ export const AuditAction = {
   SUPPLIER_RETURN_SHIPPED_BACK: 'supplier_return.shipped_back',
   SUPPLIER_RETURN_SHIP_BACK_UNDONE: 'supplier_return.ship_back_undone',
   SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
+  SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
+  SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5208,6 +5266,8 @@ export type AuditControllerListV1Data = {
       | 'supplier_return.shipped_back'
       | 'supplier_return.ship_back_undone'
       | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5335,6 +5395,8 @@ export type AuditControllerExportAuditV1Data = {
       | 'supplier_return.shipped_back'
       | 'supplier_return.ship_back_undone'
       | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5674,6 +5736,8 @@ export type WorkControllerActivityV1Data = {
       | 'supplier_return.shipped_back'
       | 'supplier_return.ship_back_undone'
       | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5801,6 +5865,8 @@ export type WorkControllerExportActivityV1Data = {
       | 'supplier_return.shipped_back'
       | 'supplier_return.ship_back_undone'
       | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -9293,6 +9359,20 @@ export type SupplierReturnsControllerShipBackV1Responses = {
 export type SupplierReturnsControllerShipBackV1Response =
   SupplierReturnsControllerShipBackV1Responses[keyof SupplierReturnsControllerShipBackV1Responses];
 
+export type SupplierReturnsControllerPreviewCreditV1Data = {
+  body: RaiseSupplierReturnDto;
+  path?: never;
+  query?: never;
+  url: '/v1/supplier-returns/preview';
+};
+
+export type SupplierReturnsControllerPreviewCreditV1Responses = {
+  200: SupplierReturnCreditPreviewEnvelope;
+};
+
+export type SupplierReturnsControllerPreviewCreditV1Response =
+  SupplierReturnsControllerPreviewCreditV1Responses[keyof SupplierReturnsControllerPreviewCreditV1Responses];
+
 export type SupplierReturnsControllerRaiseV1Data = {
   body: RaiseSupplierReturnDto;
   headers?: {
@@ -9360,6 +9440,38 @@ export type SupplierReturnsControllerUpdateShipmentV1Responses = {
 
 export type SupplierReturnsControllerUpdateShipmentV1Response =
   SupplierReturnsControllerUpdateShipmentV1Responses[keyof SupplierReturnsControllerUpdateShipmentV1Responses];
+
+export type SupplierReturnsControllerRecordAnswerV1Data = {
+  body: RecordSupplierAnswerDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/answer';
+};
+
+export type SupplierReturnsControllerRecordAnswerV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerRecordAnswerV1Response =
+  SupplierReturnsControllerRecordAnswerV1Responses[keyof SupplierReturnsControllerRecordAnswerV1Responses];
+
+export type SupplierReturnsControllerRemoveAnswerV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/remove-answer';
+};
+
+export type SupplierReturnsControllerRemoveAnswerV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerRemoveAnswerV1Response =
+  SupplierReturnsControllerRemoveAnswerV1Responses[keyof SupplierReturnsControllerRemoveAnswerV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

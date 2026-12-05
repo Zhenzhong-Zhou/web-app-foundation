@@ -12,6 +12,15 @@ import type { Tx } from './stock.service';
 
 type Movement = typeof stockMovements.$inferSelect;
 
+/** What a row in brings back, as shippedAt reads it. */
+type Returning = Pick<
+  Movement,
+  'id' | 'variantId' | 'lotId' | 'quantity' | 'referenceType' | 'referenceId'
+>;
+
+/** A movement's id after every other: uuidv7's last. */
+const AFTER_EVERY = 'ffffffff-ffff-7fff-bfff-ffffffffffff';
+
 /** What a receipt against a priced purchase line paid per unit (ADR-035). */
 export interface PurchaseCost {
   unitPrice: string;
@@ -742,7 +751,7 @@ export function walkOf(
  * code's lot tracking started comes back with no lot, though its value rows
  * have since taken the start lot's (ADR-094, Q3a).
  */
-function goneWith(organizationId: string, movement: Movement): SQL {
+function goneWith(organizationId: string, movement: Returning): SQL {
   return sql`
     select v.id, v.lot_id, v.quantity, v.value
     from stock_valuations v
@@ -774,12 +783,14 @@ function goneWith(organizationId: string, movement: Movement): SQL {
  *
  * Every pool those rows are in is locked first, in lot order after the
  * movement's own: a late value given meanwhile there is then read here, or
- * reads this row in its walk, never neither.
+ * reads this row in its walk, never neither. A read that writes nothing
+ * asks it unlocked (valueAway).
  */
 async function shippedAt(
   tx: Tx,
   organizationId: string,
-  movement: Movement,
+  movement: Returning,
+  lock = true,
 ): Promise<Valued | null> {
   const gone = goneWith(organizationId, movement);
   const result = await tx.execute(sql`
@@ -800,7 +811,9 @@ async function shippedAt(
   }[];
   if (!row) return null;
 
-  await lockPools(tx, organizationId, movement.variantId, row.lot_ids);
+  if (lock) {
+    await lockPools(tx, organizationId, movement.variantId, row.lot_ids);
+  }
   const issuedBack = await lateSince(
     tx,
     organizationId,
@@ -823,6 +836,67 @@ async function shippedAt(
 }
 
 /**
+ * The value that left on a supplier return's ship back standing now, as it
+ * stands now, in the base currency (ADR-098, R5): what its undo would bring
+ * back, by shippedAt's own rule, each lot's late values since included;
+ * so its return's page and its undo never differ. Asked of each lot it
+ * took, at the whole of what left of it, by a movement after every one,
+ * which movementsReversed reads as the latest ship back's undo. A read: it
+ * locks and writes nothing. Null where nothing stands shipped back, or
+ * none of it was valued.
+ */
+export async function valueAway(
+  tx: Tx,
+  organizationId: string,
+  supplierReturnId: string,
+): Promise<string | null> {
+  const left = await tx.execute(sql`
+    select m.variant_id, m.lot_id, sum(m.quantity)::text as quantity
+    from stock_movements m
+    where m.organization_id = ${organizationId}::uuid
+      and m.id in (${movementsReversed(
+        organizationId,
+        sql`'supplier_return'::text`,
+        sql`${supplierReturnId}::uuid`,
+        sql`${AFTER_EVERY}::uuid`,
+      )})
+    group by m.variant_id, m.lot_id
+    order by m.variant_id, m.lot_id nulls first
+  `);
+
+  const values: string[] = [];
+  for (const lot of left.rows as {
+    variant_id: string;
+    lot_id: string | null;
+    quantity: string;
+  }[]) {
+    const valued = await shippedAt(
+      tx,
+      organizationId,
+      {
+        id: AFTER_EVERY,
+        variantId: lot.variant_id,
+        lotId: lot.lot_id,
+        quantity: lot.quantity,
+        referenceType: 'supplier_return',
+        referenceId: supplierReturnId,
+      },
+      false,
+    );
+    if (valued) values.push(valued.value);
+  }
+  if (values.length === 0) return null;
+
+  const total = await tx.execute(sql`
+    select (${sql.join(
+      values.map((value) => sql`${value}::numeric`),
+      sql` + `,
+    )})::text as value
+  `);
+  return (total.rows[0] as { value: string }).value;
+}
+
+/**
  * What each late value given since the stock left put to `issued` for the
  * share of it coming back (ADR-098, R4; #693). No row says it: a late
  * value's `issued` is one row a pool. So each late value in a pool of the
@@ -840,7 +914,7 @@ async function shippedAt(
 async function lateSince(
   tx: Tx,
   organizationId: string,
-  movement: Movement,
+  movement: Returning,
   gone: SQL,
   shipped: string,
 ): Promise<IssuedBack[]> {
