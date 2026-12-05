@@ -63,6 +63,11 @@ export class ReturnAuthorizationLine {
   orderLineId!: string;
   variantId!: string;
   sku!: string;
+  /**
+   * The item's name in the reader's language, else its base name (#296;
+   * ADR-056, amended), as an order's lines name it.
+   */
+  description!: string;
   /** Authorized: the ceiling for returns and credits against this line. */
   quantity!: string;
   resolution!: ReturnResolution;

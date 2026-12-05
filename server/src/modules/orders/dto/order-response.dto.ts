@@ -70,6 +70,12 @@ export class OrderLine {
   quantityFulfilled!: string;
   /** Customer returns, beside fulfilled rather than subtracted (ADR-043). */
   quantityReturned!: string;
+  /**
+   * What was kept (#25): on a sale what the customer kept, shipped less
+   * returned; on a purchase what stayed here, received less shipped back
+   * (ADR-098). Worked out by the server, never on a screen (ADR-025).
+   */
+  quantityKept!: string;
   /** Credited on a credit note, voiding's left out (ADR-055). */
   quantityCredited!: string;
   /** On returns with no RMA yet (ADR-047). Zero on a purchase or sample. */

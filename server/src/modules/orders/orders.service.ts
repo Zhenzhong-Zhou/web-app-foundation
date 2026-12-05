@@ -680,6 +680,17 @@ export class OrdersService {
         end::text`,
 
           /**
+           * What was kept (#25): shipped less returned on a sale, received
+           * less shipped back on a purchase. Subtracted here
+           * for the reason outstanding is (ADR-025); never below zero, since
+           * order_lines_returned_within_fulfilled_check holds Returned to
+           * what came or went.
+           */
+          quantityKept: sql<string>`(
+          ${orderLines.quantityFulfilled} - ${orderLines.quantityReturned}
+        )::numeric(18,4)::text`,
+
+          /**
            * For hiding the Receive control, which the server refuses with a
            * 409 once a line is full or closed. A boolean rather than leaving
            * the client to compare: it could only do so by parsing, and matching

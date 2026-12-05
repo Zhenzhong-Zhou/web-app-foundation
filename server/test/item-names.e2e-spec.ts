@@ -91,6 +91,15 @@ function supplierReturnOf(world: World) {
   };
 }
 
+/** One of the sale's units authorized to come back for a credit. */
+function authorizationOf(world: World) {
+  return {
+    orderId: world.orderId,
+    reason: 'Cracked in transit',
+    lines: [{ lineId: world.lineId, quantity: '1', resolution: 'credit' }],
+  };
+}
+
 /** A return shipped back, undone and cancelled: nothing of it stays. */
 async function undoAndCancel(world: World, id: string) {
   await world.agent
@@ -463,6 +472,51 @@ const NAMED_READS: NamedRead[] = [
         .post(`/v1/supplier-returns/${raised.id}/cancel`)
         .expect(204);
       return named;
+    },
+  },
+  {
+    // An authorization's lines (#296), cancelled after, so nothing of it
+    // stays for the reads that follow.
+    operation: 'GET /v1/return-authorizations/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ returnAuthorization: { id: string } }>(
+        await world.agent
+          .post('/v1/return-authorizations')
+          .send(authorizationOf(world))
+          .expect(201),
+      ).returnAuthorization;
+      const named = (
+        await read<{ returnAuthorization: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/return-authorizations/${raised.id}`,
+        )
+      ).returnAuthorization.lines[0].description;
+      await world.agent
+        .post(`/v1/return-authorizations/${raised.id}/cancel`)
+        .expect(204);
+      return named;
+    },
+  },
+  {
+    // Raising returns the authorization as its read does.
+    operation: 'POST /v1/return-authorizations',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{
+        returnAuthorization: { id: string; lines: Line[] };
+      }>(
+        await world.agent
+          .post('/v1/return-authorizations')
+          .set('Accept-Language', language)
+          .send(authorizationOf(world))
+          .expect(201),
+      ).returnAuthorization;
+      await world.agent
+        .post(`/v1/return-authorizations/${raised.id}/cancel`)
+        .expect(204);
+      return raised.lines[0].description;
     },
   },
   {

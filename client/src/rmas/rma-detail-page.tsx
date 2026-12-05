@@ -387,8 +387,18 @@ export function RmaDetailPage() {
             <TableBody>
               {rma.lines.map((line) => (
                 <TableRow key={line.id}>
+                  {/* The name in the reader's language first, its code
+                      grey after (#296; the design language's Rows). */}
                   <TableCell>
-                    <Reference>{line.sku}</Reference>
+                    {line.description}
+                    <Typography
+                      component="span"
+                      variant="body2"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {SEPARATOR}
+                      <Reference>{line.sku}</Reference>
+                    </Typography>
                   </TableCell>
                   <TableCell>{resolutionLabel(line.resolution)}</TableCell>
                   <TableCell align="right">

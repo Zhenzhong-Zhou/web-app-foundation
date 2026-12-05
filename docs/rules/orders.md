@@ -378,6 +378,18 @@ rules file yet.
   [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--completeness-is-derived-and-the-orders-status-is-not) ·
   [test](../../server/test/orders.e2e-spec.ts) "reports what is outstanding and when a line is done" ·
   MC-1521
+- **What a line kept is worked out on the server:** on a sale what the
+  customer kept, shipped less returned; on a purchase what stayed,
+  received less shipped back. Returned never passes what came or went, so
+  it is never below zero. The items show it as Kept, each figure with
+  its unit.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [ADR-043](../adr/0043-customer-returns.md#decision--shipped-is-never-reduced) ·
+  [test](../../server/test/returns.e2e-spec.ts) "sends what the customer kept on each line, shipped less returned, by the server (#25)" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "sends what was kept on its line, received less shipped back, by the server, and the undo gives it back (#25)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "writes each line’s figures with its unit, Kept as the server sends it" ·
+  [Help](../../client/src/help/guides/en/returns.md#on-the-sale-on-the-sale) ·
+  MC-4415
 - **The summary adds an order's quantities only where every line is
   counted in one unit;** 600 bottles and 15 kg add up to nothing, so it
   then shows none.

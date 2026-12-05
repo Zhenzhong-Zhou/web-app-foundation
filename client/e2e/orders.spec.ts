@@ -53,12 +53,15 @@ test('raises an order, receives against it, and moves the stock', async ({
    * say.
    */
   await expect(page.getByRole('button', { name: 'Confirm' })).toBeVisible();
+  // The line's Receive is named for it (#706).
   await expect(
-    page.getByRole('button', { name: 'Receive', exact: true }),
+    page.getByRole('button', { name: 'Receive E2E-ORD-1', exact: true }),
   ).toBeHidden();
 
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await page.getByRole('button', { name: 'Receive', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Receive E2E-ORD-1', exact: true })
+    .click();
 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Into').click();
@@ -67,13 +70,14 @@ test('raises an order, receives against it, and moves the stock', async ({
   await dialog.getByRole('button', { name: 'Receive' }).click();
 
   // Partial, and the line says so rather than the order advancing on its own.
-  // Received and outstanding, read without padding zeros (ADR-055).
+  // Received, Kept and outstanding, read without padding zeros (ADR-055),
+  // each with its unit (#706); nothing went back, so Kept is Received (#25).
   const line = page.getByRole('row', { name: /E2E-ORD-1/ });
   await expect(
-    line.getByRole('cell', { name: '15', exact: true }),
-  ).toBeVisible();
+    line.getByRole('cell', { name: '15 each', exact: true }),
+  ).toHaveCount(2);
   await expect(
-    line.getByRole('cell', { name: '25', exact: true }),
+    line.getByRole('cell', { name: '25 each', exact: true }),
   ).toBeVisible();
 
   /**
@@ -123,7 +127,7 @@ test('asks before closing an order that is short', async ({
 
   await page.getByRole('button', { name: 'Keep it open' }).click();
   await expect(
-    page.getByRole('button', { name: 'Receive', exact: true }),
+    page.getByRole('button', { name: 'Receive E2E-ORD-2', exact: true }),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Close order' }).click();
@@ -135,7 +139,7 @@ test('asks before closing an order that is short', async ({
    * the dialog's own copy.
    */
   await expect(
-    page.getByRole('button', { name: 'Receive', exact: true }),
+    page.getByRole('button', { name: 'Receive E2E-ORD-2', exact: true }),
   ).toBeHidden();
   await expect(page.getByRole('button', { name: 'Close order' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Cancel order' })).toBeHidden();
@@ -326,7 +330,9 @@ test('An order’s page, Confirmed: received in part, Partly received; the rest 
   await expect(main.getByText('Not received', { exact: true })).toBeVisible();
 
   const receive = async (quantity: string) => {
-    await page.getByRole('button', { name: 'Receive', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Receive E2E-ORD-606', exact: true })
+      .click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Into').click();
     await page.getByRole('option', { name: /E2E Dock/ }).click();

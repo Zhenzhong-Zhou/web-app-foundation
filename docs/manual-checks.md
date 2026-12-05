@@ -6222,6 +6222,25 @@ site, after a deploy that changes the setting, the route or the relay.
   Expédition, and the red line Ajoutez d'abord le numéro de retour du
   fournisseur.; in 中文 发回前要先有供应商退货编号 under 发货, and
   请先填写供应商退货编号。.
+- **MC-4415** *(ADR-098, R14; #706, #296, #25)* An order's items with
+  their units and Kept, each line's Receive named apart, and an
+  authorization's lines by name. As the demo Owner, open **PO-DEMO-17**:
+  every figure on Items reads with its unit, and Kept comes after
+  Returned: SE-200MCG Received 80 each, Returned 20 each, Kept 60 each;
+  IOD-150MCG 60 each, 15 each, 45 each; ZN-25MG 120 each, 0 each, 120
+  each, its return not shipped back yet. On **PO-DEMO-4** the kilogram
+  lines read kg and the bottles and cartons each. Open **PO-DEMO-18**
+  with VoiceOver, or the browser's accessibility panel: its four row
+  buttons, each showing Receive, are named Receive ZN-25MG, Receive
+  SE-200MCG, Receive IOD-150MCG and Receive CU-2MG, and each opens
+  Receive for its own line. On **SO-DEMO-1**, Kept is Shipped less
+  Returned, after Credited. Open its RMA from the Returns tab: the line
+  reads Focus 60ct · FOCUS-60CT, the code grey after the name. On Orders,
+  Help's Send goods back to a supplier says Kept is received less shipped
+  back, and Returns' On the sale says it is shipped less returned. In
+  Français the column reads Conservé, the RMA's line Focus, 60 capsules ·
+  FOCUS-60CT and the buttons Recevoir ZN-25MG; in 中文 留下, 专注胶囊 60 粒 ·
+  FOCUS-60CT and 收货 ZN-25MG.
 
 ## Regressions
 
@@ -9293,3 +9312,7 @@ first.
 - 2026-12-05: ADR-098, Ship back needs the supplier's return number, the
   organization's choice beside Ship needs a pick list, off by default
   (10a): MC-4414 added.
+- 2026-12-05: ADR-098, R14: an order's figures with their units and
+  Kept, shipped or received less returned (#706, #25), each line's
+  Receive named for it (#706), and an authorization's lines by name
+  (#296): MC-4415 added.

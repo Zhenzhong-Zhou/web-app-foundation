@@ -177,12 +177,101 @@ describe('OrderDetailPage lines', () => {
       serve(order(confirmed));
       renderPage();
 
-      // Receive on the row, the corrections in its menu.
+      // Receive on the row, named for it, the corrections in its menu.
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByRole('button', { name: 'Receive' })).toBeInTheDocument();
+      expect(
+        row.getByRole('button', { name: 'Receive WIDGET-1' }),
+      ).toBeInTheDocument();
       expect(await actionsOf('WIDGET-1')).toEqual(
         expect.arrayContaining(['Receive', 'Edit', 'Close short']),
       );
+    });
+
+    /**
+     * Two lines, two buttons that both said Receive, told apart only by
+     * the ⋮ beside each (#706): each now names its line, the word shown
+     * first, so a screen reader and voice control reach the right one.
+     */
+    it('names each line’s Receive for its line', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [orderLine(), orderLine({ id: 'line-2', sku: 'WIDGET-2' })],
+        }),
+      );
+      renderPage();
+
+      const first = within(await rowFor('WIDGET-1'));
+      const second = within(await rowFor('WIDGET-2'));
+      expect(
+        first.getByRole('button', { name: 'Receive WIDGET-1' }),
+      ).toHaveTextContent('Receive');
+      expect(
+        second.getByRole('button', { name: 'Receive WIDGET-2' }),
+      ).toHaveTextContent('Receive');
+    });
+
+    /**
+     * Each figure says what it counts (#706), kilograms beside bottles on
+     * one order, and Kept is the server's, received less shipped back
+     * (#25), never worked out here.
+     */
+    it('writes each line’s figures with its unit, Kept as the server sends it', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [
+            orderLine({
+              quantityOrdered: '48.0000',
+              quantityFulfilled: '30.0000',
+              quantityReturned: '6.0000',
+              quantityKept: '24.0000',
+              quantityOutstanding: '18.0000',
+            }),
+            orderLine({
+              id: 'line-2',
+              unitOfMeasure: 'kg',
+              quantityOrdered: '5.0000',
+              quantityFulfilled: '2.5000',
+              quantityKept: '2.5000',
+              quantityOutstanding: '2.5000',
+            }),
+          ],
+        }),
+      );
+      renderPage();
+
+      const row = await rowFor('WIDGET-1');
+      const table = row.closest('table')!;
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+      expect(headers.slice(2, 7)).toEqual([
+        'Ordered',
+        'Received',
+        'Returned',
+        'Kept',
+        'Outstanding',
+      ]);
+      const figures = (tr: HTMLElement) =>
+        within(tr)
+          .getAllByRole('cell')
+          .slice(2, 7)
+          .map((cell) => cell.textContent);
+      expect(figures(row)).toEqual([
+        '48 each',
+        '30 each',
+        '6 each',
+        '24 each',
+        '18 each',
+      ]);
+      expect(figures(await rowFor('WIDGET-2'))).toEqual([
+        '5 kg',
+        '2.5 kg',
+        '0 kg',
+        '2.5 kg',
+        '2.5 kg',
+      ]);
     });
 
     it('does not offer add or remove', async () => {
@@ -276,10 +365,11 @@ describe('OrderDetailPage lines', () => {
       serve(closed);
       renderPage();
 
-      // Without padding zeros, as quantities read (ADR-055).
+      // Without padding zeros, as quantities read (ADR-055), each with
+      // its unit (#706).
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByText('40')).toBeInTheDocument();
-      expect(row.getByText('10')).toBeInTheDocument();
+      expect(row.getByText('40 each')).toBeInTheDocument();
+      expect(row.getByText('10 each')).toBeInTheDocument();
     });
 
     it('shows that it is closed instead of an outstanding quantity', async () => {
@@ -319,7 +409,7 @@ describe('OrderDetailPage lines', () => {
       renderPage(['orders.view']);
 
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByText('35')).toBeInTheDocument();
+      expect(row.getByText('35 each')).toBeInTheDocument();
       expect(await actionsOf('WIDGET-1')).toEqual([]);
     });
 
@@ -1287,7 +1377,9 @@ describe('OrderDetailPage without prices', () => {
     renderPage(WAREHOUSE);
 
     const row = within(await rowFor('WIDGET-1'));
-    expect(row.getByRole('button', { name: 'Receive' })).toBeInTheDocument();
+    expect(
+      row.getByRole('button', { name: 'Receive WIDGET-1' }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('columnheader', { name: 'Unit price' }),
     ).not.toBeInTheDocument();
@@ -1811,7 +1903,7 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
     expect(
       within(table).getByRole('columnheader', { name: 'Returned' }),
     ).toBeVisible();
-    expect(within(row).getByText('12')).toBeVisible();
+    expect(within(row).getByText('12 each')).toBeVisible();
     expect(screen.queryByText(/raise a new sale/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /^Returns/ }));

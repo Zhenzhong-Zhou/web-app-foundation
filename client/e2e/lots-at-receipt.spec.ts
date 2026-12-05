@@ -494,7 +494,10 @@ test('An order’s Receive, the same lot fields: Make a code for us as Receive s
   await signInAs(page, freshOrg.api);
   await page.goto(`/orders/${purchase.id}`);
 
-  const receive = page.getByRole('button', { name: 'Receive', exact: true });
+  const receive = page.getByRole('button', {
+    name: 'Receive E2E-FISH',
+    exact: true,
+  });
   await receive.click();
   const dialog = page.getByRole('dialog', { name: 'Receive E2E-FISH' });
   await dialog.getByRole('button', { name: 'Make a code for us' }).click();
@@ -1650,7 +1653,9 @@ test('Receive stock, an order’s Receive, Count it in…, Move to another lot; 
     '50',
   );
   await page.goto(`/orders/${purchase.id}`);
-  await page.getByRole('button', { name: 'Receive', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Receive E2E-FISH', exact: true })
+    .click();
   dialog = page.getByRole('dialog', { name: 'Receive E2E-FISH' });
   await dialog.getByRole('textbox', { name: 'Quantity' }).fill('15');
   lotNumber = dialog.getByRole('combobox', { name: 'Lot number' });

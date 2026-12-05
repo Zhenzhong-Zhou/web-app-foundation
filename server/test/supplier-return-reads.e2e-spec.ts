@@ -534,6 +534,30 @@ describe('Supplier returns read (e2e)', () => {
       expect((await lineOf()).line.quantityReturned).toBe('0.0000');
     });
 
+    it('sends what was kept on its line, received less shipped back, by the server, and the undo gives it back (#25)', async () => {
+      const w = await world('alpha');
+      const sr = await raise(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '6')],
+      });
+
+      const keptOf = async () =>
+        body<{ lines: { sku: string; quantityKept: string }[] }>(
+          await w.org.agent.get(`/v1/orders/${w.order.id}`).expect(200),
+        ).lines.find((line) => line.sku === 'VITC-100')!.quantityKept;
+
+      // Raising moves nothing: all 100 received are still kept.
+      expect(await keptOf()).toBe('100.0000');
+      await shipBack(w, sr.id);
+      expect(await keptOf()).toBe('94.0000');
+
+      await w.org.agent
+        .post(`/v1/supplier-returns/${sr.id}/undo-ship-back`)
+        .send({ reason: 'Shipped the wrong pallet.' })
+        .expect(200);
+      expect(await keptOf()).toBe('100.0000');
+    });
+
     it('counts its returns to the supplier for its Returns tab, a cancelled one too, and none of another purchase', async () => {
       const w = await world('alpha');
       const countOf = async (orderId: string) =>

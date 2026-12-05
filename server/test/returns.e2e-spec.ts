@@ -248,6 +248,43 @@ describe('Returns (e2e)', () => {
       );
     });
 
+    it('sends what the customer kept on each line, shipped less returned, by the server (#25)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await shipped(alpha);
+
+      const keptOf = async () =>
+        Object.fromEntries(
+          body<{ lines: { id: string; quantityKept: string }[] }>(
+            await alpha.agent.get(`/v1/orders/${s.order.id}`).expect(200),
+          ).lines.map((row) => [row.id, row.quantityKept]),
+        );
+
+      // Nothing back yet: all that shipped is kept.
+      expect(await keptOf()).toEqual({
+        [s.focusLine]: '25.0000',
+        [s.scoopLine]: '10.0000',
+      });
+
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/returns`)
+        .send({
+          toLocationId: s.bin,
+          lines: [
+            {
+              lineId: s.focusLine,
+              lots: [{ lotId: await s.lotId('LATE'), quantity: '3' }],
+            },
+            { lineId: s.scoopLine, quantity: '4' },
+          ],
+        })
+        .expect(201);
+
+      expect(await keptOf()).toEqual({
+        [s.focusLine]: '22.0000',
+        [s.scoopLine]: '6.0000',
+      });
+    });
+
     it('offers only the lots that shipped on this order', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await shipped(alpha);

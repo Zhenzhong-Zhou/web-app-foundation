@@ -27,6 +27,7 @@ import { StatusChip } from '../components/status-chip';
 import { isZero } from '../lib/decimal';
 import { displayQuantity, formatMoney } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
+import { displayWithUnit } from '../products/units';
 import { cutEdge } from '../theme/cut-edge';
 import { showsPrices } from './prices';
 import { doneLabel } from './status';
@@ -126,6 +127,9 @@ export function OrderLinesSection({
     right: totalRight,
     under,
   } = useHeldTotal();
+  /** Each figure with what it counts (#706): kilograms beside bottles. */
+  const counted = (quantity: string, line: OrderLine) =>
+    displayWithUnit(quantity, line.unitOfMeasure, intl);
 
   return (
     <Box>
@@ -255,6 +259,15 @@ export function OrderLinesSection({
                     })}
                   </TableCell>
                 )}
+                {/* What stayed with the customer, or here on a purchase,
+                    once the returns are taken off, as the server works it
+                    out (#25; ADR-025). */}
+                <TableCell align="right">
+                  {intl.formatMessage({
+                    id: 'orders.lines.kept',
+                    defaultMessage: 'Kept',
+                  })}
+                </TableCell>
                 <TableCell align="right">
                   {intl.formatMessage({
                     id: 'orders.lines.outstanding',
@@ -302,28 +315,31 @@ export function OrderLinesSection({
                   </TableCell>
                   <TableCell>{line.description}</TableCell>
                   <TableCell align="right">
-                    {displayQuantity(line.quantityOrdered)}
+                    {counted(line.quantityOrdered, line)}
                   </TableCell>
                   <TableCell align="right">
-                    {displayQuantity(line.quantityFulfilled)}
+                    {counted(line.quantityFulfilled, line)}
                   </TableCell>
                   <TableCell align="right">
-                    {displayQuantity(line.quantityReturned)}
+                    {counted(line.quantityReturned, line)}
                   </TableCell>
                   {order.direction === 'sale' && !order.isSample && (
                     <TableCell align="right">
                       {/* Amber while some of this line's returns wait for
                           a decision, so the gap is seen where it is. */}
                       {line.quantityUnsettled === '0.0000' ? (
-                        displayQuantity(line.quantityCredited)
+                        counted(line.quantityCredited, line)
                       ) : (
                         <StatusChip
                           tone="warning"
-                          label={displayQuantity(line.quantityCredited)}
+                          label={counted(line.quantityCredited, line)}
                         />
                       )}
                     </TableCell>
                   )}
+                  <TableCell align="right">
+                    {counted(line.quantityKept, line)}
+                  </TableCell>
 
                   <TableCell align="right">
                     {line.isClosedShort ? (
@@ -340,7 +356,7 @@ export function OrderLinesSection({
                       </Tooltip>
                     ) : (
                       <>
-                        {displayQuantity(line.quantityOutstanding)}
+                        {counted(line.quantityOutstanding, line)}
                         {/* The backorder: needed, and not held because
                             earlier-confirmed orders came first (ADR-045).
                             '0.0000' is nothing, compared as text. Under the
@@ -639,6 +655,16 @@ function LineActions({
         <Button
           variant="text"
           size="small"
+          // Named for its line, as the ⋮ beside it is: two lines' buttons
+          // both read Receive (#706). The word shown starts the name, so
+          // voice control still finds it (WCAG 2.5.3).
+          aria-label={intl.formatMessage(
+            {
+              id: 'orders.lines.receiveFor',
+              defaultMessage: 'Receive {sku}',
+            },
+            { sku: line.sku },
+          )}
           onClick={openDialog(() => onReceive(line))}
         >
           {intl.formatMessage({

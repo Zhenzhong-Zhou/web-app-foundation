@@ -49,6 +49,7 @@ const RMA: ReturnAuthorizationDetail = {
       orderLineId: 'ol-1',
       variantId: 'v-focus',
       sku: 'FOCUS-60CT',
+      description: '专注胶囊 (60粒)',
       quantity: '5.0000',
       resolution: 'credit',
       quantityReceived: '2.0000',
@@ -135,6 +136,19 @@ describe('An authorization’s page (#671’s 5)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  /**
+   * The item by its name in the reader's language, as the server sends
+   * it, then its code in grey (#296): a reader in Chinese knows the
+   * capsules by name, not by FOCUS-60CT.
+   */
+  it('names each line’s item as the server sends it, its code after', async () => {
+    answer();
+    renderAt(READS);
+
+    const row = (await screen.findByText(/专注胶囊 \(60粒\)/)).closest('tr')!;
+    expect(row).toHaveTextContent(/^专注胶囊 \(60粒\) · FOCUS-60CT/);
   });
 
   /** Whoever may not take goods back is told where it is done instead. */

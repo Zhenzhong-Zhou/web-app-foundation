@@ -3315,6 +3315,7 @@ export type OrderLine = {
   quantityOrdered: string;
   quantityFulfilled: string;
   quantityReturned: string;
+  quantityKept: string;
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
@@ -3439,6 +3440,7 @@ export type AddedOrderLine = {
   quantityOrdered: string;
   quantityFulfilled: string;
   quantityReturned: string;
+  quantityKept: string;
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
@@ -3842,6 +3844,7 @@ export type ReturnAuthorizationLine = {
   orderLineId: string;
   variantId: string;
   sku: string;
+  description: string;
   quantity: string;
   resolution: 'replace' | 'none' | 'credit';
   quantityReceived: string;
@@ -8903,6 +8906,9 @@ export type ReturnAuthorizationsControllerListV1Response =
 
 export type ReturnAuthorizationsControllerCreateV1Data = {
   body: CreateReturnAuthorizationDto;
+  headers?: {
+    'accept-language'?: string;
+  };
   path?: never;
   query?: never;
   url: '/v1/return-authorizations';
@@ -8917,6 +8923,9 @@ export type ReturnAuthorizationsControllerCreateV1Response =
 
 export type ReturnAuthorizationsControllerGetV1Data = {
   body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
   path: {
     id: string;
   };

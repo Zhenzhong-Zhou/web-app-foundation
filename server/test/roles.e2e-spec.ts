@@ -1255,6 +1255,7 @@ describe('Roles (e2e)', () => {
         'lines[].productId',
         'lines[].quantityCredited',
         'lines[].quantityFulfilled',
+        'lines[].quantityKept',
         'lines[].quantityOrdered',
         'lines[].quantityOutstanding',
         'lines[].quantityReturned',

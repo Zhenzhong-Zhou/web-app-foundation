@@ -9,6 +9,7 @@ import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
+import type { Locale } from '../../common/locales';
 import { codeMatches, searchTerms } from '../../common/search';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -122,10 +123,12 @@ export class ReturnAuthorizationsService {
   /**
    * An RMA with, per line, what was authorized, what has come back against
    * it, and what has been credited — the three figures anyone deciding the
-   * next step needs side by side.
+   * next step needs side by side; each item named in the reader's
+   * language (#296).
    */
   async findById(
     returnAuthorizationId: string,
+    locale: Locale,
   ): Promise<ReturnAuthorizationDetail> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [row] = await tx
@@ -165,6 +168,7 @@ export class ReturnAuthorizationsService {
         tx,
         organizationId,
         returnAuthorizationId,
+        locale,
       );
 
       // The fields the API returns (ADR-068), not the row: that would also

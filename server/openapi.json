@@ -9413,7 +9413,16 @@
       },
       "post": {
         "operationId": "ReturnAuthorizationsController_create_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -9449,6 +9458,14 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -23843,6 +23860,9 @@
           "quantityReturned": {
             "type": "string"
           },
+          "quantityKept": {
+            "type": "string"
+          },
           "quantityCredited": {
             "type": "string"
           },
@@ -23917,6 +23937,7 @@
           "quantityOrdered",
           "quantityFulfilled",
           "quantityReturned",
+          "quantityKept",
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
@@ -24443,6 +24464,9 @@
           "quantityReturned": {
             "type": "string"
           },
+          "quantityKept": {
+            "type": "string"
+          },
           "quantityCredited": {
             "type": "string"
           },
@@ -24520,6 +24544,7 @@
           "quantityOrdered",
           "quantityFulfilled",
           "quantityReturned",
+          "quantityKept",
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
@@ -26215,6 +26240,9 @@
           "sku": {
             "type": "string"
           },
+          "description": {
+            "type": "string"
+          },
           "quantity": {
             "type": "string"
           },
@@ -26238,6 +26266,7 @@
           "orderLineId",
           "variantId",
           "sku",
+          "description",
           "quantity",
           "resolution",
           "quantityReceived",

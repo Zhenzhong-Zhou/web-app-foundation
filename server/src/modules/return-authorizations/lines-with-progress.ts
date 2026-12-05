@@ -1,7 +1,13 @@
 import { and, asc, eq, type SQL, sql } from 'drizzle-orm';
 
+import type { Locale } from '../../common/locales';
 import type { Transaction } from '../../database/database.module';
-import { returnAuthorizationLines } from '../../database/schema';
+import {
+  products,
+  productVariants,
+  returnAuthorizationLines,
+} from '../../database/schema';
+import { itemName, namesIn } from '../stock/item-name';
 
 /**
  * What came back against one RMA line, named by `line` in plain SQL: the
@@ -76,21 +82,29 @@ export function goodsOf(organizationId: string) {
 }
 
 /**
- * Per line: authorized, received against this RMA, and credited against
- * it. Received is `receivedOn`'s. Summed in SQL and returned as numeric
- * text (ADR-025).
+ * Per line: its item's name, authorized, received against this RMA, and
+ * credited against it. Received is `receivedOn`'s. Summed in SQL and
+ * returned as numeric text (ADR-025).
+ *
+ * The name is in the reader's language, else the base name (#296; ADR-056,
+ * amended), as an order's lines name it; the base name where no reader
+ * asks, as a receipt's check does.
  */
 export async function linesWithProgress(
   tx: Transaction,
   organizationId: string,
   returnAuthorizationId: string,
+  locale: Locale | null = null,
 ) {
-  return tx
+  const shown = namesIn(locale, organizationId);
+  const rows = await tx
     .select({
       id: returnAuthorizationLines.id,
       orderLineId: returnAuthorizationLines.orderLineId,
       variantId: returnAuthorizationLines.variantId,
       sku: returnAuthorizationLines.sku,
+      productName: shown.productName,
+      variantName: shown.variantName,
       quantity: returnAuthorizationLines.quantity,
       resolution: returnAuthorizationLines.resolution,
       /**
@@ -111,6 +125,20 @@ export async function linesWithProgress(
       ), 0)::numeric(18, 4)::text`,
     })
     .from(returnAuthorizationLines)
+    .innerJoin(
+      productVariants,
+      and(
+        eq(productVariants.id, returnAuthorizationLines.variantId),
+        eq(productVariants.organizationId, organizationId),
+      ),
+    )
+    .innerJoin(
+      products,
+      and(
+        eq(products.id, productVariants.productId),
+        eq(products.organizationId, organizationId),
+      ),
+    )
     .where(
       and(
         eq(returnAuthorizationLines.organizationId, organizationId),
@@ -121,4 +149,9 @@ export async function linesWithProgress(
       ),
     )
     .orderBy(asc(returnAuthorizationLines.sku));
+
+  return rows.map(({ productName, variantName, ...line }) => ({
+    ...line,
+    description: itemName(productName, variantName),
+  }));
 }
