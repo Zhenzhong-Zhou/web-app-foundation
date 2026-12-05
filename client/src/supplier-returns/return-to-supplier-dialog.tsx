@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { type FormEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import type {
   SupplierReturnableLine,
@@ -83,6 +83,7 @@ export function ReturnToSupplierDialog({
   open,
   orderId,
   focusLotId,
+  backTo,
   canSeePrices,
   onClose,
 }: {
@@ -90,12 +91,19 @@ export function ReturnToSupplierDialog({
   orderId: string;
   /** From a lot's page: its field takes focus, the lot chosen. */
   focusLotId?: string;
+  /**
+   * Where the browser's Back lands once the return is raised, written in
+   * place of the page's own address first: the purchase's Returns tab
+   * (ADR-098's interaction table, row 2).
+   */
+  backTo?: string;
   /** orders.view_prices: the credit expected is asked and drawn. */
   canSeePrices: boolean;
   onClose: () => void;
 }) {
   const intl = useIntl();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { data, error, reload } = useResource<{
     purchase: SupplierReturnablePurchase;
   }>(open ? `/supplier-returns/returnable/${orderId}` : null);
@@ -115,7 +123,14 @@ export function ReturnToSupplierDialog({
   } = useSubmit<string>(
     (id) => {
       onClose();
-      void navigate(`/supplier-returns/${id}`, { state: { raised: true } });
+      const opened = () =>
+        navigate(`/supplier-returns/${id}`, { state: { raised: true } });
+      // The page's own entry first, its Back kept (#341), then the return.
+      void (backTo
+        ? Promise.resolve(navigate(backTo, { replace: true, state })).then(
+            opened,
+          )
+        : opened());
     },
     {
       success: intl.formatMessage({

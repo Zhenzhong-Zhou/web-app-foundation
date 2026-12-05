@@ -77,26 +77,10 @@ import { UndoShipBackDialog } from './undo-ship-back-dialog';
 import {
   answerLabel,
   creditKindLabel,
+  NO_UPDATE,
   reasonLabel,
   supplierReturnStatus,
 } from './words';
-
-/**
- * Where Edit and Cancel return would be, on an open return, for a role
- * that may not change it (the design language's "A main action the role
- * cannot use"): one quiet line, and whom to ask.
- */
-const NO_UPDATE = defineMessages({
-  ask: {
-    id: 'supplierReturns.noUpdate.ask',
-    defaultMessage:
-      'Your role does not include changing supplier returns. To do more, ask {names}.',
-  },
-  none: {
-    id: 'supplierReturns.noUpdate.none',
-    defaultMessage: 'Your role does not include changing supplier returns.',
-  },
-});
 
 /** The same where Ship back… would be (the seventh board's Not allowed). */
 const NO_SHIP = defineMessages({
@@ -306,7 +290,8 @@ export function SupplierReturnPage() {
               id: 'layout.nav.returns',
               defaultMessage: 'Returns',
             }),
-            to: '/return-authorizations',
+            // Its own tab, To suppliers (ADR-098, R8).
+            to: '/return-authorizations?tab=suppliers',
           },
         ]}
         title={supplierReturn.number}

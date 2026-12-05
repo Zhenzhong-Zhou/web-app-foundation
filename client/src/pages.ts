@@ -186,7 +186,10 @@ export const CreditNoteDetailPage = lazyNamed(
   'CreditNoteDetailPage',
 );
 
-export const RmasPage = lazyNamed(() => import('./rmas/rmas-page'), 'RmasPage');
+export const ReturnsPage = lazyNamed(
+  () => import('./rmas/returns-page'),
+  'ReturnsPage',
+);
 
 export const RmaDetailPage = lazyNamed(
   () => import('./rmas/rma-detail-page'),

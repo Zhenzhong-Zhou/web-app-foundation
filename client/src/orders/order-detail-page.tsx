@@ -37,6 +37,7 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useTab } from '../lib/use-tab';
 import { leavesOf } from '../locations/tree';
 import { RaiseRmaDialog } from '../rmas/raise-rma-dialog';
+import { PurchaseReturns } from '../supplier-returns/purchase-returns';
 import { ReturnToSupplierDialog } from '../supplier-returns/return-to-supplier-dialog';
 import { rem } from '../theme/rem';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
@@ -66,8 +67,9 @@ import { usePrintPickList } from './use-print-pick-list';
 
 /**
  * The order's sections, in the order they happen (ADR-055). Receipts are
- * a purchase's, for whoever sees the order (ADR-093, R25; 102a);
- * shipments, returns and documents are a sale's; History
+ * a purchase's, for whoever sees the order (ADR-093, R25; 102a), and its
+ * returns to the supplier (ADR-098, R8); shipments, returns and documents
+ * are a sale's; History
  * needs audit.view. The page passes the ones this order and member have.
  */
 type OrderTab =
@@ -386,7 +388,7 @@ export function OrderDetailPage() {
   const hasDocuments = sale && !!order.documents && canViewInvoices;
   const tabs: OrderTab[] = [
     'items',
-    ...(!sale ? (['receipts'] as const) : []),
+    ...(!sale ? (['receipts', 'returns'] as const) : []),
     ...(sale ? (['shipments', 'returns'] as const) : []),
     ...(hasDocuments ? (['documents'] as const) : []),
     ...(canHistory ? (['history'] as const) : []),
@@ -819,6 +821,21 @@ export function OrderDetailPage() {
                     </Box>
                   ),
                 },
+                // Its returns to the supplier (ADR-098, R8), counted by
+                // the server; mounted only while open.
+                {
+                  id: 'returns' as const,
+                  label: intl.formatMessage({
+                    id: 'layout.nav.returns',
+                    defaultMessage: 'Returns',
+                  }),
+                  count: order.counts.returns || undefined,
+                  content: (
+                    <Box sx={{ p: 2 }}>
+                      <PurchaseReturns orderId={order.id} />
+                    </Box>
+                  ),
+                },
               ]
             : []),
           ...(sale
@@ -1030,6 +1047,7 @@ export function OrderDetailPage() {
         }
         open={returningToSupplier}
         orderId={order.id}
+        backTo={`/orders/${order.id}?tab=returns`}
         canSeePrices={can('orders.view_prices')}
         onClose={() => setReturningToSupplier(false)}
       />

@@ -533,6 +533,20 @@ describe('Supplier returns read (e2e)', () => {
         .expect(200);
       expect((await lineOf()).line.quantityReturned).toBe('0.0000');
     });
+
+    it('counts its returns to the supplier for its Returns tab, a cancelled one too, and none of another purchase', async () => {
+      const w = await world('alpha');
+      const countOf = async (orderId: string) =>
+        body<{ counts: { returns: number } }>(
+          await w.org.agent.get(`/v1/orders/${orderId}`).expect(200),
+        ).counts.returns;
+
+      expect(await countOf(w.order.id)).toBe(0);
+      await four(w);
+      // SR-1, SR-2 and the cancelled SR-4; SR-3 has no purchase.
+      expect(await countOf(w.order.id)).toBe(3);
+      expect(await countOf(w.other.id)).toBe(0);
+    });
   });
 
   describe('Movements', () => {

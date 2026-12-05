@@ -53,6 +53,33 @@ describe('the menu', () => {
     ).not.toBeInTheDocument();
   });
 
+  // Returns holds From customers and To suppliers, each by its own
+  // permission (ADR-098, S4a): the menu shows it for either.
+  it('offers Returns to a buyer with orders.view alone, and to a holder of return_authorizations.view alone', () => {
+    const { unmount } = renderWithAuth(
+      <MemoryRouter>
+        <SideNav />
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+    expect(screen.getByRole('link', { name: 'Returns' })).toHaveAttribute(
+      'href',
+      '/return-authorizations',
+    );
+    unmount();
+
+    renderNav(['return_authorizations.view']);
+    expect(screen.getByRole('link', { name: 'Returns' })).toBeVisible();
+  });
+
+  it('leaves Returns out for a role that may see neither of its tabs', () => {
+    renderNav(['stock.view']);
+
+    expect(
+      screen.queryByRole('link', { name: 'Returns' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('leaves Members and Roles out with no organization, which grants nothing (#169)', () => {
     renderNav([]);
 

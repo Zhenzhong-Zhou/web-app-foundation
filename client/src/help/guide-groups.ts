@@ -1,7 +1,7 @@
 import { defineMessages, type MessageDescriptor } from 'react-intl';
 
 import type { Permission } from '../auth/permissions';
-import { ACCOUNT_ITEMS, NAV_GROUPS } from '../layout/navigation';
+import { ACCOUNT_ITEMS, mayOpen, NAV_GROUPS } from '../layout/navigation';
 import { guideFor, type GuideName } from './guides';
 
 const M = defineMessages({
@@ -26,7 +26,7 @@ export function guideGroups(can: (permission: Permission) => boolean) {
       if (name && !guides.includes(name)) guides.push(name);
     };
     for (const item of group.items) {
-      if (item.permission && !can(item.permission)) continue;
+      if (!mayOpen(item, can)) continue;
       add(guideFor(item.to));
     }
     // The first group's name is the landmark's, Main; here it is the work.

@@ -9,6 +9,7 @@ import type {
   OrderReceipt,
   PickList,
   ShipFromPlace,
+  SupplierReturnSummary,
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
@@ -1612,5 +1613,103 @@ describe('OrderDetailPage, the pick list (ADR-097, R6 and R7)', () => {
     expect(
       screen.getByText(/Full cases only\.\s+Leave at the side door\./),
     ).toBeInTheDocument();
+  });
+});
+
+/** A return to the supplier as Returns, To suppliers lists it (ADR-098). */
+const WAITING: SupplierReturnSummary = {
+  id: 'sr-7',
+  number: 'SR-000007',
+  status: 'sent',
+  partnerId: 'partner-1',
+  partnerName: 'Acme Supplies',
+  orderId: 'order-1',
+  orderNumber: 'PO-000001',
+  supplierReturnNumber: 'PX-RMA-8821',
+  raisedOn: '2026-11-20',
+  createdAt: '2026-11-20T18:00:00.000Z',
+  shippedAt: '2026-11-22T18:00:00.000Z',
+  daysWaiting: 12,
+  goods: {
+    sku: 'WIDGET-1',
+    description: 'Widget 1',
+    quantity: '12.0000',
+    unitOfMeasure: 'each',
+  },
+  lineCount: 2,
+};
+
+describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
+  it('reads Returned on its lines and its Returns tab by the server’s count, each return with its wait and goods, never the sale’s note', async () => {
+    const user = userEvent.setup();
+    setOrganizationTimeZone('America/Vancouver');
+    serve(
+      order({
+        status: 'confirmed',
+        counts: { shipments: 0, voidedShipments: 0, returns: 1, documents: 0 },
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityOutstanding: '0.0000',
+            quantityReturned: '12.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    let asked: URL | null = null;
+    server.use(
+      http.get('/api/v1/supplier-returns', ({ request }) => {
+        asked = new URL(request.url);
+        return HttpResponse.json({
+          entries: [WAITING],
+          nextCursor: null,
+          counts: null,
+        });
+      }),
+    );
+    renderPage();
+
+    const row = await rowFor('WIDGET-1');
+    const table = row.closest('table')!;
+    expect(
+      within(table).getByRole('columnheader', { name: 'Returned' }),
+    ).toBeVisible();
+    expect(within(row).getByText('12')).toBeVisible();
+    expect(screen.queryByText(/raise a new sale/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByRole('link', { name: 'SR-000007' }),
+    ).toHaveAttribute('href', '/supplier-returns/sr-7');
+    expect(asked!.searchParams.get('orderId')).toBe('order-1');
+    expect(screen.getByText('Waiting for the supplier')).toBeVisible();
+    expect(screen.getByText('12 days')).toBeVisible();
+    expect(screen.getByText('Widget 1, 12 each and 1 more')).toBeVisible();
+    expect(screen.getByText('Nov 22, 2026')).toBeVisible();
+  });
+
+  it('keeps the sale’s note on a sale whose goods came back', async () => {
+    serve(
+      order({
+        number: 'SO-000001',
+        direction: 'sale',
+        status: 'fulfilled',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '2.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        'Returns don’t reopen an item. To send replacements, raise a new sale.',
+      ),
+    ).toBeVisible();
   });
 });

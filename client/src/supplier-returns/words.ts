@@ -24,6 +24,40 @@ const STATUS = defineMessages({
   },
 });
 
+/**
+ * The same four as Returns, To suppliers lists them (ADR-098, R8): Open
+ * and Sent as its quick filters and its export name them (glossary).
+ */
+const LIST_STATUS = defineMessages({
+  open: {
+    id: 'supplierReturns.list.status.open',
+    defaultMessage: 'To ship back',
+  },
+  sent: {
+    id: 'supplierReturns.list.status.sent',
+    defaultMessage: 'Waiting for the supplier',
+  },
+  closed: STATUS.closed,
+  cancelled: STATUS.cancelled,
+});
+
+/**
+ * Where Edit and Cancel return, or New supplier return, would be, for a
+ * role that may not change supplier returns (the design language's "A
+ * main action the role cannot use"): one quiet line, and whom to ask.
+ */
+export const NO_UPDATE = defineMessages({
+  ask: {
+    id: 'supplierReturns.noUpdate.ask',
+    defaultMessage:
+      'Your role does not include changing supplier returns. To do more, ask {names}.',
+  },
+  none: {
+    id: 'supplierReturns.noUpdate.none',
+    defaultMessage: 'Your role does not include changing supplier returns.',
+  },
+});
+
 /** The fixed six (ADR-098, A4), the paper's words (glossary). */
 const REASON = defineMessages({
   damaged: { id: 'supplierReturns.reason.damaged', defaultMessage: 'Damaged' },
@@ -95,6 +129,11 @@ export function supplierReturnStatus(status: SupplierReturnStatus): {
     label: intl().formatMessage(STATUS[status]),
     color: COLOR_OF_TONE[STATUS_TONES.supplierReturn[status]],
   };
+}
+
+/** A status as Returns, To suppliers names it: To ship back for Open. */
+export function supplierReturnListStatus(status: SupplierReturnStatus): string {
+  return intl().formatMessage(LIST_STATUS[status]);
 }
 
 export function reasonLabel(reason: SupplierReturnReason): string {

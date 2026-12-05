@@ -2481,8 +2481,9 @@ Paper is checked first because it must not change at all.
   Shipments again. Press Back once more: the page before the order, not the
   Items tab. Type ?tab=nonsense on the address: Items opens and the address
   loses it.
-- **MC-1516** A purchase (PO-DEMO-4) has no Shipments, Returns or
-  documents tab and no money group: Items, Receipts (MC-321) and History.
+- **MC-1516** A purchase (PO-DEMO-4) has no Shipments or documents tab
+  and no money group: Items, Receipts (MC-321), Returns, its returns to
+  the supplier (MC-4409), and History.
   Below 900px the summary sits above the tabs.
 - **MC-1517** On SO-DEMO-1's Items tab, quantities read without padding zeros
   (600, 400, 7, 200), and Credited shows 2 in amber, since 5 of the 7 returned
@@ -2572,15 +2573,17 @@ Paper is checked first because it must not change at all.
   in 中文, never the Credit button's 开具贷项.
 - **MC-1533** CN-000001's lines read 2, not 2.0000. With Voided pressed and
   nothing voided, the list says only "Nothing here."
-- **MC-1534** Returns has a page title with its explanation under it, then its
-  statuses as a row of buttons where the tabs were, Open pressed. Open reads
+- **MC-1534** Returns has a page title with its explanation under it, its
+  two tabs, From customers and To suppliers (MC-4409), then on From
+  customers its statuses as a row of buttons, Open pressed. Open reads
   quiet blue, Closed and Cancelled grey, on the list and on RMA-000001's
   header. In Français the button and the status read En cours, in 中文 未结,
   as Home's Retours en cours and 未结退货 do; Orders' Open stays Ouvertes
   and 未完成.
 - **MC-1535** On RMA-000001, Authorized, Received and Credited read 2, not
-  2.0000. With a filter that matches nothing, the list says "Nothing here." in
-  the shared empty state.
+  2.0000. With a filter that matches nothing, the list names it, "No
+  return authorizations match: Closed.", with Clear filters, in the
+  shared empty state.
 - **MC-1536** Production's statuses are a row of buttons (All, Planned, In
   progress, Finished, Cancelled) where the Show select was, All pressed.
   Planned reads grey, In progress quiet blue, Finished green, on the list and
@@ -6025,6 +6028,39 @@ site, after a deploy that changes the setting, the route or the relay.
   supplier’s answer. To do more, ask …" and no button; on the closed
   one, "Credit note CN-5531 · Dec 17, 2026", no amount, no Expected and
   no More. In Français and 中文 every word reads in its language.
+- **MC-4409** *(ADR-098, R8; #631, #505's 59, #649's 47)* Returns in
+  two tabs, and a purchase's Returns tab. With a return waiting for its
+  supplier since 21 days ago, one to ship back with no purchase and one
+  closed: as the Owner, the menu's Returns opens From customers, and To
+  suppliers beside it, kept in the address as `?tab=suppliers`. To
+  suppliers lists the waiting one first: its number, the supplier, its
+  purchase as a link, or No purchase order, Waiting for the supplier, 21
+  days, its first item with how many and "and 1 more" for a second
+  line, and its credit expected; then To ship back, then Closed. The
+  quick filters read "To ship back · 1 return" and "Waiting for the
+  supplier · 1 return", then Closed and All, All pressed; Raised opens
+  the When menu; Export downloads what the filters keep; New supplier
+  return asks for the purchase first. Press To ship back and open the
+  row: the return's page; the browser's Back is the list as it was, To
+  ship back pressed and focus on that row's number. A search for a lot
+  that matches none reads "No returns to suppliers match: “…”." with
+  Clear filters, which clears it. With no return at all, "No returns to
+  suppliers yet. …" with New supplier return, or, for a role that may
+  not change orders, whom to ask. Choosing the other tab leaves the
+  first's filters behind. A role with Orders' view alone sees Returns in
+  the menu, To suppliers and no other tab, even from
+  `?tab=customers`, and no Credit expected column; a role with Return
+  authorizations' view alone sees From customers and no second tab. At
+  390 px both tabs are cards, their filters behind one Filters button,
+  a status chosen there a chip; at 320 px no word is cut. On a purchase
+  with the waiting return, Items has Returned beside Received, 12, and
+  no line "To send replacements, raise a new sale."; its Returns tab,
+  counting 1 in its name, lists the return with its status, days waiting,
+  goods and the day it was shipped back. Raising a return from the
+  purchase, then the browser's Back, lands on that tab. The top bar's
+  search for the return's number offers Show all, which opens To
+  suppliers with the number searched. In Français and 中文 every word
+  reads in its language.
 
 ## Regressions
 
@@ -9068,3 +9104,6 @@ first.
 - 2026-12-04: ADR-098, the supplier's answer on the return's page, its
   dialog, the closed page's credit and Remove the answer: MC-4408
   added; MC-4403 is the server's half.
+- 2026-12-04: ADR-098, Returns in two tabs, To suppliers' list and a
+  purchase's Returns tab: MC-4409 added; MC-1516, MC-1534 and MC-1535
+  read the tabs and the empty state's words.

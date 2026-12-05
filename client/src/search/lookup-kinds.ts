@@ -91,9 +91,8 @@ export function listOf(kind: LookupKind, query: string): string | null {
       return `/return-authorizations?${search}`;
     case 'creditNote':
       return `/credit-notes?${search}`;
-    // Returns, To suppliers, is step 13's (ADR-098, R8): until it is
-    // drawn, no list to show all in.
+    // Returns, To suppliers (ADR-098, R8).
     case 'supplierReturn':
-      return null;
+      return `/return-authorizations?tab=suppliers&${search}`;
   }
 }

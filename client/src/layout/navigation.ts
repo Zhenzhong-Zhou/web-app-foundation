@@ -28,8 +28,24 @@ export interface NavItem {
   label: MessageDescriptor;
   to: string;
   icon: SvgIconComponent;
-  /** Hidden from anyone without it. The server's guard is the real check. */
-  permission?: Permission;
+  /**
+   * Hidden from anyone without it, or without any of several: Returns
+   * shows to whoever may see either of its tabs (ADR-098, S4a). The
+   * server's guard is the real check.
+   */
+  permission?: Permission | readonly Permission[];
+}
+
+/** Whether the reader may open the page: no permission, or any it names. */
+export function mayOpen(
+  item: Pick<NavItem, 'permission'>,
+  can: (permission: Permission) => boolean,
+): boolean {
+  const { permission } = item;
+  if (!permission) return true;
+  return typeof permission === 'string'
+    ? can(permission)
+    : permission.some((each) => can(each));
 }
 
 export interface NavGroup {
@@ -123,10 +139,12 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: 'invoices.view',
       },
       {
+        // From customers, the authorizations, and To suppliers (ADR-098):
+        // each tab by its own permission.
         label: labels.returns,
         to: '/return-authorizations',
         icon: AssignmentReturnOutlined,
-        permission: 'return_authorizations.view',
+        permission: ['return_authorizations.view', 'orders.view'],
       },
       {
         label: labels.production,

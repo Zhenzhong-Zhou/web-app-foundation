@@ -236,15 +236,15 @@ export function OrderLinesSection({
                   {doneLabel(order.direction)}
                 </TableCell>
                 {/* Beside shipped, never subtracted from it: that it
-                    shipped is the history a recall reads (ADR-043). */}
-                {order.direction === 'sale' && (
-                  <TableCell align="right">
-                    {intl.formatMessage({
-                      id: 'inventory.trace.returned',
-                      defaultMessage: 'Returned',
-                    })}
-                  </TableCell>
-                )}
+                    shipped is the history a recall reads (ADR-043); on a
+                    purchase, what went back to the supplier beside what
+                    was received, which stays (ADR-098, A5). */}
+                <TableCell align="right">
+                  {intl.formatMessage({
+                    id: 'inventory.trace.returned',
+                    defaultMessage: 'Returned',
+                  })}
+                </TableCell>
                 {/* What a credit note gave back for those returns (ADR-055):
                     beside Returned, the gap is what nobody has settled. */}
                 {order.direction === 'sale' && !order.isSample && (
@@ -307,11 +307,9 @@ export function OrderLinesSection({
                   <TableCell align="right">
                     {displayQuantity(line.quantityFulfilled)}
                   </TableCell>
-                  {order.direction === 'sale' && (
-                    <TableCell align="right">
-                      {displayQuantity(line.quantityReturned)}
-                    </TableCell>
-                  )}
+                  <TableCell align="right">
+                    {displayQuantity(line.quantityReturned)}
+                  </TableCell>
                   {order.direction === 'sale' && !order.isSample && (
                     <TableCell align="right">
                       {/* Amber while some of this line's returns wait for
@@ -476,16 +474,19 @@ export function OrderLinesSection({
       </Paper>
 
       {/* Returns sit beside shipped rather than reducing what is
-          outstanding (ADR-043), which reads as a mismatch until said. */}
-      {order.lines.some((line) => Number(line.quantityReturned) > 0) && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
-          {intl.formatMessage({
-            id: 'orders.lines.returnsNote',
-            defaultMessage:
-              'Returns don’t reopen an item. To send replacements, raise a new sale.',
-          })}
-        </Typography>
-      )}
+          outstanding (ADR-043), which reads as a mismatch until said; a
+          sale's words, never a purchase's, whose ship back is to its
+          supplier (ADR-098). */}
+      {order.direction === 'sale' &&
+        order.lines.some((line) => Number(line.quantityReturned) > 0) && (
+          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
+            {intl.formatMessage({
+              id: 'orders.lines.returnsNote',
+              defaultMessage:
+                'Returns don’t reopen an item. To send replacements, raise a new sale.',
+            })}
+          </Typography>
+        )}
 
       {order.status === 'draft' && (
         <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>

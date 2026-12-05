@@ -34,6 +34,7 @@ import {
   productVariants,
   shipments,
   stockMovements,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
@@ -540,10 +541,20 @@ export class OrdersService {
             where ${shipments.orderId} = ${orders.id}
               and ${shipments.voidedAt} is not null
           )`,
-          returnCount: sql<number>`(
-            select count(*)::int from ${orderReturns}
-            where ${orderReturns.orderId} = ${orders.id}
-          )`,
+          // A sale's goods that came back; a purchase's returns to its
+          // supplier, cancelled ones too, as its Returns tab lists them
+          // (ADR-098, R8).
+          returnCount: sql<number>`case ${orders.direction}
+            when 'purchase' then (
+              select count(*)::int from ${supplierReturns}
+              where ${supplierReturns.organizationId} = ${orders.organizationId}
+                and ${supplierReturns.orderId} = ${orders.id}
+            )
+            else (
+              select count(*)::int from ${orderReturns}
+              where ${orderReturns.orderId} = ${orders.id}
+            )
+          end`,
 
           /**
            * The order's quantities summed, when every line counts in the same

@@ -913,7 +913,10 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "lists the longest wait first, its days waiting in the organization’s days, its goods by their first item, and counts each quick filter" ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "pages by its cursor, never repeating or skipping a row, and refuses a cursor of another list" ·
-  MC-4404
+  [test](../../client/src/rmas/returns-page.test.tsx) "lists each return with its supplier, purchase, status, days waiting, goods and credit expected, its quick filters counting returns" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Returns, To suppliers: open a row, the return’s page; Back, the list as it was, focus on that row (row 14)" ·
+  MC-4404 ·
+  MC-4409
 - **Its filters are a status, a supplier, a purchase, the day raised and
   a search** over either number, the supplier, an item's names and code
   and a lot's codes, as every search matches each; the counts follow all
@@ -933,9 +936,22 @@ its value or any count changes until it is shipped back.
   MC-4404
 - **A purchase's line reads Returned beside Received:** Returned rises at
   Ship back and falls at its undo; Received and how much has come stay.
+  A sale's note, "To send replacements, raise a new sale.", never shows
+  on a purchase.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "raises Returned on its line at Ship back and lowers it at the undo, Received and how much has come unchanged" ·
-  MC-4402
+  [test](../../client/src/orders/order-detail-page.test.tsx) "reads Returned on its lines and its Returns tab by the server’s count, each return with its wait and goods, never the sale’s note" ·
+  MC-4402 ·
+  MC-4409
+- **A purchase's Returns tab lists its returns to the supplier,**
+  cancelled ones too, the longest wait first, each with its status, days
+  waiting, goods and the day it was shipped back, or raised; its count
+  is the server's, of the same returns. Raising one from the purchase,
+  the browser's Back lands on that tab.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "counts its returns to the supplier for its Returns tab, a cancelled one too, and none of another purchase" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Raise return: the return’s page with its number, focus on its title, stock unchanged; Back, the purchase’s Returns tab (row 2)" ·
+  MC-4409
 - **A purchase's History holds its supplier returns' writes** beside its
   own, each in words, a changed line's quantities as the page writes
   them, and never an undo's reason, a note or why a credit differs.
@@ -947,8 +963,9 @@ its value or any count changes until it is shipped back.
   something received; on a lot's page and in a Stock row's Actions,
   where a lot received on one purchase opens that purchase's dialog with
   the lot chosen, and any other stock the dialog with no purchase,
-  offering first whoever its receipt names; and Returns' New supplier
-  return, which asks for the purchase first, or No purchase order.
+  offering first whoever its receipt names; and To suppliers' New
+  supplier return, which asks for the purchase first, or No purchase
+  order.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s More, then Return to supplier…: what was received and its lots, focus on the first quantity; Escape, focus on More (row 1)" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a lot’s page, Return to supplier…: its purchase’s dialog, the lot chosen; Cancel, back on the page (row 4)" ·
@@ -1290,6 +1307,16 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/orders/order-detail-page.test.tsx) "says, in Ship’s place, that the role does not include shipping, and whom to ask" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
+- **The menu's Returns shows to whoever may see either of its tabs:**
+  From customers, the return authorizations, with
+  `return_authorizations.view`, and To suppliers with `orders.view`. A
+  tab the reader may not see is not drawn, and an address naming it
+  opens the one they may.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/layout/side-nav.test.tsx) "offers Returns to a buyer with orders.view alone, and to a holder of return_authorizations.view alone" ·
+  [test](../../client/src/rmas/returns-page.test.tsx) "shows a buyer with orders.view alone To suppliers and no other tab, from an address naming From customers too" ·
+  [test](../../client/src/rmas/returns-page.test.tsx) "shows a holder of return_authorizations.view alone From customers and no second tab, from an address naming To suppliers too" ·
+  MC-4409
 - **Seeing a supplier return is `orders.view`; raising, changing and
   cancelling one, and recording or removing the supplier's answer, are
   `orders.update`; Ship back, its undo, its shelves and its shipment

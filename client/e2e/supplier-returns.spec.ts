@@ -14,7 +14,8 @@ import {
  * Raising a return to a supplier through the browser (ADR-098, R1, R2):
  * rows 1 to 4 of the ADR's interaction table; shipping it back and its
  * undo (R3, R4), rows 5 to 10; the supplier's answer (R5), rows 11 and
- * 12. Seeded through the API up to a confirmed
+ * 12; Returns, To suppliers (R8), row 14. Seeded through the API up to a
+ * confirmed
  * purchase received in part: receiving has its own journey. freshOrg,
  * because numbers are asserted from SR-000001.
  */
@@ -210,7 +211,7 @@ test('a purchase’s More, then Return to supplier…: what was received and its
   await expect(more(page)).toBeFocused();
 });
 
-test('Raise return: the return’s page with its number, focus on its title, stock unchanged; Back, the purchase (row 2)', async ({
+test('Raise return: the return’s page with its number, focus on its title, stock unchanged; Back, the purchase’s Returns tab (row 2)', async ({
   page,
   freshOrg,
 }) => {
@@ -237,7 +238,14 @@ test('Raise return: the return’s page with its number, focus on its title, sto
   expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(before);
 
   await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}`));
+  await expect(page).toHaveURL(
+    new RegExp(`/orders/${seeded.orderId}\\?tab=returns$`),
+  );
+  await expect(page.getByRole('tab', { name: /^Returns/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: 'SR-000001' })).toBeVisible();
 });
 
 test('more than can still go is refused at its field, focus on it, nothing saved (row 3)', async ({
@@ -407,7 +415,7 @@ test('Ship back…: each lot’s shelves proposed, the place not available first
   await expect(shipBack(page)).toBeFocused();
 });
 
-test('Ship back: stock falls, the purchase’s Returned rises, it waits for its supplier at its title; Back, where it was opened from (row 7)', async ({
+test('Ship back: stock falls, the purchase’s Returned rises, it waits for its supplier at its title; Back, Returns, To suppliers (row 7)', async ({
   page,
   freshOrg,
 }) => {
@@ -416,9 +424,9 @@ test('Ship back: stock falls, the purchase’s Returned rises, it waits for its 
   const before = await onHand(freshOrg.api, seeded.lot0402);
   expect(before).toEqual(['60.0000']);
   await signInAs(page, freshOrg.api);
-  // The Returns page, where To suppliers will list it (step 13).
-  await page.goto('/return-authorizations');
-  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+  // Opened from Returns, To suppliers, where it is listed.
+  await page.goto('/return-authorizations?tab=suppliers');
+  await page.getByRole('link', { name: supplierReturn.number }).click();
 
   await shipBack(page).click();
   const dialog = page.getByRole('dialog', {
@@ -445,7 +453,10 @@ test('Ship back: stock falls, the purchase’s Returned rises, it waits for its 
   expect(await returnedOn(freshOrg.api, seeded.orderId)).toBe('12.0000');
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/return-authorizations$/);
+  await expect(page).toHaveURL(/\/return-authorizations\?tab=suppliers$/);
+  await expect(
+    page.getByRole('tab', { name: 'To suppliers', selected: true }),
+  ).toBeVisible();
 });
 
 test('Ship back after the shelf changed, or with stock held: refused, nothing moved, the lot and the gap named, focus on Choose shelves (row 8)', async ({
@@ -708,4 +719,49 @@ test('Save the answer: recorded, the return closed at its title, the credit and 
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}$`));
+});
+
+test('Returns, To suppliers: open a row, the return’s page; Back, the list as it was, focus on that row (row 14)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  const sent = await raised(freshOrg.api, seeded, 'PX-RMA-8821', '6');
+  const toShip = await raised(freshOrg.api, seeded, undefined, '4');
+  const shipped = await freshOrg.api.post(
+    `/v1/supplier-returns/${sent.id}/ship-back`,
+    { data: {} },
+  );
+  expect(shipped.ok(), await shipped.text()).toBeTruthy();
+  await signInAs(page, freshOrg.api);
+  await page.goto('/');
+
+  // From the menu: the Owner sees both tabs, From customers first.
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Returns' })
+    .click();
+  await page.getByRole('tab', { name: 'To suppliers' }).click();
+  // The longest wait first: the one waiting for its supplier.
+  const rows = page.getByRole('main').getByRole('row');
+  await expect(rows.nth(1)).toContainText(sent.number);
+  await expect(rows.nth(1)).toContainText('Waiting for the supplier');
+  await expect(rows.nth(2)).toContainText(toShip.number);
+
+  await page.getByRole('button', { name: /^To ship back/ }).click();
+  await expect(page).toHaveURL(/status=open/);
+  await expect(page.getByRole('link', { name: sent.number })).toBeHidden();
+  await page.getByRole('link', { name: toShip.number }).click();
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: toShip.number }),
+  ).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/tab=suppliers/);
+  await expect(page).toHaveURL(/status=open/);
+  await expect(
+    page.getByRole('button', { name: /^To ship back/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('link', { name: toShip.number })).toBeFocused();
 });

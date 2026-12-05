@@ -4,7 +4,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import type { Permission } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
-import { NAV_GROUPS } from '../layout/navigation';
+import { mayOpen, NAV_GROUPS } from '../layout/navigation';
 import { OFFER_BACK } from '../lib/offer-back';
 import { rem } from '../theme/rem';
 import { accessAreas, type Area } from './access-phrases';
@@ -54,7 +54,7 @@ export function AccessList({
   const pageOf = (area: Area) =>
     AREA_PATHS[area]
       .map((path) => NAV_ITEMS.get(path))
-      .find((item) => item && (!item.permission || can(item.permission)));
+      .find((item) => item && mayOpen(item, can));
 
   return (
     <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>

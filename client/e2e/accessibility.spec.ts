@@ -725,6 +725,13 @@ const SCREENS: Screen[] = [
     ready: (page) => page.getByRole('tab', { name: 'History' }),
   },
   {
+    // A purchase's returns to its supplier, none yet (ADR-098, R8).
+    name: "a purchase's returns",
+    path: (seed) => `/orders/${seed.orderId}?tab=returns`,
+    ready: (page) =>
+      page.getByText('Nothing has been returned to the supplier.'),
+  },
+  {
     // A purchase's receipts, none yet, and All movements of PO-… (R25).
     name: "an order's receipts",
     path: (seed) => `/orders/${seed.orderId}?tab=receipts`,
@@ -828,6 +835,36 @@ const SCREENS: Screen[] = [
   { name: 'invoices', path: () => '/invoices', ready: heading },
   { name: 'credit notes', path: () => '/credit-notes', ready: heading },
   { name: 'returns', path: () => '/return-authorizations', ready: heading },
+  ...([null, 390] as const).map((width) => ({
+    // Returns, To suppliers (ADR-098, R8): a return to ship back, as a
+    // row, and at a phone's width as a card under its Filters button.
+    name: `returns, To suppliers${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/return-authorizations?tab=suppliers',
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'SR-000001' }),
+  })),
   {
     // A supplier return (ADR-098), open, its money drawn for the Owner.
     name: 'a supplier return',
