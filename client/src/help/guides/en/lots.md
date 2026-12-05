@@ -24,6 +24,8 @@ A lot whose code was corrected reads “was ASH-06O1” beside its title, and **
 
 Some may have left with no recipient on record: shipped without an order, or sampled without a name. They are listed with no partner.
 
+Stock that went back to its supplier has no customer to recall, so it is in neither that list nor its export. Under the list, a line for each supplier return, “Back to its supplier”, names the supplier, the supplier return, how many and the day, each a link for someone who may open it, with “through lot” and its code where the stock had moved into that lot first. Where that is all that left, the page says nothing from the lot has reached a customer.
+
 Beside **Who received it**, **Export** writes the recall list: the same rows, in your language, each lot’s supplier’s lot beside its code, and “(shipped as ASH-06O1)” after a code that was corrected, with how much was shipped, sampled and returned and the day it first left. Its headings and words are in your language, the day is written year-month-day, and quantities are written plainly, 600 and not 600.0000. On the page, an expiry already past says how long ago: “Expired 4 days ago”.
 
 > Only someone who may see costs sees the lot’s cost and how its value changed. The lot made when lot tracking started holds the item’s earlier cost entries, and a cost carried by a move between lots is listed in both lots, as “Cost carried to lot” and “Cost from lot”.

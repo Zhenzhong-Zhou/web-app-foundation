@@ -76,9 +76,10 @@ Why each setting is there:
   compilation are not what production runs.
 
 `seed:volume` takes `--scale small|large`, `--organizations n` (default 5)
-and `--seed n` (default 51; the same seed writes the same data). Small takes
-about 7 minutes; large an hour or more, since every service call is its own
-transaction. It writes `perf/volume-<scale>.json`, which `perf` and
+and `--seed n` (default 51; the same seed writes the same data). Small took
+18.5 minutes on 5 December 2026; a large one fresh, about 5 hours, at about
+29 service calls a second for each organization, since every service call
+is its own transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`
 (small when not given). Seeding one scale leaves the other's in place.
 The manifest names the database it was written for, and the seed, before

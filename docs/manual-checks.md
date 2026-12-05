@@ -6184,8 +6184,15 @@ site, after a deploy that changes the setting, the route or the relay.
   shows beside Received and linking to Returns; on Inventory, Move, ship
   or correct lists Return to supplier… and says an open return does not
   hold its goods. Press each link: Returns' guide opens at its section.
+  On Movements, Help's Words you'll meet has Returned to supplier and
+  Ship back undone after Returned, the second read in the list as
+  "Corrected: ship back undone"; on a lot's trace, Help's Who received it
+  says stock sent back to a supplier has no customer to recall, and is a
+  line apart, "Back to its supplier", never in that list or its export.
   In Français the guides are Retours, Commandes and Inventaire, with a
-  no-break space before each colon; in 中文 退货, 订单 and 库存. Your
+  no-break space before each colon, and Movements' words Retourné au
+  fournisseur and Renvoi annulé; in 中文 退货, 订单 and 库存, and 已退回供应商
+  and 已撤回发回. Your
   access, as an Admin: Orders reads See purchase and sales orders,
   returns to suppliers and their prices; raise, change, confirm and
   cancel orders; manage returns to suppliers; receive what was ordered;
@@ -9381,3 +9388,7 @@ first.
   Replacement to come on its items, a closed purchase reopened at the
   ship back, and Receive's refusal naming what was shipped back to be
   replaced: MC-4417 added.
+- 2026-12-05: ADR-098, S15a: Help's Movements guide names Returned to
+  supplier and Ship back undone beside Returned, and Trace a lot's says
+  where stock sent back to a supplier is read: MC-4413 reads the new
+  words.

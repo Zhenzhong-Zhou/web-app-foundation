@@ -24,6 +24,8 @@ Un lot dont le code a été corrigé affiche « anciennement ASH-06O1 » à c�
 
 Certaines unités ont pu partir sans destinataire enregistré : expédiées sans commande, ou données en échantillon sans nom. Elles figurent sans partenaire.
 
+Le stock retourné à son fournisseur n’a aucun client à rappeler : il ne figure ni dans cette liste ni dans son export. Sous la liste, une ligne par retour au fournisseur, « Retourné à son fournisseur », dit le fournisseur, le numéro du retour, combien et le jour, chacun un lien pour qui peut l’ouvrir, avec « par le lot » et son code quand le stock avait d’abord passé dans ce lot. Quand c’est tout ce qui est sorti, la page dit que rien du lot n’a atteint un client.
+
 À côté de **Qui l’a reçu**, **Exporter** écrit la liste de rappel : les mêmes lignes, dans votre langue, le lot du fournisseur de chaque lot à côté de son code, et « (expédié sous ASH-06O1) » après un code qui a été corrigé, avec ce qui a été expédié, donné en échantillon et retourné, et le jour où le lot est parti la première fois. Ses titres et ses mots sont dans votre langue, le jour est écrit année-mois-jour, et les quantités sont écrites simplement, 600 et non 600.0000. À l’écran, une date de péremption passée dit depuis combien de temps : « Expiré depuis 4 jours ».
 
 > Seule une personne qui peut voir les coûts voit le coût du lot et l’évolution de sa valeur. Le lot créé au début du suivi par lot contient les entrées de coût antérieures de l’article, et un coût reporté par un déplacement entre lots figure dans les deux lots, comme « Coût reporté au lot » et « Coût venu du lot ».
