@@ -723,6 +723,10 @@ export const ROLE_TEMPLATES = {
       PERMISSIONS.ORDERS_VIEW,
       PERMISSIONS.ORDERS_RECEIVE,
       PERMISSIONS.ORDERS_SHIP,
+      // Whoever takes a customer's return sees the authorization it is
+      // counted against, or Take a return offers none (#671's 8; ADR-080,
+      // amended by ADR-098).
+      PERMISSIONS.RETURN_AUTHORIZATIONS_VIEW,
     ],
   },
   sales: {

@@ -6061,6 +6061,37 @@ site, after a deploy that changes the setting, the route or the relay.
   search for the return's number offers Show all, which opens To
   suppliers with the number searched. In Français and 中文 every word
   reads in its language.
+- **MC-4410** *(ADR-098, R10; #671, #631's lot link)* Authorize a return
+  and Take a return, each its moment. On a shipped sale with no return
+  and no RMA, its Returns tab reads No returns yet, "Nothing was
+  authorized and nothing has come back.", Authorize a return and Take a
+  return; a role with Orders' view alone reads "Nothing has come back
+  on this order." and no button. Authorize a return's first line reads
+  "Before the goods come back. Stock does not change."; raise one for 2
+  of an item. Back on the sale, the tab counts 1 and holds Authorized,
+  the RMA's number as a link, Open and "2 expected, 0 back, 2 still to
+  come", and Came back, "Nothing has come back yet.". Take a return,
+  from the tab or Items: its first line reads "The goods are here. This
+  puts them back into stock.", Return authorization reads the RMA's
+  number · 2 still expected, chosen by itself, and each lot is a link to
+  its page. Choose No authorization: one amber line, "RMA-… is open for
+  this order. A return with no authorization earns no credit until it
+  is linked."; choose the RMA again. Take 1 back: the tab counts 2,
+  Authorized reads 1 back, 1 still to come. Raise a second RMA: Take a
+  return chooses nothing, says "Choose an authorization, or No
+  authorization, before saving." and Receive return stays off until one
+  is chosen; No authorization then names both RMAs. On the first RMA's
+  page, "2 expected, 1 back, 1 still to come" and Take a return… open
+  the sale's dialog with that RMA chosen, where a sentence once sent you
+  to the order; Cancel puts focus back on Take a return…. Take the last
+  1: the message reads "Return recorded. Everything on RMA-… is back."
+  with no Open on the RMA's own page; taken from the sale, the same
+  message offers Open RMA-…, which opens it. A role with Orders' view
+  and Return authorizations' view, without Receive, reads on the RMA's
+  page "Goods come back through Take a return on the order, naming
+  RMA-…" and no button. A role made from the Warehouse template now
+  ticks Return authorizations' view; one made before keeps what it had.
+  In Français and 中文 every word reads in its language.
 
 ## Regressions
 
@@ -6248,10 +6279,11 @@ first.
   and the day it had, and no code. In Français "Code de lot"; in 中文
   "批次编码".
 - **MC-R108** *(A sale's Returns tab was a blank panel with no return,
-  #675)* Open a confirmed sale with no return and choose its Returns tab:
-  under the heading Returns, one line reads No returns yet. Take a return
-  and the line gives way to it. In Français the line reads "Aucun retour
-  pour l’instant"; in 中文, "暂无退货".
+  #675)* Open a confirmed sale with no return and no RMA and choose its
+  Returns tab: under the heading Returns, one line reads No returns yet,
+  then "Nothing was authorized and nothing has come back." (#671's 9,
+  MC-4410). Take a return and the lines give way to it. In Français the
+  line reads "Aucun retour pour l’instant"; in 中文, "暂无退货".
 - **MC-R107** *(Release's Pick components from and Plan a run's Made at
   listed every place by its bare name, parents and retired places among
   them, #666)* With Headquarters Office › Back Area › CA Product, open
@@ -6708,8 +6740,9 @@ first.
 - **MC-R55** *(quantities read without padding zeros, #213)* Items →
   Calm 90ct → Recipe: Makes 1,000 per batch, not 1000.0000. On SO-DEMO-7,
   Take a return: MAGCAP-60 reads 48 shipped, 0 already back, and its lot
-  MC60-0815 reads 48 under Shipped and 0 under Already back. Against RMA,
-  its open RMA: authorizes 2, 0 back against it so far. In Français the
+  MC60-0815 reads 48 under Shipped and 0 under Already back. Return
+  authorization, its one open RMA chosen by itself (#671's 1): authorizes
+  2, 0 back against it so far. In Français the
   batch reads 1 000. Found by #196's comparison.
 
 - **MC-R54** *(the bell's Mark all read reached by the keyboard, #196)*
@@ -9107,3 +9140,9 @@ first.
 - 2026-12-04: ADR-098, Returns in two tabs, To suppliers' list and a
   purchase's Returns tab: MC-4409 added; MC-1516, MC-1534 and MC-1535
   read the tabs and the empty state's words.
+- 2026-12-04: ADR-098, #671 whole: Take a return's authorization, its
+  amber line, its first line and its lot links; a sale's Returns tab in
+  two groups under one count, with both actions; an authorization's
+  page with its goods and Take a return…; the message after the last
+  box; the Warehouse template: MC-4410 added; MC-R108 and MC-R55 read
+  the new words.

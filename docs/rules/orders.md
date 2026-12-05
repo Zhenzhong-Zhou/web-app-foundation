@@ -708,11 +708,12 @@ that area's.
   a closed one, since most arrive after the order is done. A purchase
   takes none: goods go back to a supplier on a supplier return
   ([below](#sending-goods-back-to-a-supplier)). A draft or a cancelled
-  order has shipped nothing to return.
+  order has shipped nothing to return, said by its status, on the return
+  and on the read of what can come back alike.
   [ADR-043](../adr/0043-customer-returns.md#decision--a-return-is-a-document-against-a-sales-order) ·
   [test](../../server/test/returns.e2e-spec.ts) "refuses a return against a purchase" ·
   [test](../../server/test/returns.e2e-spec.ts) "accepts a return against a fulfilled order" ·
-  partly tested ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a return on a draft and on a cancelled sale, saying the status, and moves nothing" ·
   [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive) ·
   MC-612
 - **Only what shipped on this order comes back, lot by lot:** never a lot
@@ -753,10 +754,50 @@ that area's.
   [test](../../server/test/return-authorizations.e2e-spec.ts) "still receives a return that names no RMA" ·
   MC-1514
 - **Another organization's order has no returns,** and a Viewer is refused
-  the route.
+  the route and the read of what can come back, which are receiving; the
+  list of what came back is seeing the order.
   [ADR-043](../adr/0043-customer-returns.md#decision--ordersreceive) ·
   [test](../../server/test/returns.e2e-spec.ts) "does not find another organization order" ·
-  partly tested
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a Viewer the return and the read of what can come back"
+- **Take a return chooses the sale's one open authorization that expects
+  goods by itself;** with several it chooses none, and the person picks
+  one or No authorization before saving. No authorization while one is
+  open says, in one amber line, that the return earns no credit until it
+  is linked, and is never refused: a return with no authorization is
+  still taken (ADR-047). The Warehouse template sees authorizations, so
+  whoever takes a return can choose one; a role already made is not
+  changed.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "chooses the one open authorization that expects goods by itself, and sends it" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "chooses none among several, holds the save until one is chosen, and saves No authorization after one amber line" ·
+  [test](../../server/src/core/authorization/permissions.spec.ts) "lets the Warehouse template see return authorizations, so Take a return can offer one (#671’s 8)" ·
+  [test](../../client/e2e/returns.spec.ts) "row 15: Take a return from a sale’s Returns tab opens with its one open authorization chosen; Cancel, the tab" ·
+  [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive) ·
+  MC-4410
+- **A sale's Returns tab holds Authorized and Came back under one count:**
+  each authorization with its status and its goods expected, back and
+  still to come, summed by the server where its lines share a unit; then
+  what came back. Authorizations, cancelled ones too, are listed and
+  counted only for whoever may see them. With neither, it says so and
+  offers Authorize a return and Take a return to whoever may.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "counts a sale’s RMAs beside its returns, for whoever may see them" ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "sums its goods expected, back and still to come, and says when all are back" ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "sends no sum where its lines count in different units, nor where nothing comes back" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "holds Authorized and Came back under one count, each authorization with its goods and a link to its page" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says nothing was authorized and nothing came back, offering Authorize a return and Take a return to whoever may" ·
+  [Help](../../client/src/help/guides/en/returns.md#on-the-sale-on-the-sale) ·
+  MC-4410 · MC-R108
+- **An authorization's page offers Take a return…** while goods are still
+  to come, the sale's dialog with that authorization chosen, for whoever
+  may receive; whoever may not is told the goods come back through the
+  order. After the box that brings the last of an authorization's goods
+  back, the message says so, with the way to it.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/rmas/rma-detail-page.test.tsx) "says its goods expected, back and still to come, and opens Take a return… with it chosen" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "starts on the authorization it was opened from, and after the last box says everything is back, with Open" ·
+  [test](../../client/e2e/returns.spec.ts) "row 16: Take a return… on an authorization’s page opens the order’s dialog with it chosen; Cancel, its page" ·
+  MC-4410
 
 ## Sending goods back to a supplier
 

@@ -783,6 +783,133 @@ describe('OrderDetailPage lines', () => {
       expect(await screen.findByText('No returns yet')).toBeVisible();
     });
 
+    /**
+     * #671's 4: the tab holds both, Authorized and Came back, under the one
+     * count the server sends; each authorization with its status and its
+     * goods as the server sums them, a link to its page.
+     */
+    it('holds Authorized and Came back under one count, each authorization with its goods and a link to its page', async () => {
+      serveSale([], { counts: { ...order().counts, returns: 2 } });
+      server.use(
+        http.get('/api/v1/orders/:id/returns', () =>
+          HttpResponse.json([
+            {
+              id: 'return-1',
+              toLocationId: 'location-1',
+              returnAuthorizationId: 'rma-12',
+              reason: null,
+              note: null,
+              createdAt: '2026-11-30T18:00:00.000Z',
+              items: [],
+            },
+          ]),
+        ),
+        http.get('/api/v1/return-authorizations', () =>
+          HttpResponse.json({
+            entries: [
+              {
+                id: 'rma-12',
+                number: 'RMA-000012',
+                status: 'open',
+                orderId: 'order-1',
+                orderNumber: 'SO-000001',
+                orderReference: null,
+                partnerId: 'partner-1',
+                partnerName: 'Acme Supplies',
+                reason: 'Cracked in transit',
+                expectsGoods: true,
+                quantities: {
+                  unit: 'each',
+                  expected: '5.0000',
+                  back: '2.0000',
+                  toCome: '3.0000',
+                },
+                allBack: false,
+                createdAt: '2026-11-29T18:00:00.000Z',
+              },
+            ],
+            nextCursor: null,
+          }),
+        ),
+      );
+      renderPage(
+        [...SALE_PERMISSIONS, 'return_authorizations.view'],
+        '/orders/order-1?tab=returns',
+      );
+
+      expect(
+        await screen.findByRole('tab', { name: /^Returns.*2/, selected: true }),
+      ).toBeVisible();
+      expect(
+        await screen.findByRole('heading', { name: 'Authorized' }),
+      ).toBeVisible();
+      expect(screen.getByRole('link', { name: 'RMA-000012' })).toHaveAttribute(
+        'href',
+        '/return-authorizations/rma-12',
+      );
+      expect(
+        screen.getByText('5 expected, 2 back, 3 still to come'),
+      ).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Came back' })).toBeVisible();
+      expect(
+        screen.getByRole('link', { name: 'Against RMA-000012' }),
+      ).toBeVisible();
+    });
+
+    /**
+     * #671's 9: with neither, one line says so and both actions are there
+     * for whoever may press each; a reader who may do neither gets the
+     * line alone.
+     */
+    it('says nothing was authorized and nothing came back, offering Authorize a return and Take a return to whoever may', async () => {
+      const shippedLine = [
+        orderLine({
+          quantityFulfilled: '6.0000',
+          quantityOutstanding: '34.0000',
+        }),
+      ];
+      serveSale([], { lines: shippedLine });
+      server.use(
+        http.get('/api/v1/return-authorizations', () =>
+          HttpResponse.json({ entries: [], nextCursor: null }),
+        ),
+      );
+      const { unmount } = renderPage(
+        [
+          ...SALE_PERMISSIONS,
+          'return_authorizations.view',
+          'return_authorizations.create',
+        ],
+        '/orders/order-1?tab=returns',
+      );
+
+      expect(
+        await screen.findByText(
+          'Nothing was authorized and nothing has come back.',
+        ),
+      ).toBeVisible();
+      const panel = screen.getByRole('tabpanel');
+      expect(
+        within(panel).getByRole('button', { name: 'Authorize a return' }),
+      ).toBeVisible();
+      expect(
+        within(panel).getByRole('button', { name: 'Take a return' }),
+      ).toBeVisible();
+      unmount();
+
+      // Neither permission: the line alone, in words that claim nothing
+      // about authorizations it may not see.
+      serveSale([], { lines: shippedLine });
+      renderPage(['orders.view'], '/orders/order-1?tab=returns');
+
+      expect(
+        await screen.findByText('Nothing has come back on this order.'),
+      ).toBeVisible();
+      expect(
+        within(screen.getByRole('tabpanel')).queryByRole('button'),
+      ).not.toBeInTheDocument();
+    });
+
     // A voided invoice no longer bills the shipment; it can be billed again.
     it('ignores a voided invoice', async () => {
       serveSale([invoice({ status: 'voided' })]);
@@ -811,9 +938,11 @@ describe('OrderDetailPage lines', () => {
 
     /**
      * An RMA is customer service's (ADR-047): its own permission, offered
-     * on a sale once anything has shipped.
+     * on a sale once anything has shipped; its dialog says its moment
+     * first, the promise before the goods come back (#671's 6).
      */
-    it('offers Authorize a return on a sale that shipped', async () => {
+    it('offers Authorize a return on a sale that shipped, its dialog saying its moment first', async () => {
+      const user = userEvent.setup();
       serveSale([], {
         lines: [
           orderLine({
@@ -824,9 +953,16 @@ describe('OrderDetailPage lines', () => {
       });
       renderPage([...SALE_PERMISSIONS, 'return_authorizations.create']);
 
-      expect(
+      await user.click(
         await screen.findByRole('button', { name: 'Authorize a return' }),
-      ).toBeInTheDocument();
+      );
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Authorize a return',
+      });
+      expect(
+        within(dialog).getAllByText(/./, { selector: 'p' })[0],
+      ).toHaveTextContent('Before the goods come back. Stock does not change.');
     });
 
     it('offers it neither before anything shipped nor without the permission', async () => {

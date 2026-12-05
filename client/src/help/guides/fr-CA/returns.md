@@ -14,15 +14,27 @@ Une autorisation de retour indique ce qu’un client peut renvoyer d’une vente
 
 ## Recevoir la marchandise {#receive}
 
-1. Quand la boîte arrive, ouvrez la vente et appuyez sur **Recevoir un retour**.
-2. Choisissez l’autorisation sous **Sur l’autorisation de retour**, et l’emplacement sous **Placer dans** : habituellement un casier marqué non disponible, pour que la marchandise ne puisse pas être expédiée de nouveau avant vérification.
-3. Appuyez sur **Recevoir le retour**. La marchandise n’est pas encore remise dans le stock disponible : une fois vérifiée, déplacez-la sur une tablette ou corrigez le compte si elle doit être radiée.
+Une autorisation vient avant que la marchandise bouge, et le stock ne change pas; un retour, c’est la boîte à la porte, et le stock change alors. Chaque fenêtre dit son moment dans sa première ligne.
+
+1. Quand la boîte arrive, ouvrez la vente et appuyez sur **Recevoir un retour**, dans son onglet Articles ou Retours. Ou appuyez sur **Recevoir un retour…** sur la page de l’autorisation : la fenêtre de la vente s’ouvre avec cette autorisation choisie.
+2. Sous **Autorisation de retour**, la seule autorisation en cours de la vente est choisie d’elle-même. S’il y en a plusieurs, choisissez-en une, ou **Aucune autorisation**, avant d’enregistrer. Avec **Aucune autorisation** alors qu’une est en cours, une ligne ambre indique que le retour ne donne droit à aucun crédit tant qu’il n’y est pas lié; il est tout de même reçu.
+3. Choisissez l’emplacement sous **Placer dans** : habituellement un casier marqué non disponible, pour que la marchandise ne puisse pas être expédiée de nouveau avant vérification. Chaque lot est un lien vers sa page.
+4. Appuyez sur **Recevoir le retour**. La marchandise n’est pas encore remise dans le stock disponible : une fois vérifiée, déplacez-la sur une tablette ou corrigez le compte si elle doit être radiée. Après la boîte qui ramène le reste de la marchandise d’une autorisation, le message le dit, avec **Ouvrir** et le numéro de l’autorisation : son crédit ou son remplacement attend là.
 
 Une ligne expédiée avant que son article suive les lots indique **Expédié avant le suivi par lot**, et où elle va : **Va dans le lot** créé au début du suivi, ou **Va dans un lot créé pour nous à son retour** quand l’article n’avait alors rien en stock. Elle revient au coût auquel elle est partie, et une expédition annulée de la même façon remet sa marchandise dans le même lot.
 
 La marchandise arrivée avant la création de l’autorisation est comptée sur celle-ci avec **Lier un retour**, une seule fois.
 
-> Seule une personne qui peut recevoir des marchandises voit **Recevoir un retour**.
+> Seule une personne qui peut recevoir des marchandises voit **Recevoir un retour**. Le modèle de rôle Entrepôt voit aussi les autorisations de retour, pour que la personne qui reçoit un retour puisse en choisir une; un rôle déjà créé garde ce qu’il avait, et un propriétaire le modifie dans Rôles.
+
+## Sur la vente {#on-the-sale}
+
+L’onglet **Retours** de la vente contient les deux, et son nombre compte les deux :
+
+- **Autorisés** : chaque autorisation avec son statut, et combien est attendu, revenu et encore à venir, un lien vers sa page.
+- **Revenus** : chaque retour, le plus récent d’abord, avec l’autorisation sur laquelle il est compté.
+
+Sans l’un ni l’autre, l’onglet le dit, et offre **Autoriser un retour** et **Recevoir un retour** à qui le peut.
 
 ## Créditer ou remplacer {#resolve}
 

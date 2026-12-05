@@ -1,11 +1,36 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderBare, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import type { ReactElement } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { Location, ReturnableLine } from '../api/types.gen';
+import type {
+  Location,
+  ReturnableLine,
+  ReturnAuthorizationDetail,
+  ReturnAuthorizationSummary,
+} from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
 import { server } from '../test/setup';
 import { ReturnOrderDialog } from './return-order-dialog';
+
+/** Inside a router, as a lot's link and the last box's message need. */
+function render(dialog: ReactElement) {
+  return renderBare(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/orders/order-1']}>
+        <Routes>
+          <Route path="/orders/:id" element={dialog} />
+          <Route
+            path="/return-authorizations/:id"
+            element={<p>The authorization’s page</p>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
+  );
+}
 
 const RETURNABLE: ReturnableLine[] = [
   {
@@ -47,6 +72,68 @@ const RETURNABLE: ReturnableLine[] = [
   },
 ];
 
+/** An open RMA on the order, expecting goods, 3 of 5 still to come. */
+function rma(
+  id: string,
+  number: string,
+  over: Partial<ReturnAuthorizationSummary> = {},
+): ReturnAuthorizationSummary {
+  return {
+    id,
+    number,
+    status: 'open',
+    orderId: 'order-1',
+    orderNumber: 'SO-000009',
+    orderReference: null,
+    partnerId: 'harbour',
+    partnerName: 'Harbour Health',
+    reason: 'Cracked in transit',
+    expectsGoods: true,
+    quantities: {
+      unit: 'each',
+      expected: '5.0000',
+      back: '2.0000',
+      toCome: '3.0000',
+    },
+    allBack: false,
+    createdAt: '2026-11-30T18:00:00.000Z',
+    ...over,
+  };
+}
+
+/** The order's open RMAs, what shipped, and each return kept as sent. */
+function answer(rmas: ReturnAuthorizationSummary[], allBack = false) {
+  const sent: { returnAuthorizationId?: string; lines: unknown[] }[] = [];
+  server.use(
+    http.get('/api/v1/orders/order-1/returns/returnable', () =>
+      HttpResponse.json(RETURNABLE),
+    ),
+    http.get('/api/v1/return-authorizations', () =>
+      HttpResponse.json({ entries: rmas, nextCursor: null }),
+    ),
+    http.get('/api/v1/return-authorizations/:id', ({ params }) => {
+      const summary = rmas.find((each) => each.id === params.id)!;
+      const detail: ReturnAuthorizationDetail = {
+        ...summary,
+        allBack,
+        invoiceId: null,
+        invoiceNumber: null,
+        sendBackTo: null,
+        note: null,
+        closedAt: null,
+        cancelledAt: null,
+        lines: [],
+      };
+      return HttpResponse.json({ returnAuthorization: detail });
+    }),
+    http.post('/api/v1/orders/order-1/returns', async ({ request }) => {
+      sent.push((await request.json()) as (typeof sent)[number]);
+      return HttpResponse.json({ orderReturn: { id: 'r1' } }, { status: 201 });
+    }),
+  );
+  return sent;
+}
+
 const BIN: Location = {
   id: 'loc-returns',
   type: 'bin',
@@ -57,6 +144,27 @@ const BIN: Location = {
   isActive: true,
   address: null,
 };
+
+/** Two of SCOOP into the Returns bin, ready to save. */
+async function fillIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText('Return SCOOP'), '2');
+  await user.click(screen.getByLabelText(/Put it in/));
+  await user.click(
+    await screen.findByRole('option', { name: /Returns \(not available\)/ }),
+  );
+}
+
+const dialogOf = (over: { rmaId?: string; onRmaPage?: boolean } = {}) => (
+  <ReturnOrderDialog
+    open
+    orderId="order-1"
+    locations={[BIN]}
+    canSeeRmas
+    {...over}
+    onClose={() => undefined}
+    onReturned={() => undefined}
+  />
+);
 
 describe('ReturnOrderDialog', () => {
   /**
@@ -212,5 +320,168 @@ describe('ReturnOrderDialog', () => {
     expect(
       await screen.findByText('Goes into a lot made for us as it comes back'),
     ).toBeVisible();
+  });
+
+  /**
+   * #671's 6: its first line says its moment, the goods at the door, as
+   * Authorize a return's says the promise before; and #631's line: a lot
+   * is a link to its page.
+   */
+  it('says first that the goods are here, and links each lot to its page', async () => {
+    answer([]);
+    render(dialogOf());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getAllByText(/./, { selector: 'p' })[0],
+    ).toHaveTextContent('The goods are here. This puts them back into stock.');
+    expect(await screen.findByRole('link', { name: 'LATE' })).toHaveAttribute(
+      'href',
+      '/lots/lot-late',
+    );
+  });
+
+  /**
+   * #671's 1: the one open authorization that expects goods is chosen by
+   * itself, said with what it still expects, and sent; one whose customer
+   * keeps the goods is never offered.
+   */
+  it('chooses the one open authorization that expects goods by itself, and sends it', async () => {
+    const user = userEvent.setup();
+    const sent = answer([
+      rma('rma-12', 'RMA-000012'),
+      rma('rma-13', 'RMA-000013', { expectsGoods: false, quantities: null }),
+    ]);
+    render(dialogOf());
+
+    const picker = await screen.findByRole('combobox', {
+      name: /Return authorization/,
+    });
+    expect(picker).toHaveTextContent('RMA-000012 · 3 still expected');
+    expect(
+      screen.queryByText(/earns no credit until it is linked/),
+    ).not.toBeInTheDocument();
+
+    await fillIn(user);
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].returnAuthorizationId).toBe('rma-12');
+  });
+
+  /**
+   * #671's 2 and 3: with two open, none is chosen and the save waits for
+   * one or No authorization; No authorization names both in one amber
+   * line and is saved, never refused.
+   */
+  it('chooses none among several, holds the save until one is chosen, and saves No authorization after one amber line', async () => {
+    const user = userEvent.setup();
+    const sent = answer([
+      rma('rma-12', 'RMA-000012'),
+      rma('rma-14', 'RMA-000014'),
+    ]);
+    render(dialogOf());
+
+    await fillIn(user);
+    expect(
+      screen.getByText(
+        'Choose an authorization, or No authorization, before saving.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Receive return' }),
+    ).toBeDisabled();
+
+    await user.click(
+      screen.getByRole('combobox', { name: /Return authorization/ }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'No authorization' }),
+    );
+
+    expect(
+      screen.getByText(
+        'RMA-000012 and RMA-000014 are open for this order. A return with no authorization earns no credit until it is linked.',
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].returnAuthorizationId).toBeUndefined();
+  });
+
+  /**
+   * #671's 3 with one open: changed to none, it says so and still saves.
+   */
+  it('says one open authorization by its number when No authorization is chosen over it', async () => {
+    const user = userEvent.setup();
+    answer([rma('rma-12', 'RMA-000012')]);
+    render(dialogOf());
+
+    await user.click(
+      await screen.findByRole('combobox', { name: /Return authorization/ }),
+    );
+    await user.click(
+      await screen.findByRole('option', { name: 'No authorization' }),
+    );
+
+    expect(
+      screen.getByText(
+        'RMA-000012 is open for this order. A return with no authorization earns no credit until it is linked.',
+      ),
+    ).toBeVisible();
+  });
+
+  /**
+   * #671's 5 and 7: opened from an authorization's page, that one is
+   * chosen among several; and after the box that brings the last of it
+   * back, the message says so and offers the way to it.
+   */
+  it('starts on the authorization it was opened from, and after the last box says everything is back, with Open', async () => {
+    const user = userEvent.setup();
+    const sent = answer(
+      [rma('rma-12', 'RMA-000012'), rma('rma-14', 'RMA-000014')],
+      true,
+    );
+    render(dialogOf({ rmaId: 'rma-14' }));
+
+    expect(
+      await screen.findByRole('combobox', { name: /Return authorization/ }),
+    ).toHaveTextContent('RMA-000014 · 3 still expected');
+
+    await fillIn(user);
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    // The number kept whole, in a span of its own (ReferencesWhole).
+    expect(await screen.findByText(/Everything on/)).toHaveTextContent(
+      'Return recorded. Everything on RMA-000014 is back.',
+    );
+    expect(sent[0].returnAuthorizationId).toBe('rma-14');
+
+    // Hidden from the role query while this test's dialog stays open.
+    await user.click(
+      screen.getByRole('button', { name: 'Open RMA-000014', hidden: true }),
+    );
+    expect(await screen.findByText('The authorization’s page')).toBeVisible();
+  });
+
+  /** On the authorization's own page, the message offers no way to it. */
+  it('offers no Open on the authorization’s own page', async () => {
+    const user = userEvent.setup();
+    answer([rma('rma-12', 'RMA-000012')], true);
+    render(dialogOf({ rmaId: 'rma-12', onRmaPage: true }));
+
+    await fillIn(user);
+    await user.click(
+      await screen.findByRole('button', { name: 'Receive return' }),
+    );
+
+    // The number kept whole, in a span of its own (ReferencesWhole).
+    expect(await screen.findByText(/Everything on/)).toHaveTextContent(
+      'Return recorded. Everything on RMA-000012 is back.',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Open RMA-000012', hidden: true }),
+    ).not.toBeInTheDocument();
   });
 });

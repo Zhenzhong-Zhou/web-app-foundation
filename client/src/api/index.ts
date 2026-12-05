@@ -878,6 +878,7 @@ export {
   type ReturnAuthorizationLine,
   type ReturnAuthorizationLineDto,
   type ReturnAuthorizationPage,
+  type ReturnAuthorizationQuantities,
   type ReturnAuthorizationsControllerCancelV1Data,
   type ReturnAuthorizationsControllerCancelV1Response,
   type ReturnAuthorizationsControllerCancelV1Responses,

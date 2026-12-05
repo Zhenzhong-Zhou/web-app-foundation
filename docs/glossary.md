@@ -230,6 +230,8 @@ as the catalogues word it.
 | Uncollectable | Irrécouvrable | 无法收回 | |
 | Replace | Remplacement | 换货 | An RMA's resolution: a new sale at zero. |
 | Close RMA / Closed | Clore l’autorisation / Close | 关闭退货授权 / 已关闭 | |
+| Authorized / Came back | Autorisés / Revenus | 已授权 / 已退回 | A sale's Returns tab's two groups, its return authorizations and the goods that came back, under one count (#671's 4; ADR-098). Came back, 已退回, is a customer's goods; Returned to supplier, 已退回供应商, a supplier return's. |
+| No authorization | Aucune autorisation | 无授权 | Take a return's choice of none while an RMA is open: taken, earning no credit until linked (#671's 3). |
 | Supplier return / Supplier's return number | Retour au fournisseur / Numéro de retour du fournisseur | 供应商退货 / 供应商退货编号 | Goods going back to a supplier, raised from a purchase or with none, numbered SR-000001 by its own series; and the supplier's own number for it, their RMA, added when they give one (ADR-098). Not a Return authorization, which is a customer's. Its paper, the PDF that travels with the goods, is titled Supplier return, Retour au fournisseur, 供应商退货单, the board's word for the sheet (R7). |
 | Sent, waiting for the supplier | Envoyé, en attente du fournisseur | 已发回，等供应商答复 | A supplier return's status once shipped back, until every line has the supplier's answer (ADR-098). |
 | To ship back / Waiting for the supplier | À renvoyer / En attente du fournisseur | 待发回 / 等供应商答复 | A supplier return's status, Open and Sent, as Returns, To suppliers' quick filters and its export name them; Waiting for the supplier is the second half of Sent, waiting for the supplier (ADR-098, R8). |

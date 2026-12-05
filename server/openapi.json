@@ -26067,6 +26067,29 @@
           "pickList"
         ]
       },
+      "ReturnAuthorizationQuantities": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
+          "toCome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "expected",
+          "back",
+          "toCome"
+        ]
+      },
       "ReturnAuthorizationSummary": {
         "type": "object",
         "properties": {
@@ -26108,6 +26131,19 @@
           "expectsGoods": {
             "type": "boolean"
           },
+          "quantities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnAuthorizationQuantities"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allBack": {
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -26124,6 +26160,8 @@
           "partnerName",
           "reason",
           "expectsGoods",
+          "quantities",
+          "allBack",
           "createdAt"
         ]
       },
@@ -26245,6 +26283,19 @@
           "expectsGoods": {
             "type": "boolean"
           },
+          "quantities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnAuthorizationQuantities"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allBack": {
+            "type": "boolean"
+          },
           "sendBackTo": {
             "anyOf": [
               {
@@ -26299,6 +26350,8 @@
           "invoiceNumber",
           "reason",
           "expectsGoods",
+          "quantities",
+          "allBack",
           "sendBackTo",
           "note",
           "createdAt",

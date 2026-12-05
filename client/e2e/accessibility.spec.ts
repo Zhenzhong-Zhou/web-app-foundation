@@ -77,6 +77,8 @@ interface More {
   runId?: string;
   /** A supplier return raised (ADR-098). */
   supplierReturnId?: string;
+  /** A return authorization on `orderId` (#671). */
+  rmaId?: string;
 }
 
 interface Seed {
@@ -261,6 +263,33 @@ const keyboardOn = (page: Page) => page.locator('.Mui-focusVisible');
 
 const joined = (page: Page) =>
   page.getByRole('menuitem', { name: /E2E Joiner joined/ });
+
+/**
+ * The demo sale, two boxes shipped, and an authorization for one of them,
+ * nothing back yet (#671's 4 and 5).
+ */
+async function authorizedSale(api: APIRequestContext): Promise<More> {
+  const { orderId, site } = await printedDemoSale(api, {
+    shipNeedsPickList: true,
+  });
+  await shippedTwoBoxes(api, orderId, site.id);
+  const order = (await (await api.get(`/v1/orders/${orderId}`)).json()) as {
+    lines: { id: string; sku: string }[];
+  };
+  const boxes = order.lines.find((line) => line.sku === 'E2E-BOX-S')!;
+  const { returnAuthorization } = await created<{
+    returnAuthorization: { id: string };
+  }>(
+    await api.post('/v1/return-authorizations', {
+      data: {
+        orderId,
+        reason: 'One box crushed',
+        lines: [{ lineId: boxes.id, quantity: '1', resolution: 'credit' }],
+      },
+    }),
+  );
+  return { orderId, rmaId: returnAuthorization.id };
+}
 
 const SCREENS: Screen[] = [
   { name: 'home', path: () => '/', ready: heading },
@@ -831,6 +860,22 @@ const SCREENS: Screen[] = [
       page
         .getByRole('dialog')
         .getByRole('textbox', { name: 'Checked by', exact: true }),
+  },
+  {
+    // #671's 4: a sale's Returns tab, its authorization in a group of its
+    // own above what came back, both actions above them.
+    name: "a sale's Returns tab, Authorized and Came back",
+    path: (seed) => `/orders/${seed.more.orderId}?tab=returns`,
+    more: authorizedSale,
+    ready: (page) => page.getByRole('heading', { name: 'Authorized' }),
+  },
+  {
+    // #671's 5: an authorization's page, its goods in one line and Take
+    // a return….
+    name: "a return authorization's page, with Take a return…",
+    path: (seed) => `/return-authorizations/${seed.more.rmaId}`,
+    more: authorizedSale,
+    ready: (page) => page.getByRole('button', { name: 'Take a return…' }),
   },
   { name: 'invoices', path: () => '/invoices', ready: heading },
   { name: 'credit notes', path: () => '/credit-notes', ready: heading },

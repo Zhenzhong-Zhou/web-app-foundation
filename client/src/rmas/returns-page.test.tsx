@@ -78,6 +78,8 @@ const RMA: ReturnAuthorizationSummary = {
   partnerName: 'Harbour Health',
   reason: 'Cracked in transit',
   expectsGoods: true,
+  quantities: null,
+  allBack: false,
   createdAt: '2026-11-30T18:00:00.000Z',
 };
 

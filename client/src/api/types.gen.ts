@@ -3806,6 +3806,13 @@ export type PickListEnvelope = {
   pickList: PickList;
 };
 
+export type ReturnAuthorizationQuantities = {
+  unit: string;
+  expected: string;
+  back: string;
+  toCome: string;
+};
+
 export type ReturnAuthorizationSummary = {
   id: string;
   number: string;
@@ -3817,6 +3824,8 @@ export type ReturnAuthorizationSummary = {
   partnerName: string;
   reason: string;
   expectsGoods: boolean;
+  quantities: ReturnAuthorizationQuantities | null;
+  allBack: boolean;
   createdAt: string;
 };
 
@@ -3849,6 +3858,8 @@ export type ReturnAuthorizationDetail = {
   invoiceNumber: string | null;
   reason: string;
   expectsGoods: boolean;
+  quantities: ReturnAuthorizationQuantities | null;
+  allBack: boolean;
   sendBackTo: ChosenSite | null;
   note: string | null;
   createdAt: string;

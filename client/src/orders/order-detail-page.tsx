@@ -893,7 +893,16 @@ export function OrderDetailPage() {
                   count: order.counts.returns || undefined,
                   content: (
                     <Box sx={{ p: 2 }}>
-                      <ReturnsList orderId={order.id} refreshKey={returns} />
+                      <ReturnsList
+                        orderId={order.id}
+                        refreshKey={returns}
+                        onAuthorize={
+                          authorizable ? () => setAuthorizing(true) : undefined
+                        }
+                        onTakeReturn={
+                          returnable ? () => setReturning(true) : undefined
+                        }
+                      />
                     </Box>
                   ),
                 },

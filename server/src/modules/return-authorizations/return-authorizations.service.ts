@@ -37,7 +37,7 @@ import type {
   ReturnAuthorizationPage,
 } from './dto/return-authorization-response.dto';
 import type { UpdateReturnAuthorizationDto } from './dto/update-return-authorization.dto';
-import { linesWithProgress } from './lines-with-progress';
+import { goodsOf, linesWithProgress } from './lines-with-progress';
 import { lockOpen } from './lock-open';
 
 const DEFAULT_LIMIT = 50;
@@ -104,6 +104,7 @@ export class ReturnAuthorizationsService {
           partnerName: partners.name,
           reason: returnAuthorizations.reason,
           expectsGoods: returnAuthorizations.expectsGoods,
+          ...goodsOf(organizationId),
           createdAt: returnAuthorizations.createdAt,
         })
         .from(returnAuthorizations)
@@ -135,6 +136,7 @@ export class ReturnAuthorizationsService {
           orderReference: orders.reference,
           invoiceNumber: invoices.number,
           sendBackToName: locations.name,
+          ...goodsOf(organizationId),
         })
         .from(returnAuthorizations)
         .innerJoin(orders, eq(orders.id, returnAuthorizations.orderId))
@@ -181,6 +183,8 @@ export class ReturnAuthorizationsService {
         invoiceNumber: row.invoiceNumber,
         reason: rma.reason,
         expectsGoods: rma.expectsGoods,
+        quantities: row.quantities,
+        allBack: row.allBack,
         sendBackTo:
           rma.sendBackToId && row.sendBackToName
             ? { id: rma.sendBackToId, name: row.sendBackToName }

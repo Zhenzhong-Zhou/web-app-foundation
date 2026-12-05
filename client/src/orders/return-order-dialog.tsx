@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
+import { useNavigate } from 'react-router-dom';
 
 import type {
   Location,
@@ -29,12 +30,15 @@ import type {
 import { DialogFooter } from '../components/dialog-footer';
 import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
+import { LotLink } from '../components/lot-link';
 import { Reference } from '../components/reference';
+import { useToast } from '../components/use-toast';
 import { api, ApiError } from '../lib/api';
 import {
   displayQuantity,
   groupedNumberMessage,
   NO_VALUE,
+  SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
@@ -49,6 +53,12 @@ import { RETURN_REASONS, returnReasonLabel } from './return-reasons';
 function isNothing(quantity: string | undefined): boolean {
   return /^\s*0*([.,]0*)?\s*$/.test(quantity ?? '');
 }
+
+/**
+ * "No authorization", chosen: a return with none is still taken (ADR-047),
+ * apart from nothing chosen yet, which several open ones leave (#671's 2).
+ */
+const NO_RMA = 'none';
 
 /**
  * A line's part of the return: an untracked line's quantity (ADR-043); a
@@ -76,15 +86,25 @@ type ReturnLinePayload = {
  *
  * A return may be received against an open RMA that expects goods
  * (ADR-047). Each line then shows what that RMA authorized and what has
- * already come back against it, and the server holds the return to it. No
- * RMA is the default: goods on the dock are recorded either way, and one
- * that arrived unannounced can be linked to an RMA afterwards.
+ * already come back against it, and the server holds the return to it.
+ * Which RMA is #671's 1 to 3: exactly one open is chosen by itself; with
+ * several the person chooses one or No authorization before saving; and
+ * No authorization while one is open says, in one amber line, that the
+ * return earns no credit until it is linked, and never refuses: goods on
+ * the dock are recorded either way.
+ *
+ * The RMA's own page opens it with that RMA chosen (#671's 5, `rmaId`).
+ * After the box that brings the last of an RMA's goods back, the message
+ * says so and links to it, where crediting or closing waits (#671's 7),
+ * with no link where the RMA's own page is already open (`onRmaPage`).
  */
 export function ReturnOrderDialog({
   open,
   orderId,
   locations,
   canSeeRmas,
+  rmaId: chosenFirst,
+  onRmaPage = false,
   onClose,
   onReturned,
 }: {
@@ -94,17 +114,27 @@ export function ReturnOrderDialog({
   locations: Location[];
   /** return_authorizations.view: whether to offer the RMA picker at all. */
   canSeeRmas: boolean;
+  /** The RMA chosen from the start, its own page's (#671's 5). */
+  rmaId?: string;
+  /** Opened from that RMA's page: the last box's message links nowhere. */
+  onRmaPage?: boolean;
   onClose: () => void;
   onReturned: () => Promise<void> | void;
 }) {
   const intl = useIntl();
+  const toast = useToast();
+  const navigate = useNavigate();
   const [numberError, setNumberError] = useState<string | null>(null);
   const [lines, setLines] = useState<ReturnableLine[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /** Open RMAs on this order that expect goods: the ones a box can meet. */
   const [rmas, setRmas] = useState<ReturnAuthorizationSummary[]>([]);
-  const [rmaId, setRmaId] = useState('');
+  /**
+   * An RMA's id, NO_RMA, or '' while nothing is chosen: set once the open
+   * RMAs arrive, to the one there is, or left for the person (#671's 1, 2).
+   */
+  const [rmaId, setRmaId] = useState(chosenFirst ?? '');
 
   /**
    * The lines of the RMA last loaded, keyed by its id, so a change of RMA
@@ -129,15 +159,37 @@ export function ReturnOrderDialog({
   );
 
   const { submitting, error, reset, submit } = useSubmit(
-    async () => {
+    async (rma: ReturnAuthorizationDetail | null) => {
       close();
+      if (rma?.allBack) {
+        // The last box (#671's 7): the RMA's next step waits on its page.
+        toast(
+          intl.formatMessage(
+            {
+              id: 'orders.return.allBack',
+              defaultMessage: 'Return recorded. Everything on {rma} is back.',
+            },
+            { rma: rma.number },
+          ),
+          onRmaPage
+            ? undefined
+            : {
+                label: intl.formatMessage(
+                  { id: 'orders.return.openRma', defaultMessage: 'Open {rma}' },
+                  { rma: rma.number },
+                ),
+                onClick: () => navigate(`/return-authorizations/${rma.id}`),
+              },
+        );
+      } else {
+        toast(
+          intl.formatMessage({
+            id: 'orders.return.done',
+            defaultMessage: 'Return received',
+          }),
+        );
+      }
       await onReturned();
-    },
-    {
-      success: intl.formatMessage({
-        id: 'orders.return.done',
-        defaultMessage: 'Return received',
-      }),
     },
   );
 
@@ -177,8 +229,13 @@ export function ReturnOrderDialog({
       `/return-authorizations?orderId=${orderId}&status=open&limit=100`,
     )
       .then((page) => {
-        if (!ignore) {
-          setRmas(page.entries.filter((rma) => rma.expectsGoods));
+        if (ignore) return;
+        const open = page.entries.filter((rma) => rma.expectsGoods);
+        setRmas(open);
+        // Exactly one is chosen by itself; several wait for the person
+        // (#671's 1, 2). One already chosen, its page's, stays.
+        if (open.length === 1) {
+          setRmaId((current) => current || open[0].id);
         }
       })
       .catch(() => {
@@ -192,7 +249,7 @@ export function ReturnOrderDialog({
 
   /** The chosen RMA's lines, so each item can say what it allows. */
   useEffect(() => {
-    if (!rmaId) return;
+    if (!rmaId || rmaId === NO_RMA) return;
 
     let ignore = false;
 
@@ -250,6 +307,8 @@ export function ReturnOrderDialog({
   }
 
   const sending = payloadLines();
+  /** Several open and none chosen: the person picks before saving (#671's 2). */
+  const mustChoose = rmas.length > 0 && rmaId === '';
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -266,18 +325,29 @@ export function ReturnOrderDialog({
     }
     setNumberError(null);
 
-    void submit(() =>
-      api(`/orders/${orderId}/returns`, {
+    const against = chosenRma?.id;
+
+    void submit(async () => {
+      await api(`/orders/${orderId}/returns`, {
         method: 'POST',
         body: JSON.stringify({
           toLocationId,
-          returnAuthorizationId: rmaId || undefined,
+          returnAuthorizationId: against,
           reason,
           note: note.trim() || undefined,
           lines: sending,
         }),
-      }),
-    );
+      });
+      if (!against) return null;
+
+      // Whether this box was the last, as the server now counts it (#671's
+      // 7). Saved either way: without the answer the message is the usual.
+      return api<{ returnAuthorization: ReturnAuthorizationDetail }>(
+        `/return-authorizations/${against}`,
+      )
+        .then((response) => response.returnAuthorization)
+        .catch(() => null);
+    });
   }
 
   return (
@@ -297,6 +367,16 @@ export function ReturnOrderDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
+            {/* Its moment, said first (#671's 6): Authorize a return is
+                the promise before the goods come back. */}
+            <Typography>
+              {intl.formatMessage({
+                id: 'orders.return.moment',
+                defaultMessage:
+                  'The goods are here. This puts them back into stock.',
+              })}
+            </Typography>
+
             {(numberError ?? error) && (
               <FormError message={(numberError ?? error)!} />
             )}
@@ -358,33 +438,68 @@ export function ReturnOrderDialog({
               <TextField
                 id="return-rma"
                 label={intl.formatMessage({
-                  id: 'orders.return.againstRma',
-                  defaultMessage: 'Against RMA',
+                  id: 'orders.return.authorization',
+                  defaultMessage: 'Return authorization',
                 })}
                 select
+                required
                 fullWidth
                 value={rmaId}
                 onChange={(event) => setRmaId(event.target.value)}
-                helperText={intl.formatMessage({
-                  id: 'orders.return.againstRma.help',
-                  defaultMessage:
-                    'If the customer was authorized to send this back. It is then held to what the RMA allows.',
-                })}
+                helperText={
+                  mustChoose
+                    ? intl.formatMessage({
+                        id: 'orders.return.chooseRma',
+                        defaultMessage:
+                          'Choose an authorization, or No authorization, before saving.',
+                      })
+                    : intl.formatMessage({
+                        id: 'orders.return.againstRma.help',
+                        defaultMessage:
+                          'If the customer was authorized to send this back. It is then held to what the RMA allows.',
+                      })
+                }
               >
-                <MenuItem value="">
-                  <em>
-                    {intl.formatMessage({
-                      id: 'orders.return.noRma',
-                      defaultMessage: 'None',
-                    })}
-                  </em>
-                </MenuItem>
                 {rmas.map((rma) => (
                   <MenuItem key={rma.id} value={rma.id}>
-                    {[rma.number, rma.reason].join(' — ')}
+                    {rma.quantities
+                      ? intl.formatMessage(
+                          {
+                            id: 'orders.return.rmaStillExpected',
+                            defaultMessage: '{rma} · {quantity} still expected',
+                          },
+                          {
+                            rma: rma.number,
+                            quantity: displayQuantity(rma.quantities.toCome),
+                          },
+                        )
+                      : [rma.number, rma.reason].join(SEPARATOR)}
                   </MenuItem>
                 ))}
+                <MenuItem value={NO_RMA}>
+                  {intl.formatMessage({
+                    id: 'orders.return.noAuthorization',
+                    defaultMessage: 'No authorization',
+                  })}
+                </MenuItem>
               </TextField>
+            )}
+
+            {/* None while one is open: said once, never refused (#671's 3). */}
+            {rmaId === NO_RMA && rmas.length > 0 && (
+              <Alert severity="warning">
+                {intl.formatMessage(
+                  {
+                    id: 'orders.return.noRmaWarning',
+                    defaultMessage:
+                      '{count, plural, one {{rmas} is} other {{rmas} are}} open for this order. A return with no authorization earns no credit until it is linked.',
+                  },
+                  {
+                    count: rmas.length,
+                    rmas: intl.formatList(rmas.map((rma) => rma.number)),
+                  },
+                )}
+              </Alert>
             )}
 
             {lines?.map((line) => {
@@ -496,7 +611,7 @@ export function ReturnOrderDialog({
                           {line.lots.map((lot) => (
                             <TableRow key={lot.lotId}>
                               <TableCell>
-                                <Reference>{lot.code}</Reference>
+                                <LotLink id={lot.lotId} code={lot.code} />
                               </TableCell>
                               <TableCell>
                                 <ExpiryChip
@@ -642,7 +757,7 @@ export function ReturnOrderDialog({
             id: 'inventory.receive.pending',
             defaultMessage: 'Receiving…',
           })}
-          disabled={!toLocationId || sending.length === 0}
+          disabled={!toLocationId || sending.length === 0 || mustChoose}
         />
       </form>
     </Dialog>

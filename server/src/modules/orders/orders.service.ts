@@ -32,6 +32,7 @@ import {
   priceLists,
   products,
   productVariants,
+  returnAuthorizations,
   shipments,
   stockMovements,
   supplierReturns,
@@ -67,6 +68,11 @@ export interface OrderSight {
    * name (ADR-097, R6; S13a).
    */
   pickLists: boolean;
+  /**
+   * A sale's return authorizations, counted on its Returns tab beside
+   * what came back for whoever may see them (#671's 4).
+   */
+  authorizations: boolean;
 }
 
 export function sightOf(held: ReadonlySet<Permission>): OrderSight {
@@ -74,6 +80,7 @@ export function sightOf(held: ReadonlySet<Permission>): OrderSight {
     prices: held.has('orders.view_prices'),
     invoices: held.has('invoices.view'),
     pickLists: held.has('orders.ship') && held.has('locations.view'),
+    authorizations: held.has('return_authorizations.view'),
   };
 }
 
@@ -541,9 +548,10 @@ export class OrdersService {
             where ${shipments.orderId} = ${orders.id}
               and ${shipments.voidedAt} is not null
           )`,
-          // A sale's goods that came back; a purchase's returns to its
-          // supplier, cancelled ones too, as its Returns tab lists them
-          // (ADR-098, R8).
+          // A sale's goods that came back, and its return authorizations
+          // for whoever may see them, every status, as its Returns tab
+          // lists both under one count (#671's 4); a purchase's returns to
+          // its supplier, cancelled ones too (ADR-098, R8).
           returnCount: sql<number>`case ${orders.direction}
             when 'purchase' then (
               select count(*)::int from ${supplierReturns}
@@ -553,7 +561,15 @@ export class OrdersService {
             else (
               select count(*)::int from ${orderReturns}
               where ${orderReturns.orderId} = ${orders.id}
-            )
+            ) + ${
+              sight.authorizations
+                ? sql`(
+                    select count(*)::int from ${returnAuthorizations}
+                    where ${returnAuthorizations.organizationId} = ${orders.organizationId}
+                      and ${returnAuthorizations.orderId} = ${orders.id}
+                  )`
+                : sql`0`
+            }
           end`,
 
           /**

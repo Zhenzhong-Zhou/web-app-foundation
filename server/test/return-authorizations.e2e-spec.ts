@@ -10,6 +10,7 @@ import {
   orderLines,
   orderReturns,
   orders,
+  productVariants,
   returnAuthorizations,
 } from '../src/database/schema';
 import {
@@ -19,6 +20,7 @@ import {
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
@@ -32,6 +34,13 @@ interface RmaResponse {
   invoiceId: string | null;
   invoiceNumber?: string | null;
   expectsGoods: boolean;
+  quantities?: {
+    unit: string;
+    expected: string;
+    back: string;
+    toCome: string;
+  } | null;
+  allBack?: boolean;
   sendBackTo: { id: string; name: string } | null;
   lines: {
     id: string;
@@ -632,6 +641,83 @@ describe('Return authorizations (e2e)', () => {
     });
 
     /**
+     * The order's Returns tab and the RMA's page say its goods in one line,
+     * "2 expected, 1 back, 1 still to come" (#671's 4 and 5), and the
+     * message after the last box says all are back (#671's 7): each figure
+     * the server's, on the read and the list alike.
+     */
+    it('sums its goods expected, back and still to come, and says when all are back', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const s = await shipped(org);
+      const rma = await raised(org, s);
+
+      expect(rma.quantities).toEqual({
+        unit: 'each',
+        expected: '2.0000',
+        back: '0.0000',
+        toCome: '2.0000',
+      });
+      expect(rma.allBack).toBe(false);
+
+      await returnCapsules(org, s, '1', rma.id).expect(201);
+
+      const listed = async () =>
+        body<{ entries: RmaResponse[] }>(
+          await org.agent
+            .get(`/v1/return-authorizations?orderId=${s.orderId}`)
+            .expect(200),
+        ).entries[0];
+
+      const halfway = {
+        unit: 'each',
+        expected: '2.0000',
+        back: '1.0000',
+        toCome: '1.0000',
+      };
+      expect((await read(org, rma.id)).quantities).toEqual(halfway);
+      expect((await listed()).quantities).toEqual(halfway);
+      expect((await listed()).allBack).toBe(false);
+
+      await returnCapsules(org, s, '1', rma.id).expect(201);
+
+      const done = await read(org, rma.id);
+      expect(done.quantities).toEqual({
+        unit: 'each',
+        expected: '2.0000',
+        back: '2.0000',
+        toCome: '0.0000',
+      });
+      expect(done.allBack).toBe(true);
+      expect((await listed()).allBack).toBe(true);
+    });
+
+    /**
+     * 2 capsules and 1 kg add up to nothing (ADR-055); and an RMA whose
+     * customer keeps the goods has nothing to come, nor anything all back.
+     */
+    it('sends no sum where its lines count in different units, nor where nothing comes back', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const s = await shipped(org);
+      await db
+        .update(productVariants)
+        .set({ unitOfMeasure: 'kg' })
+        .where(eq(productVariants.sku, 'SCOOP'));
+
+      const mixed = await raised(org, s, {
+        lines: [
+          { lineId: s.capsulesLine, quantity: '2', resolution: 'credit' },
+          { lineId: s.scoopLine, quantity: '1', resolution: 'credit' },
+        ],
+      });
+      expect(mixed.quantities).toBeNull();
+      expect(mixed.allBack).toBe(false);
+
+      const kept = await raised(org, s, { expectsGoods: false });
+      expect(kept.quantities).toBeNull();
+      expect(kept.allBack).toBe(false);
+    });
+
+    /**
      * 2 authorized: a third box is refused, and moves nothing — the check
      * and the movement are one transaction.
      */
@@ -933,6 +1019,42 @@ describe('Return authorizations (e2e)', () => {
       await alpha.agent
         .post(`/v1/return-authorizations/${theirs.id}/close`)
         .expect(404);
+    });
+  });
+
+  describe('on the order’s Returns tab (#671’s 4)', () => {
+    /**
+     * One count for both groups, Authorized and Came back, cancelled RMAs
+     * too, as the tab lists them; a reader who may not see RMAs is counted
+     * only the goods that came back, which is all their tab shows.
+     */
+    it('counts a sale’s RMAs beside its returns, for whoever may see them', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const s = await shipped(org);
+      const rma = await raised(org, s);
+      const dropped = await raised(org, s);
+      await org.agent
+        .post(`/v1/return-authorizations/${dropped.id}/cancel`)
+        .expect(204);
+      await org.agent
+        .post(`/v1/orders/${s.orderId}/returns`)
+        .send({
+          toLocationId: s.shelf,
+          lines: [{ lineId: s.capsulesLine, quantity: '1' }],
+          returnAuthorizationId: rma.id,
+        })
+        .expect(201);
+
+      const countFor = async (agent: Org['agent']) =>
+        body<{ counts: { returns: number } }>(
+          await agent.get(`/v1/orders/${s.orderId}`).expect(200),
+        ).counts.returns;
+
+      expect(await countFor(org.agent)).toBe(3);
+
+      await customRole(app, org.organizationId, 'Dock', ['orders.view']);
+      const dock = await addMember(app, org, 'dock@alpha.example.com', 'Dock');
+      expect(await countFor(dock)).toBe(1);
     });
   });
 

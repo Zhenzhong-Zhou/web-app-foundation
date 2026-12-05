@@ -199,6 +199,16 @@ export function RaiseRmaDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
+            {/* Its moment, the promise before anything moves, said first
+                (#671's 6): Take a return says the goods are here. */}
+            <Typography>
+              {intl.formatMessage({
+                id: 'rmas.raise.moment',
+                defaultMessage:
+                  'Before the goods come back. Stock does not change.',
+              })}
+            </Typography>
+
             {(numberError ?? error) && (
               <FormError message={(numberError ?? error)!} />
             )}
