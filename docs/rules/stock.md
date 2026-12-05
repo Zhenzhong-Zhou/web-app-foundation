@@ -927,14 +927,17 @@ file is kept is in the [README](README.md).
   more at 7.00 between, 180.00, not 182.31. A cost given late before
   the ship back leaves with it and comes back with it; one given after
   the undo follows the units the undo brought back; one given while the
-  goods are away is issued for them, 20.00 of 50.00 for 4 of 10, which
-  the undo does not yet bring back (the question #693 asks, still open).
+  goods are away is issued for them, 20.00 of 50.00 for 4 of 10, and the
+  undo brings it back with them: in each order the 10 end at 50.00, as
+  a voided shipment and an order's return do (#693).
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "leaves at its pool’s average and the undo brings back what left: 110.00, 88.00, 110.00" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "brings back what left when more came in between, not the day’s average: 180.00, not 182.31" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "a late cost, then the ship back, then its undo: the 4 leave at 20.00 and come back at it" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "the ship back, then its undo, then a late cost: the cost follows the units the undo brought back" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "the ship back, then a late cost: the 4 away carry 20.00 and the pool keeps 30.00" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "the ship back, a late cost while the 4 are away, then its undo: they come back with their 20.00, 50.00 for 10 as in the other two orders, and a second late cost of 6.00 after the undo makes each 60.00 (#693)" ·
+  [test](../../server/test/cost-follows.e2e-spec.ts) "holds the four checks after a receipt is costed late, over generated receipts, shipments, sales returned or voided, ship backs undone, moves between three lots, and lot tracking started part way" ·
   partly tested
 - **With nothing held for anyone else, holds refuse nothing:** a place
   short of stock is the stock check's refusal, naming the place.
@@ -1610,12 +1613,17 @@ file is kept is in the [README](README.md).
   lot that holds the delivery's history: of 10 with no price, 6
   shipped, tracking started on the 4 left and 3 returned, the 10
   costed at 10.00, 70.00 is held and 30.00 issued; a "Returned"
-  receipt with no order brings back none, and
-  a return after the cost was given comes back at its shipment's own
-  figure (#693). None of the stock moved is recorded as gone, and each
-  lot's cost history shows the part carried on, or the part that came,
-  naming the other lot. The answer to a cost given names each lot it
-  followed stock to, with its amount.
+  receipt with no order brings back none. Stock that comes back after
+  the cost was given, an order's return, a voided shipment or a supplier
+  return's ship back undone, brings back its share of what that cost put
+  to issued, on its own row, with a row against issued for each cost
+  given since: in the example the 3 returned after the cost come back at
+  30.00, and the lot ends at 70.00 held and 30.00 issued, as in the
+  other order (#693). Nothing already recorded changes: a return
+  recorded before this rule keeps its value. None of the stock moved is
+  recorded as gone, and each lot's cost history shows the part carried
+  on, or the part that came, naming the other lot. The answer to a cost
+  given names each lot it followed stock to, with its amount.
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--the-cost-goes-with-the-stock-and-what-waits-still-waits) ·
   [ADR-094, amended](../adr/0094-lots-at-receipt.md#a-late-cost-follows-each-unit-once-in-proportion) ·
   [test](../../server/test/costs.e2e-spec.ts) "carries 40.00 of 80.00 to the 50 moved, 20 of them the receipt’s by what the lot held: each lot 100.00 for 50, nothing issued, Stock value 200.00" ·
@@ -1629,11 +1637,13 @@ file is kept is in the [README](README.md).
   [test](../../server/test/costs.e2e-spec.ts) "issues nothing for a shipment voided before the cost came: 10 with no price, 6 shipped and voided, costed at 10.00, 100.00 held" ·
   [test](../../server/test/costs.e2e-spec.ts) "brings back the share of what a return brings back: 10 with no price, 6 shipped, 3 of them returned on the order, costed at 10.00, 70.00 held and 30.00 issued" ·
   [test](../../server/test/costs.e2e-spec.ts) "brings back a return’s part of what its shipment took from a mixed lot: 9 of the 90 back at 1.20 before the cost, 64.80 issued, the 19 on hand holding 38.00" ·
+  [test](../../server/test/costs.e2e-spec.ts) "brings back on a return the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped, 3 returned, costed at 10.00 before the shipment, while away or after the return, each lot’s 7 holding 70.00; costed again at 12.00, 84.00 (#693)" ·
+  [test](../../server/test/costs.e2e-spec.ts) "brings back on a voided shipment the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped and voided, costed at 10.00 before the shipment, while away or after the void, each lot’s 10 holding 100.00, nothing left issued; costed again at 12.00, 120.00 (#693)" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "brings back a return’s share of a cost given later where stock was on hand at the start, its history in the start lot (F9, review 74)" ·
   [test](../../server/test/costs.e2e-spec.ts) "carries a correction after the move, upward and then downward, by what the lot held when it moved" ·
   [test](../../server/test/costs.e2e-spec.ts) "carries a batch’s cost at close to its output moved to another lot before it" ·
   [test](../../server/test/costs.e2e-spec.ts) "gives a cost and a move at once, neither waiting on the other (two at once)" ·
-  [test](../../server/test/cost-follows.e2e-spec.ts) "holds the four checks after a receipt is costed late, over generated receipts, shipments, sales returned or voided, moves between three lots, and lot tracking started part way"
+  [test](../../server/test/cost-follows.e2e-spec.ts) "holds the four checks after a receipt is costed late, over generated receipts, shipments, sales returned or voided, ship backs undone, moves between three lots, and lot tracking started part way"
 - **Movements names both lots of a lot change,** the lot it leaves and
   the lot it enters, and each lot's cost history names the other. Lot
   tracking started, and stock back from before, name the lot entered
@@ -1715,8 +1725,9 @@ file is kept is in the [README](README.md).
   it waits, and Set cost takes a cost on its own row, as for a receipt
   with no price. Two returns have none: an order's return whose
   shipment left before costs were kept, and a "Returned" receipt with
-  no order. A return with a shipped cost comes back at it, and Set
-  cost refuses it, saying so. Which rows take a cost is the server's
+  no order. A return with a shipped cost comes back at it, with what
+  a cost given late since put to issued for it (#693), and Set cost
+  refuses it, saying so. Which rows take a cost is the server's
   to say on each row, so Stock value offers Set cost on those alone.
   [ADR-094, amended](../adr/0094-lots-at-receipt.md#a-return-with-no-shipped-cost) ·
   [ADR-048, amended](../adr/0048-cost.md#amendment-november-2026--a-late-cost-follows-each-unit-once-in-proportion-a-return-with-no-shipped-cost-adr-094s-amendment-678-677-661) ·

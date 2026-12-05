@@ -1647,7 +1647,7 @@ a second organization.
   61). With the totals' read blocked in the browser's tools, the page
   says it could not be read with Try again, which reads it again; the
   same for the list's first page (review 79).
-- **MC-803** *(ADR-094 amended, R1, R17)* Correct a needs-cost receipt:
+- **MC-803** *(ADR-094 amended, R1, R17; ADR-098, R4; #693)* Correct a needs-cost receipt:
   each of its units carries its share once. Receive 40 by hand with no
   price into a lot holding 60 at 2.00, ship 90 of the lot on a sale,
   then Set cost 2.00 on the 40: the lot's 10 read 20.00 on Stock value,
@@ -1657,7 +1657,13 @@ a second organization.
   9's share back with them. On an item not tracked by lot, receive 10
   with no price, ship 6 on a sale, Start tracking lots on the 4 left,
   return 3 on the sale, then Set cost 10.00: the start lot's 7 read
-  70.00, 10.00 each (review 74).
+  70.00, 10.00 each (review 74). The cost given while stock is away:
+  receive 10 with no price into a new lot, ship 6 on a sale, Set cost
+  10.00 (the lot reads 40.00 for 4), then return 3 on the sale: the lot
+  reads 70.00 for 7, and its Cost history reads the return at 30.00 and
+  "Cost of stock already gone" at −30.00 beside the 60.00 the cost put
+  there. Void the shipment instead: all 6 come back, the lot 100.00
+  for 10.
 - **MC-804** Costs and price lists are hidden from a viewer and from any role
   without the permission.
 - **MC-805** *(ADR-094, R20, D4, D5)* A cost that follows a move. On
@@ -5826,7 +5832,10 @@ site, after a deploy that changes the setting, the route or the relay.
   expired lot goes. Undo ship back with a reason: each lot is back on
   the shelf it left, Returned falls, it reads Open again, and Stock
   value is what it was before, 110.00 for 20 bought at 5.00 and 6.00
-  with 4 shipped back and undone. A return whose every line wants
+  with 4 shipped back and undone. Of 10 received with no price, 4
+  shipped back, then Set cost 5.00 on the receipt: Stock value reads
+  30.00 for 6; the undo brings the 4 back with their 20.00, 50.00 for
+  10 (#693). A return whose every line wants
   Nothing closes at Ship back, and its undo is refused until the answer
   is removed. In Français and 中文 each refusal reads in its language.
 
@@ -8854,3 +8863,5 @@ first.
   the server: section 44, MC-4401.
 - 2026-12-04: ADR-098, Ship back and its undo on the server: MC-4402
   added.
+- 2026-12-04: ADR-098, R4 and #693, stock back after a late cost brings
+  back its share of it: MC-803 and MC-4402 extended.

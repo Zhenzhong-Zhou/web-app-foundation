@@ -15,6 +15,11 @@ import {
   valuationPools,
 } from '../src/database/schema';
 import {
+  each,
+  expectCostToFollow,
+  expectEachLotAt,
+} from './utils/cost-follows';
+import {
   addViewer,
   body,
   createE2eApp,
@@ -1047,6 +1052,92 @@ describe('Supplier returns shipped back (e2e)', () => {
       );
       expect(cost).toMatchObject({ held: '30.000000', issued: '20.000000' });
       expect(await pool(variant)).toEqual(['6.0000', '30.000000']);
+    });
+
+    /** What late values put to `issued` for one item, and what came back. */
+    async function issuedOf(variant: string) {
+      const rows = await db
+        .select({ value: stockValuations.value })
+        .from(stockValuations)
+        .where(
+          and(
+            eq(stockValuations.kind, 'issued'),
+            eq(stockValuations.variantId, variant),
+          ),
+        )
+        .orderBy(asc(stockValuations.id));
+      return rows.map((row) => row.value);
+    }
+
+    it('the ship back, a late cost while the 4 are away, then its undo: they come back with their 20.00, 50.00 for 10 as in the other two orders, and a second late cost of 6.00 after the undo makes each 60.00 (#693)', async () => {
+      const w = await world('alpha');
+      const zinc = (sku: string) =>
+        createVariant(w.org.agent, {
+          type: 'good',
+          name: `Zinc ${sku}`,
+          variant: { sku },
+        });
+      const items = [
+        await zinc('ZINC-1'),
+        await zinc('ZINC-2'),
+        await zinc('ZINC-3'),
+      ];
+      const receipts = [
+        await unpriced(w, items[0]),
+        await unpriced(w, items[1]),
+        await unpriced(w, items[2]),
+      ];
+      const [first, away, after] = items;
+
+      // The cost first: the 4 leave with their 20.00 and come back with it.
+      await setCost(w, receipts[0], '5.00');
+      const one = await fourBack(w, first);
+      await shipBack(w, one.id).expect(200);
+      await undo(w, one.id).expect(200);
+
+      // The cost while the 4 are away: 20.00 is issued for them, and the
+      // undo brings it back with them.
+      const two = await fourBack(w, away);
+      await shipBack(w, two.id).expect(200);
+      const { cost } = body<{
+        cost: { held: string; issued: string; followed: [] };
+      }>(await setCost(w, receipts[1], '5.00'));
+      expect(cost).toMatchObject({ held: '30.000000', issued: '20.000000' });
+      await expectCostToFollow(db, {
+        variantId: away,
+        change: '50.000000',
+        most: each('5.00'),
+        answer: cost,
+      });
+      await undo(w, two.id).expect(200);
+      const [, back] = await movementsOf(w, two.id);
+      expect((await valuationOf(db, back.id)).value).toBe('20.000000');
+
+      // The cost once they are back: it follows the units the undo brought.
+      const three = await fourBack(w, after);
+      await shipBack(w, three.id).expect(200);
+      await undo(w, three.id).expect(200);
+      await setCost(w, receipts[2], '5.00');
+
+      for (const variant of items) {
+        expect(await pool(variant)).toEqual(['10.0000', '50.000000']);
+      }
+      expect(await issuedOf(away)).toEqual(['20.000000', '-20.000000']);
+
+      for (const [n, variant] of items.entries()) {
+        const { cost: again } = body<{
+          cost: { held: string; issued: string; followed: [] };
+        }>(await setCost(w, receipts[n], '6.00'));
+        expect(again).toMatchObject({ held: '10.000000', issued: '0.000000' });
+        await expectCostToFollow(db, {
+          variantId: variant,
+          change: '10.000000',
+          most: each('6.00'),
+          answer: again,
+        });
+        expect(await pool(variant)).toEqual(['10.0000', '60.000000']);
+        await expectEachLotAt(db, variant, '6.00');
+      }
     });
   });
 });
