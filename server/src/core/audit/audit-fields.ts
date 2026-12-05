@@ -639,6 +639,13 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  shipBackNeedsSupplierReturnNumber: {
+    name: t({
+      id: 'audit.field.shipBackNeedsSupplierReturnNumber',
+      defaultMessage: 'Ship back needs the supplier’s return number',
+    }),
+    read: 'boolean',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),

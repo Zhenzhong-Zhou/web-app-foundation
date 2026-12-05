@@ -181,12 +181,10 @@ export class SupplierReturnsController {
   ): Promise<SupplierReturnShipBackEnvelope> {
     const held = await this.permissions.heldBy(user.membershipId);
     return {
-      shipBack: {
-        places: await this.shipBacks.plan(
-          id,
-          held.has(PERMISSIONS.LOCATIONS_VIEW),
-        ),
-      },
+      shipBack: await this.shipBacks.plan(
+        id,
+        held.has(PERMISSIONS.LOCATIONS_VIEW),
+      ),
     };
   }
 

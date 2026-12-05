@@ -56,6 +56,8 @@ Sous **Stock**, choisissez si une vente part seulement d’après une liste de p
 
 Tant qu’il est activé, une expédition qui suit une liste exige aussi **Prélevé par**, le nom signé sur celle-ci. Dessous, **Une deuxième personne vérifie chaque expédition** demande aussi **Vérifié par**, une autre personne que Prélevé par; laissez-le désactivé là où une seule personne prélève et vérifie. Désactiver **Expédier exige une liste de prélèvement** le désactive aussi.
 
+À côté, **Renvoyer exige le numéro de retour du fournisseur** empêche un retour au fournisseur de partir tant qu’il n’a pas le numéro du fournisseur : **Renvoyer** le dit en rouge et ne peut pas être utilisé. Désactivé, par défaut, un numéro manquant n’est qu’un avertissement en ambre, et les marchandises partent quand même.
+
 Le choix vaut pour toute l’organisation, chaque site de la même façon, et chaque changement figure dans le journal d’activité, avec qui l’a fait et quand.
 
 ## Image de marque {#branding}

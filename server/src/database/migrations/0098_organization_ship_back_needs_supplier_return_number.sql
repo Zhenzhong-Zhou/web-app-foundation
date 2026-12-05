@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "ship_back_needs_supplier_return_number" boolean DEFAULT false NOT NULL;

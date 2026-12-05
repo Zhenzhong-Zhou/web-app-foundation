@@ -66,6 +66,11 @@ export class OrganizationProfile {
    * name than Picked by. Never on while `shipNeedsPickList` is off.
    */
   shipNeedsSecondCheck!: boolean;
+  /**
+   * Whether Ship back needs the supplier's return number (ADR-098, 10a):
+   * while on, a return to a supplier with none is refused at Ship back.
+   */
+  shipBackNeedsSupplierReturnNumber!: boolean;
   /** What documents print in, unless a partner says otherwise (ADR-054). */
   documentLanguage!: Locale;
   documentSecondLanguage!: Locale | null;

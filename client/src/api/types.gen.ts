@@ -1414,6 +1414,7 @@ export type OrganizationProfile = {
   licenceRequired: boolean;
   shipNeedsPickList: boolean;
   shipNeedsSecondCheck: boolean;
+  shipBackNeedsSupplierReturnNumber: boolean;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1447,6 +1448,7 @@ export type UpdateOrganizationDto = {
   licenceRequired?: boolean;
   shipNeedsPickList?: boolean;
   shipNeedsSecondCheck?: boolean;
+  shipBackNeedsSupplierReturnNumber?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -4364,6 +4366,7 @@ export type SupplierReturnShipBackPlace = {
 
 export type SupplierReturnShipBack = {
   places: Array<SupplierReturnShipBackPlace>;
+  shipBackNeedsSupplierReturnNumber: boolean;
 };
 
 export type SupplierReturnShipBackEnvelope = {
@@ -4701,6 +4704,7 @@ export const ErrorCode = {
   PICKED_BY_NEEDED: 'picked_by_needed',
   CHECKED_BY_NEEDED: 'checked_by_needed',
   CHECKED_BY_SAME_PERSON: 'checked_by_same_person',
+  SUPPLIER_RETURN_NUMBER_NEEDED: 'supplier_return_number_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 

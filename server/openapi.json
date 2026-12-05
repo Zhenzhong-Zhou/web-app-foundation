@@ -15794,6 +15794,9 @@
           "shipNeedsSecondCheck": {
             "type": "boolean"
           },
+          "shipBackNeedsSupplierReturnNumber": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -15923,6 +15926,7 @@
           "licenceRequired",
           "shipNeedsPickList",
           "shipNeedsSecondCheck",
+          "shipBackNeedsSupplierReturnNumber",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -16007,6 +16011,9 @@
             "type": "boolean"
           },
           "shipNeedsSecondCheck": {
+            "type": "boolean"
+          },
+          "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -28640,10 +28647,14 @@
             "items": {
               "$ref": "#/components/schemas/SupplierReturnShipBackPlace"
             }
+          },
+          "shipBackNeedsSupplierReturnNumber": {
+            "type": "boolean"
           }
         },
         "required": [
-          "places"
+          "places",
+          "shipBackNeedsSupplierReturnNumber"
         ]
       },
       "SupplierReturnShipBackEnvelope": {
@@ -29273,6 +29284,7 @@
           "picked_by_needed",
           "checked_by_needed",
           "checked_by_same_person",
+          "supplier_return_number_needed",
           "output_expiry_refused"
         ]
       },

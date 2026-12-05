@@ -263,6 +263,12 @@ export class SupplierReturnShipBackPlace {
 
 export class SupplierReturnShipBack {
   places!: SupplierReturnShipBackPlace[];
+  /**
+   * The organization's choice that Ship back needs the supplier's return
+   * number (ADR-098, 10a): while on, a return with none is refused at
+   * Ship back, and the dialog says so before it is pressed.
+   */
+  shipBackNeedsSupplierReturnNumber!: boolean;
 }
 
 /** The shelves Ship back proposes, for its dialog. */

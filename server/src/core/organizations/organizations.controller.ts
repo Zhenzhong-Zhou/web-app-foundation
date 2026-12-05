@@ -104,6 +104,9 @@ export class OrganizationController {
       // A second person's check beside it (R16, S33a); turned off with
       // the first, the service records it from and to.
       'shipNeedsSecondCheck',
+      // Whether Ship back needs the supplier's return number (ADR-098,
+      // 10a): who loosened it shows afterwards, as the pick list's.
+      'shipBackNeedsSupplierReturnNumber',
       // What documents print in (ADR-054): a change worth seeing in the log,
       // since every document made after it carries the result.
       'documentLanguage',

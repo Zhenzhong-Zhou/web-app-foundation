@@ -6,6 +6,7 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  auditLog,
   codeFacts,
   lots,
   orderLines,
@@ -20,12 +21,14 @@ import {
   expectEachLotAt,
 } from './utils/cost-follows';
 import {
+  addMember,
   addViewer,
   body,
   createE2eApp,
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
@@ -840,6 +843,107 @@ describe('Supplier returns shipped back (e2e)', () => {
         .expect(404);
 
       expect((await read(w, sr.id)).status).toBe('open');
+    });
+  });
+
+  describe('Ship back needs the supplier’s return number, the organization’s choice (10a)', () => {
+    const needsNumber = (org: World['org'], on: boolean) =>
+      org.agent
+        .patch('/v1/organization')
+        .send({ shipBackNeedsSupplierReturnNumber: on })
+        .expect(204);
+
+    async function needsOf(w: World, id: string) {
+      return body<{ shipBack: { shipBackNeedsSupplierReturnNumber: boolean } }>(
+        await w.org.agent
+          .get(`/v1/supplier-returns/${id}/ship-back`)
+          .expect(200),
+      ).shipBack.shipBackNeedsSupplierReturnNumber;
+    }
+
+    it('is off by default, and while on refuses a return with none, with its code and nothing moved, until the number is added', async () => {
+      const w = await world('alpha');
+      const sr = await raised(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '3')],
+      });
+      expect(await needsOf(w, sr.id)).toBe(false);
+
+      await needsNumber(w.org, true);
+      expect(await needsOf(w, sr.id)).toBe(true);
+      const before = await books(w.org.organizationId);
+      const refused = await shipBack(w, sr.id, {
+        carrier: 'Purolator',
+      }).expect(409);
+      expect(body(refused)).toMatchObject({
+        message:
+          'Add the supplier’s return number first. This organization ships nothing back without one.',
+        code: 'supplier_return_number_needed',
+      });
+      expect(await books(w.org.organizationId)).toEqual(before);
+      expect(await read(w, sr.id)).toMatchObject({
+        status: 'open',
+        carrier: null,
+      });
+
+      await w.org.agent
+        .patch(`/v1/supplier-returns/${sr.id}`)
+        .send({ supplierReturnNumber: 'PE-RMA-4471' })
+        .expect(204);
+      const shipped = body<{ supplierReturn: SupplierReturn }>(
+        await shipBack(w, sr.id).expect(200),
+      ).supplierReturn;
+      expect(shipped.status).toBe('sent');
+    });
+
+    it('is changed by whoever may change the organization’s settings, each change in the Activity log, and read for its own organization alone', async () => {
+      const alpha = await world('alpha');
+      const beta = await world('beta');
+      await customRole(app, alpha.org.organizationId, 'Shipper', [
+        'orders.view',
+        'orders.ship',
+      ]);
+      const shipper = await addMember(
+        app,
+        alpha.org,
+        'shipper@example.com',
+        'Shipper',
+      );
+      await shipper
+        .patch('/v1/organization')
+        .send({ shipBackNeedsSupplierReturnNumber: true })
+        .expect(403);
+
+      await needsNumber(alpha.org, true);
+      await needsNumber(alpha.org, false);
+      await needsNumber(alpha.org, true);
+      const entries = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, alpha.org.organizationId),
+            eq(auditLog.action, 'organization.updated'),
+          ),
+        )
+        .orderBy(auditLog.id);
+      expect(entries.map((entry) => entry.payload).slice(-3)).toEqual([
+        { shipBackNeedsSupplierReturnNumber: { from: false, to: true } },
+        { shipBackNeedsSupplierReturnNumber: { from: true, to: false } },
+        { shipBackNeedsSupplierReturnNumber: { from: false, to: true } },
+      ]);
+      const { organization } = body<{
+        organization: { shipBackNeedsSupplierReturnNumber: boolean };
+      }>(await alpha.org.agent.get('/v1/organization').expect(200));
+      expect(organization.shipBackNeedsSupplierReturnNumber).toBe(true);
+
+      // Beta never turned it on: its return with none still ships back.
+      const sr = await raised(beta, {
+        orderId: beta.order.id,
+        lines: [vitaminLine(beta, '3')],
+      });
+      expect(await needsOf(beta, sr.id)).toBe(false);
+      await shipBack(beta, sr.id).expect(200);
     });
   });
 

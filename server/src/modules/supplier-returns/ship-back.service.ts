@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 
+import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { SHIP_BACK_UNDONE } from '../../common/movement-reasons';
 import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
@@ -30,7 +31,7 @@ import type {
   ShipBackPlaceDto,
   UndoShipBackDto,
 } from './dto/ship-back.dto';
-import type { SupplierReturnShipBackPlace } from './dto/supplier-return-response.dto';
+import type { SupplierReturnShipBack } from './dto/supplier-return-response.dto';
 import { lockReturn, NO_SUCH_RETURN } from './lock-open';
 
 const uuid = (id: string) => sql`${id}::uuid`;
@@ -113,12 +114,14 @@ export class ShipBackService {
    * The shelves Ship back proposes, for its dialog: every pile of each
    * line's item, or of each of its lots, with what the server would take
    * from it, places marked not available first, where goods set apart
-   * wait, then the fullest shelf.
+   * wait, then the fullest shelf. With them, whether the organization
+   * ships nothing back without the supplier's return number (10a), so the
+   * dialog says so before Ship back is pressed.
    */
   plan(
     supplierReturnId: string,
     seesPlaces: boolean,
-  ): Promise<SupplierReturnShipBackPlace[]> {
+  ): Promise<SupplierReturnShipBack> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const found = await tx
         .select({ id: supplierReturns.id })
@@ -138,20 +141,26 @@ export class ShipBackService {
         piles.map((pile) => pile.location_id),
         seesPlaces,
       );
-      return piles.map((pile) => ({
-        lineId: pile.line_id,
-        variantId: pile.variant_id,
-        sku: pile.sku,
-        lotId: pile.lot_id,
-        lotCode: pile.lot_code,
-        expiresAt: pile.expires_at,
-        expired: pile.expired,
-        locationId: pile.location_id,
-        ...seen(pile.location_id),
-        isAvailable: pile.is_available,
-        onHand: pile.on_hand,
-        quantity: pile.quantity,
-      }));
+      return {
+        places: piles.map((pile) => ({
+          lineId: pile.line_id,
+          variantId: pile.variant_id,
+          sku: pile.sku,
+          lotId: pile.lot_id,
+          lotCode: pile.lot_code,
+          expiresAt: pile.expires_at,
+          expired: pile.expired,
+          locationId: pile.location_id,
+          ...seen(pile.location_id),
+          isAvailable: pile.is_available,
+          onHand: pile.on_hand,
+          quantity: pile.quantity,
+        })),
+        shipBackNeedsSupplierReturnNumber: await needsSupplierNumber(
+          tx,
+          organizationId,
+        ),
+      };
     });
   }
 
@@ -163,12 +172,14 @@ export class ShipBackService {
    * expired lot and a place marked not available among them: this is their
    * way out.
    *
-   * Refused before anything moves, in order: a return not open; a line or
-   * lot with less on hand than the return sends, saying to edit it first
-   * (shipped back once and whole, A3); shelves named that do not cover the
-   * return exactly (400); a shelf holding less than asked; stock issued to
-   * a run at its place; and usable stock a confirmed sale holds, by the
-   * figures Ship out reads (assertTakeable's), naming the orders.
+   * Refused before anything moves, in order: a return not open; one with
+   * no supplier's return number where the organization ships nothing back
+   * without it (10a), with its code, so the dialog leads to the field; a
+   * line or lot with less on hand than the return sends, saying to edit
+   * it first (shipped back once and whole, A3); shelves named that do not
+   * cover the return exactly (400); a shelf holding less than asked; stock
+   * issued to a run at its place; and usable stock a confirmed sale holds,
+   * by the figures Ship out reads (assertTakeable's), naming the orders.
    */
   async shipBack(
     supplierReturnId: string,
@@ -180,6 +191,21 @@ export class ShipBackService {
         const row = await lockReturn(tx, organizationId, supplierReturnId);
         if (row.status !== 'open') throw notOpen(row, 'ship');
         if (row.orderId) await loadOrder(tx, organizationId, row.orderId);
+        if (
+          !row.supplierReturnNumber &&
+          (await needsSupplierNumber(tx, organizationId))
+        ) {
+          throw new ConflictException(
+            withCode(
+              t({
+                id: 'supplierReturns.shipBack.numberNeeded',
+                defaultMessage:
+                  'Add the supplier’s return number first. This organization ships nothing back without one.',
+              }),
+              ERROR_CODES.supplierReturnNumberNeeded,
+            ),
+          );
+        }
 
         // The code's lock before its stock is read, its kept facts last
         // (ADR-095, 11a); the same lock the holds read under (lockProduct).
@@ -436,6 +462,24 @@ function notOpen(row: Locked, doing: 'ship' | 'undo' | 'details') {
       { number: row.number, status: row.status, doing },
     ),
   );
+}
+
+/**
+ * Whether the organization ships nothing back without the supplier's
+ * return number (ADR-098, 10a), off unless turned on.
+ */
+async function needsSupplierNumber(
+  tx: Transaction,
+  organizationId: string,
+): Promise<boolean> {
+  const [row] = (
+    await tx.execute<{ needs: boolean }>(sql`
+      select o.ship_back_needs_supplier_return_number as needs
+      from organizations o
+      where o.id = ${uuid(organizationId)}
+    `)
+  ).rows;
+  return row?.needs ?? false;
 }
 
 /** The details sent, each kept, an empty one clearing it. */

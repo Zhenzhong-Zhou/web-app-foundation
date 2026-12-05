@@ -70,7 +70,7 @@ While a return is open, **Edit** changes its lines and its supplier’s return n
 
 Stock falls by lot and shelf, **Returned** rises on the purchase’s line beside **Received**, which never falls, and the return reads **Sent, waiting for the supplier**, with the days it has waited. A return whose every line says Nothing closes here, since the supplier has nothing to answer. Movements shows each lot’s leaving as **Returned to supplier**, and [Trace a lot](/lots#trace) lists it apart from the customers a recall reaches.
 
-Any lot and any place may go, an expired lot and stock at a place marked not available included: this is their way out. Only stock held for a confirmed sale or issued to a run is refused, and the line names the lot, the gap and what to do. A return goes back once and whole: where less is on hand than it sends, the dialog says so and offers **Edit the return**; edit it to what leaves, then ship it back. A missing supplier’s return number is one amber line, never a refusal, with **Add it**.
+Any lot and any place may go, an expired lot and stock at a place marked not available included: this is their way out. Only stock held for a confirmed sale or issued to a run is refused, and the line names the lot, the gap and what to do. A return goes back once and whole: where less is on hand than it sends, the dialog says so and offers **Edit the return**; edit it to what leaves, then ship it back. A missing supplier’s return number is one amber line, never a refusal, with **Add it**; where your organization has turned on **Ship back needs the supplier’s return number**, on [Organization](/settings/organization) under Stock, the line is red and **Ship back** stays off until the number is added.
 
 An open return holds no stock. While any of its goods sit at a place marked available, its page says in amber how many can still be picked for a sale, and where, with **Move…**, which opens Inventory’s own Move for that lot with its quantity filled. The number counts only what this return could still lose to a sale, and the line goes once those goods are set apart, at a place marked not available.
 
@@ -115,5 +115,6 @@ A line that says **Replace** is recorded as answered, but the purchase has recei
 - A sale, a draft and a cancelled purchase take no supplier return, and the refusal says which it is.
 - Ship back moves nothing where stock is held for a confirmed sale or issued to a run, or where a shelf holds less than the dialog asks. The line names the lot and the gap: edit the return, or choose other shelves.
 - Ship back is refused on a return that is not open, and Undo ship back once the supplier’s answer is recorded: **Remove the answer** first. A return is changed or cancelled only while it is open.
+- Where your organization ships nothing back without the supplier’s return number, Ship back is refused on a return with none, and nothing moves: press **Add it** in the red line, or ask whoever may change the return.
 
 See also [Invoices](/invoices), [Orders](/orders) and [Movements](/movements).

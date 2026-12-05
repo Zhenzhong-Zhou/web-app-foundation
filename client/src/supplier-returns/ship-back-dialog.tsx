@@ -38,7 +38,7 @@ import { Reference } from '../components/reference';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
-import { api } from '../lib/api';
+import { api, hasCode } from '../lib/api';
 import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
@@ -48,6 +48,7 @@ import {
 } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
 import { ItemNameCode } from './raise-parts';
@@ -118,7 +119,11 @@ function shortOf(need: Need, piles: SupplierReturnShipBackPlace[]) {
  * their way out; Choose shelves draws Ship's lot table to name others.
  * Carrier, tracking number and Collected by, each optional; Print the
  * paper; and one amber line, never a refusal, where the supplier's return
- * number is missing (10a), its Add it opening Edit at that field.
+ * number is missing (10a), its Add it opening Edit at that field. Where the
+ * organization ships nothing back without it, as the shelves' read says,
+ * the line is red, the board's refusal, and Ship back stays off; refused
+ * all the same, the switch turned on since the read, the red line shows
+ * and focus goes to its Add it, the way to the field.
  *
  * What the dialog shows is what it sends: the shelves proposed go as the
  * shelves named, so a shelf changed since, or stock held meanwhile, is
@@ -172,8 +177,10 @@ export function ShipBackDialog({
   const [typedError, setTypedError] = useState<string | null>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const shelvesBox = useRef<HTMLDivElement>(null);
+  const numberLine = useRef<HTMLDivElement>(null);
+  const addIt = useRef<HTMLButtonElement>(null);
 
-  const { submitting, error, reset, submit } = useSubmit(
+  const { submitting, error, errorCode, reset, submit } = useSubmit(
     async (shipped: SupplierReturnEnvelope) => {
       close();
       await onShipped(shipped);
@@ -195,12 +202,21 @@ export function ShipBackDialog({
     },
   );
 
+  // Refused for the supplier's return number (10a): its line says so, not
+  // a second one above the form, and focus goes to the way to the field.
+  const numberRefused = hasCode(errorCode, 'supplier_return_number_needed');
+  const numberNeeded =
+    !supplierReturn.supplierReturnNumber &&
+    ((data?.shipBack.shipBackNeedsSupplierReturnNumber ?? false) ||
+      numberRefused);
+
   useFocusOnRefusal(
-    error !== null && !submitting,
+    error !== null && !submitting && !numberRefused,
     chosen !== null,
     chooseButton,
     shelvesBox,
   );
+  useFocusWhen(canUpdate ? addIt : numberLine, numberRefused && !submitting);
 
   /** Edit over the dialog; the shelves read again for what it now sends. */
   const edit =
@@ -344,7 +360,7 @@ export function ShipBackDialog({
               })}
             </Typography>
 
-            {error && <FormError message={error} />}
+            {error && !numberRefused && <FormError message={error} />}
 
             {readError && !places && (
               <Alert
@@ -564,19 +580,34 @@ export function ShipBackDialog({
               />
             </Box>
 
-            {/* One amber line, never a refusal (10a). */}
+            {/* One amber line, never a refusal (10a); red where the
+                organization ships nothing back without the number. */}
             {!supplierReturn.supplierReturnNumber && (
-              <Alert severity="warning">
-                {intl.formatMessage(
-                  {
-                    id: 'supplierReturns.shipBack.noSupplierNumber',
-                    defaultMessage:
-                      '<b>No supplier’s return number yet.</b> Many suppliers refuse goods that arrive without one.',
-                  },
-                  { b: (chunks: ReactNode[]) => <strong>{chunks}</strong> },
-                )}
+              <Alert
+                ref={numberLine}
+                tabIndex={-1}
+                severity={numberNeeded ? 'error' : 'warning'}
+              >
+                {numberNeeded
+                  ? intl.formatMessage(
+                      {
+                        id: 'supplierReturns.shipBack.numberNeeded',
+                        defaultMessage:
+                          '<b>Add the supplier’s return number first.</b> This organization ships nothing back without one.',
+                      },
+                      { b: (chunks: ReactNode[]) => <strong>{chunks}</strong> },
+                    )
+                  : intl.formatMessage(
+                      {
+                        id: 'supplierReturns.shipBack.noSupplierNumber',
+                        defaultMessage:
+                          '<b>No supplier’s return number yet.</b> Many suppliers refuse goods that arrive without one.',
+                      },
+                      { b: (chunks: ReactNode[]) => <strong>{chunks}</strong> },
+                    )}
                 {canUpdate && (
                   <Link
+                    ref={addIt}
                     component="button"
                     type="button"
                     underline="always"
@@ -607,7 +638,7 @@ export function ShipBackDialog({
             defaultMessage: 'Shipping back…',
           })}
           // Off until the shelves are read, and where it can only fail.
-          disabled={!places || shorts.length > 0}
+          disabled={!places || shorts.length > 0 || numberNeeded}
           start={
             <Button
               variant="text"

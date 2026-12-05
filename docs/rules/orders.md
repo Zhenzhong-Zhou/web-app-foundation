@@ -1104,12 +1104,38 @@ its value or any count changes until it is shipped back.
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
 - **A missing supplier's return number is one amber line at Ship back,
-  never a refusal,** its Add it opening Edit at that field for whoever
-  may change the return, the shelves read again once it is saved.
+  never a refusal, unless the organization chooses otherwise,** its Add
+  it opening Edit at that field for whoever may change the return, the
+  shelves read again once it is saved.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says in amber that the supplier’s return number is missing, never refusing, and Add it opens Edit at it" ·
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4407
+- **An organization may choose that Ship back needs the supplier's
+  return number,** off by default. Whoever may change the organization's
+  settings switches it, on its Stock tab under Shipping, beside Ship
+  needs a pick list; each change is in the Activity log with what it was
+  before, a role that may ship and not change settings is refused, and
+  another organization's choice changes nothing here.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "is changed by whoever may change the organization’s settings, each change in the Activity log, and read for its own organization alone" ·
+  [test](../../client/src/settings/organization-page.test.tsx) "turns on Ship back needs the supplier’s return number on Stock, saying what on means, and saves it" ·
+  [Help](../../client/src/help/guides/en/organization.md#shipping-shipping) ·
+  MC-4414
+- **While it is on, Ship back refuses a return with no supplier's
+  return number,** nothing moved, saying to add it first, with the code
+  `supplier_return_number_needed`. The shelves' read says the choice, so
+  the dialog draws its line red before the press, in the amber line's
+  place, and keeps Ship back off; refused all the same, the choice turned
+  on since the read, the red line shows once and focus goes to its Add
+  it, or to the line for a role that may not change the return.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "is off by default, and while on refuses a return with none, with its code and nothing moved, until the number is added" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says so in red in place of the amber line, keeps Ship back off, and Add it opens Edit at the field" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "refused with its code, the switch turned on since the read: the red line once, focus on Add it, nothing shipped" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "puts focus on the red line itself for a role that may not change the return" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
+  MC-4414
 - **An open return's page says in amber how much of its goods can still
   be picked for a sale, and where,** a line for each lot at each place
   marked available as the server sends it, with Move…, Inventory's own,

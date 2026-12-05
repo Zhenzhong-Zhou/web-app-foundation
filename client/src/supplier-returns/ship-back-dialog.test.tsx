@@ -405,6 +405,86 @@ describe('ShipBackDialog', () => {
     ).toBeNull();
   });
 
+  describe('where the organization ships nothing back without the supplier’s return number (10a)', () => {
+    const NEEDED =
+      'Add the supplier’s return number first. This organization ships nothing back without one.';
+    /** The red line, by its words in bold. */
+    const redLine = () =>
+      screen
+        .getByText('Add the supplier’s return number first.')
+        .closest<HTMLElement>('[role="alert"]');
+
+    function refusing(needsNumber: boolean) {
+      let reads = 0;
+      server.use(
+        http.get('/api/v1/supplier-returns/sr-7/ship-back', () => {
+          reads += 1;
+          return HttpResponse.json({
+            shipBack: {
+              places: PLACES,
+              shipBackNeedsSupplierReturnNumber: needsNumber || reads > 1,
+            },
+          });
+        }),
+        http.post('/api/v1/supplier-returns/sr-7/ship-back', () =>
+          HttpResponse.json(
+            { message: NEEDED, code: 'supplier_return_number_needed' },
+            { status: 409 },
+          ),
+        ),
+      );
+      return { reads: () => reads };
+    }
+
+    it('says so in red in place of the amber line, keeps Ship back off, and Add it opens Edit at the field', async () => {
+      const user = userEvent.setup();
+      refusing(true);
+      const { onEdit } = renderDialog();
+
+      await screen.findByText('Main › Aisle 1 › 1-A');
+      expect(redLine()).toHaveTextContent(NEEDED);
+      expect(screen.queryByText('No supplier’s return number yet.')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Ship back' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Add it' }));
+      expect(onEdit).toHaveBeenCalledWith(
+        'supplierNumber',
+        expect.any(Function),
+      );
+    });
+
+    it('refused with its code, the switch turned on since the read: the red line once, focus on Add it, nothing shipped', async () => {
+      const user = userEvent.setup();
+      const { reads } = refusing(false);
+      const { onShipped } = renderDialog();
+
+      await screen.findByText('No supplier’s return number yet.');
+      await user.click(screen.getByRole('button', { name: 'Ship back' }));
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Add it' })).toHaveFocus(),
+      );
+      expect(
+        screen.getAllByText(/ships nothing back without one/),
+      ).toHaveLength(1);
+      expect(redLine()).toHaveTextContent(NEEDED);
+      expect(screen.getByRole('button', { name: 'Ship back' })).toBeDisabled();
+      await waitFor(() => expect(reads()).toBe(2));
+      expect(onShipped).not.toHaveBeenCalled();
+    });
+
+    it('puts focus on the red line itself for a role that may not change the return', async () => {
+      const user = userEvent.setup();
+      refusing(false);
+      renderDialog({ canUpdate: false });
+
+      await screen.findByText('No supplier’s return number yet.');
+      await user.click(screen.getByRole('button', { name: 'Ship back' }));
+
+      await waitFor(() => expect(redLine()).toHaveFocus());
+      expect(screen.queryByRole('button', { name: 'Add it' })).toBeNull();
+    });
+  });
+
   it('keeps what was typed through a failed read, and Try again reads the shelves', async () => {
     const user = userEvent.setup();
     let fail = true;

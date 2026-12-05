@@ -6196,6 +6196,32 @@ site, after a deploy that changes the setting, the route or the relay.
   les bons de commande et les commandes client, et les retours aux
   fournisseurs and its two, in 中文 查看采购订单和销售订单，以及供应商退货
   and its two.
+- **MC-4414** *(ADR-098, 10a)* Ship back needs the supplier's return
+  number, the organization's choice. As the demo Owner, on
+  Organization's Stock tab, Shipping has "Ship back needs the supplier's
+  return number" below Ship needs a pick list, off, the line under it
+  reading "Off: Ship back warns when the supplier's return number is
+  missing, and the goods go all the same." Open SR-000001, which has
+  none, and Ship back… in a second tab: the amber line "No supplier's
+  return number yet.", and Ship back on. In the first tab, turn the
+  switch on: "On: a return to a supplier cannot be shipped back until it
+  has the supplier's own return number."; Save shipping: "Shipping
+  saved", and the organization's History shows Ship back needs the
+  supplier's return number from No to Yes. In the second tab press Ship
+  back: refused, nothing moved, the line now red, "Add the supplier's
+  return number first. This organization ships nothing back without
+  one.", said once, focus on its Add it, and Ship back off. Close it and
+  open Ship back… again: the red line from the start, Ship back off. Add
+  it: Edit opens at Supplier's return number; type RMA-1 and save: the
+  red line goes, and Ship back is on. Cancel, Edit, clear the number and
+  save. Sign in as Tom Becker (Warehouse): Ship back… on SR-000001 shows
+  the red line with no Add it, and Ship back off. Back as the Owner, turn
+  the switch off and Save shipping: History shows the change, and Ship
+  back… shows the amber line again, Ship back on. In Français the switch
+  reads Renvoyer exige le numéro de retour du fournisseur under
+  Expédition, and the red line Ajoutez d'abord le numéro de retour du
+  fournisseur.; in 中文 发回前要先有供应商退货编号 under 发货, and
+  请先填写供应商退货编号。.
 
 ## Regressions
 
@@ -9264,3 +9290,6 @@ first.
   MC-4407 walks a part set apart and an expired lot.
 - 2026-12-05: #160, Receive's refusal of more than was ordered writes
   its quantities as the page does: MC-325 receives one too many.
+- 2026-12-05: ADR-098, Ship back needs the supplier's return number, the
+  organization's choice beside Ship needs a pick list, off by default
+  (10a): MC-4414 added.

@@ -230,6 +230,13 @@ export const ERROR_CODES = {
    */
   checkedBySamePerson: 'checked_by_same_person',
   /**
+   * The organization ships nothing back to a supplier without the
+   * supplier's return number, and the return has none (ADR-098, 10a):
+   * nothing moved; the dialog shows its red line, focus on the way to the
+   * field.
+   */
+  supplierReturnNumberNeeded: 'supplier_return_number_needed',
+  /**
    * A new batch's Expires breaks Record output's rules (ADR-032 amended,
    * #331): later than a lot the run is made from, none where those lots
    * have a day, or today or before; the message says which and the day to

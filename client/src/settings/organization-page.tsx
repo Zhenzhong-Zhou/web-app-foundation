@@ -68,7 +68,7 @@ const TAB_LABEL = defineMessages({
  * The organization's settings (ADR-061), in tabs: Profile (the name and
  * what every invoice prints as the seller, ADR-046), Money (the base
  * currency, ADR-048, and the default sale price list), Documents (item
- * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050, and whether Ship needs a pick list, ADR-097). Branding
+ * names and their languages, ADR-054, and numbering, ADR-073) and Stock (licences at release, ADR-050, whether Ship needs a pick list, ADR-097, and whether Ship back needs the supplier's return number, ADR-098). Branding
  * joins them with ADR-060.
  *
  * Each tab has its address, `?tab=money`, so a link can open the one it
@@ -310,9 +310,10 @@ export function OrganizationPage() {
                 onSaved={reload}
               />
               <ShipNeedsPickListForm
-                key={`ship-${String(organization.shipNeedsPickList)}-${String(organization.shipNeedsSecondCheck)}`}
+                key={`ship-${String(organization.shipNeedsPickList)}-${String(organization.shipNeedsSecondCheck)}-${String(organization.shipBackNeedsSupplierReturnNumber)}`}
                 value={organization.shipNeedsPickList}
                 secondCheck={organization.shipNeedsSecondCheck}
+                supplierNumber={organization.shipBackNeedsSupplierReturnNumber}
                 readOnly={!canUpdate}
                 onSaved={reload}
               />
