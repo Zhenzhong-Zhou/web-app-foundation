@@ -660,6 +660,19 @@ file is kept is in the [README](README.md).
   [test](../../client/e2e/movements-page.spec.ts) "a Sales reader: no From → to and no place named; a link with ?locationId= reads Everywhere; the export without From and To; a lot’s page with no shelf" ·
   [Help](../../client/src/help/guides/en/movements.md#correct-a-mistake-correct) ·
   MC-320
+- **A ship back reads Returned to supplier, under a Reason of its own,**
+  its For the supplier return and its partner the supplier, for a reader
+  who may see orders and partners; its undo is a correction, "Corrected:
+  ship back undone", naming the same return. A return's movements, its
+  ship back and the undo, are found by the return, and a purchase's
+  movements hold its returns'; a reader without orders.view is refused
+  either, as an order's. In the export the ship back's To is the
+  supplier by name, "supplier" where the reader may not see partners,
+  and its For the return's number.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "lists a ship back under its own reason and its return, names the return and its supplier, and finds both rows by the return or the purchase" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "exports a ship back to its supplier, For its return, and its undo in words" ·
+  MC-4404
 
 ## A lot's trace
 
@@ -744,6 +757,15 @@ file is kept is in the [README](README.md).
   [test](../../server/test/lot-trace.e2e-spec.ts) "lists the lots its stock moved on to, by moves alone and any number of hops, with all each holds now, a place named only with locations.view (S9)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "lists the lots its stock moved on to under Where it is now, each a link with all it holds, by place or summed for a reader without places (S9)" ·
   MC-908
+- **What went back to its supplier is a line of its own on the trace,**
+  of the lot and of every lot its stock moved on to: the supplier
+  return, its supplier, the lot and how much left, less what an undo
+  brought back, with the day it left. It is never among the recipients
+  a recall reaches, nor in the recall list; a ship back undone whole
+  leaves no line.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "shows what went back to its supplier on a line of its own, never among the recipients nor in the recall list, and none once undone" ·
+  MC-4404
 
 ## Where it stands
 

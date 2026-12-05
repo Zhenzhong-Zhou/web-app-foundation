@@ -167,8 +167,8 @@ leave how it matches to this file. How this file is kept is in the
 - **Search everything, in the top bar of every page, finds records of
   every kind and opens one.** It does not search the page's text, which the
   browser's Find does. The kinds come in a fixed order, Orders, Invoices,
-  Credit notes, Lots, Items, Partners, Production runs and Returns, at
-  most five of each, under each kind's name.
+  Credit notes, Lots, Items, Partners, Production runs, Returns and
+  Supplier returns, at most five of each, under each kind's name.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
   [test](../../server/test/lookup.e2e-spec.ts) "groups what it finds by kind, the exact match first" ·
   [test](../../server/test/lookup.e2e-spec.ts) "brings five of each kind that matches more, in each kind's order" ·
@@ -468,7 +468,9 @@ leave how it matches to this file. How this file is kept is in the
   invoices and credit notes; lots with See what is on hand and where;
   items with See the product catalogue; partners with See customers and
   suppliers; runs with See production runs and what they consumed; returns
-  with See return authorizations. A kind not held is not searched, so
+  with See return authorizations; supplier returns with See purchase and
+  sales orders, found by their number or the supplier's own, the
+  supplier on their second line. A kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
   grant, as the Stock look-up template finds lots and items only. A list
@@ -476,6 +478,7 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-056](../adr/0056-search.md#decision--permissions-and-tenancy-decide-what-is-found) ·
   [ADR-080](../adr/0080-job-roles.md#decision--roles-an-organization-makes-from-a-template-or-a-copy) ·
   [test](../../server/test/lookup.e2e-spec.ts) "leaves out every kind the member may not view" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "finds a return by either number with its status and supplier, only for a reader with orders.view" ·
   partly tested
 - **Another organization's records are never found,** by the top bar, a
   list or a picker, whatever their names and codes.

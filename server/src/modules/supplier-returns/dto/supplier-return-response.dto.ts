@@ -286,3 +286,69 @@ export class SupplierReturnCreditPreview {
 export class SupplierReturnCreditPreviewEnvelope {
   credit!: SupplierReturnCreditPreview;
 }
+
+/** The first of a return's goods, as Returns' list names them. */
+export class SupplierReturnGoods {
+  sku!: string;
+  /** In the reader's language (ADR-054). */
+  description!: string;
+  quantity!: string;
+  unitOfMeasure!: string;
+}
+
+/**
+ * A row of Returns, To suppliers (ADR-098, R8): the return, its supplier
+ * and purchase, its status, how many days it has waited, its goods by
+ * their first item and how many more, and the credit expected for a
+ * reader who may see prices.
+ */
+export class SupplierReturnSummary {
+  id!: string;
+  number!: string;
+  status!: SupplierReturnStatus;
+  partnerId!: string;
+  partnerName!: string;
+  /** Null with no purchase. */
+  orderId!: string | null;
+  orderNumber!: string | null;
+  supplierReturnNumber!: string | null;
+  /** The organization's day it was raised, YYYY-MM-DD (ADR-052, ADR-072). */
+  raisedOn!: string;
+  createdAt!: Date;
+  /** When it was shipped back; null until then, and once undone. */
+  shippedAt!: Date | null;
+  /**
+   * While it waits for the supplier, the days since it was shipped back,
+   * in the organization's days (ADR-072); null in any other status.
+   */
+  daysWaiting!: number | null;
+  /** Its first line's item, by the line's order. */
+  goods!: SupplierReturnGoods | null;
+  /** How many lines it has: "and 1 more" is lineCount - 1. */
+  lineCount!: number;
+  /** One a currency, the read's figure. Only with orders.view_prices. */
+  creditExpected?: SupplierReturnMoney[];
+}
+
+/**
+ * How many returns each quick filter would show (ADR-098, R8), following
+ * the search, supplier, purchase and day range, whatever status is chosen.
+ */
+export class SupplierReturnCounts {
+  /** To ship back. */
+  open!: number;
+  /** Waiting for the supplier. */
+  sent!: number;
+  closed!: number;
+  cancelled!: number;
+  all!: number;
+}
+
+/** GET /supplier-returns: a page of Returns, To suppliers. */
+export class SupplierReturnPage {
+  entries!: SupplierReturnSummary[];
+  /** Pass as `cursor` for the next page. Null when there is no more. */
+  nextCursor!: string | null;
+  /** With the first page; null with the pages after it. */
+  counts!: SupplierReturnCounts | null;
+}

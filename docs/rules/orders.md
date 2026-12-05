@@ -902,6 +902,45 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
   MC-4403
+- **Returns, To suppliers lists the longest wait first:** waiting for
+  the supplier, the earliest shipped back first, with the days it has
+  waited in the organization's days; then to ship back, the earliest
+  raised first; then closed and cancelled, the latest first. Each row
+  names its supplier, purchase, status, its first item with how many
+  lines it has, and the credit expected one currency at a time by the
+  return's own figure; each quick filter says how many it holds.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "lists the longest wait first, its days waiting in the organization’s days, its goods by their first item, and counts each quick filter" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "pages by its cursor, never repeating or skipping a row, and refuses a cursor of another list" ·
+  MC-4404
+- **Its filters are a status, a supplier, a purchase, the day raised and
+  a search** over either number, the supplier, an item's names and code
+  and a lot's codes, as every search matches each; the counts follow all
+  but the status. Its export is every return the filters keep, in the
+  list's words, a line for each currency its credit is expected in.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "filters by status, supplier, purchase, the day raised and a search over either number, the supplier, an item and a lot, the counts following all but the status" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "exports every return the filters keep, in the list’s words, a line for each currency its credit is expected in" ·
+  MC-4404
+- **A return is seen with the orders,** its list, export, lookup and
+  Recently opened with orders.view; its credit expected only with
+  orders.view_prices, on the list and in its export.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "sends no credit expected to a reader without orders.view_prices, on the list or in its export, and refuses one without orders.view" ·
+  [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
+  MC-4404
+- **A purchase's line reads Returned beside Received:** Returned rises at
+  Ship back and falls at its undo; Received and how much has come stay.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "raises Returned on its line at Ship back and lowers it at the undo, Received and how much has come unchanged" ·
+  MC-4402
+- **A purchase's History holds its supplier returns' writes** beside its
+  own, each in words, a changed line's quantities as the page writes
+  them, and never an undo's reason, a note or why a credit differs.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "words each write, its quantities as the page writes them and no reason or note in the payload, and holds them in the purchase’s History" ·
+  MC-4404
 
 ## The packing slip and the purchase order
 

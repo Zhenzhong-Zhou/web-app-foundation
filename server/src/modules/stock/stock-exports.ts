@@ -5,6 +5,7 @@ import {
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
   type ReceiptDetail,
+  SHIP_BACK_UNDONE,
   SHIPMENT_VOIDED,
 } from '../../common/movement-reasons';
 import { dayIn, momentIn, todayIn, zonePlaceIn } from '../../common/today';
@@ -255,6 +256,10 @@ const DETAIL_WORDS: Record<string, Translatable> = {
     id: 'stock.detail.shipmentVoided',
     defaultMessage: 'shipment voided',
   }),
+  [SHIP_BACK_UNDONE]: t({
+    id: 'stock.detail.shipBackUndone',
+    defaultMessage: 'ship back undone',
+  }),
   ...RECEIPT_DETAIL_WORDS,
 };
 
@@ -283,7 +288,8 @@ const OUTSIDE_WORDS = {
  * for stock brought back, or other (ADR-094, D3); a return or a voided
  * shipment from a customer, a run's output from the run, a correction
  * counted in; a shipment to a customer, a run's use to the run, a sample
- * to "sample" (125), a correction counted out.
+ * to "sample" (125), a ship back to a supplier (ADR-098, R8), a
+ * correction counted out.
  */
 function outsideEnd(
   movement: Movement,
@@ -303,6 +309,8 @@ function outsideEnd(
       return 'run';
     case 'sample':
       return 'sample';
+    case 'supplier_return':
+      return 'supplier';
     case 'adjustment':
       return side === 'from' ? 'countedIn' : 'countedOut';
     default:
@@ -336,6 +344,17 @@ function receiptEnd(detail: string | null): keyof typeof OUTSIDE_WORDS {
  */
 function receivedFrom(movement: Movement): string | null {
   return movement.reason === 'receipt'
+    ? (movement.recipient?.name ?? null)
+    : null;
+}
+
+/**
+ * A ship back's supplier, the end it went to (ADR-098, R8), as a
+ * receipt's partner is its From: by name, as the reader may see it; null
+ * for every other movement. For names the return.
+ */
+function sentBackTo(movement: Movement): string | null {
+  return movement.reason === 'supplier_return'
     ? (movement.recipient?.name ?? null)
     : null;
 }
@@ -490,7 +509,7 @@ export function movementColumns(options: {
     const place = of((movement) =>
       side === 'from'
         ? (placeInWords(movement, side) ?? receivedFrom(movement))
-        : placeInWords(movement, side),
+        : (placeInWords(movement, side) ?? sentBackTo(movement)),
     );
     return {
       header,
@@ -639,11 +658,12 @@ export function movementColumns(options: {
     {
       header: t({ id: 'exports.column.for', defaultMessage: 'For' }),
       // The document, or a sample's partner; a receipt's partner is its
-      // From (ADR-094, D3).
+      // From (ADR-094, D3), a ship back's its To (ADR-098, R8).
       value: of(
         (movement) =>
           movement.document?.number ??
-          (movement.reason === 'receipt'
+          (movement.reason === 'receipt' ||
+          movement.reason === 'supplier_return'
             ? null
             : (movement.recipient?.name ?? null)),
       ),

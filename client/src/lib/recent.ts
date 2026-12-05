@@ -23,6 +23,7 @@ export const RECENT_PATHS: Record<RecentKind, (id: string) => string> = {
   run: (id) => `/production/${id}`,
   return: (id) => `/return-authorizations/${id}`,
   priceList: (id) => `/settings/price-lists/${id}`,
+  supplierReturn: (id) => `/supplier-returns/${id}`,
 };
 
 /**

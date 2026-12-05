@@ -118,6 +118,7 @@ const TRACE: LotTrace = {
       leftOn: '2026-10-20',
     },
   ],
+  sentBack: [],
 };
 
 function renderTrace(permissions: string[]) {

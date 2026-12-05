@@ -1874,7 +1874,7 @@ export type RecordedMovementEnvelope = {
 };
 
 export type MovementDocument = {
-  kind: 'run' | 'order';
+  kind: 'run' | 'order' | 'supplierReturn';
   id: string;
   number: string | null;
 };
@@ -2234,6 +2234,20 @@ export type LotRecipient = {
   leftOn: string | null;
 };
 
+export type LotSentBack = {
+  supplierReturnId: string;
+  number: string;
+  supplierReturnNumber: string | null;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  lotId: string;
+  lotCode: string;
+  sku: string;
+  quantity: string;
+  leftOn: string | null;
+};
+
 export type LotTrace = {
   lot: TracedLot;
   balances: Array<LotBalance>;
@@ -2244,6 +2258,7 @@ export type LotTrace = {
   madeFrom: Array<RelatedLot>;
   wentInto: Array<RelatedLot>;
   recipients: Array<LotRecipient>;
+  sentBack: Array<LotSentBack>;
 };
 
 export type LineHold = {
@@ -2505,6 +2520,7 @@ export type LookupGroup = {
     | 'lot'
     | 'order'
     | 'partner'
+    | 'supplierReturn'
     | 'creditNote'
     | 'returnAuthorization'
     | 'item'
@@ -2670,7 +2686,8 @@ export type RecentEntry = {
     | 'product'
     | 'partner'
     | 'return'
-    | 'priceList';
+    | 'priceList'
+    | 'supplierReturn';
   id: string;
   title: string | null;
   detail: string | null;
@@ -2690,7 +2707,8 @@ export type RecordOpenedDto = {
     | 'partner'
     | 'run'
     | 'return'
-    | 'priceList';
+    | 'priceList'
+    | 'supplierReturn';
   id: string;
 };
 
@@ -4137,6 +4155,50 @@ export type CreditNotePage = {
   nextCursor: string | null;
 };
 
+export type SupplierReturnGoods = {
+  sku: string;
+  description: string;
+  quantity: string;
+  unitOfMeasure: string;
+};
+
+export type SupplierReturnMoney = {
+  currency: string;
+  amount: string;
+};
+
+export type SupplierReturnSummary = {
+  id: string;
+  number: string;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  supplierReturnNumber: string | null;
+  raisedOn: string;
+  createdAt: string;
+  shippedAt: string | null;
+  daysWaiting: number | null;
+  goods: SupplierReturnGoods | null;
+  lineCount: number;
+  creditExpected?: Array<SupplierReturnMoney>;
+};
+
+export type SupplierReturnCounts = {
+  open: number;
+  sent: number;
+  closed: number;
+  cancelled: number;
+  all: number;
+};
+
+export type SupplierReturnPage = {
+  entries: Array<SupplierReturnSummary>;
+  nextCursor: string | null;
+  counts: SupplierReturnCounts | null;
+};
+
 export type SupplierReturnablePlace = {
   locationId: string;
   locationName: string | null;
@@ -4225,11 +4287,6 @@ export type SupplierReturnLine = {
   lots: Array<SupplierReturnLot>;
   pickable: string;
   pickableAt: Array<SupplierReturnPickablePlace>;
-};
-
-export type SupplierReturnMoney = {
-  currency: string;
-  amount: string;
 };
 
 export type SupplierReturnCredit = {
@@ -6849,6 +6906,7 @@ export type StockControllerListMovementsV1Data = {
     lotId?: string;
     locationId?: string;
     orderId?: string;
+    supplierReturnId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -6901,6 +6959,7 @@ export type StockControllerExportMovementsV1Data = {
     lotId?: string;
     locationId?: string;
     orderId?: string;
+    supplierReturnId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -9270,6 +9329,72 @@ export type ProFormaControllerPdfV1Responses = {
 export type ProFormaControllerPdfV1Response =
   ProFormaControllerPdfV1Responses[keyof ProFormaControllerPdfV1Responses];
 
+export type SupplierReturnsControllerListReturnsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    status?: 'open' | 'sent' | 'closed' | 'cancelled';
+    partnerId?: string;
+    orderId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/supplier-returns';
+};
+
+export type SupplierReturnsControllerListReturnsV1Responses = {
+  200: SupplierReturnPage;
+};
+
+export type SupplierReturnsControllerListReturnsV1Response =
+  SupplierReturnsControllerListReturnsV1Responses[keyof SupplierReturnsControllerListReturnsV1Responses];
+
+export type SupplierReturnsControllerRaiseV1Data = {
+  body: RaiseSupplierReturnDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/supplier-returns';
+};
+
+export type SupplierReturnsControllerRaiseV1Responses = {
+  201: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerRaiseV1Response =
+  SupplierReturnsControllerRaiseV1Responses[keyof SupplierReturnsControllerRaiseV1Responses];
+
+export type SupplierReturnsControllerExportReturnsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    status?: 'open' | 'sent' | 'closed' | 'cancelled';
+    partnerId?: string;
+    orderId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/supplier-returns/export';
+};
+
+export type SupplierReturnsControllerExportReturnsV1Responses = {
+  200: unknown;
+};
+
 export type SupplierReturnsControllerReturnableV1Data = {
   body?: never;
   headers?: {
@@ -9372,23 +9497,6 @@ export type SupplierReturnsControllerPreviewCreditV1Responses = {
 
 export type SupplierReturnsControllerPreviewCreditV1Response =
   SupplierReturnsControllerPreviewCreditV1Responses[keyof SupplierReturnsControllerPreviewCreditV1Responses];
-
-export type SupplierReturnsControllerRaiseV1Data = {
-  body: RaiseSupplierReturnDto;
-  headers?: {
-    'accept-language'?: string;
-  };
-  path?: never;
-  query?: never;
-  url: '/v1/supplier-returns';
-};
-
-export type SupplierReturnsControllerRaiseV1Responses = {
-  201: SupplierReturnEnvelope;
-};
-
-export type SupplierReturnsControllerRaiseV1Response =
-  SupplierReturnsControllerRaiseV1Responses[keyof SupplierReturnsControllerRaiseV1Responses];
 
 export type SupplierReturnsControllerCancelV1Data = {
   body?: never;

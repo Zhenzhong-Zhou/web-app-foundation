@@ -8,9 +8,14 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 
+import { csvFile, everyRow, exportFilters } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
+import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
@@ -20,6 +25,7 @@ import { RequirePermissions } from '../../core/authorization/require-permissions
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { RecordSupplierAnswerDto } from './dto/answer.dto';
+import { ListSupplierReturnsDto } from './dto/list-supplier-returns.dto';
 import { RaiseSupplierReturnDto } from './dto/raise-supplier-return.dto';
 import {
   ShipBackDetailsDto,
@@ -30,11 +36,17 @@ import type {
   SupplierReturnablePurchaseEnvelope,
   SupplierReturnCreditPreviewEnvelope,
   SupplierReturnEnvelope,
+  SupplierReturnPage,
   SupplierReturnShipBackEnvelope,
 } from './dto/supplier-return-response.dto';
 import { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
 import { ShipBackService } from './ship-back.service';
 import { SupplierAnswersService } from './supplier-answers.service';
+import {
+  supplierReturnColumns,
+  supplierReturnLines,
+} from './supplier-return-exports';
+import { SupplierReturnListService } from './supplier-return-list.service';
 import { SupplierReturnsService } from './supplier-returns.service';
 
 /**
@@ -56,10 +68,72 @@ import { SupplierReturnsService } from './supplier-returns.service';
 export class SupplierReturnsController {
   constructor(
     private readonly returns: SupplierReturnsService,
+    private readonly list: SupplierReturnListService,
     private readonly shipBacks: ShipBackService,
     private readonly answers: SupplierAnswersService,
     private readonly permissions: PermissionsService,
   ) {}
+
+  /**
+   * Returns, To suppliers (R8): a page, the longest wait first, with the
+   * quick filters' counts beside the first; the credit expected only with
+   * orders.view_prices. Its query in the address, so a filtered list is a
+   * link and Back restores it.
+   */
+  @Get()
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
+  async listReturns(
+    @Query() query: ListSupplierReturnsDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<SupplierReturnPage> {
+    return this.list.list(
+      query,
+      await this.seesPrices(user),
+      localeOf(acceptLanguage),
+    );
+  }
+
+  /**
+   * Every return the filters keep, as CSV (ADR-057): the list's own query,
+   * every page, its items by their base names as every CSV keeps them
+   * (ADR-056), the credit expected a line a currency, only with
+   * orders.view_prices.
+   */
+  @Get('export')
+  @RequirePermissions(PERMISSIONS.ORDERS_VIEW)
+  @Audited({
+    action: AUDIT_ACTIONS.LIST_EXPORTED,
+    resourceType: 'supplier_returns',
+  })
+  async exportReturns(
+    @Query() query: ListSupplierReturnsDto,
+    @CurrentUser() user: RequestContext,
+    @Res({ passthrough: true }) res: Response,
+    @AcceptLanguage() acceptLanguage?: string,
+  ) {
+    const seesPrices = await this.seesPrices(user);
+    const rows = await everyRow(async (before, limit) => {
+      const page = await this.list.list(
+        { ...query, cursor: before, limit },
+        seesPrices,
+        null,
+      );
+      return { entries: page.entries, nextCursor: page.nextCursor };
+    });
+    recordContext({
+      list: 'supplier_returns',
+      filters: exportFilters({ ...query, cursor: undefined }),
+      rows: rows.length,
+    });
+    return csvFile(
+      res,
+      'supplier-returns',
+      supplierReturnColumns(seesPrices),
+      supplierReturnLines(rows),
+      localeOf(acceptLanguage),
+    );
+  }
 
   /** Return to supplier… from a purchase: what it may still send back. */
   @Get('returnable/:orderId')

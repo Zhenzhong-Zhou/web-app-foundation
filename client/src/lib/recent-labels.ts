@@ -12,6 +12,10 @@ export const RECENT_KIND_LABELS = defineMessages<RecentKind>({
   run: { id: 'recent.kind.run', defaultMessage: 'Production run' },
   return: { id: 'recent.kind.return', defaultMessage: 'Return' },
   priceList: { id: 'recent.kind.priceList', defaultMessage: 'Price list' },
+  supplierReturn: {
+    id: 'recent.kind.supplierReturn',
+    defaultMessage: 'Supplier return',
+  },
 });
 
 /** The record's name, or what it is while it has none (a draft invoice). */

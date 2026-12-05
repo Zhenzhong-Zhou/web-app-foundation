@@ -17,6 +17,7 @@ import {
   type RecentKind,
   recentRecords,
   returnAuthorizations,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { namesIn } from '../stock/item-name';
@@ -34,6 +35,8 @@ export const RECENT_PERMISSION: Record<RecentKind, Permission> = {
   run: 'production.view',
   return: 'return_authorizations.view',
   priceList: 'price_lists.view',
+  // A supplier return is seen with the orders (ADR-098, 8a).
+  supplierReturn: 'orders.view',
 };
 
 /** The kinds someone holding these may see. */
@@ -293,6 +296,21 @@ export class RecentService {
             and(
               eq(returnAuthorizations.organizationId, organizationId),
               inArray(returnAuthorizations.id, ids),
+            ),
+          );
+      case 'supplierReturn':
+        return tx
+          .select({
+            id: supplierReturns.id,
+            title: supplierReturns.number,
+            detail: partners.name,
+          })
+          .from(supplierReturns)
+          .innerJoin(partners, eq(partners.id, supplierReturns.partnerId))
+          .where(
+            and(
+              eq(supplierReturns.organizationId, organizationId),
+              inArray(supplierReturns.id, ids),
             ),
           );
       case 'priceList':

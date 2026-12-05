@@ -1,0 +1,2 @@
+ALTER TABLE "recent_records" DROP CONSTRAINT "recent_records_kind_check";--> statement-breakpoint
+ALTER TABLE "recent_records" ADD CONSTRAINT "recent_records_kind_check" CHECK ("recent_records"."kind" in ('order', 'invoice', 'lot', 'product', 'partner', 'run', 'return', 'priceList', 'supplierReturn'));

@@ -25,6 +25,7 @@ import {
   type ProductType,
   productVariants,
   stockMovements,
+  supplierReturns,
   users,
 } from '../../database/schema';
 import { quantity } from './code-figures';
@@ -107,8 +108,9 @@ export function cardOf(query: ListMovementsDto): MovementCard {
   const oneCode = Boolean(query.variantId || query.lotId);
   return {
     oneCode,
-    inOut: oneCode || Boolean(query.orderId),
-    balance: oneCode && !query.reason && !query.orderId,
+    inOut: oneCode || Boolean(query.orderId || query.supplierReturnId),
+    balance:
+      oneCode && !query.reason && !query.orderId && !query.supplierReturnId,
   };
 }
 
@@ -257,6 +259,9 @@ export async function movementPage(
         )
       : undefined,
     query.orderId ? ofOrder(organizationId, query.orderId) : undefined,
+    query.supplierReturnId
+      ? ofSupplierReturn(query.supplierReturnId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -642,6 +647,9 @@ async function periodOf(
     : sql`true`;
   const kept = [
     query.orderId ? ofOrder(organizationId, query.orderId) : undefined,
+    query.supplierReturnId
+      ? ofSupplierReturn(query.supplierReturnId)
+      : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -698,11 +706,13 @@ async function periodOf(
 /**
  * An order's movements (ADR-093, R24): what was received on it, shipped
  * on it by its shipments (their voids among them, which reference the
- * shipment they undo, ADR-041) and returned on it by its returns, as
- * documentsOf names each movement's order. Each arm by the movements'
- * reference index; the shipments and returns are read first, each an
- * array the arm matches, so the three arms are one bitmap OR rather than
- * a subquery tried on every movement.
+ * shipment they undo, ADR-041), returned on it by its returns, and, for a
+ * purchase, sent back to its supplier by its supplier returns, their
+ * ship backs and the undos of them (ADR-098, R8), as documentsOf names
+ * each movement's document. Each arm by the movements' reference index;
+ * the shipments and returns are read first, each an array the arm
+ * matches, so the four arms are one bitmap OR rather than a subquery
+ * tried on every movement.
  */
 function ofOrder(organizationId: string, orderId: string): SQL {
   const org = sql`${organizationId}::uuid`;
@@ -720,15 +730,32 @@ function ofOrder(organizationId: string, orderId: string): SQL {
         select rt.id from order_returns rt
         where rt.organization_id = ${org} and rt.order_id = ${order}
       )))
+    or (${stockMovements.referenceType} = 'supplier_return'
+      and ${stockMovements.referenceId} = any(array(
+        select sr.id from supplier_returns sr
+        where sr.organization_id = ${org} and sr.order_id = ${order}
+      )))
   )`;
+}
+
+/**
+ * A supplier return's movements (ADR-098, R8): its ship back and its
+ * undo, each naming the return as its reference (ship-back.service.ts),
+ * by the movements' reference index. The organization is the list's own
+ * first condition.
+ */
+function ofSupplierReturn(supplierReturnId: string): SQL {
+  return sql`(${stockMovements.referenceType} = 'supplier_return'
+    and ${stockMovements.referenceId} = ${supplierReturnId}::uuid)`;
 }
 
 /**
  * The document each movement was for, by the movement's id (55a), for the
  * page's alone: a purchase order received on, a sale shipped on (by its
- * shipment) or returned on (by its return), or a run. An order only for
- * a reader with orders.view, a run with production.view. Every join names
- * the organization (ADR-003).
+ * shipment) or returned on (by its return), a supplier return shipped
+ * back or undone (ADR-098, R8), or a run. An order or a supplier return
+ * only for a reader with orders.view, a run with production.view. Every
+ * join names the organization (ADR-003).
  */
 async function documentsOf(
   tx: Tx,
@@ -746,12 +773,16 @@ async function documentsOf(
     order_number: string | null;
     run_id: string | null;
     run_reference: string | null;
+    supplier_return_id: string | null;
+    supplier_return_number: string | null;
   }>(sql`
     select m.id,
       coalesce(po.id, so.id, ro.id) as order_id,
       coalesce(po.number, so.number, ro.number) as order_number,
       run.id as run_id,
-      run.reference as run_reference
+      run.reference as run_reference,
+      sr.id as supplier_return_id,
+      sr.number as supplier_return_number
     from stock_movements m
     left join orders po
       on m.reference_type = 'purchase_order'
@@ -775,6 +806,10 @@ async function documentsOf(
       on m.reference_type = 'production_order'
       and run.id = m.reference_id
       and run.organization_id = ${org}
+    left join supplier_returns sr
+      on m.reference_type = 'supplier_return'
+      and sr.id = m.reference_id
+      and sr.organization_id = ${org}
     where m.organization_id = ${org}
       and m.id in (${sql.join(
         movementIds.map((id) => sql`${id}::uuid`),
@@ -789,6 +824,12 @@ async function documentsOf(
         kind: 'order',
         id: row.order_id,
         number: row.order_number,
+      });
+    } else if (sight.orders && row.supplier_return_id) {
+      documents.set(row.id, {
+        kind: 'supplierReturn',
+        id: row.supplier_return_id,
+        number: row.supplier_return_number,
       });
     } else if (sight.runs && row.run_id) {
       documents.set(row.id, {
@@ -805,7 +846,9 @@ async function documentsOf(
  * Each movement's partner, by the movement's id (125): the partner Send
  * sample recorded as its reference, or the one a receipt with no order
  * came from (ADR-094, R11), which only these two may carry, checked
- * against this organization when it was (ADR-042; `referenceFor`), for
+ * against this organization when it was (ADR-042; `referenceFor`); or the
+ * supplier a supplier return's ship back went to, and its undo came back
+ * from, read through the return its movement names (ADR-098, R8). For
  * the page's rows alone, and only for a reader with partners.view. A
  * movement with no partner recorded has none here.
  */
@@ -819,28 +862,79 @@ async function recipientsOf(
   }[],
   sight: MovementSight,
 ): Promise<Map<string, MovementRecipient>> {
-  const samples = rows.filter(
-    (row) => row.referenceType === 'partner' && row.referenceId !== null,
+  const named = rows.filter(
+    (row) =>
+      (row.referenceType === 'partner' ||
+        row.referenceType === 'supplier_return') &&
+      row.referenceId !== null,
   );
-  if (!sight.partners || samples.length === 0) return new Map();
+  if (!sight.partners || named.length === 0) return new Map();
 
-  const found = await tx
-    .select({ id: partners.id, name: partners.name })
-    .from(partners)
-    .where(
-      and(
-        eq(partners.organizationId, organizationId),
-        inArray(partners.id, [
-          ...new Set(samples.map((row) => row.referenceId!)),
-        ]),
-      ),
-    );
-  const names = new Map(found.map((partner) => [partner.id, partner.name]));
+  const ids = (type: string) => [
+    ...new Set(
+      named
+        .filter((row) => row.referenceType === type)
+        .map((row) => row.referenceId!),
+    ),
+  ];
+  const samples = ids('partner');
+  const returns = ids('supplier_return');
+  const found = samples.length
+    ? await tx
+        .select({ id: partners.id, name: partners.name })
+        .from(partners)
+        .where(
+          and(
+            eq(partners.organizationId, organizationId),
+            inArray(partners.id, samples),
+          ),
+        )
+    : [];
+  const suppliers = returns.length
+    ? await tx
+        .select({
+          returnId: supplierReturns.id,
+          id: partners.id,
+          name: partners.name,
+        })
+        .from(supplierReturns)
+        .innerJoin(
+          partners,
+          and(
+            eq(partners.id, supplierReturns.partnerId),
+            eq(partners.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(supplierReturns.organizationId, organizationId),
+            inArray(supplierReturns.id, returns),
+          ),
+        )
+    : [];
+  const byReference = new Map<string, MovementRecipient>([
+    ...found.map(
+      (partner) =>
+        [
+          `partner:${partner.id}`,
+          { id: partner.id, name: partner.name },
+        ] as const,
+    ),
+    ...suppliers.map(
+      (supplier) =>
+        [
+          `supplier_return:${supplier.returnId}`,
+          { id: supplier.id, name: supplier.name },
+        ] as const,
+    ),
+  ]);
 
   return new Map(
-    samples.flatMap((row) => {
-      const name = names.get(row.referenceId!);
-      return name ? [[row.id, { id: row.referenceId!, name }] as const] : [];
+    named.flatMap((row) => {
+      const partner = byReference.get(
+        `${row.referenceType}:${row.referenceId}`,
+      );
+      return partner ? [[row.id, partner] as const] : [];
     }),
   );
 }

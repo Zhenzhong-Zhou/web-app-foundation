@@ -7,6 +7,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
@@ -569,10 +570,23 @@ export class SupplierReturnsService {
       },
     );
 
-    // What it held, in the shape it is sent (ADR-018): the note stays out.
+    // What it held, in the shape it is sent (ADR-018), its quantities as
+    // the page writes them, 6 and not 6.0000 (#784's 20): the note stays
+    // out.
     recordPrevious({
       supplierReturnNumber: previous.row.supplierReturnNumber,
-      ...(input.lines ? { lines: previous.lines } : {}),
+      ...(input.lines
+        ? {
+            lines: previous.lines.map((line) => ({
+              ...line,
+              quantity: readableQuantity(line.quantity),
+              lots: line.lots.map((lot) => ({
+                ...lot,
+                quantity: readableQuantity(lot.quantity),
+              })),
+            })),
+          }
+        : {}),
     });
     this.logger.log(`Supplier return ${previous.row.number} changed`);
   }

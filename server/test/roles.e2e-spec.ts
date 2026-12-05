@@ -1355,6 +1355,45 @@ describe('Roles (e2e)', () => {
         'supplierReturn.undoneAt',
         'supplierReturn.undoneByName',
       ]);
+
+      // And on Returns, To suppliers, and its export: no credit expected.
+      const listed = fieldsOf(
+        body(await dock.agent.get('/v1/supplier-returns').expect(200)),
+      );
+      expect([...new Set(listed)].sort()).toEqual([
+        'counts',
+        'counts.all',
+        'counts.cancelled',
+        'counts.closed',
+        'counts.open',
+        'counts.sent',
+        'entries',
+        'entries[].createdAt',
+        'entries[].daysWaiting',
+        'entries[].goods',
+        'entries[].goods.description',
+        'entries[].goods.quantity',
+        'entries[].goods.sku',
+        'entries[].goods.unitOfMeasure',
+        'entries[].id',
+        'entries[].lineCount',
+        'entries[].number',
+        'entries[].orderId',
+        'entries[].orderNumber',
+        'entries[].partnerId',
+        'entries[].partnerName',
+        'entries[].raisedOn',
+        'entries[].shippedAt',
+        'entries[].status',
+        'entries[].supplierReturnNumber',
+        'nextCursor',
+      ]);
+      const returnsExported = (
+        await dock.agent.get('/v1/supplier-returns/export').expect(200)
+      ).text.split(/\r?\n/)[0];
+      expect(returnsExported.replace(/^\uFEFF/, '')).toBe(
+        'Number,Supplier’s return number,Status,Partner,Purchase,Days waiting,Code,Item,Quantity,Unit,Lines,Raised,Shipped back',
+      );
     });
   });
 

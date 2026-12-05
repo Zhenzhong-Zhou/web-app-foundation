@@ -453,7 +453,7 @@ function Beside({ kind, result }: { kind: LookupKind; result: LookupResult }) {
         {
           id: 'search.kindOne',
           defaultMessage:
-            '{kind, select, order {Order} invoice {Invoice} creditNote {Credit note} lot {Lot} item {Item} partner {Partner} productionRun {Production run} returnAuthorization {Return} other {Record}}',
+            '{kind, select, order {Order} invoice {Invoice} creditNote {Credit note} lot {Lot} item {Item} partner {Partner} productionRun {Production run} returnAuthorization {Return} supplierReturn {Supplier return} other {Record}}',
         },
         { kind },
       ),

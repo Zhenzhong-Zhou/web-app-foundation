@@ -50,14 +50,18 @@ export class StockCounts {
 
 /**
  * The document a movement was for (55a): the order it was received,
- * shipped or returned on, or the run it was issued to or made by.
+ * shipped or returned on, the run it was issued to or made by, or the
+ * supplier return it was shipped back or undone on (ADR-098, R8).
  */
 export class MovementDocument {
-  /** Which page opens it: an order's or a run's. */
-  kind!: 'order' | 'run';
-  /** The order's or the run's id. */
+  /** Which page opens it: an order's, a run's or a supplier return's. */
+  kind!: 'order' | 'run' | 'supplierReturn';
+  /** The order's, the run's or the supplier return's id. */
   id!: string;
-  /** The order's number; a run's reference, null when it has none. */
+  /**
+   * The order's or the supplier return's number; a run's reference, null
+   * when it has none.
+   */
   number!: string | null;
 }
 

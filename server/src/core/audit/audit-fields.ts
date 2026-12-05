@@ -210,6 +210,10 @@ const LIST_WORDS: Record<string, Translatable> = {
     id: 'audit.value.list.reorderPoints',
     defaultMessage: 'Reorder',
   }),
+  supplier_returns: t({
+    id: 'audit.value.list.supplierReturns',
+    defaultMessage: 'Returns, To suppliers',
+  }),
   audit: t({ id: 'audit.value.list.audit', defaultMessage: 'The audit log' }),
   'your-activity': t({
     id: 'audit.value.list.yourActivity',

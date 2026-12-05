@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, lt, SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, or, SQL, sql } from 'drizzle-orm';
 
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
@@ -101,7 +101,7 @@ export class AuditService {
       query.before ? lt(auditLog.id, query.before) : undefined,
       query.actorId ? eq(auditLog.actorId, query.actorId) : undefined,
       query.action ? eq(auditLog.action, query.action) : undefined,
-      query.resourceId ? eq(auditLog.resourceId, query.resourceId) : undefined,
+      query.resourceId ? ofRecord(query.resourceId) : undefined,
       query.from ? gte(auditLog.createdAt, query.from) : undefined,
       query.until ? lt(auditLog.createdAt, query.until) : undefined,
     ].filter((f): f is SQL => f !== undefined);
@@ -184,4 +184,26 @@ export class AuditService {
       }));
     });
   }
+}
+
+/**
+ * A record's History (ADR-076): its own entries, and for a purchase those
+ * of its supplier returns too, which ship its goods back and raise its
+ * Returned (ADR-098, R8), as a sale's History holds its shipments and
+ * returns, recorded against the order itself. The returns are found
+ * first, as an array, so both arms read the log's resource index.
+ */
+function ofRecord(resourceId: string): SQL {
+  const org = sql`${getTenantContext()?.organizationId ?? null}::uuid`;
+  return or(
+    eq(auditLog.resourceId, resourceId),
+    and(
+      eq(auditLog.resourceType, 'supplier_return'),
+      sql`${auditLog.resourceId} = any(array(
+        select sr.id from supplier_returns sr
+        where sr.organization_id = ${org}
+          and sr.order_id = ${resourceId}::uuid
+      ))`,
+    ),
+  )!;
 }

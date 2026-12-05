@@ -497,6 +497,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   products: t({ id: 'audit.type.products', defaultMessage: 'Items' }),
   partners: t({ id: 'audit.type.partners', defaultMessage: 'Partners' }),
   movements: t({ id: 'audit.type.movements', defaultMessage: 'Movements' }),
+  supplier_returns: t({
+    id: 'audit.type.supplierReturns',
+    defaultMessage: 'Returns to suppliers',
+  }),
   inventory: t({ id: 'audit.type.inventory', defaultMessage: 'Inventory' }),
   reorder_points: t({
     id: 'audit.type.reorderPoints',

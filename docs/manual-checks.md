@@ -4846,11 +4846,13 @@ as [`docs/runbooks/render.md`, "Deploys"](runbooks/render.md#deploys-adr-081), h
   next deploy on, coming back to the Orders tab shows New version beside
   Help (MC-3401), Inventory from the rail loads in full, and Help's foot
   names the commit `/api/health` names (MC-3405). A deploy that raises the
-  API revision, as ADR-094's amendment's Stock value by the page does
-  from 6 to 7: leave a third tab on Stock value before the push. Back in
-  it once the static site is out, the amber banner asks it to reload
-  (MC-3404); Reload, once: Stock value, its pools and its Waiting for a
-  cost, and no banner, and switching away and back asks nothing more.
+  API revision, as ADR-098's supplier returns do from 7 to 8, the top
+  bar's search and Recently opened gaining a kind: leave a third tab on
+  Home with Recently opened showing before the push. Back in it once the
+  static site is out, the amber banner asks it to reload (MC-3404);
+  Reload, once: Home, its Recently opened, and the top bar's search
+  finding a supplier return by its number, and no banner, and switching
+  away and back asks nothing more.
 - **MC-3425** *(ADR-081)* Deploy by hand. Once merged, since GitHub offers
   Run workflow only for a workflow on the default branch: Actions → Deploy
   → Run workflow, on `main`. Its first step names the commit already live
@@ -5856,6 +5858,29 @@ site, after a deploy that changes the setting, the route or the relay.
   reads "Supplier’s answer recorded" with each line's answer and the
   credit, never why it differs. In Français and 中文 each refusal reads
   in its language.
+- **MC-4404** *(ADR-098, R8)* Where a supplier return is read, before its
+  screens come (steps 13 and 15). With a return waiting since it was
+  shipped back, one to ship back with no purchase and one cancelled:
+  `/api/v1/supplier-returns` lists the waiting one first, its days
+  waiting in the organization's days, then the open one, then the
+  cancelled, with each quick filter's count; `?status=sent`,
+  `?search=` with either number, the supplier, an item's name or a lot
+  each keep what they name, the counts following all but the status.
+  Its export, `/api/v1/supplier-returns/export`, reads Waiting for the
+  supplier and To ship back in words, a line a currency of the credit
+  expected; a role with Orders' view alone has no Credit expected column.
+  The top bar's search finds the return by its number or the supplier's,
+  under Supplier returns; a role without Orders' view finds none. On
+  Movements, Reason Returned to supplier lists the ship back, its For
+  linking to `/supplier-returns/<id>`; the export's To names the
+  supplier, For the return's number, and an undone ship back's row reads
+  "Corrected: ship back undone". The purchase's History lists the
+  return's raise, change, ship back, undo and answer beside its own
+  receipts, a change's quantities as the page writes them, 12 not
+  12.0000, and no reason or note. `/api/v1/stock/lots/<id>/trace` of a
+  lot shipped back has it under `sentBack`, never under `recipients`,
+  and the recall list does not name the supplier. In Français and 中文
+  the export's words read in its language.
 
 ## Regressions
 
@@ -8885,3 +8910,5 @@ first.
   back its share of it: MC-803 and MC-4402 extended.
 - 2026-12-04: ADR-098, the supplier's answer and the credit expected on
   the server: MC-4403 added.
+- 2026-12-04: ADR-098, where a supplier return is read, on the server:
+  MC-4404 added; MC-3424's raise is now 7 to 8.

@@ -257,17 +257,21 @@ export class StockController {
 
   /**
    * What the reader may see of each movement, by their permissions, read
-   * once a request (ADR-080; 55a; ADR-093, 96a). An order's movements are
-   * refused, 403, before any read, to a reader without orders.view, in
-   * their words and naming whom to ask (#148): the answer alone would tell
-   * which movements belong to an order they may not see (ADR-093).
+   * once a request (ADR-080; 55a; ADR-093, 96a). An order's movements, and
+   * a supplier return's (ADR-098, R8), are refused, 403, before any read,
+   * to a reader without orders.view, in their words and naming whom to ask
+   * (#148): the answer alone would tell which movements belong to a
+   * document they may not see (ADR-093).
    */
   private async sightOf(
     user: RequestContext,
     query: ListMovementsDto,
   ): Promise<MovementSight> {
     const held = await this.permissions.heldBy(user.membershipId);
-    if (query.orderId && !held.has(PERMISSIONS.ORDERS_VIEW)) {
+    if (
+      (query.orderId || query.supplierReturnId) &&
+      !held.has(PERMISSIONS.ORDERS_VIEW)
+    ) {
       throw await this.permissions.refusal(user, held, [
         PERMISSIONS.ORDERS_VIEW,
       ]);

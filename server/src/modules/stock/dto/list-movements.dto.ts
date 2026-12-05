@@ -38,6 +38,16 @@ export class ListMovementsDto extends KeysetQueryDto {
   @IsUUID()
   orderId?: string;
 
+  /**
+   * A supplier return's movements (ADR-098, R8): its ship back and the
+   * undo of it, each naming the return, which Movements' find box reaches
+   * by the return's number. Refused, 403, without orders.view, as an
+   * order's are.
+   */
+  @IsOptional()
+  @IsUUID()
+  supplierReturnId?: string;
+
   @IsOptional()
   @IsIn([...MOVEMENT_REASONS])
   reason?: (typeof MOVEMENT_REASONS)[number];

@@ -37,6 +37,7 @@ import {
   type ProductType,
   productVariants,
   returnAuthorizations,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { literalStart } from '../numbering/numbering-format';
@@ -63,7 +64,8 @@ export type LookupKind =
   | 'item'
   | 'partner'
   | 'productionRun'
-  | 'returnAuthorization';
+  | 'returnAuthorization'
+  | 'supplierReturn';
 
 /** One record found. The client builds its address from kind and id. */
 export interface LookupResult {
@@ -126,21 +128,22 @@ const KINDS: { kind: LookupKind; permission: Permission }[] = [
   { kind: 'partner', permission: 'partners.view' },
   { kind: 'productionRun', permission: 'production.view' },
   { kind: 'returnAuthorization', permission: 'return_authorizations.view' },
+  // Seen with the orders, no permission of its own (ADR-098, 8a).
+  { kind: 'supplierReturn', permission: 'orders.view' },
 ];
 
 /**
  * Which kind a series' numbers open (ADR-073): a query starting with a
- * series' prefix, as the organization set it, puts that kind first. None
- * for supplier returns until the lookup finds them (ADR-098, R8).
+ * series' prefix, as the organization set it, puts that kind first.
  */
-const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
+const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   invoice: 'invoice',
   credit_note: 'creditNote',
   return_authorization: 'returnAuthorization',
   sale_order: 'order',
   purchase_order: 'order',
   lot: 'lot',
-  supplier_return: null,
+  supplier_return: 'supplierReturn',
 };
 
 /** A prefix's text before its date, and the kind it names. */
@@ -280,11 +283,12 @@ export class LookupService {
         })
         .from(documentNumbering)
         .where(eq(documentNumbering.organizationId, organizationId));
-      const shaped = prefixes.flatMap(({ documentType, prefix }) => {
-        const kind = KIND_OF_SERIES[documentType];
-        const start = literalStart(prefix).toLowerCase();
-        return kind && start.length > 0 ? [{ start, kind }] : [];
-      });
+      const shaped = prefixes
+        .map(({ documentType, prefix }) => ({
+          start: literalStart(prefix).toLowerCase(),
+          kind: KIND_OF_SERIES[documentType],
+        }))
+        .filter(({ start }) => start.length > 0);
 
       return { groups: ordered(groups, terms, shaped) };
     });
@@ -704,6 +708,63 @@ export class LookupService {
                 close
                   ? closeMatches(returnAuthorizations.number, terms)
                   : codeMatches(returnAuthorizations.number, terms),
+              ),
+            )
+            .orderBy(byPosition)
+            .limit(limit);
+
+      // Ours or the supplier's own number for it, their RMA (ADR-098, R8),
+      // the supplier on the second line, as an authorization reads.
+      case 'supplierReturn':
+        return (exclude, close, limit) =>
+          tx
+            .select({
+              kind: tag(kind),
+              position: positionBy(
+                close
+                  ? desc(
+                      sql`greatest(${closeness(supplierReturns.number, terms)}, ${closeness(supplierReturns.supplierReturnNumber, terms)})`,
+                    )
+                  : sql`least(${matchRank(supplierReturns.number, terms)}, ${matchRank(supplierReturns.supplierReturnNumber, terms)})`,
+                desc(supplierReturns.id),
+              ),
+              id: supplierReturns.id,
+              title: supplierReturns.number,
+              variantName: NONE.variantName,
+              detail: partners.name,
+              status: supplierReturns.status,
+              direction: NONE.direction,
+              fulfillment: NONE.fulfillment,
+              expiresAt: NONE.expiresAt,
+              expiry: NONE.expiry,
+              supplierLot: NONE.supplierLot,
+              isAssigned: NONE.isAssigned,
+              formerCode: NONE.formerCode,
+              productId: NONE.productId,
+              coverFileId: NONE.coverFileId,
+              type: NONE.type,
+            })
+            .from(supplierReturns)
+            .innerJoin(
+              partners,
+              and(
+                eq(partners.id, supplierReturns.partnerId),
+                eq(partners.organizationId, organizationId),
+              ),
+            )
+            .where(
+              and(
+                eq(supplierReturns.organizationId, organizationId),
+                excluding(supplierReturns.id, exclude),
+                close
+                  ? or(
+                      closeMatches(supplierReturns.number, terms),
+                      closeMatches(supplierReturns.supplierReturnNumber, terms),
+                    )
+                  : or(
+                      codeMatches(supplierReturns.number, terms),
+                      codeMatches(supplierReturns.supplierReturnNumber, terms),
+                    ),
               ),
             )
             .orderBy(byPosition)

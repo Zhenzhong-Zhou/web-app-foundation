@@ -670,7 +670,9 @@ export function MovementFor({ movement }: { movement: Movement }) {
       to={
         document.kind === 'order'
           ? `/orders/${document.id}`
-          : `/production/${document.id}`
+          : document.kind === 'supplierReturn'
+            ? `/supplier-returns/${document.id}`
+            : `/production/${document.id}`
       }
       state={OFFER_BACK}
     >

@@ -396,6 +396,26 @@ const NAMED_READS: NamedRead[] = [
     },
   },
   {
+    // Returns, To suppliers: each return's goods by its first item (R8).
+    operation: 'GET /v1/supplier-returns',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      const { entries } = await read<{
+        entries: { id: string; goods: { description: string } }[];
+      }>(world, language, `/v1/supplier-returns?orderId=${world.purchaseId}`);
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/cancel`)
+        .expect(204);
+      return entries.find((entry) => entry.id === raised.id)!.goods.description;
+    },
+  },
+  {
     // Ship back and its undo return the return as its read does (R3, R4).
     operation: 'POST /v1/supplier-returns/{id}/ship-back',
     of: 'item',
@@ -927,6 +947,7 @@ describe('Names in the reader’s language (e2e)', () => {
       '/v1/stock/by-lot/export',
       '/v1/stock/movements/export',
       '/v1/stock/reorder-points/export',
+      '/v1/supplier-returns/export',
     ]) {
       const csv = (
         await agent.get(path).set('Accept-Language', 'zh-Hans').expect(200)
