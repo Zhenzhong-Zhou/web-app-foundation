@@ -31,6 +31,16 @@ type NameRow = {
   second_variant: string | null;
 };
 
+/** Each kind of lines' table, and the column naming their document. */
+const LINES_OF = {
+  invoice: { lines: sql.raw('invoice_lines'), parent: sql.raw('invoice_id') },
+  order: { lines: sql.raw('order_lines'), parent: sql.raw('order_id') },
+  supplier_return: {
+    lines: sql.raw('supplier_return_lines'),
+    parent: sql.raw('supplier_return_id'),
+  },
+};
+
 /**
  * Each line's name in the invoice's languages (ADR-054), checked against
  * what the organization requires, for issuing to write.
@@ -59,10 +69,11 @@ export async function namedLines(
   parentId: string,
   languages: DocumentLanguages,
   /**
-   * Whose lines: an invoice's, or an order's, which the pro forma, the
-   * purchase order and the RMA print (ADR-071). By the id given either way.
+   * Whose lines: an invoice's, an order's, which the pro forma, the
+   * purchase order and the RMA print (ADR-071), or a supplier return's,
+   * which its own paper prints (ADR-098, R7). By the id given each way.
    */
-  of: 'invoice' | 'order' = 'invoice',
+  of: 'invoice' | 'order' | 'supplier_return' = 'invoice',
   /**
    * Only these of its lines, when the document prints only some: an RMA
    * names the order lines it returns, and a missing name on any other is
@@ -70,8 +81,7 @@ export async function namedLines(
    */
   only?: string[],
 ): Promise<Map<string, LineNames>> {
-  const lines = sql.raw(of === 'order' ? 'order_lines' : 'invoice_lines');
-  const parent = sql.raw(of === 'order' ? 'order_id' : 'invoice_id');
+  const { lines, parent } = LINES_OF[of];
   const just = only
     ? sql`and l.id in (${sql.join(
         only.map((id) => sql`${id}::uuid`),

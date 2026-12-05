@@ -3498,8 +3498,9 @@ await fetch(`${api}/v1/files/product-image`, {
   keeps the goods: the box says nothing needs to be sent back, and there
   is no label. Close or cancel one whose goods were coming back and print
   it again: no box points to a label, and there is none.
-- **MC-2512** *(ADR-071)* Every page's foot. On each of the six documents,
-  the foot of every page says what it is and its number, as Purchase
+- **MC-2512** *(ADR-071)* Every page's foot. On each of the seven
+  documents, the supplier return's (ADR-098) among them, the foot of
+  every page says what it is and its number, as Purchase
   order · PO-000045, and Page 1 of 2; for a customer in two languages,
   Page / 页码 1 / 2 (#747). Add lines to an order until its
   purchase order runs to a second page: both pages say so.
@@ -5881,6 +5882,32 @@ site, after a deploy that changes the setting, the route or the relay.
   lot shipped back has it under `sentBack`, never under `recipients`,
   and the recall list does not name the supplier. In Français and 中文
   the export's words read in its language.
+- **MC-4405** *(ADR-098, R7)* The Supplier return PDF, opened by its
+  address until the return's page has Print (step 10). On a return
+  raised from a purchase with the supplier's return number and a note,
+  one item without lots and two lots of another, one lot's code made
+  here with the supplier's lot beside it, open
+  `/api/v1/supplier-returns/<id>/pdf` while it is open: Supplier return
+  and its SR- number, the day it was raised, the supplier's return
+  number, the purchase and the supplier's reference for it; From, the
+  organization with its tax registration; To, the supplier at its
+  address; a row for each lot and one for the item without, each with
+  the item's name and its code in grey under it, the lot, the supplier's
+  lot, the expiry, the quantity with its unit and the reason, Damaged or
+  Wrong item; the note; Collected by, with Name in print, Signature and
+  Date to fill in; no carrier line, and no price or amount anywhere.
+  Ship it back with a carrier and a tracking number and open it again:
+  From names the site the goods left from, at its address, and Carrier
+  and Tracking print under the lines. Undo the ship back: VOID across
+  the top, with the day and why, and no signing block. A cancelled one
+  reads CANCELLED. Set the supplier's documents to 中文 then English:
+  each label in both, each value once, every date like 2026-12-05. A
+  role with Orders' view alone opens it; a role without gets a page
+  saying so, with Back to the supplier return. An unknown id's page
+  reads "This supplier return doesn't exist"; an unknown return
+  authorization's PDF reads "This return authorization doesn't exist",
+  as the authorization's own page does in the app. In Français and 中文
+  the paper's words read in its language.
 
 ## Regressions
 
@@ -8912,3 +8939,5 @@ first.
   the server: MC-4403 added.
 - 2026-12-04: ADR-098, where a supplier return is read, on the server:
   MC-4404 added; MC-3424's raise is now 7 to 8.
+- 2026-12-04: ADR-098, the Supplier return PDF: MC-4405 added; MC-2512
+  counts seven documents.

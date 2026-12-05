@@ -14,8 +14,8 @@ import { escapeHtml } from '../../shared/mail/escape-html';
  * Each document's own page in the app, the way back from its PDF's
  * refusal (ADR-071, amended for #526): the order for the order's four,
  * the purchase order, the pro forma and the packing slip; the invoice,
- * the credit note and the return authorization for theirs. Its 404's
- * title is the app's own where the app has one.
+ * the credit note, the return authorization and the supplier return for
+ * theirs. Its 404's title is the app's own where the app has one.
  */
 const DOCUMENT_PAGES = {
   '/orders/:id': {
@@ -53,9 +53,20 @@ const DOCUMENT_PAGES = {
       id: 'documents.refusal.backToReturnAuthorization',
       defaultMessage: 'Back to the return authorization',
     }),
+    // Its own kind of return, never the supplier return's (ADR-098).
     missing: t({
       id: 'documents.refusal.returnAuthorizationMissing',
-      defaultMessage: 'This return doesn’t exist',
+      defaultMessage: 'This return authorization doesn’t exist',
+    }),
+  },
+  '/supplier-returns/:id': {
+    back: t({
+      id: 'documents.refusal.backToSupplierReturn',
+      defaultMessage: 'Back to the supplier return',
+    }),
+    missing: t({
+      id: 'documents.refusal.supplierReturnMissing',
+      defaultMessage: 'This supplier return doesn’t exist',
     }),
   },
 } satisfies Record<string, { back: Translatable; missing: Translatable }>;

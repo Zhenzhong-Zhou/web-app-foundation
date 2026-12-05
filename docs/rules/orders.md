@@ -4,8 +4,9 @@ What the app allows, refuses and works out for orders, as the code does it
 today: raising a purchase or a sale, duplicating it, its lines and prices,
 confirming, closing and cancelling it, closing a line short, how much has
 come, receiving a purchase, shipping a sale, voiding a shipment, taking a
-return, sending goods back to a supplier, the packing slip and the
-purchase order, Orders' list and who may do what. Each rule links the ADR that decided it, the test that proves it,
+return, sending goods back to a supplier, the packing slip, the
+purchase order and the supplier return's paper, Orders' list and who may
+do what. Each rule links the ADR that decided it, the test that proves it,
 the Help section where a person meets it, and the manual check that walks
 it by hand. Why a rule is so is in its ADR; how to do a task is in the
 [Help guide](../../client/src/help/guides/en/orders.md). How this file is
@@ -942,7 +943,7 @@ its value or any count changes until it is shipped back.
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "words each write, its quantities as the page writes them and no reason or note in the payload, and holds them in the purchase’s History" ·
   MC-4404
 
-## The packing slip and the purchase order
+## The packing slip, the purchase order and the supplier return
 
 - **A purchase prints as a purchase order and a sale as a pro forma
   invoice.** The purchase order has the order's number, its date, the day
@@ -975,26 +976,50 @@ its value or any count changes until it is shipped back.
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·
   MC-R106 ·
   MC-R111
+- **A supplier return prints a paper to travel with the goods:** its
+  number and the day it was raised, the supplier's return number, the
+  purchase and the supplier's reference for it; From, the organization
+  at the site the goods leave from, the one site above every shelf its
+  ship back left from, else the organization's one site, else its
+  registered address; To, the supplier at its address; a row for each
+  lot, or for an item without lots, with the item's names and its code,
+  the lot, the supplier's lot, the expiry, the quantity with its unit and
+  the reason; the carrier and tracking number once given; the note; and
+  Collected by, a signing block of a name in print, a signature and a
+  date. No price and no amount, so whoever may see the return may print
+  it, with `orders.view`. It prints while open, with no carrier yet;
+  once its ship back is undone it prints VOID with the day and why, and
+  cancelled it prints CANCELLED, neither with a signing block. It is in
+  the supplier's document languages as the purchase order is, an item
+  missing a required name refused as there, and a carrier or tracking
+  number of up to 100 characters stays on the paper (#785).
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-paper-to-travel-with-the-goods-r7-14a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the return, prices or not, and another organization’s not at all" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, while open, once shipped back from its site, and void after an undo" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
+  [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
+  [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
+  MC-4405
 - **The packing slip's languages are fixed as the box leaves:** the
   partner's pair, else the organization's, so a slip printed again says
   what the first said.
   [ADR-054](../adr/0054-languages.md) ·
   [test](../../server/test/languages.e2e-spec.ts) "prints a packing slip in the partner pair, else the organization pair, fixed as the box leaves"
 - **In two languages, a label prints in each and its value once, and
-  every date reads YYYY-MM-DD,** on the packing slip, the purchase order
-  and the return authorization: "Shipped / 发货日期 2026-11-30", "Carrier
+  every date reads YYYY-MM-DD,** on the packing slip, the purchase order,
+  the return authorization and the supplier return: "Shipped / 发货日期 2026-11-30", "Carrier
   / 承运商: UPS", "Raised by / 经办人" and the name once, the lots'
   Expires as "2028-07-17". A colon stays only where the first language's
   phrase has one, the first language's way, "承运商 / Carrier：UPS" with
   Chinese first, and a tracking number too long for its line moves to the
   next whole. In one language each prints as before.
   [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the six once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the seven once, its dates as YYYY-MM-DD" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the six as before, in English and in Chinese" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the seven as before, in English and in Chinese" ·
   MC-R124
 
 ## Orders' list

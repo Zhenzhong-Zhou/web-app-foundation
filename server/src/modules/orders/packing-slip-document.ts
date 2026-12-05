@@ -1,4 +1,4 @@
-import type { Column, Content, TableCell } from 'pdfmake/interfaces';
+import type { Content, TableCell } from 'pdfmake/interfaces';
 
 import { dayIn } from '../../common/today';
 import type { DocumentText } from '../../core/documents/document-text';
@@ -13,7 +13,6 @@ import {
   banner,
   block,
   cell,
-  GAP,
   head,
   kindAndNumber,
   linesOf,
@@ -21,8 +20,9 @@ import {
   quantityWithUnit,
   run,
   sideBySide,
+  signingBlock,
 } from '../../core/documents/sheet';
-import { t, type Translatable } from '../../i18n/translate';
+import { t } from '../../i18n/translate';
 import type { PackingSlip } from './dto/shipment-response.dto';
 
 const TITLE = t({
@@ -218,64 +218,19 @@ export function packingSlipDocument(
 
   // For the person unpacking: a paper slip is often signed and kept. Not
   // on a voided one: nothing arrived to sign for.
-  if (!slip.voidedAt) content.push(signingBlock(doc));
+  if (!slip.voidedAt) {
+    content.push(
+      signingBlock(
+        doc,
+        t({
+          id: 'documents.receiverName',
+          defaultMessage: 'Received by (print name)',
+        }),
+      ),
+    );
+  }
 
   return { info: { title }, content };
-}
-
-/**
- * Where the receiver signs (#739): their name in print, the signature and
- * the date, each a ruled line with its label under it, once whatever the
- * slip's languages, each language's label on a line of its own. Never
- * split over two pages.
- */
-function signingBlock(doc: DocumentText): Content {
-  const field = (width: string, label: Translatable): Column => ({
-    width,
-    table: {
-      widths: ['*'],
-      body: [
-        [
-          {
-            stack: doc.lines(label).map((line) => run(line, { fontSize: 9 })),
-          },
-        ],
-      ],
-    },
-    layout: {
-      hLineWidth: (index) => (index === 0 ? 0.75 : 0),
-      vLineWidth: () => 0,
-      paddingLeft: () => 0,
-      paddingRight: () => 0,
-      paddingTop: () => 3,
-      paddingBottom: () => 0,
-    },
-  });
-
-  return {
-    stack: [
-      {
-        columns: [
-          field(
-            '40%',
-            t({
-              id: 'documents.receiverName',
-              defaultMessage: 'Received by (print name)',
-            }),
-          ),
-          field(
-            '40%',
-            t({ id: 'documents.signature', defaultMessage: 'Signature' }),
-          ),
-          field('20%', t({ id: 'documents.date', defaultMessage: 'Date' })),
-        ],
-        columnGap: GAP,
-      },
-    ],
-    unbreakable: true,
-    // Room above the lines to write on.
-    margin: [0, 36, 0, 0],
-  };
 }
 
 /**

@@ -6,16 +6,21 @@ import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
-import { auditLog, productVariants } from '../src/database/schema';
+import { auditLog, lots, productVariants } from '../src/database/schema';
+import { runInTenantContext } from '../src/database/tenant-context';
 import { returnAuthorizationDocument } from '../src/modules/return-authorizations/return-authorization-document';
 import type { ReturnAuthorizationPrint } from '../src/modules/return-authorizations/return-authorization-print.service';
+import { supplierReturnDocument } from '../src/modules/supplier-returns/supplier-return-document';
+import { SupplierReturnPrintService } from '../src/modules/supplier-returns/supplier-return-print.service';
 import { wordsOf } from './utils/document-words';
 import {
+  addMember,
   body,
   createE2eApp,
   createLocation,
   createPartner,
   createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
@@ -23,9 +28,10 @@ import { shippedSale } from './utils/sales';
 
 /**
  * The three documents ADR-071 adds as PDFs: the purchase order, the pro
- * forma invoice and the return authorization. What is on the page is
- * checked by hand (MC-2509 to MC-2511); these hold the routes to their
- * rules: who gets which, what is refused, what is recorded.
+ * forma invoice and the return authorization; and ADR-098's supplier
+ * return. What is on the page is checked by hand (MC-2509 to MC-2511,
+ * MC-4405); these hold the routes to their rules: who gets which, what is
+ * refused, what is recorded, and each field the paper reads.
  */
 describe('Documents as PDF (e2e)', () => {
   let app: INestApplication;
@@ -435,6 +441,332 @@ describe('Documents as PDF (e2e)', () => {
       expect(
         isPdf(await pdf(org, `/v1/return-authorizations/${rma}/pdf`)),
       ).toBe(true);
+    });
+  });
+
+  describe('the supplier return', () => {
+    /**
+     * Two sites, the goods received at North depot: VITC-100 at 4.20 and
+     * ELD-250 by lot at 2.00, one lot's code made here with the
+     * supplier's lot beside it, the other typed as the supplier printed
+     * it. Raised from the purchase, with the supplier's own number.
+     */
+    async function raisedReturn(slug: string) {
+      const org = await registerOrganization(app, slug);
+      const supplier = await createPartner(org.agent, {
+        name: 'Pacific Extracts',
+      });
+      await createLocation(org.agent, { type: 'site', name: 'Main' });
+      const north = await createLocation(org.agent, {
+        type: 'site',
+        name: 'North depot',
+      });
+      await org.agent
+        .put(`/v1/locations/${north}/address`)
+        .send({ line1: '42 Depot Road', city: 'Prince George', country: 'CA' })
+        .expect(204);
+      const vitamin = await createVariant(org.agent, {
+        type: 'good',
+        name: 'Vitamin C',
+        variant: { sku: 'VITC-100' },
+      });
+      const syrup = await createVariant(org.agent, {
+        type: 'good',
+        name: 'Elderberry syrup',
+        variant: { sku: 'ELD-250', tracksLots: true },
+      });
+
+      const order = body<{
+        order: { id: string; lines: { id: string; variantId: string }[] };
+      }>(
+        await org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: supplier,
+            direction: 'purchase',
+            reference: 'Q-7719',
+            lines: [
+              {
+                variantId: vitamin,
+                quantityOrdered: '100',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+              {
+                variantId: syrup,
+                quantityOrdered: '48',
+                unitPrice: '2.00',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await org.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+      const lineOf = (variantId: string) =>
+        order.lines.find((line) => line.variantId === variantId)!.id;
+      const receive = (variantId: string, quantity: string, lot?: object) =>
+        org.agent
+          .post(`/v1/orders/${order.id}/lines/${lineOf(variantId)}/receipts`)
+          .send({ toLocationId: north, quantity, ...(lot ? { lot } : {}) })
+          .expect(201);
+      await receive(vitamin, '100');
+      await receive(syrup, '30', {
+        makeCode: true,
+        supplierLot: 'L2611-A',
+        expiresAt: '2027-06-30',
+      });
+      await receive(syrup, '18', { code: 'ELD-B', expiresAt: '2027-01-15' });
+
+      const lotsOf = await db
+        .select({ id: lots.id, code: lots.code })
+        .from(lots)
+        .where(eq(lots.organizationId, org.organizationId));
+      const made = lotsOf.find((lot) => lot.code !== 'ELD-B')!;
+      const typed = lotsOf.find((lot) => lot.code === 'ELD-B')!;
+
+      const raise = async (payload: object = {}) =>
+        body<{ supplierReturn: { id: string; number: string } }>(
+          await org.agent
+            .post('/v1/supplier-returns')
+            .send({
+              orderId: order.id,
+              supplierReturnNumber: 'PX-RMA-8821',
+              note: 'Seals broken on arrival',
+              lines: [
+                {
+                  variantId: vitamin,
+                  quantity: '12',
+                  reason: 'damaged',
+                  answerWanted: 'credit',
+                },
+                {
+                  variantId: syrup,
+                  reason: 'wrong_item',
+                  answerWanted: 'replace',
+                  lots: [
+                    { lotId: made.id, quantity: '4' },
+                    { lotId: typed.id, quantity: '2' },
+                  ],
+                },
+              ],
+              ...payload,
+            })
+            .expect(201),
+        ).supplierReturn;
+
+      return { org, supplier, vitamin, syrup, made, raise };
+    }
+
+    /** The paper as its route reads it, in the organization's context. */
+    function printOf(
+      org: Awaited<ReturnType<typeof registerOrganization>>,
+      id: string,
+    ) {
+      return runInTenantContext(
+        { userId: org.userId, organizationId: org.organizationId },
+        () => app.get(SupplierReturnPrintService).read(id),
+      );
+    }
+
+    it('draws one for whoever may see the return, prices or not, and another organization’s not at all', async () => {
+      const { org, raise } = await raisedReturn('alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const sr = await raise();
+
+      // Orders without their prices, as a Warehouse holder has them.
+      await customRole(app, org.organizationId, 'Warehouse', ['orders.view']);
+      const warehouse = await addMember(
+        app,
+        org,
+        'warehouse@alpha.example.com',
+        'Warehouse',
+      );
+      const shown = await warehouse
+        .get(`/v1/supplier-returns/${sr.id}/pdf`)
+        .responseType('blob')
+        .expect(200);
+      expect(shown.headers['content-type']).toBe('application/pdf');
+      expect(shown.headers['content-disposition']).toMatch(
+        /^inline; filename="SR-000001\.pdf"/,
+      );
+      expect(isPdf(shown)).toBe(true);
+      const saved = await pdf(
+        org,
+        `/v1/supplier-returns/${sr.id}/pdf?download=1`,
+      );
+      expect(saved.headers['content-disposition']).toMatch(/^attachment;/);
+
+      // Without orders.view, refused; another organization's, not found.
+      await customRole(app, org.organizationId, 'Returns desk', [
+        'return_authorizations.view',
+      ]);
+      const desk = await addMember(
+        app,
+        org,
+        'desk@alpha.example.com',
+        'Returns desk',
+      );
+      await desk.get(`/v1/supplier-returns/${sr.id}/pdf`).expect(403);
+      await beta.agent.get(`/v1/supplier-returns/${sr.id}/pdf`).expect(404);
+    });
+
+    it('prints each field and no price, while open, once shipped back from its site, and void after an undo', async () => {
+      const { org, made, raise } = await raisedReturn('alpha');
+      const sr = await raise();
+      const english = documentText('en', null, 'CA', 'UTC');
+      const words = async () =>
+        wordsOf(supplierReturnDocument(await printOf(org, sr.id), english));
+
+      const open = await printOf(org, sr.id);
+      const opened = await words();
+      for (const field of [
+        'Supplier return',
+        'SR-000001',
+        `Date ${english.dayOf(open.createdAt)}`,
+        'Supplier’s return number PX-RMA-8821',
+        'Purchase order PO-000001',
+        'Supplier’s reference Q-7719',
+        'FROM',
+        open.seller.name,
+        'TO',
+        'Pacific Extracts',
+        'Vitamin C',
+        'VITC-100',
+        'Elderberry syrup',
+        'ELD-250',
+        made.code,
+        'L2611-A',
+        english.day('2027-06-30'),
+        'ELD-B',
+        english.day('2027-01-15'),
+        '12 each',
+        '4 each',
+        '2 each',
+        'Damaged',
+        'Wrong item',
+        'Note: Seals broken on arrival',
+        'COLLECTED BY',
+        'Name in print',
+        'Signature',
+      ]) {
+        expect(opened, field).toContain(field);
+      }
+      // A row for each lot, the untracked item's with none.
+      expect(
+        open.lines.map((line) => [
+          line.sku,
+          line.lotCode,
+          line.supplierLot,
+          line.quantity,
+        ]),
+      ).toEqual([
+        ['ELD-250', 'ELD-B', null, '2.0000'],
+        ['ELD-250', made.code, 'L2611-A', '4.0000'],
+        ['VITC-100', null, null, '12.0000'],
+      ]);
+      // Open, it is packed before it leaves: no carrier yet, and with two
+      // sites and nothing gone, no site is guessed.
+      expect(opened).not.toContain('Carrier');
+      expect(opened).not.toContain('North depot');
+      // No price, no amount, nowhere: not in the read, not on the paper.
+      expect(JSON.stringify(open)).not.toMatch(
+        /unitPrice|currency|amount|4\.2/i,
+      );
+      expect(opened).not.toMatch(/\$|CAD|4\.20/);
+
+      await org.agent
+        .post(`/v1/supplier-returns/${sr.id}/ship-back`)
+        .send({ carrier: 'Purolator', trackingNumber: '3312 8840 119' })
+        .expect(200);
+      const sent = await words();
+      expect(sent).toContain('Carrier: Purolator');
+      expect(sent).toContain('Tracking: 3312 8840 119');
+      // From the site its goods left, at that site's address.
+      expect(sent).toContain('North depot');
+      expect(sent).toContain('42 Depot Road');
+      expect(sent).not.toContain('VOID');
+
+      await org.agent
+        .post(`/v1/supplier-returns/${sr.id}/undo-ship-back`)
+        .send({ reason: 'Recorded a day early' })
+        .expect(200);
+      const undone = await words();
+      expect(undone).toContain('VOID — nothing on this return went back');
+      expect(undone).toContain('Ship back undone');
+      expect(undone).toContain('Recorded a day early');
+      expect(undone).not.toContain('COLLECTED BY');
+
+      // Cancelled, it says so, and nothing is to be signed for.
+      const other = await raise({ supplierReturnNumber: undefined });
+      await org.agent
+        .post(`/v1/supplier-returns/${other.id}/cancel`)
+        .expect(204);
+      const cancelled = wordsOf(
+        supplierReturnDocument(await printOf(org, other.id), english),
+      );
+      expect(cancelled).toContain(
+        'CANCELLED — nothing goes back on this return',
+      );
+      expect(cancelled).not.toContain('COLLECTED BY');
+      expect(cancelled).not.toContain('Supplier’s return number');
+    });
+
+    it('prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for', async () => {
+      const { org, supplier, vitamin, syrup, raise } =
+        await raisedReturn('alpha');
+      await org.agent
+        .patch(`/v1/partners/${supplier}`)
+        .send({ documentLanguage: 'zh-Hans', documentSecondLanguage: 'en' })
+        .expect(204);
+      const productOf = async (variantId: string) =>
+        (
+          await db
+            .select({ productId: productVariants.productId })
+            .from(productVariants)
+            .where(eq(productVariants.id, variantId))
+        )[0].productId;
+      await org.agent
+        .put(`/v1/products/${await productOf(vitamin)}/translations`)
+        .send({ translations: [{ locale: 'zh-Hans', name: '维生素C' }] })
+        .expect(204);
+      const sr = await raise();
+
+      const print = await printOf(org, sr.id);
+      expect([print.language, print.secondLanguage]).toEqual(['zh-Hans', 'en']);
+      expect(
+        print.lines
+          .filter((line) => line.sku === 'VITC-100')
+          .map((line) => [line.description, line.secondDescription]),
+      ).toEqual([['维生素C', 'Vitamin C']]);
+      const words = wordsOf(
+        supplierReturnDocument(
+          print,
+          documentText(print.language, print.secondLanguage, 'CA', 'UTC'),
+        ),
+      );
+      // The day once, as both read it.
+      expect(words).toContain('2027-06-30');
+      expect(words).not.toMatch(/2027年/);
+
+      // Required in Chinese, the syrup has no Chinese name: refused, as
+      // the purchase order is, with the way to the item (ADR-054).
+      await org.agent
+        .patch('/v1/organization')
+        .send({ requiredNameLanguages: ['zh-Hans'] })
+        .expect(204);
+      const refused = await org.agent
+        .get(`/v1/supplier-returns/${sr.id}/pdf`)
+        .expect(409);
+      expect(
+        body<{ code: string; details: { productId: string } }>(refused),
+      ).toMatchObject({
+        code: 'item_name_missing',
+        details: { productId: await productOf(syrup) },
+      });
     });
   });
 });

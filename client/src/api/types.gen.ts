@@ -9581,6 +9581,25 @@ export type SupplierReturnsControllerRemoveAnswerV1Responses = {
 export type SupplierReturnsControllerRemoveAnswerV1Response =
   SupplierReturnsControllerRemoveAnswerV1Responses[keyof SupplierReturnsControllerRemoveAnswerV1Responses];
 
+export type SupplierReturnDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/supplier-returns/{id}/pdf';
+};
+
+export type SupplierReturnDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type SupplierReturnDocumentsControllerPdfV1Response =
+  SupplierReturnDocumentsControllerPdfV1Responses[keyof SupplierReturnDocumentsControllerPdfV1Responses];
+
 export type HealthControllerCheckData = {
   body?: never;
   path?: never;

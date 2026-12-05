@@ -1,0 +1,40 @@
+Supplier return
+SR-000007
+Date Dec 5, 2026
+Supplier’s return number PX-RMA-8821
+Purchase order PO-000031
+Supplier’s reference Q-7719
+FROM
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+Tax registration 123456789 RT0001
+TO
+Pacific Extracts
+88 Mill Street
+Vancouver, BC, V5K 0A1
+CA
+Item
+Lot
+Supplier’s lot
+Expires
+Quantity
+Reason
+Vitamin C 500 mg, 100 tablets
+VITC-100
+VC-0402
+L2611-A
+Jun 30, 2027
+12 box
+Damaged
+Carrier: Purolator
+Tracking: 3312 8840 119
+Note: Seals broken on arrival
+COLLECTED BY
+Name in print
+Signature
+Date
+Packing slip · SO-000017
+Page 1 of 2

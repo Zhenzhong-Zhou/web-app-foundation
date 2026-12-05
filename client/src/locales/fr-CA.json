@@ -2760,7 +2760,7 @@
   "status.missing.person": "Cette personne ne fait pas partie de votre organisation",
   "status.missing.priceList": "Cette liste de prix n’existe pas",
   "status.missing.product": "Cet article n’existe pas",
-  "status.missing.rma": "Ce retour n’existe pas",
+  "status.missing.rma": "Cette autorisation de retour n’existe pas",
   "status.missing.role": "Ce rôle n’existe pas",
   "status.missing.run": "Cet ordre de fabrication n’existe pas",
   "status.notFound.message": "Aucune page à cette adresse. Elle a peut-être été déplacée, ou le lien est erroné.",

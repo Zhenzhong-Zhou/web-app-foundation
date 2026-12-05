@@ -2760,7 +2760,7 @@
   "status.missing.person": "This person isn’t in your organization",
   "status.missing.priceList": "This price list doesn’t exist",
   "status.missing.product": "This item doesn’t exist",
-  "status.missing.rma": "This return doesn’t exist",
+  "status.missing.rma": "This return authorization doesn’t exist",
   "status.missing.role": "This role doesn’t exist",
   "status.missing.run": "This production run doesn’t exist",
   "status.notFound.message": "There is no page at this address. It may have moved, or the link may be wrong.",

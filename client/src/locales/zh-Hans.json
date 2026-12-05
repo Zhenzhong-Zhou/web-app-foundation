@@ -2760,7 +2760,7 @@
   "status.missing.person": "此人不在您的组织中",
   "status.missing.priceList": "此价目表不存在",
   "status.missing.product": "此物品不存在",
-  "status.missing.rma": "此退货不存在",
+  "status.missing.rma": "此退货授权不存在",
   "status.missing.role": "此角色不存在",
   "status.missing.run": "此生产订单不存在",
   "status.notFound.message": "此地址没有页面。页面可能已移动，或链接有误。",
