@@ -23,6 +23,7 @@ import type {
 import { HistoryEntries } from '../audit/history-entries';
 import { useCan } from '../auth/permissions';
 import { DetailLayout } from '../components/detail-layout';
+import { MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
@@ -36,6 +37,7 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useTab } from '../lib/use-tab';
 import { leavesOf } from '../locations/tree';
 import { RaiseRmaDialog } from '../rmas/raise-rma-dialog';
+import { ReturnToSupplierDialog } from '../supplier-returns/return-to-supplier-dialog';
 import { rem } from '../theme/rem';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { AddOrderLineDialog } from './add-order-line-dialog';
@@ -117,6 +119,8 @@ export function OrderDetailPage() {
   const [shipping, setShipping] = useState(false);
 
   const [returning, setReturning] = useState(false);
+  /** Return to supplier…, a purchase's (ADR-098). */
+  const [returningToSupplier, setReturningToSupplier] = useState(false);
   /** The order's title, focused once Close order closes it (103a). */
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -364,6 +368,16 @@ export function OrderDetailPage() {
     (order.status === 'confirmed' || order.status === 'fulfilled') &&
     order.lines.some((line) => line.quantityFulfilled !== '0.0000');
 
+  /**
+   * Return to supplier…, under More (ADR-098, R1): a confirmed or closed
+   * purchase with something received, for whoever raises purchases.
+   */
+  const supplierReturnable =
+    canUpdate &&
+    order.direction === 'purchase' &&
+    (order.status === 'confirmed' || order.status === 'fulfilled') &&
+    order.lines.some((line) => line.quantityFulfilled !== '0.0000');
+
   /** Lines are editable on a draft, and amendable while confirmed (ADR-033). */
   const isDraft = order.status === 'draft';
   const amendable = canUpdate && (isDraft || order.status === 'confirmed');
@@ -577,6 +591,20 @@ export function OrderDetailPage() {
             })}
           </Button>
         )
+      )}
+      {supplierReturnable && (
+        <MoreMenu
+          fullWidth
+          actions={[
+            {
+              label: intl.formatMessage({
+                id: 'supplierReturns.returnToSupplier',
+                defaultMessage: 'Return to supplier…',
+              }),
+              onSelect: () => setReturningToSupplier(true),
+            },
+          ]}
+        />
       )}
       {canUpdate && (
         <OrderStatusActions
@@ -992,6 +1020,18 @@ export function OrderDetailPage() {
           await load();
           setReturns((count) => count + 1);
         }}
+      />
+
+      <ReturnToSupplierDialog
+        key={
+          returningToSupplier
+            ? `supplier-return-${order.id}`
+            : 'supplier-closed'
+        }
+        open={returningToSupplier}
+        orderId={order.id}
+        canSeePrices={can('orders.view_prices')}
+        onClose={() => setReturningToSupplier(false)}
       />
 
       <RaiseRmaDialog

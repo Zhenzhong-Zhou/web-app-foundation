@@ -59,10 +59,13 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useExpiryStatus } from '../lib/use-expiry-status';
+import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
 import { displayWithUnit } from '../products/units';
+import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
+import { wantsReturnToSupplier } from '../supplier-returns/to-return-to-supplier';
 import { rem } from '../theme/rem';
 import { COLOR_OF_TONE } from '../theme/status';
 import { EditLotDialog } from './edit-lot-dialog';
@@ -277,6 +280,13 @@ export function LotTracePage() {
   // for whoever may move stock, as a pile's Actions offer it (review 1).
   const [editing, setEditing] = useState(false);
   const words = useMenuWords();
+  // Return to supplier… (ADR-098; the second board's ways in), focused
+  // when an expired lot's "send it back to its supplier" led here (R9).
+  const [returning, setReturning] = useState(false);
+  const returnButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const askedForReturn = wantsReturnToSupplier(location.state);
+  useFocusWhen(returnButton, askedForReturn && !!trace);
 
   if (error) {
     return (
@@ -336,11 +346,25 @@ export function LotTracePage() {
               : undefined
           }
           actions={
-            can('stock.move') && (
-              <Button onClick={openDialog(() => setEditing(true))}>
-                {words.editLot}
-              </Button>
-            )
+            <>
+              {can('orders.update') && (
+                <Button
+                  ref={returnButton}
+                  variant="outlined"
+                  onClick={openDialog(() => setReturning(true))}
+                >
+                  {intl.formatMessage({
+                    id: 'supplierReturns.returnToSupplier',
+                    defaultMessage: 'Return to supplier…',
+                  })}
+                </Button>
+              )}
+              {can('stock.move') && (
+                <Button onClick={openDialog(() => setEditing(true))}>
+                  {words.editLot}
+                </Button>
+              )}
+            </>
           }
           // The item's name its way to the item's page, with products.view
           // (review 6).
@@ -637,6 +661,21 @@ export function LotTracePage() {
         onSaved={reload}
         onItsPage
       />
+
+      {returning && (
+        <ReturnToSupplierLauncher
+          item={{
+            variantId: trace.lot.variantId,
+            sku: trace.lot.sku,
+            name: trace.lot.description,
+            tracksLots: true,
+            lot: { id: trace.lot.id, code: trace.lot.code },
+          }}
+          sources={trace.sources}
+          canSeePrices={can('orders.view_prices')}
+          onClose={() => setReturning(false)}
+        />
+      )}
     </Stack>
   );
 }

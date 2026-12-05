@@ -24,6 +24,8 @@ import type {
   StockGroupedControllerByCodeV1Data,
   StockGroupedControllerByLotV1Data,
   StoredFile,
+  SupplierReturnDetail,
+  SupplierReturnLine,
 } from '../api/types.gen';
 
 /**
@@ -157,6 +159,15 @@ export type ReturnAuthorizationStatus = ReturnAuthorizationSummary['status'];
 export type ReturnResolution = ReturnAuthorizationLine['resolution'];
 
 export type RunStatus = RunDetail['status'];
+
+/** A supplier return's four statuses (ADR-098): open, sent, closed, cancelled. */
+export type SupplierReturnStatus = SupplierReturnDetail['status'];
+
+/** Why a supplier return's line goes back: the fixed six (ADR-098, A4). */
+export type SupplierReturnReason = SupplierReturnLine['reason'];
+
+/** What a line asks of the supplier, and what they answered (R5). */
+export type SupplierReturnAnswer = SupplierReturnLine['answerWanted'];
 
 export type ValuationKind = LotCostEntry['kind'];
 

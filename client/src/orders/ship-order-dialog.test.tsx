@@ -624,8 +624,12 @@ describe('ShipOrderDialog', () => {
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
     ).toContain(
-      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
+      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
     );
+    // Its way back to the supplier, the lot's page (ADR-098, R9).
+    expect(
+      screen.getByRole('link', { name: 'send it back to its supplier' }),
+    ).toHaveAttribute('href', '/lots/lot-CALM-2410');
     expect(screen.getByRole('columnheader', { name: 'Shelf' })).toBeVisible();
     // What the lots must add up to, as the page writes a quantity (48).
     expect(screen.getByText('Must add up to 50.')).toBeInTheDocument();

@@ -75,6 +75,8 @@ interface More {
   orderId?: string;
   /** A production run released, for its Record output. */
   runId?: string;
+  /** A supplier return raised (ADR-098). */
+  supplierReturnId?: string;
 }
 
 interface Seed {
@@ -826,6 +828,104 @@ const SCREENS: Screen[] = [
   { name: 'invoices', path: () => '/invoices', ready: heading },
   { name: 'credit notes', path: () => '/credit-notes', ready: heading },
   { name: 'returns', path: () => '/return-authorizations', ready: heading },
+  {
+    // A supplier return (ADR-098), open, its money drawn for the Owner.
+    name: 'a supplier return',
+    path: (seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api, seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            supplierReturnNumber: 'PX-RMA-8821',
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    ready: (page) => page.getByText('Credit expected, before tax'),
+  },
+  {
+    // Return to supplier… from a purchase (ADR-098, R1): what it received,
+    // by lot, its places and the credit expected as the preview sends it.
+    name: 'a purchase, Return to supplier…',
+    path: (seed) => `/orders/${seed.more.orderId}`,
+    more: async (api, seed) => {
+      const { order } = await created<{
+        order: { id: string; lines: { id: string }[] };
+      }>(
+        await api.post('/v1/orders', {
+          data: {
+            partnerId: seed.partnerId,
+            direction: 'purchase',
+            lines: [
+              {
+                variantId: seed.variantId,
+                quantityOrdered: '10',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      const confirmed = await api.patch(`/v1/orders/${order.id}`, {
+        data: { status: 'confirmed' },
+      });
+      expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+      await created(
+        await api.post(
+          `/v1/orders/${order.id}/lines/${order.lines[0]!.id}/receipts`,
+          {
+            data: {
+              toLocationId: seed.locationId,
+              quantity: '10',
+              lot: { code: 'A11Y-SR-1', expiresAt: daysFromNow(200) },
+            },
+          },
+        ),
+      );
+      return { orderId: order.id };
+    },
+    open: async (page) => {
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page
+        .getByRole('menuitem', { name: 'Return to supplier…', exact: true })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByLabel('Return from lot A11Y-SR-1')
+        .fill('2');
+    },
+    ready: (page) =>
+      page.getByRole('dialog').getByTestId('credit-expected').filter({
+        hasText: 'CA$8.40',
+      }),
+  },
+  {
+    // Return to supplier… with no purchase (ADR-098, 2b), from a lot
+    // received by hand.
+    name: 'a lot, Return to supplier… with no purchase',
+    path: (seed) => `/lots/${seed.lotId}`,
+    open: (page) =>
+      page.getByRole('button', { name: 'Return to supplier…' }).click(),
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Return to supplier · no purchase order' })
+        .getByRole('textbox', { name: 'Quantity' }),
+  },
   { name: 'production', path: () => '/production', ready: heading },
   { name: 'items', path: () => '/items', ready: heading },
   {

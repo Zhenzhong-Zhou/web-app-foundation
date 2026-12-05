@@ -54,7 +54,7 @@ Quand un emplacement plus haut expédie davantage, la ligne dit lequel choisir p
 
 ## Un lot périmé {#expired}
 
-Un lot est périmé après son dernier jour : le jour même, il part encore. L’expédition et le lancement d’un ordre ne prennent jamais un lot périmé, qu’ils choisissent les lots eux-mêmes ou que vous les choisissiez, et un lot sans date de péremption, ou dont la date reste à ajouter, n’est jamais périmé. Dans **Choisir les lots**, un lot périmé est listé pour que vous le voyiez, indique **Expiré depuis 35 jours**, et n’accepte aucune quantité. La ligne sous le tableau dit quoi en faire : le retirer du stock dans Inventaire avec **Corriger le compte**. Quand il reste trop peu de bon stock, la ligne avant **Expédier** et le refus disent combien sont périmés. Les actions propres à l’Inventaire, **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**, prennent encore n’importe quel lot : c’est ainsi que le stock périmé sort.
+Un lot est périmé après son dernier jour : le jour même, il part encore. L’expédition et le lancement d’un ordre ne prennent jamais un lot périmé, qu’ils choisissent les lots eux-mêmes ou que vous les choisissiez, et un lot sans date de péremption, ou dont la date reste à ajouter, n’est jamais périmé. Dans **Choisir les lots**, un lot périmé est listé pour que vous le voyiez, indique **Expiré depuis 35 jours**, et n’accepte aucune quantité. La ligne sous le tableau dit quoi en faire : le retirer du stock dans Inventaire avec **Corriger le compte**, ou le renvoyer à son fournisseur avec **Retourner au fournisseur…** sur la page du lot, vers laquelle la ligne mène. Quand il reste trop peu de bon stock, la ligne avant **Expédier** et le refus disent combien sont périmés. Les actions propres à l’Inventaire, **Déplacer…**, **Sortie de stock…**, **Envoyer un échantillon…** et **Corriger le compte…**, prennent encore n’importe quel lot : c’est ainsi que le stock périmé sort.
 
 ## Un client qui exige des jours restants {#days-left}
 
@@ -140,7 +140,7 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - Une commande pour laquelle des marchandises ont déjà été déplacées ne peut pas être annulée. Choisissez plutôt **Clore la commande**.
 - Aucun article ne peut être ajouté à une commande confirmée. Créez une nouvelle commande pour cet article.
 - Une ligne ne peut plus changer une fois des marchandises reçues dessus. Choisissez **Clore incomplète** sur la ligne, et créez une nouvelle commande pour le reste.
-- Un lot périmé ne peut pas être expédié, même choisi à la main. Retirez-le du stock avec **Corriger le compte** dans Inventaire.
+- Un lot périmé ne peut pas être expédié, même choisi à la main. Retirez-le du stock avec **Corriger le compte** dans Inventaire, ou renvoyez-le à son fournisseur avec **Retourner au fournisseur…** sur la page du lot.
 - Une vente dont la liste de prélèvement n’est plus à jour ne peut pas être expédiée tant que les lots ne sont pas réglés : un lot imprimé a quitté sa tablette ou est périmé, ou la quantité n’est pas celle qui a été imprimée. Choisissez les lots, ou réimprimez la liste.
 - Un brouillon, une vente annulée ou entièrement expédiée, et un achat n’ont pas de liste de prélèvement.
 - Là où votre organisation expédie d’après une liste de prélèvement imprimée, une ligne absente de la dernière liste imprimée depuis l’emplacement choisi ne peut pas partir. Imprimez la liste à nouveau, ou laissez la ligne de côté.

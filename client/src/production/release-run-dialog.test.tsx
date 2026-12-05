@@ -571,10 +571,17 @@ describe('ReleaseRunDialog lots', () => {
       screen.queryByLabelText('Use from lot BLEND-1910'),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /has expired, so it cannot ship or go into a run\. Write it off on Inventory with Correct the count\./,
-      ),
-    ).toHaveTextContent(/^BLEND-1910 has expired/);
+      screen
+        .getAllByRole('alert')
+        .map((alert) => alert.textContent)
+        .filter((text) => text?.startsWith('BLEND-1910')),
+    ).toEqual([
+      'BLEND-1910 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
+    ]);
+    // Its way back to the supplier, the lot's page (ADR-098, R9).
+    expect(
+      screen.getByRole('link', { name: 'send it back to its supplier' }),
+    ).toHaveAttribute('href', '/lots/lot-old');
     expect(screen.getByLabelText('Use from lot BLEND-2609')).toHaveValue(
       '30.0000',
     );

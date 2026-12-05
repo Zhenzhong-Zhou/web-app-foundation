@@ -50,7 +50,7 @@ import type {
   StockCodeSort,
   StockLotSort,
 } from '../lib/api-names';
-import { nameAndCode } from '../lib/format';
+import { itemName as itemNameOf, nameAndCode } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { leftFrom } from '../lib/return-focus';
@@ -75,6 +75,7 @@ import { categoryPlaces } from '../products/item-list';
 import { PRODUCT_TYPES, productTypeLabel } from '../products/product-types';
 import { NO_RECEIVE } from '../products/receive-line';
 import { StartTrackingDialog } from '../products/start-tracking-dialog';
+import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
 import { rem } from '../theme/rem';
 import { CountInDialog, type CountInItem } from './count-in-dialog';
 import { EditLotDialog } from './edit-lot-dialog';
@@ -325,6 +326,8 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   );
   const [editingLot, setEditingLot] = useState<Pile | null>(null);
   const [movingToLot, setMovingToLot] = useState<Pile | null>(null);
+  // Return to supplier… (ADR-098): the pile's lot, or its item.
+  const [returning, setReturning] = useState<Pile | null>(null);
   const [countingIn, setCountingIn] = useState<CountInItem | null>(null);
   // Count it in… from Receive stock's Found in a count, at its place (R12).
   const [foundAt, setFoundAt] = useState<string | null>(null);
@@ -358,6 +361,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
     onLeave: (variantId) => leftFrom(routed.key, variantId),
     onEditLot: setEditingLot,
     onMoveToLot: setMovingToLot,
+    onReturnToSupplier: can('orders.update') ? setReturning : undefined,
     onReorder: setReordering,
     onReceive: (variantId) => {
       setReceivingItem(variantId);
@@ -1122,6 +1126,23 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
             openReceived({ variantId: countingIn.variantId, locationId });
             await refresh();
           }}
+        />
+      )}
+
+      {returning && (
+        <ReturnToSupplierLauncher
+          item={{
+            variantId: returning.variantId,
+            sku: returning.sku,
+            name: itemNameOf(returning.productName, returning.variantName),
+            tracksLots: returning.lotId !== null,
+            ...(returning.lotId &&
+              returning.lotCode && {
+                lot: { id: returning.lotId, code: returning.lotCode },
+              }),
+          }}
+          canSeePrices={can('orders.view_prices')}
+          onClose={() => setReturning(null)}
         />
       )}
 

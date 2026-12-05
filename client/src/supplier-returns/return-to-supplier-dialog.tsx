@@ -1,0 +1,696 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Skeleton,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { type FormEvent, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { useNavigate } from 'react-router-dom';
+
+import type {
+  SupplierReturnableLine,
+  SupplierReturnablePurchase,
+  SupplierReturnEnvelope,
+} from '../api/types.gen';
+import { DialogFooter } from '../components/dialog-footer';
+import { FormError } from '../components/form-error';
+import { LotLink } from '../components/lot-link';
+import { Reference } from '../components/reference';
+import { intl as appIntl } from '../i18n/intl';
+import { PlacePath } from '../inventory/place-path';
+import { api } from '../lib/api';
+import { sumDecimals, toScaled } from '../lib/decimal';
+import {
+  displayQuantity,
+  formatDay,
+  formatMoney,
+  NO_VALUE,
+  SEPARATOR,
+} from '../lib/format';
+import { useResource } from '../lib/use-resource';
+import { useSubmit } from '../lib/use-submit';
+import {
+  FIRST_TERMS,
+  isMore,
+  type LineTerms,
+  type RaiseBody,
+  type RaiseLine,
+  readQuantity,
+  without,
+} from './raise-body';
+import { CreditExpected, ItemNameCode, TermsFields } from './raise-parts';
+import { useCreditPreview } from './use-credit-preview';
+
+/** A line's own quantity field, or one lot's of a tracked line. */
+const lineField = (line: SupplierReturnableLine) =>
+  `return-quantity-${line.orderLineId}`;
+const lotField = (line: SupplierReturnableLine, lotId: string) =>
+  `return-quantity-${line.orderLineId}-${lotId}`;
+
+/** What the dialog sends, and the fields that refused what was typed. */
+interface Checked {
+  body: RaiseBody | null;
+  errors: Record<string, string>;
+}
+
+/**
+ * Return to supplier… from a purchase (ADR-098, R1, R2; the second board,
+ * left): only what the purchase received, each tracked line's lots with
+ * how much came on this order, how much is on hand and where, and the
+ * most that can still go, as the server sent it. Nothing leaves stock:
+ * raising says what will go back, and why; Ship back moves it later.
+ *
+ * The dialog checks what is typed against the server's figures before
+ * asking, each refusal at its field (ADR-025's exact sums, as Release's;
+ * the server still decides), and the credit expected is the server's
+ * preview (S3b), never a sum drawn here (ADR-055).
+ */
+export function ReturnToSupplierDialog({
+  open,
+  orderId,
+  focusLotId,
+  canSeePrices,
+  onClose,
+}: {
+  open: boolean;
+  orderId: string;
+  /** From a lot's page: its field takes focus, the lot chosen. */
+  focusLotId?: string;
+  /** orders.view_prices: the credit expected is asked and drawn. */
+  canSeePrices: boolean;
+  onClose: () => void;
+}) {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const { data, error, reload } = useResource<{
+    purchase: SupplierReturnablePurchase;
+  }>(open ? `/supplier-returns/returnable/${orderId}` : null);
+  const purchase = data?.purchase ?? null;
+
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [terms, setTerms] = useState<Record<string, LineTerms>>({});
+  const [supplierNumber, setSupplierNumber] = useState('');
+  const [note, setNote] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const {
+    submitting,
+    error: refusal,
+    reset,
+    submit,
+  } = useSubmit<string>(
+    (id) => {
+      onClose();
+      void navigate(`/supplier-returns/${id}`, { state: { raised: true } });
+    },
+    {
+      success: intl.formatMessage({
+        id: 'supplierReturns.raised',
+        defaultMessage: 'Return raised. Ship it back when the goods leave.',
+      }),
+    },
+  );
+
+  const checked = purchase
+    ? check(purchase, quantities, terms, supplierNumber, note)
+    : null;
+  // Asked only once what is typed reads as quantities (S3b).
+  const credit = useCreditPreview(
+    open && canSeePrices && checked?.body && !hasQuantityErrors(checked)
+      ? checked.body
+      : null,
+  );
+
+  function close() {
+    if (submitting) return;
+    reset();
+    onClose();
+  }
+
+  function change(field: string, value: string) {
+    setQuantities((current) => ({ ...current, [field]: value }));
+    setErrors((current) => without(current, field));
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!purchase || !checked) return;
+    setErrors(checked.errors);
+    const first = Object.keys(checked.errors)[0];
+    if (first) {
+      // The first refused field, in the dialog's order (#310).
+      document.getElementById(first)?.focus();
+      return;
+    }
+    void submit(async () => {
+      const { supplierReturn } = await api<SupplierReturnEnvelope>(
+        '/supplier-returns',
+        { method: 'POST', body: JSON.stringify(checked.body) },
+      );
+      return supplierReturn.id;
+    });
+  }
+
+  const lines = purchase?.lines ?? [];
+  const firstField = focusLotId
+    ? lines
+        .filter((line) => line.lots.some((lot) => lot.lotId === focusLotId))
+        .map((line) => lotField(line, focusLotId))[0]
+    : lines
+        .filter((line) => !isNothing(line.canStillGo))
+        .map((line) =>
+          line.tracksLots && line.lots[0]
+            ? lotField(line, line.lots[0].lotId)
+            : lineField(line),
+        )[0];
+
+  return (
+    <Dialog open={open} onClose={close} fullWidth maxWidth="md">
+      <form noValidate onSubmit={handleSubmit}>
+        <DialogTitle>
+          {intl.formatMessage(
+            {
+              id: 'supplierReturns.raise.title',
+              defaultMessage: 'Return to supplier · {order}',
+            },
+            {
+              order: <Reference>{purchase?.orderNumber ?? ''}</Reference>,
+            },
+          )}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={3}>
+            <DialogContentText>
+              {intl.formatMessage(
+                {
+                  id: 'supplierReturns.raise.intro',
+                  defaultMessage:
+                    '{supplier}. Nothing leaves stock yet: this says what will go back, and why.',
+                },
+                { supplier: purchase?.partnerName ?? '' },
+              )}
+            </DialogContentText>
+
+            {refusal && <FormError message={refusal} />}
+
+            {!purchase && error && (
+              <Alert
+                severity="error"
+                action={
+                  <Button color="inherit" onClick={() => void reload()}>
+                    {intl.formatMessage({
+                      id: 'common.tryAgain',
+                      defaultMessage: 'Try again',
+                    })}
+                  </Button>
+                }
+              >
+                {error}
+              </Alert>
+            )}
+            {!purchase && !error && <Skeleton height={160} />}
+
+            {lines.map((line) => (
+              <ReturnableLine
+                key={line.orderLineId}
+                line={line}
+                quantities={quantities}
+                errors={errors}
+                terms={terms[line.orderLineId] ?? FIRST_TERMS}
+                chosen={chosenLines(checked).has(line.variantId)}
+                preview={credit.preview}
+                canSeePrices={canSeePrices}
+                firstField={firstField}
+                onQuantity={change}
+                onTerms={(next) =>
+                  setTerms((current) => ({
+                    ...current,
+                    [line.orderLineId]: next,
+                  }))
+                }
+              />
+            ))}
+
+            {purchase && (
+              <>
+                <TextField
+                  id="return-supplier-number"
+                  label={intl.formatMessage({
+                    id: 'supplierReturns.supplierReturnNumber',
+                    defaultMessage: 'Supplier’s return number',
+                  })}
+                  value={supplierNumber}
+                  onChange={(event) => setSupplierNumber(event.target.value)}
+                  helperText={intl.formatMessage({
+                    id: 'supplierReturns.supplierReturnNumber.help',
+                    defaultMessage:
+                      'Their own number for this return. Leave it empty and add it later.',
+                  })}
+                  slotProps={{ htmlInput: { maxLength: 100 } }}
+                />
+                <TextField
+                  id="return-note"
+                  label={intl.formatMessage({
+                    id: 'inventory.note',
+                    defaultMessage: 'Note',
+                  })}
+                  multiline
+                  value={note}
+                  onChange={(event) => {
+                    setNote(event.target.value);
+                    change('return-note', event.target.value);
+                  }}
+                  error={!!errors['return-note']}
+                  helperText={errors['return-note']}
+                  slotProps={{ htmlInput: { maxLength: 1000 } }}
+                />
+                {canSeePrices && <CreditExpected {...credit} />}
+              </>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogFooter
+          submitting={submitting}
+          onCancel={close}
+          disabled={!purchase}
+          label={intl.formatMessage({
+            id: 'supplierReturns.raise.action',
+            defaultMessage: 'Raise return',
+          })}
+          pendingLabel={intl.formatMessage({
+            id: 'orders.create.raising',
+            defaultMessage: 'Raising…',
+          })}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+/** One received line: what came, what can still go, and how much goes. */
+function ReturnableLine({
+  line,
+  quantities,
+  errors,
+  terms,
+  chosen,
+  preview,
+  canSeePrices,
+  firstField,
+  onQuantity,
+  onTerms,
+}: {
+  line: SupplierReturnableLine;
+  quantities: Record<string, string>;
+  errors: Record<string, string>;
+  terms: LineTerms;
+  chosen: boolean;
+  preview: ReturnType<typeof useCreditPreview>['preview'];
+  canSeePrices: boolean;
+  firstField: string | undefined;
+  onQuantity: (field: string, value: string) => void;
+  onTerms: (terms: LineTerms) => void;
+}) {
+  const intl = useIntl();
+  const allGone = isNothing(line.canStillGo);
+  const seesPlaces = line.lots.some((lot) =>
+    lot.places.some((place) => place.locationName !== null),
+  );
+  const amount = preview?.lines.find((row) => row.variantId === line.variantId);
+
+  return (
+    <Box component="section" aria-label={line.sku}>
+      <Typography sx={{ fontWeight: 600 }}>
+        <ItemNameCode name={line.description} code={line.sku} />
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+        {allGone
+          ? intl.formatMessage(
+              {
+                id: 'supplierReturns.raise.allReturned',
+                defaultMessage: '{received} received. All returned.',
+              },
+              { received: displayQuantity(line.received) },
+            )
+          : intl.formatMessage(
+              {
+                id: 'supplierReturns.raise.lineFigures',
+                defaultMessage:
+                  '{received} received, {onReturns} already returned, {canStillGo} can still go',
+              },
+              {
+                received: displayQuantity(line.received),
+                onReturns: displayQuantity(line.onReturns),
+                canStillGo: displayQuantity(line.canStillGo),
+              },
+            )}
+      </Typography>
+
+      {!allGone && !line.tracksLots && (
+        <TextField
+          id={lineField(line)}
+          label={intl.formatMessage(
+            {
+              id: 'supplierReturns.raise.return',
+              defaultMessage: 'Return {sku}',
+            },
+            { sku: line.sku },
+          )}
+          autoFocus={firstField === lineField(line)}
+          value={quantities[lineField(line)] ?? ''}
+          onChange={(event) => onQuantity(lineField(line), event.target.value)}
+          error={!!errors[lineField(line)]}
+          helperText={errors[lineField(line)]}
+          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+          sx={{ maxWidth: { sm: '50%' } }}
+        />
+      )}
+
+      {!allGone && line.tracksLots && (
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'inventory.lot',
+                    defaultMessage: 'Lot',
+                  })}
+                </TableCell>
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'inventory.lot.expires',
+                    defaultMessage: 'Expires',
+                  })}
+                </TableCell>
+                <TableCell align="right">
+                  {intl.formatMessage({
+                    id: 'supplierReturns.raise.came',
+                    defaultMessage: 'Came on this order',
+                  })}
+                </TableCell>
+                <TableCell align="right">
+                  {intl.formatMessage({
+                    id: 'supplierReturns.raise.onHand',
+                    defaultMessage: 'On hand now',
+                  })}
+                </TableCell>
+                {seesPlaces && (
+                  <TableCell>
+                    {intl.formatMessage({
+                      id: 'supplierReturns.raise.where',
+                      defaultMessage: 'Where',
+                    })}
+                  </TableCell>
+                )}
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'supplierReturns.raise.returnColumn',
+                    defaultMessage: 'Return',
+                  })}
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {line.lots.map((lot) => {
+                const field = lotField(line, lot.lotId);
+                return (
+                  <TableRow key={lot.lotId}>
+                    <TableCell>
+                      <LotLink id={lot.lotId} code={lot.code} />
+                      {lot.supplierLot && (
+                        <Typography
+                          variant="caption"
+                          component="div"
+                          sx={{ color: 'text.secondary' }}
+                        >
+                          {intl.formatMessage(
+                            {
+                              id: 'inventory.lot.supplierLotIs',
+                              defaultMessage: 'Supplier’s lot {code}',
+                            },
+                            { code: lot.supplierLot },
+                          )}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {lot.expiresAt ? formatDay(lot.expiresAt) : NO_VALUE}
+                    </TableCell>
+                    <TableCell align="right">
+                      {displayQuantity(lot.came)}
+                    </TableCell>
+                    <TableCell align="right">
+                      {displayQuantity(lot.onHand)}
+                    </TableCell>
+                    {seesPlaces && (
+                      <TableCell>
+                        {lot.places.map((place) => (
+                          <Typography
+                            key={place.locationId}
+                            variant="body2"
+                            component="div"
+                          >
+                            <PlacePath place={place} />
+                            {SEPARATOR}
+                            {displayQuantity(place.quantity)}
+                            {!place.isAvailable && (
+                              <Typography
+                                component="span"
+                                variant="caption"
+                                sx={{ color: 'text.secondary', ml: 0.5 }}
+                              >
+                                {intl.formatMessage({
+                                  id: 'supplierReturns.raise.notAvailable',
+                                  defaultMessage: 'Not available',
+                                })}
+                              </Typography>
+                            )}
+                          </Typography>
+                        ))}
+                      </TableCell>
+                    )}
+                    <TableCell sx={{ minWidth: '8rem' }}>
+                      <TextField
+                        id={field}
+                        size="small"
+                        label={intl.formatMessage(
+                          {
+                            id: 'supplierReturns.raise.returnLot',
+                            defaultMessage: 'Return from lot {code}',
+                          },
+                          { code: lot.code },
+                        )}
+                        autoFocus={firstField === field}
+                        value={quantities[field] ?? ''}
+                        onChange={(event) =>
+                          onQuantity(field, event.target.value)
+                        }
+                        error={!!errors[field]}
+                        helperText={errors[field]}
+                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+
+      {chosen && (
+        <Stack spacing={1} sx={{ mt: 2 }}>
+          <TermsFields
+            idPrefix={`return-${line.orderLineId}`}
+            label={line.sku}
+            terms={terms}
+            onChange={onTerms}
+          />
+          {canSeePrices && amount && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {amount.amount === null
+                ? intl.formatMessage({
+                    id: 'supplierReturns.raise.unpriced',
+                    defaultMessage:
+                      'No price on the line, so no credit expected.',
+                  })
+                : intl.formatMessage(
+                    {
+                      id: 'supplierReturns.raise.lineAmount',
+                      defaultMessage:
+                        '{amount}, at {price} each, the line’s price',
+                    },
+                    {
+                      amount: formatMoney(amount.amount, amount.currency),
+                      price: formatMoney(amount.unitPrice, amount.currency),
+                    },
+                  )}
+            </Typography>
+          )}
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
+/** A quantity of nothing, however written (ADR-025). */
+function isNothing(value: string): boolean {
+  return toScaled(value) === 0n;
+}
+
+function hasQuantityErrors(checked: Checked): boolean {
+  return Object.keys(checked.errors).some((field) =>
+    field.startsWith('return-quantity-'),
+  );
+}
+
+function chosenLines(checked: Checked | null): Set<string> {
+  return new Set(checked?.body?.lines.map((line) => line.variantId) ?? []);
+}
+
+/**
+ * What is typed, read as raising takes it, and each field that cannot be
+ * sent: a quantity that is not one, more than can still go, more of a lot
+ * than came on this order; nothing at all; Other with no note.
+ */
+function check(
+  purchase: SupplierReturnablePurchase,
+  quantities: Record<string, string>,
+  terms: Record<string, LineTerms>,
+  supplierNumber: string,
+  note: string,
+): Checked {
+  const errors: Record<string, string> = {};
+  const lines: RaiseLine[] = [];
+  const words = intlWords();
+
+  for (const line of purchase.lines) {
+    const lineTerms = terms[line.orderLineId] ?? FIRST_TERMS;
+    if (!line.tracksLots) {
+      const field = lineField(line);
+      const { value, error } = readQuantity(quantities[field] ?? '');
+      if (error) errors[field] = error;
+      else if (value && isMore(value, line.canStillGo)) {
+        errors[field] = words.moreThanCanGo(line, purchase.orderNumber);
+      }
+      if (value)
+        lines.push({
+          variantId: line.variantId,
+          quantity: value,
+          ...lineTerms,
+        });
+      continue;
+    }
+    const lots: { lotId: string; quantity: string }[] = [];
+    for (const lot of line.lots) {
+      const field = lotField(line, lot.lotId);
+      const { value, error } = readQuantity(quantities[field] ?? '');
+      if (error) errors[field] = error;
+      else if (value && isMore(value, lot.came)) {
+        errors[field] = words.moreOfLotThanCame(
+          lot.code,
+          lot.came,
+          purchase.orderNumber,
+        );
+      }
+      if (value) lots.push({ lotId: lot.lotId, quantity: value });
+    }
+    if (lots.length === 0) continue;
+    // Only a check before asking, never shown (ADR-025's exact sum).
+    const total = sumDecimals(lots.map((lot) => lot.quantity));
+    const limit = toScaled(line.canStillGo);
+    if (total !== null && limit !== null && total > limit) {
+      errors[lotField(line, lots[0]!.lotId)] ??= words.moreThanCanGo(
+        line,
+        purchase.orderNumber,
+      );
+    }
+    lines.push({ variantId: line.variantId, lots, ...lineTerms });
+  }
+
+  if (lines.length === 0 && Object.keys(errors).length === 0) {
+    const first = purchase.lines.find((line) => !isNothing(line.canStillGo));
+    if (first) {
+      errors[
+        first.tracksLots && first.lots[0]
+          ? lotField(first, first.lots[0].lotId)
+          : lineField(first)
+      ] = words.nothing();
+    }
+  }
+  if (lines.some((line) => line.reason === 'other') && note.trim() === '') {
+    errors['return-note'] = words.otherNeedsNote();
+  }
+
+  return {
+    body:
+      lines.length === 0
+        ? null
+        : {
+            orderId: purchase.orderId,
+            ...(supplierNumber.trim() && {
+              supplierReturnNumber: supplierNumber.trim(),
+            }),
+            ...(note.trim() && { note: note.trim() }),
+            lines,
+          },
+    errors,
+  };
+}
+
+/** The refusals the dialog says before asking, the server's own words. */
+function intlWords() {
+  const intl = appIntl();
+  return {
+    moreThanCanGo: (line: SupplierReturnableLine, order: string) =>
+      intl.formatMessage(
+        {
+          id: 'supplierReturns.raise.moreThanCanGo',
+          defaultMessage:
+            '{left, select, 0 {No more of {sku} can go back on {order}.} other {Only {left} more of {sku} can go back on {order}.}} {received} {received, select, 1 {was} other {were}} received and {onReturns} {onReturns, select, 1 {is} other {are}} already on returns.',
+        },
+        {
+          sku: line.sku,
+          order,
+          left: displayQuantity(line.canStillGo),
+          received: displayQuantity(line.received),
+          onReturns: displayQuantity(line.onReturns),
+        },
+      ),
+    moreOfLotThanCame: (lot: string, came: string, order: string) =>
+      intl.formatMessage(
+        {
+          id: 'supplierReturns.raise.moreOfLotThanCame',
+          defaultMessage:
+            'Only {came} of lot {lot} came on {order}, so no more of it can go back.',
+        },
+        { lot, came: displayQuantity(came), order },
+      ),
+    nothing: () =>
+      intl.formatMessage({
+        id: 'supplierReturns.raise.nothing',
+        defaultMessage: 'Say how much of at least one item goes back.',
+      }),
+    otherNeedsNote: () =>
+      intl.formatMessage({
+        id: 'supplierReturns.raise.otherNeedsNote',
+        defaultMessage:
+          'A line whose reason is Other needs a note saying why it goes back.',
+      }),
+  };
+}

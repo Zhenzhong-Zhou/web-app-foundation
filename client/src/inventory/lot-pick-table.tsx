@@ -1,5 +1,6 @@
 import {
   Alert,
+  Link,
   Table,
   TableBody,
   TableCell,
@@ -12,12 +13,14 @@ import {
 import type { Theme } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
+import { Link as RouterLink } from 'react-router-dom';
 
 import type { IssuePlanLot } from '../api/types.gen';
 import { ExpiryChip } from '../components/expiry-chip';
 import { LotLink } from '../components/lot-link';
 import { Reference } from '../components/reference';
 import { displayQuantity, NO_VALUE } from '../lib/format';
+import { TO_RETURN_TO_SUPPLIER } from '../supplier-returns/to-return-to-supplier';
 import { paletteOf } from '../theme/palette-of';
 import { rem } from '../theme/rem';
 
@@ -210,9 +213,22 @@ export function LotPickTable<L extends PickableLot>({
             {
               id: 'orders.ship.lotExpired',
               defaultMessage:
-                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
+                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or <link>send it back to its supplier</link>.',
             },
-            { code: <Reference>{lot.code}</Reference> },
+            {
+              code: <Reference>{lot.code}</Reference>,
+              // The lot's page, focus on Return to supplier… (ADR-098, R9).
+              link: (chunks: ReactNode[]) => (
+                <Link
+                  component={RouterLink}
+                  to={`/lots/${lot.lotId}`}
+                  state={TO_RETURN_TO_SUPPLIER}
+                  underline="always"
+                >
+                  {chunks}
+                </Link>
+              ),
+            },
           )}
         </Alert>
       ))}

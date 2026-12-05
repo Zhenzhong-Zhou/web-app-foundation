@@ -1,0 +1,323 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
+import type {
+  SupplierReturnablePurchase,
+  SupplierReturnCreditPreview,
+} from '../api/types.gen';
+import { server } from '../test/setup';
+import { ReturnToSupplierDialog } from './return-to-supplier-dialog';
+
+const PURCHASE: SupplierReturnablePurchase = {
+  orderId: 'po-31',
+  orderNumber: 'PO-000031',
+  status: 'confirmed',
+  partnerId: 'pacific',
+  partnerName: 'Pacific Extracts',
+  lines: [
+    {
+      orderLineId: 'line-vitc',
+      variantId: 'v-vitc',
+      productId: 'p-vitc',
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 tablets',
+      tracksLots: true,
+      received: '100.0000',
+      onReturns: '0.0000',
+      canStillGo: '100.0000',
+      unitPrice: '4.2000',
+      currency: 'CAD',
+      lots: [
+        {
+          lotId: 'lot-0402',
+          code: 'VC-0402',
+          supplierLot: 'L2611-A',
+          expiresAt: '2027-06-30',
+          came: '60.0000',
+          onHand: '52.0000',
+          places: [
+            {
+              locationId: 'quarantine',
+              locationName: 'Quarantine',
+              locationCode: null,
+              locationPath: ['Main'],
+              isAvailable: false,
+              quantity: '8.0000',
+            },
+          ],
+        },
+        {
+          lotId: 'lot-0403',
+          code: 'VC-0403',
+          supplierLot: null,
+          expiresAt: '2027-08-31',
+          came: '40.0000',
+          onHand: '40.0000',
+          places: [],
+        },
+      ],
+    },
+    {
+      orderLineId: 'line-cap',
+      variantId: 'v-cap',
+      productId: 'p-cap',
+      sku: 'CAP-38',
+      description: 'Bottle caps 38 mm',
+      tracksLots: false,
+      received: '500.0000',
+      onReturns: '460.0000',
+      canStillGo: '40.0000',
+      unitPrice: '0.0500',
+      currency: 'CAD',
+      lots: [],
+    },
+  ],
+};
+
+const preview = (amount: string): { credit: SupplierReturnCreditPreview } => ({
+  credit: {
+    lines: [
+      {
+        variantId: 'v-vitc',
+        unitPrice: '4.2000',
+        currency: 'CAD',
+        amount,
+      },
+    ],
+    creditExpected: [{ currency: 'CAD', amount }],
+  },
+});
+
+function renderDialog({
+  canSeePrices = true,
+  focusLotId,
+}: { canSeePrices?: boolean; focusLotId?: string } = {}) {
+  return render(
+    <MemoryRouter initialEntries={['/orders/po-31']}>
+      <Routes>
+        <Route
+          path="/orders/po-31"
+          element={
+            <ReturnToSupplierDialog
+              open
+              orderId="po-31"
+              focusLotId={focusLotId}
+              canSeePrices={canSeePrices}
+              onClose={() => undefined}
+            />
+          }
+        />
+        <Route path="/supplier-returns/:id" element={<p>The return</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function returnable() {
+  return http.get('/api/v1/supplier-returns/returnable/po-31', () =>
+    HttpResponse.json({ purchase: PURCHASE }),
+  );
+}
+
+describe('ReturnToSupplierDialog', () => {
+  it('lists only what the purchase received, each lot with how much came, is on hand and where, focus on the first quantity', async () => {
+    server.use(returnable());
+    renderDialog();
+
+    const first = await screen.findByLabelText('Return from lot VC-0402');
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(
+      screen.getByText('100 received, 0 already returned, 100 can still go'),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'VC-0402' })).toHaveAttribute(
+      'href',
+      '/lots/lot-0402',
+    );
+    expect(screen.getByText('Supplier’s lot L2611-A')).toBeVisible();
+    expect(screen.getByText('Not available')).toBeVisible();
+    expect(screen.getByLabelText('Return CAP-38')).toBeVisible();
+  });
+
+  it('puts the focus on the lot a lot’s page chose', async () => {
+    server.use(returnable());
+    renderDialog({ focusLotId: 'lot-0403' });
+
+    const chosen = await screen.findByLabelText('Return from lot VC-0403');
+    await waitFor(() => expect(chosen).toHaveFocus());
+  });
+
+  it('says at the field how much may still go, and sends nothing', async () => {
+    const user = userEvent.setup();
+    let raised = 0;
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns', () => {
+        raised += 1;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    renderDialog({ canSeePrices: false });
+
+    const caps = await screen.findByLabelText('Return CAP-38');
+    await user.type(caps, '41');
+    await user.type(screen.getByLabelText('Return from lot VC-0402'), '61');
+    await user.click(screen.getByRole('button', { name: 'Raise return' }));
+
+    expect(
+      screen.getByText(
+        'Only 60 of lot VC-0402 came on PO-000031, so no more of it can go back.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Only 40 more of CAP-38 can go back on PO-000031. 500 were received and 460 are already on returns.',
+      ),
+    ).toBeVisible();
+    // The first refused field, in the dialog's order.
+    expect(screen.getByLabelText('Return from lot VC-0402')).toHaveFocus();
+    expect(raised).toBe(0);
+  });
+
+  it('sends each line’s lots or quantity with its reason and answer wanted, and opens the return raised', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(
+          { supplierReturn: { id: 'sr-7' } },
+          { status: 201 },
+        );
+      }),
+    );
+    renderDialog({ canSeePrices: false });
+
+    await user.type(
+      await screen.findByLabelText('Return from lot VC-0402'),
+      '12',
+    );
+    await user.type(screen.getByLabelText('Return CAP-38'), '20');
+    await user.click(screen.getByLabelText('Reason, CAP-38'));
+    await user.click(
+      await screen.findByRole('option', { name: 'Too many delivered' }),
+    );
+    await user.type(
+      screen.getByLabelText('Supplier’s return number'),
+      'PX-RMA-8821',
+    );
+    await user.click(screen.getByRole('button', { name: 'Raise return' }));
+
+    expect(await screen.findByText('The return')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        orderId: 'po-31',
+        supplierReturnNumber: 'PX-RMA-8821',
+        lines: [
+          {
+            variantId: 'v-vitc',
+            lots: [{ lotId: 'lot-0402', quantity: '12' }],
+            reason: 'damaged',
+            answerWanted: 'credit',
+          },
+          {
+            variantId: 'v-cap',
+            quantity: '20',
+            reason: 'too_many',
+            answerWanted: 'credit',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('shows the credit expected as the preview sent it, and never an answer for earlier quantities over a later one', async () => {
+    const user = userEvent.setup();
+    let releaseFirst: () => void = () => undefined;
+    const firstHeld = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns/preview', async ({ request }) => {
+        const body = (await request.json()) as {
+          lines: { lots: { quantity: string }[] }[];
+        };
+        const quantity = body.lines[0]!.lots[0]!.quantity;
+        if (quantity === '1') {
+          // The earlier question, answered after the later one.
+          await firstHeld;
+          return HttpResponse.json(preview('4.20'));
+        }
+        return HttpResponse.json(preview('50.40'));
+      }),
+    );
+    renderDialog();
+
+    const lot = await screen.findByLabelText('Return from lot VC-0402');
+    await user.type(lot, '1');
+    // The earlier question is out once typing pauses.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await user.type(lot, '2');
+
+    const figure = screen.getByTestId('credit-expected');
+    await waitFor(() => expect(figure).toHaveTextContent('CA$50.40'));
+    expect(figure).toHaveAttribute('aria-busy', 'false');
+    expect(
+      screen.getByText('CA$50.40, at CA$4.20 each, the line’s price'),
+    ).toBeVisible();
+
+    releaseFirst();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(figure).toHaveTextContent('CA$50.40');
+  });
+
+  it('says a failed preview beside the figure, and still raises', async () => {
+    const user = userEvent.setup();
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns/preview', () =>
+        HttpResponse.json(
+          { statusCode: 503, message: 'The server is busy.' },
+          { status: 503 },
+        ),
+      ),
+      http.post('/api/v1/supplier-returns', () =>
+        HttpResponse.json({ supplierReturn: { id: 'sr-8' } }, { status: 201 }),
+      ),
+    );
+    renderDialog();
+
+    await user.type(await screen.findByLabelText('Return CAP-38'), '4');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /^Not worked out: .+ Raising works it out again\.$/,
+    );
+    await user.click(screen.getByRole('button', { name: 'Raise return' }));
+    expect(await screen.findByText('The return')).toBeVisible();
+  });
+
+  it('neither asks nor draws the credit expected for a reader without prices', async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns/preview', () => {
+        asked += 1;
+        return HttpResponse.json(preview('0.20'));
+      }),
+    );
+    renderDialog({ canSeePrices: false });
+
+    await user.type(await screen.findByLabelText('Return CAP-38'), '4');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(asked).toBe(0);
+    expect(
+      screen.queryByText('Credit expected, before tax'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('credit-expected')).not.toBeInTheDocument();
+  });
+});

@@ -763,7 +763,22 @@ function NotUsableLine({ code }: { code: CodeStanding }) {
       </Line>
     );
   }
-  return <Line tone="error">{notUsableWhy(code, intl)}</Line>;
+  return (
+    <>
+      <Line tone="error">{notUsableWhy(code, intl)}</Line>
+      {/* Expired stock's two ways out (ADR-098, R9): it never said
+          either here. */}
+      {!isZero(code.expired) && (
+        <Line>
+          {intl.formatMessage({
+            id: 'products.stock.expiredWayOut',
+            defaultMessage:
+              'Send expired stock back to its supplier with Return to supplier… on its lot’s page, or write it off on Inventory with Correct the count.',
+          })}
+        </Line>
+      )}
+    </>
+  );
 }
 
 /** What can still be promised, or what the orders want beyond it. */

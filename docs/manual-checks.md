@@ -1191,7 +1191,8 @@ a second organization.
   lots. In Choose lots, the table Ship draws too *(#282)*, each lot's
   code is a link to its trace, and the expired lot reads "Expired N days
   ago" with no field, the line under the table saying to write it off on
-  Inventory with Correct the count; Use
+  Inventory with Correct the count or send it back to its supplier, the
+  second a link to the lot's page with focus on Return to supplier…; Use
   earliest expiry closes the table. Sent by hand anyway, Release is
   refused, naming the lot and saying the same. With too few good lots
   there, the dialog says before Release how short the place is across
@@ -1359,7 +1360,9 @@ a second organization.
   quantity; FOC-2609-01 is listed once for each shelf, its code a link
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
-  the count, and the one under the quantities reads "Must add up to
+  the count or send it back to its supplier, the second a link to
+  FOC-2510-01's page with focus on Return to supplier…, and the one
+  under the quantities reads "Must add up to
   338." On a phone, 390 px wide, the table scrolls sideways and its Lot
   column stays in view, as in Release's Choose lots. Cancel, and Use
   these lots
@@ -5882,8 +5885,8 @@ site, after a deploy that changes the setting, the route or the relay.
   lot shipped back has it under `sentBack`, never under `recipients`,
   and the recall list does not name the supplier. In Français and 中文
   the export's words read in its language.
-- **MC-4405** *(ADR-098, R7)* The Supplier return PDF, opened by its
-  address until the return's page has Print (step 10). On a return
+- **MC-4405** *(ADR-098, R7)* The Supplier return PDF, opened by Print
+  on the return's page, or by its address. On a return
   raised from a purchase with the supplier's return number and a note,
   one item without lots and two lots of another, one lot's code made
   here with the supplier's lot beside it, open
@@ -5908,6 +5911,46 @@ site, after a deploy that changes the setting, the route or the relay.
   authorization's PDF reads "This return authorization doesn't exist",
   as the authorization's own page does in the app. In Français and 中文
   the paper's words read in its language.
+- **MC-4406** *(ADR-098, R1, R2, R7, R9)* The return's page and raising
+  one. On a confirmed purchase that received 100 of a tracked item as
+  lots of 60 and 40, one place marked not available holding 8 of the
+  first, and 50 of an untracked one, open More, then Return to
+  supplier…: "Return to supplier · PO-…", the supplier and "Nothing
+  leaves stock yet"; each item its name, its code grey after, "100
+  received, 0 already returned, 100 can still go"; the tracked one's
+  lots each a link, with the supplier's lot, the expiry, Came on this
+  order, On hand now and Where, "Not available" beside that place; focus
+  on the first lot's Return. Escape: focus back on More. Type 51 of the
+  untracked one and press Raise return: under it, "Only 50 more of … can
+  go back on PO-… 50 were received and 0 are already on returns.", focus
+  on it, nothing raised. Type 12 of the first lot: Reason and Answer
+  wanted show for it, and, as a role that sees prices, "Credit expected,
+  before tax" reads CA$50.40 a moment after the typing stops, greyed
+  while it is worked out, the line's "CA$50.40, at CA$4.20 each, the
+  line's price" beside it; a role without See prices sees neither. Raise
+  return: the return's page, SR-…, focus on its title, "Return raised.
+  Ship it back when the goods leave.", Open, the supplier and the
+  purchase as links, raised on the day by whom, the supplier's return
+  number, the lines with their lots as links, the reason and Credit, and
+  the credit expected; Print opens the paper; Inventory is as it was;
+  the browser's Back is the purchase. Edit: change the quantity and the
+  supplier's return number, save, and the page reads them. Cancel
+  return asks first, "Cancel SR-…?", and the page reads Cancelled with
+  no Edit. On a lot's page, Return to supplier… opens its purchase's
+  dialog with that lot's field focused; on a lot received by hand from a
+  supplier, a Stock row's Actions › Return to supplier… opens "Return to
+  supplier · no purchase order", that supplier first ("First in the
+  list: whoever this stock was received from."), the item and the lot
+  named, a typed price and currency giving the credit expected; Cancel,
+  focus back on Actions. Returns' New supplier return asks which
+  purchase, found by its number or supplier, or No purchase order. A
+  role with Orders' view alone reads the page with no Edit or Cancel and
+  "Your role does not include changing supplier returns. To do more,
+  ask …". Once shipped back, the status reads "Sent, waiting for the
+  supplier · N days", counted in the organization's days. An item's
+  Where it stands, with expired stock not usable, says to send it back
+  to its supplier from its lot's page or write it off. In Français and
+  中文 every word reads in its language.
 
 ## Regressions
 
@@ -8941,3 +8984,7 @@ first.
   MC-4404 added; MC-3424's raise is now 7 to 8.
 - 2026-12-04: ADR-098, the Supplier return PDF: MC-4405 added; MC-2512
   counts seven documents.
+- 2026-12-04: ADR-098, the return's page, raising one from a purchase
+  and with none, its four ways in, and an expired lot's "send it back to
+  its supplier" again (R9): MC-4406 added; MC-4405 opened by Print; two
+  Choose lots checks name the link again.

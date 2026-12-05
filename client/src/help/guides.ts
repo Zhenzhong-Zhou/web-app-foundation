@@ -141,7 +141,11 @@ export const GUIDES = {
     sections: ['issue', 'credit'],
   },
   returns: {
-    routes: ['/return-authorizations', '/return-authorizations/:id'],
+    routes: [
+      '/return-authorizations',
+      '/return-authorizations/:id',
+      '/supplier-returns/:id',
+    ],
     label: NAV_LABELS.returns,
     sections: ['authorize'],
   },

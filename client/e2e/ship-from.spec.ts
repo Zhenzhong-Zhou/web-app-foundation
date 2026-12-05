@@ -103,8 +103,12 @@ test('Choose lots opens the line’s lots, an expired lot taking no quantity, an
   );
   await expect(ship.getByLabel('Ship from lot F-2410')).toHaveCount(0);
   await expect(ship).toContainText(
-    'F-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
+    'F-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
   );
+  // Its way back to the supplier, the lot's page (ADR-098, R9).
+  await expect(
+    ship.getByRole('link', { name: 'send it back to its supplier' }),
+  ).toHaveAttribute('href', /^\/lots\/[\w-]+$/);
 
   await ship.getByRole('button', { name: 'Cancel' }).first().click();
   await expect(choose).toBeFocused();

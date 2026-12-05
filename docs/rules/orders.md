@@ -942,6 +942,45 @@ its value or any count changes until it is shipped back.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "words each write, its quantities as the page writes them and no reason or note in the payload, and holds them in the purchase’s History" ·
   MC-4404
+- **Return to supplier… is offered four ways, to whoever may change
+  orders:** under a purchase's More once it is confirmed or closed with
+  something received; on a lot's page and in a Stock row's Actions,
+  where a lot received on one purchase opens that purchase's dialog with
+  the lot chosen, and any other stock the dialog with no purchase,
+  offering first whoever its receipt names; and Returns' New supplier
+  return, which asks for the purchase first, or No purchase order.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s More, then Return to supplier…: what was received and its lots, focus on the first quantity; Escape, focus on More (row 1)" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a lot’s page, Return to supplier…: its purchase’s dialog, the lot chosen; Cancel, back on the page (row 4)" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a Stock row’s Actions, Return to supplier…: a lot received by hand opens the dialog with no purchase, its supplier first; Cancel, its row (row 4)" ·
+  MC-4406
+- **Raising says at its field what cannot go,** before the server is
+  asked: more of a line than can still go, in the server's own words, and
+  more of a lot than came on the purchase; the server still decides, and
+  a refusal of its own is said above the form.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "more than can still go is refused at its field, focus on it, nothing saved (row 3)" ·
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says at the field how much may still go, and sends nothing" ·
+  MC-4406
+- **The credit expected while raising is the server's preview,** asked a
+  moment after the quantities stop changing, the answer to what is
+  entered now alone drawn, greyed while the next is worked out, and a
+  failed one said beside the figure without holding back Raise return;
+  without orders.view_prices it is neither asked nor drawn.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "shows the credit expected as the preview sent it, and never an answer for earlier quantities over a later one" ·
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says a failed preview beside the figure, and still raises" ·
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "neither asks nor draws the credit expected for a reader without prices" ·
+  MC-4406
+- **A return's page offers Edit and Cancel return while it is open,** to
+  whoever may change orders, Cancel asking first; a reader who may not
+  reads it with one line saying whom to ask, and its money only with
+  orders.view_prices. Print is there for whoever may see it, but on a
+  cancelled return.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws no money and no change for a reader with orders.view alone, and says whom to ask" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "asks before cancelling, and reads the return again after" ·
+  MC-4406
 
 ## The packing slip, the purchase order and the supplier return
 

@@ -39,6 +39,7 @@ import {
   RolesPage,
   SessionsPage,
   StockValuePage,
+  SupplierReturnPage,
   TaxCodesPage,
   YourActivityPage,
 } from './pages';
@@ -100,6 +101,7 @@ export const SIGNED_IN_ROUTES: SignedInRoute[] = [
   { path: '/credit-notes/:id', page: CreditNoteDetailPage },
   { path: '/return-authorizations', page: RmasPage },
   { path: '/return-authorizations/:id', page: RmaDetailPage },
+  { path: '/supplier-returns/:id', page: SupplierReturnPage },
   { path: '/production', page: ProductionOrdersPage },
   { path: '/production/:id', page: ProductionOrderDetailPage },
 ];

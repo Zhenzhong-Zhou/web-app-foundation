@@ -193,6 +193,11 @@ export const RmaDetailPage = lazyNamed(
   'RmaDetailPage',
 );
 
+export const SupplierReturnPage = lazyNamed(
+  () => import('./supplier-returns/supplier-return-page'),
+  'SupplierReturnPage',
+);
+
 export const ProductionOrdersPage = lazyNamed(
   () => import('./production/production-orders-page'),
   'ProductionOrdersPage',

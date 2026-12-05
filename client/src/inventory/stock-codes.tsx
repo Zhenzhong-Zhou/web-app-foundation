@@ -84,6 +84,8 @@ export interface StockHandlers {
   onEditLot: (row: Pile) => void;
   /** Move to another lot… (ADR-094, R20). */
   onMoveToLot: (row: Pile) => void;
+  /** Return to supplier… (ADR-098), for whoever may raise one. */
+  onReturnToSupplier?: (row: Pile) => void;
   onReorder: (item: ReorderItem) => void;
   /** Receive stock, the dialog with this item filled in (ADR-093 v3). */
   onReceive: (variantId: string) => void;
@@ -1418,6 +1420,7 @@ export function PileActions({
       onLeave={handlers.onLeave}
       onEditLot={handlers.onEditLot}
       onMoveToLot={handlers.onMoveToLot}
+      onReturnToSupplier={handlers.onReturnToSupplier}
       buttonRef={buttonRef}
     />
   );

@@ -986,7 +986,9 @@ file is kept is in the [README](README.md).
   MC-608 · MC-611 · MC-502 · MC-504 · MC-514
 - **An expired lot chosen by hand, for a shipment or a release, is
   refused,** naming the lot and saying to write it off on Inventory with
-  Correct the count; nothing moves.
+  Correct the count, or send it back to its supplier; nothing moves. On
+  the screen, under Choose lots, the second is a link to the lot's page,
+  focus on Return to supplier….
   Inventory's own Move, Ship out, Send sample and Correct the count still
   take any lot, which is how expired stock leaves.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·

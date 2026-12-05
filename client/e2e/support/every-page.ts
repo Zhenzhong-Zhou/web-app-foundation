@@ -45,6 +45,7 @@ export async function everyPage(api: APIRequestContext): Promise<PageToOpen[]> {
     '/invoices/:id': `/invoices/${ids.invoiceId}`,
     '/credit-notes/:id': `/credit-notes/${ids.creditNoteId}`,
     '/return-authorizations/:id': `/return-authorizations/${ids.rmaId}`,
+    '/supplier-returns/:id': `/supplier-returns/${ids.supplierReturnId}`,
     '/production/:id': `/production/${ids.runId}`,
     '/settings/roles/:id': `/settings/roles/${ids.roleId}`,
     '/settings/roles/:id/edit': `/settings/roles/${ids.roleId}/edit`,
@@ -196,6 +197,23 @@ async function seedEveryPage(api: APIRequestContext) {
       },
     }),
   );
+  // A return to the supplier with no purchase, as the hand receipt had
+  // none (ADR-098, 2b).
+  const { supplierReturn } = await created<{ supplierReturn: { id: string } }>(
+    await api.post('/v1/supplier-returns', {
+      data: {
+        partnerId: partner.id,
+        lines: [
+          {
+            variantId: product.variantId,
+            lots: [{ lotId: movement.lotId, quantity: '1' }],
+            reason: 'damaged',
+            answerWanted: 'credit',
+          },
+        ],
+      },
+    }),
+  );
 
   const { productionOrder } = await created<{
     productionOrder: { id: string };
@@ -232,6 +250,7 @@ async function seedEveryPage(api: APIRequestContext) {
     invoiceId: invoice.id,
     creditNoteId: creditNote.id,
     rmaId: returnAuthorization.id,
+    supplierReturnId: supplierReturn.id,
     runId: productionOrder.id,
     priceListId: priceList.id,
   };

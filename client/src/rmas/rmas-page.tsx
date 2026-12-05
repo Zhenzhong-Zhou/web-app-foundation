@@ -1,4 +1,5 @@
 import {
+  Button,
   Link,
   Paper,
   Skeleton,
@@ -8,10 +9,12 @@ import {
   TableHead,
   TableRow,
 } from '@mui/material';
+import { useState } from 'react';
 import { defineMessages, type MessageDescriptor, useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
 import type { ReturnAuthorizationSummary } from '../api/types.gen';
+import { useCan } from '../auth/permissions';
 import { DateRangeFilter } from '../components/date-range-filter';
 import { EmptyState } from '../components/empty-state';
 import { FilterRow } from '../components/filter-row';
@@ -25,11 +28,13 @@ import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import type { ReturnAuthorizationStatus } from '../lib/api-names';
 import { withInstants } from '../lib/date-range';
 import { formatDay } from '../lib/format';
+import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useKeysetList } from '../lib/use-keyset-list';
 import { day, oneOf, useListFilters } from '../lib/use-list-filters';
 import { useListSearch, withSearch } from '../lib/use-list-search';
+import { NewSupplierReturnDialog } from '../supplier-returns/new-supplier-return-dialog';
 import { STATUS_TONES } from '../theme/status';
 import { rmaStatus } from './rma-labels';
 
@@ -78,6 +83,10 @@ function query(filter: Filter): string {
  */
 export function RmasPage() {
   const intl = useIntl();
+  const can = useCan();
+  // New supplier return (ADR-098), for whoever raises purchases; Returns'
+  // To suppliers tab takes it in with the tabs.
+  const [raising, setRaising] = useState(false);
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const filter = filters.status;
   const { text, setText, search } = useListSearch();
@@ -115,7 +124,27 @@ export function RmasPage() {
           defaultMessage:
             'Return authorizations: what a customer may send back, and whether it is credited, replaced or neither. Raise one from the sale it concerns.',
         })}
+        actions={
+          can('orders.update') && (
+            <Button
+              variant="outlined"
+              onClick={openDialog(() => setRaising(true))}
+            >
+              {intl.formatMessage({
+                id: 'supplierReturns.new.title',
+                defaultMessage: 'New supplier return',
+              })}
+            </Button>
+          )
+        }
       />
+
+      {raising && (
+        <NewSupplierReturnDialog
+          canSeePrices={can('orders.view_prices')}
+          onClose={() => setRaising(false)}
+        />
+      )}
 
       {/* The one filter row (ADR-055), as on Orders and Invoices. */}
       <FilterRow
