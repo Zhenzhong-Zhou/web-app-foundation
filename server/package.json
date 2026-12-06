@@ -139,6 +139,9 @@
   "overrides": {
     "@esbuild-kit/core-utils": {
       "esbuild": "0.28.2"
+    },
+    "@nestjs/cli": {
+      "minimatch": "11.0.10"
     }
   }
 }
