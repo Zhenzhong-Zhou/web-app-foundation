@@ -160,9 +160,23 @@ describe('Where it stands (ADR-093, R8)', () => {
   it('says how expired stock leaves, and nothing of it where none has expired', async () => {
     const WAY_OUT =
       'Send expired stock back to its supplier with Return to supplier… on its lot’s page, or write it off on Inventory with Correct the count.';
-    const { unmount } = renderStanding([standing()], ['stock.view']);
+    const { unmount } = renderStanding(
+      [standing()],
+      ['stock.view', 'orders.update'],
+    );
     expect(await screen.findByText(WAY_OUT)).toBeVisible();
     unmount();
+
+    // Return to supplier… is orders.update's: a role without it is told
+    // whom it is for.
+    const view = renderStanding([standing()], ['stock.view']);
+    expect(
+      await screen.findByText(
+        'Write expired stock off on Inventory with Correct the count, or ask whoever may change orders to send it back to its supplier.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(WAY_OUT)).not.toBeInTheDocument();
+    view.unmount();
 
     renderStanding(
       [standing({ notUsable: '4.0000', expired: '0.0000' })],

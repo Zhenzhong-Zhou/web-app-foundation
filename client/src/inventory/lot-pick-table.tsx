@@ -16,6 +16,7 @@ import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
 import type { IssuePlanLot } from '../api/types.gen';
+import { useCan } from '../auth/permissions';
 import { ExpiryChip } from '../components/expiry-chip';
 import { LotLink } from '../components/lot-link';
 import { Reference } from '../components/reference';
@@ -124,6 +125,7 @@ export function LotPickTable<L extends PickableLot>({
   idOf?: (lot: L) => string;
 }) {
   const intl = useIntl();
+  const mayReturn = useCan()('orders.update');
   const firstOpen = lots.find((lot) => takesExpired || !lot.expired);
   // Said once for a lot, though it sits on two shelves of a site.
   const expired = takesExpired
@@ -250,27 +252,39 @@ export function LotPickTable<L extends PickableLot>({
 
       {expired.map((lot) => (
         <Alert key={lot.lotId ?? ''} severity="warning">
-          {intl.formatMessage(
-            {
-              id: 'orders.ship.lotExpired',
-              defaultMessage:
-                '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or <link>send it back to its supplier</link>.',
-            },
-            {
-              code: <Reference>{lot.code}</Reference>,
-              // The lot's page, focus on Return to supplier… (ADR-098, R9).
-              link: (chunks: ReactNode[]) => (
-                <Link
-                  component={RouterLink}
-                  to={`/lots/${lot.lotId}`}
-                  state={TO_RETURN_TO_SUPPLIER}
-                  underline="always"
-                >
-                  {chunks}
-                </Link>
-              ),
-            },
-          )}
+          {/* Sending it back is orders.update's: a role without it is told
+              whom it is for, never offered a link it would be refused at
+              (the design language's "A main action the role cannot use"). */}
+          {!mayReturn
+            ? intl.formatMessage(
+                {
+                  id: 'orders.ship.lotExpiredAsk',
+                  defaultMessage:
+                    '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or ask whoever may change orders to send it back to its supplier.',
+                },
+                { code: <Reference>{lot.code}</Reference> },
+              )
+            : intl.formatMessage(
+                {
+                  id: 'orders.ship.lotExpired',
+                  defaultMessage:
+                    '{code} has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or <link>send it back to its supplier</link>.',
+                },
+                {
+                  code: <Reference>{lot.code}</Reference>,
+                  // The lot's page, focus on Return to supplier… (ADR-098, R9).
+                  link: (chunks: ReactNode[]) => (
+                    <Link
+                      component={RouterLink}
+                      to={`/lots/${lot.lotId}`}
+                      state={TO_RETURN_TO_SUPPLIER}
+                      underline="always"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                },
+              )}
         </Alert>
       ))}
     </>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,6 +9,7 @@ import type {
   SupplierReturnShipBackNeed,
   SupplierReturnShipBackPlace,
 } from '../api/types.gen';
+import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { ShipBackDialog } from './ship-back-dialog';
 
@@ -170,7 +171,7 @@ function renderDialog({
   onEdit?: (focusOn: 'quantity' | 'supplierNumber', edited: () => void) => void;
   onShipped?: () => Promise<void>;
 } = {}) {
-  render(
+  renderWithAuth(
     <MemoryRouter>
       <ShipBackDialog
         open

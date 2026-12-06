@@ -1013,7 +1013,9 @@ file is kept is in the [README](README.md).
   refused,** naming the lot and saying to write it off on Inventory with
   Correct the count, or send it back to its supplier; nothing moves. On
   the screen, under Choose lots, the second is a link to the lot's page,
-  focus on Return to supplier….
+  focus on Return to supplier…, for whoever may change orders; a role
+  that may not is told to ask one who may, with no link, as Where it
+  stands tells it of a code's expired stock.
   Inventory's own Move, Ship out, Send sample and Correct the count still
   take any lot, which is how expired stock leaves.
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--not-by-hand-either-on-a-shipment-or-a-release-1a) ·

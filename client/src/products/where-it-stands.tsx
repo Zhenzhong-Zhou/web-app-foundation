@@ -752,6 +752,7 @@ function Empty({ code, handlers }: { code: CodeStanding; handlers: Handlers }) {
 /** "12 not usable: expired, at a place not available", or all usable. */
 function NotUsableLine({ code }: { code: CodeStanding }) {
   const intl = useIntl();
+  const mayReturn = useCan()('orders.update');
   if (isZero(code.onHand)) return null;
   if (isZero(code.notUsable)) {
     return (
@@ -770,11 +771,19 @@ function NotUsableLine({ code }: { code: CodeStanding }) {
           either here. */}
       {!isZero(code.expired) && (
         <Line>
-          {intl.formatMessage({
-            id: 'products.stock.expiredWayOut',
-            defaultMessage:
-              'Send expired stock back to its supplier with Return to supplier… on its lot’s page, or write it off on Inventory with Correct the count.',
-          })}
+          {/* Return to supplier… is orders.update's: a role without it
+              is told whom it is for. */}
+          {mayReturn
+            ? intl.formatMessage({
+                id: 'products.stock.expiredWayOut',
+                defaultMessage:
+                  'Send expired stock back to its supplier with Return to supplier… on its lot’s page, or write it off on Inventory with Correct the count.',
+              })
+            : intl.formatMessage({
+                id: 'products.stock.expiredWayOutAsk',
+                defaultMessage:
+                  'Write expired stock off on Inventory with Correct the count, or ask whoever may change orders to send it back to its supplier.',
+              })}
         </Line>
       )}
     </>

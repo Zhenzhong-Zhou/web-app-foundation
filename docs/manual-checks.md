@@ -1379,7 +1379,9 @@ a second organization.
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
   the count or send it back to its supplier, the second a link to
-  FOC-2510-01's page with focus on Return to supplier…, and the one
+  FOC-2510-01's page with focus on Return to supplier… (as a role with
+  Ship and no Orders' change, the line says to ask whoever may change
+  orders, with no link), and the one
   under the quantities reads "Must add up to
   338." On a phone, 390 px wide, the table scrolls sideways and its Lot
   column stays in view, as in Release's Choose lots. Cancel, and Use

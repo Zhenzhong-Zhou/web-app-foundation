@@ -150,7 +150,12 @@ function printedLot(code: string, over: Partial<PrintedLot> = {}): PrintedLot {
 }
 
 /** Signed in as Dana Lee, whose name the names' buttons fill in (R16). */
-function renderDialog(order: OrderDetail, locations: Location[] = []) {
+function renderDialog(
+  order: OrderDetail,
+  locations: Location[] = [],
+  // Whoever ships here may change orders too, unless a test says not.
+  permissions: string[] = ['orders.update'],
+) {
   const onShipped = vi.fn();
   const onPrinted = vi.fn();
   renderWithAuth(
@@ -164,7 +169,7 @@ function renderDialog(order: OrderDetail, locations: Location[] = []) {
         onPrinted={onPrinted}
       />
     </MemoryRouter>,
-    { user: { name: 'Dana Lee' } },
+    { user: { name: 'Dana Lee' }, permissions },
   );
   return { onShipped, onPrinted };
 }
