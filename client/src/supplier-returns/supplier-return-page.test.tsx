@@ -382,7 +382,7 @@ describe('SupplierReturnPage', () => {
       within(dialog).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('4.0000');
     await user.click(within(dialog).getByRole('combobox', { name: 'To' }));
-    await user.click(screen.getByRole('option', { name: 'Quarantine' }));
+    await user.click(screen.getByRole('option', { name: 'Quarantine (not available)' }));
     await user.click(within(dialog).getByRole('button', { name: 'Move' }));
 
     await waitFor(() => expect(moved).toHaveLength(1));

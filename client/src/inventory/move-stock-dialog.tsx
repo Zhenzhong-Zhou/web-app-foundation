@@ -402,9 +402,20 @@ export function MoveStockDialog({
                     'Only locations that hold stock directly are listed.',
                 })}
               >
+                {/* A place marked not available says so: where goods set
+                    apart wait, the step before they go back to a supplier
+                    (ADR-098's review 20). */}
                 {elsewhere.map((location) => (
                   <MenuItem key={location.id} value={location.id}>
-                    {pathOf(location.id)}
+                    {location.isAvailable
+                      ? pathOf(location.id)
+                      : intl.formatMessage(
+                          {
+                            id: 'orders.return.notAvailable',
+                            defaultMessage: '{name} (not available)',
+                          },
+                          { name: pathOf(location.id) },
+                        )}
                   </MenuItem>
                 ))}
               </TextField>

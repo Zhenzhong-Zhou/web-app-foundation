@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { StockPile } from '../api/types.gen';
+import type { Location, StockPile } from '../api/types.gen';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -68,6 +68,52 @@ describe('MoveStockDialog, refused', () => {
         'nowrap',
       );
     }
+  });
+});
+
+/**
+ * Move's To marks a place not available, where goods set apart wait
+ * before they go back to their supplier (ADR-098's review 20).
+ */
+describe('MoveStockDialog, moving', () => {
+  it('marks the places not available among those it offers', async () => {
+    const place = (
+      id: string,
+      name: string,
+      isAvailable: boolean,
+    ): Location => ({
+      id,
+      type: 'bin',
+      name,
+      code: null,
+      parentId: null,
+      isAvailable,
+      isActive: true,
+      address: null,
+    });
+    const places = [
+      place('location-a', 'Main Site', true),
+      place('shelf', 'Shelf 2', true),
+      place('quarantine', 'Quarantine', false),
+    ];
+    const user = userEvent.setup();
+    renderWithAuth(
+      <MoveStockDialog
+        mode="transfer"
+        row={ROW}
+        locations={places}
+        tree={places}
+        canSeePartners
+        onClose={vi.fn()}
+        onMoved={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: /^To/ }));
+    expect(
+      await screen.findByRole('option', { name: 'Quarantine (not available)' }),
+    ).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Shelf 2' })).toBeVisible();
   });
 });
 
