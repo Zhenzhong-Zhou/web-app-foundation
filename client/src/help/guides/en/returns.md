@@ -36,7 +36,7 @@ The sale’s **Returns** tab holds both, and its count covers both:
 
 With neither, it says so, and offers **Authorize a return** and **Take a return** to whoever may.
 
-On its **Items** tab, each line’s **Returned** shows beside **Shipped**, which never falls, and **Kept** says what the customer kept: shipped less returned.
+On its **Items** tab, each line’s **Returned** shows beside **Shipped**, which never falls, and **Kept after returns** says what the customer kept: shipped less returned.
 
 ## Credit or replace {#resolve}
 

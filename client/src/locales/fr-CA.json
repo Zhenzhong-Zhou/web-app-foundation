@@ -1551,7 +1551,7 @@
   "orders.lines.fromList": "de {list}",
   "orders.lines.heldTooltip": "{held} réservés pour cette commande; le reste sera réservé dès que le stock sera disponible",
   "orders.lines.inUnit": "En {unit}.",
-  "orders.lines.kept": "Conservé",
+  "orders.lines.kept": "Gardé après retours",
   "orders.lines.noPrices": "Aucun prix enregistré sur cette commande",
   "orders.lines.ordered": "Commandé",
   "orders.lines.outstanding": "Restant",

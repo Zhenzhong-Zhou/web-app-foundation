@@ -138,6 +138,14 @@ export function OrderLinesSection({
   const replacing =
     order.direction === 'purchase' &&
     order.lines.some((line) => !isZero(line.quantityReplacementToCome));
+  /**
+   * Returned and Kept on a purchase only once something went back to its
+   * supplier (review 6): every purchase had them, ten columns, cut on a
+   * phone. A sale keeps them, its returns' columns since ADR-043.
+   */
+  const returns =
+    order.direction === 'sale' ||
+    order.lines.some((line) => !isZero(line.quantityReturned));
 
   return (
     <Box>
@@ -251,12 +259,14 @@ export function OrderLinesSection({
                     shipped is the history a recall reads (ADR-043); on a
                     purchase, what went back to the supplier beside what
                     was received, which stays (ADR-098, A5). */}
-                <TableCell align="right">
-                  {intl.formatMessage({
-                    id: 'inventory.trace.returned',
-                    defaultMessage: 'Returned',
-                  })}
-                </TableCell>
+                {returns && (
+                  <TableCell align="right">
+                    {intl.formatMessage({
+                      id: 'inventory.trace.returned',
+                      defaultMessage: 'Returned',
+                    })}
+                  </TableCell>
+                )}
                 {replacing && (
                   <TableCell align="right">
                     {intl.formatMessage({
@@ -278,12 +288,14 @@ export function OrderLinesSection({
                 {/* What stayed with the customer, or here on a purchase,
                     once the returns are taken off, as the server works it
                     out (#25; ADR-025). */}
-                <TableCell align="right">
-                  {intl.formatMessage({
-                    id: 'orders.lines.kept',
-                    defaultMessage: 'Kept',
-                  })}
-                </TableCell>
+                {returns && (
+                  <TableCell align="right">
+                    {intl.formatMessage({
+                      id: 'orders.lines.kept',
+                      defaultMessage: 'Kept after returns',
+                    })}
+                  </TableCell>
+                )}
                 <TableCell align="right">
                   {intl.formatMessage({
                     id: 'orders.lines.outstanding',
@@ -336,9 +348,11 @@ export function OrderLinesSection({
                   <TableCell align="right">
                     {counted(line.quantityFulfilled, line)}
                   </TableCell>
-                  <TableCell align="right">
-                    {counted(line.quantityReturned, line)}
-                  </TableCell>
+                  {returns && (
+                    <TableCell align="right">
+                      {counted(line.quantityReturned, line)}
+                    </TableCell>
+                  )}
                   {replacing && (
                     <TableCell align="right">
                       {isZero(line.quantityReplacementToCome)
@@ -360,9 +374,11 @@ export function OrderLinesSection({
                       )}
                     </TableCell>
                   )}
-                  <TableCell align="right">
-                    {counted(line.quantityKept, line)}
-                  </TableCell>
+                  {returns && (
+                    <TableCell align="right">
+                      {counted(line.quantityKept, line)}
+                    </TableCell>
+                  )}
 
                   <TableCell align="right">
                     {line.isClosedShort ? (

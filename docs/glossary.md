@@ -107,7 +107,7 @@ as the catalogues word it.
 | English | Français (Canada) | 简体中文 | Notes |
 | --- | --- | --- | --- |
 | Close short / Closed short | Clore incomplète / Close incomplète | 短缺关闭 / 已短缺关闭 | A line that expects no more, its shortfall kept (ADR-034). |
-| Kept | Conservé | 留下 | An order's line: what stayed once the returns are taken off, shipped less returned on a sale, received less shipped back on a purchase, worked out by the server (#25). A column of the order's items, after Returned and Credited. |
+| Kept after returns | Gardé après retours | 退货后留下 | An order's line: what stayed once the returns are taken off, shipped less returned on a sale, received less shipped back on a purchase, worked out by the server (#25). A column of the order's items, after Returned and Credited; on a purchase, with Returned, only once something went back (review 6). |
 | Carrier | Transporteur | 承运商 | |
 | Tracking number | Numéro de suivi | 运单号 | |
 | Edit shipment details | Modifier les détails de l’expédition | 编辑发货信息 | A shipment's carrier and tracking number after Ship, each optional there and emptied to clear it (ADR-097, S15a). |

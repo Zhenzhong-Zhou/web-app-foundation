@@ -216,6 +216,30 @@ describe('OrderDetailPage lines', () => {
      * one order, and Kept is the server's, received less shipped back
      * (#25), never worked out here.
      */
+    it('draws no Returned or Kept on a purchase nothing went back from', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [
+            orderLine({
+              quantityOrdered: '48.0000',
+              quantityFulfilled: '30.0000',
+              quantityKept: '30.0000',
+              quantityOutstanding: '18.0000',
+            }),
+          ],
+        }),
+      );
+      renderPage();
+
+      const table = (await rowFor('WIDGET-1')).closest('table')!;
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+      expect(headers).not.toContain('Returned');
+      expect(headers).not.toContain('Kept after returns');
+    });
+
     it('writes each line’s figures with its unit, Kept as the server sends it', async () => {
       serve(
         order({
@@ -250,7 +274,7 @@ describe('OrderDetailPage lines', () => {
         'Ordered',
         'Received',
         'Returned',
-        'Kept',
+        'Kept after returns',
         'Outstanding',
       ]);
       const figures = (tr: HTMLElement) =>
@@ -2004,7 +2028,7 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
       'Received',
       'Returned',
       'Replacement to come',
-      'Kept',
+      'Kept after returns',
       'Outstanding',
     ]);
     const figures = (tr: HTMLElement) =>

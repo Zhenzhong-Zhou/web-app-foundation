@@ -70,12 +70,16 @@ test('raises an order, receives against it, and moves the stock', async ({
   await dialog.getByRole('button', { name: 'Receive' }).click();
 
   // Partial, and the line says so rather than the order advancing on its own.
-  // Received, Kept and outstanding, read without padding zeros (ADR-055),
-  // each with its unit (#706); nothing went back, so Kept is Received (#25).
+  // Received and outstanding, read without padding zeros (ADR-055), each
+  // with its unit (#706); nothing went back, so no Returned and no Kept
+  // (#25): Received says it once.
   const line = page.getByRole('row', { name: /E2E-ORD-1/ });
   await expect(
     line.getByRole('cell', { name: '15 each', exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('columnheader', { name: 'Kept after returns' }),
+  ).toBeHidden();
   await expect(
     line.getByRole('cell', { name: '25 each', exact: true }),
   ).toBeVisible();

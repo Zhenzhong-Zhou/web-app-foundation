@@ -1551,7 +1551,7 @@
   "orders.lines.fromList": "来自 {list}",
   "orders.lines.heldTooltip": "已为此订单预留 {held}；其余等待库存",
   "orders.lines.inUnit": "单位：{unit}。",
-  "orders.lines.kept": "留下",
+  "orders.lines.kept": "退货后留下",
   "orders.lines.noPrices": "此订单未记录任何价格",
   "orders.lines.ordered": "订购",
   "orders.lines.outstanding": "未完成",

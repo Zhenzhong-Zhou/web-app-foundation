@@ -36,7 +36,7 @@ L’onglet **Retours** de la vente contient les deux, et son nombre compte les d
 
 Sans l’un ni l’autre, l’onglet le dit, et offre **Autoriser un retour** et **Recevoir un retour** à qui le peut.
 
-Dans son onglet **Articles**, **Retourné** s’affiche à côté d’**Expédiée** sur chaque ligne, **Expédiée** ne baissant jamais, et **Conservé** dit ce que le client a gardé : l’expédié moins le retourné.
+Dans son onglet **Articles**, **Retourné** s’affiche à côté d’**Expédiée** sur chaque ligne, **Expédiée** ne baissant jamais, et **Gardé après retours** dit ce que le client a gardé : l’expédié moins le retourné.
 
 ## Créditer ou remplacer {#resolve}
 
