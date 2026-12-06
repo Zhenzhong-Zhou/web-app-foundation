@@ -5883,7 +5883,10 @@ site, after a deploy that changes the setting, the route or the relay.
   is refused; Remove the answer and it reads Sent, waiting for the
   supplier, again, and the undo goes. Of 10 at 5.00 and 10 at 6.00, 4
   returned from the first purchase for a credit: 20.00 expected, 22.00
-  left, a difference of -2.00. A role with Orders' view alone reads the
+  left, a difference of -2.00, read as "Value that left stock, at cost"
+  and "Credit expected less cost, not owed". A role with prices and no
+  Costs, a buyer, reads the credit expected and neither of those two. A
+  role with Orders' view alone reads the
   credit note's reference and date and no amount; the Activity log
   reads "Supplier’s answer recorded" with each line's answer and the
   credit, never why it differs. In Français and 中文 each refusal reads

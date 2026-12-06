@@ -1083,7 +1083,9 @@ function Lines({
 
 /**
  * The credit expected, the value that left stock and their difference, as
- * the server sent them (ADR-055): sent only to whoever may see prices.
+ * the server sent them (ADR-055): the first to whoever may see prices, the
+ * two at cost to whoever may see costs too, each worded as a cost, never
+ * an amount the supplier owes.
  */
 function Money({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
   const intl = useIntl();
@@ -1100,7 +1102,7 @@ function Money({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
           {
             label: intl.formatMessage({
               id: 'supplierReturns.valueLeft',
-              defaultMessage: 'Value that left stock',
+              defaultMessage: 'Value that left stock, at cost',
             }),
             value: formatMoney(
               supplierReturn.valueLeft.amount,
@@ -1114,7 +1116,7 @@ function Money({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
           {
             label: intl.formatMessage({
               id: 'supplierReturns.difference',
-              defaultMessage: 'Difference',
+              defaultMessage: 'Credit expected less cost, not owed',
             }),
             value: formatMoney(
               supplierReturn.difference.amount,

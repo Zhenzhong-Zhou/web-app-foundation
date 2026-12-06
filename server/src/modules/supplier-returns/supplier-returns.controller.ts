@@ -168,6 +168,7 @@ export class SupplierReturnsController {
         held.has(PERMISSIONS.ORDERS_VIEW_PRICES),
         localeOf(acceptLanguage),
         held.has(PERMISSIONS.LOCATIONS_VIEW),
+        held.has(PERMISSIONS.COSTS_VIEW),
       ),
     };
   }

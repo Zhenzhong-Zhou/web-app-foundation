@@ -381,7 +381,12 @@ document follows, a label in each language and a value once, is
   goods are away: what Undo ship back would bring back. None while the
   return is open or once its ship back is undone. Their difference is
   shown only where both cover the same goods in the organization's
-  currency, every line saying Credit at a price in it.
+  currency, every line saying Credit at a price in it. Both are costs,
+  read from the valuation, so both need `costs.view` beside
+  `orders.view_prices` (ADR-048), and the page words them as such:
+  Value that left stock, at cost, and Credit expected less cost, not
+  owed.
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends the value that left and the difference, costs both, only to a reader who may see costs as well as prices" ·
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sets the value that left beside the credit expected, the difference where every line says Credit in the organization’s currency: 22.00 left, 20.00 expected" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "counts a late cost given while the goods are away in the value that left, as the undo would bring it back: 20.00" ·
@@ -664,9 +669,10 @@ purchase's line is below.
   cancelling one, and recording or removing the supplier's answer, are
   `orders.update`; Ship back, its undo, its shelves and its shipment
   details are `orders.ship`.** No permission of its own: every amount,
-  a line's price and amount, the credit expected, the value that left,
-  a credit's amount, what was expected of it, a difference and why it
-  differs, needs `orders.view_prices`, and a place's name
+  a line's price and amount, the credit expected, a credit's amount,
+  what was expected of it, a difference and why it differs, needs
+  `orders.view_prices`; the value that left and its difference from the
+  credit expected, costs, need `costs.view` too; and a place's name
   `locations.view`, and the server sends none of them without; how a
   credit came, its reference and its date reach every reader. The
   credit expected's preview needs `orders.update` and

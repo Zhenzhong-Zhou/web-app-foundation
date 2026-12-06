@@ -183,15 +183,17 @@ export class SupplierReturnDetail {
    */
   creditExpected?: SupplierReturnMoney[];
   /**
-   * The value that left stock with its ship back, in the organization's
-   * currency, late costs since included, from the valuation; null until it
-   * is shipped back, or once undone. Only with orders.view_prices.
+   * The value that left stock with its ship back, at cost, in the
+   * organization's currency, late costs since included, from the
+   * valuation; null until it is shipped back, or once undone. A cost, not
+   * an amount owed: only with orders.view_prices and costs.view (ADR-048).
    */
   valueLeft?: SupplierReturnMoney | null;
   /**
    * The credit expected less the value that left, only where both are in
    * the organization's currency and cover the same goods: every line says
-   * Credit and has a price. Only with orders.view_prices.
+   * Credit and has a price. Against cost, never owed; only with
+   * orders.view_prices and costs.view.
    */
   difference?: SupplierReturnMoney | null;
   /** The supplier's answer in money, one a currency; none until recorded. */

@@ -769,6 +769,32 @@ describe('Supplier returns answered (e2e)', () => {
   });
 
   describe('who may', () => {
+    it('sends the value that left and the difference, costs both, only to a reader who may see costs as well as prices', async () => {
+      const w = await world('alpha');
+      const sr = await twelveAndFour(w);
+      await shipBack(w, sr.id);
+
+      // Prices without costs: the credit expected, and no cost.
+      await customRole(app, w.org.organizationId, 'Buyer with prices', [
+        'orders.view',
+        'orders.view_prices',
+      ]);
+      const buyer = await addMember(
+        app,
+        w.org,
+        'buyer@alpha.example.com',
+        'Buyer with prices',
+      );
+      const seen = await read(w, sr.id, buyer);
+      expect(seen).toHaveProperty('creditExpected');
+      expect(seen).not.toHaveProperty('valueLeft');
+      expect(seen).not.toHaveProperty('difference');
+
+      // The Owner holds both.
+      const owned = await read(w, sr.id);
+      expect(owned.valueLeft).toEqual({ currency: 'CAD', amount: '58.40' });
+    });
+
     it('sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept', async () => {
       const w = await world('alpha');
       const sr = await twelveAndFour(w);

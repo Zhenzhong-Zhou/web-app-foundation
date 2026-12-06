@@ -104,6 +104,7 @@ export class SupplierReturnsService {
     seesPrices: boolean,
     locale: Locale,
     seesPlaces = false,
+    seesCosts = false,
   ): Promise<SupplierReturnDetail> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const org = uuid(organizationId);
@@ -154,7 +155,7 @@ export class SupplierReturnsService {
       const timeZone = await timeZoneOf(tx, organizationId);
 
       const money = seesPrices
-        ? await moneyOf(tx, organizationId, row.id, row.status)
+        ? await moneyOf(tx, organizationId, row.id, row.status, seesCosts)
         : null;
       const lines = await linesOf(
         tx,
@@ -197,8 +198,9 @@ export class SupplierReturnsService {
         ...(money
           ? {
               creditExpected: money.expected.byCurrency,
-              valueLeft: money.valueLeft,
-              difference: money.difference,
+              ...(seesCosts
+                ? { valueLeft: money.valueLeft, difference: money.difference }
+                : {}),
             }
           : {}),
         credits: await creditsOf(tx, organizationId, row.id, seesPrices),
@@ -690,8 +692,9 @@ function assertOneSource(input: RaiseSupplierReturnDto): void {
 
 /**
  * A return's money, for a reader who may see prices (ADR-098, R5): each
- * line's amount and the credit expected, by the one piece; the value that
- * left with its ship back while it stands, from the valuation (valueAway);
+ * line's amount and the credit expected, by the one piece; for one who may
+ * see costs too (costs.view, ADR-048), the value that left with its ship
+ * back while it stands, from the valuation (valueAway);
  * and their difference where both are in the organization's currency and
  * cover the same goods, every line saying Credit at a price. Rounded and
  * subtracted in SQL (ADR-025).
@@ -701,6 +704,8 @@ async function moneyOf(
   organizationId: string,
   supplierReturnId: string,
   status: SupplierReturnStatus,
+  /** costs.view: the value that left is a cost (ADR-048), never a price. */
+  seesCosts: boolean,
 ): Promise<{
   expected: CreditExpected;
   valueLeft: SupplierReturnMoney | null;
@@ -711,7 +716,7 @@ async function moneyOf(
 
   const base = await baseCurrency(tx, organizationId);
   const away =
-    base !== null && (status === 'sent' || status === 'closed')
+    seesCosts && base !== null && (status === 'sent' || status === 'closed')
       ? await valueAway(tx, organizationId, supplierReturnId)
       : null;
   if (base === null || away === null) {
