@@ -1,6 +1,5 @@
 ALTER TABLE "order_lines" DROP CONSTRAINT "order_lines_fulfilled_within_ordered_check";--> statement-breakpoint
-DROP INDEX "order_lines_open_idx";--> statement-breakpoint
 ALTER TABLE "order_lines" ADD COLUMN "quantity_returned_to_replace" numeric(18, 4) DEFAULT '0' NOT NULL;--> statement-breakpoint
-CREATE INDEX "order_lines_open_idx" ON "order_lines" USING btree ("organization_id","variant_id") WHERE not "order_lines"."is_closed_short" and "order_lines"."quantity_ordered" + "order_lines"."quantity_returned_to_replace" > "order_lines"."quantity_fulfilled";--> statement-breakpoint
+CREATE INDEX "order_lines_still_due_idx" ON "order_lines" USING btree ("organization_id","variant_id") WHERE not "order_lines"."is_closed_short" and "order_lines"."quantity_ordered" + "order_lines"."quantity_returned_to_replace" > "order_lines"."quantity_fulfilled";--> statement-breakpoint
 ALTER TABLE "order_lines" ADD CONSTRAINT "order_lines_replace_within_returned_check" CHECK ("order_lines"."quantity_returned_to_replace" >= 0 and "order_lines"."quantity_returned_to_replace" <= "order_lines"."quantity_returned");--> statement-breakpoint
 ALTER TABLE "order_lines" ADD CONSTRAINT "order_lines_fulfilled_within_ordered_check" CHECK ("order_lines"."quantity_fulfilled" >= 0 and "order_lines"."quantity_fulfilled" <= "order_lines"."quantity_ordered" + "order_lines"."quantity_returned_to_replace");

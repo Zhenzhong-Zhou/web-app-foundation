@@ -5783,6 +5783,28 @@
         }
       },
       "indexes": {
+        "order_lines_open_idx": {
+          "name": "order_lines_open_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "not \"order_lines\".\"is_closed_short\" and \"order_lines\".\"quantity_ordered\" > \"order_lines\".\"quantity_fulfilled\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "order_lines_order_variant_key": {
           "name": "order_lines_order_variant_key",
           "columns": [
@@ -5825,8 +5847,8 @@
           "method": "btree",
           "with": {}
         },
-        "order_lines_open_idx": {
-          "name": "order_lines_open_idx",
+        "order_lines_still_due_idx": {
+          "name": "order_lines_still_due_idx",
           "columns": [
             {
               "expression": "organization_id",

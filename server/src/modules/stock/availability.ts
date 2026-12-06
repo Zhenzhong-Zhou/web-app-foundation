@@ -106,7 +106,7 @@ export function openSaleLines(
       and o.organization_id = ${organizationId}::uuid
       and o.direction = 'sale'
       and o.status = 'confirmed'
-      -- order_lines_open_idx is built on exactly these two conditions;
+      -- order_lines_still_due_idx is built on exactly these two conditions;
       -- change them together or the index stops being used. A sale's
       -- line has nothing shipped back to be replaced: what it expects is
       -- what was ordered.
@@ -151,7 +151,7 @@ export function comingOf(
     where ol.organization_id = ${org}
       and o.direction = 'purchase'
       and o.status = 'confirmed'
-      -- order_lines_open_idx is built on exactly these two conditions;
+      -- order_lines_still_due_idx is built on exactly these two conditions;
       -- change them together or the index stops being used.
       and not ol.is_closed_short
       and ol.quantity_ordered + ol.quantity_returned_to_replace > ol.quantity_fulfilled
