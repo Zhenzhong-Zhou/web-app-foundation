@@ -6011,6 +6011,11 @@ site, after a deploy that changes the setting, the route or the relay.
   today", Shipped back with the day and the carrier, Collected by;
   Inventory falls and the purchase's Returned rises. Edit shipment
   details: add the tracking number, and the page and the paper read it.
+  On one shipped back with no supplier's return number, Add beside it
+  (named "Add the supplier's return number"): "Supplier's return number
+  · SR-…", type one and Save: "Supplier's return number saved", the page
+  reads it with Change, and the paper prints it; a role without Orders'
+  change sees neither.
   Print, on the page and in the dialog as Print the paper, opens the PDF
   in a new tab. More, then Undo ship back: "Undo ship back · SR-…", Why
   required; undone, "Ship back undone. SR-… is open again.", focus on its

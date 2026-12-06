@@ -16,7 +16,8 @@ import { SupplierReturnLineDto } from './raise-supplier-return.dto';
  * A supplier return changed while it is open (ADR-098, A3): each field
  * sent replaces what it has, an empty text clearing it, and lines sent
  * replace every line, held to the same limits as when raised. Its purchase
- * or supplier never changes: a different one is a different return.
+ * or supplier never changes: a different one is a different return. Sent
+ * alone, the supplier's return number is taken once shipped back too.
  */
 export class UpdateSupplierReturnDto {
   @IsOptional()

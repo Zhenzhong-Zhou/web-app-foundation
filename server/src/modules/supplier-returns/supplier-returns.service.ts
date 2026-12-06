@@ -56,7 +56,12 @@ import type {
   SupplierReturnPickablePlace,
 } from './dto/supplier-return-response.dto';
 import type { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
-import { lockOpen, NO_SUCH_RETURN } from './lock-open';
+import {
+  lockOpen,
+  lockReturn,
+  NO_SUCH_RETURN,
+  notOpenToChange,
+} from './lock-open';
 import {
   assertReturnablePurchase,
   cameOfLot,
@@ -509,20 +514,27 @@ export class SupplierReturnsService {
    * lines, which replace every line and are held to the same limits,
    * leaving this return's own out of what is already on returns. Where
    * less is to leave than was raised, this is how the return is made to
-   * say so before Ship back (R3).
+   * say so before Ship back (R3). Its supplier's number alone may also be
+   * added or changed once shipped back, never once cancelled.
    */
   async update(
     supplierReturnId: string,
     input: UpdateSupplierReturnDto,
   ): Promise<void> {
+    // The supplier's return number alone may be added or changed once
+    // shipped back, as it comes as often as not after the goods have left:
+    // waiting for the supplier or closed, never cancelled. Anything else
+    // changes only while the return is open (A3).
+    const numberOnly =
+      input.supplierReturnNumber !== undefined &&
+      input.note === undefined &&
+      input.lines === undefined;
     const previous = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        const row = await lockOpen(
-          tx,
-          organizationId,
-          supplierReturnId,
-          'change',
-        );
+        const row = numberOnly
+          ? await lockReturn(tx, organizationId, supplierReturnId)
+          : await lockOpen(tx, organizationId, supplierReturnId, 'change');
+        if (row.status === 'cancelled') throw notOpenToChange(row, 'change');
         const before = await sentLinesOf(tx, organizationId, row.id);
 
         const note = input.note !== undefined ? input.note || null : row.note;

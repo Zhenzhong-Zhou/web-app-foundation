@@ -112,12 +112,22 @@ document follows, a label in each language and a value once, is
   [test](../../server/test/supplier-returns.e2e-spec.ts) "changes an open return, its lines held to the limits without its own" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier)
 - **A cancelled return holds nothing,** so its quantities may go back on
-  another; a return is changed or cancelled only while it is open.
+  another; a return is changed or cancelled only while it is open, but
+  for its supplier's return number below.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "gives a cancelled return’s quantities back, and refuses changing it after" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4401
+- **The supplier's return number alone may be added or changed once
+  shipped back,** waiting for the supplier or closed, by whoever may
+  change orders, from Add or Change beside it on the return's page: it
+  comes as often as not after the goods have left. Nothing else of the
+  return changes then, and a cancelled one takes nothing.
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes the supplier’s return number alone once shipped back, waiting or closed, and nothing else; never once cancelled" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "adds the supplier’s return number once shipped back, for whoever may change orders, and reads the return again" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "offers no Add for the supplier’s return number to a role that may not change orders, nor while open" ·
+  MC-4407
 
 ## The ways in, on the screen
 

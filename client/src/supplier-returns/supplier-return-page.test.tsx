@@ -556,6 +556,86 @@ describe('SupplierReturnPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('adds the supplier’s return number once shipped back, for whoever may change orders, and reads the return again', async () => {
+    const user = userEvent.setup();
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      supplierReturnNumber: null,
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+      daysWaiting: 0,
+    };
+    const sent: unknown[] = [];
+    renderPage(SENT, ['orders.view', 'orders.update']);
+    server.use(
+      http.patch('/api/v1/supplier-returns/sr-7', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get('/api/v1/supplier-returns/sr-7', () =>
+        HttpResponse.json({
+          supplierReturn: sent.length
+            ? { ...SENT, supplierReturnNumber: 'RMA-48213' }
+            : SENT,
+        }),
+      ),
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Add the supplier’s return number',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Supplier’s return number · SR-000007',
+    });
+    await user.type(
+      within(dialog).getByLabelText('Supplier’s return number'),
+      'RMA-48213',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ supplierReturnNumber: 'RMA-48213' }]),
+    );
+    expect(await screen.findByText('RMA-48213')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Change the supplier’s return number',
+      }),
+    ).toBeVisible();
+  });
+
+  it('offers no Add for the supplier’s return number to a role that may not change orders, nor while open', async () => {
+    const SENT: SupplierReturnDetail = {
+      ...OPEN,
+      status: 'sent',
+      supplierReturnNumber: null,
+      shippedAt: '2026-12-05T18:00:00.000Z',
+      shippedByName: 'Dock Hand',
+      daysWaiting: 0,
+    };
+    const { unmount } = renderPage(SENT, ['orders.view', 'orders.ship']);
+    expect(
+      await screen.findByRole('heading', { name: 'SR-000007' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /supplier’s return number/ }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    renderPage(OPEN, ['orders.view', 'orders.update']);
+    expect(
+      await screen.findByRole('heading', { name: 'SR-000007' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', {
+        name: /^(Add|Change) the supplier’s return number$/,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it('records the answer and reads it closed, the credit with what was expected, how much less and why; Remove the answer asks first and it waits again', async () => {
     const user = userEvent.setup();
     const SENT: SupplierReturnDetail = {

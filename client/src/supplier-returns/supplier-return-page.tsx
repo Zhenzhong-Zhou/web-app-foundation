@@ -73,6 +73,7 @@ import { NotExpectedLine, StillExpectedLine } from './replacement-lines';
 import { ShipBackDetailsDialog } from './ship-back-details-dialog';
 import { ShipBackDialog } from './ship-back-dialog';
 import { SupplierAnswerDialog } from './supplier-answer-dialog';
+import { SupplierNumberDialog } from './supplier-number-dialog';
 import { UndoShipBackDialog } from './undo-ship-back-dialog';
 import {
   answerLabel,
@@ -165,6 +166,7 @@ export function SupplierReturnPage() {
   const [answering, setAnswering] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
+  const [editingNumber, setEditingNumber] = useState(false);
   // Inventory's own Move, for goods still at a place marked available
   // (11a): the pile as Stock reads it, and how much of it to move.
   const [moving, setMoving] = useState<{
@@ -403,6 +405,11 @@ export function SupplierReturnPage() {
         onEditDetails={
           canShip ? openDialog(() => setEditingDetails(true)) : undefined
         }
+        onEditNumber={
+          (sent || closed) && canUpdate
+            ? openDialog(() => setEditingNumber(true))
+            : undefined
+        }
       />
 
       {open && supplierReturn.shippedAt && supplierReturn.undoneAt && (
@@ -478,6 +485,14 @@ export function SupplierReturnPage() {
           // Waiting again, at its title: More has changed with it.
           title.current?.focus();
         }}
+      />
+
+      <SupplierNumberDialog
+        key={editingNumber ? `number-${supplierReturn.id}` : 'number-closed'}
+        open={editingNumber}
+        supplierReturn={supplierReturn}
+        onClose={() => setEditingNumber(false)}
+        onSaved={reload}
       />
 
       <ShipBackDetailsDialog
@@ -562,15 +577,18 @@ function Subtitle({
 }
 
 /**
- * The supplier's number, the ship back's details once it left with Edit
- * shipment details for whoever may ship back (the first board), the note.
+ * The supplier's number, with Add or Change once shipped back for whoever
+ * may change orders; the ship back's details once it left with Edit
+ * shipment details for whoever may ship back (the first board); the note.
  */
 function Fields({
   supplierReturn,
   onEditDetails,
+  onEditNumber,
 }: {
   supplierReturn: SupplierReturnDetail;
   onEditDetails?: (event: { currentTarget: HTMLElement }) => void;
+  onEditNumber?: (event: { currentTarget: HTMLElement }) => void;
 }) {
   const intl = useIntl();
   const shipped = supplierReturn.shippedAt && !supplierReturn.undoneAt;
@@ -591,11 +609,42 @@ function Fields({
           defaultMessage: 'Supplier’s return number',
         })}
         value={
-          supplierReturn.supplierReturnNumber ? (
-            <Reference>{supplierReturn.supplierReturnNumber}</Reference>
-          ) : (
-            NO_VALUE
-          )
+          <>
+            {supplierReturn.supplierReturnNumber ? (
+              <Reference>{supplierReturn.supplierReturnNumber}</Reference>
+            ) : (
+              NO_VALUE
+            )}
+            {onEditNumber && (
+              <Button
+                variant="text"
+                size="small"
+                onClick={onEditNumber}
+                aria-label={
+                  supplierReturn.supplierReturnNumber
+                    ? intl.formatMessage({
+                        id: 'supplierReturns.supplierNumber.changeLabel',
+                        defaultMessage: 'Change the supplier’s return number',
+                      })
+                    : intl.formatMessage({
+                        id: 'supplierReturns.supplierNumber.addLabel',
+                        defaultMessage: 'Add the supplier’s return number',
+                      })
+                }
+                sx={{ ml: 1 }}
+              >
+                {supplierReturn.supplierReturnNumber
+                  ? intl.formatMessage({
+                      id: 'supplierReturns.supplierNumber.change',
+                      defaultMessage: 'Change',
+                    })
+                  : intl.formatMessage({
+                      id: 'supplierReturns.supplierNumber.add',
+                      defaultMessage: 'Add',
+                    })}
+              </Button>
+            )}
+          </>
         }
       />
       {shipped && (

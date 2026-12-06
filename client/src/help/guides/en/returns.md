@@ -59,7 +59,7 @@ A supplier return says which goods go back to a supplier, and why. It has a numb
 
 The same dialog opens from **Return to supplier…** on a lot’s page and in a row’s Actions on [Inventory](/inventory): a lot received on one purchase opens that purchase’s dialog with the lot chosen, and any other stock the dialog with no purchase. **New supplier return**, on To suppliers, asks which purchase, or **No purchase order**. A return with no purchase is for stock that came with no order here: it names the supplier, offering first whoever the stock was received from, takes a price you type for the credit expected, or none, and is held to what is on hand.
 
-While a return is open, **Edit** changes its lines and its supplier’s return number, and **Cancel return**, which asks first, gives its quantities back to the purchase. A return that is shipped back is neither changed nor cancelled.
+While a return is open, **Edit** changes its lines and its supplier’s return number, and **Cancel return**, which asks first, gives its quantities back to the purchase. A return that is shipped back is neither changed nor cancelled, but **Add** or **Change** beside its supplier’s return number gives one or corrects it, since it often comes after the goods have left.
 
 > Only someone who may see orders sees **To suppliers**, and only someone who may change orders sees **Return to supplier…**, **Edit**, **Cancel return** and **Record the supplier’s answer…**. Amounts need **See prices on orders**. To do more, ask someone who may change roles.
 

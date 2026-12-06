@@ -54,6 +54,23 @@ export async function lockReturn(
   return row;
 }
 
+/** Why a return no longer open cannot be changed or cancelled. */
+export function notOpenToChange(
+  row: { number: string; status: SupplierReturnStatus },
+  doing: 'change' | 'cancel',
+) {
+  return new ConflictException(
+    t(
+      {
+        id: 'supplierReturns.notOpen',
+        defaultMessage:
+          '{number} is {status}, so it can no longer be {doing, select, cancel {cancelled} other {changed}}.',
+      },
+      { number: row.number, status: statusPhrase(row.status), doing },
+    ),
+  );
+}
+
 /**
  * The supplier return, locked, and only while it is open (ADR-098, A3):
  * changing and cancelling one start here.
@@ -65,17 +82,6 @@ export async function lockOpen(
   doing: 'change' | 'cancel',
 ) {
   const row = await lockReturn(tx, organizationId, supplierReturnId);
-  if (row.status !== 'open') {
-    throw new ConflictException(
-      t(
-        {
-          id: 'supplierReturns.notOpen',
-          defaultMessage:
-            '{number} is {status}, so it can no longer be {doing, select, cancel {cancelled} other {changed}}.',
-        },
-        { number: row.number, status: statusPhrase(row.status), doing },
-      ),
-    );
-  }
+  if (row.status !== 'open') throw notOpenToChange(row, doing);
   return row;
 }

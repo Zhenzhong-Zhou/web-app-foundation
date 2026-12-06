@@ -59,7 +59,7 @@ Un retour au fournisseur indique quelles marchandises retournent à un fournisse
 
 La même fenêtre s’ouvre avec **Retourner au fournisseur…** sur la page d’un lot et dans les Actions d’une ligne d’[Inventaire](/inventory) : un lot reçu sur un seul achat ouvre la fenêtre de cet achat avec le lot choisi, et tout autre stock ouvre la fenêtre sans achat. **Nouveau retour au fournisseur**, sous Aux fournisseurs, demande de quel achat il s’agit, ou **Aucun bon de commande**. Un retour sans achat sert au stock arrivé sans commande ici : il nomme le fournisseur, en proposant d’abord celui dont le stock a été reçu, accepte un prix que vous saisissez pour le crédit attendu, ou aucun, et se limite à ce qui est en stock.
 
-Tant qu’un retour est ouvert, **Modifier** change ses lignes et le numéro de retour du fournisseur, et **Annuler le retour**, qui demande d’abord confirmation, rend ses quantités à l’achat. Un retour renvoyé ne se modifie ni ne s’annule.
+Tant qu’un retour est ouvert, **Modifier** change ses lignes et le numéro de retour du fournisseur, et **Annuler le retour**, qui demande d’abord confirmation, rend ses quantités à l’achat. Un retour renvoyé ne se modifie ni ne s’annule, mais **Ajouter** ou **Modifier** à côté de son numéro de retour du fournisseur le donne ou le corrige, puisqu’il arrive souvent après le départ des marchandises.
 
 > Seule une personne qui peut voir les commandes voit **Aux fournisseurs**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**, **Modifier**, **Annuler le retour** et **Consigner la réponse du fournisseur…**. Les montants demandent **Voir les prix des commandes**. Pour en faire plus, demandez à une personne qui peut modifier les rôles.
 

@@ -58,6 +58,7 @@ interface SupplierReturn {
   id: string;
   number: string;
   status: string;
+  supplierReturnNumber: string | null;
   carrier: string | null;
   trackingNumber: string | null;
   collectedBy: string | null;
@@ -772,6 +773,44 @@ describe('Supplier returns shipped back (e2e)', () => {
         .expect(409);
       expect(messageOf(refused)).toBe(
         `${other.number} is cancelled, so its shipment details can no longer be changed.`,
+      );
+    });
+
+    it('takes the supplier’s return number alone once shipped back, waiting or closed, and nothing else; never once cancelled', async () => {
+      const w = await world('alpha');
+      const sr = await raised(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '3')],
+      });
+      await shipBack(w, sr.id).expect(200);
+
+      await w.org.agent
+        .patch(`/v1/supplier-returns/${sr.id}`)
+        .send({ supplierReturnNumber: 'RMA-PX-90' })
+        .expect(204);
+      expect((await read(w, sr.id)).supplierReturnNumber).toBe('RMA-PX-90');
+
+      const changing = await w.org.agent
+        .patch(`/v1/supplier-returns/${sr.id}`)
+        .send({ supplierReturnNumber: 'RMA-PX-91', note: 'Later' })
+        .expect(409);
+      expect(messageOf(changing)).toBe(
+        `${sr.number} is waiting for the supplier, so it can no longer be changed.`,
+      );
+
+      const other = await raised(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '1')],
+      });
+      await w.org.agent
+        .post(`/v1/supplier-returns/${other.id}/cancel`)
+        .expect(204);
+      const cancelled = await w.org.agent
+        .patch(`/v1/supplier-returns/${other.id}`)
+        .send({ supplierReturnNumber: 'RMA-PX-92' })
+        .expect(409);
+      expect(messageOf(cancelled)).toBe(
+        `${other.number} is cancelled, so it can no longer be changed.`,
       );
     });
 
