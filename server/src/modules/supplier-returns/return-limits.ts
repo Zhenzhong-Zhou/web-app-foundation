@@ -106,8 +106,9 @@ export function heldOfLot(
 
 /**
  * A purchase that goods may go back against (ADR-098, R1): a purchase, not
- * a sale (400), confirmed or closed, never a draft or a cancelled one,
- * which received nothing (409). The status is said, never a raw word.
+ * a sale (400), confirmed or closed, never a draft or a cancelled one
+ * (409). The status is said, never a raw word. What it received is each
+ * line's own limit (withinPurchase), not this check's.
  */
 export function assertReturnablePurchase(order: Order): void {
   if (order.direction !== 'purchase') {

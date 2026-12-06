@@ -559,7 +559,7 @@ describe('Supplier returns (e2e)', () => {
       expect(await countReturns(w.org.organizationId)).toBe(0);
     });
 
-    it('refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came', async () => {
+    it('refuses more than can still go, a lot it did not receive, an item twice, a lot twice, and more of a lot than came', async () => {
       const w = await world('alpha');
       const lotA = await lotOf(w, 'ELD-A');
 
@@ -605,6 +605,23 @@ describe('Supplier returns (e2e)', () => {
       }).expect(400);
       expect(messageOf(twice)).toBe(
         'VITC-100 is on this return twice. Put it on one line.',
+      );
+
+      // The same lot named twice on one line is one lot, said once.
+      const lotTwice = await raise(w, {
+        orderId: w.order.id,
+        lines: [
+          {
+            variantId: w.syrup,
+            ...syrupLine([
+              { lotId: lotA, quantity: '1' },
+              { lotId: lotA, quantity: '2' },
+            ]),
+          },
+        ],
+      }).expect(400);
+      expect(messageOf(lotTwice)).toBe(
+        'Lot ELD-A is on this return twice. Put it on one line.',
       );
 
       const lotMore = await raise(w, {

@@ -70,7 +70,7 @@ document follows, a label in each language and a value once, is
   without lots its quantity, a line's quantity its lots' sum, worked out
   on the server.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, a lot twice, and more of a lot than came" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier)
 - **A line from a purchase keeps the price it was bought at,** the credit
@@ -78,16 +78,16 @@ document follows, a label in each language and a value once, is
   refused.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-cost-what-leaves-at-its-pools-cost-and-the-undo-brings-back-what-left-r4-a1-a2) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "raises one on a confirmed purchase, numbered, priced as bought, and moves nothing" ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, a lot twice, and more of a lot than came" ·
   partly tested
 - **Only what came can go back:** never more of a line than it received
   less what returns not cancelled already hold, shipped back or not; and
   a tracked line names lots that purchase received, never more of a lot
   than came on it less what returns hold of it. An item is on a return
-  once. Each refusal says how much may still go back, and nothing is
+  once, and a lot on its line once. Each refusal says how much may still go back, and nothing is
   saved.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, a lot twice, and more of a lot than came" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised, of each lot too" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   [Help](../../client/src/help/guides/en/returns.md#if-something-is-refused-refused) ·
