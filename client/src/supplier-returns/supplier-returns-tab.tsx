@@ -253,7 +253,13 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
       )}
 
       {/* The one filter row (ADR-055); on a phone, the quick filters and
-          the days behind one Filters button (#481). */}
+          the days behind one Filters button (#481). From customers draws
+          the same row and its chips (rmas-page.tsx), about seventy lines
+          alike, kept as two on purpose (conventions.md, Duplication): each
+          tab filters by its own statuses, opens on its own (Open there,
+          All here) and reads its days from its own list, so a shared
+          piece would take each of those as a parameter. A third list in
+          this shape extracts it. */}
       <FilterRow
         search={{
           label: intl.formatMessage({

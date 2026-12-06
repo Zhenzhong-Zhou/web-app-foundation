@@ -198,7 +198,8 @@ export function CustomerReturnsTab({ tabs }: { tabs: ReactNode }) {
 
       {/* The one filter row (ADR-055), as on Orders and Invoices; on a
           phone, the quick filters and the days behind one Filters button
-          (#481). */}
+          (#481). To suppliers draws the same row and chips, kept as two
+          on purpose: why is said there (supplier-returns-tab.tsx). */}
       <FilterRow
         search={{
           label: intl.formatMessage({
