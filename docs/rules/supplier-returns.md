@@ -67,8 +67,12 @@ document follows, a label in each language and a value once, is
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier)
 - **Each line says why, from a fixed six,** Damaged, Wrong item, Too many
   delivered, Expired or quality, Recalled by the supplier and Other, and
-  what is asked, Credit, Replace or Nothing; a line whose reason is Other
-  needs the return's note. A tracked item names its lots and an item
+  what is asked, Credit, Replace or Nothing, neither chosen on a new line
+  and each refused at its field until it is, since the reason prints on
+  the supplier's paper and the answer decides whether the purchase
+  expects a replacement; a line whose reason is Other needs the return's
+  note.
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "starts a line with no reason and no answer chosen, and refuses each at its field, sending nothing" · A tracked item names its lots and an item
   without lots its quantity, a line's quantity its lots' sum, worked out
   on the server.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-supplier-return-is-a-document-of-its-own-raised-before-anything-moves-r1-1a) ·

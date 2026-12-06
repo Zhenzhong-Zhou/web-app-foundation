@@ -5965,8 +5965,10 @@ site, after a deploy that changes the setting, the route or the relay.
   type 49 of it: "Only 48 more of lot … can go back on PO-… 60 came on
   it and 12 are already on returns." at its field. Type 12 of the first
   lot: Reason and Answer
-  wanted show for it, and, as a role that sees prices, "Credit expected,
-  before tax" reads CA$50.40 a moment after the typing stops, greyed
+  wanted show for it, neither chosen; Raise return says "Choose why it
+  goes back." and "Choose what you ask of the supplier." at them, focus
+  on Reason. Choose Damaged and Credit and, as a role that sees prices,
+  "Credit expected, before tax" reads CA$50.40 a moment after, greyed
   while it is worked out, the line's "CA$50.40, at CA$4.20 each, the
   line's price" beside it; a role without See prices sees neither. Raise
   return: the return's page, SR-…, focus on its title, "Return raised.

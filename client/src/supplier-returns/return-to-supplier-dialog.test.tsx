@@ -127,6 +127,19 @@ function returnable() {
   );
 }
 
+/** A line's reason and answer wanted, chosen as a person would. */
+async function chooseTerms(
+  user: ReturnType<typeof userEvent.setup>,
+  sku: string,
+  reason: string,
+  answer: string,
+) {
+  await user.click(screen.getByLabelText(`Reason, ${sku}`));
+  await user.click(await screen.findByRole('option', { name: reason }));
+  await user.click(screen.getByLabelText(`Answer wanted, ${sku}`));
+  await user.click(await screen.findByRole('option', { name: answer }));
+}
+
 describe('ReturnToSupplierDialog', () => {
   it('lists only what the purchase received, each lot with how much came, is on hand and where, focus on the first quantity', async () => {
     server.use(returnable());
@@ -222,6 +235,34 @@ describe('ReturnToSupplierDialog', () => {
     expect(raised).toBe(0);
   });
 
+  it('starts a line with no reason and no answer chosen, and refuses each at its field, sending nothing', async () => {
+    const user = userEvent.setup();
+    let raised = 0;
+    server.use(
+      returnable(),
+      http.post('/api/v1/supplier-returns', () => {
+        raised += 1;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    renderDialog({ canSeePrices: false });
+
+    await user.type(await screen.findByLabelText('Return CAP-38'), '4');
+    expect(screen.getByLabelText('Reason, CAP-38')).not.toHaveTextContent(
+      'Damaged',
+    );
+    await user.click(screen.getByRole('button', { name: 'Raise return' }));
+
+    expect(screen.getByText('Choose why it goes back.')).toBeVisible();
+    expect(
+      screen.getByText('Choose what you ask of the supplier.'),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByLabelText('Reason, CAP-38')).toHaveFocus(),
+    );
+    expect(raised).toBe(0);
+  });
+
   it('sends each line’s lots or quantity with its reason and answer wanted, and opens the return raised', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
@@ -241,11 +282,9 @@ describe('ReturnToSupplierDialog', () => {
       await screen.findByLabelText('Return from lot VC-0402'),
       '12',
     );
+    await chooseTerms(user, 'VITC-100', 'Damaged', 'Credit');
     await user.type(screen.getByLabelText('Return CAP-38'), '20');
-    await user.click(screen.getByLabelText('Reason, CAP-38'));
-    await user.click(
-      await screen.findByRole('option', { name: 'Too many delivered' }),
-    );
+    await chooseTerms(user, 'CAP-38', 'Too many delivered', 'Credit');
     await user.type(
       screen.getByLabelText('Supplier’s return number'),
       'PX-RMA-8821',
@@ -300,6 +339,7 @@ describe('ReturnToSupplierDialog', () => {
 
     const lot = await screen.findByLabelText('Return from lot VC-0402');
     await user.type(lot, '1');
+    await chooseTerms(user, 'VITC-100', 'Damaged', 'Credit');
     // The earlier question is out once typing pauses.
     await new Promise((resolve) => setTimeout(resolve, 400));
     await user.type(lot, '2');
@@ -333,6 +373,7 @@ describe('ReturnToSupplierDialog', () => {
     renderDialog();
 
     await user.type(await screen.findByLabelText('Return CAP-38'), '4');
+    await chooseTerms(user, 'CAP-38', 'Damaged', 'Credit');
     expect(await screen.findByRole('status')).toHaveTextContent(
       /^Not worked out: .+ Raising works it out again\.$/,
     );

@@ -38,12 +38,15 @@ export function TermsFields({
   idPrefix,
   label,
   terms,
+  errors = {},
   onChange,
 }: {
   idPrefix: string;
   /** What the fields are for, said in their names: "Reason, VITC-100". */
   label: string;
   terms: LineTerms;
+  /** Each field's refusal, by its id, said at it. */
+  errors?: Record<string, string>;
   onChange: (terms: LineTerms) => void;
 }) {
   const intl = useIntl();
@@ -60,7 +63,9 @@ export function TermsFields({
           },
           { item: label },
         )}
-        value={terms.reason}
+        value={terms.reason ?? ''}
+        error={!!errors[`${idPrefix}-reason`]}
+        helperText={errors[`${idPrefix}-reason`]}
         onChange={(event) =>
           onChange({
             ...terms,
@@ -85,17 +90,21 @@ export function TermsFields({
           },
           { item: label },
         )}
-        value={terms.answerWanted}
+        value={terms.answerWanted ?? ''}
+        error={!!errors[`${idPrefix}-answer`]}
         onChange={(event) =>
           onChange({
             ...terms,
             answerWanted: event.target.value as SupplierReturnAnswer,
           })
         }
-        helperText={intl.formatMessage({
-          id: 'supplierReturns.raise.answerWanted.help',
-          defaultMessage: 'Credit, Replace or Nothing',
-        })}
+        helperText={
+          errors[`${idPrefix}-answer`] ??
+          intl.formatMessage({
+            id: 'supplierReturns.raise.answerWanted.help',
+            defaultMessage: 'Credit, Replace or Nothing',
+          })
+        }
       >
         {ANSWERS.map((answer) => (
           <MenuItem key={answer} value={answer}>

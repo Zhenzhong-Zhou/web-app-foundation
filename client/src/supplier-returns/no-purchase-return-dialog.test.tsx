@@ -102,6 +102,9 @@ describe('NoPurchaseReturnDialog', () => {
     await user.click(
       await screen.findByRole('option', { name: 'Too many delivered' }),
     );
+    // Nothing is chosen for a new line: the answer wanted too.
+    await user.click(screen.getByLabelText('Answer wanted, CAP-38'));
+    await user.click(await screen.findByRole('option', { name: 'Credit' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('credit-expected')).toHaveTextContent(

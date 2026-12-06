@@ -31,6 +31,7 @@ import {
   otherNeedsNote,
   type RaiseBody,
   readQuantity,
+  termsOf,
 } from './raise-body';
 import { CreditExpected, ItemNameCode, TermsFields } from './raise-parts';
 import { useCreditPreview } from './use-credit-preview';
@@ -45,8 +46,17 @@ export interface ReturnedItem {
 }
 
 type Field =
-  'supplier' | 'item' | 'lot' | 'quantity' | 'price' | 'currency' | 'note';
+  | 'supplier'
+  | 'item'
+  | 'lot'
+  | 'quantity'
+  | 'price'
+  | 'currency'
+  | 'reason'
+  | 'answer'
+  | 'note';
 
+/** Each field's id, in the dialog's order: the first refused takes focus. */
 const FIELD_ID: Record<Field, string> = {
   supplier: 'no-purchase-supplier',
   item: 'no-purchase-item',
@@ -54,6 +64,8 @@ const FIELD_ID: Record<Field, string> = {
   quantity: 'no-purchase-quantity',
   price: 'no-purchase-price',
   currency: 'no-purchase-currency',
+  reason: 'no-purchase-reason',
+  answer: 'no-purchase-answer',
   note: 'no-purchase-note',
 };
 
@@ -134,9 +146,14 @@ export function NoPurchaseReturnDialog({
   );
 
   const read = readQuantity(quantity);
+  const asked = termsOf(terms, 'no-purchase');
   const price = unitPrice.trim() === '' ? null : toApiDecimal(unitPrice);
   const body: RaiseBody | null =
-    partnerId && variantId && read.value && (!tracksLots || lotId)
+    partnerId &&
+    variantId &&
+    read.value &&
+    (!tracksLots || lotId) &&
+    asked.chosen
       ? {
           partnerId,
           ...(supplierNumber.trim() && {
@@ -149,7 +166,7 @@ export function NoPurchaseReturnDialog({
               ...(tracksLots
                 ? { lots: [{ lotId, quantity: read.value }] }
                 : { quantity: read.value }),
-              ...terms,
+              ...asked.chosen,
               ...(price && currency && { unitPrice: price, currency }),
             },
           ],
@@ -203,6 +220,12 @@ export function NoPurchaseReturnDialog({
         id: 'supplierReturns.noPurchase.currencyMissing',
         defaultMessage: 'Give the price’s currency, such as CAD.',
       });
+    }
+    if (asked.errors[FIELD_ID.reason]) {
+      found.reason = asked.errors[FIELD_ID.reason];
+    }
+    if (asked.errors[FIELD_ID.answer]) {
+      found.answer = asked.errors[FIELD_ID.answer];
     }
     const noteNeeded = otherNeedsNote([terms.reason], note);
     if (noteNeeded) found.note = noteNeeded;
@@ -392,7 +415,18 @@ export function NoPurchaseReturnDialog({
               idPrefix="no-purchase"
               label={item?.sku ?? chosen?.sku ?? ''}
               terms={terms}
-              onChange={setTerms}
+              errors={{
+                ...(errors.reason && { [FIELD_ID.reason]: errors.reason }),
+                ...(errors.answer && { [FIELD_ID.answer]: errors.answer }),
+              }}
+              onChange={(next) => {
+                setTerms(next);
+                setErrors((current) => ({
+                  ...current,
+                  reason: undefined,
+                  answer: undefined,
+                }));
+              }}
             />
 
             {canSeePrices && <CreditExpected {...credit} />}

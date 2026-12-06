@@ -224,6 +224,11 @@ test('Raise return: the return’s page with its number, focus on its title, sto
 
   const dialog = await openFromPurchase(page);
   await dialog.getByLabel('Return from lot VC-0402').fill('12');
+  // A new line has no reason or answer chosen: both are asked.
+  await dialog.getByLabel('Reason, E2E-VITC').click();
+  await page.getByRole('option', { name: 'Damaged' }).click();
+  await dialog.getByLabel('Answer wanted, E2E-VITC').click();
+  await page.getByRole('option', { name: 'Credit' }).click();
   await dialog.getByLabel('Supplier’s return number').fill('PX-RMA-8821');
   await expect(dialog.getByTestId('credit-expected')).toHaveText('CA$50.40');
   await dialog.getByRole('button', { name: 'Raise return' }).click();

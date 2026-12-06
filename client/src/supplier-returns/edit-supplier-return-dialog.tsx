@@ -22,7 +22,7 @@ import { api } from '../lib/api';
 import { formatQuantity, toApiDecimal } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
 import {
-  type LineTerms,
+  type ChosenTerms,
   otherNeedsNote,
   type RaiseLine,
   readQuantity,
@@ -71,7 +71,8 @@ export function EditSupplierReturnDialog({
       ),
     ),
   );
-  const [terms, setTerms] = useState<Record<string, LineTerms>>(() =>
+  // A line on the return has both chosen already, and keeps them.
+  const [terms, setTerms] = useState<Record<string, ChosenTerms>>(() =>
     Object.fromEntries(
       supplierReturn.lines.map((line) => [
         line.id,
@@ -285,9 +286,13 @@ export function EditSupplierReturnDialog({
                     idPrefix={`edit-${line.id}`}
                     label={line.sku}
                     terms={terms[line.id]!}
-                    onChange={(next) =>
-                      setTerms((current) => ({ ...current, [line.id]: next }))
-                    }
+                    onChange={({ reason, answerWanted }) => {
+                      if (!reason || !answerWanted) return;
+                      setTerms((current) => ({
+                        ...current,
+                        [line.id]: { reason, answerWanted },
+                      }));
+                    }}
                   />
                   {typesPrices && line.unitPrice !== undefined && (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

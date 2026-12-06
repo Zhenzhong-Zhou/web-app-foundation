@@ -52,6 +52,7 @@ import {
   type RaiseBody,
   type RaiseLine,
   readQuantity,
+  termsOf,
   without,
 } from './raise-body';
 import { CreditExpected, ItemNameCode, TermsFields } from './raise-parts';
@@ -67,6 +68,8 @@ const lotField = (line: SupplierReturnableLine, lotId: string) =>
 interface Checked {
   body: RaiseBody | null;
   errors: Record<string, string>;
+  /** The items with a quantity typed, whose terms are asked. */
+  typed: Set<string>;
 }
 
 /**
@@ -272,12 +275,18 @@ export function ReturnToSupplierDialog({
                 canSeePrices={canSeePrices}
                 firstField={firstField}
                 onQuantity={change}
-                onTerms={(next) =>
+                onTerms={(next) => {
                   setTerms((current) => ({
                     ...current,
                     [line.orderLineId]: next,
-                  }))
-                }
+                  }));
+                  setErrors((current) =>
+                    without(
+                      without(current, `return-${line.orderLineId}-reason`),
+                      `return-${line.orderLineId}-answer`,
+                    ),
+                  );
+                }}
               />
             ))}
 
@@ -571,6 +580,7 @@ function ReturnableLine({
             idPrefix={`return-${line.orderLineId}`}
             label={line.sku}
             terms={terms}
+            errors={errors}
             onChange={onTerms}
           />
           {canSeePrices && amount && (
@@ -612,7 +622,7 @@ function hasQuantityErrors(checked: Checked): boolean {
 }
 
 function chosenLines(checked: Checked | null): Set<string> {
-  return new Set(checked?.body?.lines.map((line) => line.variantId) ?? []);
+  return checked?.typed ?? new Set();
 }
 
 /**
@@ -629,10 +639,16 @@ function check(
 ): Checked {
   const errors: Record<string, string> = {};
   const lines: RaiseLine[] = [];
+  const typed = new Set<string>();
   const words = intlWords();
 
   for (const line of purchase.lines) {
-    const lineTerms = terms[line.orderLineId] ?? FIRST_TERMS;
+    // Asked of a line once a quantity is typed for it; until both are
+    // chosen it is left out of what is sent, refused at each field.
+    const asked = termsOf(
+      terms[line.orderLineId] ?? FIRST_TERMS,
+      `return-${line.orderLineId}`,
+    );
     if (!line.tracksLots) {
       const field = lineField(line);
       const { value, error } = readQuantity(quantities[field] ?? '');
@@ -640,12 +656,17 @@ function check(
       else if (value && isMore(value, line.canStillGo)) {
         errors[field] = words.moreThanCanGo(line, purchase.orderNumber);
       }
-      if (value)
-        lines.push({
-          variantId: line.variantId,
-          quantity: value,
-          ...lineTerms,
-        });
+      if (value) {
+        typed.add(line.variantId);
+        Object.assign(errors, asked.errors);
+        if (asked.chosen) {
+          lines.push({
+            variantId: line.variantId,
+            quantity: value,
+            ...asked.chosen,
+          });
+        }
+      }
       continue;
     }
     const lots: { lotId: string; quantity: string }[] = [];
@@ -668,10 +689,14 @@ function check(
         purchase.orderNumber,
       );
     }
-    lines.push({ variantId: line.variantId, lots, ...lineTerms });
+    typed.add(line.variantId);
+    Object.assign(errors, asked.errors);
+    if (asked.chosen) {
+      lines.push({ variantId: line.variantId, lots, ...asked.chosen });
+    }
   }
 
-  if (lines.length === 0 && Object.keys(errors).length === 0) {
+  if (typed.size === 0 && Object.keys(errors).length === 0) {
     const first = purchase.lines.find((line) => !isNothing(line.canStillGo));
     if (first) {
       errors[
@@ -700,6 +725,7 @@ function check(
             lines,
           },
     errors,
+    typed,
   };
 }
 

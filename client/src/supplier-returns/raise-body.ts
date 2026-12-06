@@ -32,10 +32,51 @@ export interface RaiseLine {
   currency?: string;
 }
 
-/** A line's reason and answer wanted, as each line of the dialogs has them. */
+/**
+ * A line's reason and answer wanted, as each line of the dialogs has them:
+ * none chosen on a new line (review 66), since the reason prints on the
+ * supplier's paper and the answer decides whether the purchase expects a
+ * replacement.
+ */
 export interface LineTerms {
+  reason: SupplierReturnReason | null;
+  answerWanted: SupplierReturnAnswer | null;
+}
+
+/** A line's terms once both are chosen, as raising takes them. */
+export type ChosenTerms = {
   reason: SupplierReturnReason;
   answerWanted: SupplierReturnAnswer;
+};
+
+/**
+ * The terms as raising takes them, or each field's refusal where one is not
+ * chosen, keyed by the field's id (`${idPrefix}-reason`, `-answer`).
+ */
+export function termsOf(
+  terms: LineTerms,
+  idPrefix: string,
+): { chosen: ChosenTerms | null; errors: Record<string, string> } {
+  const errors: Record<string, string> = {};
+  if (!terms.reason) {
+    errors[`${idPrefix}-reason`] = appIntl().formatMessage({
+      id: 'supplierReturns.raise.reasonMissing',
+      defaultMessage: 'Choose why it goes back.',
+    });
+  }
+  if (!terms.answerWanted) {
+    errors[`${idPrefix}-answer`] = appIntl().formatMessage({
+      id: 'supplierReturns.raise.answerMissing',
+      defaultMessage: 'Choose what you ask of the supplier.',
+    });
+  }
+  return {
+    chosen:
+      terms.reason && terms.answerWanted
+        ? { reason: terms.reason, answerWanted: terms.answerWanted }
+        : null,
+    errors,
+  };
 }
 
 /**
@@ -57,8 +98,8 @@ export function otherNeedsNote(
 }
 
 export const FIRST_TERMS: LineTerms = {
-  reason: 'damaged',
-  answerWanted: 'credit',
+  reason: null,
+  answerWanted: null,
 };
 
 /**

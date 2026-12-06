@@ -53,7 +53,7 @@ A supplier return says which goods go back to a supplier, and why. It has a numb
 
 1. Open the confirmed or closed purchase on [Orders](/orders), press **More**, then **Return to supplier…**. A closed purchase takes one too, since most faults are found after an order is done.
 2. For each item, type how much goes back. A line may return what the purchase received, less what other returns already hold; for an item tracked by lot, the dialog lists the lots that purchase received, with how much came on it and how much is on hand.
-3. Choose each line’s **Reason**: **Damaged**, **Wrong item**, **Too many delivered**, **Expired or quality**, **Recalled by the supplier** or **Other**, which needs a note. Choose the **Answer wanted**: **Credit**, **Replace** or **Nothing**.
+3. Choose each line’s **Reason**: **Damaged**, **Wrong item**, **Too many delivered**, **Expired or quality**, **Recalled by the supplier** or **Other**, which needs a note. Choose the **Answer wanted**: **Credit**, **Replace** or **Nothing**. Neither is chosen for you: the reason prints on the supplier’s paper, and the answer decides whether the purchase expects a replacement.
 4. Type the **Supplier’s return number** if they gave you one, since many suppliers refuse goods that arrive without it. It can be added later.
 5. Press **Raise return**. The return reads **To ship back**, and nothing has left stock. For whoever may see prices, **Credit expected, before tax** shows what each currency should come back, worked out by the server from the price each line was bought at, never from the cost it leaves stock at.
 
