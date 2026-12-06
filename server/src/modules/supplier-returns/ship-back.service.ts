@@ -21,7 +21,7 @@ import { loadOrder, lockOrderCodes } from '../orders/load-order';
 import { holdsSql, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { notExpired } from '../stock/not-expired';
-import { pathsOf, placesSeen } from '../stock/place-paths';
+import { placesSeen } from '../stock/place-paths';
 import { StockService } from '../stock/stock.service';
 import { issuedByPlace, usableByItem } from '../stock/usable-stock';
 import { movementsReversed } from '../stock/valuation';
@@ -771,17 +771,9 @@ async function placeNamed(
   organizationId: string,
   locationId: string,
 ): Promise<string> {
-  const [place] = (
-    await tx.execute<{ name: string }>(sql`
-      select l.name from locations l
-      where l.organization_id = ${uuid(organizationId)}
-        and l.id = ${uuid(locationId)}
-    `)
-  ).rows;
-  const path = (await pathsOf(tx, organizationId, [locationId])).get(
-    locationId,
-  );
-  return [...(path ?? []), place?.name ?? ''].join(' › ');
+  const seen = await placesSeen(tx, organizationId, [locationId], true);
+  const { locationName, locationPath } = seen(locationId);
+  return [...locationPath, locationName ?? ''].join(' › ');
 }
 
 /** Refused where a shelf holds less than it is asked for (R3). */
