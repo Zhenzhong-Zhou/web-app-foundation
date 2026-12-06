@@ -41,6 +41,7 @@ function returnWith(
     note: null,
     carrier: CARRIER,
     trackingNumber: TRACKING,
+    collectedBy: 'R. Singh',
     language: 'en',
     secondLanguage,
     seller: {
@@ -58,6 +59,7 @@ function returnWith(
         secondDescription: null,
         unitOfMeasure: 'box',
         reason: 'damaged',
+        answerWanted: 'credit',
         lotCode: 'VC-0402',
         supplierLot: 'L2611-A',
         expiresAt: '2027-06-30',

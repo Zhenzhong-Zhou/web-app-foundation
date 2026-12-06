@@ -1,4 +1,7 @@
-import type { SupplierReturnReason } from '../database/schema';
+import type {
+  SupplierReturnAnswer,
+  SupplierReturnReason,
+} from '../database/schema';
 import { t, type Translatable } from '../i18n/translate';
 
 /**
@@ -34,4 +37,17 @@ export const SUPPLIER_RETURN_REASON_WORDS: Record<
     id: 'documents.supplierReturn.reason.other',
     defaultMessage: 'Other',
   }),
+};
+
+/**
+ * What a line asks, and what the supplier answered (ADR-098, R1, R5): the
+ * paper prints the answer wanted, and the Activity log reads both by them.
+ */
+export const SUPPLIER_RETURN_ANSWER_WORDS: Record<
+  SupplierReturnAnswer,
+  Translatable
+> = {
+  credit: t({ id: 'audit.value.answer.credit', defaultMessage: 'Credit' }),
+  replace: t({ id: 'audit.value.answer.replace', defaultMessage: 'Replace' }),
+  none: t({ id: 'audit.value.answer.none', defaultMessage: 'Nothing' }),
 };

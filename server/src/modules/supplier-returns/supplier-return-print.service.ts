@@ -17,6 +17,7 @@ import {
   partners,
   productVariants,
   stockMovements,
+  type SupplierReturnAnswer,
   supplierReturnLines,
   supplierReturnLots,
   type SupplierReturnReason,
@@ -40,6 +41,8 @@ export interface SupplierReturnPrintLine {
   secondDescription: string | null;
   unitOfMeasure: string;
   reason: SupplierReturnReason;
+  /** What the line asks of the supplier: Credit, Replace or Nothing. */
+  answerWanted: SupplierReturnAnswer;
   /** Null for an item that moves without lots. */
   lotCode: string | null;
   /** The supplier's own lot, where the code was made here (ADR-094). */
@@ -67,6 +70,8 @@ export interface SupplierReturnPrint {
   note: string | null;
   carrier: string | null;
   trackingNumber: string | null;
+  /** The name typed at Ship back, printed in the signing block. */
+  collectedBy: string | null;
   language: Locale;
   secondLanguage: Locale | null;
   seller: Seller;
@@ -130,6 +135,7 @@ export class SupplierReturnPrintService {
           lineId: supplierReturnLines.id,
           sku: supplierReturnLines.sku,
           reason: supplierReturnLines.reason,
+          answerWanted: supplierReturnLines.answerWanted,
           lineQuantity: supplierReturnLines.quantity,
           unitOfMeasure: productVariants.unitOfMeasure,
           lotCode: lots.code,
@@ -191,6 +197,7 @@ export class SupplierReturnPrintService {
         note: sr.note,
         carrier: sr.carrier,
         trackingNumber: sr.trackingNumber,
+        collectedBy: sr.collectedBy,
         language: languages.language,
         secondLanguage: languages.secondLanguage,
         seller,
@@ -212,6 +219,7 @@ export class SupplierReturnPrintService {
           secondDescription: names.get(line.lineId)?.secondDescription ?? null,
           unitOfMeasure: line.unitOfMeasure,
           reason: line.reason,
+          answerWanted: line.answerWanted,
           lotCode: line.lotCode,
           supplierLot: line.supplierLot,
           expiresAt: line.expiresAt,

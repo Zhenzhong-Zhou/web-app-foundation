@@ -1,6 +1,9 @@
 import type { Content, TableCell } from 'pdfmake/interfaces';
 
-import { SUPPLIER_RETURN_REASON_WORDS } from '../../common/supplier-return-reasons';
+import {
+  SUPPLIER_RETURN_ANSWER_WORDS,
+  SUPPLIER_RETURN_REASON_WORDS,
+} from '../../common/supplier-return-words';
 import type { DocumentText } from '../../core/documents/document-text';
 import type {
   Drawing,
@@ -97,6 +100,21 @@ export function supplierReturnDocument(
           }),
           value: sr.supplierReturnNumber,
         }),
+      // With none given, the paper says so, so whoever receives the box
+      // knows to ask for one (review 13).
+      !sr.supplierReturnNumber &&
+        sr.status !== 'cancelled' &&
+        doc.labelled({
+          phrase: t({
+            id: 'documents.supplierReturnNumber.none',
+            defaultMessage: 'No supplier’s return number given',
+          }),
+          label: t({
+            id: 'documents.supplierReturnNumber.label',
+            defaultMessage: 'Supplier’s return number',
+          }),
+          value: NO_VALUE,
+        }),
       sr.orderNumber &&
         doc.labelled({
           phrase: t(
@@ -172,6 +190,14 @@ export function supplierReturnDocument(
     head(
       doc.label(t({ id: 'documents.reasonColumn', defaultMessage: 'Reason' })),
     ),
+    head(
+      doc.label(
+        t({
+          id: 'documents.answerWantedColumn',
+          defaultMessage: 'Answer wanted',
+        }),
+      ),
+    ),
   ];
   const rows: TableCell[][] = sr.lines.map((line) => [
     itemNamesAndCode(line),
@@ -180,9 +206,14 @@ export function supplierReturnDocument(
     cell(line.expiresAt ? doc.day(line.expiresAt) : NO_VALUE),
     cell(quantityWithUnit(doc, line.quantity, line.unitOfMeasure), 'right'),
     cell(doc.label(SUPPLIER_RETURN_REASON_WORDS[line.reason])),
+    cell(doc.label(SUPPLIER_RETURN_ANSWER_WORDS[line.answerWanted])),
   ]);
   content.push(
-    linesOf(['*', 'auto', 'auto', 'auto', 'auto', 'auto'], header, rows),
+    linesOf(
+      ['*', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto'],
+      header,
+      rows,
+    ),
   );
 
   // Given at Ship back, so none while it is open and never shipped.
@@ -247,6 +278,9 @@ export function supplierReturnDocument(
         doc,
         t({ id: 'documents.nameInPrint', defaultMessage: 'Name in print' }),
         t({ id: 'documents.collectedBy', defaultMessage: 'Collected by' }),
+        // The name typed at Ship back, on its line; the signature and the
+        // day stay to be written.
+        sr.collectedBy,
       ),
     );
   }

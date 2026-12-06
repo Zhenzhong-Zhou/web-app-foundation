@@ -648,6 +648,8 @@ describe('Documents as PDF (e2e)', () => {
         '2 each',
         'Damaged',
         'Wrong item',
+        // Each line's answer wanted, beside its reason.
+        'Credit',
         'Note: Seals broken on arrival',
         'COLLECTED BY',
         'Name in print',
@@ -680,10 +682,16 @@ describe('Documents as PDF (e2e)', () => {
 
       await org.agent
         .post(`/v1/supplier-returns/${sr.id}/ship-back`)
-        .send({ carrier: 'Purolator', trackingNumber: '3312 8840 119' })
+        .send({
+          carrier: 'Purolator',
+          trackingNumber: '3312 8840 119',
+          collectedBy: 'R. Singh',
+        })
         .expect(200);
       const sent = await words();
       expect(sent).toContain('Carrier: Purolator');
+      // The name typed at Ship back, on the signing block's line.
+      expect(sent).toContain('R. Singh');
       expect(sent).toContain('Tracking: 3312 8840 119');
       // From the site its goods left, at that site's address.
       expect(sent).toContain('North depot');
@@ -705,6 +713,10 @@ describe('Documents as PDF (e2e)', () => {
 
       // Cancelled, it says so, and nothing is to be signed for.
       const other = await raise({ supplierReturnNumber: undefined });
+      // With no supplier's return number, the paper says none was given.
+      expect(
+        wordsOf(supplierReturnDocument(await printOf(org, other.id), english)),
+      ).toContain('No supplier’s return number given');
       await org.agent
         .post(`/v1/supplier-returns/${other.id}/cancel`)
         .expect(204);
@@ -716,6 +728,7 @@ describe('Documents as PDF (e2e)', () => {
       );
       expect(cancelled).not.toContain('COLLECTED BY');
       expect(cancelled).not.toContain('Supplier’s return number');
+      expect(cancelled).not.toContain('No supplier’s return number given');
     });
 
     it('prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for', async () => {

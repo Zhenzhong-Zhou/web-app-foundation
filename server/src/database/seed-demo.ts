@@ -356,6 +356,17 @@ async function seedDemo(): Promise<void> {
           name: 'Cascade Botanicals',
           code: 'CASC',
         });
+        // Where its goods go back to: the supplier return's paper prints it
+        // under To (ADR-098, R7).
+        await partnerAddresses.create(supplier.id, {
+          label: 'Returns dock',
+          line1: '4180 Still Creek Dr',
+          city: 'Burnaby',
+          region: 'BC',
+          postalCode: 'V5C 6C6',
+          country: 'CA',
+          isDefault: true,
+        });
 
         // Bought, confirmed, received into a lot: the state a run starts from.
         const order = await ordering.create({

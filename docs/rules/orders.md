@@ -891,10 +891,11 @@ its test and its manual check.
   ship back left from, else the organization's one site, else its
   registered address; To, the supplier at its address; a row for each
   lot, or for an item without lots, with the item's names and its code,
-  the lot, the supplier's lot, the expiry, the quantity with its unit and
-  the reason; the carrier and tracking number once given; the note; and
-  Collected by, a signing block of a name in print, a signature and a
-  date. No price and no amount, so whoever may see the return may print
+  the lot, the supplier's lot, the expiry, the quantity with its unit,
+  the reason and the answer wanted; the carrier and tracking number once
+  given; the note; and Collected by, a signing block of a name in print,
+  the name typed at Ship back already on its line, a signature and a
+  date. With no supplier's return number, a line says none was given. No price and no amount, so whoever may see the return may print
   it, with `orders.view`, from the return's page, never from inside Ship
   back, since it prints what is saved. It prints while open, with no
   carrier yet, its ship back undone or not, From no site an undone ship

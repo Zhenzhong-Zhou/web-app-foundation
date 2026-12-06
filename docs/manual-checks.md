@@ -5922,12 +5922,16 @@ site, after a deploy that changes the setting, the route or the relay.
   organization with its tax registration; To, the supplier at its
   address; a row for each lot and one for the item without, each with
   the item's name and its code in grey under it, the lot, the supplier's
-  lot, the expiry, the quantity with its unit and the reason, Damaged or
-  Wrong item; the note; Collected by, with Name in print, Signature and
-  Date to fill in; no carrier line, and no price or amount anywhere.
+  lot, the expiry, the quantity with its unit, the reason, Damaged or
+  Wrong item, and the answer wanted, Credit or Replace; the note;
+  Collected by, with Name in print, Signature and Date to fill in; no
+  carrier line, and no price or amount anywhere. One with no supplier's
+  return number reads "No supplier's return number given"; on the demo,
+  Cascade Botanicals' address prints under To.
   Ship it back with a carrier and a tracking number and open it again:
-  From names the site the goods left from, at its address, and Carrier
-  and Tracking print under the lines. Undo the ship back: it prints as
+  From names the site the goods left from, at its address, Carrier and
+  Tracking print under the lines, and the name typed as Collected by sits
+  on Name in print's line. Undo the ship back: it prints as
   open again, with no stamp, the signing block, and From not naming the
   site it left from. Ship back has no Print of its own. A cancelled one
   reads CANCELLED. Set the supplier's documents to 中文 then English:

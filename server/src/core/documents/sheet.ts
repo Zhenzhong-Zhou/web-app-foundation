@@ -586,15 +586,29 @@ export function notice(lines: string[], emphasis = false): Content {
  * signature and the date, each a ruled line with its label under it, once
  * whatever the paper's languages, each language's label on a line of its
  * own; under a heading where the paper names who signs, as the supplier
- * return's Collected by. Never split over two pages.
+ * return's Collected by, and with the name already typed on its line
+ * where a paper has one (`typed`, null where none was typed). Never split
+ * over two pages.
  */
 export function signingBlock(
   doc: DocumentText,
   name: Translatable,
   heading?: Translatable,
+  typed?: string | null,
 ): Content {
-  const field = (width: string, label: Translatable): Column => ({
+  // A row above the lines where the name may be typed, in every column,
+  // so the three lines stay level.
+  const above = (written: string | null | undefined): Content[] =>
+    typed === undefined ? [] : [run(written || ' ', { fontSize: 10.5 })];
+  const field = (
+    width: string,
+    label: Translatable,
+    written?: string | null,
+  ): Column => ({
     width,
+    stack: [...above(written), ruled(label)],
+  });
+  const ruled = (label: Translatable): Content => ({
     table: {
       widths: ['*'],
       body: [
@@ -629,7 +643,7 @@ export function signingBlock(
         : []),
       {
         columns: [
-          field('40%', name),
+          field('40%', name, typed),
           field(
             '40%',
             t({ id: 'documents.signature', defaultMessage: 'Signature' }),

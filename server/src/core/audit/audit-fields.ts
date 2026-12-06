@@ -3,7 +3,10 @@ import {
   MOVEMENT_REASON_WORDS,
 } from '../../common/movement-reasons';
 import { PRODUCT_TYPE_WORDS } from '../../common/product-types';
-import { SUPPLIER_RETURN_REASON_WORDS } from '../../common/supplier-return-reasons';
+import {
+  SUPPLIER_RETURN_ANSWER_WORDS,
+  SUPPLIER_RETURN_REASON_WORDS,
+} from '../../common/supplier-return-words';
 import type {
   IdleSignOutScope,
   LicencePolicy,
@@ -17,7 +20,6 @@ import type {
   ReorderSource,
   ReturnResolution,
   SupplierCreditKind,
-  SupplierReturnAnswer,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
 import type { SystemRole } from '../authorization/permissions';
@@ -91,11 +93,7 @@ const RESOLUTION_WORDS: Record<ReturnResolution, Translatable> = {
 };
 
 /** answer: a supplier return line's (ADR-098, R5). */
-const ANSWER_WORDS: Record<SupplierReturnAnswer, Translatable> = {
-  credit: t({ id: 'audit.value.answer.credit', defaultMessage: 'Credit' }),
-  replace: t({ id: 'audit.value.answer.replace', defaultMessage: 'Replace' }),
-  none: t({ id: 'audit.value.answer.none', defaultMessage: 'Nothing' }),
-};
+const ANSWER_WORDS = SUPPLIER_RETURN_ANSWER_WORDS;
 
 /** creditKind: how a supplier's credit came (ADR-098, 13a). */
 const CREDIT_KIND_WORDS: Record<SupplierCreditKind, Translatable> = {
