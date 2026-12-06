@@ -6170,7 +6170,9 @@ site, after a deploy that changes the setting, the route or the relay.
   its export; with no customer, it and the line under the title read
   "Nothing from this lot has reached a customer: what left went back to
   its supplier.". The second lot's Cost reads Returned to supplier and
-  Corrected: ship back undone, never Other change nor Counted in, and
+  Corrected: ship back undone, never Other change nor Counted in (a
+  voided shipment's row reads Corrected: shipment voided there too, as
+  Movements says it), and
   "Cost back with stock that returned" with no minus beside "Cost of
   stock already gone". The top bar's search, by either number, reads
   the supplier and Waiting for the supplier; once its page is opened,

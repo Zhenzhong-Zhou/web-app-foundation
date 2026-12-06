@@ -195,3 +195,41 @@ export const MOVEMENT_HEADINGS = defineMessages({
     defaultMessage: 'Deleted user',
   },
 });
+
+/** A correction's Why a person chose, as against a document's undo. */
+export function isOwnWhy(detail: string): boolean {
+  return (REASON_DETAILS as readonly string[]).includes(detail);
+}
+
+/**
+ * A movement's reason in words, with its detail where it has one; a lot
+ * change by its action alone, "Lot tracking started", "Moved to another
+ * lot" or "Back from before lot tracking" (ADR-094, U1). The one wording
+ * Movements and a lot's cost panel both read (ADR-098's review 56).
+ */
+export function reasonInWords(
+  movement: { reason: string; reasonDetail: string | null },
+  intl: IntlShape,
+): string {
+  const action =
+    movement.reason === 'lot_change'
+      ? lotChangeLabel(movement.reasonDetail, intl)
+      : null;
+  if (action) return action;
+  const reason = reasonLabel(movement.reason, intl);
+  return movement.reasonDetail
+    ? intl.formatMessage(
+        {
+          id: 'inventory.movements.reasonDetail',
+          defaultMessage: '{reason}: {detail}',
+        },
+        {
+          reason,
+          detail: inSentence(
+            reasonDetailLabel(movement.reasonDetail, intl),
+            intl,
+          ),
+        },
+      )
+    : reason;
+}

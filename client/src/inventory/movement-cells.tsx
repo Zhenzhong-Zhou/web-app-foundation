@@ -27,13 +27,7 @@ import {
   type MovementColumns,
 } from './describe-movement';
 import { FormerCodeLine } from './lot-marks';
-import {
-  inSentence,
-  lotChangeLabel,
-  MOVEMENT_HEADINGS,
-  reasonDetailLabel,
-  reasonLabel,
-} from './movement-reasons';
+import { MOVEMENT_HEADINGS, reasonInWords } from './movement-reasons';
 import { PlacePath } from './place-path';
 
 /** The arrow between a movement's ends: data, the same in every language. */
@@ -415,7 +409,7 @@ export function MovementReason({
             id="inventory.movements.reasonFrom"
             defaultMessage="{reason} · from {partner}"
             values={{
-              reason: reasonWords(movement, intl),
+              reason: reasonInWords(movement, intl),
               partner: <Sender sender={sender} underline="always" />,
             }}
           />
@@ -424,12 +418,12 @@ export function MovementReason({
             id="inventory.movements.reasonTo"
             defaultMessage="{reason} · to {partner}"
             values={{
-              reason: reasonWords(movement, intl),
+              reason: reasonInWords(movement, intl),
               partner: <Sender sender={sentTo} underline="always" />,
             }}
           />
         ) : (
-          reasonWords(movement, intl)
+          reasonInWords(movement, intl)
         )}
       </Box>
       {/* Required on an adjustment, because a person asserting the
@@ -442,35 +436,6 @@ export function MovementReason({
       )}
     </>
   );
-}
-
-/**
- * A movement's reason in words, with its detail where it has one; a lot
- * change by its action alone, "Lot tracking started", "Moved to another
- * lot" or "Back from before lot tracking" (ADR-094, U1).
- */
-function reasonWords(movement: Movement, intl: IntlShape): string {
-  const action =
-    movement.reason === 'lot_change'
-      ? lotChangeLabel(movement.reasonDetail, intl)
-      : null;
-  if (action) return action;
-  const reason = reasonLabel(movement.reason, intl);
-  return movement.reasonDetail
-    ? intl.formatMessage(
-        {
-          id: 'inventory.movements.reasonDetail',
-          defaultMessage: '{reason}: {detail}',
-        },
-        {
-          reason,
-          detail: inSentence(
-            reasonDetailLabel(movement.reasonDetail, intl),
-            intl,
-          ),
-        },
-      )
-    : reason;
 }
 
 /**

@@ -220,7 +220,7 @@ describe('LotCostPanel', () => {
       reason: null,
       quantity: '0.0000',
     } as const;
-    const [shippedBack, undone, counted, back, gone] = await historyOf([
+    const [shippedBack, undone, voided, counted, back, gone] = await historyOf([
       {
         ...moved,
         id: 'ship-back',
@@ -238,6 +238,14 @@ describe('LotCostPanel', () => {
       },
       {
         ...moved,
+        id: 'voided',
+        reason: 'adjustment',
+        reasonDetail: 'shipment_voided',
+        quantity: '2.0000',
+        value: '11.000000',
+      },
+      {
+        ...moved,
         id: 'counted',
         reason: 'adjustment',
         reasonDetail: 'found',
@@ -250,8 +258,10 @@ describe('LotCostPanel', () => {
 
     expect(shippedBack).toHaveTextContent('Returned to supplier');
     expect(undone).toHaveTextContent('Corrected: ship back undone');
+    // A voided shipment as Movements says it, not as a count.
+    expect(voided).toHaveTextContent('Corrected: shipment voided');
     expect(counted).toHaveTextContent('Counted in');
-    for (const row of [shippedBack, undone]) {
+    for (const row of [shippedBack, undone, voided]) {
       expect(row).not.toHaveTextContent(/Other change|Counted in/);
     }
     const [, what, , value] = within(back).getAllByRole('cell');

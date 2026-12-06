@@ -25,11 +25,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import type { LotCost, LotCostEntry } from '../api/types.gen';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
-import {
-  inSentence,
-  reasonDetailLabel,
-  reasonLabel,
-} from '../inventory/movement-reasons';
+import { isOwnWhy, reasonInWords } from '../inventory/movement-reasons';
 import {
   displayQuantity,
   formatDate,
@@ -193,24 +189,18 @@ function described(entry: LotCostEntry, intl: IntlShape): ReactNode {
     case 'sample':
     case 'return':
       return intl.formatMessage(WORDS[entry.reason]);
-    // A ship back and its undo in Movements' words (ADR-098, R8):
-    // "Returned to supplier", "Corrected: ship back undone".
+    // A ship back in Movements' words (ADR-098, R8), "Returned to
+    // supplier"; and a document's undo, a voided shipment or a ship back
+    // undone, as Movements says it, "Corrected: shipment voided", by the
+    // one wording (reasonInWords). A count a person corrected says which
+    // way it went.
     case 'supplier_return':
-      return reasonLabel(entry.reason, intl);
+      return reasonInWords({ reason: entry.reason, reasonDetail: null }, intl);
     case 'adjustment':
-      if (entry.reasonDetail === 'ship_back_undone') {
-        return intl.formatMessage(
-          {
-            id: 'inventory.movements.reasonDetail',
-            defaultMessage: '{reason}: {detail}',
-          },
-          {
-            reason: reasonLabel(entry.reason, intl),
-            detail: inSentence(
-              reasonDetailLabel(entry.reasonDetail, intl),
-              intl,
-            ),
-          },
+      if (entry.reasonDetail && !isOwnWhy(entry.reasonDetail)) {
+        return reasonInWords(
+          { reason: entry.reason, reasonDetail: entry.reasonDetail },
+          intl,
         );
       }
       return intl.formatMessage(out ? WORDS.countedOut : WORDS.countedIn);
