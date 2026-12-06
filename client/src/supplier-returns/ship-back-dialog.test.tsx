@@ -57,7 +57,6 @@ const RETURN: SupplierReturnDetail = {
           quantity: '12.0000',
         },
       ],
-      pickable: '4.0000',
       pickableAt: [],
     },
     {
@@ -81,7 +80,6 @@ const RETURN: SupplierReturnDetail = {
           quantity: '4.0000',
         },
       ],
-      pickable: '0.0000',
       pickableAt: [],
     },
   ],

@@ -1335,7 +1335,6 @@ describe('Roles (e2e)', () => {
         'supplierReturn.lines[].id',
         'supplierReturn.lines[].lots',
         'supplierReturn.lines[].orderLineId',
-        'supplierReturn.lines[].pickable',
         'supplierReturn.lines[].pickableAt',
         'supplierReturn.lines[].productId',
         'supplierReturn.lines[].quantity',

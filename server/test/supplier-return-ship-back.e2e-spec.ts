@@ -46,7 +46,6 @@ interface ReturnLine {
   quantity: string;
   answer: string | null;
   lots: { lotId: string; code: string; quantity: string }[];
-  pickable: string;
   pickableAt: {
     lotCode: string | null;
     locationId: string;
@@ -406,7 +405,6 @@ describe('Supplier returns shipped back (e2e)', () => {
       expect(
         open.lines.map((line) => [
           line.sku,
-          line.pickable,
           line.pickableAt.map((at) => [
             at.lotCode,
             at.locationName,
@@ -414,8 +412,8 @@ describe('Supplier returns shipped back (e2e)', () => {
           ]),
         ]),
       ).toEqual([
-        ['VITC-100', '12.0000', [[null, 'Main', '12.0000']]],
-        ['ELD-250', '2.0000', [['ELD-A', 'Main', '2.0000']]],
+        ['VITC-100', [[null, 'Main', '12.0000']]],
+        ['ELD-250', [['ELD-A', 'Main', '2.0000']]],
       ]);
 
       expect(
@@ -449,12 +447,7 @@ describe('Supplier returns shipped back (e2e)', () => {
       expect(sent.shippedAt).not.toBeNull();
       expect(sent.shippedByName).not.toBeNull();
       // Once sent, nothing waits to be picked.
-      expect(
-        sent.lines.map((line) => [line.pickable, line.pickableAt]),
-      ).toEqual([
-        ['0', []],
-        ['0', []],
-      ]);
+      expect(sent.lines.map((line) => line.pickableAt)).toEqual([[], []]);
 
       expect(await onHand(w, w.vitamin)).toEqual(['Main - 88.0000']);
       expect(await onHand(w, w.syrup)).toEqual([
@@ -949,10 +942,8 @@ describe('Supplier returns shipped back (e2e)', () => {
 
   describe('what an open return could still lose to a sale (S9a)', () => {
     /** Each line's figure, and each place with what could go from it. */
-    const saidOf = (line: ReturnLine) => [
-      line.pickable,
-      line.pickableAt.map((at) => [at.lotCode, at.locationName, at.quantity]),
-    ];
+    const saidOf = (line: ReturnLine) =>
+      line.pickableAt.map((at) => [at.lotCode, at.locationName, at.quantity]);
 
     /**
      * A lot of its own for each row, received by hand from the supplier at
@@ -1026,20 +1017,20 @@ describe('Supplier returns shipped back (e2e)', () => {
 
       expect(said).toEqual([
         // Nothing set apart: all 4 it holds.
-        ['ELD-S1', ['4.0000', [['ELD-S1', 'Main', '4.0000']]]],
+        ['ELD-S1', [['ELD-S1', 'Main', '4.0000']]],
         // 2 set apart count for it: 2 more could go.
-        ['ELD-S2', ['2.0000', [['ELD-S2', 'Main', '2.0000']]]],
+        ['ELD-S2', [['ELD-S2', 'Main', '2.0000']]],
         // All 4 set apart: nothing, and no line.
-        ['ELD-S3', ['0.0000', []]],
+        ['ELD-S3', []],
         // Two returns of 4, with 4 set apart between them: 4 on each,
         // never 0 on each, as one counting alone would say.
         [
           'ELD-S4',
-          ['4.0000', [['ELD-S4', 'Main', '4.0000']]],
-          ['4.0000', [['ELD-S4', 'Main', '4.0000']]],
+          [['ELD-S4', 'Main', '4.0000']],
+          [['ELD-S4', 'Main', '4.0000']],
         ],
         // Expired, no sale can pick it: nothing, and no line.
-        ['ELD-S5', ['0.0000', []]],
+        ['ELD-S5', []],
       ]);
     });
 
@@ -1057,8 +1048,7 @@ describe('Supplier returns shipped back (e2e)', () => {
         quantity: '5',
       });
       expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([
-        '7.0000',
-        [[null, 'Main', '7.0000']],
+        [null, 'Main', '7.0000'],
       ]);
 
       // Whose they are, no place can say: 12 or more apart covers the 12.
@@ -1068,7 +1058,7 @@ describe('Supplier returns shipped back (e2e)', () => {
         toLocationId: w.quarantine,
         quantity: '7',
       });
-      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual(['0.0000', []]);
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([]);
     });
   });
 

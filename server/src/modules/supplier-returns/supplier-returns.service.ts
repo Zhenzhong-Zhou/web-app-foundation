@@ -932,10 +932,9 @@ async function lotsOfLines(
  * their own; an item without lots cannot say whose stock a place not
  * available holds, so all of it counts as set apart for them.
  *
- * Rows of two kinds: each available place that lot or item sits at, with
- * what of it could go from there, the pile at most that amount, where it
- * is more than nothing; and each line's sum of those amounts. Worked out
- * in SQL (ADR-025).
+ * A row for each available place that lot or item sits at, with what of
+ * it could go from there, the pile at most that amount, where it is more
+ * than nothing. Worked out in SQL (ADR-025).
  */
 async function pickableOf(
   tx: Transaction,
@@ -948,9 +947,8 @@ async function pickableOf(
     line_id: string;
     lot_id: string | null;
     lot_code: string | null;
-    location_id: string | null;
-    quantity: string | null;
-    pickable: string;
+    location_id: string;
+    quantity: string;
   }>(sql`
     with need as (
       select srl.id as line_id, srl.variant_id, lo.lot_id, l.code as lot_code,
@@ -1020,17 +1018,11 @@ async function pickableOf(
         on a.variant_id = n.variant_id and a.lot_id is not distinct from n.lot_id
     )
     select t.line_id, t.lot_id, t.lot_code, t.location_id,
-      least(t.quantity, e.pickable)::numeric(18, 4)::text as quantity,
-      null as pickable
+      least(t.quantity, e.pickable)::numeric(18, 4)::text as quantity
     from there t
     join each_one e
       on e.line_id = t.line_id and e.lot_id is not distinct from t.lot_id
     where e.pickable > 0
-    union all
-    select e.line_id, null, null, null, null,
-      sum(e.pickable)::numeric(18, 4)::text
-    from each_one e
-    group by e.line_id
   `);
   return rows;
 }
@@ -1103,11 +1095,10 @@ async function linesOf(
     seesPlaces === null
       ? []
       : await pickableOf(tx, organizationId, supplierReturnId);
-  const at = pickable.filter((place) => place.location_id !== null);
   const seen = await placesSeen(
     tx,
     organizationId,
-    at.map((place) => place.location_id!),
+    pickable.map((place) => place.location_id),
     seesPlaces ?? false,
   );
 
@@ -1139,17 +1130,14 @@ async function linesOf(
         expiresAt: lot.expiresAt,
         quantity: lot.quantity,
       })),
-    pickable:
-      pickable.find((one) => one.line_id === row.id && one.pickable !== null)
-        ?.pickable ?? '0',
-    pickableAt: at
+    pickableAt: pickable
       .filter((place) => place.line_id === row.id)
       .map((place): SupplierReturnPickablePlace => ({
         lotId: place.lot_id,
         lotCode: place.lot_code,
-        locationId: place.location_id!,
-        ...seen(place.location_id!),
-        quantity: place.quantity!,
+        locationId: place.location_id,
+        ...seen(place.location_id),
+        quantity: place.quantity,
       })),
   }));
 }

@@ -61,7 +61,6 @@ const OPEN: SupplierReturnDetail = {
           quantity: '12.0000',
         },
       ],
-      pickable: '0.0000',
       pickableAt: [],
     },
   ],
@@ -289,7 +288,6 @@ describe('SupplierReturnPage', () => {
       lines: [
         {
           ...OPEN.lines[0]!,
-          pickable: '4.0000',
           pickableAt: [
             {
               lotId: 'lot-0402',

@@ -4318,7 +4318,6 @@ export type SupplierReturnLine = {
   amount?: string | null;
   replacementToCome: string | null;
   lots: Array<SupplierReturnLot>;
-  pickable: string;
   pickableAt: Array<SupplierReturnPickablePlace>;
 };
 

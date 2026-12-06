@@ -36,7 +36,6 @@ const VITAMIN: SupplierReturnLine = {
       quantity: '12.0000',
     },
   ],
-  pickable: '0.0000',
   pickableAt: [],
 };
 

@@ -273,7 +273,7 @@ export async function addReturns(
     'en',
     true,
   );
-  if (!detail.lines.some((row) => Number(row.pickable) > 0)) {
+  if (!detail.lines.some((row) => row.pickableAt.length > 0)) {
     missing.push('an open return with goods a sale could still pick');
   }
   const credited = await supplierReturnsService.findById(closed.id, true, 'en');
@@ -287,7 +287,7 @@ export async function addReturns(
   }
 
   return (
-    `Supplier returns: 3 returns on PO-DEMO-17, one open with ${detail.lines[0].pickable} of ZN-2609 a sale could still pick, ` +
+    `Supplier returns: 3 returns on PO-DEMO-17, one open with ${detail.lines[0].pickableAt[0]?.quantity} of ZN-2609 a sale could still pick, ` +
     `one waiting for the supplier ${wait?.daysWaiting} days (RMA-48213, Purolator), one closed with a credit that differs by ${credited.credits[0].difference}; ` +
     `PO-DEMO-18 confirmed with 4 tracked lines to receive`
   );

@@ -110,14 +110,13 @@ export class SupplierReturnLine {
   /** A tracked item's lots; none for an item without lots. */
   lots!: SupplierReturnLot[];
   /**
-   * While the return is open, how much of what it sends back can still be
-   * picked for a sale (11a; S9a): for each lot, or the item without lots,
-   * the smallest of what it holds, what the open returns hold together less
+   * While the return is open, where what it sends back can still be picked
+   * for a sale (11a; S9a), by lot and place, each with how much of it
+   * could go from there: for each lot, or the item without lots, the
+   * smallest of what it holds, what the open returns hold together less
    * what sits at places not available, and what sits at places marked
-   * available and not expired; "0" once it is not open.
+   * available and not expired. None once it is not open.
    */
-  pickable!: string;
-  /** Where that stock sits, by lot and place; none once it is not open. */
   pickableAt!: SupplierReturnPickablePlace[];
 }
 
