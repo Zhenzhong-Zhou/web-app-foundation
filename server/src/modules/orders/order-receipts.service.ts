@@ -5,10 +5,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, sql } from 'drizzle-orm';
 
 import type { KeysetQueryDto } from '../../common/dto/keyset-query.dto';
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import { isCheckViolation } from '../../database/errors';
@@ -23,6 +24,7 @@ import { StockService } from '../stock/stock.service';
 import type { Delivery, OrderReceiptPage } from './dto/order-response.dto';
 import type { ReceiveLineDto } from './dto/receive-line.dto';
 import { loadOrder } from './load-order';
+import { lineExpects } from './orders.service';
 
 /**
  * Receiving goods against an order's line: the receipt movement and the
@@ -220,9 +222,17 @@ export class OrderReceiptsService {
       }
 
       // Both ids together: without the second condition any line in the
-      // organization could be received through any order's URL.
+      // organization could be received through any order's URL. With
+      // what may still come, for the refusal: the order is locked, so
+      // nothing changes it before the receipt (ADR-025, ADR-098 R6).
       const [line] = await tx
-        .select()
+        .select({
+          ...getTableColumns(orderLines),
+          mayStillCome: sql<string>`greatest(
+            ${lineExpects()} - ${orderLines.quantityFulfilled},
+            0
+          )::numeric(18, 4)::text`,
+        })
         .from(orderLines)
         .where(and(eq(orderLines.id, lineId), eq(orderLines.orderId, orderId)));
 
@@ -297,6 +307,30 @@ export class OrderReceiptsService {
         if (
           isCheckViolation(error, 'order_lines_fulfilled_within_ordered_check')
         ) {
+          // As the page writes them, 40 not 40.0000 (#160).
+          const toReplace = readableQuantity(line.quantityReturnedToReplace);
+          if (toReplace !== '0') {
+            // What was shipped back to be replaced comes on this line
+            // (ADR-098, R6), so the refusal names it beside what was
+            // ordered and received, and what may still come.
+            throw new ConflictException(
+              t(
+                {
+                  id: 'orders.moreThanCanCome',
+                  defaultMessage:
+                    '{left, select, 0 {Nothing more of {sku} can come on {number}} other {Only {left} more of {sku} can come on {number}}}: {quantityOrdered} ordered, {quantityFulfilled} received and {toReplace} shipped back to be replaced. {left, select, 0 {Receive any more} other {Receive {left} here, and any more}} through Inventory’s Receive stock.',
+                },
+                {
+                  left: readableQuantity(line.mayStillCome),
+                  sku: line.sku,
+                  number: order.number,
+                  quantityOrdered: readableQuantity(line.quantityOrdered),
+                  quantityFulfilled: readableQuantity(line.quantityFulfilled),
+                  toReplace,
+                },
+              ),
+            );
+          }
           throw new ConflictException(
             t(
               {
@@ -305,8 +339,8 @@ export class OrderReceiptsService {
                   'That is more than was ordered. {quantityOrdered} ordered, {quantityFulfilled} already received.',
               },
               {
-                quantityOrdered: line.quantityOrdered,
-                quantityFulfilled: line.quantityFulfilled,
+                quantityOrdered: readableQuantity(line.quantityOrdered),
+                quantityFulfilled: readableQuantity(line.quantityFulfilled),
               },
             ),
           );

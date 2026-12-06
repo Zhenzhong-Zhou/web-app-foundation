@@ -150,7 +150,12 @@ function printedLot(code: string, over: Partial<PrintedLot> = {}): PrintedLot {
 }
 
 /** Signed in as Dana Lee, whose name the names' buttons fill in (R16). */
-function renderDialog(order: OrderDetail, locations: Location[] = []) {
+function renderDialog(
+  order: OrderDetail,
+  locations: Location[] = [],
+  // Whoever ships here may change orders too, unless a test says not.
+  permissions: string[] = ['orders.update'],
+) {
   const onShipped = vi.fn();
   const onPrinted = vi.fn();
   renderWithAuth(
@@ -164,7 +169,7 @@ function renderDialog(order: OrderDetail, locations: Location[] = []) {
         onPrinted={onPrinted}
       />
     </MemoryRouter>,
-    { user: { name: 'Dana Lee' } },
+    { user: { name: 'Dana Lee' }, permissions },
   );
   return { onShipped, onPrinted };
 }
@@ -624,8 +629,12 @@ describe('ShipOrderDialog', () => {
     expect(
       screen.getAllByRole('alert').map((alert) => alert.textContent),
     ).toContain(
-      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count.',
+      'CALM-2410 has expired, so it cannot ship or go into a run. Write it off on Inventory with Correct the count, or send it back to its supplier.',
     );
+    // Its way back to the supplier, the lot's page (ADR-098, R9).
+    expect(
+      screen.getByRole('link', { name: 'send it back to its supplier' }),
+    ).toHaveAttribute('href', '/lots/lot-CALM-2410');
     expect(screen.getByRole('columnheader', { name: 'Shelf' })).toBeVisible();
     // What the lots must add up to, as the page writes a quantity (48).
     expect(screen.getByText('Must add up to 50.')).toBeInTheDocument();

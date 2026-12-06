@@ -34,6 +34,8 @@ const ICONS: Record<RecentKind, SvgIconComponent> = {
   run: PrecisionManufacturingOutlined,
   return: AssignmentReturnOutlined,
   priceList: SellOutlined,
+  // Returns' own, where To suppliers lists it (ADR-098).
+  supplierReturn: AssignmentReturnOutlined,
 };
 
 /** The kinds whose title is their number and whose detail is a partner. */
@@ -41,6 +43,7 @@ const NUMBERED: ReadonlySet<RecentKind> = new Set([
   'order',
   'invoice',
   'return',
+  'supplierReturn',
 ]);
 
 /**

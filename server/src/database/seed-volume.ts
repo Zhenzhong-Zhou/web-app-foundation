@@ -71,6 +71,8 @@ const COUNTED = [
   'production_orders',
   'invoices',
   'credit_notes',
+  'supplier_returns',
+  'supplier_return_lines',
   'stock_levels',
   'stock_movements',
   'stock_valuations',

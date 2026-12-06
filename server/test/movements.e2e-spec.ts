@@ -63,7 +63,11 @@ interface Row {
   toLotCodeThen?: string | null;
   actorName: string | null;
   document: { kind: string; id: string; number: string | null } | null;
-  recipient: { id: string; name: string } | null;
+  recipient: {
+    id: string;
+    name: string;
+    end: 'from' | 'to' | null;
+  } | null;
   quantityIn: string | null;
   quantityOut: string | null;
   change: string | null;
@@ -1259,9 +1263,10 @@ describe('Movements (e2e)', () => {
         row.reason,
         row.recipient,
       ]);
+    // At neither end of From → to: whom it was for, For's (#669's 56).
     expect(await recipients(agent)).toEqual([
       ['receipt', null],
-      ['sample', { id: northside, name: 'Northside Pharmacy' }],
+      ['sample', { id: northside, name: 'Northside Pharmacy', end: null }],
       ['sample', null],
     ]);
     expect(await recipients(warehouse)).toEqual([

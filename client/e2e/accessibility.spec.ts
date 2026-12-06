@@ -75,6 +75,10 @@ interface More {
   orderId?: string;
   /** A production run released, for its Record output. */
   runId?: string;
+  /** A supplier return raised (ADR-098). */
+  supplierReturnId?: string;
+  /** A return authorization on `orderId` (#671). */
+  rmaId?: string;
 }
 
 interface Seed {
@@ -259,6 +263,33 @@ const keyboardOn = (page: Page) => page.locator('.Mui-focusVisible');
 
 const joined = (page: Page) =>
   page.getByRole('menuitem', { name: /E2E Joiner joined/ });
+
+/**
+ * The demo sale, two boxes shipped, and an authorization for one of them,
+ * nothing back yet (#671's 4 and 5).
+ */
+async function authorizedSale(api: APIRequestContext): Promise<More> {
+  const { orderId, site } = await printedDemoSale(api, {
+    shipNeedsPickList: true,
+  });
+  await shippedTwoBoxes(api, orderId, site.id);
+  const order = (await (await api.get(`/v1/orders/${orderId}`)).json()) as {
+    lines: { id: string; sku: string }[];
+  };
+  const boxes = order.lines.find((line) => line.sku === 'E2E-BOX-S')!;
+  const { returnAuthorization } = await created<{
+    returnAuthorization: { id: string };
+  }>(
+    await api.post('/v1/return-authorizations', {
+      data: {
+        orderId,
+        reason: 'One box crushed',
+        lines: [{ lineId: boxes.id, quantity: '1', resolution: 'credit' }],
+      },
+    }),
+  );
+  return { orderId, rmaId: returnAuthorization.id };
+}
 
 const SCREENS: Screen[] = [
   { name: 'home', path: () => '/', ready: heading },
@@ -723,6 +754,16 @@ const SCREENS: Screen[] = [
     ready: (page) => page.getByRole('tab', { name: 'History' }),
   },
   {
+    // A purchase's returns to its supplier, none yet and nothing received
+    // to send back (ADR-098, R8).
+    name: "a purchase's returns",
+    path: (seed) => `/orders/${seed.orderId}?tab=returns`,
+    ready: (page) =>
+      page.getByText(
+        'Nothing has been received on this purchase yet, so nothing can go back. Receive the goods first.',
+      ),
+  },
+  {
     // A purchase's receipts, none yet, and All movements of PO-… (R25).
     name: "an order's receipts",
     path: (seed) => `/orders/${seed.orderId}?tab=receipts`,
@@ -823,9 +864,374 @@ const SCREENS: Screen[] = [
         .getByRole('dialog')
         .getByRole('textbox', { name: 'Checked by', exact: true }),
   },
+  {
+    // #671's 4: a sale's Returns tab, its authorization in a group of its
+    // own above what came back, both actions above them.
+    name: "a sale's Returns tab, Authorized and Came back",
+    path: (seed) => `/orders/${seed.more.orderId}?tab=returns`,
+    more: authorizedSale,
+    ready: (page) => page.getByRole('heading', { name: 'Authorized' }),
+  },
+  {
+    // #671's 5: an authorization's page, its goods in one line and Take
+    // a return….
+    name: "a return authorization's page, with Take a return…",
+    path: (seed) => `/return-authorizations/${seed.more.rmaId}`,
+    more: authorizedSale,
+    ready: (page) => page.getByRole('button', { name: 'Take a return…' }),
+  },
   { name: 'invoices', path: () => '/invoices', ready: heading },
   { name: 'credit notes', path: () => '/credit-notes', ready: heading },
   { name: 'returns', path: () => '/return-authorizations', ready: heading },
+  ...([null, 390] as const).map((width) => ({
+    // Returns, To suppliers (ADR-098, R8): a return to ship back, as a
+    // row, and at a phone's width as a card under its Filters button.
+    name: `returns, To suppliers${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/return-authorizations?tab=suppliers',
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'SR-000001' }),
+  })),
+  {
+    // A supplier return (ADR-098), open, its money drawn for the Owner.
+    name: 'a supplier return',
+    path: (seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api, seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            supplierReturnNumber: 'PX-RMA-8821',
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    ready: (page) => page.getByText('Credit expected, before tax'),
+  },
+  ...(['proposed', 'chosen'] as const).map((shelves) => ({
+    // Ship back… (ADR-098, R3): the shelves proposed, then Choose shelves'
+    // lot table; the amber line for the supplier's number missing.
+    name: `a supplier return, Ship back…${shelves === 'chosen' ? ', Choose shelves' : ''}`,
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open: async (page: Page) => {
+      await page.getByRole('button', { name: 'Ship back…' }).click();
+      if (shelves === 'chosen') {
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Choose shelves' })
+          .click();
+      }
+    },
+    ready: (page: Page) =>
+      page.getByRole('dialog').getByRole('button', {
+        name:
+          shelves === 'chosen' ? 'Use the shelves proposed' : 'Choose shelves',
+      }),
+  })),
+  ...(['answering', 'closed'] as const).map((moment) => ({
+    // The supplier's answer (ADR-098, R5): Record the supplier's answer…
+    // on a return shipped back, each line's answer and how the credit came;
+    // then the return closed with it, the credit, what was expected and
+    // how much less came.
+    name:
+      moment === 'answering'
+        ? 'a supplier return, Record the supplier’s answer…'
+        : 'a supplier return, closed with its answer',
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string; lines: { id: string }[] };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            supplierReturnNumber: 'PX-RMA-8821',
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      await created(
+        await api.post(`/v1/supplier-returns/${supplierReturn.id}/ship-back`, {
+          data: {},
+        }),
+      );
+      if (moment === 'closed') {
+        const answered = await api.post(
+          `/v1/supplier-returns/${supplierReturn.id}/answer`,
+          {
+            data: {
+              lines: [
+                { lineId: supplierReturn.lines[0]!.id, answer: 'credit' },
+              ],
+              credits: [
+                {
+                  currency: 'CAD',
+                  kind: 'credit_note',
+                  reference: 'CN-5531',
+                  creditDate: '2026-12-17',
+                  amount: '7.40',
+                  note: 'Restocking fee',
+                },
+              ],
+            },
+          },
+        );
+        expect(answered.ok(), await answered.text()).toBeTruthy();
+      }
+      return { supplierReturnId: supplierReturn.id };
+    },
+    ...(moment === 'answering' && {
+      open: async (page: Page) => {
+        await page
+          .getByRole('button', { name: 'Record the supplier’s answer…' })
+          .click();
+      },
+    }),
+    ready: (page: Page) =>
+      moment === 'answering'
+        ? page
+            .getByRole('dialog')
+            .getByRole('combobox', { name: 'How the credit came' })
+        : page.getByText('CA$8.40 · CA$1.00 less: Restocking fee'),
+  })),
+  ...(
+    [
+      {
+        // Edit, on an open return: its lines, their reason and answer.
+        name: 'a supplier return, Edit',
+        shipped: false,
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByLabel('Supplier’s return number'),
+      },
+      {
+        // Undo ship back, under More on a return waiting for its supplier.
+        name: 'a supplier return, Undo ship back',
+        shipped: true,
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'More', exact: true }).click();
+          await page
+            .getByRole('menuitem', { name: 'Undo ship back', exact: true })
+            .click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByRole('textbox', { name: 'Why' }),
+      },
+      {
+        // Edit shipment details, once shipped back.
+        name: 'a supplier return, Edit shipment details',
+        shipped: true,
+        open: async (page: Page) => {
+          await page
+            .getByRole('button', { name: 'Edit shipment details' })
+            .click();
+        },
+        ready: (page: Page) => page.getByRole('dialog').getByLabel('Carrier'),
+      },
+      {
+        // The supplier's return number, added once shipped back.
+        name: 'a supplier return, its supplier’s return number',
+        shipped: true,
+        open: async (page: Page) => {
+          await page
+            .getByRole('button', { name: 'Add the supplier’s return number' })
+            .click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByLabel('Supplier’s return number'),
+      },
+    ] as const
+  ).map(({ name, shipped, open, ready }) => ({
+    // The return's other dialogs (ADR-098; its review's finding 70), each
+    // on a return in the status that offers it.
+    name,
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      if (shipped) {
+        await created(
+          await api.post(
+            `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+            { data: { carrier: 'Purolator' } },
+          ),
+        );
+      }
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open,
+    ready,
+  })),
+  {
+    // Returns' New supplier return: From a purchase or No purchase order,
+    // neither chosen, then the purchase.
+    name: 'returns, New supplier return',
+    path: () => '/return-authorizations?tab=suppliers',
+    open: async (page: Page) => {
+      // In the header; an empty list offers it a second time.
+      await page
+        .getByRole('button', { name: 'New supplier return' })
+        .first()
+        .click();
+    },
+    ready: (page: Page) =>
+      page
+        .getByRole('dialog')
+        .getByRole('radiogroup', { name: 'Where the goods came from' }),
+  },
+  {
+    // Return to supplier… from a purchase (ADR-098, R1): what it received,
+    // by lot, its places and the credit expected as the preview sends it.
+    name: 'a purchase, Return to supplier…',
+    path: (seed) => `/orders/${seed.more.orderId}`,
+    more: async (api, seed) => {
+      const { order } = await created<{
+        order: { id: string; lines: { id: string }[] };
+      }>(
+        await api.post('/v1/orders', {
+          data: {
+            partnerId: seed.partnerId,
+            direction: 'purchase',
+            lines: [
+              {
+                variantId: seed.variantId,
+                quantityOrdered: '10',
+                unitPrice: '4.20',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      );
+      const confirmed = await api.patch(`/v1/orders/${order.id}`, {
+        data: { status: 'confirmed' },
+      });
+      expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+      await created(
+        await api.post(
+          `/v1/orders/${order.id}/lines/${order.lines[0]!.id}/receipts`,
+          {
+            data: {
+              toLocationId: seed.locationId,
+              quantity: '10',
+              lot: { code: 'A11Y-SR-1', expiresAt: daysFromNow(200) },
+            },
+          },
+        ),
+      );
+      return { orderId: order.id };
+    },
+    open: async (page) => {
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page
+        .getByRole('menuitem', { name: 'Return to supplier…', exact: true })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Return from lot A11Y-SR-1').fill('2');
+      // Neither is chosen for a new line: the credit is worked out once
+      // both are.
+      await dialog.getByLabel(/^Reason, /).click();
+      await page.getByRole('option', { name: 'Damaged' }).click();
+      await dialog.getByLabel(/^Answer wanted, /).click();
+      await page.getByRole('option', { name: 'Credit' }).click();
+    },
+    ready: (page) =>
+      page.getByRole('dialog').getByTestId('credit-expected').filter({
+        hasText: 'CA$8.40',
+      }),
+  },
+  {
+    // Return to supplier… with no purchase (ADR-098, 2b), from a lot
+    // received by hand.
+    name: 'a lot, Return to supplier… with no purchase',
+    path: (seed) => `/lots/${seed.lotId}`,
+    open: (page) =>
+      page.getByRole('button', { name: 'Return to supplier…' }).click(),
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Return to supplier · no purchase order' })
+        .getByRole('textbox', { name: 'Quantity' }),
+  },
   { name: 'production', path: () => '/production', ready: heading },
   { name: 'items', path: () => '/items', ready: heading },
   {

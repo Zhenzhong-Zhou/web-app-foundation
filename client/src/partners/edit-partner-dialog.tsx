@@ -69,10 +69,11 @@ export function EditPartnerDialog({
           name: form.name,
           /**
            * Emptying a field leaves the stored value alone rather than
-           * clearing it: UpdatePartnerDto marks these @IsOptional() @IsString(),
-           * so null is a 400 and '' would store a blank the unique index still
-           * treats as a value. Clearing a code needs a DTO change, not a
-           * client one — same as locations.
+           * clearing it, since '' would store a blank the unique index still
+           * treats as a value. Null is not refused: UpdatePartnerDto's
+           * @IsOptional() lets it through, as minDaysLeft clears with it
+           * below. Whether Edit should clear a code, a tax ID or notes is
+           * #307's to decide.
            */
           code: form.code || undefined,
           taxId: form.taxId || undefined,

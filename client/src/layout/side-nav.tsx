@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 import { useCan } from '../auth/permissions';
-import { isActive, NAV_GROUPS, type NavItem } from './navigation';
+import { isActive, mayOpen, NAV_GROUPS, type NavItem } from './navigation';
 
 /**
  * The navigation itself (ADR-055), drawn by the rail and by the drawer
@@ -26,7 +26,7 @@ export function SideNav({
   const can = useCan();
   const { pathname } = useLocation();
 
-  const visible = (item: NavItem) => !item.permission || can(item.permission);
+  const visible = (item: NavItem) => mayOpen(item, can);
 
   return (
     <>

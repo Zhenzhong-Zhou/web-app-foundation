@@ -65,6 +65,13 @@ export interface Volume {
   creditShare: number;
   /** Of issued invoices, how many get an RMA, a return and its credit. */
   rmaShare: number;
+  /**
+   * Of the purchases received in full, how many have goods sent back to
+   * their supplier (ADR-098): about one in twenty-five, a return in ten of
+   * them still open, two waiting for the supplier's answer, six answered
+   * and one cancelled, by position (write-supplier-returns.ts).
+   */
+  supplierReturnShare: number;
   /** Orders left as drafts, and confirmed ones left open, at year end. */
   draftShare: number;
   openShare: number;
@@ -97,6 +104,7 @@ const SMALL: Volume = {
   invoiceShare: 0.35,
   creditShare: 0.075,
   rmaShare: 0.025,
+  supplierReturnShare: 0.04,
   draftShare: 0.03,
   openShare: 0.05,
 };

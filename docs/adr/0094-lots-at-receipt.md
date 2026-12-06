@@ -3,6 +3,7 @@ status: accepted
 date: 2026-11-21
 areas: [costs, numbering, stock]
 amends: [ADR-023, ADR-044, ADR-048, ADR-056, ADR-073, ADR-074, ADR-076, ADR-093]
+amended-by: [ADR-098]
 ---
 
 # ADR-094 — Lots at receipt: a code made for us, the supplier's lot later, tracking started with stock (amends ADR-023, ADR-044, ADR-048, ADR-056, ADR-073, ADR-074, ADR-076 and ADR-093)
@@ -332,7 +333,9 @@ names a made code. Each row below is a browser test (step 22).
 - **Which lot a shipment takes among lots with no date.** Trigger:
   #333's picking half.
 - **A past expiry at receipt asking for a reason (#442).** Trigger:
-  expired lots' batch; the three choices leave room for it.
+  the first receipt of stock already past its day that someone
+  questions; expired lots' batch, the trigger written here first, took
+  Record output's rule and left this one (ADR-097).
 
 ## Consequences
 
@@ -1114,3 +1117,13 @@ budgets pass at small, and the plan check at both sizes. The panel
 walked `receive`, `stock` and `trace` in seven walks, every task
 finished at every size. The steps ran about 750 minutes in all, the
 reviews' fixes 153 of them, a little over half the brief's guess.
+
+## Amendment (December 2026) — a return after the late cost is built (ADR-098)
+
+- **Deferred above as "A return after the late cost" (#693), and built
+  by ADR-098's branch:** a customer's return, a voided shipment and an
+  undone ship back to a supplier each come back at the value that left,
+  with the share every late cost has since put to `issued` for it. The
+  share is worked out again from the pool's history, not stored. Its two
+  side cases with no test are #814, and its cost on a pool with many
+  late costs is #813.

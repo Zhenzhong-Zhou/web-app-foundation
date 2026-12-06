@@ -87,6 +87,13 @@ export class LotCostEntry {
   kind!: ValuationKind;
   /** The movement's reason; null for an opening balance. */
   reason!: string | null;
+  /**
+   * The movement's detail, the key Movements reads after its reason: a
+   * correction's, a receipt's with no order, a voided shipment's goods
+   * back, or a supplier return's ship back undone (ADR-098, R8), which
+   * the panel names apart; null for none, and for a row with no movement.
+   */
+  reasonDetail!: string | null;
   /** Signed: negative for stock leaving, a lot change's row out too. */
   quantity!: string;
   value!: string;

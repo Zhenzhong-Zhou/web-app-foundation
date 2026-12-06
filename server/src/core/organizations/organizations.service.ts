@@ -48,6 +48,8 @@ const SETTINGS_COLUMNS = {
   licenceRequired: organizations.licenceRequired,
   shipNeedsPickList: organizations.shipNeedsPickList,
   shipNeedsSecondCheck: organizations.shipNeedsSecondCheck,
+  shipBackNeedsSupplierReturnNumber:
+    organizations.shipBackNeedsSupplierReturnNumber,
   documentLanguage: organizations.documentLanguage,
   documentSecondLanguage: organizations.documentSecondLanguage,
   requiredNameLanguages: organizations.requiredNameLanguages,
@@ -174,6 +176,8 @@ export class OrganizationsService {
         licenceRequired: existing.licenceRequired,
         shipNeedsPickList: existing.shipNeedsPickList,
         shipNeedsSecondCheck: existing.shipNeedsSecondCheck,
+        shipBackNeedsSupplierReturnNumber:
+          existing.shipBackNeedsSupplierReturnNumber,
         documentLanguage: existing.documentLanguage,
         documentSecondLanguage: existing.documentSecondLanguage,
         requiredNameLanguages: existing.requiredNameLanguages,
@@ -349,6 +353,12 @@ export class OrganizationsService {
           : secondCheckOff
             ? { shipNeedsSecondCheck: false }
             : {}),
+        ...(input.shipBackNeedsSupplierReturnNumber !== undefined
+          ? {
+              shipBackNeedsSupplierReturnNumber:
+                input.shipBackNeedsSupplierReturnNumber,
+            }
+          : {}),
         ...(input.documentLanguage !== undefined
           ? { documentLanguage: input.documentLanguage }
           : {}),

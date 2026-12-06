@@ -5,7 +5,11 @@ import type { Locale } from '../../common/locales';
 import { detailOf } from '../../common/movement-reasons';
 import { searchTerms } from '../../common/search';
 import { dayIn, todayIn } from '../../common/today';
-import type { LotExpiry, ReleaseLicenceStatus } from '../../database/schema';
+import type {
+  LotExpiry,
+  ReleaseLicenceStatus,
+  SupplierReturnStatus,
+} from '../../database/schema';
 import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
@@ -123,6 +127,16 @@ export class LotTraceService {
         ...downstream.map((related) => related.lotId),
       ]);
 
+      /**
+       * What went back to its supplier (ADR-098, R8), of this lot and of
+       * the lots its stock moved on to: on lines of their own, never among
+       * the recipients a recall reaches, nor in the recall's list.
+       */
+      const sentBack = await this.sentBack(tx, organizationId, [
+        lotId,
+        ...onward.map((related) => related.lotId),
+      ]);
+
       return {
         lot,
         ...holding(lotId),
@@ -135,6 +149,7 @@ export class LotTraceService {
         madeFrom: throughRuns(upstream),
         wentInto: throughRuns(downstream),
         recipients,
+        sentBack,
       };
     });
   }
@@ -753,6 +768,74 @@ export class LotTraceService {
       sampled: row.sampled,
       returned: row.returned,
       // The organization's day it first left for them (ADR-044, amended).
+      leftOn: row.left_at ? dayIn(timeZone, row.left_at) : null,
+    }));
+  }
+
+  /**
+   * What of these lots went back to its supplier on a supplier return
+   * (ADR-098, R8): a row for each return and lot, what its ship back took
+   * less what its undo brought back, kept while any of it stands, with the
+   * supplier and the organization's day it last left. A ship back undone
+   * whole is left out: nothing went.
+   */
+  private async sentBack(tx: Tx, organizationId: string, lotIds: string[]) {
+    const org = sql`${organizationId}::uuid`;
+    const { rows } = await tx.execute<{
+      supplier_return_id: string;
+      number: string;
+      supplier_return_number: string | null;
+      status: string;
+      partner_id: string;
+      partner_name: string;
+      lot_id: string;
+      lot_code: string;
+      sku: string;
+      quantity: string;
+      left_at: Date | string | null;
+    }>(sql`
+      select sr.id as supplier_return_id, sr.number,
+        sr.supplier_return_number, sr.status, p.id as partner_id,
+        p.name as partner_name, l.id as lot_id, l.code as lot_code, sm.sku,
+        (coalesce(sum(sm.quantity) filter (
+           where sm.reason = 'supplier_return'), 0)
+         - coalesce(sum(sm.quantity) filter (
+           where sm.reason = 'adjustment'), 0))::numeric(18, 4)::text
+          as quantity,
+        max(sm.created_at) filter (where sm.reason = 'supplier_return')
+          as left_at
+      from stock_movements sm
+      join supplier_returns sr
+        on sr.id = sm.reference_id and sr.organization_id = ${org}
+      join partners p
+        on p.id = sr.partner_id and p.organization_id = ${org}
+      join lots l on l.id = sm.lot_id and l.organization_id = ${org}
+      where sm.organization_id = ${org}
+        and sm.lot_id in (${sql.join(
+          lotIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
+        and sm.reference_type = 'supplier_return'
+      group by sr.id, sr.number, sr.supplier_return_number, sr.status, p.id,
+        p.name, l.id, l.code, sm.sku
+      having sum(sm.quantity) filter (where sm.reason = 'supplier_return')
+        > coalesce(sum(sm.quantity) filter (where sm.reason = 'adjustment'), 0)
+      order by min(sm.created_at), sr.number, l.code
+    `);
+
+    const timeZone = requestTimeZone();
+    return rows.map((row) => ({
+      supplierReturnId: row.supplier_return_id,
+      number: row.number,
+      supplierReturnNumber: row.supplier_return_number,
+      status: row.status as SupplierReturnStatus,
+      partnerId: row.partner_id,
+      partnerName: row.partner_name,
+      lotId: row.lot_id,
+      lotCode: row.lot_code,
+      sku: row.sku,
+      quantity: row.quantity,
+      // The organization's day it left (ADR-044, amended).
       leftOn: row.left_at ? dayIn(timeZone, row.left_at) : null,
     }));
   }

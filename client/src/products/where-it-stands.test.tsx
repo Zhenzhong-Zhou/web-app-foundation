@@ -155,6 +155,39 @@ describe('Where it stands (ADR-093, R8)', () => {
     ).toBeVisible();
   });
 
+  // Expired stock's two ways out, said under On hand (ADR-098, R9); none
+  // where nothing not usable has expired.
+  it('says how expired stock leaves, and nothing of it where none has expired', async () => {
+    const WAY_OUT =
+      'Send expired stock back to its supplier with Return to supplier… on its lot’s page, or write it off on Inventory with Correct the count.';
+    const { unmount } = renderStanding(
+      [standing()],
+      ['stock.view', 'orders.update'],
+    );
+    expect(await screen.findByText(WAY_OUT)).toBeVisible();
+    unmount();
+
+    // Return to supplier… is orders.update's: a role without it is told
+    // whom it is for.
+    const view = renderStanding([standing()], ['stock.view']);
+    expect(
+      await screen.findByText(
+        'Write expired stock off on Inventory with Correct the count, or ask whoever may change orders to send it back to its supplier.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(WAY_OUT)).not.toBeInTheDocument();
+    view.unmount();
+
+    renderStanding(
+      [standing({ notUsable: '4.0000', expired: '0.0000' })],
+      ['stock.view'],
+    );
+    expect(
+      await screen.findByText('4 not usable: at a place not available'),
+    ).toBeVisible();
+    expect(screen.queryByText(WAY_OUT)).not.toBeInTheDocument();
+  });
+
   // What a reader may not see the server leaves out; the screen draws
   // what came, and a main action the role cannot use names whom to ask.
   it('names whom to ask for Buy, and lists the usable lots without places', async () => {

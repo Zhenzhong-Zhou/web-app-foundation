@@ -164,6 +164,38 @@ Movements (ADR-093).
 - **Tasks:** raise an RMA for a damaged item; receive it back; send a
   replacement or credit it.
 
+## send-back
+
+A delivery found damaged goes back to its supplier, from the dock to the
+credit (ADR-098).
+
+- **Starts on:** the demo's purchase still to receive, PO-DEMO-18, or
+  Home.
+- **Personas:** the warehouse worker, the first-week buyer (Mei).
+- **Tasks:** receive the zinc on PO-DEMO-18 in a lot, then find that part
+  of it is damaged and set that part apart at a place marked not
+  available; raise a supplier return for it from the purchase, with the
+  reason Damaged and a credit as the answer wanted; add the supplier's
+  return number when the supplier gives one; ship the goods back when
+  the carrier comes, with its carrier and tracking number, and print the
+  paper that travels with them; undo a ship back recorded a day early
+  and ship it again; record the supplier's credit note, for less than
+  expected; find the return again from the top bar's search; and send
+  back stock that came on no purchase here, a lot received by hand from
+  its supplier, with a return that names the supplier and a typed price.
+- **For the warehouse worker:** receiving, setting the damaged part
+  apart, shipping back with the carrier and printing the paper, and the
+  undo; the return and the credit are the buyer's, and the worker says
+  where they look for what comes next.
+- **For the first-week buyer:** raising the return, the supplier's
+  return number, the answer, finding the return again, and the return
+  with no purchase; and says where they looked to learn what the
+  supplier still owes, and whether the supplier's list said enough to
+  choose from.
+- **Sizes:** the warehouse worker on a tablet held sideways, 1180 × 820,
+  then a phone, 390 × 844; the first-week buyer on a laptop, 1366 × 768,
+  where the rail first shows, then a desktop, 1920 × 1080.
+
 ## trace
 
 - **Starts on:** the lookup in the top bar.

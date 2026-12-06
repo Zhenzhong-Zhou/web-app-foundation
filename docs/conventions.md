@@ -131,8 +131,9 @@ Every document is a PDF the server draws (ADR-071), in the same few pieces.
   with a page whose way back it is (*Status pages*).
 - **Its parts** come from `core/documents/sheet.ts`: `masthead`, `banner`,
   `notice`, `party` and `sellerParty`, `linesTable` or `linesOf` with
-  `head`, `cell` and `itemNames`, `totals`, `paragraph`, and `run` for any
-  text, which gives each character a font that has it. Who and where it
+  `head`, `cell` and `itemNames`, `totals`, `paragraph`, `signingBlock`
+  for whoever takes the goods, and `run` for any text, which gives each
+  character a font that has it. Who and where it
   names as they are today, the seller, a partner's address, a site, who
   raised it, come from `core/documents/parties.ts`, read in the
   document's own transaction.
@@ -1424,9 +1425,11 @@ names.
 ## Dependencies
 
 - **Every branch** takes the in-range updates as a commit of its own at its
-  start, and again before the reviews (`npm outdated`, then `npm update`, in
-  `server/` and `client/`). No overrides, except a patched release of the
-  same major under a package that pins the vulnerable one exactly, as
+  start, and again before the reviews (`npm outdated` in `server/` and
+  `client/`, then each package it names taken by name at the version the
+  next rule allows, never a bare `npm update`). No overrides, except a
+  patched release of the same major under a package that pins the
+  vulnerable one exactly, as
   js-yaml's is, or a development tool's copy taken across a major where
   every command that uses it is shown working, as esbuild's under
   drizzle-kit is (ADR-019, amended); each named in its commit with what

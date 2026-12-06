@@ -117,6 +117,14 @@ export function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** How many days from one calendar day to another, YYYY-MM-DD each. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) /
+      86_400_000,
+  );
+}
+
 /**
  * The moment a calendar day begins in a time zone: its midnight, or its
  * first moment where the clocks skip midnight. What a day-long period

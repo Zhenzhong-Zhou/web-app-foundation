@@ -9,6 +9,7 @@ import {
 } from '../src/database/database.module';
 import {
   exchangeRates,
+  type MovementReason,
   stockMovements,
   stockValuations,
 } from '../src/database/schema';
@@ -114,7 +115,7 @@ describe('Stock valuation (e2e)', () => {
     });
   }
 
-  async function movementWith(reason: string) {
+  async function movementWith(reason: MovementReason) {
     const [row] = await db
       .select()
       .from(stockMovements)

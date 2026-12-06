@@ -62,6 +62,8 @@ export const NUMBERING = {
   returnAuthorization: series('RMA-'),
   saleOrder: series('SO-'),
   purchaseOrder: series('PO-'),
+  // A return to a supplier, SR-000001 (ADR-098).
+  supplierReturn: series('SR-'),
   // A lot made for us, L-2026-10-17-1 today (ADR-094).
   lot: {
     prefix: 'L-{YYYY}-{MM}-{DD}-',

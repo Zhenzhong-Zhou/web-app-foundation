@@ -10,13 +10,16 @@ export type HomeKind =
   | 'costsWaiting'
   | 'invoicesToIssue'
   | 'returnsOpen'
+  | 'toShipBack'
+  | 'waitingForSupplier'
   | 'production'
   | 'licences';
 
 /**
  * The tiles in the order of a working day (ADR-091): who may see each, and
  * who does its work, so that it leads their Home by default (ADR-091,
- * amended November 2026). Drafts waits hidden until a person shows it.
+ * amended November 2026). Drafts waits hidden until a person shows it, as
+ * the two of returns to suppliers do (ADR-098, S11a).
  */
 const TILES: {
   kind: HomeKind;
@@ -48,6 +51,21 @@ const TILES: {
     kind: 'returnsOpen',
     permission: 'return_authorizations.view',
     leads: ['return_authorizations.update'],
+  },
+  // Returns, To suppliers, one status each (ADR-098, S11a, S12a): seen
+  // with the list's own view, leading for whoever ships them back and for
+  // whoever records the supplier's answer.
+  {
+    kind: 'toShipBack',
+    permission: 'orders.view',
+    leads: ['orders.ship'],
+    hidden: true,
+  },
+  {
+    kind: 'waitingForSupplier',
+    permission: 'orders.view',
+    leads: ['orders.update'],
+    hidden: true,
   },
   {
     kind: 'production',

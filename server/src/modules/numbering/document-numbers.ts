@@ -3,10 +3,12 @@ import { sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
 import type { Transaction } from '../../database/database.module';
-import type {
-  DocumentType,
-  NumberingReset,
-  OrderDirection,
+import {
+  DEFAULT_NUMBERING,
+  documentNumbering,
+  type DocumentType,
+  type NumberingReset,
+  type OrderDirection,
 } from '../../database/schema';
 import { t } from '../../i18n/translate';
 import { formatNumber, periodBounds, periodKey } from './numbering-format';
@@ -14,6 +16,35 @@ import { formatNumber, periodBounds, periodKey } from './numbering-format';
 /** An order's series, by its direction (ADR-071, amended). */
 export function orderSeries(direction: OrderDirection): DocumentType {
   return direction === 'sale' ? 'sale_order' : 'purchase_order';
+}
+
+/**
+ * Writes a series' default for an organization that has none: one
+ * registered by the release still serving while the deploy that added the
+ * series went on, which wrote the series it knew alone. The lot codes
+ * (ADR-094) and supplier returns (ADR-098) came so; every other
+ * organization has its row, from the series' migration or its
+ * registration, and this writes nothing.
+ */
+export async function openSeries(
+  tx: Transaction,
+  organizationId: string,
+  documentType: 'lot' | 'supplier_return',
+): Promise<void> {
+  await tx
+    .insert(documentNumbering)
+    .values({
+      organizationId,
+      documentType,
+      ...DEFAULT_NUMBERING[documentType],
+    })
+    // The series' own key, so no other conflict is ever swallowed.
+    .onConflictDoNothing({
+      target: [
+        documentNumbering.organizationId,
+        documentNumbering.documentType,
+      ],
+    });
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
   type ReceiptDetail,
+  SHIP_BACK_UNDONE,
   SHIPMENT_VOIDED,
 } from '../../common/movement-reasons';
 import { dayIn, momentIn, todayIn, zonePlaceIn } from '../../common/today';
@@ -255,6 +256,10 @@ const DETAIL_WORDS: Record<string, Translatable> = {
     id: 'stock.detail.shipmentVoided',
     defaultMessage: 'shipment voided',
   }),
+  [SHIP_BACK_UNDONE]: t({
+    id: 'stock.detail.shipBackUndone',
+    defaultMessage: 'ship back undone',
+  }),
   ...RECEIPT_DETAIL_WORDS,
 };
 
@@ -283,7 +288,8 @@ const OUTSIDE_WORDS = {
  * for stock brought back, or other (ADR-094, D3); a return or a voided
  * shipment from a customer, a run's output from the run, a correction
  * counted in; a shipment to a customer, a run's use to the run, a sample
- * to "sample" (125), a correction counted out.
+ * to "sample" (125), a ship back to a supplier (ADR-098, R8), a
+ * correction counted out.
  */
 function outsideEnd(
   movement: Movement,
@@ -303,6 +309,8 @@ function outsideEnd(
       return 'run';
     case 'sample':
       return 'sample';
+    case 'supplier_return':
+      return 'supplier';
     case 'adjustment':
       return side === 'from' ? 'countedIn' : 'countedOut';
     default:
@@ -330,14 +338,14 @@ function receiptEnd(detail: string | null): keyof typeof OUTSIDE_WORDS {
 }
 
 /**
- * A receipt's partner, the end it came from (ADR-094, D3, amending
- * ADR-093's 82a): who it came from, by name, as the reader may see it;
- * null for every other movement, which names its partner under For.
+ * The partner at this end, by name, as the reader may see it, at the end
+ * the server says it is (#669's 56): whom a receipt came from, its From
+ * (ADR-094, D3, amending ADR-093's 82a), the supplier a ship back went
+ * to, its To (ADR-098, R8); null at any other end, a partner at neither
+ * being whom the movement was for, which For names.
  */
-function receivedFrom(movement: Movement): string | null {
-  return movement.reason === 'receipt'
-    ? (movement.recipient?.name ?? null)
-    : null;
+function partnerAt(movement: Movement, side: 'from' | 'to'): string | null {
+  return movement.recipient?.end === side ? movement.recipient.name : null;
 }
 
 /**
@@ -487,10 +495,8 @@ export function movementColumns(options: {
       OUTSIDE_WORDS,
       of((movement) => outsideEnd(movement, side)),
     );
-    const place = of((movement) =>
-      side === 'from'
-        ? (placeInWords(movement, side) ?? receivedFrom(movement))
-        : placeInWords(movement, side),
+    const place = of(
+      (movement) => placeInWords(movement, side) ?? partnerAt(movement, side),
     );
     return {
       header,
@@ -638,14 +644,13 @@ export function movementColumns(options: {
     ),
     {
       header: t({ id: 'exports.column.for', defaultMessage: 'For' }),
-      // The document, or a sample's partner; a receipt's partner is its
-      // From (ADR-094, D3).
+      // The document, or a partner at neither end, a sample's; a
+      // receipt's partner is its From (ADR-094, D3), a ship back's its To
+      // (ADR-098, R8), as the server says (#669's 56).
       value: of(
         (movement) =>
           movement.document?.number ??
-          (movement.reason === 'receipt'
-            ? null
-            : (movement.recipient?.name ?? null)),
+          (movement.recipient?.end === null ? movement.recipient.name : null),
       ),
     },
     {

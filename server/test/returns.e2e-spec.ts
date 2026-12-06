@@ -12,6 +12,7 @@ import {
   stockMovements,
 } from '../src/database/schema';
 import {
+  addViewer,
   body,
   createE2eApp,
   createLocation,
@@ -247,6 +248,43 @@ describe('Returns (e2e)', () => {
       );
     });
 
+    it('sends what the customer kept on each line, shipped less returned, by the server (#25)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await shipped(alpha);
+
+      const keptOf = async () =>
+        Object.fromEntries(
+          body<{ lines: { id: string; quantityKept: string }[] }>(
+            await alpha.agent.get(`/v1/orders/${s.order.id}`).expect(200),
+          ).lines.map((row) => [row.id, row.quantityKept]),
+        );
+
+      // Nothing back yet: all that shipped is kept.
+      expect(await keptOf()).toEqual({
+        [s.focusLine]: '25.0000',
+        [s.scoopLine]: '10.0000',
+      });
+
+      await alpha.agent
+        .post(`/v1/orders/${s.order.id}/returns`)
+        .send({
+          toLocationId: s.bin,
+          lines: [
+            {
+              lineId: s.focusLine,
+              lots: [{ lotId: await s.lotId('LATE'), quantity: '3' }],
+            },
+            { lineId: s.scoopLine, quantity: '4' },
+          ],
+        })
+        .expect(201);
+
+      expect(await keptOf()).toEqual({
+        [s.focusLine]: '22.0000',
+        [s.scoopLine]: '6.0000',
+      });
+    });
+
     it('offers only the lots that shipped on this order', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await shipped(alpha);
@@ -437,6 +475,88 @@ describe('Returns (e2e)', () => {
           lines: [{ lineId: s.scoopLine, quantity: '1' }],
         })
         .expect(400);
+    });
+
+    /**
+     * #784's 17: a sale that shipped nothing takes nothing back, refused by
+     * its status before anything moves, on the return and on the read of
+     * what can come back alike.
+     */
+    it('refuses a return on a draft and on a cancelled sale, saying the status, and moves nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await shipped(alpha);
+      const partner = await createPartner(alpha.agent, {
+        name: 'Harbour Clinic',
+        code: 'HARBOUR',
+      });
+      const draft = body<{ order: OrderResponse }>(
+        await alpha.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: partner,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: s.scoop,
+                quantityOrdered: '2',
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+
+      const tryReturn = () =>
+        alpha.agent.post(`/v1/orders/${draft.id}/returns`).send({
+          toLocationId: s.bin,
+          lines: [{ lineId: draft.lines[0].id, quantity: '1' }],
+        });
+
+      expect(
+        body<{ message: string }>(await tryReturn().expect(409)).message,
+      ).toBe('A draft order has shipped nothing to return');
+      await alpha.agent
+        .get(`/v1/orders/${draft.id}/returns/returnable`)
+        .expect(409);
+
+      await alpha.agent
+        .patch(`/v1/orders/${draft.id}`)
+        .send({ status: 'cancelled' })
+        .expect(204);
+
+      expect(
+        body<{ message: string }>(await tryReturn().expect(409)).message,
+      ).toBe('A cancelled order has shipped nothing to return');
+      await alpha.agent
+        .get(`/v1/orders/${draft.id}/returns/returnable`)
+        .expect(409);
+
+      expect(await atBin(s.scoop, s.bin)).toEqual([]);
+    });
+
+    /**
+     * #784's 17: taking goods back is receiving, orders.receive, which a
+     * Viewer lacks; reading what came back is seeing the order.
+     */
+    it('refuses a Viewer the return and the read of what can come back', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await shipped(alpha);
+      const viewer = await addViewer(app, alpha, 'viewer@alpha.example.com');
+
+      await viewer
+        .get(`/v1/orders/${s.order.id}/returns/returnable`)
+        .expect(403);
+      await viewer
+        .post(`/v1/orders/${s.order.id}/returns`)
+        .send({
+          toLocationId: s.bin,
+          lines: [{ lineId: s.scoopLine, quantity: '1' }],
+        })
+        .expect(403);
+      await viewer.get(`/v1/orders/${s.order.id}/returns`).expect(200);
+
+      expect(await atBin(s.scoop, s.bin)).toEqual([]);
     });
 
     it('does not find another organization order', async () => {

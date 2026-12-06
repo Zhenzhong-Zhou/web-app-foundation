@@ -106,10 +106,12 @@ export function openSaleLines(
       and o.organization_id = ${organizationId}::uuid
       and o.direction = 'sale'
       and o.status = 'confirmed'
-      -- order_lines_open_idx is built on exactly these two conditions;
-      -- change them together or the index stops being used.
+      -- order_lines_still_due_idx is built on exactly these two conditions;
+      -- change them together or the index stops being used. A sale's
+      -- line has nothing shipped back to be replaced: what it expects is
+      -- what was ordered.
       and not ol.is_closed_short
-      and ol.quantity_ordered > ol.quantity_fulfilled
+      and ol.quantity_ordered + ol.quantity_returned_to_replace > ol.quantity_fulfilled
       ${variants ? sql`and ol.variant_id in ${variants}` : sql``}
   `;
 }
@@ -137,7 +139,10 @@ export function comingOf(
       ol.id as line_id,
       o.number,
       o.partner_id,
-      ol.quantity_ordered - ol.quantity_fulfilled as quantity,
+      -- What was ordered and what was shipped back to be replaced, less
+      -- what came (ADR-098, R6).
+      ol.quantity_ordered + ol.quantity_returned_to_replace
+        - ol.quantity_fulfilled as quantity,
       o.expected_at
     from order_lines ol
     join orders o
@@ -146,10 +151,10 @@ export function comingOf(
     where ol.organization_id = ${org}
       and o.direction = 'purchase'
       and o.status = 'confirmed'
-      -- order_lines_open_idx is built on exactly these two conditions;
+      -- order_lines_still_due_idx is built on exactly these two conditions;
       -- change them together or the index stops being used.
       and not ol.is_closed_short
-      and ol.quantity_ordered > ol.quantity_fulfilled
+      and ol.quantity_ordered + ol.quantity_returned_to_replace > ol.quantity_fulfilled
       ${variants ? sql`and ol.variant_id in ${variants}` : sql``}
     union all
     select

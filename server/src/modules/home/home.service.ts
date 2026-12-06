@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import type { RequestContext } from '../../core/auth/request-context';
@@ -15,6 +15,7 @@ import {
   productionOrders,
   productLicences,
   returnAuthorizations,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
@@ -86,6 +87,13 @@ type OrderKind = 'toShip' | 'toReceive' | 'drafts';
 
 function isOrderKind(kind: HomeKind): kind is OrderKind {
   return kind === 'toShip' || kind === 'toReceive' || kind === 'drafts';
+}
+
+/** The two tiles of returns to suppliers, a status each (ADR-098, S11a). */
+type SupplierReturnKind = 'toShipBack' | 'waitingForSupplier';
+
+function isSupplierReturnKind(kind: HomeKind): kind is SupplierReturnKind {
+  return kind === 'toShipBack' || kind === 'waitingForSupplier';
 }
 
 /**
@@ -353,7 +361,8 @@ async function organizationOf(
  * page pays for one round trip instead of eight. To ship and To receive
  * share one branch with Drafts, orderTotals(), which reads the outstanding
  * orders once for both directions. A direction with nothing outstanding has
- * no row.
+ * no row. The two of returns to suppliers share one too,
+ * supplierReturnTotals().
  *
  * Low stock is a statement of its own, the list's counts over every
  * point's status (lowStockTotals): as a branch, it made the planner run
@@ -384,8 +393,11 @@ async function totalsOf(
 
   const branches = [
     ...(kinds.some(isOrderKind) ? [orderTotals(organizationId, today)] : []),
+    ...(kinds.some(isSupplierReturnKind)
+      ? [supplierReturnTotals(organizationId)]
+      : []),
     ...kinds.flatMap((kind) =>
-      isOrderKind(kind) || kind === 'lowStock'
+      isOrderKind(kind) || isSupplierReturnKind(kind) || kind === 'lowStock'
         ? []
         : [totalOf(kind, organizationId, today, expiringWithin, kept)],
     ),
@@ -442,11 +454,36 @@ function orderTotals(organizationId: string, today: string): SQL {
 }
 
 /**
+ * The branch of totalsOf() for returns to suppliers (ADR-098, S11a): To
+ * ship back, the open ones, and Waiting for the supplier, the sent ones,
+ * each every return Returns, To suppliers lists with that quick filter
+ * chosen, never late. One read of the organization's open and sent
+ * returns, on their status index, for both. A kind with none has no row.
+ */
+function supplierReturnTotals(organizationId: string): SQL {
+  const counted = and(
+    eq(supplierReturns.organizationId, organizationId),
+    inArray(supplierReturns.status, ['open', 'sent']),
+  );
+  return sql`
+    select
+      case ${supplierReturns.status}
+        when 'open' then 'toShipBack'
+        when 'sent' then 'waitingForSupplier'
+      end as kind,
+      count(*)::int as count, 0 as late
+    from ${supplierReturns}
+    where ${counted}
+    group by ${supplierReturns.status}
+  `;
+}
+
+/**
  * One tile's branch of totalsOf(): its count, and its late count where
  * lateness applies, under the same conditions as its list's filter.
  */
 function totalOf(
-  kind: Exclude<HomeKind, OrderKind | 'lowStock'>,
+  kind: Exclude<HomeKind, OrderKind | SupplierReturnKind | 'lowStock'>,
   organizationId: string,
   today: string,
   expiringWithin: number,

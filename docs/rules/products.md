@@ -620,6 +620,7 @@ How this file is kept is in the [README](README.md).
   [test](../../server/test/languages.e2e-spec.ts) "lists on the item’s detail each name documents will refuse, none in the language its items are named in" ·
   [test](../../server/test/documents.e2e-spec.ts) "names only its own lines, so one not returned refuses nothing" ·
   [test](../../server/test/documents.e2e-spec.ts) "prints the pro forma and the RMA in a required language the items are named in, by their own names" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
   MC-1408
 - **The item's page shows its names in other languages as one table: a
   row for the item and one for each variation with a name of its own, a

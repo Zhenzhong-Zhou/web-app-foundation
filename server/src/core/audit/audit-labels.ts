@@ -24,6 +24,7 @@ import {
   shipments,
   stockMovements,
   stockValuations,
+  supplierReturns,
   taxCodes,
 } from '../../database/schema';
 import type { TenantDb } from '../../database/tenant-db.service';
@@ -152,6 +153,18 @@ const RESOLVERS: Record<string, Resolver> = {
       eq(partners.id, returnAuthorizations.partnerId),
       { partnerName: partners.name, number: returnAuthorizations.number },
       eq(returnAuthorizations.id, id),
+    );
+    return row && `${row.partnerName} · ${row.number}`;
+  },
+
+  // The supplier and the number, as an RMA is named.
+  supplier_return: async (db, id) => {
+    const [row] = await db.selectJoined(
+      supplierReturns,
+      partners,
+      eq(partners.id, supplierReturns.partnerId),
+      { partnerName: partners.name, number: supplierReturns.number },
+      eq(supplierReturns.id, id),
     );
     return row && `${row.partnerName} · ${row.number}`;
   },

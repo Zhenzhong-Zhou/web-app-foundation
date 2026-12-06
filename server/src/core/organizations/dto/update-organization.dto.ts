@@ -133,6 +133,15 @@ export class UpdateOrganizationDto {
   shipNeedsSecondCheck?: boolean;
 
   /**
+   * Whether Ship back needs the supplier's return number (ADR-098, 10a):
+   * while on, a return to a supplier with none is refused at Ship back.
+   * Never null.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  shipBackNeedsSupplierReturnNumber?: boolean;
+
+  /**
    * What documents print in for partners with no choice of their own
    * (ADR-054). Never null: every document needs a language.
    */

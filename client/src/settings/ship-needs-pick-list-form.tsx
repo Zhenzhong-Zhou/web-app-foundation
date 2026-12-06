@@ -17,21 +17,30 @@ import { useSubmit } from '../lib/use-submit';
  * shipment" (R16, S33a), off by default: while on, Checked by must be
  * given too, another name than Picked by. Turning the first off turns
  * this one off in the same save, which the server does as well.
+ *
+ * Beside them, in the same section and the same pattern, "Ship back needs
+ * the supplier's return number" (ADR-098, 10a), off by default: while on,
+ * a return to a supplier with none is refused at Ship back, where off
+ * leaves one amber line.
  */
 export function ShipNeedsPickListForm({
   value,
   secondCheck,
+  supplierNumber,
   readOnly,
   onSaved,
 }: {
   value: boolean;
   secondCheck: boolean;
+  /** Ship back needs the supplier's return number (10a). */
+  supplierNumber: boolean;
   readOnly: boolean;
   onSaved: () => Promise<void>;
 }) {
   const intl = useIntl();
   const [needsList, setNeedsList] = useState(value);
   const [checks, setChecks] = useState(secondCheck);
+  const [needsNumber, setNeedsNumber] = useState(supplierNumber);
   // Off with the first, as the server keeps it.
   const checksNow = needsList && checks;
   const { submitting, error, submit } = useSubmit(onSaved, {
@@ -49,6 +58,7 @@ export function ShipNeedsPickListForm({
         body: JSON.stringify({
           shipNeedsPickList: needsList,
           shipNeedsSecondCheck: checksNow,
+          shipBackNeedsSupplierReturnNumber: needsNumber,
         }),
       }),
     );
@@ -69,7 +79,11 @@ export function ShipNeedsPickListForm({
         id: 'settings.org.shipping.save',
         defaultMessage: 'Save shipping',
       })}
-      saveDisabled={needsList === value && checksNow === secondCheck}
+      saveDisabled={
+        needsList === value &&
+        checksNow === secondCheck &&
+        needsNumber === supplierNumber
+      }
     >
       <FormControlLabel
         control={
@@ -127,6 +141,32 @@ export function ShipNeedsPickListForm({
           </Typography>
         </Box>
       )}
+      <FormControlLabel
+        control={
+          <Switch
+            checked={needsNumber}
+            onChange={(event) => setNeedsNumber(event.target.checked)}
+            disabled={readOnly}
+          />
+        }
+        label={intl.formatMessage({
+          id: 'settings.org.shipping.shipBackNeedsNumber',
+          defaultMessage: 'Ship back needs the supplier’s return number',
+        })}
+      />
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {needsNumber
+          ? intl.formatMessage({
+              id: 'settings.org.shipping.shipBackNeedsNumberOn',
+              defaultMessage:
+                'On: a return to a supplier cannot be shipped back until it has the supplier’s own return number.',
+            })
+          : intl.formatMessage({
+              id: 'settings.org.shipping.shipBackNeedsNumberOff',
+              defaultMessage:
+                'Off: Ship back warns when the supplier’s return number is missing, and the goods go all the same.',
+            })}
+      </Typography>
     </SettingsSection>
   );
 }

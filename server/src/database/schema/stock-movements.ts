@@ -38,6 +38,9 @@ export const MOVEMENT_REASONS = [
   // part of a lot into another (ADR-094).
   // Counted neither in nor out, as a transfer across every place is.
   'lot_change',
+  // Out, back to its supplier, by Ship back on a supplier return (ADR-098):
+  // the return its reference, the supplier read through it.
+  'supplier_return',
 ] as const;
 
 export type MovementReason = (typeof MOVEMENT_REASONS)[number];
@@ -106,7 +109,7 @@ export const stockMovements = pgTable(
     /** Always positive. Direction lives in the location columns, not the sign. */
     quantity: numeric('quantity', { precision: 18, scale: 4 }).notNull(),
 
-    reason: text('reason').notNull(),
+    reason: text('reason').$type<MovementReason>().notNull(),
 
     /** "damaged", "expired", "miscount". Free text under a closed reason. */
     reasonDetail: text('reason_detail'),
@@ -209,7 +212,7 @@ export const stockMovements = pgTable(
 
     check(
       'stock_movements_reason_check',
-      sql`${t.reason} in ('receipt', 'shipment', 'transfer', 'adjustment', 'production', 'consumption', 'sample', 'return', 'lot_change')`,
+      sql`${t.reason} in ('receipt', 'shipment', 'transfer', 'adjustment', 'production', 'consumption', 'sample', 'return', 'lot_change', 'supplier_return')`,
     ),
 
     check('stock_movements_quantity_positive_check', sql`${t.quantity} > 0`),

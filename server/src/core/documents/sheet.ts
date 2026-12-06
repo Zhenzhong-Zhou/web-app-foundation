@@ -1,4 +1,5 @@
 import type {
+  Column,
   Content,
   ContentStack,
   ContentText,
@@ -252,28 +253,36 @@ export function sellerParty(
     doc.label(t({ id: 'documents.from', defaultMessage: 'From' })),
     name,
     lines,
-    taxNumber
-      ? [
-          said(
-            doc.labelled({
-              phrase: t(
-                {
-                  id: 'documents.taxRegistration',
-                  defaultMessage: 'Tax registration {number}',
-                },
-                { number: taxNumber },
-              ),
-              label: t({
-                id: 'documents.taxRegistration.label',
-                defaultMessage: 'Tax registration',
-              }),
-              value: taxNumber,
-            }),
-            { fontSize: 10.5 },
-          ),
-        ]
-      : [],
+    taxRegistration(doc, taxNumber),
   );
+}
+
+/** The seller's tax registration, under its name: nothing without one. */
+export function taxRegistration(
+  doc: DocumentText,
+  taxNumber: string | null,
+): Content[] {
+  return taxNumber
+    ? [
+        said(
+          doc.labelled({
+            phrase: t(
+              {
+                id: 'documents.taxRegistration',
+                defaultMessage: 'Tax registration {number}',
+              },
+              { number: taxNumber },
+            ),
+            label: t({
+              id: 'documents.taxRegistration.label',
+              defaultMessage: 'Tax registration',
+            }),
+            value: taxNumber,
+          }),
+          { fontSize: 10.5 },
+        ),
+      ]
+    : [];
 }
 
 /** A table's rules: one under the header and under each line. */
@@ -569,6 +578,101 @@ export function notice(lines: string[], emphasis = false): Content {
       paddingBottom: padded,
     },
     margin: [0, 0, 0, GAP],
+  };
+}
+
+/**
+ * Where whoever takes the goods signs (#739): their name in print, the
+ * signature and the date, each a ruled line with its label under it, once
+ * whatever the paper's languages, each language's label on a line of its
+ * own; under a heading where the paper names who signs, as the supplier
+ * return's Collected by, and with the name already typed on its line
+ * where a paper has one (`typed`, null where none was typed). Never split
+ * over two pages.
+ */
+export function signingBlock(
+  doc: DocumentText,
+  name: Translatable,
+  heading?: Translatable,
+  typed?: string | null,
+): Content {
+  // A row above the lines where the name may be typed, in every column,
+  // so the three lines stay level.
+  const above = (written: string | null | undefined): Content[] =>
+    typed === undefined ? [] : [run(written || ' ', { fontSize: 10.5 })];
+  const field = (
+    width: string,
+    label: Translatable,
+    written?: string | null,
+  ): Column => ({
+    width,
+    stack: [...above(written), ruled(label)],
+  });
+  const ruled = (label: Translatable): Content => ({
+    table: {
+      widths: ['*'],
+      body: [
+        [
+          {
+            stack: doc.lines(label).map((line) => run(line, { fontSize: 9 })),
+          },
+        ],
+      ],
+    },
+    layout: {
+      hLineWidth: (index) => (index === 0 ? 0.75 : 0),
+      vLineWidth: () => 0,
+      paddingLeft: () => 0,
+      paddingRight: () => 0,
+      paddingTop: () => 3,
+      paddingBottom: () => 0,
+    },
+  });
+
+  return {
+    stack: [
+      ...(heading
+        ? [
+            run(doc.label(heading).toUpperCase(), {
+              fontSize: 9,
+              characterSpacing: 0.75,
+              // Room under it to write on.
+              margin: [0, 0, 0, 30],
+            }),
+          ]
+        : []),
+      {
+        columns: [
+          field('40%', name, typed),
+          field(
+            '40%',
+            t({ id: 'documents.signature', defaultMessage: 'Signature' }),
+          ),
+          field('20%', t({ id: 'documents.date', defaultMessage: 'Date' })),
+        ],
+        columnGap: GAP,
+      },
+    ],
+    unbreakable: true,
+    // Room above the lines to write on, or above the heading.
+    margin: [0, heading ? GAP : 36, 0, 0],
+  };
+}
+
+/**
+ * An item's cell, its names first and its code after, quieter: where a
+ * paper has no column for the code.
+ */
+export function itemNamesAndCode(line: {
+  sku: string;
+  description: string;
+  secondDescription: string | null;
+}): ContentStack {
+  return {
+    stack: [
+      ...itemNames(line).stack,
+      run(line.sku, { fontSize: 9, color: QUIET }),
+    ],
   };
 }
 

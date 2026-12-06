@@ -450,8 +450,9 @@ and the places #337 names, each when its trigger comes.
   - a caption is only for footnotes, and nothing else a person reads is
     under 14 px, stricter than Material's 12 px labels, for older eyes
     and for Chinese.
-- One place is under it today: a floated label at 12 px, which waits
-  for #566's decision on labels above the field. The line under a
+- Two kinds of place are under it today, both on #566: a floated label
+  at 12 px, which waits for its decision on labels above the field, and
+  six captions at 12.5 px that ADR-097's branch added. The line under a
   reorder point's item is on `body2`, and a quick filter is 14 px in the
   theme (`MuiToggleButton`, `QuickFilterPill`), as a status chip is
   (`MuiChip`).

@@ -422,10 +422,11 @@ describe('Help', () => {
       .getAllByRole('button')
       .map((guide) => guide.textContent);
     // Work, Settings and You: no stock, so no Inventory, Movements or Trace
-    // a lot.
+    // a lot; Returns, whose To suppliers orders.view opens (ADR-098, S4a).
     expect(names).toEqual([
       'Home',
       'Orders',
+      'Returns',
       'People',
       'Members',
       'Your account',

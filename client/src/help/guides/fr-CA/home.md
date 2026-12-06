@@ -35,7 +35,9 @@ Une tuile ouvre sa liste avec seulement ce qu’elle compte, le plus urgent d’
 - **Expire bientôt** : Inventaire, regroupé par lot, les lots qui périment le plus tôt, les périmés en tête. Il compte des lots à chaque emplacement, et le dit, « 4 lots » : un lot à deux emplacements en compte deux.
 - **Valeur du stock · En attente d’un coût** : Valeur du stock, où vous fixez le coût du stock arrivé sans coût.
 - **Factures · À émettre** : Factures, les brouillons.
-- **Retours en cours** : Retours, ceux qui sont en cours.
+- **Retours des clients · En cours** : Retours, Des clients, ceux qui sont en cours.
+- **Retours aux fournisseurs · À renvoyer** : Retours, Aux fournisseurs, les retours ouverts et pas encore renvoyés, les plus anciens d’abord.
+- **Retours aux fournisseurs · En attente du fournisseur** : Retours, Aux fournisseurs, les marchandises renvoyées sans réponse encore, celles qui attendent depuis le plus longtemps d’abord. Les deux tuiles des retours aux fournisseurs restent masquées tant que vous ne les affichez pas dans Personnaliser l’accueil.
 - **Production · En cours** : Production, les ordres de fabrication lancés, mais pas encore clos.
 - **Licences qui expirent** : Licences, celles qui expirent le plus tôt d’abord.
 

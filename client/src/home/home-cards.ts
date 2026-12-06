@@ -6,7 +6,9 @@ import HourglassBottomOutlined from '@mui/icons-material/HourglassBottomOutlined
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
 import MoveToInboxOutlined from '@mui/icons-material/MoveToInboxOutlined';
+import OutboxOutlined from '@mui/icons-material/OutboxOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
+import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
 import {
@@ -47,7 +49,8 @@ interface CardMeta {
   /**
    * The page's name, before a title that alone does not say what it is
    * about (decision 47a): "Invoices · To issue", the word after it still
-   * the filter's own.
+   * the filter's own; or, on Returns, its tab's list, "Returns to
+   * suppliers · To ship back" (ADR-098, S11a).
    */
   page?: MessageDescriptor;
   empty: MessageDescriptor;
@@ -72,8 +75,8 @@ interface CardMeta {
 /**
  * A tile's name, the one the filter it opens shares, the plainer of the
  * two (ADR-091): the list's own message, so the two cannot drift, since
- * extracting one id with two texts fails. Returns adds its kind to the
- * filter's Open, as ADR-091 has it; To ship and To receive name no filter.
+ * extracting one id with two texts fails. To ship and To receive name no
+ * filter.
  */
 const TITLES = defineMessages<HomeKind>({
   toShip: { id: 'home.card.toShip', defaultMessage: 'To ship' },
@@ -85,7 +88,15 @@ const TITLES = defineMessages<HomeKind>({
     id: 'invoices.filter.toIssue',
     defaultMessage: 'To issue',
   },
-  returnsOpen: { id: 'home.card.returnsOpen', defaultMessage: 'Open returns' },
+  returnsOpen: { id: 'rmas.status.open', defaultMessage: 'Open' },
+  toShipBack: {
+    id: 'supplierReturns.status.open',
+    defaultMessage: 'To ship back',
+  },
+  waitingForSupplier: {
+    id: 'supplierReturns.status.sent',
+    defaultMessage: 'Waiting for the supplier',
+  },
   production: {
     id: 'production.status.released',
     defaultMessage: 'In progress',
@@ -122,7 +133,15 @@ const EMPTY = defineMessages<HomeKind>({
   },
   returnsOpen: {
     id: 'home.empty.returnsOpen',
-    defaultMessage: 'No returns open',
+    defaultMessage: 'No open returns from customers',
+  },
+  toShipBack: {
+    id: 'home.empty.toShipBack',
+    defaultMessage: 'No returns to ship back',
+  },
+  waitingForSupplier: {
+    id: 'home.empty.waitingForSupplier',
+    defaultMessage: 'No returns waiting for a supplier',
   },
   production: {
     id: 'home.empty.production',
@@ -133,6 +152,22 @@ const EMPTY = defineMessages<HomeKind>({
     defaultMessage: 'None expiring in 60 days',
   },
   lowStock: { id: 'home.empty.lowStock', defaultMessage: 'Nothing low' },
+});
+
+/**
+ * Returns' two lists, each tab's own name (ADR-098, S11a, S13a): before a
+ * returns tile's filter word, which alone says neither whose returns
+ * they are nor which way the goods go.
+ */
+const RETURNS_LISTS = defineMessages({
+  customers: {
+    id: 'rmas.list.label',
+    defaultMessage: 'Returns from customers',
+  },
+  suppliers: {
+    id: 'supplierReturns.list.label',
+    defaultMessage: 'Returns to suppliers',
+  },
 });
 
 const LOW_STOCK_UNSET = defineMessages({
@@ -320,11 +355,33 @@ export const CARDS: Record<HomeKind, CardMeta> = {
     icon: DescriptionOutlined,
     list: '/invoices?status=draft',
   },
+  // Returns, From customers, Open chosen: the customers' returns, the
+  // list named first (ADR-098, S13a).
   returnsOpen: {
     title: TITLES.returnsOpen,
+    page: RETURNS_LISTS.customers,
     empty: EMPTY.returnsOpen,
     icon: AssignmentReturnOutlined,
     list: '/return-authorizations?status=open',
+  },
+  // Returns, To suppliers, a status each (ADR-098, S11a): two tiles,
+  // never one with two chips, since a tile opens one filter whose rows
+  // are its count. Hidden until shown, as Drafts is, and never late. The
+  // list runs each oldest first: to ship back by the day raised, waiting
+  // by the day shipped back.
+  toShipBack: {
+    title: TITLES.toShipBack,
+    page: RETURNS_LISTS.suppliers,
+    empty: EMPTY.toShipBack,
+    icon: OutboxOutlined,
+    list: '/return-authorizations?tab=suppliers&status=open',
+  },
+  waitingForSupplier: {
+    title: TITLES.waitingForSupplier,
+    page: RETURNS_LISTS.suppliers,
+    empty: EMPTY.waitingForSupplier,
+    icon: PendingActionsOutlined,
+    list: '/return-authorizations?tab=suppliers&status=sent',
   },
   production: {
     title: TITLES.production,

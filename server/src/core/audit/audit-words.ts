@@ -103,8 +103,9 @@ function detailsOf(
 
     if (key !== 'filters' && isChange(value)) {
       // A form sends every field it shows: a value that did not move is
-      // not news beside the one that did.
-      if (JSON.stringify(value.from) === JSON.stringify(value.to)) continue;
+      // not news beside the one that did, whatever order its keys came in
+      // and however its decimals were written, 20 or 20.0000.
+      if (sameValue(value.from, value.to)) continue;
       details.push({
         field,
         changed: true,
@@ -112,11 +113,15 @@ function detailsOf(
         value: valueOf(key, value.to, reading),
       });
     } else {
+      const said = valueOf(key, value, reading);
+      // An empty field sent beside the others, "Collected by" left blank,
+      // says nothing: a field named with no value reads as broken.
+      if (said === null && fieldOf(key)?.read === 'text') continue;
       details.push({
         field,
         changed: false,
         from: null,
-        value: valueOf(key, value, reading),
+        value: said,
       });
     }
   }
@@ -132,6 +137,37 @@ function detailsOf(
     });
   }
   return details;
+}
+
+/** A decimal written as text, 20.0000 or 20, the same number however written. */
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+
+/**
+ * Whether two recorded values say the same: objects by their keys in any
+ * order, a decimal by its number, as Postgres keeps 20.0000 and a form
+ * sends 20.
+ */
+function sameValue(a: unknown, b: unknown): boolean {
+  const canonical = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([, inner]) => inner !== undefined)
+          .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+          .map(([key, inner]) => [key, canonical(inner)]),
+      );
+    }
+    if (
+      typeof value === 'string' &&
+      DECIMAL.test(value) &&
+      value.includes('.')
+    ) {
+      return value.replace(/\.?0+$/, '');
+    }
+    return value;
+  };
+  return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
 
 /** A value in words, or null for none. */

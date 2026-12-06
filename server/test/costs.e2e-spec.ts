@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 import { SUPPORTED_LOCALES } from '../src/common/locales';
 import { todayIn } from '../src/common/today';
@@ -14,7 +14,11 @@ import {
   valuationPools,
 } from '../src/database/schema';
 import { poolsIn } from '../src/modules/costs/costs.service';
-import { each, expectCostToFollow } from './utils/cost-follows';
+import {
+  each,
+  expectCostToFollow,
+  expectEachLotAt,
+} from './utils/cost-follows';
 import {
   addMember,
   body,
@@ -318,6 +322,57 @@ describe('Costs (e2e)', () => {
         change: '1240.000000',
         most: { value: '1240.000000', quantity: '980' },
       });
+    });
+
+    it('brings back with a shipment voided after the close what the close put to issued for it: the 980 hold 1240.00 again, and the run’s cost reads as posted (#693)', async () => {
+      const s = await setup('alpha');
+      const run = await releasedRun(s);
+      await s.agent
+        .post(`/v1/production-orders/${run.runId}/output`)
+        .send({ quantity: '980', lot: { code: 'FOC-1' } })
+        .expect(201);
+      const lotId = await lotIdOf(db, 'FOC-1');
+      const customer = await createPartner(s.agent, {
+        name: 'Northside Pharmacy',
+        code: 'NORTH',
+      });
+      const sale = await sellAndShip(
+        { ...s, shelf: s.wip, customer },
+        run.output,
+        '400',
+        lotId,
+      );
+
+      await s.agent
+        .post(`/v1/production-orders/${run.runId}/close`)
+        .send({})
+        .expect(200);
+      expect(await poolOf(db, run.output, lotId)).toMatchObject({
+        quantity: '580.0000',
+        value: '733.877551',
+      });
+
+      await s.agent
+        .post(`/v1/orders/${sale.order.id}/shipments/${sale.shipmentId}/void`)
+        .send({ reason: 'Recorded before the box left' })
+        .expect(204);
+
+      expect(await poolOf(db, run.output, lotId)).toMatchObject({
+        quantity: '980.0000',
+        value: '1240.000000',
+      });
+      const issued = await db
+        .select({ value: stockValuations.value })
+        .from(stockValuations)
+        .where(eq(stockValuations.kind, 'issued'))
+        .orderBy(asc(stockValuations.id));
+      expect(issued).toEqual([
+        { value: '506.122449' },
+        { value: '-506.122449' },
+      ]);
+      expect((await runCost(s, run.runId)).outputs).toEqual([
+        { lotCode: 'FOC-1', quantity: '980.0000', value: '1240.000000' },
+      ]);
     });
 
     it('has a material cost and no unit cost when nothing was made', async () => {
@@ -1270,6 +1325,185 @@ describe('Costs (e2e)', () => {
         most: each('2.00'),
         answer: cost,
       });
+    });
+
+    /**
+     * Three lots of one item, each 10 received with no price, and what
+     * a test does to each: the cost given before its stock leaves, while
+     * the stock is away, or once it is back (#693).
+     */
+    async function threeOrders(s: Setup) {
+      const vitc = await tracked(s);
+      const customer = await createPartner(s.agent, {
+        name: 'Northside Pharmacy',
+        code: 'NORTH',
+      });
+      const receipts = [
+        await unpriced(s, vitc, '10', 'A'),
+        await unpriced(s, vitc, '10', 'B'),
+        await unpriced(s, vitc, '10', 'C'),
+      ];
+      const lots = [
+        await lotIdOf(db, 'A'),
+        await lotIdOf(db, 'B'),
+        await lotIdOf(db, 'C'),
+      ];
+      const sell = (lotId: string) =>
+        sellAndShip({ ...s, customer }, vitc, '6', lotId);
+      return { vitc, receipts, lots, sell };
+    }
+
+    /** What late values put to `issued` in one lot, and what came back. */
+    async function issuedIn(lotId: string) {
+      const rows = await db
+        .select({ value: stockValuations.value })
+        .from(stockValuations)
+        .where(
+          and(
+            eq(stockValuations.kind, 'issued'),
+            eq(stockValuations.lotId, lotId),
+          ),
+        )
+        .orderBy(asc(stockValuations.id));
+      return rows.map((row) => row.value);
+    }
+
+    /** The value row of the stock that came back into a lot, by its reason. */
+    async function cameBack(lotId: string, reason: 'return' | 'adjustment') {
+      const [movement] = await db
+        .select({ id: stockMovements.id })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.reason, reason),
+            eq(stockMovements.lotId, lotId),
+          ),
+        );
+      return (await valuationOf(db, movement.id)).value;
+    }
+
+    /**
+     * A second late cost once the stock is back, 12.00 for each lot's
+     * 10: 2.00 more a unit, on the 7 on hand and on the 3 still gone; it
+     * follows the units brought back as any cost given after them does.
+     */
+    async function costedAgain(
+      s: Setup,
+      vitc: string,
+      receipts: string[],
+      parts: { held: string; issued: string },
+    ) {
+      for (const receipt of receipts) {
+        const again = await setCost(s, receipt, cad('12.00'));
+        expect(again).toMatchObject({ value: '120.000000', ...parts });
+        await expectCostToFollow(db, {
+          variantId: vitc,
+          change: '20.000000',
+          most: each('12.00'),
+          answer: again,
+        });
+      }
+    }
+
+    it('brings back on a return the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped, 3 returned, costed at 10.00 before the shipment, while away or after the return, each lot’s 7 holding 70.00; costed again at 12.00, 84.00 (#693)', async () => {
+      const s = await setup('alpha');
+      const { vitc, receipts, lots, sell } = await threeOrders(s);
+      const [first, away, after] = lots;
+
+      // The cost first: the 6 leave with their 60.00, the 3 come back
+      // with their 30.00.
+      await setCost(s, receipts[0], cad('10.00'));
+      await returned(s, await sell(first), first, '3');
+
+      // The cost while the 6 are away: 60.00 is issued for them, and the 3
+      // returned bring their 30.00 of it back.
+      const sale = await sell(away);
+      const cost = await setCost(s, receipts[1], cad('10.00'));
+      expect(cost).toMatchObject({ held: '40.000000', issued: '60.000000' });
+      await expectCostToFollow(db, {
+        variantId: vitc,
+        change: '100.000000',
+        most: each('10.00'),
+        answer: cost,
+      });
+      await returned(s, sale, away, '3');
+      expect(await cameBack(away, 'return')).toBe('30.000000');
+
+      // The cost once the 3 are back (ADR-094's amendment).
+      await returned(s, await sell(after), after, '3');
+      await setCost(s, receipts[2], cad('10.00'));
+
+      for (const lotId of lots) {
+        expect(await poolOf(db, vitc, lotId)).toMatchObject({
+          quantity: '7.0000',
+          value: '70.000000',
+        });
+      }
+      expect(await issuedIn(first)).toEqual([]);
+      expect(await issuedIn(away)).toEqual(['60.000000', '-30.000000']);
+      expect(await issuedIn(after)).toEqual(['30.000000']);
+
+      await costedAgain(s, vitc, receipts, {
+        held: '14.000000',
+        issued: '6.000000',
+      });
+      for (const lotId of lots) {
+        expect(await poolOf(db, vitc, lotId)).toMatchObject({
+          quantity: '7.0000',
+          value: '84.000000',
+        });
+      }
+      expect(await issuedIn(away)).toEqual([
+        '60.000000',
+        '-30.000000',
+        '6.000000',
+      ]);
+      await expectEachLotAt(db, vitc, '12.00');
+    });
+
+    it('brings back on a voided shipment the late cost given while its goods were away, as in the other two orders: 10 with no price in each of three lots, 6 shipped and voided, costed at 10.00 before the shipment, while away or after the void, each lot’s 10 holding 100.00, nothing left issued; costed again at 12.00, 120.00 (#693)', async () => {
+      const s = await setup('alpha');
+      const { vitc, receipts, lots, sell } = await threeOrders(s);
+      const [first, away, after] = lots;
+      const voided = (sale: Awaited<ReturnType<typeof sell>>) =>
+        s.agent
+          .post(`/v1/orders/${sale.order.id}/shipments/${sale.shipmentId}/void`)
+          .send({ reason: 'Recorded before the box left' })
+          .expect(204);
+
+      await setCost(s, receipts[0], cad('10.00'));
+      await voided(await sell(first));
+
+      const sale = await sell(away);
+      const cost = await setCost(s, receipts[1], cad('10.00'));
+      expect(cost).toMatchObject({ held: '40.000000', issued: '60.000000' });
+      await voided(sale);
+      expect(await cameBack(away, 'adjustment')).toBe('60.000000');
+
+      await voided(await sell(after));
+      await setCost(s, receipts[2], cad('10.00'));
+
+      for (const lotId of lots) {
+        expect(await poolOf(db, vitc, lotId)).toMatchObject({
+          quantity: '10.0000',
+          value: '100.000000',
+        });
+      }
+      expect(await issuedIn(first)).toEqual([]);
+      expect(await issuedIn(away)).toEqual(['60.000000', '-60.000000']);
+      expect(await issuedIn(after)).toEqual([]);
+
+      await costedAgain(s, vitc, receipts, {
+        held: '20.000000',
+        issued: '0.000000',
+      });
+      for (const lotId of lots) {
+        expect(await poolOf(db, vitc, lotId)).toMatchObject({
+          quantity: '10.0000',
+          value: '120.000000',
+        });
+      }
+      await expectEachLotAt(db, vitc, '12.00');
     });
 
     it('carries a correction after the move, upward and then downward, by what the lot held when it moved', async () => {

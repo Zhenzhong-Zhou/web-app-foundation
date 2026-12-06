@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-16
 areas: [invoices, orders, documents]
 amends: [ADR-046, ADR-054, ADR-055, ADR-070]
-amended-by: [ADR-051, ADR-072, ADR-073, ADR-080, ADR-097]
+amended-by: [ADR-051, ADR-072, ADR-073, ADR-080, ADR-097, ADR-098]
 ---
 
 # ADR-071 — Documents as PDF, drawn on the server (amends ADR-046, ADR-054, ADR-055 and ADR-070)
@@ -604,3 +604,12 @@ that is not a customer's: it prints in one language, that of whoever
 prints it, and is never listed with an order's invoices and slips. It
 is the next new document #278 waited for, so the document text takes
 the organization's time zone as a required argument from here on.
+
+## Amendment (December 2026) — an eighth document, the supplier return (ADR-098)
+
+The Supplier return is drawn by the same renderer: the paper that
+travels with goods going back to a supplier. It is the seventh
+document a customer or a supplier is given, so it prints in the
+partner's document languages as the purchase order does, a label in
+each and its value once. It has no prices, and its foot is the signing
+block the packing slip has, for whoever collects the goods.

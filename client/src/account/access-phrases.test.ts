@@ -79,7 +79,10 @@ describe('what you can do here', () => {
         'Items and licences',
         'See the catalogue, recipes (what goes into each item made here) and product licences.',
       ],
-      ['Orders', 'See purchase and sales orders and their prices.'],
+      [
+        'Orders',
+        'See purchase and sales orders, returns to suppliers and their prices.',
+      ],
       [
         'Production',
         'See production runs (each makes one batch from a recipe) and what they used.',
@@ -109,7 +112,7 @@ describe('what you can do here', () => {
       ],
       [
         'Orders',
-        'See purchase and sales orders and their prices; raise, change, confirm and cancel orders; receive what was ordered; ship what was sold.',
+        'See purchase and sales orders, returns to suppliers and their prices; raise, change, confirm and cancel orders; manage returns to suppliers; receive what was ordered; ship what was sold; ship goods back to a supplier.',
       ],
       [
         'Production',
@@ -132,11 +135,14 @@ describe('what you can do here', () => {
     expect(sentences(['orders.view', 'orders.create', 'orders.ship'])).toEqual([
       [
         'Orders',
-        'See purchase and sales orders; raise orders; ship what was sold.',
+        'See purchase and sales orders and returns to suppliers; raise orders; ship what was sold; ship goods back to a supplier.',
       ],
     ]);
     expect(sentences(['orders.update'])).toEqual([
-      ['Orders', 'Change, confirm and cancel orders.'],
+      [
+        'Orders',
+        'Change, confirm and cancel orders; manage returns to suppliers.',
+      ],
     ]);
     expect(
       sentences(['invoices.view', 'invoices.create', 'invoices.issue']),

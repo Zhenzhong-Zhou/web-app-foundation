@@ -21,9 +21,13 @@ import type {
   ReturnAuthorizationLine,
   ReturnAuthorizationSummary,
   RunDetail,
+  StockControllerListMovementsV1Data,
   StockGroupedControllerByCodeV1Data,
   StockGroupedControllerByLotV1Data,
   StoredFile,
+  SupplierReturnCredit,
+  SupplierReturnDetail,
+  SupplierReturnLine,
 } from '../api/types.gen';
 
 /**
@@ -81,6 +85,15 @@ export type LicenceStatusAtRelease = NonNullable<
 
 /** Kinds of record the top bar's lookup finds (ADR-056). */
 export type LookupKind = LookupResponse['groups'][number]['kind'];
+
+/**
+ * Why stock moved, as Movements' Reason filter takes it (ADR-023): every
+ * reason the server records, so one it adds, as a ship back to a
+ * supplier was (ADR-098), reaches the filter's words at compile time.
+ */
+export type MovementReason = NonNullable<
+  NonNullable<StockControllerListMovementsV1Data['query']>['reason']
+>;
 
 export type OrderDirection = OrderSummary['direction'];
 
@@ -157,6 +170,18 @@ export type ReturnAuthorizationStatus = ReturnAuthorizationSummary['status'];
 export type ReturnResolution = ReturnAuthorizationLine['resolution'];
 
 export type RunStatus = RunDetail['status'];
+
+/** A supplier return's four statuses (ADR-098): open, sent, closed, cancelled. */
+export type SupplierReturnStatus = SupplierReturnDetail['status'];
+
+/** Why a supplier return's line goes back: the fixed six (ADR-098, A4). */
+export type SupplierReturnReason = SupplierReturnLine['reason'];
+
+/** What a line asks of the supplier, and what they answered (R5). */
+export type SupplierReturnAnswer = SupplierReturnLine['answerWanted'];
+
+/** How a supplier's credit came (R5, 13a): a credit note, a refund, off their invoice. */
+export type SupplierCreditKind = SupplierReturnCredit['kind'];
 
 export type ValuationKind = LotCostEntry['kind'];
 

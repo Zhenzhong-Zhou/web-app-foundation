@@ -40,8 +40,12 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { leavesOf } from '../locations/tree';
+import { ReturnOrderDialog } from '../orders/return-order-dialog';
+import { RmaGoods } from '../orders/returns-list';
 import { LinkReturnDialog } from './link-return-dialog';
 import { resolutionLabel, rmaStatus } from './rma-labels';
 import { SendBackToDialog } from './send-back-to-dialog';
@@ -58,8 +62,10 @@ type Confirming = 'close' | 'cancel' | null;
  *
  * What happens next depends on each line's resolution: credit is issued
  * against an invoice, replace raises a sale at zero, none needs nothing
- * more. Goods themselves come back through the order's Take a return,
- * naming this RMA, or are linked here if they arrived first.
+ * more. Goods themselves come back through Take a return…, here, which
+ * opens the order's dialog with this RMA chosen (#671's 5), or are linked
+ * here if they arrived first. Its goods in one line above the table,
+ * expected, back and still to come, as the server sums them.
  */
 export function RmaDetailPage() {
   const intl = useIntl();
@@ -76,6 +82,8 @@ export function RmaDetailPage() {
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [linking, setLinking] = useState(false);
   const [choosingSite, setChoosingSite] = useState(false);
+  /** Take a return…, the order's dialog with this RMA chosen (#671's 5). */
+  const [taking, setTaking] = useState(false);
 
   /**
    * The invoices a credit for this RMA can go against: the one it names, or
@@ -91,6 +99,13 @@ export function RmaDetailPage() {
   const canReplace = canUpdate && can('orders.create');
   // Crediting is the finance act, not customer service's (ADR-047).
   const canCredit = can('invoices.issue');
+  // Taking the goods back is the dock's, as on the order (ADR-043), and
+  // orders.receive brings seeing places, where they are put.
+  const canTake = can('orders.receive') && can('locations.view');
+  // The places are Take a return's alone: read when it is first opened,
+  // not with every authorization's page (ADR-098's review 49).
+  const [placesWanted, setPlacesWanted] = useState(false);
+  const { locations } = useLocations(canTake && placesWanted);
 
   const orderId = rma?.orderId;
   const namedInvoiceId = rma?.invoiceId ?? null;
@@ -137,7 +152,7 @@ export function RmaDetailPage() {
           message={error}
           missingTitle={intl.formatMessage({
             id: 'status.missing.rma',
-            defaultMessage: 'This return doesn’t exist',
+            defaultMessage: 'This return authorization doesn’t exist',
           })}
           list={{
             to: '/return-authorizations',
@@ -164,6 +179,8 @@ export function RmaDetailPage() {
   );
   const hasReplace = rma.lines.some((line) => line.resolution === 'replace');
   const hasCredit = rma.lines.some((line) => line.resolution === 'credit');
+  /** Goods expected and not all back: the dock's next box (#671's 5). */
+  const takeable = open && rma.expectsGoods && !rma.allBack;
 
   function raiseReplacement() {
     void replacement.submit(async () => {
@@ -272,6 +289,35 @@ export function RmaDetailPage() {
         </Typography>
       )}
 
+      {/* Its goods in one line, and the dock's way to the next box
+          (#671's 5). */}
+      {rma.expectsGoods && (
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={2}
+          sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}
+        >
+          <Typography>
+            <RmaGoods rma={rma} />
+          </Typography>
+          {takeable && canTake && (
+            <Button
+              variant="contained"
+              onClick={openDialog(() => {
+                setPlacesWanted(true);
+                setTaking(true);
+              })}
+            >
+              {intl.formatMessage({
+                id: 'rmas.takeReturn',
+                defaultMessage: 'Take a return…',
+              })}
+            </Button>
+          )}
+        </Stack>
+      )}
+
       {/* Where the goods come back to (ADR-071, amended). */}
       {rma.expectsGoods && (
         <Stack
@@ -347,8 +393,18 @@ export function RmaDetailPage() {
             <TableBody>
               {rma.lines.map((line) => (
                 <TableRow key={line.id}>
+                  {/* The name in the reader's language first, its code
+                      grey after (#296; the design language's Rows). */}
                   <TableCell>
-                    <Reference>{line.sku}</Reference>
+                    {line.description}
+                    <Typography
+                      component="span"
+                      variant="body2"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {SEPARATOR}
+                      <Reference>{line.sku}</Reference>
+                    </Typography>
                   </TableCell>
                   <TableCell>{resolutionLabel(line.resolution)}</TableCell>
                   <TableCell align="right">
@@ -418,16 +474,24 @@ export function RmaDetailPage() {
               component={RouterLink}
               to={`/invoices/${invoice.id}?credit=${rma.id}`}
             >
-              {intl.formatMessage(
-                { id: 'rmas.creditOn', defaultMessage: 'Credit on {number}' },
-                { number: <Reference>{invoice.number}</Reference> },
-              )}
+              {/* One span: a button lays its children out as a row, which
+                  drops the space before the number (review 19). */}
+              <span>
+                {intl.formatMessage(
+                  {
+                    id: 'rmas.creditOn',
+                    defaultMessage: 'Credit on {number}',
+                  },
+                  { number: <Reference>{invoice.number}</Reference> },
+                )}
+              </span>
             </Button>
           ))}
         </Stack>
       )}
 
-      {open && rma.expectsGoods && (
+      {/* Whoever may not take it back is told where it is done. */}
+      {takeable && !canTake && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {intl.formatMessage(
             {
@@ -449,6 +513,20 @@ export function RmaDetailPage() {
         canSeeLocations={can('locations.view')}
         onClose={() => setChoosingSite(false)}
         onSaved={reload}
+      />
+
+      {/* Every leaf, unavailable ones included: returned stock usually
+          belongs in exactly such a bin until it is checked. */}
+      <ReturnOrderDialog
+        key={taking ? `take-${rma.id}` : 'take-closed'}
+        open={taking}
+        orderId={rma.orderId}
+        locations={leavesOf(locations)}
+        canSeeRmas
+        rmaId={rma.id}
+        onRmaPage
+        onClose={() => setTaking(false)}
+        onReturned={reload}
       />
 
       <LinkReturnDialog

@@ -56,6 +56,14 @@ const KEEPS_FACTS = new Map<string, string>([
   ],
   ['ReturnsController.receive', 'Usable stock and expiry; it may wait'],
   [
+    'SupplierReturnsController.shipBack',
+    'Stock goes back to its supplier: usable stock, expiry and listed fall; every code locked before its holds are read (ADR-098, R3)',
+  ],
+  [
+    'SupplierReturnsController.undoShipBack',
+    'Each lot back on the shelf it left: usable stock, expiry and listed rise (R4)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],
@@ -132,6 +140,10 @@ const DRAFT =
   'A draft order or run: it counts for nothing until confirmed or released';
 const RMA =
   'A return authorization: its replacement is a draft sale, its receipt the return’s route';
+const SUPPLIER_RETURN =
+  'A supplier return raised, changed or cancelled: nothing moves until Ship back (ADR-098)';
+const SUPPLIER_ANSWER =
+  'A supplier’s answer, recorded or removed: a record, no payables, nothing moves (ADR-098, R5)';
 const ITEM_TEXT =
   'An item’s names, images, translations or category: no fact reads them';
 const SETTING = 'An organization’s setting no fact reads';
@@ -277,6 +289,16 @@ const NO_FACTS = new Map<string, string>([
   [
     'ShipmentsController.updateDetails',
     'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
+  ],
+  ['SupplierReturnsController.cancel', SUPPLIER_RETURN],
+  ['SupplierReturnsController.previewCredit', READS_ONLY],
+  ['SupplierReturnsController.raise', SUPPLIER_RETURN],
+  ['SupplierReturnsController.recordAnswer', SUPPLIER_ANSWER],
+  ['SupplierReturnsController.removeAnswer', SUPPLIER_ANSWER],
+  ['SupplierReturnsController.update', SUPPLIER_RETURN],
+  [
+    'SupplierReturnsController.updateShipment',
+    'A supplier return’s carrier, tracking number and who collected: text no fact reads (ADR-098, R3)',
   ],
 ]);
 

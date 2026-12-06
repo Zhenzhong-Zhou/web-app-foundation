@@ -139,8 +139,10 @@ describe('NumberingSection', () => {
       returnAuthorization: { prefix: 'RMA-', digits: 6, reset: 'never' },
       saleOrder: { prefix: 'SO-', digits: 6, reset: 'never' },
       purchaseOrder: { prefix: 'PO-', digits: 6, reset: 'never' },
-      // Every save sends the lot codes too (ADR-094).
+      // Every save sends the lot codes and supplier returns too (ADR-094,
+      // ADR-098).
       lot: { prefix: 'L-{YYYY}-{MM}-{DD}-', digits: 1, reset: 'daily' },
+      supplierReturn: { prefix: 'SR-', digits: 6, reset: 'never' },
       documentsInDateOrder: false,
     });
   });
@@ -479,6 +481,54 @@ describe('NumberingSection', () => {
         screen.getByRole('button', { name: 'Save numbering' }),
       ).toHaveAttribute('aria-disabled', 'true');
     });
+  });
+
+  // ADR-098 (the sixth board): supplier returns' own series, beside the
+  // authorizations', changed as any document's.
+  it('numbers supplier returns in a row of their own beside return authorizations, refusing a prefix another series prints', async () => {
+    serve({
+      ...GIVEN,
+      supplierReturn: {
+        ...GIVEN.supplierReturn,
+        next: { never: 9, yearly: 1, monthly: 1, daily: 1 },
+        last: 'SR-000008',
+      },
+    });
+    const user = userEvent.setup();
+    const { unmount } = render(<NumberingSection readOnly />);
+
+    const rows = within(
+      await screen.findByRole('table', { name: 'Numbering' }),
+    ).getAllByRole('row');
+    expect(
+      rows
+        .slice(1)
+        .map((row) => within(row).getByRole('rowheader').textContent),
+    ).toEqual([
+      'Invoices',
+      'Credit notes',
+      'Return authorizations',
+      'Supplier returns',
+      'Sale orders',
+      'Purchase orders',
+      'Lot codes',
+    ]);
+    expect(rows[4]).toHaveTextContent('SR-000009');
+
+    unmount();
+    serve();
+    render(<NumberingSection readOnly={false} />);
+    await screen.findByRole('table', { name: 'Numbering' });
+    const prefix = screen.getByRole('textbox', {
+      name: 'Supplier returns: Prefix',
+    });
+    await user.clear(prefix);
+    await user.type(prefix, 'RMA-');
+    expect(
+      screen.getByText(
+        'Return authorizations and supplier returns would print the same numbers. Give each its own prefix.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('is read only, with who can change it, for everyone else', async () => {

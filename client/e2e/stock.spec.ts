@@ -416,6 +416,7 @@ test('Stock, any row, Actions: an item’s, a lot’s and a place’s link, each
     'Edit lot details…',
     'Move to another lot…',
     'Trace lot',
+    'Return to supplier…',
     'Movements',
   ]);
 

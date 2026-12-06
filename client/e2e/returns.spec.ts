@@ -195,9 +195,11 @@ test('receives a return against an RMA from the order', async ({
   await dialog.getByLabel('Put it in').click();
   await page.getByRole('option', { name: /Shelf/ }).click();
 
-  // Choosing the RMA shows what it allows for each item.
-  await dialog.getByLabel('Against RMA').click();
-  await page.getByRole('option', { name: /RMA-000001/ }).click();
+  // Its one open RMA chosen by itself (#671's 1), saying what it allows
+  // for each item.
+  await expect(
+    dialog.getByRole('combobox', { name: /Return authorization/ }),
+  ).toHaveText('RMA-000001 · 2 still expected');
   await expect(dialog).toContainText(
     'RMA-000001 authorizes 2, 0 back against it so far',
   );
@@ -206,15 +208,104 @@ test('receives a return against an RMA from the order', async ({
   await dialog.getByRole('button', { name: 'Receive return' }).click();
   await expect(dialog).toBeHidden();
 
-  // The order's returns say which RMA the box counted against …
-  // Returns are on their own tab (ADR-055).
+  // The last box (#671's 7): the message says so, and leads to the RMA.
+  await expect(
+    page.getByText('Return recorded. Everything on RMA-000001 is back.'),
+  ).toBeVisible();
+
+  // The order's returns say which RMA the box counted against, the RMA
+  // in its own group above, one count for both (#671's 4).
   await page.getByRole('tab', { name: /Returns/ }).click();
+  await expect(page.getByRole('tab', { name: /Returns.*2/ })).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Against RMA-000001' }),
   ).toBeVisible();
+  await expect(
+    page.getByText('2 expected, 2 back, 0 still to come'),
+  ).toBeVisible();
 
-  // … and the RMA counts it as received.
-  await page.goto(`/return-authorizations/${rmaId}`);
+  // … and the RMA counts it as received, reached from the message.
+  await page.getByRole('button', { name: 'Open RMA-000001' }).click();
+  await expect(page).toHaveURL(new RegExp(`/return-authorizations/${rmaId}$`));
   const row = page.getByRole('row', { name: /FOCUS-60CT/ });
   await expect(row.getByRole('cell').nth(3)).toHaveText('2');
+});
+
+/**
+ * The ADR-098 table's row 15 (#671's 1): a sale's Returns tab offers Take a
+ * return, which opens with the order's one open authorization chosen;
+ * Cancel lands back on the tab, on the button that opened it.
+ */
+test('row 15: Take a return from a sale’s Returns tab opens with its one open authorization chosen; Cancel, the tab', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedShipped(freshOrg.api);
+  await seedRma(freshOrg.api, seeded, 'credit');
+
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/orders/${seeded.orderId}?tab=returns`);
+
+  // Authorized, the RMA with its goods, though nothing came back yet.
+  await expect(page.getByRole('heading', { name: 'Authorized' })).toBeVisible();
+  await expect(
+    page.getByText('2 expected, 0 back, 2 still to come'),
+  ).toBeVisible();
+
+  const panel = page.getByRole('tabpanel');
+  const take = panel.getByRole('button', { name: 'Take a return' });
+  await take.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Take a return' });
+  await expect(
+    dialog.getByText(
+      'The goods are here. This records them coming back, at the place you put them in.',
+    ),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('combobox', { name: /Return authorization/ }),
+  ).toHaveText('RMA-000001 · 2 still expected');
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/tab=returns/);
+  await expect(take).toBeFocused();
+});
+
+/**
+ * The ADR-098 table's row 16 (#671's 5): an authorization's page offers
+ * Take a return…, the order's dialog with this authorization chosen,
+ * among two open; Cancel lands back on the page, on the button.
+ */
+test('row 16: Take a return… on an authorization’s page opens the order’s dialog with it chosen; Cancel, its page', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedShipped(freshOrg.api);
+  await seedRma(freshOrg.api, seeded, 'credit');
+  const second = await seedRma(freshOrg.api, seeded, 'credit');
+
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/return-authorizations/${second}`);
+
+  await expect(
+    page.getByText('2 expected, 0 back, 2 still to come'),
+  ).toBeVisible();
+  // The sentence that sent the person to the order gives way to the button.
+  await expect(
+    page.getByText(/Goods come back through Take a return/),
+  ).toHaveCount(0);
+
+  const take = page.getByRole('button', { name: 'Take a return…' });
+  await take.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Take a return' });
+  await expect(
+    dialog.getByRole('combobox', { name: /Return authorization/ }),
+  ).toHaveText('RMA-000002 · 2 still expected');
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/return-authorizations/${second}$`));
+  await expect(take).toBeFocused();
 });

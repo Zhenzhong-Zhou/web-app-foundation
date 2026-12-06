@@ -241,7 +241,7 @@ describe('A refused document opened from a link (e2e)', () => {
   });
 
   // Every PDF route, its own document's page as the way back (R10).
-  it('answers an unknown id with a 404 page back to its own document, on each of the six routes', async () => {
+  it('answers an unknown id with a 404 page back to its own document, on each of the seven routes', async () => {
     const org = await registerOrganization(app, 'alpha');
     const routes = [
       ['/orders/:id/pdf', 'order'],
@@ -250,6 +250,7 @@ describe('A refused document opened from a link (e2e)', () => {
       ['/invoices/:id/pdf', 'invoice'],
       ['/credit-notes/:id/pdf', 'credit note'],
       ['/return-authorizations/:id/pdf', 'return authorization'],
+      ['/supplier-returns/:id/pdf', 'supplier return'],
     ];
 
     for (const [route, document] of routes) {
@@ -280,5 +281,21 @@ describe('A refused document opened from a link (e2e)', () => {
     );
 
     expect(html).toContain('<h1>This invoice doesn’t exist</h1>');
+
+    // Two kinds of return, each by its own name (ADR-098).
+    for (const [route, title] of [
+      ['return-authorizations', 'This return authorization doesn’t exist'],
+      ['supplier-returns', 'This supplier return doesn’t exist'],
+    ]) {
+      expect(
+        isPage(
+          await org.agent
+            .get(`/v1/${route}/${randomUUID()}/pdf`)
+            .set(VISIT)
+            .expect(404),
+        ),
+        route,
+      ).toContain(`<h1>${title}</h1>`);
+    }
   });
 });

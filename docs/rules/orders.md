@@ -4,10 +4,11 @@ What the app allows, refuses and works out for orders, as the code does it
 today: raising a purchase or a sale, duplicating it, its lines and prices,
 confirming, closing and cancelling it, closing a line short, how much has
 come, receiving a purchase, shipping a sale, voiding a shipment, taking a
-return, the packing slip and the purchase order, Orders' list and who may
-do what. Each rule links the ADR that decided it, the test that proves it,
-the Help section where a person meets it, and the manual check that walks
-it by hand. Why a rule is so is in its ADR; how to do a task is in the
+return, the packing slip, the purchase order and the supplier return's
+paper, Orders' list and who may do what. Each rule links the ADR that
+decided it, the test that proves it, the Help section where a person
+meets it, and the manual check that walks it by hand. Why a rule is so is
+in its ADR; how to do a task is in the
 [Help guide](../../client/src/help/guides/en/orders.md). How this file is
 kept is in the [README](README.md).
 
@@ -18,8 +19,9 @@ tracking number, a new lot at receipt, a purchase's Receipts tab and what
 comes back from before lot tracking are in
 [Stock's rules](stock.md). An invoice's rules, the pro forma and the
 credit note are in [Invoices'](invoices.md); the document languages of a
-partner are in [Partners'](partners.md). Return authorizations have no
-rules file yet.
+partner are in [Partners'](partners.md). A customer's return, its
+authorization and its credit note are in
+[Return authorizations'](return-authorizations.md).
 
 ## Raising an order
 
@@ -296,6 +298,19 @@ rules file yet.
   [test](../../client/e2e/shipping.spec.ts) "ships a sale in two parts, by lot, and closes the order" ·
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
   MC-R61
+- **A closed order takes no receipt and no shipment:** closing says
+  nothing more is coming. What still arrives after a purchase is closed
+  is received on Inventory with no order, and what still leaves after a
+  sale is closed is shipped with no order. Two ways reopen one: a voided
+  shipment reopens a closed sale, and a ship back with a line to be
+  replaced reopens a closed purchase.
+  [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--status-is-the-documents-lifecycle-never-fulfilment-progress) ·
+  [ADR-027, amended](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#amendment-december-2026--a-replacement-comes-on-the-same-line-adr-098) ·
+  [ADR-046](../adr/0046-invoicing.md#decision--void-shipment-is-refused-while-an-invoice-stands-not-while-the-order-is-closed) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a closed purchase and a cancelled one, saying its status, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a closed sale, saying its status, and moves nothing" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "reopens a closed purchase at a ship back with a line to be replaced, says so in its History, and the undo leaves it open; a Credit line does not reopen it"
 
 ## Closing a line short
 
@@ -361,12 +376,27 @@ rules file yet.
   [Help](../../client/src/help/guides/en/orders.md#finish-an-order-finish) ·
   MC-409
 - **What is outstanding on a line is worked out on the server:** what
-  was ordered less what has come, never below zero and zero on a line
-  closed short; a line is complete when all of it has come or it is
-  closed short.
+  was ordered, and on a purchase what was shipped back to be replaced,
+  less what has come, never below zero and zero on a line closed short;
+  a line is complete when all of it has come or it is closed short.
   [ADR-034](../adr/0034-a-short-line-is-closed-not-shrunk.md#decision--completeness-is-derived-and-the-orders-status-is-not) ·
   [test](../../server/test/orders.e2e-spec.ts) "reports what is outstanding and when a line is done" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "closes short a line whose replacement is still to come, and nothing is then coming" ·
   MC-1521
+- **What a line kept is worked out on the server:** on a sale what the
+  customer kept, shipped less returned; on a purchase what stayed,
+  received less shipped back. Returned never passes what came or went, so
+  it is never below zero. The items show it as Kept after returns, each
+  figure with its unit; on a purchase, Returned and Kept after returns
+  only once something went back to its supplier.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [ADR-043](../adr/0043-customer-returns.md#decision--shipped-is-never-reduced) ·
+  [test](../../server/test/returns.e2e-spec.ts) "sends what the customer kept on each line, shipped less returned, by the server (#25)" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "sends what was kept on its line, received less shipped back, by the server, and the undo gives it back (#25)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "writes each line’s figures with its unit, Kept as the server sends it" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "draws no Returned or Kept on a purchase nothing went back from" ·
+  [Help](../../client/src/help/guides/en/returns.md#on-the-sale-on-the-sale) ·
+  MC-4415
 - **The summary adds an order's quantities only where every line is
   counted in one unit;** 600 bottles and 15 kg add up to nothing, so it
   then shows none.
@@ -382,7 +412,8 @@ rules file yet.
   instead, with a reason.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses a draft order" ·
-  partly tested ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a sale, saying a sale is shipped, and moves nothing" ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses a closed purchase and a cancelled one, saying its status, and moves nothing" ·
   [Help](../../client/src/help/guides/en/orders.md#receive-a-purchase-receive) ·
   MC-402
 - **A receipt is one movement that names the order, written with the
@@ -396,9 +427,25 @@ rules file yet.
   MC-402 ·
   MC-404
 - **More than was ordered is refused, saying how much was ordered and
-  how much has come, and nothing moves.**
+  how much has come, and nothing moves,** each quantity as the page
+  writes it, 40 and not 40.0000.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--fulfilment-is-a-quantity-on-the-line-and-the-movement-carries-the-reference) ·
-  [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, and moves nothing"
+  [ADR-090](../adr/0090-the-design-language.md#decision--the-patterns) ·
+  [test](../../server/test/orders.e2e-spec.ts) "refuses more than was ordered, saying both as the page writes them, and moves nothing" ·
+  MC-325
+- **A line expects what was ordered and what was shipped back to be
+  replaced,** so a replacement is received on the same line: Receive
+  takes up to that much, and refuses more saying what was ordered,
+  received and shipped back to be replaced, how many more can come, and
+  that any more is received through Inventory's Receive stock.
+  What is outstanding, whether a line is complete, the label beside
+  Status, Home's purchases to receive and what is coming read the one
+  figure ([Supplier returns](supplier-returns.md#a-replacement-on-the-same-purchase)).
+  [ADR-027, amended](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#amendment-december-2026--a-replacement-comes-on-the-same-line-adr-098) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "10 ordered, 10 received, 4 shipped back to be replaced: every reader of what is coming reads 4, Receive refuses 5 saying why and takes 4" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s page, a replacement to come: Receive takes up to what is to be replaced, refusing more and saying why; the purchase’s page (row 13)" ·
+  [Help](../../client/src/help/guides/en/orders.md#send-goods-back-to-a-supplier-return) ·
+  MC-4417
 - **A receipt goes to one of this organization's places,** another's
   being refused, saying to choose one from the list, with nothing moved.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
@@ -422,6 +469,7 @@ follows is what the order itself allows.
   closed or a cancelled sale takes no shipment, saying its status.
   [ADR-041](../adr/0041-shipping.md#decision--one-lifecycle-labelled-by-direction) ·
   [test](../../server/test/shipments.e2e-spec.ts) "refuses to ship against a purchase" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses a closed sale, saying its status, and moves nothing" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
 - **A shipment is one record from one place carrying every line sent,
@@ -705,12 +753,14 @@ that area's.
 
 - **A return is taken against a sale that shipped,** a confirmed one or
   a closed one, since most arrive after the order is done. A purchase
-  takes none: goods sent back to a supplier are an adjustment. A draft or
-  a cancelled order has shipped nothing to return.
+  takes none: goods go back to a supplier on a supplier return
+  ([Supplier returns'](supplier-returns.md)). A draft or a cancelled
+  order has shipped nothing to return, said by its status, on the return
+  and on the read of what can come back alike.
   [ADR-043](../adr/0043-customer-returns.md#decision--a-return-is-a-document-against-a-sales-order) ·
   [test](../../server/test/returns.e2e-spec.ts) "refuses a return against a purchase" ·
   [test](../../server/test/returns.e2e-spec.ts) "accepts a return against a fulfilled order" ·
-  partly tested ·
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a return on a draft and on a cancelled sale, saying the status, and moves nothing" ·
   [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive) ·
   MC-612
 - **Only what shipped on this order comes back, lot by lot:** never a lot
@@ -751,12 +801,59 @@ that area's.
   [test](../../server/test/return-authorizations.e2e-spec.ts) "still receives a return that names no RMA" ·
   MC-1514
 - **Another organization's order has no returns,** and a Viewer is refused
-  the route.
+  the route and the read of what can come back, which are receiving; the
+  list of what came back is seeing the order.
   [ADR-043](../adr/0043-customer-returns.md#decision--ordersreceive) ·
   [test](../../server/test/returns.e2e-spec.ts) "does not find another organization order" ·
-  partly tested
+  [test](../../server/test/returns.e2e-spec.ts) "refuses a Viewer the return and the read of what can come back"
+- **Take a return chooses the sale's one open authorization that expects
+  goods by itself;** with several it chooses none, and the person picks
+  one or No authorization before saving. No authorization while one is
+  open says, in one amber line, that the return earns no credit until it
+  is linked, and is never refused: a return with no authorization is
+  still taken (ADR-047). The Warehouse template sees authorizations, so
+  whoever takes a return can choose one; a role already made is not
+  changed.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "chooses the one open authorization that expects goods by itself, and sends it" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "chooses none among several, holds the save until one is chosen, and saves No authorization after one amber line" ·
+  [test](../../server/src/core/authorization/permissions.spec.ts) "lets the Warehouse template see return authorizations, so Take a return can offer one (#671’s 8)" ·
+  [test](../../client/e2e/returns.spec.ts) "row 15: Take a return from a sale’s Returns tab opens with its one open authorization chosen; Cancel, the tab" ·
+  [Help](../../client/src/help/guides/en/returns.md#receive-the-goods-receive) ·
+  MC-4410
+- **A sale's Returns tab holds Authorized and Came back under one count:**
+  each authorization with its status and its goods expected, back and
+  still to come, summed by the server where its lines share a unit; then
+  what came back. Authorizations, cancelled ones too, are listed and
+  counted only for whoever may see them. With neither, it says so and
+  offers Authorize a return and Take a return to whoever may.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "counts a sale’s RMAs beside its returns, for whoever may see them" ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "sums its goods expected, back and still to come, and says when all are back" ·
+  [test](../../server/test/return-authorizations.e2e-spec.ts) "sends no sum where its lines count in different units, nor where nothing comes back" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "holds Authorized and Came back under one count, each authorization with its goods and a link to its page" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "says nothing was authorized and nothing came back, offering Authorize a return and Take a return to whoever may" ·
+  [Help](../../client/src/help/guides/en/returns.md#on-the-sale-on-the-sale) ·
+  MC-4410 · MC-R108
+- **An authorization's page offers Take a return…** while goods are still
+  to come, the sale's dialog with that authorization chosen, for whoever
+  may receive; whoever may not is told the goods come back through the
+  order. After the box that brings the last of an authorization's goods
+  back, the message says so, with the way to it.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/rmas/rma-detail-page.test.tsx) "says its goods expected, back and still to come, and opens Take a return… with it chosen" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "starts on the authorization it was opened from, and after the last box says everything is back, with Open" ·
+  [test](../../client/e2e/returns.spec.ts) "row 16: Take a return… on an authorization’s page opens the order’s dialog with it chosen; Cancel, its page" ·
+  MC-4410
 
-## The packing slip and the purchase order
+## Sending goods back to a supplier
+
+A supplier return, from raising one through Ship back and its undo to the
+supplier's answer, and what a purchase and its Returns tab show of it,
+follow [Supplier returns'](supplier-returns.md) rules, each with its ADR,
+its test and its manual check.
+
+## The packing slip, the purchase order and the supplier return
 
 - **A purchase prints as a purchase order and a sale as a pro forma
   invoice.** The purchase order has the order's number, its date, the day
@@ -789,26 +886,53 @@ that area's.
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·
   MC-R106 ·
   MC-R111
+- **A supplier return prints a paper to travel with the goods:** its
+  number and the day it was raised, the supplier's return number, the
+  purchase and the supplier's reference for it; From, the organization
+  at the site the goods leave from, the one site above every shelf its
+  ship back left from, else the organization's one site, else its
+  registered address; To, the supplier at its address; a row for each
+  lot, or for an item without lots, with the item's names and its code,
+  the lot, the supplier's lot, the expiry, the quantity with its unit,
+  the reason and the answer wanted; the carrier and tracking number once
+  given; the note; and Collected by, a signing block of a name in print,
+  the name typed at Ship back already on its line, a signature and a
+  date. With no supplier's return number, a line says none was given. No price and no amount, so whoever may see the return may print
+  it, with `orders.view`, from the return's page, never from inside Ship
+  back, since it prints what is saved. It prints while open, with no
+  carrier yet, its ship back undone or not, From no site an undone ship
+  back left from; cancelled it prints CANCELLED, with no signing block. It is in
+  the supplier's document languages as the purchase order is, an item
+  missing a required name refused as there, and a carrier or tracking
+  number of up to 100 characters stays on the paper (#785).
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-paper-to-travel-with-the-goods-r7-14a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the return, prices or not, and another organization’s not at all" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, while open, once shipped back from its site, and as open again after an undo, from no site it left before" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
+  [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
+  [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
+  [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
+  MC-4405
 - **The packing slip's languages are fixed as the box leaves:** the
   partner's pair, else the organization's, so a slip printed again says
   what the first said.
   [ADR-054](../adr/0054-languages.md) ·
   [test](../../server/test/languages.e2e-spec.ts) "prints a packing slip in the partner pair, else the organization pair, fixed as the box leaves"
 - **In two languages, a label prints in each and its value once, and
-  every date reads YYYY-MM-DD,** on the packing slip, the purchase order
-  and the return authorization: "Shipped / 发货日期 2026-11-30", "Carrier
+  every date reads YYYY-MM-DD,** on the packing slip, the purchase order,
+  the return authorization and the supplier return: "Shipped / 发货日期 2026-11-30", "Carrier
   / 承运商: UPS", "Raised by / 经办人" and the name once, the lots'
   Expires as "2028-07-17". A colon stays only where the first language's
   phrase has one, the first language's way, "承运商 / Carrier：UPS" with
   Chinese first, and a tracking number too long for its line moves to the
   next whole. In one language each prints as before.
   [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the six once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the seven once, its dates as YYYY-MM-DD" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the six as before, in English and in Chinese" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the seven as before, in English and in Chinese" ·
   MC-R124
 
 ## Orders' list
@@ -964,6 +1088,50 @@ that area's.
   [test](../../client/src/orders/order-detail-page.test.tsx) "says, in Ship’s place, that the role does not include shipping, and whom to ask" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#ship-a-sale-ship)
+- **The menu's Returns shows to whoever may see either of its tabs:**
+  From customers, the return authorizations, with
+  `return_authorizations.view`, and To suppliers with `orders.view`. A
+  tab the reader may not see is not drawn, and an address naming it
+  opens the one they may.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
+  [test](../../client/src/layout/side-nav.test.tsx) "offers Returns to a buyer with orders.view alone, and to a holder of return_authorizations.view alone" ·
+  [test](../../client/src/rmas/returns-page.test.tsx) "shows a buyer with orders.view alone To suppliers and no other tab, from an address naming From customers too" ·
+  [test](../../client/src/rmas/returns-page.test.tsx) "shows a holder of return_authorizations.view alone From customers and no second tab, from an address naming To suppliers too" ·
+  MC-4409
+- **Seeing a supplier return is `orders.view`; raising, changing and
+  cancelling one, and recording or removing the supplier's answer, are
+  `orders.update`; Ship back, its undo, its shelves and its shipment
+  details are `orders.ship`.** No permission of its own: every amount,
+  a line's price and amount, the credit expected, the value that left,
+  a credit's amount, what was expected of it, a difference and why it
+  differs, needs `orders.view_prices`, and a place's name
+  `locations.view`, and the server sends none of them without; how a
+  credit came, its reference and its date reach every reader. The
+  credit expected's preview needs `orders.update` and
+  `orders.view_prices`. The Activity log, which keeps a typed price and
+  a credit's amount, is read only with `orders.view_prices` (ADR-080). A
+  Viewer reads one and is refused each write. The three permissions say
+  so in their words: See purchase and sales orders, and returns to
+  suppliers; Edit, confirm or cancel an order, and manage returns to
+  suppliers; Ship stock against a sales order, and ship goods back to a
+  supplier. Your access says it as manage returns to suppliers and ship
+  goods back to a supplier, in Français and 中文 too.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return" ·
+  [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
+  [test](../../server/test/roles.e2e-spec.ts) "refuses what stays the Owners’, a permission without its needs, and a name that cannot be used" ·
+  [test](../../server/test/roles.e2e-spec.ts) "changes a made role, logging what moved, and refuses a save made after someone else’s, naming them" ·
+  [test](../../client/src/account/access-phrases.test.ts) "says what a Viewer may see, area by area" ·
+  [test](../../client/src/account/access-phrases.test.ts) "says the verbs done to one thing once, and only those held, each phrase apart" ·
+  [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
+  MC-4401 ·
+  MC-4403 ·
+  MC-4413
 - **The built-in roles:** an Owner and an Admin hold every order
   permission, a Viewer holds `orders.view` and `orders.view_prices`; the
   Warehouse template holds view, receive and ship, Sales holds view,
@@ -972,9 +1140,10 @@ that area's.
   [test](../../server/test/roles.e2e-spec.ts) "reads an order without its prices, totals or tax, and refuses its priced documents" ·
   partly tested ·
   MC-3302
-- **Another organization's order, line, shipment or return is never
-  found,** whatever the route.
+- **Another organization's order, line, shipment, return or supplier
+  return is never found,** whatever the route.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses an order in another organization" ·
   [test](../../server/test/orders.e2e-spec.ts) "does not duplicate another organization order" ·
-  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order"
+  [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization order" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "finds no other organization’s return"

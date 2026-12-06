@@ -15,13 +15,15 @@ import { purchaseOrderDocument } from '../../modules/orders/purchase-order-docum
 import type { PurchaseOrderPrint } from '../../modules/orders/purchase-order-print.service';
 import { returnAuthorizationDocument } from '../../modules/return-authorizations/return-authorization-document';
 import type { ReturnAuthorizationPrint } from '../../modules/return-authorizations/return-authorization-print.service';
+import { supplierReturnDocument } from '../../modules/supplier-returns/supplier-return-document';
+import type { SupplierReturnPrint } from '../../modules/supplier-returns/supplier-return-print.service';
 import { type DocumentText, documentText } from './document-text';
 import { pageFooter } from './sheet';
 
 /**
- * The six documents, each drawn from the values a customer reads, chosen
- * so that none is printed anywhere else on its paper: what "a value
- * printed once" is checked against (#747).
+ * The seven documents, each drawn from the values a customer or a
+ * supplier reads, chosen so that none is printed anywhere else on its
+ * paper: what "a value printed once" is checked against (#747).
  */
 const ADDRESS = {
   line1: '100 Main St',
@@ -269,6 +271,40 @@ const returnAuthorization: ReturnAuthorizationPrint = {
   raisedBy: RAISED_BY,
 };
 
+/** Shipped back, its paper with every field (ADR-098, R7). */
+const supplierReturn: SupplierReturnPrint = {
+  number: 'SR-000007',
+  status: 'sent',
+  createdAt: new Date('2026-12-05T18:00:00Z'),
+  supplierReturnNumber: 'PX-RMA-8821',
+  orderNumber: 'PO-000031',
+  reference: 'Q-7719',
+  note: 'Seals broken on arrival',
+  carrier: 'Purolator',
+  trackingNumber: '3312 8840 119',
+  collectedBy: 'R. Singh',
+  language: 'en',
+  secondLanguage: null,
+  seller: SELLER,
+  shipFrom: { name: 'Main', address: ADDRESS },
+  supplierName: 'Pacific Extracts',
+  supplierAddress: { ...ADDRESS, line1: '88 Mill Street' },
+  lines: [
+    {
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 tablets',
+      secondDescription: null,
+      unitOfMeasure: 'box',
+      reason: 'damaged',
+      answerWanted: 'credit',
+      lotCode: 'VC-0402',
+      supplierLot: 'L2611-A',
+      expiresAt: '2027-06-30',
+      quantity: '12.0000',
+    },
+  ],
+};
+
 const DOCUMENTS = {
   'packing slip': (doc: DocumentText) => packingSlipDocument(slip, doc),
   invoice: (doc: DocumentText) => invoiceDocument(invoice, doc),
@@ -278,6 +314,8 @@ const DOCUMENTS = {
     purchaseOrderDocument(purchaseOrder, doc),
   'return authorization': (doc: DocumentText) =>
     returnAuthorizationDocument(returnAuthorization, doc),
+  'supplier return': (doc: DocumentText) =>
+    supplierReturnDocument(supplierReturn, doc),
 };
 type Name = keyof typeof DOCUMENTS;
 const NAMES = Object.keys(DOCUMENTS) as Name[];
@@ -327,7 +365,7 @@ describe('a document in one language', () => {
    * language's way included: each file under __text__/ was written from the
    * documents as they were before it, and a change never rewrites one.
    */
-  it('prints each of the six as before, in English and in Chinese', async () => {
+  it('prints each of the seven as before, in English and in Chinese', async () => {
     for (const name of NAMES) {
       for (const language of ['en', 'zh-Hans'] as const) {
         const file = `${name.replaceAll(' ', '-')}.${language}.txt`;
@@ -407,12 +445,24 @@ describe('a document in two languages', () => {
       'Wei Chen',
       '604-555-0100',
     ],
+    'supplier return': [
+      '2026-12-05',
+      'PX-RMA-8821',
+      'PO-000031',
+      'Q-7719',
+      '123456789 RT0001',
+      'L2611-A',
+      '2027-06-30',
+      'Purolator',
+      '3312 8840 119',
+      'Seals broken on arrival',
+    ],
   };
 
   const timesIn = (words: string, value: string) =>
     words.split(value).length - 1;
 
-  it('prints each value of the six once, its dates as YYYY-MM-DD', () => {
+  it('prints each value of the seven once, its dates as YYYY-MM-DD', () => {
     for (const name of NAMES) {
       for (const doc of [englishChinese, chineseEnglish]) {
         // A value's spaces do not break: counted as the spaces they show.
@@ -477,6 +527,21 @@ describe('a document in two languages', () => {
     ).toContain('Voids invoice / 作废发票 INV-000012\u00a0·\u00a02026-11-12');
     expect(runs('return authorization', englishChinese)).toContain(
       'From / 寄件方 Northside Pharmacy',
+    );
+    // The supplier return's numbers and the purchase's, each once.
+    expect(runs('supplier return', englishChinese)).toEqual(
+      expect.arrayContaining([
+        'Supplier’s return number / 供应商退货编号 PX-RMA-8821',
+        'Purchase order / 采购订单 PO-000031',
+        'Supplier’s reference / 供应商参考号 Q-7719',
+        'Carrier / 承运商: Purolator',
+      ]),
+    );
+    expect(runs('supplier return', chineseEnglish)).toEqual(
+      expect.arrayContaining([
+        '供应商退货编号 / Supplier’s return number PX-RMA-8821',
+        '运单号 / Tracking：3312\u00a08840\u00a0119',
+      ]),
     );
   });
 

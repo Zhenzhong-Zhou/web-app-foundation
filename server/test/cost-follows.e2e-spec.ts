@@ -33,9 +33,11 @@ import {
  * E5a): two bugs in a row, review 76's and #678, came from examples chosen
  * by hand. Each run is a new code, tracked by lot, and an order of up to ten
  * events among three lots: receipts with a price and without, shipments by
- * hand, sales shipped and then returned on their order or voided, and moves
- * to another lot; somewhere among them, one receipt with no price. That
- * receipt is then given its cost, and the three checks hold.
+ * hand, sales shipped and then returned on their order or voided, goods
+ * shipped back to their supplier on a supplier return and that undone
+ * (ADR-098), and moves to another lot; somewhere among them, one receipt
+ * with no price, and later, its cost, after which the three checks hold.
+ * What comes back after the cost brings back its share of it (#693).
  *
  * In about half the runs the code starts with no lots, and starts tracking
  * them part way, with stock on hand, which goes into a start lot with its
@@ -86,6 +88,8 @@ type Lot = Code | 'S' | '-';
 type Step =
   | { do: 'receive'; lot: Code; quantity: number; priced: boolean }
   | { do: 'ship'; lot: number; quantity: number }
+  | { do: 'shipBack'; lot: number; quantity: number }
+  | { do: 'undo'; back: number }
   | { do: 'sell'; lot: number; quantity: number }
   | { do: 'return'; sale: number; quantity: number }
   | { do: 'void'; sale: number }
@@ -93,8 +97,11 @@ type Step =
 
 interface Scenario {
   steps: Step[];
-  /** The receipt with no price that is costed late, and where it comes. */
-  costed: { at: number; lot: Code; quantity: number };
+  /**
+   * The receipt with no price that is costed late, where it comes, and how
+   * many events after it its cost is given.
+   */
+  costed: { at: number; lot: Code; quantity: number; after: number };
   /**
    * Where a code with no lots starts tracking them, among the events, once
    * it has stock on hand; none for a code that tracks lots from the first.
@@ -130,6 +137,18 @@ const step: fc.Arbitrary<Step> = fc.oneof(
     }),
   },
   {
+    weight: 1,
+    arbitrary: fc.record({
+      do: fc.constant('shipBack' as const),
+      lot: fc.nat(2),
+      quantity,
+    }),
+  },
+  {
+    weight: 2,
+    arbitrary: fc.record({ do: fc.constant('undo' as const), back: fc.nat(3) }),
+  },
+  {
     weight: 2,
     arbitrary: fc.record({
       do: fc.constant('sell' as const),
@@ -162,7 +181,12 @@ const step: fc.Arbitrary<Step> = fc.oneof(
 
 const scenario: fc.Arbitrary<Scenario> = fc.record({
   steps: fc.array(step, { maxLength: 12 }),
-  costed: fc.record({ at: fc.nat(12), lot: code, quantity }),
+  costed: fc.record({
+    at: fc.nat(12),
+    lot: code,
+    quantity,
+    after: fc.nat(12),
+  }),
   price,
   starts: fc.option(fc.nat(13), { nil: undefined, freq: 2 }),
 });
@@ -197,7 +221,7 @@ describe('A late cost over generated orders (e2e)', () => {
   });
 
   it(
-    'holds the four checks after a receipt is costed late, over generated receipts, shipments, sales returned or voided, moves between three lots, and lot tracking started part way',
+    'holds the four checks after a receipt is costed late, over generated receipts, shipments, sales returned or voided, ship backs undone, moves between three lots, and lot tracking started part way',
     { timeout: RUNS * 4_000 },
     async () => {
       const { agent } = await registerOrganization(app, 'alpha');
@@ -252,6 +276,13 @@ describe('A late cost over generated orders (e2e)', () => {
           shipped: number;
           returned: number;
           voided: boolean;
+        }[] = [];
+        /** Each supplier return shipped back, and whether it was undone. */
+        const backs: {
+          id: string;
+          lot: Lot;
+          units: number;
+          undone: boolean;
         }[] = [];
         /** Every receipt given no price, the one costed late among them. */
         const unpriced: string[] = [];
@@ -311,10 +342,18 @@ describe('A late cost over generated orders (e2e)', () => {
           onHand.set('-', 0);
         }
 
-        const events: (Step | { do: 'costed' } | { do: 'start' })[] = [
-          ...steps,
-        ];
-        events.splice(costed.at % (steps.length + 1), 0, { do: 'costed' });
+        const events: (
+          Step | { do: 'costed' } | { do: 'cost' } | { do: 'start' }
+        )[] = [...steps];
+        const received = costed.at % (steps.length + 1);
+        events.splice(received, 0, { do: 'costed' });
+        // Its cost comes after it, with any event after that: stock that
+        // left before the cost and comes back after it among them (#693).
+        events.splice(
+          received + 1 + (costed.after % (events.length - received)),
+          0,
+          { do: 'cost' },
+        );
         if (starts !== undefined) {
           events.splice(starts % (events.length + 1), 0, { do: 'start' });
         }
@@ -329,6 +368,32 @@ describe('A late cost over generated orders (e2e)', () => {
             }
             case 'costed': {
               receiptRow = await receive(costed.lot, costed.quantity);
+              break;
+            }
+            case 'cost': {
+              const { cost } = body<{
+                cost: {
+                  value: string;
+                  held: string;
+                  issued: string;
+                  followed: { value: string }[];
+                };
+              }>(
+                await agent
+                  .put(`/v1/costs/valuations/${receiptRow}`)
+                  .send(cad(late))
+                  .expect(200),
+              );
+              const change = decimal(
+                BigInt(costed.quantity) * millionths(late),
+              );
+              expect(cost.value).toBe(change);
+              await expectCostToFollow(db, {
+                variantId,
+                change,
+                most: each(late),
+                answer: cost,
+              });
               break;
             }
             case 'receive': {
@@ -351,6 +416,62 @@ describe('A late cost over generated orders (e2e)', () => {
                 reason: 'shipment',
               });
               add(lot, -units);
+              break;
+            }
+            case 'shipBack': {
+              // Raised with no purchase, naming the supplier, then shipped
+              // back from the one shelf the server proposes (R3).
+              const lot = stocked(event.lot);
+              if (!lot) break;
+              const units = String(Math.min(event.quantity, held(lot)));
+              const { supplierReturn } = body<{
+                supplierReturn: { id: string };
+              }>(
+                await agent
+                  .post('/v1/supplier-returns')
+                  .send({
+                    partnerId: supplier,
+                    lines: [
+                      {
+                        variantId,
+                        reason: 'damaged',
+                        answerWanted: 'credit',
+                        ...(lot === '-'
+                          ? { quantity: units }
+                          : {
+                              lots: [
+                                { lotId: lotIds.get(lot), quantity: units },
+                              ],
+                            }),
+                      },
+                    ],
+                  })
+                  .expect(201),
+              );
+              await agent
+                .post(`/v1/supplier-returns/${supplierReturn.id}/ship-back`)
+                .send({})
+                .expect(200);
+              backs.push({
+                id: supplierReturn.id,
+                lot,
+                units: Number(units),
+                undone: false,
+              });
+              add(lot, -Number(units));
+              break;
+            }
+            case 'undo': {
+              // Each lot back on the shelf it left, stock that left before
+              // lot tracking started into the start lot (R4).
+              const back = backs[event.back % Math.max(backs.length, 1)];
+              if (!back || back.undone) break;
+              await agent
+                .post(`/v1/supplier-returns/${back.id}/undo-ship-back`)
+                .send({ reason: 'Recorded a day early' })
+                .expect(200);
+              back.undone = true;
+              add(backTo(back.lot), back.units);
               break;
             }
             case 'sell': {
@@ -450,29 +571,6 @@ describe('A late cost over generated orders (e2e)', () => {
             }
           }
         }
-
-        const { cost } = body<{
-          cost: {
-            value: string;
-            held: string;
-            issued: string;
-            followed: { value: string }[];
-          };
-        }>(
-          await agent
-            .put(`/v1/costs/valuations/${receiptRow}`)
-            .send(cad(late))
-            .expect(200),
-        );
-        const change = decimal(BigInt(costed.quantity) * millionths(late));
-        expect(cost.value).toBe(change);
-
-        await expectCostToFollow(db, {
-          variantId,
-          change,
-          most: each(late),
-          answer: cost,
-        });
 
         // The fourth check (review 74): every receipt costed at the one
         // price, each lot on hand is worth exactly its units at it.

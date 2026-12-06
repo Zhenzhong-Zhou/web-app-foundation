@@ -15,12 +15,21 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { offersBack } from '../lib/offer-back';
 import { useTabTitle } from '../lib/tab-title';
+import { TOUCH } from '../theme/media';
 import { rem } from '../theme/rem';
 
 interface Crumb {
   label: string;
   to: string;
 }
+
+/**
+ * A button's height as the theme draws one in a header, 40 with a mouse
+ * and 44 at the least on a touch screen: what the browser test of
+ * Returns' two tabs measures, the row not moving between them.
+ */
+const BUTTON_HEIGHT = 40;
+const TOUCH_HEIGHT = 44;
 
 /** A status chip beside the title: its words, and its tone's colour. */
 interface HeaderStatus {
@@ -183,12 +192,31 @@ export function PageHeader({
       <Stack
         direction="row"
         useFlexGap
-        sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
+        sx={{
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          columnGap: 2,
+          rowGap: 1,
+          // As tall with no actions as with a button, so what follows,
+          // a row of tabs, sits where it did when one tab has actions and
+          // the next has none (ADR-098's review 18).
+          minHeight: BUTTON_HEIGHT,
+          [TOUCH]: { minHeight: TOUCH_HEIGHT },
+        }}
       >
+        {/* Wraps, so a long status goes under the title on a phone rather
+            than squeezing it to a letter a line (ADR-098's review 16). */}
         <Stack
           direction="row"
+          useFlexGap
           spacing={1.5}
-          sx={{ alignItems: 'center', flex: `1 1 ${rem(280)}`, minWidth: 0 }}
+          sx={{
+            alignItems: 'center',
+            flex: `1 1 ${rem(280)}`,
+            flexWrap: 'wrap',
+            rowGap: 1,
+            minWidth: 0,
+          }}
         >
           {/* Not on a top-level page reached from the navigation, a new
               tab or a bookmark: it has nowhere to go up to. */}

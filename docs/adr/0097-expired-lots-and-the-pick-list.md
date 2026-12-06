@@ -3,6 +3,7 @@ status: accepted
 date: 2026-12-02
 areas: [orders, stock, documents]
 amends: [ADR-032, ADR-039, ADR-041, ADR-052, ADR-054, ADR-071]
+amended-by: [ADR-098]
 ---
 
 # ADR-097 — Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf (amends ADR-032, ADR-039, ADR-041, ADR-052, ADR-054, ADR-071)
@@ -688,3 +689,11 @@ are filed, #788 and #792 as `fix-now`.
   `lots-at-receipt` and `code-figures`, from 2027-01-01 on). Trigger:
   the first of them to fail as its day passes, or the next change to
   one of those files.
+
+## Amendment (December 2026) — an expired lot's way out is said again (ADR-098)
+
+The as-built above left "send it back to its supplier" out of what an
+expired lot's refusal tells a person to do, since no screen did it
+(review 46). ADR-098 builds that screen, so the refusals at Ship, at
+Release and for a lot chosen by hand, and the item's Where it stands,
+offer it again beside the write-off, as a link to the lot's page.

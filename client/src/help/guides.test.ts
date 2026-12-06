@@ -6,9 +6,11 @@ import {
   type MessageFormatElement,
   parse,
 } from '@formatjs/icu-messageformat-parser';
+import { createIntl } from 'react-intl';
 import { matchPath } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
+import { reasonLabel } from '../inventory/movement-reasons';
 import { type Locale, SUPPORTED_LOCALES } from '../lib/locales';
 import en from '../locales/en.json';
 import fr from '../locales/fr-CA.json';
@@ -26,8 +28,9 @@ import {
  * The check on the guides (ADR-079), run by `npm run verify` and so by CI:
  * every signed-in page has a guide, in every language, written in the
  * subset, its sections the same in each language, every link and every
- * Learn more leading somewhere that exists, and every word in bold one a
- * screen shows.
+ * Learn more leading somewhere that exists, every word in bold one a
+ * screen shows, and every reason the server records for a movement named
+ * in Movements' Words you'll meet.
  *
  * Each test lists everything it finds wrong at once, so one run says all
  * there is to fix.
@@ -40,6 +43,18 @@ import {
  * needs `npx vitest --clearCache` once. CI starts with no cache.
  */
 const FILES = import.meta.glob<string>('./guides/*/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/**
+ * The server's OpenAPI document as text, which `npm run api` keeps current
+ * and verify checks: where a client test reads a list of the server's, as
+ * api-names.ts reads it as a type. Kept as text, not imported as JSON, so
+ * the compiler does not read all of it.
+ */
+const OPENAPI = import.meta.glob<string>('../../../server/openapi.json', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -61,6 +76,42 @@ const inlinesOf = (guide: ParsedGuide): Inline[] =>
         ? block.items.flat()
         : [],
   );
+
+/** The words in bold in one section of a guide, up to the next section. */
+const boldIn = (guide: ParsedGuide, section: string): string[] => {
+  const from = guide.blocks.findIndex(
+    (block) => block.type === 'section' && block.id === section,
+  );
+  if (from < 0) return [];
+  const rest = guide.blocks.slice(from + 1);
+  const to = rest.findIndex((block) => block.type === 'section');
+  return inlinesOf({
+    ...guide,
+    blocks: to < 0 ? rest : rest.slice(0, to),
+  }).flatMap((part) => (part.type === 'bold' ? [part.text] : []));
+};
+
+/**
+ * The reasons the server records for a movement, MOVEMENT_REASONS in
+ * server/src/database/schema/stock-movements.ts, as the document gives them
+ * to Movements' Reason filter (the type MovementReason is read from there).
+ */
+function serverReasons(): string[] {
+  const document = JSON.parse(Object.values(OPENAPI)[0]) as {
+    paths: Record<
+      string,
+      {
+        get?: {
+          parameters?: { name: string; schema: { enum?: string[] } }[];
+        };
+      }
+    >;
+  };
+  const reason = document.paths['/v1/stock/movements']?.get?.parameters?.find(
+    (parameter) => parameter.name === 'reason',
+  );
+  return reason?.schema.enum ?? [];
+}
 
 /**
  * A value in a message: a number, a name, a date. A screen fills it in,
@@ -387,6 +438,37 @@ describe('the guides', () => {
     );
 
     expect(shown).toEqual([]);
+  });
+});
+
+describe('the Movements guide', () => {
+  it('names in Words you’ll meet every reason the server records, as the screen words it in each language', () => {
+    // A reason added to the server with no words here fails this at once:
+    // the screen's words for it come from the same message files the app
+    // reads (a reason the client does not know reads as its code, which no
+    // guide writes in bold).
+    const reasons = serverReasons();
+    expect(reasons.length).toBeGreaterThan(0);
+
+    const messages = { en, 'fr-CA': fr, 'zh-Hans': zh };
+    const missing = SUPPORTED_LOCALES.flatMap((locale) => {
+      const intl = createIntl({
+        locale,
+        messages: messages[locale],
+        defaultLocale: 'en',
+      });
+      const bold = boldIn(parsed[pathOf(locale, 'movements')], 'words').map(
+        spaced,
+      );
+      return reasons.flatMap((reason) => {
+        const word = reasonLabel(reason, intl);
+        return bold.includes(spaced(word))
+          ? []
+          : [`${locale}: ${reason} (${word})`];
+      });
+    });
+
+    expect(missing).toEqual([]);
   });
 });
 

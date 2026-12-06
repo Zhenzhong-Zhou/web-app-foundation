@@ -81,6 +81,16 @@ export class UpdateNumberingDto {
   @Type(() => NumberingSeriesDto)
   lot?: NumberingSeriesDto;
 
+  /**
+   * Supplier returns (ADR-098). Optional, as lot codes are: a tab opened
+   * before supplier returns were numbered sends none, and the series stays
+   * as it is.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NumberingSeriesDto)
+  supplierReturn?: NumberingSeriesDto;
+
   /** France's rule: no invoice or credit note dated before the latest. */
   @IsBoolean()
   documentsInDateOrder!: boolean;

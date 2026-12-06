@@ -76,6 +76,39 @@ interface Items {
   items: Line[];
 }
 
+/** One of the item's lot back to the purchase's supplier (ADR-098). */
+function supplierReturnOf(world: World) {
+  return {
+    orderId: world.purchaseId,
+    lines: [
+      {
+        variantId: world.variantId,
+        reason: 'damaged',
+        answerWanted: 'credit',
+        lots: [{ lotId: world.lotId, quantity: '1' }],
+      },
+    ],
+  };
+}
+
+/** One of the sale's units authorized to come back for a credit. */
+function authorizationOf(world: World) {
+  return {
+    orderId: world.orderId,
+    reason: 'Cracked in transit',
+    lines: [{ lineId: world.lineId, quantity: '1', resolution: 'credit' }],
+  };
+}
+
+/** A return shipped back, undone and cancelled: nothing of it stays. */
+async function undoAndCancel(world: World, id: string) {
+  await world.agent
+    .post(`/v1/supplier-returns/${id}/undo-ship-back`)
+    .send({ reason: 'Asked for its words' })
+    .expect(200);
+  await world.agent.post(`/v1/supplier-returns/${id}/cancel`).expect(204);
+}
+
 /**
  * Every read that names an item for a person (ADR-056): asked in Chinese,
  * the Chinese name; in English, the base. The writes among them return
@@ -325,6 +358,165 @@ const NAMED_READS: NamedRead[] = [
         )
       ).entries;
       return itemName(receipt.productName, receipt.variantName);
+    },
+  },
+  {
+    // What may still go back from a purchase (ADR-098, R2).
+    operation: 'GET /v1/supplier-returns/returnable/{orderId}',
+    of: 'item',
+    ask: async (world, language) =>
+      (
+        await read<{ purchase: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/supplier-returns/returnable/${world.purchaseId}`,
+        )
+      ).purchase.lines[0].description,
+  },
+  {
+    operation: 'POST /v1/supplier-returns',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .set('Accept-Language', language)
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/supplier-returns/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      return (
+        await read<{ supplierReturn: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/supplier-returns/${raised.id}`,
+        )
+      ).supplierReturn.lines[0].description;
+    },
+  },
+  {
+    // Returns, To suppliers: each return's goods by its first item (R8).
+    operation: 'GET /v1/supplier-returns',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      const { entries } = await read<{
+        entries: { id: string; goods: { description: string } }[];
+      }>(world, language, `/v1/supplier-returns?orderId=${world.purchaseId}`);
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/cancel`)
+        .expect(204);
+      return entries.find((entry) => entry.id === raised.id)!.goods.description;
+    },
+  },
+  {
+    // Ship back and its undo return the return as its read does (R3, R4).
+    operation: 'POST /v1/supplier-returns/{id}/ship-back',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      const named = body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post(`/v1/supplier-returns/${raised.id}/ship-back`)
+          .set('Accept-Language', language)
+          .send({})
+          .expect(200),
+      ).supplierReturn.lines[0].description;
+      // Its stock and what it held given back, for the reads after.
+      await undoAndCancel(world, raised.id);
+      return named;
+    },
+  },
+  {
+    operation: 'POST /v1/supplier-returns/{id}/undo-ship-back',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ supplierReturn: { id: string } }>(
+        await world.agent
+          .post('/v1/supplier-returns')
+          .send(supplierReturnOf(world))
+          .expect(201),
+      ).supplierReturn;
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/ship-back`)
+        .send({})
+        .expect(200);
+      const named = body<{ supplierReturn: { lines: Line[] } }>(
+        await world.agent
+          .post(`/v1/supplier-returns/${raised.id}/undo-ship-back`)
+          .set('Accept-Language', language)
+          .send({ reason: 'Recorded a day early' })
+          .expect(200),
+      ).supplierReturn.lines[0].description;
+      await world.agent
+        .post(`/v1/supplier-returns/${raised.id}/cancel`)
+        .expect(204);
+      return named;
+    },
+  },
+  {
+    // An authorization's lines (#296), cancelled after, so nothing of it
+    // stays for the reads that follow.
+    operation: 'GET /v1/return-authorizations/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ returnAuthorization: { id: string } }>(
+        await world.agent
+          .post('/v1/return-authorizations')
+          .send(authorizationOf(world))
+          .expect(201),
+      ).returnAuthorization;
+      const named = (
+        await read<{ returnAuthorization: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/return-authorizations/${raised.id}`,
+        )
+      ).returnAuthorization.lines[0].description;
+      await world.agent
+        .post(`/v1/return-authorizations/${raised.id}/cancel`)
+        .expect(204);
+      return named;
+    },
+  },
+  {
+    // Raising returns the authorization as its read does.
+    operation: 'POST /v1/return-authorizations',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{
+        returnAuthorization: { id: string; lines: Line[] };
+      }>(
+        await world.agent
+          .post('/v1/return-authorizations')
+          .set('Accept-Language', language)
+          .send(authorizationOf(world))
+          .expect(201),
+      ).returnAuthorization;
+      await world.agent
+        .post(`/v1/return-authorizations/${raised.id}/cancel`)
+        .expect(204);
+      return raised.lines[0].description;
     },
   },
   {
@@ -809,6 +1001,7 @@ describe('Names in the reader’s language (e2e)', () => {
       '/v1/stock/by-lot/export',
       '/v1/stock/movements/export',
       '/v1/stock/reorder-points/export',
+      '/v1/supplier-returns/export',
     ]) {
       const csv = (
         await agent.get(path).set('Accept-Language', 'zh-Hans').expect(200)

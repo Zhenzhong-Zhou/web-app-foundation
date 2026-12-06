@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { defineMessage, FormattedMessage, useIntl } from 'react-intl';
 import {
   Link as RouterLink,
   useLocation,
@@ -29,6 +29,7 @@ import {
 import type {
   LotMatch,
   LotRecipient,
+  LotSentBack,
   LotTrace,
   MovedOnLot,
 } from '../api/types.gen';
@@ -59,10 +60,13 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useExpiryStatus } from '../lib/use-expiry-status';
+import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
 import { displayWithUnit } from '../products/units';
+import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
+import { wantsReturnToSupplier } from '../supplier-returns/to-return-to-supplier';
 import { rem } from '../theme/rem';
 import { COLOR_OF_TONE } from '../theme/status';
 import { EditLotDialog } from './edit-lot-dialog';
@@ -277,6 +281,13 @@ export function LotTracePage() {
   // for whoever may move stock, as a pile's Actions offer it (review 1).
   const [editing, setEditing] = useState(false);
   const words = useMenuWords();
+  // Return to supplier… (ADR-098; the second board's ways in), focused
+  // when an expired lot's "send it back to its supplier" led here (R9).
+  const [returning, setReturning] = useState(false);
+  const returnButton = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  const askedForReturn = wantsReturnToSupplier(location.state);
+  useFocusWhen(returnButton, askedForReturn && !!trace);
 
   if (error) {
     return (
@@ -336,11 +347,25 @@ export function LotTracePage() {
               : undefined
           }
           actions={
-            can('stock.move') && (
-              <Button onClick={openDialog(() => setEditing(true))}>
-                {words.editLot}
-              </Button>
-            )
+            <>
+              {can('orders.update') && (
+                <Button
+                  ref={returnButton}
+                  variant="outlined"
+                  onClick={openDialog(() => setReturning(true))}
+                >
+                  {intl.formatMessage({
+                    id: 'supplierReturns.returnToSupplier',
+                    defaultMessage: 'Return to supplier…',
+                  })}
+                </Button>
+              )}
+              {can('stock.move') && (
+                <Button onClick={openDialog(() => setEditing(true))}>
+                  {words.editLot}
+                </Button>
+              )}
+            </>
           }
           // The item's name its way to the item's page, with products.view
           // (review 6).
@@ -393,6 +418,7 @@ export function LotTracePage() {
             being the page's last section (#620). */}
         <ReceivedCount
           recipients={trace.recipients}
+          sentBack={trace.sentBack.length > 0}
           // Focus brings it into view, clear of the top bar by its
           // scroll margin.
           onShow={() => receivedBy.current?.focus()}
@@ -601,16 +627,28 @@ export function LotTracePage() {
 
         {trace.recipients.length === 0 ? (
           <Empty>
-            {intl.formatMessage({
-              id: 'inventory.trace.receivedBy.empty',
-              defaultMessage: 'Nothing from this lot has left the business.',
-            })}
+            {trace.sentBack.length > 0
+              ? intl.formatMessage(NONE_RECEIVED_SENT_BACK)
+              : intl.formatMessage({
+                  id: 'inventory.trace.receivedBy.empty',
+                  defaultMessage:
+                    'Nothing from this lot has left the business.',
+                })}
           </Empty>
         ) : (
           <Recipients
             key={trace.lot.id}
             lotId={trace.lot.id}
             rows={trace.recipients}
+            opens={opens}
+          />
+        )}
+
+        {trace.sentBack.length > 0 && (
+          <SentBack
+            lotId={trace.lot.id}
+            rows={trace.sentBack}
+            unitOfMeasure={trace.lot.unitOfMeasure}
             opens={opens}
           />
         )}
@@ -637,6 +675,21 @@ export function LotTracePage() {
         onSaved={reload}
         onItsPage
       />
+
+      {returning && (
+        <ReturnToSupplierLauncher
+          item={{
+            variantId: trace.lot.variantId,
+            sku: trace.lot.sku,
+            name: trace.lot.description,
+            tracksLots: true,
+            lot: { id: trace.lot.id, code: trace.lot.code },
+          }}
+          sources={trace.sources}
+          canSeePrices={can('orders.view_prices')}
+          onClose={() => setReturning(false)}
+        />
+      )}
     </Stack>
   );
 }
@@ -791,16 +844,30 @@ function MovedOnTo({
 }
 
 /**
+ * Where none reached a customer but some went back to its supplier
+ * (ADR-098, R8): not "nothing has left", which it did.
+ */
+const NONE_RECEIVED_SENT_BACK = defineMessage({
+  id: 'inventory.trace.receivedBy.onlySentBack',
+  defaultMessage:
+    'Nothing from this lot has reached a customer: what left went back to its supplier.',
+});
+
+/**
  * How many the recall must reach, under the lot's title (#620): the
  * partners who received it or anything made from it or moved out of it,
  * and whether some left with no recipient recorded; pressed, the list
- * itself, its heading focused.
+ * itself, its heading focused. A supplier the lot went back to is not
+ * among them (ADR-098, R8).
  */
 function ReceivedCount({
   recipients,
+  sentBack,
   onShow,
 }: {
   recipients: LotTrace['recipients'];
+  /** Whether any of it went back to its supplier. */
+  sentBack: boolean;
   onShow: () => void;
 }) {
   const intl = useIntl();
@@ -808,10 +875,12 @@ function ReceivedCount({
   if (recipients.length === 0) {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {intl.formatMessage({
-          id: 'inventory.trace.receivedBy.empty',
-          defaultMessage: 'Nothing from this lot has left the business.',
-        })}
+        {sentBack
+          ? intl.formatMessage(NONE_RECEIVED_SENT_BACK)
+          : intl.formatMessage({
+              id: 'inventory.trace.receivedBy.empty',
+              defaultMessage: 'Nothing from this lot has left the business.',
+            })}
       </Typography>
     );
   }
@@ -1074,6 +1143,88 @@ function Recipients({
         </Paper>
       }
     />
+  );
+}
+
+/**
+ * What went back to its supplier (ADR-098, R8; the sixth board): a line
+ * each, under the recall list and never in it or its export, since
+ * those units are no longer out there. The supplier, the return, how
+ * many and the day it left, a ship back undone in part counted net, as
+ * the server sends it; through the lot its stock moved into, where that
+ * is not this one. A supplier and a return a link for whoever may open
+ * them.
+ */
+function SentBack({
+  lotId,
+  rows,
+  unitOfMeasure,
+  opens,
+}: {
+  lotId: string;
+  rows: LotSentBack[];
+  unitOfMeasure: string;
+  opens: Opens;
+}) {
+  const intl = useIntl();
+
+  return (
+    <Stack component="ul" spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      {rows.map((row) => {
+        const supplier = (
+          <Onward
+            to={`/partners/${row.partnerId}`}
+            open={opens.partners}
+            underline="always"
+          >
+            {row.partnerName}
+          </Onward>
+        );
+        const number = (
+          <Onward
+            to={`/supplier-returns/${row.supplierReturnId}`}
+            open={opens.orders}
+            underline="always"
+          >
+            <Reference>{row.number}</Reference>
+          </Onward>
+        );
+        const amount = displayWithUnit(row.quantity, unitOfMeasure, intl);
+        const date = row.leftOn ? formatDay(row.leftOn) : NO_VALUE;
+        return (
+          <Typography
+            component="li"
+            key={`${row.supplierReturnId}-${row.lotId}`}
+          >
+            {row.lotId === lotId ? (
+              <FormattedMessage
+                id="inventory.trace.sentBackLine"
+                defaultMessage="Back to its supplier · {supplier} · {number} — {amount}, {date}"
+                values={{ supplier, number, amount, date }}
+              />
+            ) : (
+              <FormattedMessage
+                id="inventory.trace.sentBackThrough"
+                defaultMessage="Back to its supplier · {supplier} · {number}, through lot {lot} — {amount}, {date}"
+                values={{
+                  supplier,
+                  number,
+                  lot: (
+                    <LotLink
+                      id={row.lotId}
+                      code={row.lotCode}
+                      underline="always"
+                    />
+                  ),
+                  amount,
+                  date,
+                }}
+              />
+            )}
+          </Typography>
+        );
+      })}
+    </Stack>
   );
 }
 

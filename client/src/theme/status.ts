@@ -9,6 +9,7 @@ import type {
   ReorderStatus,
   ReturnAuthorizationStatus,
   RunStatus,
+  SupplierReturnStatus,
 } from '../lib/api-names';
 import type { ToneName } from './tokens';
 
@@ -27,6 +28,7 @@ export const STATUS_TONES: {
   orderFulfillment: Record<OrderFulfillment, ToneName>;
   invoice: Record<InvoiceStatus, ToneName>;
   returnAuthorization: Record<ReturnAuthorizationStatus, ToneName>;
+  supplierReturn: Record<SupplierReturnStatus, ToneName>;
   run: Record<RunStatus, ToneName>;
   recipe: Record<BomStatus, ToneName>;
   invitation: Record<InvitationLinkStatus, ToneName>;
@@ -45,6 +47,14 @@ export const STATUS_TONES: {
   invoice: { draft: 'neutral', issued: 'info', voided: 'critical' },
   returnAuthorization: {
     open: 'info',
+    closed: 'neutral',
+    cancelled: 'neutral',
+  },
+  // A supplier return (ADR-098): to ship back and waiting for the
+  // supplier are under way, as an open RMA is; closed and cancelled quiet.
+  supplierReturn: {
+    open: 'info',
+    sent: 'info',
     closed: 'neutral',
     cancelled: 'neutral',
   },

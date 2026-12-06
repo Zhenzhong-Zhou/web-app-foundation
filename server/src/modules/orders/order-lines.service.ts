@@ -28,6 +28,7 @@ import {
   insertLines,
   pricedCurrencies,
 } from './order-line-pricing';
+import { lineExpects } from './orders.service';
 
 type OrderLine = typeof orderLines.$inferSelect;
 
@@ -363,7 +364,17 @@ export class OrderLinesService {
           );
         }
 
-        if (Number(line.quantityFulfilled) >= Number(line.quantityOrdered)) {
+        // Compared in SQL (ADR-025): a line expects what was ordered and
+        // what was shipped back to be replaced (ADR-098, R6), so a line
+        // whose replacement is still to come may be closed short.
+        const [{ complete }] = await tx
+          .select({
+            complete: sql<boolean>`${orderLines.quantityFulfilled}
+              >= ${lineExpects()}`,
+          })
+          .from(orderLines)
+          .where(eq(orderLines.id, lineId));
+        if (complete) {
           throw new ConflictException(
             t({
               id: 'orders.lineCompleteThereNothing',

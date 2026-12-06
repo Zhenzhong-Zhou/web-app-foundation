@@ -505,10 +505,13 @@ describe('A new lot at receipt (e2e)', () => {
         referenceId: w.supplier,
       });
       const listed = body<{
-        entries: { recipient: { id: string; name: string } | null }[];
+        entries: {
+          recipient: { id: string; name: string; end: string | null } | null;
+        }[];
       }>(await w.org.agent.get('/v1/stock/movements').expect(200));
+      // Its From, as the server says (#669's 56).
       expect(listed.entries.map((entry) => entry.recipient)).toEqual([
-        { id: w.supplier, name: 'Cascade Botanicals' },
+        { id: w.supplier, name: 'Cascade Botanicals', end: 'from' },
       ]);
       const column = await exported(w.org);
       expect(column('From')).toEqual(['Cascade Botanicals']);

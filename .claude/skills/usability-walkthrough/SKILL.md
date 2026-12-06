@@ -125,7 +125,11 @@ given, which git ignores.
    since a second `nest start --watch` empties `server/dist` under it
    (`deleteOutDir`); its client with `VITE_API_TARGET=http://localhost:3300`,
    as `npm run dev -- --port 5473 --strictPort`, or for the production
-   build `npm run preview -- --port 5473 --strictPort`.
+   build `npm run preview -- --port 5473 --strictPort`. Beside a dev
+   server already running in `client/`, Vite 8.4.0 and later refuses a
+   second one in the same project: the panel's then takes
+   `--bypass-lock` too, `npm run dev -- --port 5473 --strictPort
+   --bypass-lock` (5 December 2026, ADR-098's review).
    Then `npm run seed:demo` in `server/` once per persona, one after
    another, keeping each account's email; or once for the panel when the
    journey's tasks only read, as `trace`'s do, each persona then signing

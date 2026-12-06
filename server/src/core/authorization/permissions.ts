@@ -333,7 +333,7 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, Translatable> = {
   }),
   'orders.view': t({
     id: 'permissions.orders.view',
-    defaultMessage: 'See purchase and sales orders',
+    defaultMessage: 'See purchase and sales orders, and returns to suppliers',
   }),
   'orders.view_prices': t({
     id: 'permissions.orders.viewPrices',
@@ -345,7 +345,8 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, Translatable> = {
   }),
   'orders.update': t({
     id: 'permissions.orders.update',
-    defaultMessage: 'Edit, confirm or cancel an order',
+    defaultMessage:
+      'Edit, confirm or cancel an order, and manage returns to suppliers',
   }),
   // Separate from update: receiving writes to the ledger, and the person on
   // the dock is not usually the person who raises orders.
@@ -357,7 +358,8 @@ export const PERMISSION_DESCRIPTIONS: Record<Permission, Translatable> = {
   // packing boxes is not usually the person raising orders.
   'orders.ship': t({
     id: 'permissions.orders.ship',
-    defaultMessage: 'Ship stock against a sales order',
+    defaultMessage:
+      'Ship stock against a sales order, and ship goods back to a supplier',
   }),
   'boms.view': t({
     id: 'permissions.boms.view',
@@ -723,6 +725,10 @@ export const ROLE_TEMPLATES = {
       PERMISSIONS.ORDERS_VIEW,
       PERMISSIONS.ORDERS_RECEIVE,
       PERMISSIONS.ORDERS_SHIP,
+      // Whoever takes a customer's return sees the authorization it is
+      // counted against, or Take a return offers none (#671's 8; ADR-080,
+      // amended by ADR-098).
+      PERMISSIONS.RETURN_AUTHORIZATIONS_VIEW,
     ],
   },
   sales: {

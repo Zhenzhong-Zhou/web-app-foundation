@@ -173,6 +173,23 @@ cost history (MC-806); and **B12-2610**, 20 opening stock with no price
 and 2 of them "Returned" by Harbour Health, both waiting for a cost on
 Stock value, the return taking one (MC-806).
 
+For goods sent back to a supplier (ADR-098, R11) and for Receive (#712),
+the seed reads each back and stops if one is gone. **PO-DEMO-17** bought
+four tracked items of their own, **ZN-25MG** 120, **SE-200MCG** 80,
+**IOD-150MCG** 60 and **CU-2MG** 90, received whole, ZN and IOD on Main's
+**Shelf**, SE and CU in the **Blending room**, each into a lot of its own
+(**ZN-2609**, **SE-2609**, **IOD-2609**, **CU-2609**). Three returns stand
+on it: **SR-000001** open, 12 of ZN-2609 damaged, its goods on a shelf
+marked available, so its page says how many a sale could still pick and
+offers Move…; **SR-000002** waiting for the supplier, 20 of SE-2609, the
+supplier's number **RMA-48213**, Purolator, **PUR-7301-2288**, collected by
+Marcus Webb, shipped back nine days ago, so To suppliers lists it with its
+wait; and **SR-000003** closed, 15 of IOD-2609 wrong item, answered with
+credit note **CN-20418** for 64.80 of the 72.00 expected, "Restocking fee of
+10%". **PO-DEMO-18** is the same four items again, 200, 150, 100 and 120,
+confirmed and not received, so Receive has four tracked lines to take, each
+item already kept in the place its stock sits in (MC-4412).
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -675,7 +692,8 @@ a second organization.
   L-…. Write this code on the delivery." with Copy code, Open the lot
   and, over Stock, Open the order; its lines read "60 of 100 received so
   far." and "Up to 40 each still outstanding.", as the order's page
-  does (#160). In Français Créer un code pour nous, Pas encore connue,
+  does (#160); receive 41 there: refused, "That is more than was
+  ordered. 100 ordered, 60 already received.", never 100.0000. In Français Créer un code pour nous, Pas encore connue,
   N'expire pas; in 中文 生成批次编码, 尚不清楚, 不过期 and 保存时生成，例如 …,
   the field then named 批次编码, never the printed 批号.
 - **MC-326** *(ADR-094, R11, R12)* Why there is no order, and from whom.
@@ -1191,7 +1209,8 @@ a second organization.
   lots. In Choose lots, the table Ship draws too *(#282)*, each lot's
   code is a link to its trace, and the expired lot reads "Expired N days
   ago" with no field, the line under the table saying to write it off on
-  Inventory with Correct the count; Use
+  Inventory with Correct the count or send it back to its supplier, the
+  second a link to the lot's page with focus on Return to supplier…; Use
   earliest expiry closes the table. Sent by hand anyway, Release is
   refused, naming the lot and saying the same. With too few good lots
   there, the dialog says before Release how short the place is across
@@ -1359,7 +1378,11 @@ a second organization.
   quantity; FOC-2609-01 is listed once for each shelf, its code a link
   to its trace, with a Shelf column, and FOC-2510-01 reads "Expired 35 days ago" with no field, the
   line under the table saying to write it off on Inventory with Correct
-  the count, and the one under the quantities reads "Must add up to
+  the count or send it back to its supplier, the second a link to
+  FOC-2510-01's page with focus on Return to supplier… (as a role with
+  Ship and no Orders' change, the line says to ask whoever may change
+  orders, with no link), and the one
+  under the quantities reads "Must add up to
   338." On a phone, 390 px wide, the table scrolls sideways and its Lot
   column stays in view, as in Release's Choose lots. Cancel, and Use
   these lots
@@ -1647,7 +1670,7 @@ a second organization.
   61). With the totals' read blocked in the browser's tools, the page
   says it could not be read with Try again, which reads it again; the
   same for the list's first page (review 79).
-- **MC-803** *(ADR-094 amended, R1, R17)* Correct a needs-cost receipt:
+- **MC-803** *(ADR-094 amended, R1, R17; ADR-098, R4; #693)* Correct a needs-cost receipt:
   each of its units carries its share once. Receive 40 by hand with no
   price into a lot holding 60 at 2.00, ship 90 of the lot on a sale,
   then Set cost 2.00 on the 40: the lot's 10 read 20.00 on Stock value,
@@ -1657,7 +1680,13 @@ a second organization.
   9's share back with them. On an item not tracked by lot, receive 10
   with no price, ship 6 on a sale, Start tracking lots on the 4 left,
   return 3 on the sale, then Set cost 10.00: the start lot's 7 read
-  70.00, 10.00 each (review 74).
+  70.00, 10.00 each (review 74). The cost given while stock is away:
+  receive 10 with no price into a new lot, ship 6 on a sale, Set cost
+  10.00 (the lot reads 40.00 for 4), then return 3 on the sale: the lot
+  reads 70.00 for 7, and its Cost history reads the return at 30.00 and
+  "Cost of stock already gone" at −30.00 beside the 60.00 the cost put
+  there. Void the shipment instead: all 6 come back, the lot 100.00
+  for 10.
 - **MC-804** Costs and price lists are hidden from a viewer and from any role
   without the permission.
 - **MC-805** *(ADR-094, R20, D4, D5)* A cost that follows a move. On
@@ -2472,8 +2501,9 @@ Paper is checked first because it must not change at all.
   Shipments again. Press Back once more: the page before the order, not the
   Items tab. Type ?tab=nonsense on the address: Items opens and the address
   loses it.
-- **MC-1516** A purchase (PO-DEMO-4) has no Shipments, Returns or
-  documents tab and no money group: Items, Receipts (MC-321) and History.
+- **MC-1516** A purchase (PO-DEMO-4) has no Shipments or documents tab
+  and no money group: Items, Receipts (MC-321), Returns, its returns to
+  the supplier (MC-4409), and History.
   Below 900px the summary sits above the tabs.
 - **MC-1517** On SO-DEMO-1's Items tab, quantities read without padding zeros
   (600, 400, 7, 200), and Credited shows 2 in amber, since 5 of the 7 returned
@@ -2563,15 +2593,17 @@ Paper is checked first because it must not change at all.
   in 中文, never the Credit button's 开具贷项.
 - **MC-1533** CN-000001's lines read 2, not 2.0000. With Voided pressed and
   nothing voided, the list says only "Nothing here."
-- **MC-1534** Returns has a page title with its explanation under it, then its
-  statuses as a row of buttons where the tabs were, Open pressed. Open reads
+- **MC-1534** Returns has a page title with its explanation under it, its
+  two tabs, From customers and To suppliers (MC-4409), then on From
+  customers its statuses as a row of buttons, Open pressed. Open reads
   quiet blue, Closed and Cancelled grey, on the list and on RMA-000001's
   header. In Français the button and the status read En cours, in 中文 未结,
-  as Home's Retours en cours and 未结退货 do; Orders' Open stays Ouvertes
-  and 未完成.
+  as Home's Retours des clients · En cours and 客户退回 · 未结 do; Orders'
+  Open stays Ouvertes and 未完成.
 - **MC-1535** On RMA-000001, Authorized, Received and Credited read 2, not
-  2.0000. With a filter that matches nothing, the list says "Nothing here." in
-  the shared empty state.
+  2.0000. With a filter that matches nothing, the list names it, "No
+  return authorizations match: Closed.", with Clear filters, in the
+  shared empty state.
 - **MC-1536** Production's statuses are a row of buttons (All, Planned, In
   progress, Finished, Cancelled) where the Show select was, All pressed.
   Planned reads grey, In progress quiet blue, Finished green, on the list and
@@ -2762,7 +2794,8 @@ Paper is checked first because it must not change at all.
   soon and on, as before; as Fatima Haddad (Sales), who raises orders,
   Low stock comes first, then To ship and To receive; in a role made from
   the Finance template, Stock value · Waiting for a cost, Invoices · To
-  issue and Open returns, then To ship and To receive. Orders · Draft is
+  issue and Returns from customers · Open, then To ship and To receive.
+  Orders · Draft is
   on no one's Home until they show it (Customise Home, Show); shown, it
   sits after To receive, reads Orders · Draft (订单 · 草稿, Commandes ·
   Brouillon), the page first and the filter's word after, and counts as
@@ -2821,7 +2854,8 @@ Paper is checked first because it must not change at all.
   screen reader reads each lock with its part, Greeting: Fixed, cannot
   move, and What is late: (问候语：, 逾期的事： in 中文). Each
   card has its handle, its icon, its name, its count (4 · 1 late; a quiet
-  one its words, No returns open), its icon red while late and grey while
+  one its words, No open returns from customers), its icon red while
+  late and grey while
   quiet, as its tile on Home, and Up, Down and Hide: Up on the
   first and Down on the last are grey and do nothing. A screen reader
   names each with its tile, Move To receive up, Move To receive down,
@@ -3492,8 +3526,9 @@ await fetch(`${api}/v1/files/product-image`, {
   keeps the goods: the box says nothing needs to be sent back, and there
   is no label. Close or cancel one whose goods were coming back and print
   it again: no box points to a label, and there is none.
-- **MC-2512** *(ADR-071)* Every page's foot. On each of the six documents,
-  the foot of every page says what it is and its number, as Purchase
+- **MC-2512** *(ADR-071)* Every page's foot. On each of the seven
+  documents, the supplier return's (ADR-098) among them, the foot of
+  every page says what it is and its number, as Purchase
   order · PO-000045, and Page 1 of 2; for a customer in two languages,
   Page / 页码 1 / 2 (#747). Add lines to an order until its
   purchase order runs to a second page: both pages say so.
@@ -4147,8 +4182,9 @@ The pages, in a private window unless a check says otherwise.
   link, which then reads Sent, with focus on it (with the server stopped,
   it says Could not reach the server. and stays). What you can do here
   says each thing once with all its verbs, a semicolon between phrases:
-  Orders reads See purchase and sales orders; raise, change, confirm and
-  cancel orders; …, and Invoices and returns … change and delete drafts;
+  Orders reads See purchase and sales orders, returns to suppliers and
+  their prices; raise, change, confirm and cancel orders; manage returns
+  to suppliers; …, and Invoices and returns … change and delete drafts;
   authorize, cancel and close returns. With VoiceOver, each phrase is
   heard apart. It has no To do more, ask … line. The yellow banner asking to
   confirm is not on Home, not even for a moment as Home opens, and is on
@@ -4347,13 +4383,14 @@ The pages, in a private window unless a check says otherwise.
   says what they allow; at 390 px it is below them. Open Orders and tick
   Raise an order: See prices on orders and See customers and suppliers tick
   with it (Warehouse already sees the catalogue), and the line above the
-  areas says so; untick See purchase and sales orders and everything that
-  needs it unticks, said the same way. See prices on orders says what
-  leaving it out does; Edit, confirm or cancel an order says it is also told
+  areas says so; untick See purchase and sales orders, and returns to
+  suppliers and everything that needs it unticks, said the same way. See
+  prices on orders says what leaving it out does; Edit, confirm or cancel
+  an order, and manage returns to suppliers says it is also told
   when a line closes short, and Raise an order when a bought item falls
   below its reorder point, if the role can see stock too. Tick Read the
   audit log under People and the organization: See prices on orders and
-  See purchase and sales orders tick
+  See purchase and sales orders, and returns to suppliers tick
   with it, since the log keeps what orders were priced at. People and the
   organization shows its first three ticked and greyed, with why, and no
   Make a role or Close the organization. Tick all and Clear on Stock and
@@ -4840,11 +4877,13 @@ as [`docs/runbooks/render.md`, "Deploys"](runbooks/render.md#deploys-adr-081), h
   next deploy on, coming back to the Orders tab shows New version beside
   Help (MC-3401), Inventory from the rail loads in full, and Help's foot
   names the commit `/api/health` names (MC-3405). A deploy that raises the
-  API revision, as ADR-094's amendment's Stock value by the page does
-  from 6 to 7: leave a third tab on Stock value before the push. Back in
-  it once the static site is out, the amber banner asks it to reload
-  (MC-3404); Reload, once: Stock value, its pools and its Waiting for a
-  cost, and no banner, and switching away and back asks nothing more.
+  API revision, as ADR-098's supplier returns do from 7 to 8, the top
+  bar's search and Recently opened gaining a kind: leave a third tab on
+  Home with Recently opened showing before the push. Back in it once the
+  static site is out, the amber banner asks it to reload (MC-3404);
+  Reload, once: Home, its Recently opened, and the top bar's search
+  finding a supplier return by its number, and no banner, and switching
+  away and back asks nothing more.
 - **MC-3425** *(ADR-081)* Deploy by hand. Once merged, since GitHub offers
   Run workflow only for a workflow on the default branch: Actions → Deploy
   → Run workflow, on `main`. Its first step names the commit already live
@@ -5793,6 +5832,567 @@ site, after a deploy that changes the setting, the route or the relay.
   Account, Help's "If something is refused" says a new password too easy to
   guess, or found in a leak, is refused, and to choose a different one.
 
+## 44. Returns to a supplier (ADR-098)
+
+- **MC-4401** *(ADR-098, R1, R2)* Only what came can go back. On a
+  confirmed purchase that received 100 of an item and 30 and 18 of a
+  tracked one's two lots, raise a supplier return for 60 of the first and
+  10 of the first lot: it takes the next SR- number, reads To ship back, and
+  Inventory, Stock value and Reorder are as they were. Raise a second for
+  41 of the first item: refused, "Only 40 more of … can go back on PO-…
+  100 were received and 60 are already on returns.", and nothing is
+  saved, the next one raised taking the number the refused one did not.
+  Name a lot counted in by hand: refused, "Lot … did not come on PO-…",
+  saying to choose a lot it received or to raise a return with no
+  purchase order. Cancel the first return, and all 100 may go again. A
+  draft, a cancelled purchase and a sale are refused, each saying which.
+  Raised with no purchase, naming a supplier and a typed price, it is
+  held to what is on hand instead. A role with Orders' view alone reads a
+  return and raises none; one without See prices reads no price. In
+  Français and 中文 each refusal reads in its language, quantities as the
+  page writes them, 40 not 40.0000.
+- **MC-4402** *(ADR-098, R3, R4)* Ship back and its undo, as the server
+  takes them; MC-4407 walks the dialog. With 8 of a lot moved to a place
+  marked not available and the rest on a shelf, raise a return for 12
+  of an item and 10 of that lot, and ship it back with no shelves named:
+  the 8 leave the place not available first, then 2 from the shelf; the
+  purchase's Received stays and Returned reads 12 and 10; Movements has
+  three rows, Returned to supplier; the Activity log reads "Supplier
+  return shipped back" with what left; it reads Waiting for the
+  supplier. With a confirmed sale holding all but 5 of the item, a
+  return of 12 from the shelf is refused, "Only 5 of … can go: … are
+  held for SO-…"; moved to the place not available first, it goes. An
+  expired lot goes. Undo ship back with a reason: each lot is back on
+  the shelf it left, Returned falls, it reads To ship back again, and Stock
+  value is what it was before, 110.00 for 20 bought at 5.00 and 6.00
+  with 4 shipped back and undone. Of 10 received with no price, 4
+  shipped back, then Set cost 5.00 on the receipt: Stock value reads
+  30.00 for 6; the undo brings the 4 back with their 20.00, 50.00 for
+  10 (#693). A return whose every line wants
+  Nothing closes at Ship back, and its undo is refused until the answer
+  is removed. In Français and 中文 each refusal reads in its language.
+- **MC-4403** *(ADR-098, R5)* The supplier's answer and the credit
+  expected, as the server takes them; MC-4406 walks raising's figure and
+  MC-4408 the answer's dialog. On a
+  purchase of 100 at 4.20 and lots at 2.00, raise a return for 12 for a
+  credit and 4 of a lot to be replaced: its read sends 50.40 expected,
+  the 4 counting for nothing, and the preview asked first with the same
+  lines sends the same, saving nothing and taking no number. Ship it
+  back: the value that left reads 58.40 and no difference, a Replace
+  line being among them. Record the answer, the 12 Credit with a credit
+  note of 45.40 and "Restocking fee, 10%", the 4 Replace: it reads
+  Closed, the credit 5.00 less than the 50.40 expected; Undo ship back
+  is refused; Remove the answer and it reads Waiting for the
+  supplier again, and the undo goes. Of 10 at 5.00 and 10 at 6.00, 4
+  returned from the first purchase for a credit: 20.00 expected, 22.00
+  left, a difference of -2.00, read as "Value that left stock, at cost"
+  and "Credit expected less cost, not owed". A role with prices and no
+  Costs, a buyer, reads the credit expected and neither of those two. A
+  role with Orders' view alone reads the
+  credit note's reference and date and no amount; the Activity log
+  reads "Supplier’s answer recorded" with each line's answer and the
+  credit, never why it differs. In Français and 中文 each refusal reads
+  in its language.
+- **MC-4404** *(ADR-098, R8)* Where a supplier return is read, before its
+  screens come (steps 13 and 15). With a return waiting since it was
+  shipped back, one to ship back with no purchase and one cancelled:
+  `/api/v1/supplier-returns` lists the waiting one first, its days
+  waiting in the organization's days, then the open one, then the
+  cancelled, with each quick filter's count; `?status=sent`,
+  `?search=` with either number, the supplier, an item's name or a lot
+  each keep what they name, the counts following all but the status.
+  Its export, `/api/v1/supplier-returns/export`, reads Waiting for the
+  supplier and To ship back in words, a line a currency of the credit
+  expected; a role with Orders' view alone has no Credit expected column.
+  On Returns, To suppliers a closed return's row reads the credit the
+  supplier gave, "received", and the others the credit expected,
+  "expected".
+  The top bar's search finds the return by its number or the supplier's,
+  under Supplier returns; a role without Orders' view finds none. On
+  Movements, Reason Returned to supplier lists the ship back, its For
+  linking to `/supplier-returns/<id>`; the export's To names the
+  supplier, For the return's number, and an undone ship back's row reads
+  "Corrected: ship back undone". The purchase's History lists the
+  return's raise, change, ship back, undo and answer beside its own
+  receipts, a change's quantities as the page writes them, 12 not
+  12.0000, and no reason or note. `/api/v1/stock/lots/<id>/trace` of a
+  lot shipped back has it under `sentBack`, never under `recipients`,
+  and the recall list does not name the supplier. In Français and 中文
+  the export's words read in its language.
+- **MC-4405** *(ADR-098, R7)* The Supplier return PDF, opened by Print
+  on the return's page, or by its address. On a return
+  raised from a purchase with the supplier's return number and a note,
+  one item without lots and two lots of another, one lot's code made
+  here with the supplier's lot beside it, open
+  `/api/v1/supplier-returns/<id>/pdf` while it is open: Supplier return
+  and its SR- number, the day it was raised, the supplier's return
+  number, the purchase and the supplier's reference for it; From, the
+  organization with its tax registration; To, the supplier at its
+  address; a row for each lot and one for the item without, each with
+  the item's name and its code in grey under it, the lot, the supplier's
+  lot, the expiry, the quantity with its unit, the reason, Damaged or
+  Wrong item, and the answer wanted, Credit or Replace; the note;
+  Collected by, with Name in print, Signature and Date to fill in; no
+  carrier line, and no price or amount anywhere. One with no supplier's
+  return number reads "No supplier's return number given"; on the demo,
+  Cascade Botanicals' address prints under To.
+  Ship it back with a carrier and a tracking number and open it again:
+  From names the site the goods left from, at its address, Carrier and
+  Tracking print under the lines, and the name typed as Collected by sits
+  on Name in print's line. Undo the ship back: it prints as
+  open again, with no stamp, the signing block, and From not naming the
+  site it left from. Ship back has no Print of its own. A cancelled one
+  reads CANCELLED. Set the supplier's documents to 中文 then English:
+  each label in both, each value once, every date like 2026-12-05. A
+  role with Orders' view alone opens it; a role without gets a page
+  saying so, with Back to the supplier return. An unknown id's page
+  reads "This supplier return doesn't exist", its Go to Returns opening
+  To suppliers; an unknown return
+  authorization's PDF reads "This return authorization doesn't exist",
+  as the authorization's own page does in the app. In Français and 中文
+  the paper's words read in its language.
+- **MC-4406** *(ADR-098, R1, R2, R7, R9)* The return's page and raising
+  one. On a confirmed purchase that received 100 of a tracked item as
+  lots of 60 and 40, one place marked not available holding 8 of the
+  first, and 50 of an untracked one, open More, then Return to
+  supplier…: "Return to supplier · PO-…", the supplier and "Nothing
+  leaves stock yet"; each item its name, its code grey after, "100
+  received, 0 already on returns, 100 can still go"; the tracked one's
+  lots each a link, its Return beside it, then the supplier's lot, the
+  expiry, Came on this order, On hand now and Where, "Not available"
+  beside that place; focus on the first lot's Return. At 390 wide the
+  lot stays in view as the table scrolls, and Return's label is whole.
+  Under Note, "The paper prints it, so the supplier reads it.", as under
+  Edit's Note and the no-purchase dialog's; a line whose reason is Other
+  with no note puts "A line whose reason is Other needs a note saying
+  why it goes back." in its place. Escape: focus back on More. Type 51 of the
+  untracked one and press Raise return: under it, "Only 50 more of … can
+  go back on PO-… 50 were received and 0 are already on returns.", focus
+  on it, nothing raised. With another return holding 12 of the first lot,
+  type 49 of it: "Only 48 more of lot … can go back on PO-… 60 came on
+  it and 12 are already on returns." at its field. Type 12 of the first
+  lot: Reason and Answer
+  wanted show for it, neither chosen; Raise return says "Choose why it
+  goes back." and "Choose what you ask of the supplier." at them, focus
+  on Reason. Choose Damaged and Credit and, as a role that sees prices,
+  "Credit expected, before tax" reads CA$50.40 a moment after, greyed
+  while it is worked out, the line's "CA$50.40, at CA$4.20 each, the
+  line's price" beside it; a role without See prices sees neither. Raise
+  return: the return's page, SR-…, focus on its title, "Return raised.
+  Ship it back when the goods leave.", To ship back, the supplier and the
+  purchase as links, raised on the day by whom, the supplier's return
+  number, the lines with their lots as links, the reason and Credit, and
+  the credit expected; Print opens the paper; Inventory is as it was;
+  the browser's Back is the purchase. Edit: change the quantity and the
+  supplier's return number, save, and the page reads them. Cancel
+  return asks first, "Cancel SR-…?", and the page reads Cancelled with
+  no Edit. On a lot's page, Return to supplier… opens its purchase's
+  dialog with that lot's field focused; on a lot received by hand from a
+  supplier, a Stock row's Actions › Return to supplier… opens "Return to
+  supplier · no purchase order", that supplier first ("First in the
+  list: whoever this stock was received from."), the item and the lot
+  named, a typed price and currency giving the credit expected; Cancel,
+  focus back on Actions. The purchase's Returns tab, with no return yet,
+  reads "Nothing has been returned to the supplier." with Return to
+  supplier…; on a confirmed purchase nothing was received on, "Nothing
+  has been received on this purchase yet, so nothing can go back. Receive
+  the goods first."; a role without Orders' change reads whom to ask.
+  Returns' New supplier return asks From a purchase or No purchase
+  order, neither chosen at first, and Continue with neither says to
+  choose; then which purchase, found by its number or supplier, offering
+  none with nothing received; a purchase whose every line is already
+  on returns says "Nothing on PO-… can go back now", Raise return off. A
+  role with Orders' view alone reads the page with no Edit or Cancel and
+  "Your role does not include changing supplier returns. To do more,
+  ask …". Once shipped back, the status reads "Waiting for the
+  supplier · N days", counted in the organization's days. An item's
+  Where it stands, with expired stock not usable, says to send it back
+  to its supplier from its lot's page or write it off. In Français and
+  中文 every word reads in its language.
+- **MC-4407** *(ADR-098, R3, R4)* Ship back and its undo on the return's
+  page. On an open return of a whole lot, with no supplier's return
+  number, all of the lot on a shelf marked available: the page says in
+  amber "60 of lot … can still be picked for a sale. They sit at …, a
+  place marked available.", with Move…; it opens Move to another
+  location with the lot and 60 filled; change it to 20 and move them to a
+  place marked not available: the line reads 40, since the 20 set apart
+  count for the return, and Move… fills 40; move those too, and the line
+  goes. A return of an expired lot on a shelf marked available has no
+  such line, since no sale can pick it. Ship back…: "Ship back · SR-…", "The
+  goods are leaving now. This takes them out of stock.", focus on
+  Carrier; the lot and the shelf it leaves from, Not available beside
+  that place, an expired lot marked Expired and taken; "No supplier's
+  return number yet." in amber, never refused, its Add it opening Edit
+  at Supplier's return number, and once saved the line goes and what was
+  typed stays. Escape: focus back on Ship back…. Choose shelves draws the
+  lot at each shelf with a field, an expired one too, and "Lot … must
+  add up to 60."; Use the shelves proposed goes back. Move some of the
+  lot off the shelf proposed while the dialog is open and press Ship
+  back: refused, "… holds … of lot …, not 60. Choose shelves again;
+  nothing moved.", focus on Choose shelves, the shelves read again. A
+  confirmed sale holding the stock: refused, "Only … of … can go: … are
+  held for SO-…". With less on hand than the return sends: "Only … of
+  the 60 of lot … are on hand. A return goes back whole: edit it to …
+  first, then ship it back.", with Edit the return, and Ship back off;
+  with none, "None of lot … is on hand.", with See the lot. Ship back
+  with a carrier and Collected by: "Shipped back. SR-… now waits for
+  …", focus on its title, "Waiting for the supplier · since
+  today", Shipped back with the day and the carrier, Collected by;
+  Inventory falls and the purchase's Returned rises. Edit shipment
+  details: add the tracking number, and the page and the paper read it.
+  On one shipped back with no supplier's return number, Add beside it
+  (named "Add the supplier's return number"): "Supplier's return number
+  · SR-…", type one and Save: "Supplier's return number saved", the page
+  reads it with Change, and the paper prints it; a role without Orders'
+  change sees neither.
+  Print, on the page and never in the dialog, opens the PDF
+  in a new tab. More, then Undo ship back: "Undo ship back · SR-…", Why
+  required; undone, "Ship back undone. SR-… is open again.", focus on its
+  title, To ship back, the ship back struck through with who and when, "Undone …
+  by …: the reason given. Each lot went back on the shelf it left.", and
+  Inventory as it was. Ship back… again: Carrier, Tracking number and
+  Collected by start from the undone ship back's. Choose shelves, then
+  "1,000.5" in a shelf's box and Ship back: refused under that box, focus
+  on it, nothing shipped. At 390 wide, once
+  shipped, the title reads whole on its line, the status under it. A
+  role without Ship (a
+  buyer) has no Ship back…
+  and reads "Your role does not include shipping goods back to a
+  supplier. To do more, ask …"; one with Orders' view alone reads "…
+  changing supplier returns or shipping them back …". In Français and 中文
+  every word reads in its language.
+- **MC-4408** *(ADR-098, R5)* The supplier's answer on the return's
+  page. On a return of 12 of a lot bought at 4.20, wanting Credit, and
+  4 of another item wanting Replace, shipped back: as a role that may
+  change orders, the page offers Record the supplier’s answer…. It opens
+  "Record the supplier’s answer · SR-…", "… What they agreed, for each
+  line.", each line its name with its code grey after, how many were
+  shipped back, its answer as asked and what it expects, CA$50.40 and
+  "4 to come again"; focus on the first answer. Escape, or Cancel: focus
+  back on the button. Under the lines, the credit in CAD: How the credit
+  came, Credit note; Their reference; Date, today; Amount, before tax,
+  "Expected CA$50.40"; Currency CAD, "The line’s own", not to be
+  changed; Why it differs, Optional. Type 45.40: in amber "Less than
+  expected. Expected CA$50.40.", and no CA$5.00 anywhere in the dialog;
+  type 60: "More than expected.". Empty the amount and press Save the
+  answer: under it "Type the amount they credited, before tax, as a
+  number such as 45.40.", focus on it, nothing saved. Answer the
+  vitamin Replace: the credit's fields go; Credit again, and they come
+  back as typed. Type CN-5531, 2026-12-17, 45.40 and "Restocking fee,
+  10%", and Save the answer: "Answer recorded. SR-… is closed.", focus
+  on its title, Closed; Credit "Credit note CN-5531 · Dec 17, 2026 ·
+  CA$45.40"; Expected "CA$50.40 · CA$5.00 less: Restocking fee, 10%";
+  the lines' Answer column; the browser's Back is the page it was opened
+  from. More, then Remove the answer: "Remove the answer to SR-…?",
+  saying each line's answer and how the credit came are removed; Remove
+  the answer: "Answer removed. SR-… waits for … again.", Sent, waiting
+  for the supplier, with Record the supplier’s answer… again, and Undo
+  ship back under More for a role that may ship. On a return with a line
+  in CAD and one in USD, both wanting Credit, the dialog asks "Credit in
+  CAD" and "Credit in USD"; on a return with no purchase and no price
+  typed, the credit's currency is asked, and refused empty with "Give
+  the credit’s currency, such as CAD.". A role with Orders' view alone
+  reads, on a waiting return, "Your role does not include recording the
+  supplier’s answer. To do more, ask …" and no button; on the closed
+  one, "Credit note CN-5531 · Dec 17, 2026", no amount, no Expected and
+  no More. In Français and 中文 every word reads in its language.
+- **MC-4409** *(ADR-098, R8; #631, #505's 59, #649's 47)* Returns in
+  two tabs, and a purchase's Returns tab. With a return waiting for its
+  supplier since 21 days ago, one to ship back with no purchase and one
+  closed: as the Owner, the menu's Returns opens From customers, and To
+  suppliers beside it, kept in the address as `?tab=suppliers`; going
+  from one to the other on a wide screen, the row of tabs does not move.
+  To
+  suppliers lists the waiting one first: its number, the supplier, its
+  purchase as a link, or No purchase order, Waiting for the supplier, 21
+  days, its first item with how many and "and 1 more" for a second
+  line, and its credit expected; then To ship back, then Closed. The
+  quick filters read "To ship back · 1 return" and "Waiting for the
+  supplier · 1 return", then Closed and All, All pressed; Raised opens
+  the When menu; Export downloads what the filters keep; New supplier
+  return asks for the purchase first. Press To ship back and open the
+  row: the return's page; the browser's Back is the list as it was, To
+  ship back pressed and focus on that row's number. A search for a lot
+  that matches none reads "No returns to suppliers match: “…”." with
+  Clear filters, which clears it. With no return at all, "No returns to
+  suppliers yet. …" with New supplier return, or, for a role that may
+  not change orders, whom to ask. Choosing the other tab leaves the
+  first's filters behind. A role with Orders' view alone sees Returns in
+  the menu, To suppliers and no other tab, even from
+  `?tab=customers`, and no Credit expected column; a role with Return
+  authorizations' view alone sees From customers and no second tab. At
+  390 px both tabs are cards, their filters behind one Filters button,
+  a status chosen there a chip; at 320 px no word is cut. On a purchase
+  with the waiting return, Items has Returned beside Received, 12, and
+  no line "To send replacements, raise a new sale."; its Returns tab,
+  counting 1 in its name, lists the return with its status, days waiting,
+  goods and the day it was shipped back. Raising a return from the
+  purchase, then the browser's Back, lands on that tab. The top bar's
+  search for the return's number offers Show all, which opens To
+  suppliers with the number searched. In Français and 中文 every word
+  reads in its language.
+- **MC-4410** *(ADR-098, R10; #671, #631's lot link)* Authorize a return
+  and Take a return, each its moment. On a shipped sale with no return
+  and no RMA, its Returns tab reads No returns yet, "Nothing was
+  authorized and nothing has come back.", Authorize a return and Take a
+  return; a role with Orders' view alone reads "Nothing has come back
+  on this order." and no button. Authorize a return's first line reads
+  "Before the goods come back. Stock does not change."; raise one for 2
+  of an item. Back on the sale, the tab counts 1 and holds Authorized,
+  the RMA's number as a link, Open and "2 expected, 0 back, 2 still to
+  come", and Came back, "Nothing has come back yet.". Take a return,
+  from the tab or Items: its first line reads "The goods are here. This
+  records them coming back, at the place you put them in.", and its last
+  "They are not ready to sell from there: …", the two agreeing; opened
+  from the RMA, its lines come first. Return authorization reads the RMA's
+  number · 2 still expected, chosen by itself, and each lot is a link to
+  its page. Choose No authorization: one amber line, "RMA-… is open for
+  this order. A return with no authorization earns no credit until it
+  is linked."; choose the RMA again. Take 1 back: the tab counts 2,
+  Authorized reads 1 back, 1 still to come. Raise a second RMA: Take a
+  return chooses nothing, says "Choose an authorization, or No
+  authorization, before saving." and Receive return stays off until one
+  is chosen; No authorization then names both RMAs. On the first RMA's
+  page, "2 expected, 1 back, 1 still to come" and Take a return… open
+  the sale's dialog with that RMA chosen, where a sentence once sent you
+  to the order; Cancel puts focus back on Take a return…. Take the last
+  1: the message reads "Return recorded. Everything on RMA-… is back."
+  with no Open on the RMA's own page; taken from the sale, the same
+  message offers Open RMA-…, which opens it. A role with Orders' view
+  and Return authorizations' view, without Receive, reads on the RMA's
+  page "Goods come back through Take a return on the order, naming
+  RMA-…" and no button. A role made from the Warehouse template now
+  ticks Return authorizations' view; one made before keeps what it had.
+  In Français and 中文 every word reads in its language.
+- **MC-4411** *(ADR-098, R8, S1a)* Where a supplier return is read, on
+  the screens; MC-4404 is the server's half. Ship back 12 of a lot on a
+  return whose supplier's number is PX-RMA-8821; on a second, set the
+  receipt's cost again on Stock value while its goods are away, then
+  undo its ship back. On Movements, Reason offers Returned to supplier
+  after Returned; the ship back reads Returned to supplier, From → to
+  its shelf → the supplier, a link, and For the return's number, a link
+  to its page; the undo reads "Corrected: ship back undone", its reason
+  under it, For the return, never the supplier. Find an item, lot or
+  order, typing PX-RMA-8821, offers "SR-… · the supplier · Waiting for
+  the supplier" under Supplier returns; chosen, a chip "Supplier return:
+  SR-…", its movements with In and Out and no Balance. A role without
+  Locations' view reads "Returned to supplier · to" the supplier. The
+  first lot's page lists "Back to its supplier · the supplier · SR-… —
+  12 each, the day" under Who received it, never in its table nor in
+  its export; with no customer, it and the line under the title read
+  "Nothing from this lot has reached a customer: what left went back to
+  its supplier.". The second lot's Cost reads Returned to supplier and
+  Corrected: ship back undone, never Other change nor Counted in (a
+  voided shipment's row reads Corrected: shipment voided there too, as
+  Movements says it), and
+  "Cost back with stock that returned" with no minus beside "Cost of
+  stock already gone". The top bar's search, by either number, reads
+  the supplier and Waiting for the supplier; once its page is opened,
+  Home's Recently opened holds it, the supplier first, "SR-… · Supplier
+  return" after. Organization › Documents › Numbering has Supplier
+  returns after Return authorizations, its next number and Last; a
+  prefix changed and saved is the next return's. In Français and 中文
+  every word reads in its language.
+- **MC-4412** *(ADR-098, R11; #712)* The demo's supplier returns and its
+  purchase to receive, as the Owner, on a freshly seeded demo. Returns ›
+  To suppliers lists **SR-000002** first, Waiting for the supplier, 9
+  days, then **SR-000001**, To ship back, and **SR-000003**, Closed.
+  Open SR-000001: To ship back, 12 of ZN-2609 damaged, the amber line saying how
+  many of them a sale could still pick, 12, with Move…, which opens
+  Inventory's own Move for that lot, whose To reads "Quarantine (not
+  available)" for each place marked so; Move… waits while it reads the
+  pile, and with the server stopped says under the line "Move could not
+  open: … Try Move… again.". Open SR-000002: Waiting for the
+  supplier, RMA-48213, Purolator, PUR-7301-2288, Collected by Marcus Webb,
+  Print opening the paper with them, and Undo ship back under More. Open
+  SR-000003: Closed; Credit "Credit note CN-20418 · … · CA$64.80"; Expected
+  "CA$72.00 · CA$7.20 less: Restocking fee of 10%"; Remove the answer under
+  More. PO-DEMO-17's Returns tab counts 3, and Returned shows beside
+  Received on its lines. Receive on **PO-DEMO-18** offers four lines,
+  ZN-25MG, SE-200MCG, IOD-150MCG and CU-2MG, each asking for a lot and its
+  expiry; Stock lists each of the four where its stock sits, ZN and IOD on
+  Main's Shelf, SE and CU in the Blending room. In Français and 中文 every
+  word reads in its language.
+- **MC-4413** *(ADR-098, R11)* Help for goods going back to a supplier, and
+  the three order permissions' words. As the demo Owner, on Returns, To
+  suppliers, open Help: Returns' guide begins by saying Returns has two
+  tabs, From customers and To suppliers, and after Credit or replace
+  holds Return goods to a supplier, Ship the goods back and Record the
+  supplier's answer; Words you'll meet and If something is refused name
+  the supplier return's words and refusals. Every word in bold is on the
+  screen under that name: Return to supplier…, Raise return, Reason,
+  Answer wanted, Supplier's return number, Ship back…, Choose shelves,
+  Carrier, Tracking number, Collected by, Print, Undo ship
+  back, Edit shipment details, Record the supplier's answer…, How the
+  credit came, Save the answer, Remove the answer. Ship the goods back
+  says the amber line counts only what this return could still lose to a
+  sale and goes once those goods are set apart at a place marked not
+  available (MC-4407 walks the line), and Record the supplier's answer
+  says Difference is the gap between a price and a cost, never money
+  owed. With no returns to suppliers, as a new organization, the empty
+  state has Learn more beside New supplier return, which opens Help at
+  Return goods to a supplier. On Orders, on PO-DEMO-17, Help has Send
+  goods back to a supplier after Receive a purchase, saying Returned
+  shows beside Received and linking to Returns; on Inventory, Move, ship
+  or correct lists Return to supplier… and says an open return does not
+  hold its goods. Press each link: Returns' guide opens at its section.
+  On Movements, Help's Words you'll meet has Returned to supplier and
+  Ship back undone after Returned, the second read in the list as
+  "Corrected: ship back undone"; on a lot's trace, Help's Who received it
+  says stock sent back to a supplier has no customer to recall, and is a
+  line apart, "Back to its supplier", never in that list or its export.
+  In Français the guides are Retours, Commandes and Inventaire, with a
+  no-break space before each colon, and Movements' words Retourné au
+  fournisseur and Renvoi annulé; in 中文 退货, 订单 and 库存, and 已退回供应商
+  and 已撤回发回. Your
+  access, as an Admin: Orders reads See purchase and sales orders,
+  returns to suppliers and their prices; raise, change, confirm and
+  cancel orders; manage returns to suppliers; receive what was ordered;
+  ship what was sold; ship goods back to a supplier. As a Viewer it
+  reads See purchase and sales orders, returns to suppliers and their
+  prices. On Roles, Make a role, Orders' three boxes read See purchase
+  and sales orders, and returns to suppliers; Edit, confirm or cancel an
+  order, and manage returns to suppliers; Ship stock against a sales
+  order, and ship goods back to a supplier. In Français they read Voir
+  les bons de commande et les commandes client, et les retours aux
+  fournisseurs and its two, in 中文 查看采购订单和销售订单，以及供应商退货
+  and its two.
+- **MC-4414** *(ADR-098, 10a)* Ship back needs the supplier's return
+  number, the organization's choice. As the demo Owner, on
+  Organization's Stock tab, Shipping has "Ship back needs the supplier's
+  return number" below Ship needs a pick list, off, the line under it
+  reading "Off: Ship back warns when the supplier's return number is
+  missing, and the goods go all the same." Open SR-000001, which has
+  none, and Ship back… in a second tab: the amber line "No supplier's
+  return number yet.", and Ship back on. In the first tab, turn the
+  switch on: "On: a return to a supplier cannot be shipped back until it
+  has the supplier's own return number."; Save shipping: "Shipping
+  saved", and the organization's History shows Ship back needs the
+  supplier's return number from No to Yes. In the second tab press Ship
+  back: refused, nothing moved, the line now red, "Add the supplier's
+  return number first. This organization ships nothing back without
+  one.", said once, focus on its Add it, and Ship back off. Close it and
+  open Ship back… again: the red line from the start, Ship back off. Add
+  it: Edit opens at Supplier's return number; type RMA-1 and save: the
+  red line goes, and Ship back is on. Cancel, Edit, clear the number and
+  save. Sign in as Tom Becker (Warehouse): Ship back… on SR-000001 shows
+  the red line with no Add it, and Ship back off. Back as the Owner, turn
+  the switch off and Save shipping: History shows the change, and Ship
+  back… shows the amber line again, Ship back on. In Français the switch
+  reads Renvoyer exige le numéro de retour du fournisseur under
+  Expédition, and the red line Ajoutez d'abord le numéro de retour du
+  fournisseur.; in 中文 发回前要先有供应商退货编号 under 发货, and
+  请先填写供应商退货编号。.
+- **MC-4415** *(ADR-098, R14; #706, #296, #25)* An order's items with
+  their units and Kept, each line's Receive named apart, and an
+  authorization's lines by name. As the demo Owner, open **PO-DEMO-17**:
+  every figure on Items reads with its unit, and Kept after returns
+  comes after Returned: SE-200MCG Received 80 each, Returned 20 each,
+  Kept 60 each;
+  IOD-150MCG 60 each, 15 each, 45 each; ZN-25MG 120 each, 0 each, 120
+  each, its return not shipped back yet. On **PO-DEMO-4** the kilogram
+  lines read kg and the bottles and cartons each, with no Returned or
+  Kept column, nothing having gone back. Open **PO-DEMO-18**
+  with VoiceOver, or the browser's accessibility panel: its four row
+  buttons, each showing Receive, are named Receive ZN-25MG, Receive
+  SE-200MCG, Receive IOD-150MCG and Receive CU-2MG, and each opens
+  Receive for its own line. On **SO-DEMO-1**, Kept is Shipped less
+  Returned, after Credited. Open its RMA from the Returns tab: the line
+  reads Focus 60ct · FOCUS-60CT, the code grey after the name. On Orders,
+  Help's Send goods back to a supplier says Kept is received less shipped
+  back, and Returns' On the sale says it is shipped less returned. In
+  Français the column reads Gardé après retours, the RMA's line Focus, 60 capsules ·
+  FOCUS-60CT and the buttons Recevoir ZN-25MG; in 中文 留下, 专注胶囊 60 粒 ·
+  FOCUS-60CT and 收货 ZN-25MG.
+
+- **MC-4416** *(ADR-098, R14; S11a, S12a, S13a)* Home's tiles for returns.
+  As the demo Owner, on Home: the customers' tile reads Returns from
+  customers · Open, opening Returns, From customers, with Open chosen, as
+  before; with none open it reads No open returns from customers. Neither
+  tile of returns to suppliers is on Home. Customise Home lists both under
+  Hidden tiles: Returns to suppliers · To ship back and Returns to
+  suppliers · Waiting for the supplier. Show both and press Done: they sit
+  after the customers' tile, To ship back counting 1, SR-000001, and
+  Waiting for the supplier 1, SR-000002, never late. To ship back opens
+  Returns, To suppliers, with To ship back chosen
+  (`?tab=suppliers&status=open` in the address), the oldest raised first,
+  as many rows as the tile counts, with Back to Home; Waiting for the
+  supplier opens it with Waiting for the supplier chosen (`&status=sent`),
+  the longest waiting first. Each tile's figure equals its quick filter's
+  count there. Ship SR-000001 back: on Home again, To ship back is quiet,
+  No returns to ship back, and Waiting for the supplier counts 2; record
+  the supplier's answer on both and it is quiet too, No returns waiting
+  for a supplier. As Sarah Chen (Viewer), who may see orders, Customise
+  Home lists both too; give a member a role with Returns' view and no
+  Orders' view: Customise Home lists neither, and Returns from customers ·
+  Open stays. Shown, To ship back sits with the work of a role made from
+  the Warehouse template, after To ship and To receive; Waiting for the
+  supplier with Fatima Haddad's (Sales), after Low stock. In Français:
+  Retours des clients · En cours, Retours aux fournisseurs · À renvoyer,
+  Retours aux fournisseurs · En attente du fournisseur, and Aucun retour
+  de client en cours, Aucun retour à renvoyer, Aucun retour en attente
+  d’un fournisseur; in 中文: 客户退回 · 未结, 退给供应商 · 待发回, 退给供应商 · 等供应商答复, and
+  没有未结的客户退回, 没有待发回的退货, 没有等供应商答复的退货. On a phone (390 px) the longer names
+  wrap inside their tiles, nothing cut.
+- **MC-4417** *(ADR-098, R6; ADR-027's amendment)* A replacement
+  received on the same purchase. As the demo Owner, open **PO-DEMO-17**,
+  all received, and press Close order. On Home, note To receive's count.
+  Back on PO-DEMO-17, More, Return to supplier…: 4 of CU-2MG's lot,
+  Reason Damaged, Answer wanted Replace; Raise return, then Ship back…
+  and Ship back. Open PO-DEMO-17 again: Confirmed, Partly received, and
+  Items has a column Replacement to come after Returned, CU-2MG reading
+  4 each there, in Returned and in Outstanding, the other lines a dash;
+  CU-2MG's Receive is back. History shows the ship back with Purchase
+  reopened: Yes, and Home's To receive counts one more. Receive CU-2MG,
+  5 into the Blending room as a new lot, CU-R1: refused at the dialog,
+  Only 4 more of CU-2MG can
+  come on PO-…: 90 ordered, 90 received and 4 shipped back to be
+  replaced. Receive 4 here, and any more through Inventory’s Receive
+  stock., nothing received. Receive 4: Received reads 94 each, Kept 90
+  each, the column is gone, the order reads All received with Everything
+  has arrived. Close the order?, and To receive counts as it did. On the
+  return's page, More, Undo ship back: refused, A replacement for these
+  goods has already been received on PO-…, so they did go back and the
+  ship back stands. Record the supplier’s answer instead. Raise a second
+  return of 2 CU-2MG wanting Credit and ship it back: Replacement to come
+  does not come back, and Receive CU-2MG with 1 is refused as more than
+  was ordered. In Français the column reads Remplacement à venir and the
+  refusal Il ne peut plus arriver que 4 de CU-2MG sur PO-…; in 中文 待收换货
+  and PO-… 上的 CU-2MG 最多还能收 4.
+- **MC-4418** *(ADR-098, R6; S19a)* A replacement still expected after
+  another answer. As the demo Owner, on **PO-DEMO-17**, More, Return to
+  supplier…: 4 of CU-2MG's lot, Reason Damaged, Answer wanted Replace;
+  Raise return, then Ship back… and Ship back. Record the supplier’s
+  answer…: CU-2MG reads Replace, and nothing in amber. Choose Credit:
+  under CU-2MG, in amber, "PO-DEMO-17 still expects 4 to replace these.
+  If none will come, Close short on the purchase’s line ends the wait.",
+  PO-DEMO-17 a link; Replace again and it goes; Nothing and it is back.
+  Save the answer: the closed page reads the same amber line under
+  CU-2MG. Sign in as Sarah Chen (Viewer): the line and its link are
+  there, and the link opens PO-DEMO-17. Back as the Owner, on PO-DEMO-17,
+  Close short on CU-2MG's line, with a reason, then Back: the return's
+  page has no amber line. Reopen CU-2MG's line on PO-DEMO-17: the line is
+  back on the return; Receive CU-2MG, 4 into the Blending room as a new
+  lot: the line is gone again. In Français: "PO-DEMO-17 attend encore 4
+  pour les remplacer. Si rien ne doit venir, Clore incomplète sur la
+  ligne de l’achat met fin à l’attente."; in 中文: "PO-DEMO-17 仍有 4
+  待收换货。如果不会再发来，在采购订单的这一行选择“短缺关闭”，就不再等待。".
+- **MC-4419** *(ADR-098, R6; S19a)* A replacement the purchase does not
+  expect. As the demo Owner, on **PO-DEMO-17**, More, Return to
+  supplier…: 2 of SE-200MCG's lot, Reason Damaged, Answer wanted Credit;
+  Raise return, Ship back… and Ship back. Record the supplier’s answer…:
+  choose Replace for SE-200MCG, nothing in amber; Save the answer. Under
+  SE-200MCG the page reads, grey, "PO-DEMO-17 doesn’t expect this
+  replacement. Receive it with Receive stock on Inventory, Not on an
+  order, from …", the supplier's name, to Sarah Chen (Viewer) too.
+  PO-DEMO-17 has no Replacement to come for SE-200MCG. On Inventory,
+  Receive stock…, SE-200MCG, 2 into the Blending room as a new lot, Which
+  delivery is this? Not on an order, Why Other, From that supplier:
+  received, and the lot's page names the supplier. In Français: "PO-DEMO-17
+  n’attend pas ce remplacement. Recevez-le avec Recevoir du stock dans
+  Inventaire, Hors commande, reçu de …"; in 中文: "PO-DEMO-17
+  没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 …".
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -5979,10 +6579,11 @@ first.
   and the day it had, and no code. In Français "Code de lot"; in 中文
   "批次编码".
 - **MC-R108** *(A sale's Returns tab was a blank panel with no return,
-  #675)* Open a confirmed sale with no return and choose its Returns tab:
-  under the heading Returns, one line reads No returns yet. Take a return
-  and the line gives way to it. In Français the line reads "Aucun retour
-  pour l’instant"; in 中文, "暂无退货".
+  #675)* Open a confirmed sale with no return and no RMA and choose its
+  Returns tab: under the heading Returns, one line reads No returns yet,
+  then "Nothing was authorized and nothing has come back." (#671's 9,
+  MC-4410). Take a return and the lines give way to it. In Français the
+  line reads "Aucun retour pour l’instant"; in 中文, "暂无退货".
 - **MC-R107** *(Release's Pick components from and Plan a run's Made at
   listed every place by its bare name, parents and retired places among
   them, #666)* With Headquarters Office › Back Area › CA Product, open
@@ -6439,8 +7040,9 @@ first.
 - **MC-R55** *(quantities read without padding zeros, #213)* Items →
   Calm 90ct → Recipe: Makes 1,000 per batch, not 1000.0000. On SO-DEMO-7,
   Take a return: MAGCAP-60 reads 48 shipped, 0 already back, and its lot
-  MC60-0815 reads 48 under Shipped and 0 under Already back. Against RMA,
-  its open RMA: authorizes 2, 0 back against it so far. In Français the
+  MC60-0815 reads 48 under Shipped and 0 under Already back. Return
+  authorization, its one open RMA chosen by itself (#671's 1): authorizes
+  2, 0 back against it so far. In Français the
   batch reads 1 000. Found by #196's comparison.
 
 - **MC-R54** *(the bell's Mark all read reached by the keyboard, #196)*
@@ -8813,3 +9415,75 @@ first.
   offers Record output…: MC-R127 added.
 - 2026-12-04: #777, Release offers no Choose lots where the run is made,
   and the server refuses lots sent there: MC-R128 added.
+- 2026-12-04: ADR-098, supplier returns raised, changed and cancelled on
+  the server: section 44, MC-4401.
+- 2026-12-04: ADR-098, Ship back and its undo on the server: MC-4402
+  added.
+- 2026-12-04: ADR-098, R4 and #693, stock back after a late cost brings
+  back its share of it: MC-803 and MC-4402 extended.
+- 2026-12-04: ADR-098, the supplier's answer and the credit expected on
+  the server: MC-4403 added.
+- 2026-12-04: ADR-098, where a supplier return is read, on the server:
+  MC-4404 added; MC-3424's raise is now 7 to 8.
+- 2026-12-04: ADR-098, the Supplier return PDF: MC-4405 added; MC-2512
+  counts seven documents.
+- 2026-12-04: ADR-098, the return's page, raising one from a purchase
+  and with none, its four ways in, and an expired lot's "send it back to
+  its supplier" again (R9): MC-4406 added; MC-4405 opened by Print; two
+  Choose lots checks name the link again.
+- 2026-12-04: ADR-098, the Ship back dialog, its amber lines, Move…, the
+  undo and the shipment's details on the return's page: MC-4407 added;
+  MC-4402 is the server's half.
+- 2026-12-04: ADR-098, the supplier's answer on the return's page, its
+  dialog, the closed page's credit and Remove the answer: MC-4408
+  added; MC-4403 is the server's half.
+- 2026-12-04: ADR-098, Returns in two tabs, To suppliers' list and a
+  purchase's Returns tab: MC-4409 added; MC-1516, MC-1534 and MC-1535
+  read the tabs and the empty state's words.
+- 2026-12-04: ADR-098, #671 whole: Take a return's authorization, its
+  amber line, its first line and its lot links; a sale's Returns tab in
+  two groups under one count, with both actions; an authorization's
+  page with its goods and Take a return…; the message after the last
+  box; the Warehouse template: MC-4410 added; MC-R108 and MC-R55 read
+  the new words.
+- 2026-12-04: ADR-098, a supplier return read on the screens: Movements'
+  row, Reason and find box, a lot's trace and its cost, the top bar's
+  search, Recently opened and Numbering: MC-4411 added.
+- 2026-12-05: ADR-098, the demo's supplier returns and PO-DEMO-18 to
+  receive (#712): MC-4412 added, and the demo's preamble names them.
+- 2026-12-05: ADR-098, Help's Returns, Orders and Inventory guides for
+  sending goods back to a supplier, Learn more on To suppliers' empty
+  state, and the three order permissions' words with Your access:
+  MC-4413 added; MC-3208 and MC-3309 read the new words.
+- 2026-12-05: ADR-098, an open return's amber line counts only what it
+  could still lose to a sale, the goods set apart counting for it (S9a):
+  MC-4407 walks a part set apart and an expired lot.
+- 2026-12-05: #160, Receive's refusal of more than was ordered writes
+  its quantities as the page does: MC-325 receives one too many.
+- 2026-12-05: ADR-098, Ship back needs the supplier's return number, the
+  organization's choice beside Ship needs a pick list, off by default
+  (10a): MC-4414 added.
+- 2026-12-05: ADR-098, R14: an order's figures with their units and
+  Kept, shipped or received less returned (#706, #25), each line's
+  Receive named for it (#706), and an authorization's lines by name
+  (#296): MC-4415 added.
+- 2026-12-05: ADR-098, R14: Home's two tiles of returns to suppliers,
+  To ship back and Waiting for the supplier, hidden until shown, and the
+  customers' tile named Returns from customers · Open (S11a, S12a,
+  S13a): MC-4416 added; MC-1534, MC-1563 and Home's order of tiles read
+  the new name.
+- 2026-12-05: ADR-098, R6: a replacement received on the same purchase,
+  Replacement to come on its items, a closed purchase reopened at the
+  ship back, and Receive's refusal naming what was shipped back to be
+  replaced: MC-4417 added.
+- 2026-12-05: ADR-098, S15a: Help's Movements guide names Returned to
+  supplier and Ship back undone beside Returned, and Trace a lot's says
+  where stock sent back to a supplier is read: MC-4413 reads the new
+  words.
+- 2026-12-05: ADR-098, S19a: a line shipped back to be replaced and
+  answered Credit or Nothing says in amber, in the answer's dialog and on
+  the return's page, how many its purchase still expects, with a link to
+  it, until Close short or the replacement: MC-4418 added.
+- 2026-12-05: ADR-098, S19a: a line that asked for Credit or Nothing and
+  is answered Replace says on the return's page that its purchase does
+  not expect the replacement, and how to receive it: MC-4419 added.

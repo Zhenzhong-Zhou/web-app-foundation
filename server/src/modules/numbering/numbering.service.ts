@@ -21,15 +21,16 @@ import {
   orders,
   organizations,
   returnAuthorizations,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { openSeries } from './document-numbers';
 import type { Numbering, NumberingSeries } from './dto/numbering-response.dto';
 import type {
   NumberingSeriesDto,
   UpdateNumberingDto,
 } from './dto/update-numbering.dto';
-import { openLotSeries } from './lot-codes';
 import {
   couldPrintSame,
   formatNumber,
@@ -42,7 +43,7 @@ import {
 
 /**
  * The API's name for each series, and the table's: the five documents',
- * and the codes of lots made here (ADR-094).
+ * the codes of lots made here (ADR-094), and supplier returns (ADR-098).
  */
 const SERIES = {
   invoice: 'invoice',
@@ -51,7 +52,15 @@ const SERIES = {
   saleOrder: 'sale_order',
   purchaseOrder: 'purchase_order',
   lot: 'lot',
+  supplierReturn: 'supplier_return',
 } as const satisfies Record<string, DocumentType>;
+
+/**
+ * The series a tab opened before it was added sends nothing for, saved as
+ * it stands; and that an organization registered while its deploy went on
+ * has no row for, opened at its default.
+ */
+const ADDED_LATER = ['lot', 'supplier_return'] as const;
 
 type SeriesKey = keyof typeof SERIES;
 
@@ -105,6 +114,7 @@ export class NumberingService {
         saleOrder: series('saleOrder'),
         purchaseOrder: series('purchaseOrder'),
         lot: series('lot'),
+        supplierReturn: series('supplierReturn'),
         documentsInDateOrder: await inDateOrder(tx, organizationId),
         today,
       };
@@ -115,7 +125,8 @@ export class NumberingService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       for (const key of KEYS) {
         const wanted = input[key];
-        // A tab opened before lot codes were numbered sends no lot series.
+        // A tab opened before lot codes were numbered sends no lot series,
+        // and one opened before supplier returns none of theirs.
         if (!wanted) continue;
         const problem = prefixProblem(
           wanted.prefix,
@@ -129,7 +140,7 @@ export class NumberingService {
               {
                 id: 'numbering.prefixInvalid',
                 defaultMessage:
-                  'The {series, select, invoice {invoice} credit_note {credit note} return_authorization {return authorization} sale_order {sale order} lot {lot code} other {purchase order}} prefix {problem, select, start {must start with a capital letter, a digit or the date} end {can’t end with a digit or the date, or where the number starts would be unclear} doubleSlash {can’t hold //} repeated {shows a part of the date twice} tooLong {prints more than 16 characters} tooLongWithDigits {and its digits print more than 20 characters} resetNeedsDate {needs the year, month or day it starts again by} lotCharacters {can hold only capital letters, digits, - and the date} other {can hold only capital letters, digits, -, _, / and the date}}',
+                  'The {series, select, invoice {invoice} credit_note {credit note} return_authorization {return authorization} sale_order {sale order} lot {lot code} supplier_return {supplier return} other {purchase order}} prefix {problem, select, start {must start with a capital letter, a digit or the date} end {can’t end with a digit or the date, or where the number starts would be unclear} doubleSlash {can’t hold //} repeated {shows a part of the date twice} tooLong {prints more than 16 characters} tooLongWithDigits {and its digits print more than 20 characters} resetNeedsDate {needs the year, month or day it starts again by} lotCharacters {can hold only capital letters, digits, - and the date} other {can hold only capital letters, digits, -, _, / and the date}}',
               },
               { series: SERIES[key], problem },
             ),
@@ -139,9 +150,12 @@ export class NumberingService {
 
       const today = await todayOf(tx, organizationId);
 
-      // An organization registered while the deploy went on has no lot
-      // series yet: its default first, as its first code would write it.
-      await openLotSeries(tx, organizationId);
+      // An organization registered while a deploy went on has no lot or
+      // supplier return series yet: its default first, as its first code or
+      // return would write it.
+      for (const type of ADDED_LATER) {
+        await openSeries(tx, organizationId, type);
+      }
 
       // Two saves queue here, each checking what the other wrote.
       const rows = await tx
@@ -151,8 +165,8 @@ export class NumberingService {
         .for('update');
       const current = new Map(rows.map((row) => [row.documentType, row]));
 
-      // Each series as it is to be: as sent, or a lot series not sent as
-      // it stands.
+      // Each series as it is to be: as sent, or one added later and not
+      // sent as it stands.
       const sent = Object.fromEntries(
         KEYS.map((key) => {
           const { prefix, digits, reset } = current.get(SERIES[key])!;
@@ -211,6 +225,7 @@ export class NumberingService {
         saleOrder: before('saleOrder'),
         purchaseOrder: before('purchaseOrder'),
         lot: before('lot'),
+        supplierReturn: before('supplierReturn'),
         documentsInDateOrder: await inDateOrder(tx, organizationId),
       });
 
@@ -225,7 +240,7 @@ export class NumberingService {
                   {
                     id: 'numbering.prefixShared',
                     defaultMessage:
-                      '{first, select, invoice {Invoices} credit_note {Credit notes} return_authorization {Return authorizations} sale_order {Sale orders} lot {Lot codes} other {Purchase orders}} and {second, select, invoice {invoices} credit_note {credit notes} return_authorization {return authorizations} sale_order {sale orders} lot {lot codes} other {purchase orders}} would print the same numbers. Give each its own prefix.',
+                      '{first, select, invoice {Invoices} credit_note {Credit notes} return_authorization {Return authorizations} sale_order {Sale orders} lot {Lot codes} supplier_return {Supplier returns} other {Purchase orders}} and {second, select, invoice {invoices} credit_note {credit notes} return_authorization {return authorizations} sale_order {sale orders} lot {lot codes} supplier_return {supplier returns} other {purchase orders}} would print the same numbers. Give each its own prefix.',
                   },
                   { first: SERIES[first], second: SERIES[second] },
                 ),
@@ -255,8 +270,9 @@ export class NumberingService {
 
 /**
  * Each series' settings. Every organization has a row for each, from the
- * migrations or its registration (ADR-073), but for the lot series of one
- * registered while the deploy went on (ADR-094), read as its default.
+ * migrations or its registration (ADR-073), but for the lot series
+ * (ADR-094) or the supplier returns' (ADR-098) of one registered while
+ * their deploy went on, read as its default.
  */
 async function settingsOf(tx: Transaction, organizationId: string) {
   const rows = await tx
@@ -272,7 +288,9 @@ function settingOf(
 ): Pick<Setting, 'prefix' | 'digits' | 'reset'> {
   const setting = settings.get(type);
   if (setting) return setting;
-  if (type === 'lot') return DEFAULT_NUMBERING.lot;
+  if (type === 'lot' || type === 'supplier_return') {
+    return DEFAULT_NUMBERING[type];
+  }
   // As in takeNumber: a missing row is a broken record, not a refusal.
   throw new Error(`No numbering for ${type}`);
 }
@@ -396,6 +414,13 @@ async function lastNumbers(
     .orderBy(desc(lots.createdAt), desc(lots.id))
     .limit(1);
 
+  const supplierReturn = await tx
+    .select({ number: supplierReturns.number })
+    .from(supplierReturns)
+    .where(eq(supplierReturns.organizationId, organizationId))
+    .orderBy(desc(supplierReturns.createdAt), desc(supplierReturns.id))
+    .limit(1);
+
   return {
     invoice: first(invoice),
     credit_note: first(creditNote),
@@ -403,6 +428,7 @@ async function lastNumbers(
     sale_order: first(await order('sale')),
     purchase_order: first(await order('purchase')),
     lot: first(lot),
+    supplier_return: first(supplierReturn),
   };
 }
 
@@ -451,6 +477,9 @@ async function assertFree(
     select case o.direction when 'sale' then 'sale_order' else 'purchase_order' end,
       o.number from orders as o
       where o.organization_id = ${organizationId} and o.number ~ ${pattern.source}
+    union all
+    select 'supplier_return', s.number from supplier_returns as s
+      where s.organization_id = ${organizationId} and s.number ~ ${pattern.source}
   `;
   const madeLots = sql`
     select 'lot' as kind, l.code as number from lots as l
@@ -483,7 +512,7 @@ async function assertFree(
               {
                 id: 'numbering.numberTakenLater',
                 defaultMessage:
-                  '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} other {a purchase order}}, and this numbering would give it again. Choose another prefix.',
+                  '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} other {a purchase order}}, and this numbering would give it again. Choose another prefix.',
               },
               { number: row.number, kind: row.kind },
             ),
@@ -504,7 +533,7 @@ async function assertFree(
           {
             id: 'numbering.numberTaken',
             defaultMessage:
-              '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} other {a purchase order}}. {prefix, select, none {Without a prefix} other {Under {prefix}}}, the next number must be {lowest} or more.',
+              '{number} is already {kind, select, invoice {an invoice} credit_note {a credit note} return_authorization {a return authorization} sale_order {a sale order} lot {a lot’s code} supplier_return {a supplier return} other {a purchase order}}. {prefix, select, none {Without a prefix} other {Under {prefix}}}, the next number must be {lowest} or more.',
           },
           {
             number: highest.number,

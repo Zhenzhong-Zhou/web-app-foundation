@@ -50,24 +50,50 @@ export class StockCounts {
 
 /**
  * The document a movement was for (55a): the order it was received,
- * shipped or returned on, or the run it was issued to or made by.
+ * shipped or returned on, the run it was issued to or made by, or the
+ * supplier return it was shipped back or undone on (ADR-098, R8).
  */
 export class MovementDocument {
-  /** Which page opens it: an order's or a run's. */
-  kind!: 'order' | 'run';
-  /** The order's or the run's id. */
+  /** Which page opens it: an order's, a run's or a supplier return's. */
+  kind!: 'order' | 'run' | 'supplierReturn';
+  /** The order's, the run's or the supplier return's id. */
   id!: string;
-  /** The order's number; a run's reference, null when it has none. */
+  /**
+   * The order's or the supplier return's number; a run's reference, null
+   * when it has none.
+   */
   number!: string | null;
 }
 
 /**
- * The partner a movement names (ADR-042; 125): whom a sample went to, or
- * whom a receipt with no order came from (ADR-094, R11), whose page opens.
+ * Which end of a movement's From → to its partner is (#669's 56): `from`,
+ * whom a receipt came from (ADR-094, D3, amending ADR-093's 82a); `to`,
+ * the supplier a ship back went to (ADR-098, R8). Listed, so the
+ * document's order is this one (#328).
+ */
+export const PARTNER_ENDS = ['from', 'to'] as const;
+
+export type PartnerEnd = (typeof PARTNER_ENDS)[number];
+
+/**
+ * The partner a movement names (ADR-042; 125): whom a sample went to,
+ * whom a receipt with no order came from (ADR-094, R11), or the supplier
+ * a supplier return's ship back went to, or its undo names (ADR-098, R8),
+ * whose page opens.
  */
 export class MovementRecipient {
   id!: string;
   name!: string;
+  /**
+   * The end of From → to it is, worked out by the server once, which the
+   * list, its export and the screen read as sent, never from the reason
+   * (#669's 56). Null for a partner at neither end, whom the movement was
+   * for, which For names where no document is: a sample's recipient
+   * (125), and the supplier of a ship back undone, a correction counted
+   * in (ADR-098, R4).
+   */
+  @ApiProperty({ enum: PARTNER_ENDS, nullable: true })
+  end!: PartnerEnd | null;
 }
 
 /**
@@ -161,11 +187,13 @@ export class Movement {
    */
   document!: MovementDocument | null;
   /**
-   * Whom a sample went to, as Send sample recorded it (125), or whom a
-   * receipt with no order came from, kept as a sample's recipient is
-   * (ADR-094, R11), which For names where a sale's names its order; null
-   * for any other movement, one with no partner recorded, and a reader
-   * without `partners.view`, in the list and its export.
+   * Whom a sample went to, as Send sample recorded it (125), which For
+   * names where a sale's names its order; whom a receipt with no order
+   * came from, kept as a sample's recipient is (ADR-094, R11), its From;
+   * or the supplier of a supplier return's ship back, its To, and of its
+   * undo (ADR-098, R8). Its `end` says which. Null for any other
+   * movement, one with no partner recorded, and a reader without
+   * `partners.view`, in the list and its export.
    */
   recipient!: MovementRecipient | null;
   /**

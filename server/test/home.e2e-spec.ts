@@ -123,9 +123,13 @@ describe('Home (e2e)', () => {
       'costsWaiting',
       'invoicesToIssue',
       'returnsOpen',
+      'toShipBack',
+      'waitingForSupplier',
       'production',
       'licences',
     ]);
+    // Drafts and the two of returns to suppliers wait hidden until shown
+    // (ADR-098, S11a).
     expect(shown(cards)).toEqual([
       'toShip',
       'toReceive',
@@ -154,7 +158,7 @@ describe('Home (e2e)', () => {
     expect(card(cards, 'lowStock')?.anyPoint).toBe(false);
     expect(
       cards.filter((entry) => entry.kind !== 'lowStock').map((e) => e.anyPoint),
-    ).toEqual(Array(9).fill(null));
+    ).toEqual(Array(11).fill(null));
   });
 
   it('counts confirmed purchases to receive as their list does, the overdue late', async () => {
@@ -634,6 +638,38 @@ describe('Home (e2e)', () => {
       }
     }
 
+    // Returns to suppliers, raised with no purchase (ADR-098, S11a): two to
+    // ship back, the first raised first, one shipped back and waiting for
+    // the supplier, and one cancelled, which neither tile counts.
+    const back = await item(agent, 'BACK');
+    await receive(agent, back, shelf, '10');
+    const raiseReturn = async () =>
+      body<{ supplierReturn: { id: string; number: string } }>(
+        await agent
+          .post('/v1/supplier-returns')
+          .send({
+            partnerId: supplier,
+            lines: [
+              {
+                variantId: back,
+                quantity: '2',
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          })
+          .expect(201),
+      ).supplierReturn;
+    const firstToShipBack = await raiseReturn();
+    const secondToShipBack = await raiseReturn();
+    const waiting = await raiseReturn();
+    await agent
+      .post(`/v1/supplier-returns/${waiting.id}/ship-back`)
+      .send({})
+      .expect(200);
+    const cancelled = await raiseReturn();
+    await agent.post(`/v1/supplier-returns/${cancelled.id}/cancel`).expect(204);
+
     /** A list's rows, all on one page. */
     async function rows<T>(path: string): Promise<T[]> {
       const answer = body<T[] | { entries: T[]; nextCursor: string | null }>(
@@ -648,7 +684,10 @@ describe('Home (e2e)', () => {
     // /orders?direction=sale&outstanding=1, the page's status Open beside
     // it, Drafts' /orders?status=draft&order=asc, and Expiring soon's
     // /inventory?group=lot&expiring=1, the Lot view: a lot at each place,
-    // soonest first (ADR-091, ADR-093).
+    // soonest first (ADR-091, ADR-093); To ship back's and Waiting for the
+    // supplier's /return-authorizations?tab=suppliers&status=open and
+    // &status=sent, Returns, To suppliers with that quick filter chosen
+    // (ADR-098, S11a).
     const opened: Record<string, string> = {
       toShip: '/v1/orders?status=open&direction=sale&outstanding=true',
       toReceive: '/v1/orders?status=open&direction=purchase&outstanding=true',
@@ -658,6 +697,8 @@ describe('Home (e2e)', () => {
       costsWaiting: '/v1/costs/needs-cost',
       invoicesToIssue: '/v1/invoices?status=draft',
       returnsOpen: '/v1/return-authorizations?status=open',
+      toShipBack: '/v1/supplier-returns?status=open',
+      waitingForSupplier: '/v1/supplier-returns?status=sent',
       production: '/v1/production-orders?status=released',
       licences: '/v1/product-licences?expiring=true',
     };
@@ -697,6 +738,8 @@ describe('Home (e2e)', () => {
       costsWaiting: 0,
       invoicesToIssue: 0,
       returnsOpen: 0,
+      toShipBack: 0,
+      waitingForSupplier: 0,
       production: 0,
       licences: 1,
     });
@@ -733,6 +776,23 @@ describe('Home (e2e)', () => {
     expect(
       (await rows<{ id: string }>(opened.drafts)).map((row) => row.id),
     ).toEqual([firstDraft.id, secondDraft.id]);
+
+    // Returns to suppliers, the oldest first: to ship back by the day
+    // raised; waiting by the day shipped back, the longest wait first. The
+    // list's own quick filters count as the tiles do (ADR-098, S11a).
+    expect(await numbers(opened.toShipBack)).toEqual([
+      firstToShipBack.number,
+      secondToShipBack.number,
+    ]);
+    expect(await numbers(opened.waitingForSupplier)).toEqual([waiting.number]);
+    const { counts } = body<{ counts: { open: number; sent: number } }>(
+      await agent.get('/v1/supplier-returns').expect(200),
+    );
+    expect(counts).toMatchObject({
+      open: card(cards, 'toShipBack')?.count,
+      sent: card(cards, 'waitingForSupplier')?.count,
+    });
+    expect(counts).toMatchObject({ open: 2, sent: 1 });
   });
 
   /**
@@ -850,12 +910,67 @@ describe('Home (e2e)', () => {
       'drafts',
       'lowStock',
       'expiring',
+      'toShipBack',
+      'waitingForSupplier',
     ]);
     // A card the member may not view is never counted: no statement reads
     // what only Licences expiring counts.
     expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
       /\bproduct_licences\b/,
     );
+  });
+
+  /**
+   * Returns to suppliers' two tiles are seen with orders.view, the list's
+   * own view, as every tile names its list's (ADR-098, S12a): a reader
+   * without it is sent neither, and Home reads no supplier return for
+   * them, even one who may see customers' returns.
+   */
+  it('sends the two tiles of returns to suppliers only to a reader with orders.view, reading none for one without', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    await customRole(app, alpha.organizationId, 'Returns desk', [
+      'return_authorizations.view',
+      'return_authorizations.update',
+      'stock.view',
+    ]);
+    const desk = await addMember(
+      app,
+      alpha,
+      'desk@example.com',
+      'Returns desk',
+    );
+
+    const { result: cards, statements } = await captureStatements(() =>
+      home({ agent: desk }),
+    );
+    expect(cards.map((entry) => entry.kind)).toEqual([
+      'returnsOpen',
+      'lowStock',
+      'expiring',
+    ]);
+    expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
+      /\bsupplier_returns\b/,
+    );
+
+    // With orders.view, both, hidden until shown, read in one branch.
+    await customRole(app, alpha.organizationId, 'Buyer', ['orders.view']);
+    const buyer = await addMember(app, alpha, 'buyer@example.com', 'Buyer');
+    const seen = await captureStatements(() => home({ agent: buyer }));
+    expect(
+      seen.result
+        .filter((entry) =>
+          ['toShipBack', 'waitingForSupplier'].includes(entry.kind),
+        )
+        .map(({ kind, hidden }) => [kind, hidden]),
+    ).toEqual([
+      ['toShipBack', true],
+      ['waitingForSupplier', true],
+    ]);
+    const read = seen.statements
+      .map(({ text }) => text)
+      .filter((text) => /\bsupplier_returns\b/.test(text));
+    expect(read).toHaveLength(1);
+    expect(read[0].match(/from "supplier_returns"/g)).toHaveLength(1);
   });
 
   /**
@@ -946,9 +1061,32 @@ describe('Home (e2e)', () => {
       'lowStock',
       'toShip',
       'toReceive',
-      ...rest,
+      'expiring',
+      'costsWaiting',
+      'invoicesToIssue',
+      'returnsOpen',
+      'toShipBack',
+      'waitingForSupplier',
+      'production',
+      'licences',
     ]);
     expect(card(buying, 'drafts')?.hidden).toBe(true);
+    // Ships: To ship back leads beside To ship; records the supplier's
+    // answer: Waiting for the supplier leads beside the orders' tiles.
+    // Both still hidden until shown (ADR-098, S11a).
+    const shipping = await homeAs('Shipping', ['orders.ship']);
+    expect(shipping.map((entry) => entry.kind).slice(0, 3)).toEqual([
+      'toShip',
+      'toShipBack',
+      'toReceive',
+    ]);
+    expect(card(shipping, 'toShipBack')?.hidden).toBe(true);
+    const answering = await homeAs('Answering', ['orders.update']);
+    expect(answering.map((entry) => entry.kind).slice(0, 2)).toEqual([
+      'waitingForSupplier',
+      'toShip',
+    ]);
+    expect(card(answering, 'waitingForSupplier')?.hidden).toBe(true);
   });
 
   /**
@@ -1154,6 +1292,8 @@ describe('Home (e2e)', () => {
         'lowStock',
         'toReceive',
         'production',
+        'waitingForSupplier',
+        'toShipBack',
         'expiring',
         'invoicesToIssue',
         'costsWaiting',
@@ -1182,10 +1322,12 @@ describe('Home (e2e)', () => {
           'costsWaiting',
           'invoicesToIssue',
           'returnsOpen',
+          'toShipBack',
+          'waitingForSupplier',
           'production',
           'licences',
         ],
-        hidden: ['drafts'],
+        hidden: ['drafts', 'toShipBack', 'waitingForSupplier'],
         recent: true,
       });
     });
@@ -1229,6 +1371,8 @@ describe('Home (e2e)', () => {
         ['costsWaiting', false],
         ['invoicesToIssue', false],
         ['returnsOpen', false],
+        ['toShipBack', true],
+        ['waitingForSupplier', true],
         ['production', false],
         ['licences', false],
       ]);
@@ -1351,6 +1495,8 @@ describe('Home (e2e)', () => {
         'toShip',
         'toReceive',
         'drafts',
+        'toShipBack',
+        'waitingForSupplier',
       ]);
 
       const layout = {
@@ -1363,7 +1509,8 @@ describe('Home (e2e)', () => {
 
       // Home skips it, never counting it: no statement reads its table.
       // Drafts, not in the layout, goes after To receive, where it is by
-      // default, hidden.
+      // default, hidden; the two of returns to suppliers after it, each
+      // after the kind before it by default, hidden too.
       const { result: cards, statements } = await captureStatements(() =>
         home({ agent: packer }),
       );
@@ -1373,6 +1520,8 @@ describe('Home (e2e)', () => {
       expect(cards.map(({ kind, hidden }) => [kind, hidden])).toEqual([
         ['toReceive', false],
         ['drafts', true],
+        ['toShipBack', true],
+        ['waitingForSupplier', true],
         ['toShip', false],
       ]);
 

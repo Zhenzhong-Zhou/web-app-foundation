@@ -344,6 +344,38 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.returnAuthorizationUpdated',
     defaultMessage: 'Return authorization updated',
   }),
+  'supplier_return.answered': t({
+    id: 'audit.action.supplierReturnAnswered',
+    defaultMessage: 'Supplier’s answer recorded',
+  }),
+  'supplier_return.answer_removed': t({
+    id: 'audit.action.supplierReturnAnswerRemoved',
+    defaultMessage: 'Supplier’s answer removed',
+  }),
+  'supplier_return.cancelled': t({
+    id: 'audit.action.supplierReturnCancelled',
+    defaultMessage: 'Supplier return cancelled',
+  }),
+  'supplier_return.created': t({
+    id: 'audit.action.supplierReturnCreated',
+    defaultMessage: 'Supplier return raised',
+  }),
+  'supplier_return.updated': t({
+    id: 'audit.action.supplierReturnUpdated',
+    defaultMessage: 'Supplier return changed',
+  }),
+  'supplier_return.shipped_back': t({
+    id: 'audit.action.supplierReturnShippedBack',
+    defaultMessage: 'Supplier return shipped back',
+  }),
+  'supplier_return.ship_back_undone': t({
+    id: 'audit.action.supplierReturnShipBackUndone',
+    defaultMessage: 'Ship back undone',
+  }),
+  'supplier_return.shipment_updated': t({
+    id: 'audit.action.supplierReturnShipmentUpdated',
+    defaultMessage: 'Supplier return shipment details changed',
+  }),
   'role.created': t({
     id: 'audit.action.roleCreated',
     defaultMessage: 'Role made',
@@ -426,6 +458,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
     id: 'audit.type.returnAuthorization',
     defaultMessage: 'Return',
   }),
+  supplier_return: t({
+    id: 'audit.type.supplierReturn',
+    defaultMessage: 'Supplier return',
+  }),
   organization: t({
     id: 'audit.type.organization',
     defaultMessage: 'Organization',
@@ -461,6 +497,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   products: t({ id: 'audit.type.products', defaultMessage: 'Items' }),
   partners: t({ id: 'audit.type.partners', defaultMessage: 'Partners' }),
   movements: t({ id: 'audit.type.movements', defaultMessage: 'Movements' }),
+  supplier_returns: t({
+    id: 'audit.type.supplierReturns',
+    defaultMessage: 'Returns to suppliers',
+  }),
   inventory: t({ id: 'audit.type.inventory', defaultMessage: 'Inventory' }),
   reorder_points: t({
     id: 'audit.type.reorderPoints',

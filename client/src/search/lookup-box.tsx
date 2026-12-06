@@ -31,7 +31,7 @@ import { supplierLotPart } from '../inventory/supplier-lot-part';
 import { wasCode } from '../inventory/was-code';
 import { BarButton } from '../layout/bar-button';
 import { api } from '../lib/api';
-import type { LookupKind } from '../lib/api-names';
+import type { LookupKind, SupplierReturnStatus } from '../lib/api-names';
 import { SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
@@ -39,6 +39,7 @@ import { RECENT_PATHS, type RecentEntry } from '../lib/recent';
 import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
 import { productTypeIcon, typeAfter } from '../products/product-types';
+import { supplierReturnStatusWord } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
 import { KIND_LABELS, LIST_LABELS, listOf, pathOf } from './lookup-kinds';
 import { lookupLongEnough } from './lookup-minimum';
@@ -370,10 +371,21 @@ function LookupField({
                       sx={{ color: 'text.secondary' }}
                     >
                       {/* An item's code, and its type as a word beside its
-                        icon, since Items holds every type (#548). */}
+                        icon, since Items holds every type (#548); a
+                        supplier return's supplier, and where it stands
+                        (ADR-098, R8). */}
                       {option.result.detail}
                       {option.result.type &&
                         typeAfter(option.result.type, intl)}
+                      {option.kind === 'supplierReturn' &&
+                        option.result.status && (
+                          <>
+                            {SEPARATOR}
+                            {supplierReturnStatusWord(
+                              option.result.status as SupplierReturnStatus,
+                            )}
+                          </>
+                        )}
                     </Typography>
                   )
                 )}
@@ -453,7 +465,7 @@ function Beside({ kind, result }: { kind: LookupKind; result: LookupResult }) {
         {
           id: 'search.kindOne',
           defaultMessage:
-            '{kind, select, order {Order} invoice {Invoice} creditNote {Credit note} lot {Lot} item {Item} partner {Partner} productionRun {Production run} returnAuthorization {Return} other {Record}}',
+            '{kind, select, order {Order} invoice {Invoice} creditNote {Credit note} lot {Lot} item {Item} partner {Partner} productionRun {Production run} returnAuthorization {Return} supplierReturn {Supplier return} other {Record}}',
         },
         { kind },
       ),

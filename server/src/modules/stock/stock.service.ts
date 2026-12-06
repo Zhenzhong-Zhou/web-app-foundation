@@ -48,6 +48,7 @@ const OUTBOUND: ReadonlySet<MovementReason> = new Set([
   'shipment',
   'consumption',
   'sample',
+  'supplier_return',
 ]);
 
 /**
@@ -55,7 +56,8 @@ const OUTBOUND: ReadonlySet<MovementReason> = new Set([
  * a retention bin, a quarantine shelf — may never be their source (ADR-042).
  * Consumption is not among them: it stays in the building, and a run's own
  * location is often marked unavailable precisely because it is work in
- * progress.
+ * progress. Nor is a supplier return's ship back: goods set apart at such
+ * a place are what goes back, and this is their way out (ADR-098, R3).
  */
 const LEAVES_THE_BUSINESS: ReadonlySet<MovementReason> = new Set([
   'shipment',

@@ -51,6 +51,8 @@ A movement cannot be changed. To put a quantity right, use **Correct the count**
 - **Made** and **Used in a run**: what a run made, and what it used.
 - **Sampled**: stock given away.
 - **Returned**: stock a customer sent back.
+- **Returned to supplier**: stock a ship back took out and sent to its supplier, each lot from the shelves it left. A customer’s return stays **Returned**.
+- **Ship back undone**: stock a ship back took out, put back on the shelf each lot left, read in Movements as “Corrected: ship back undone”.
 - **Deleted user**: someone whose account was deleted. Their movements stay.
 
 See also [Inventory](/inventory) and [Trace a lot](/lots).

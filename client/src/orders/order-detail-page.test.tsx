@@ -9,6 +9,7 @@ import type {
   OrderReceipt,
   PickList,
   ShipFromPlace,
+  SupplierReturnSummary,
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
@@ -176,12 +177,125 @@ describe('OrderDetailPage lines', () => {
       serve(order(confirmed));
       renderPage();
 
-      // Receive on the row, the corrections in its menu.
+      // Receive on the row, named for it, the corrections in its menu.
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByRole('button', { name: 'Receive' })).toBeInTheDocument();
+      expect(
+        row.getByRole('button', { name: 'Receive WIDGET-1' }),
+      ).toBeInTheDocument();
       expect(await actionsOf('WIDGET-1')).toEqual(
         expect.arrayContaining(['Receive', 'Edit', 'Close short']),
       );
+    });
+
+    /**
+     * Two lines, two buttons that both said Receive, told apart only by
+     * the ⋮ beside each (#706): each now names its line, the word shown
+     * first, so a screen reader and voice control reach the right one.
+     */
+    it('names each line’s Receive for its line', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [orderLine(), orderLine({ id: 'line-2', sku: 'WIDGET-2' })],
+        }),
+      );
+      renderPage();
+
+      const first = within(await rowFor('WIDGET-1'));
+      const second = within(await rowFor('WIDGET-2'));
+      expect(
+        first.getByRole('button', { name: 'Receive WIDGET-1' }),
+      ).toHaveTextContent('Receive');
+      expect(
+        second.getByRole('button', { name: 'Receive WIDGET-2' }),
+      ).toHaveTextContent('Receive');
+    });
+
+    /**
+     * Each figure says what it counts (#706), kilograms beside bottles on
+     * one order, and Kept is the server's, received less shipped back
+     * (#25), never worked out here.
+     */
+    it('draws no Returned or Kept on a purchase nothing went back from', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [
+            orderLine({
+              quantityOrdered: '48.0000',
+              quantityFulfilled: '30.0000',
+              quantityKept: '30.0000',
+              quantityOutstanding: '18.0000',
+            }),
+          ],
+        }),
+      );
+      renderPage();
+
+      const table = (await rowFor('WIDGET-1')).closest('table')!;
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+      expect(headers).not.toContain('Returned');
+      expect(headers).not.toContain('Kept after returns');
+    });
+
+    it('writes each line’s figures with its unit, Kept as the server sends it', async () => {
+      serve(
+        order({
+          ...confirmed,
+          lines: [
+            orderLine({
+              quantityOrdered: '48.0000',
+              quantityFulfilled: '30.0000',
+              quantityReturned: '6.0000',
+              quantityKept: '24.0000',
+              quantityOutstanding: '18.0000',
+            }),
+            orderLine({
+              id: 'line-2',
+              unitOfMeasure: 'kg',
+              quantityOrdered: '5.0000',
+              quantityFulfilled: '2.5000',
+              quantityKept: '2.5000',
+              quantityOutstanding: '2.5000',
+            }),
+          ],
+        }),
+      );
+      renderPage();
+
+      const row = await rowFor('WIDGET-1');
+      const table = row.closest('table')!;
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+      expect(headers.slice(2, 7)).toEqual([
+        'Ordered',
+        'Received',
+        'Returned',
+        'Kept after returns',
+        'Outstanding',
+      ]);
+      const figures = (tr: HTMLElement) =>
+        within(tr)
+          .getAllByRole('cell')
+          .slice(2, 7)
+          .map((cell) => cell.textContent);
+      expect(figures(row)).toEqual([
+        '48 each',
+        '30 each',
+        '6 each',
+        '24 each',
+        '18 each',
+      ]);
+      expect(figures(await rowFor('WIDGET-2'))).toEqual([
+        '5 kg',
+        '2.5 kg',
+        '0 kg',
+        '2.5 kg',
+        '2.5 kg',
+      ]);
     });
 
     it('does not offer add or remove', async () => {
@@ -275,10 +389,11 @@ describe('OrderDetailPage lines', () => {
       serve(closed);
       renderPage();
 
-      // Without padding zeros, as quantities read (ADR-055).
+      // Without padding zeros, as quantities read (ADR-055), each with
+      // its unit (#706).
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByText('40')).toBeInTheDocument();
-      expect(row.getByText('10')).toBeInTheDocument();
+      expect(row.getByText('40 each')).toBeInTheDocument();
+      expect(row.getByText('10 each')).toBeInTheDocument();
     });
 
     it('shows that it is closed instead of an outstanding quantity', async () => {
@@ -318,7 +433,7 @@ describe('OrderDetailPage lines', () => {
       renderPage(['orders.view']);
 
       const row = within(await rowFor('WIDGET-1'));
-      expect(row.getByText('35')).toBeInTheDocument();
+      expect(row.getByText('35 each')).toBeInTheDocument();
       expect(await actionsOf('WIDGET-1')).toEqual([]);
     });
 
@@ -782,6 +897,133 @@ describe('OrderDetailPage lines', () => {
       expect(await screen.findByText('No returns yet')).toBeVisible();
     });
 
+    /**
+     * #671's 4: the tab holds both, Authorized and Came back, under the one
+     * count the server sends; each authorization with its status and its
+     * goods as the server sums them, a link to its page.
+     */
+    it('holds Authorized and Came back under one count, each authorization with its goods and a link to its page', async () => {
+      serveSale([], { counts: { ...order().counts, returns: 2 } });
+      server.use(
+        http.get('/api/v1/orders/:id/returns', () =>
+          HttpResponse.json([
+            {
+              id: 'return-1',
+              toLocationId: 'location-1',
+              returnAuthorizationId: 'rma-12',
+              reason: null,
+              note: null,
+              createdAt: '2026-11-30T18:00:00.000Z',
+              items: [],
+            },
+          ]),
+        ),
+        http.get('/api/v1/return-authorizations', () =>
+          HttpResponse.json({
+            entries: [
+              {
+                id: 'rma-12',
+                number: 'RMA-000012',
+                status: 'open',
+                orderId: 'order-1',
+                orderNumber: 'SO-000001',
+                orderReference: null,
+                partnerId: 'partner-1',
+                partnerName: 'Acme Supplies',
+                reason: 'Cracked in transit',
+                expectsGoods: true,
+                quantities: {
+                  unit: 'each',
+                  expected: '5.0000',
+                  back: '2.0000',
+                  toCome: '3.0000',
+                },
+                allBack: false,
+                createdAt: '2026-11-29T18:00:00.000Z',
+              },
+            ],
+            nextCursor: null,
+          }),
+        ),
+      );
+      renderPage(
+        [...SALE_PERMISSIONS, 'return_authorizations.view'],
+        '/orders/order-1?tab=returns',
+      );
+
+      expect(
+        await screen.findByRole('tab', { name: /^Returns.*2/, selected: true }),
+      ).toBeVisible();
+      expect(
+        await screen.findByRole('heading', { name: 'Authorized' }),
+      ).toBeVisible();
+      expect(screen.getByRole('link', { name: 'RMA-000012' })).toHaveAttribute(
+        'href',
+        '/return-authorizations/rma-12',
+      );
+      expect(
+        screen.getByText('5 expected, 2 back, 3 still to come'),
+      ).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Came back' })).toBeVisible();
+      expect(
+        screen.getByRole('link', { name: 'Against RMA-000012' }),
+      ).toBeVisible();
+    });
+
+    /**
+     * #671's 9: with neither, one line says so and both actions are there
+     * for whoever may press each; a reader who may do neither gets the
+     * line alone.
+     */
+    it('says nothing was authorized and nothing came back, offering Authorize a return and Take a return to whoever may', async () => {
+      const shippedLine = [
+        orderLine({
+          quantityFulfilled: '6.0000',
+          quantityOutstanding: '34.0000',
+        }),
+      ];
+      serveSale([], { lines: shippedLine });
+      server.use(
+        http.get('/api/v1/return-authorizations', () =>
+          HttpResponse.json({ entries: [], nextCursor: null }),
+        ),
+      );
+      const { unmount } = renderPage(
+        [
+          ...SALE_PERMISSIONS,
+          'return_authorizations.view',
+          'return_authorizations.create',
+        ],
+        '/orders/order-1?tab=returns',
+      );
+
+      expect(
+        await screen.findByText(
+          'Nothing was authorized and nothing has come back.',
+        ),
+      ).toBeVisible();
+      const panel = screen.getByRole('tabpanel');
+      expect(
+        within(panel).getByRole('button', { name: 'Authorize a return' }),
+      ).toBeVisible();
+      expect(
+        within(panel).getByRole('button', { name: 'Take a return' }),
+      ).toBeVisible();
+      unmount();
+
+      // Neither permission: the line alone, in words that claim nothing
+      // about authorizations it may not see.
+      serveSale([], { lines: shippedLine });
+      renderPage(['orders.view'], '/orders/order-1?tab=returns');
+
+      expect(
+        await screen.findByText('Nothing has come back on this order.'),
+      ).toBeVisible();
+      expect(
+        within(screen.getByRole('tabpanel')).queryByRole('button'),
+      ).not.toBeInTheDocument();
+    });
+
     // A voided invoice no longer bills the shipment; it can be billed again.
     it('ignores a voided invoice', async () => {
       serveSale([invoice({ status: 'voided' })]);
@@ -810,9 +1052,11 @@ describe('OrderDetailPage lines', () => {
 
     /**
      * An RMA is customer service's (ADR-047): its own permission, offered
-     * on a sale once anything has shipped.
+     * on a sale once anything has shipped; its dialog says its moment
+     * first, the promise before the goods come back (#671's 6).
      */
-    it('offers Authorize a return on a sale that shipped', async () => {
+    it('offers Authorize a return on a sale that shipped, its dialog saying its moment first', async () => {
+      const user = userEvent.setup();
       serveSale([], {
         lines: [
           orderLine({
@@ -823,9 +1067,16 @@ describe('OrderDetailPage lines', () => {
       });
       renderPage([...SALE_PERMISSIONS, 'return_authorizations.create']);
 
-      expect(
+      await user.click(
         await screen.findByRole('button', { name: 'Authorize a return' }),
-      ).toBeInTheDocument();
+      );
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Authorize a return',
+      });
+      expect(
+        within(dialog).getAllByText(/./, { selector: 'p' })[0],
+      ).toHaveTextContent('Before the goods come back. Stock does not change.');
     });
 
     it('offers it neither before anything shipped nor without the permission', async () => {
@@ -1150,7 +1401,9 @@ describe('OrderDetailPage without prices', () => {
     renderPage(WAREHOUSE);
 
     const row = within(await rowFor('WIDGET-1'));
-    expect(row.getByRole('button', { name: 'Receive' })).toBeInTheDocument();
+    expect(
+      row.getByRole('button', { name: 'Receive WIDGET-1' }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('columnheader', { name: 'Unit price' }),
     ).not.toBeInTheDocument();
@@ -1612,5 +1865,236 @@ describe('OrderDetailPage, the pick list (ADR-097, R6 and R7)', () => {
     expect(
       screen.getByText(/Full cases only\.\s+Leave at the side door\./),
     ).toBeInTheDocument();
+  });
+});
+
+/** A return to the supplier as Returns, To suppliers lists it (ADR-098). */
+const WAITING: SupplierReturnSummary = {
+  id: 'sr-7',
+  number: 'SR-000007',
+  status: 'sent',
+  partnerId: 'partner-1',
+  partnerName: 'Acme Supplies',
+  orderId: 'order-1',
+  orderNumber: 'PO-000001',
+  supplierReturnNumber: 'PX-RMA-8821',
+  raisedOn: '2026-11-20',
+  createdAt: '2026-11-20T18:00:00.000Z',
+  shippedAt: '2026-11-22T18:00:00.000Z',
+  daysWaiting: 12,
+  goods: {
+    sku: 'WIDGET-1',
+    description: 'Widget 1',
+    quantity: '12.0000',
+    unitOfMeasure: 'each',
+  },
+  lineCount: 2,
+};
+
+describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
+  it('reads Returned on its lines and its Returns tab by the server’s count, each return with its wait and goods, never the sale’s note', async () => {
+    const user = userEvent.setup();
+    setOrganizationTimeZone('America/Vancouver');
+    serve(
+      order({
+        status: 'confirmed',
+        counts: { shipments: 0, voidedShipments: 0, returns: 1, documents: 0 },
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityOutstanding: '0.0000',
+            quantityReturned: '12.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    let asked: URL | null = null;
+    server.use(
+      http.get('/api/v1/supplier-returns', ({ request }) => {
+        asked = new URL(request.url);
+        return HttpResponse.json({
+          entries: [WAITING],
+          nextCursor: null,
+          counts: null,
+        });
+      }),
+    );
+    renderPage();
+
+    const row = await rowFor('WIDGET-1');
+    const table = row.closest('table')!;
+    expect(
+      within(table).getByRole('columnheader', { name: 'Returned' }),
+    ).toBeVisible();
+    expect(within(row).getByText('12 each')).toBeVisible();
+    expect(screen.queryByText(/raise a new sale/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByRole('link', { name: 'SR-000007' }),
+    ).toHaveAttribute('href', '/supplier-returns/sr-7');
+    expect(asked!.searchParams.get('orderId')).toBe('order-1');
+    expect(screen.getByText('Waiting for the supplier')).toBeVisible();
+    expect(screen.getByText('12 days')).toBeVisible();
+    expect(screen.getByText('Widget 1, 12 each and 1 more')).toBeVisible();
+    expect(screen.getByText('Nov 22, 2026')).toBeVisible();
+  });
+
+  it('offers Return to supplier… on its Returns tab, and before anything is received says to receive first', async () => {
+    const user = userEvent.setup();
+    const noReturns = () =>
+      server.use(
+        http.get('/api/v1/supplier-returns', () =>
+          HttpResponse.json({ entries: [], nextCursor: null, counts: null }),
+        ),
+      );
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    noReturns();
+    const { unmount } = renderPage();
+    await user.click(await screen.findByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByText('Nothing has been returned to the supplier.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Return to supplier…' }),
+    ).toBeVisible();
+    unmount();
+
+    serve(order({ status: 'confirmed', lines: [orderLine({})] }));
+    noReturns();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByText(
+        'Nothing has been received on this purchase yet, so nothing can go back. Receive the goods first.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Return to supplier…' }),
+    ).not.toBeInTheDocument();
+  });
+
+  /**
+   * A replacement comes on the same purchase (ADR-098, R6): what the
+   * server sends as still to come for it reads in a column of its own,
+   * after Returned, a dash on a line with none, and the line's Receive is
+   * offered again; with nothing to come, no column.
+   */
+  it('reads Replacement to come as the server sends it, and offers Receive for it', async () => {
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityOrdered: '48.0000',
+            quantityFulfilled: '48.0000',
+            quantityReturned: '4.0000',
+            quantityKept: '44.0000',
+            quantityOutstanding: '4.0000',
+            quantityReplacementToCome: '4.0000',
+          }),
+          orderLine({
+            id: 'line-2',
+            quantityOrdered: '10.0000',
+            quantityFulfilled: '10.0000',
+            quantityKept: '10.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const row = await rowFor('WIDGET-1');
+    const table = row.closest('table')!;
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers.slice(2, 8)).toEqual([
+      'Ordered',
+      'Received',
+      'Returned',
+      'Replacement to come',
+      'Kept after returns',
+      'Outstanding',
+    ]);
+    const figures = (tr: HTMLElement) =>
+      within(tr)
+        .getAllByRole('cell')
+        .slice(2, 8)
+        .map((cell) => cell.textContent);
+    expect(figures(row)).toEqual([
+      '48 each',
+      '48 each',
+      '4 each',
+      '4 each',
+      '44 each',
+      '4 each',
+    ]);
+    expect(figures(await rowFor('WIDGET-2'))[3]).toBe('—');
+    expect(
+      within(row).getByRole('button', { name: 'Receive WIDGET-1' }),
+    ).toBeVisible();
+  });
+
+  it('draws no Replacement to come where nothing is to come', async () => {
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '4.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    const table = (await rowFor('WIDGET-1')).closest('table')!;
+    expect(
+      within(table).queryByRole('columnheader', {
+        name: 'Replacement to come',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the sale’s note on a sale whose goods came back', async () => {
+    serve(
+      order({
+        number: 'SO-000001',
+        direction: 'sale',
+        status: 'fulfilled',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityReturned: '2.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        'Returns don’t reopen an item. To send replacements, raise a new sale.',
+      ),
+    ).toBeVisible();
   });
 });

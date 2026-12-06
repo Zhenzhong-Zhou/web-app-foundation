@@ -5,37 +5,9 @@ import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { dayIn } from '../../common/today';
 import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
-import {
-  DEFAULT_NUMBERING,
-  documentNumbering,
-  lotFormerCodes,
-  lots,
-} from '../../database/schema';
+import { lotFormerCodes, lots } from '../../database/schema';
 import { calendarDay, t } from '../../i18n/translate';
-import { takeNumber } from './document-numbers';
-
-/**
- * Writes the lot series' default for an organization that has none
- * (ADR-094): one registered by the release still serving while the deploy
- * went on, which wrote the five document series alone. Every other
- * organization has its row, from migration 0083 or its registration, and
- * this writes nothing.
- */
-export async function openLotSeries(
-  tx: Transaction,
-  organizationId: string,
-): Promise<void> {
-  await tx
-    .insert(documentNumbering)
-    .values({ organizationId, documentType: 'lot', ...DEFAULT_NUMBERING.lot })
-    // The series' own key, so no other conflict is ever swallowed.
-    .onConflictDoNothing({
-      target: [
-        documentNumbering.organizationId,
-        documentNumbering.documentType,
-      ],
-    });
-}
+import { openSeries, takeNumber } from './document-numbers';
 
 /**
  * A code for a lot the organization makes for itself, where a delivery
@@ -58,7 +30,11 @@ export async function takeLotCode(
   variantId: string,
 ): Promise<string> {
   const day = await todayOf(tx, organizationId);
-  await openLotSeries(tx, organizationId);
+  // The lot series' default for an organization that has none (ADR-094):
+  // one registered by the release still serving while the deploy went on,
+  // which wrote the five document series alone. Every other organization
+  // has its row, from migration 0083 or its registration.
+  await openSeries(tx, organizationId, 'lot');
 
   for (;;) {
     const code = await takeNumber(tx, organizationId, 'lot', day);

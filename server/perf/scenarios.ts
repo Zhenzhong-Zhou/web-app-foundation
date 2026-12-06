@@ -73,6 +73,16 @@ export interface Org {
    * ship, with no pick list and with one (ADR-097, R10).
    */
   shipCases: { unprinted: ShipCase; printed: ShipCase };
+  /**
+   * Supplier returns (ADR-098, R11), found: a closed one and an open one
+   * with the most lines, and the confirmed purchase received in full with
+   * the most lines, whose returnable goods are read.
+   */
+  supplierReturns: {
+    closedId: string;
+    openId: string;
+    mostLinesOrderId: string;
+  };
 }
 
 /** A sale to ship and what a shipment of it would ask for. */
@@ -241,6 +251,7 @@ export async function discover(
   }
 
   const shipCases = await findShipCases(session);
+  const supplierReturns = await findSupplierReturns(session);
 
   // Two weeks after seeding, the newcomer's Home is anyone's: still timed,
   // but no longer what its name says.
@@ -268,6 +279,60 @@ export async function discover(
     valuationCursor,
     siteId: site.id,
     shipCases,
+    supplierReturns,
+  };
+}
+
+/** Pages of purchases looked through for the one with the most lines. */
+const PURCHASE_PAGES = 5;
+
+/**
+ * Supplier returns, found and not assumed (ADR-098, R11): of the closed
+ * ones and the open ones, the first page's with the most lines, and of the
+ * purchases received in full, the latest pages' with the most lines. A
+ * volume seeded before the returns has none: perf names it and stops.
+ * Untimed.
+ */
+async function findSupplierReturns(
+  session: Session,
+): Promise<Org['supplierReturns']> {
+  const mostLines = async (status: string) => {
+    const { entries } = await session.json<{
+      entries: { id: string; lineCount: number }[];
+    }>('GET', `/supplier-returns?status=${status}&limit=50`);
+    const [most] = [...entries].sort((a, b) => b.lineCount - a.lineCount);
+    if (!most) {
+      throw new Error(
+        `${session.label} has no ${status} supplier return. Was it seeded with seed:volume since ADR-098, which writes them?`,
+      );
+    }
+    return most.id;
+  };
+
+  let cursor: string | null = null;
+  let mostLinesOrder: { id: string; lineCount: number } | undefined;
+  for (let page = 0; page < PURCHASE_PAGES; page++) {
+    const url: string = `/orders?direction=purchase&status=confirmed&fulfillment=all${cursor ? `&before=${cursor}` : ''}`;
+    const { entries, nextCursor } = await session.json<{
+      entries: { id: string; lineCount: number }[];
+      nextCursor: string | null;
+    }>('GET', url);
+    for (const entry of entries) {
+      if (!mostLinesOrder || entry.lineCount > mostLinesOrder.lineCount) {
+        mostLinesOrder = entry;
+      }
+    }
+    if (!nextCursor) break;
+    cursor = nextCursor;
+  }
+  if (!mostLinesOrder) {
+    throw new Error(`${session.label} has no purchase received in full.`);
+  }
+
+  return {
+    closedId: await mostLines('closed'),
+    openId: await mostLines('open'),
+    mostLinesOrderId: mostLinesOrder.id,
   };
 }
 
@@ -460,6 +525,28 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     preview(
       'POST /orders/:id/shipments/preview (printed)',
       (org) => org.shipCases.printed,
+    ),
+    // Returns, To suppliers (ADR-098, R11): the list with its counts, the
+    // quick filter that waits for the supplier, a closed return's page,
+    // the shelves Ship back proposes for an open one, and what may still
+    // go back for the purchase with the most lines.
+    read('GET /supplier-returns', () => '/supplier-returns'),
+    read(
+      'GET /supplier-returns?status=sent',
+      () => '/supplier-returns?status=sent',
+    ),
+    read(
+      'GET /supplier-returns/:id',
+      (org) => `/supplier-returns/${org.supplierReturns.closedId}`,
+    ),
+    read(
+      'GET /supplier-returns/:id/ship-back',
+      (org) => `/supplier-returns/${org.supplierReturns.openId}/ship-back`,
+    ),
+    read(
+      'GET /supplier-returns/returnable/:orderId',
+      (org) =>
+        `/supplier-returns/returnable/${org.supplierReturns.mostLinesOrderId}`,
     ),
     // Inventory's grouped read (ADR-093): a row per code, its counts and
     // a code's places, and the Lot view. Its search is by part of a lot's
@@ -706,6 +793,8 @@ interface Bench {
   listed: string;
   /** A sale of several hot items for Ship of many lines, one of its own. */
   many: { orderId: string; lines: { lineId: string }[] };
+  /** Open supplier returns of its own, one unit each, to ship back. */
+  toShipBack: string[];
   shipments: string[];
   drafts: { invoiceId: string; lineId: string }[];
   issued: { invoiceId: string; lineId: string }[];
@@ -785,11 +874,29 @@ export class WriteChain {
         ),
         listed: await openListedSale(org, `${reference}L`),
         many: await openManyLineSale(org, many, need, `${reference}M`),
+        toShipBack: await openSupplierReturns(org, hot, need, `${reference}R`),
         shipments: [],
         drafts: [],
         issued: [],
       };
     });
+  }
+
+  /**
+   * Ship back (ADR-098, R3; R11): an open return of one unit of a lot
+   * received for it, its shelf proposed by the server. Each connection
+   * has a purchase and a lot of its own, so no two wait on one product's
+   * lock (ADR-045), and the run goes before any other write that takes
+   * stock from the hot items, so what it ships back is still there.
+   */
+  shipBack(): Scenario {
+    return this.write('POST supplier-returns/:id/ship-back', (bench, _w, n) =>
+      bench.org.session.send(
+        'POST',
+        `/supplier-returns/${fixture(bench.toShipBack, n, 'open supplier return')}/ship-back`,
+        {},
+      ),
+    );
   }
 
   /** One unit into a new lot on the dock: a receipt that creates a lot. */
@@ -1183,6 +1290,53 @@ async function openOrder(
   });
 
   return { orderId: order.id, lineId: order.lines[0].id, reference };
+}
+
+/**
+ * `count` open supplier returns, one unit each, of a lot of its own: a
+ * purchase of the hot item, received whole into a new lot on its shelf,
+ * and a return raised against it for each unit (ADR-098, R1). Untimed.
+ */
+async function openSupplierReturns(
+  org: Org,
+  hot: Hot,
+  count: number,
+  reference: string,
+): Promise<string[]> {
+  const purchase = await openOrder(
+    org,
+    'purchase',
+    hot.variantId,
+    count + 5,
+    reference,
+  );
+  const { movement } = await org.session.json<{
+    movement: { lotId: string | null };
+  }>('POST', `/orders/${purchase.orderId}/lines/${purchase.lineId}/receipts`, {
+    toLocationId: hot.locationId,
+    quantity: String(count + 5),
+    lot: { code: `SB-${reference}`, expiresAt: calendarDay(400) },
+  });
+  if (!movement.lotId) throw new Error(`${reference} received into no lot`);
+
+  const ids: string[] = [];
+  for (let unit = 0; unit < count; unit++) {
+    const { supplierReturn } = await org.session.json<{
+      supplierReturn: { id: string };
+    }>('POST', '/supplier-returns', {
+      orderId: purchase.orderId,
+      lines: [
+        {
+          variantId: hot.variantId,
+          lots: [{ lotId: movement.lotId, quantity: '1' }],
+          reason: 'damaged',
+          answerWanted: 'credit',
+        },
+      ],
+    });
+    ids.push(supplierReturn.id);
+  }
+  return ids;
 }
 
 /**

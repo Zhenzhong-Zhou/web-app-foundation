@@ -1414,6 +1414,7 @@ export type OrganizationProfile = {
   licenceRequired: boolean;
   shipNeedsPickList: boolean;
   shipNeedsSecondCheck: boolean;
+  shipBackNeedsSupplierReturnNumber: boolean;
   documentLanguage: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1447,6 +1448,7 @@ export type UpdateOrganizationDto = {
   licenceRequired?: boolean;
   shipNeedsPickList?: boolean;
   shipNeedsSecondCheck?: boolean;
+  shipBackNeedsSupplierReturnNumber?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans';
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   requiredNameLanguages?: Array<'en' | 'fr-CA' | 'zh-Hans'>;
@@ -1874,12 +1876,13 @@ export type RecordedMovementEnvelope = {
 };
 
 export type MovementDocument = {
-  kind: 'run' | 'order';
+  kind: 'run' | 'order' | 'supplierReturn';
   id: string;
   number: string | null;
 };
 
 export type MovementRecipient = {
+  end: 'from' | 'to' | null;
   id: string;
   name: string;
 };
@@ -2234,6 +2237,20 @@ export type LotRecipient = {
   leftOn: string | null;
 };
 
+export type LotSentBack = {
+  supplierReturnId: string;
+  number: string;
+  supplierReturnNumber: string | null;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  lotId: string;
+  lotCode: string;
+  sku: string;
+  quantity: string;
+  leftOn: string | null;
+};
+
 export type LotTrace = {
   lot: TracedLot;
   balances: Array<LotBalance>;
@@ -2244,6 +2261,7 @@ export type LotTrace = {
   madeFrom: Array<RelatedLot>;
   wentInto: Array<RelatedLot>;
   recipients: Array<LotRecipient>;
+  sentBack: Array<LotSentBack>;
 };
 
 export type LineHold = {
@@ -2505,6 +2523,7 @@ export type LookupGroup = {
     | 'lot'
     | 'order'
     | 'partner'
+    | 'supplierReturn'
     | 'creditNote'
     | 'returnAuthorization'
     | 'item'
@@ -2589,6 +2608,8 @@ export type HomeCard = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences';
   hidden: boolean;
   count: number;
@@ -2607,6 +2628,8 @@ export type HomeDefaultLayout = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences'
   >;
   hidden: Array<
@@ -2619,6 +2642,8 @@ export type HomeDefaultLayout = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'licences'
   >;
   recent: boolean;
@@ -2643,6 +2668,8 @@ export type HomeLayoutDto = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'production'
     | 'licences'
   >;
@@ -2655,6 +2682,8 @@ export type HomeLayoutDto = {
     | 'costsWaiting'
     | 'invoicesToIssue'
     | 'returnsOpen'
+    | 'toShipBack'
+    | 'waitingForSupplier'
     | 'production'
     | 'licences'
   >;
@@ -2670,7 +2699,8 @@ export type RecentEntry = {
     | 'product'
     | 'partner'
     | 'return'
-    | 'priceList';
+    | 'priceList'
+    | 'supplierReturn';
   id: string;
   title: string | null;
   detail: string | null;
@@ -2690,7 +2720,8 @@ export type RecordOpenedDto = {
     | 'partner'
     | 'run'
     | 'return'
-    | 'priceList';
+    | 'priceList'
+    | 'supplierReturn';
   id: string;
 };
 
@@ -2764,6 +2795,7 @@ export type Numbering = {
   saleOrder: NumberingSeries;
   purchaseOrder: NumberingSeries;
   lot: NumberingSeries;
+  supplierReturn: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2786,6 +2818,7 @@ export type UpdateNumberingDto = {
   saleOrder: NumberingSeriesDto;
   purchaseOrder: NumberingSeriesDto;
   lot?: NumberingSeriesDto;
+  supplierReturn?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -2833,6 +2866,7 @@ export type LotCostEntry = {
     | 'correction'
     | 'opening';
   reason: string | null;
+  reasonDetail: string | null;
   quantity: string;
   value: string;
   unitPrice: string | null;
@@ -3292,9 +3326,11 @@ export type OrderLine = {
   quantityOrdered: string;
   quantityFulfilled: string;
   quantityReturned: string;
+  quantityKept: string;
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
+  quantityReplacementToCome: string;
   unitPrice?: string | null;
   currency?: string | null;
   priceSource?: 'list' | 'manual' | null;
@@ -3416,9 +3452,11 @@ export type AddedOrderLine = {
   quantityOrdered: string;
   quantityFulfilled: string;
   quantityReturned: string;
+  quantityKept: string;
   quantityCredited: string;
   quantityUnsettled: string;
   quantityOutstanding: string;
+  quantityReplacementToCome: string;
   unitPrice?: string | null;
   currency?: string | null;
   priceSource?: 'list' | 'manual' | null;
@@ -3786,6 +3824,13 @@ export type PickListEnvelope = {
   pickList: PickList;
 };
 
+export type ReturnAuthorizationQuantities = {
+  unit: string;
+  expected: string;
+  back: string;
+  toCome: string;
+};
+
 export type ReturnAuthorizationSummary = {
   id: string;
   number: string;
@@ -3797,6 +3842,8 @@ export type ReturnAuthorizationSummary = {
   partnerName: string;
   reason: string;
   expectsGoods: boolean;
+  quantities: ReturnAuthorizationQuantities | null;
+  allBack: boolean;
   createdAt: string;
 };
 
@@ -3810,6 +3857,7 @@ export type ReturnAuthorizationLine = {
   orderLineId: string;
   variantId: string;
   sku: string;
+  description: string;
   quantity: string;
   resolution: 'replace' | 'none' | 'credit';
   quantityReceived: string;
@@ -3829,6 +3877,8 @@ export type ReturnAuthorizationDetail = {
   invoiceNumber: string | null;
   reason: string;
   expectsGoods: boolean;
+  quantities: ReturnAuthorizationQuantities | null;
+  allBack: boolean;
   sendBackTo: ChosenSite | null;
   note: string | null;
   createdAt: string;
@@ -4135,6 +4185,318 @@ export type CreditNotePage = {
   nextCursor: string | null;
 };
 
+export type SupplierReturnGoods = {
+  sku: string;
+  description: string;
+  quantity: string;
+  unitOfMeasure: string;
+};
+
+export type SupplierReturnMoney = {
+  currency: string;
+  amount: string;
+};
+
+export type SupplierReturnSummary = {
+  id: string;
+  number: string;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  supplierReturnNumber: string | null;
+  raisedOn: string;
+  createdAt: string;
+  shippedAt: string | null;
+  daysWaiting: number | null;
+  goods: SupplierReturnGoods | null;
+  lineCount: number;
+  creditExpected?: Array<SupplierReturnMoney>;
+  creditReceived?: Array<SupplierReturnMoney> | null;
+};
+
+export type SupplierReturnCounts = {
+  open: number;
+  sent: number;
+  closed: number;
+  cancelled: number;
+  all: number;
+};
+
+export type SupplierReturnPage = {
+  entries: Array<SupplierReturnSummary>;
+  nextCursor: string | null;
+  counts: SupplierReturnCounts | null;
+};
+
+export type SupplierReturnablePlace = {
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  isAvailable: boolean;
+  quantity: string;
+};
+
+export type SupplierReturnableLot = {
+  lotId: string;
+  code: string;
+  supplierLot: string | null;
+  expiresAt: string | null;
+  came: string;
+  onReturns: string;
+  canStillGo: string;
+  onHand: string;
+  places: Array<SupplierReturnablePlace>;
+};
+
+export type SupplierReturnableLine = {
+  orderLineId: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  tracksLots: boolean;
+  received: string;
+  onReturns: string;
+  canStillGo: string;
+  unitPrice?: string | null;
+  currency?: string | null;
+  lots: Array<SupplierReturnableLot>;
+};
+
+export type SupplierReturnablePurchase = {
+  orderId: string;
+  orderNumber: string;
+  status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
+  partnerId: string;
+  partnerName: string;
+  lines: Array<SupplierReturnableLine>;
+};
+
+export type SupplierReturnablePurchaseEnvelope = {
+  purchase: SupplierReturnablePurchase;
+};
+
+export type SupplierReturnLot = {
+  lotId: string;
+  code: string;
+  supplierLot: string | null;
+  expiresAt: string | null;
+  quantity: string;
+};
+
+export type SupplierReturnPickablePlace = {
+  lotId: string | null;
+  lotCode: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  quantity: string;
+};
+
+export type SupplierReturnLine = {
+  replacement: 'waiting' | 'unexpected' | null;
+  id: string;
+  orderLineId: string | null;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  quantity: string;
+  reason:
+    | 'damaged'
+    | 'other'
+    | 'wrong_item'
+    | 'too_many'
+    | 'expired_or_quality'
+    | 'recalled';
+  answerWanted: 'replace' | 'none' | 'credit';
+  answer: 'replace' | 'none' | 'credit' | null;
+  unitPrice?: string | null;
+  currency?: string | null;
+  amount?: string | null;
+  replacementToCome: string | null;
+  lots: Array<SupplierReturnLot>;
+  pickableAt: Array<SupplierReturnPickablePlace>;
+};
+
+export type SupplierReturnCredit = {
+  currency: string;
+  kind: 'credit_note' | 'refund' | 'off_invoice';
+  reference: string | null;
+  creditDate: string;
+  amount?: string;
+  expected?: string | null;
+  difference?: string | null;
+  note?: string | null;
+};
+
+export type SupplierReturnDetail = {
+  id: string;
+  number: string;
+  status: 'open' | 'closed' | 'cancelled' | 'sent';
+  partnerId: string;
+  partnerName: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  supplierReturnNumber: string | null;
+  note: string | null;
+  raisedByName: string;
+  createdAt: string;
+  closedAt: string | null;
+  cancelledAt: string | null;
+  carrier: string | null;
+  trackingNumber: string | null;
+  collectedBy: string | null;
+  shippedAt: string | null;
+  shippedByName: string | null;
+  undoneAt: string | null;
+  undoneByName: string | null;
+  undoReason: string | null;
+  daysWaiting: number | null;
+  lines: Array<SupplierReturnLine>;
+  creditExpected?: Array<SupplierReturnMoney>;
+  valueLeft?: SupplierReturnMoney | null;
+  difference?: SupplierReturnMoney | null;
+  credits: Array<SupplierReturnCredit>;
+};
+
+export type SupplierReturnEnvelope = {
+  supplierReturn: SupplierReturnDetail;
+};
+
+export type SupplierReturnShipBackPlace = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  expired: boolean;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  isAvailable: boolean;
+  onHand: string;
+  quantity: string;
+};
+
+export type SupplierReturnShipBackNeed = {
+  lineId: string;
+  lotId: string | null;
+  quantity: string;
+  onHand: string;
+  short: boolean;
+};
+
+export type SupplierReturnShipBack = {
+  places: Array<SupplierReturnShipBackPlace>;
+  needs: Array<SupplierReturnShipBackNeed>;
+  shipBackNeedsSupplierReturnNumber: boolean;
+};
+
+export type SupplierReturnShipBackEnvelope = {
+  shipBack: SupplierReturnShipBack;
+};
+
+export type SupplierReturnLotDto = {
+  lotId: string;
+  quantity: string;
+};
+
+export type SupplierReturnLineDto = {
+  variantId: string;
+  quantity?: string;
+  lots?: Array<SupplierReturnLotDto>;
+  reason:
+    | 'damaged'
+    | 'wrong_item'
+    | 'too_many'
+    | 'expired_or_quality'
+    | 'recalled'
+    | 'other';
+  answerWanted: 'credit' | 'replace' | 'none';
+  unitPrice?: string;
+  currency?: string;
+};
+
+export type RaiseSupplierReturnDto = {
+  orderId?: string;
+  partnerId?: string;
+  supplierReturnNumber?: string;
+  note?: string;
+  lines: Array<SupplierReturnLineDto>;
+};
+
+export type SupplierReturnCreditPreviewLine = {
+  variantId: string;
+  unitPrice: string | null;
+  currency: string | null;
+  amount: string | null;
+};
+
+export type SupplierReturnCreditPreview = {
+  lines: Array<SupplierReturnCreditPreviewLine>;
+  creditExpected: Array<SupplierReturnMoney>;
+};
+
+export type SupplierReturnCreditPreviewEnvelope = {
+  credit: SupplierReturnCreditPreview;
+};
+
+export type UpdateSupplierReturnDto = {
+  supplierReturnNumber?: string;
+  note?: string;
+  lines?: Array<SupplierReturnLineDto>;
+};
+
+export type ShipBackPlaceDto = {
+  lineId: string;
+  lotId?: string;
+  locationId: string;
+  quantity: string;
+};
+
+export type ShipBackDto = {
+  places?: Array<ShipBackPlaceDto>;
+  carrier?: string;
+  trackingNumber?: string;
+  collectedBy?: string;
+};
+
+export type UndoShipBackDto = {
+  reason: string;
+};
+
+export type ShipBackDetailsDto = {
+  carrier?: string;
+  trackingNumber?: string;
+  collectedBy?: string;
+};
+
+export type SupplierAnswerLineDto = {
+  lineId: string;
+  answer: 'credit' | 'replace' | 'none';
+};
+
+export type SupplierCreditDto = {
+  currency: string;
+  kind: 'credit_note' | 'refund' | 'off_invoice';
+  reference?: string;
+  creditDate: string;
+  amount: string;
+  note?: string;
+};
+
+export type RecordSupplierAnswerDto = {
+  lines: Array<SupplierAnswerLineDto>;
+  credits?: Array<SupplierCreditDto>;
+};
+
 export type Health = {
   status: string;
   uptime: number;
@@ -4312,6 +4674,14 @@ export const AuditAction = {
   RETURN_AUTHORIZATION_RETURN_LINKED: 'return_authorization.return_linked',
   RETURN_AUTHORIZATION_REPLACEMENT_RAISED:
     'return_authorization.replacement_raised',
+  SUPPLIER_RETURN_CREATED: 'supplier_return.created',
+  SUPPLIER_RETURN_UPDATED: 'supplier_return.updated',
+  SUPPLIER_RETURN_CANCELLED: 'supplier_return.cancelled',
+  SUPPLIER_RETURN_SHIPPED_BACK: 'supplier_return.shipped_back',
+  SUPPLIER_RETURN_SHIP_BACK_UNDONE: 'supplier_return.ship_back_undone',
+  SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
+  SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
+  SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -4364,6 +4734,7 @@ export const ErrorCode = {
   PICKED_BY_NEEDED: 'picked_by_needed',
   CHECKED_BY_NEEDED: 'checked_by_needed',
   CHECKED_BY_SAME_PERSON: 'checked_by_same_person',
+  SUPPLIER_RETURN_NUMBER_NEEDED: 'supplier_return_number_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
 } as const;
 
@@ -4992,6 +5363,14 @@ export type AuditControllerListV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5113,6 +5492,14 @@ export type AuditControllerExportAuditV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5446,6 +5833,14 @@ export type WorkControllerActivityV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5567,6 +5962,14 @@ export type WorkControllerExportActivityV1Data = {
       | 'return_authorization.updated'
       | 'return_authorization.return_linked'
       | 'return_authorization.replacement_raised'
+      | 'supplier_return.created'
+      | 'supplier_return.updated'
+      | 'supplier_return.cancelled'
+      | 'supplier_return.shipped_back'
+      | 'supplier_return.ship_back_undone'
+      | 'supplier_return.shipment_updated'
+      | 'supplier_return.answered'
+      | 'supplier_return.answer_removed'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6549,6 +6952,7 @@ export type StockControllerListMovementsV1Data = {
     lotId?: string;
     locationId?: string;
     orderId?: string;
+    supplierReturnId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -6558,7 +6962,8 @@ export type StockControllerListMovementsV1Data = {
       | 'consumption'
       | 'sample'
       | 'return'
-      | 'lot_change';
+      | 'lot_change'
+      | 'supplier_return';
     from?: string;
     until?: string;
     order?: 'asc' | 'desc';
@@ -6600,6 +7005,7 @@ export type StockControllerExportMovementsV1Data = {
     lotId?: string;
     locationId?: string;
     orderId?: string;
+    supplierReturnId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -6609,7 +7015,8 @@ export type StockControllerExportMovementsV1Data = {
       | 'consumption'
       | 'sample'
       | 'return'
-      | 'lot_change';
+      | 'lot_change'
+      | 'supplier_return';
     from?: string;
     until?: string;
     order?: 'asc' | 'desc';
@@ -7976,6 +8383,7 @@ export type OrdersControllerListV1Data = {
     outstanding?: string;
     late?: string;
     fulfillment?: 'none' | 'part' | 'all';
+    returnable?: string;
     sort?: 'expectedAt';
     order?: 'asc' | 'desc';
     from?: string;
@@ -8024,6 +8432,7 @@ export type OrdersControllerExportOrdersV1Data = {
     outstanding?: string;
     late?: string;
     fulfillment?: 'none' | 'part' | 'all';
+    returnable?: string;
     sort?: 'expectedAt';
     order?: 'asc' | 'desc';
     from?: string;
@@ -8526,6 +8935,9 @@ export type ReturnAuthorizationsControllerListV1Response =
 
 export type ReturnAuthorizationsControllerCreateV1Data = {
   body: CreateReturnAuthorizationDto;
+  headers?: {
+    'accept-language'?: string;
+  };
   path?: never;
   query?: never;
   url: '/v1/return-authorizations';
@@ -8540,6 +8952,9 @@ export type ReturnAuthorizationsControllerCreateV1Response =
 
 export type ReturnAuthorizationsControllerGetV1Data = {
   body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
   path: {
     id: string;
   };
@@ -8967,6 +9382,277 @@ export type ProFormaControllerPdfV1Responses = {
 
 export type ProFormaControllerPdfV1Response =
   ProFormaControllerPdfV1Responses[keyof ProFormaControllerPdfV1Responses];
+
+export type SupplierReturnsControllerListReturnsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    status?: 'open' | 'sent' | 'closed' | 'cancelled';
+    partnerId?: string;
+    orderId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/supplier-returns';
+};
+
+export type SupplierReturnsControllerListReturnsV1Responses = {
+  200: SupplierReturnPage;
+};
+
+export type SupplierReturnsControllerListReturnsV1Response =
+  SupplierReturnsControllerListReturnsV1Responses[keyof SupplierReturnsControllerListReturnsV1Responses];
+
+export type SupplierReturnsControllerRaiseV1Data = {
+  body: RaiseSupplierReturnDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/supplier-returns';
+};
+
+export type SupplierReturnsControllerRaiseV1Responses = {
+  201: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerRaiseV1Response =
+  SupplierReturnsControllerRaiseV1Responses[keyof SupplierReturnsControllerRaiseV1Responses];
+
+export type SupplierReturnsControllerExportReturnsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    status?: 'open' | 'sent' | 'closed' | 'cancelled';
+    partnerId?: string;
+    orderId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/supplier-returns/export';
+};
+
+export type SupplierReturnsControllerExportReturnsV1Responses = {
+  200: unknown;
+};
+
+export type SupplierReturnsControllerReturnableV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    orderId: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/returnable/{orderId}';
+};
+
+export type SupplierReturnsControllerReturnableV1Responses = {
+  200: SupplierReturnablePurchaseEnvelope;
+};
+
+export type SupplierReturnsControllerReturnableV1Response =
+  SupplierReturnsControllerReturnableV1Responses[keyof SupplierReturnsControllerReturnableV1Responses];
+
+export type SupplierReturnsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}';
+};
+
+export type SupplierReturnsControllerGetV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerGetV1Response =
+  SupplierReturnsControllerGetV1Responses[keyof SupplierReturnsControllerGetV1Responses];
+
+export type SupplierReturnsControllerUpdateV1Data = {
+  body: UpdateSupplierReturnDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}';
+};
+
+export type SupplierReturnsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerUpdateV1Response =
+  SupplierReturnsControllerUpdateV1Responses[keyof SupplierReturnsControllerUpdateV1Responses];
+
+export type SupplierReturnsControllerShipBackPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/ship-back';
+};
+
+export type SupplierReturnsControllerShipBackPlanV1Responses = {
+  200: SupplierReturnShipBackEnvelope;
+};
+
+export type SupplierReturnsControllerShipBackPlanV1Response =
+  SupplierReturnsControllerShipBackPlanV1Responses[keyof SupplierReturnsControllerShipBackPlanV1Responses];
+
+export type SupplierReturnsControllerShipBackV1Data = {
+  body: ShipBackDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/ship-back';
+};
+
+export type SupplierReturnsControllerShipBackV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerShipBackV1Response =
+  SupplierReturnsControllerShipBackV1Responses[keyof SupplierReturnsControllerShipBackV1Responses];
+
+export type SupplierReturnsControllerPreviewCreditV1Data = {
+  body: RaiseSupplierReturnDto;
+  path?: never;
+  query?: never;
+  url: '/v1/supplier-returns/preview';
+};
+
+export type SupplierReturnsControllerPreviewCreditV1Responses = {
+  200: SupplierReturnCreditPreviewEnvelope;
+};
+
+export type SupplierReturnsControllerPreviewCreditV1Response =
+  SupplierReturnsControllerPreviewCreditV1Responses[keyof SupplierReturnsControllerPreviewCreditV1Responses];
+
+export type SupplierReturnsControllerCancelV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/cancel';
+};
+
+export type SupplierReturnsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerCancelV1Response =
+  SupplierReturnsControllerCancelV1Responses[keyof SupplierReturnsControllerCancelV1Responses];
+
+export type SupplierReturnsControllerUndoShipBackV1Data = {
+  body: UndoShipBackDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/undo-ship-back';
+};
+
+export type SupplierReturnsControllerUndoShipBackV1Responses = {
+  200: SupplierReturnEnvelope;
+};
+
+export type SupplierReturnsControllerUndoShipBackV1Response =
+  SupplierReturnsControllerUndoShipBackV1Responses[keyof SupplierReturnsControllerUndoShipBackV1Responses];
+
+export type SupplierReturnsControllerUpdateShipmentV1Data = {
+  body: ShipBackDetailsDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/shipment';
+};
+
+export type SupplierReturnsControllerUpdateShipmentV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerUpdateShipmentV1Response =
+  SupplierReturnsControllerUpdateShipmentV1Responses[keyof SupplierReturnsControllerUpdateShipmentV1Responses];
+
+export type SupplierReturnsControllerRecordAnswerV1Data = {
+  body: RecordSupplierAnswerDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/answer';
+};
+
+export type SupplierReturnsControllerRecordAnswerV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerRecordAnswerV1Response =
+  SupplierReturnsControllerRecordAnswerV1Responses[keyof SupplierReturnsControllerRecordAnswerV1Responses];
+
+export type SupplierReturnsControllerRemoveAnswerV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/supplier-returns/{id}/remove-answer';
+};
+
+export type SupplierReturnsControllerRemoveAnswerV1Responses = {
+  204: void;
+};
+
+export type SupplierReturnsControllerRemoveAnswerV1Response =
+  SupplierReturnsControllerRemoveAnswerV1Responses[keyof SupplierReturnsControllerRemoveAnswerV1Responses];
+
+export type SupplierReturnDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/supplier-returns/{id}/pdf';
+};
+
+export type SupplierReturnDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type SupplierReturnDocumentsControllerPdfV1Response =
+  SupplierReturnDocumentsControllerPdfV1Responses[keyof SupplierReturnDocumentsControllerPdfV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

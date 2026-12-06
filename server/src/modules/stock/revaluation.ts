@@ -16,7 +16,8 @@ import {
   AT_POOL_AVERAGE,
   lockPool,
   lockPools,
-  shipmentsReversed,
+  type Walked,
+  walkOf,
 } from './valuation';
 
 /**
@@ -28,7 +29,8 @@ import {
  * units moved since to another lot follows them there (ADR-094, D5); the
  * share for units still in the pool revalues the pool; the share for units
  * already gone is an `issued` row, recorded against the pool's history and
- * kept out of its balance. None flows on into anything those gone units
+ * kept out of its balance, until stock coming back brings its part back
+ * (valuation.ts, shippedAt). None flows on into anything those gone units
  * became — propagating through production is an open decision.
  */
 
@@ -41,11 +43,7 @@ interface Late {
 }
 
 /** The acquisition a late value belongs to, in one pool. */
-interface Acquisition {
-  /** The pool's lot; null for an item without lots. */
-  lotId: string | null;
-  /** Its value rows in the pool's history: a condition on `h`. */
-  rows: SQL;
+interface Acquisition extends Walked {
   /** How many units it brought, in all. */
   quantity: string;
   /** The late value, signed: what it is worth more, or less. */
@@ -110,13 +108,6 @@ interface Plan {
   issued: string;
   /** Each lot change that carried a part, and what that part comes to. */
   moves: { carried: Carried; hop: Plan }[];
-}
-
-/** A pool's lot, as a condition its index can serve. */
-function lotIs(column: SQL, lotId: string | null): SQL {
-  return lotId === null
-    ? sql`${column} is null`
-    : sql`${column} = ${lotId}::uuid`;
 }
 
 /**
@@ -188,29 +179,14 @@ async function spread(
 /**
  * Works out what a late value comes to in one pool, and in each pool it
  * follows stock to, before anything is written (ADR-094's amendment, "A late
- * cost follows each unit once").
- *
- * The walk takes the pool's rows in time order from the acquisition's first,
- * keeping how many of the acquisition's units the pool still holds. Each row
- * out takes them in proportion: its quantity times those units, over what
- * the pool held just before; the last unit out takes what is left. A row in
- * dilutes them, all but the acquisition's own rows, which add their units,
- * and a row that brings back stock a shipment took: an order's return, or a
- * voided shipment's reversal, from the shipments shipmentsReversed
- * (valuation.ts) names, their rows in this pool, stock back
- * from before lot tracking among them, by its lot change (review 74). It takes
- * back the units the shipment took, times the quantity coming back over the
- * quantity shipped, so they are in the pool again, and their share is not
- * issued. A return whose shipment took none, and a "Returned" receipt with
- * no order, bring nothing back. Once the pool holds none of the units and
- * no later row can bring any back, the walk stops.
+ * cost follows each unit once"), by its walk through the pool's history
+ * (walkOf, valuation.ts): the acquisition's units in the pool after each row.
  *
  * What a row out took goes where its stock went: a lot change's to its row
  * in, where the walk goes on (a hop, in that pool, the row in its
- * acquisition); any other row's to `issued`. Stock back by a later lot
- * change is a later row in, so it carries only what its own units carry and
- * a unit is never counted twice (#678). What the pool still holds is its
- * share and never more (#677). Units are kept to twelve places, each taken
+ * acquisition); any other row's to `issued`, until stock coming back brings
+ * it back (shippedAt). Units a row in brought back before the value came are
+ * in the pool again, and their share is not issued. Each unit is taken
  * exactly from what is left, so the parts add up to the acquisition.
  *
  * The value splits by those units, rounded to six places on the running
@@ -234,153 +210,7 @@ async function plan(
   const quantity = sql`${acquisition.quantity}::numeric`;
   const value = sql`${acquisition.value}::numeric`;
   const walked = await tx.execute(sql`
-    with recursive ledger as (
-      select h.id, h.kind, h.quantity, h.movement_id,
-             (${acquisition.rows}) as acquired,
-             coalesce(sum(h.quantity) over earlier, 0) as before
-      from stock_valuations h
-      where h.organization_id = ${organizationId}::uuid
-        and h.variant_id = ${variantId}::uuid
-        and ${lotIs(sql`h.lot_id`, acquisition.lotId)}
-      window earlier as (
-        order by h.id rows between unbounded preceding and 1 preceding
-      )
-    ),
-    history as (
-      select l.id, l.kind, l.quantity, l.movement_id, l.acquired, l.before,
-             row_number() over (order by l.id) as n
-      from ledger l
-      where l.quantity <> 0
-        and l.id >= (
-          select f.id from ledger f where f.acquired order by f.id limit 1
-        )
-    ),
-    -- Rows in that bring back stock a shipment took, and the shipments'
-    -- rows in this pool before them: those that may bring units back. A
-    -- row in by a lot change from before lot tracking is its stock back
-    -- from a shipment then: the return or reversal it follows, the row
-    -- before its own out of the pool with no lot, both in one transaction
-    -- under that pool's lock (StockService.recordWithin's fromBefore).
-    reversals as (
-      select r.id, m.reason, m.reference_type, m.reference_id
-      from history r
-      cross join lateral (
-        select r.movement_id as id
-        where r.kind = 'movement'
-        union all
-        select back.movement_id
-        from stock_movements c
-        join stock_valuations o
-          on o.organization_id = ${organizationId}::uuid
-         and o.movement_id = c.id
-         and o.kind = 'lot_change'
-         and o.quantity < 0
-        cross join lateral (
-          select p.movement_id, p.kind, p.quantity
-          from stock_valuations p
-          where p.organization_id = ${organizationId}::uuid
-            and p.variant_id = ${variantId}::uuid
-            and p.lot_id is null
-            and p.created_at = o.created_at
-            and p.id < o.id
-          order by p.id desc
-          limit 1
-        ) back
-        where r.kind = 'lot_change'
-          and c.organization_id = ${organizationId}::uuid
-          and c.id = r.movement_id
-          and c.reason_detail = 'from_before'
-          and back.kind = 'movement'
-          and back.quantity = -o.quantity
-      ) came
-      join stock_movements m
-        on m.organization_id = ${organizationId}::uuid
-       and m.id = came.id
-      where r.quantity > 0
-        and (
-          (m.reason = 'return' and m.reference_type = 'order_return')
-          or m.reference_type = 'shipment'
-        )
-    ),
-    backs as (
-      select r.id, array_agg(s.id) as shipments, -sum(s.quantity) as shipped
-      from reversals r
-      cross join lateral (
-        ${shipmentsReversed(
-          organizationId,
-          sql`r.reference_type`,
-          sql`r.reference_id`,
-        )}
-      ) reversed
-      join stock_movements sm
-        on sm.organization_id = ${organizationId}::uuid
-       and sm.variant_id = ${variantId}::uuid
-       and sm.reason = 'shipment'
-       and sm.reference_type = 'shipment'
-       and sm.reference_id = reversed.id
-      join stock_valuations s
-        on s.organization_id = ${organizationId}::uuid
-       and s.movement_id = sm.id
-       and s.kind = 'movement'
-       and s.variant_id = ${variantId}::uuid
-       and ${lotIs(sql`s.lot_id`, acquisition.lotId)}
-       and s.id < r.id
-      group by r.id
-    ),
-    steps as (
-      select h.n, h.id, h.quantity, h.acquired, h.before,
-             b.shipments, b.shipped,
-             exists (
-               select 1 from backs bb where h.id = any (bb.shipments)
-             ) as watched,
-             i.id as in_id, i.lot_id as to_lot_id,
-             max(case when h.acquired or b.id is not null then h.n end)
-               over () as needed
-      from history h
-      left join backs b on b.id = h.id
-      left join stock_valuations i
-        on h.kind = 'lot_change'
-       and h.quantity < 0
-       and i.organization_id = ${organizationId}::uuid
-       and i.movement_id = h.movement_id
-       and i.kind = 'lot_change'
-       and i.quantity > 0
-    ),
-    -- The acquisition's units in the pool after each row, and what each
-    -- shipment a later row brings back took of them.
-    walk (n, units, took, change) as (
-      select 0::bigint, 0::numeric, '{}'::jsonb, 0::numeric
-      union all
-      select k.n, w.units + d.change,
-             case
-               when k.watched
-                 then w.took || jsonb_build_object(k.id::text, -d.change)
-               else w.took
-             end,
-             d.change
-      from walk w
-      join steps k on k.n = w.n + 1
-      cross join lateral (
-        select case
-                 when k.acquired then k.quantity
-                 when k.quantity > 0 and k.shipped > 0 then
-                   round(
-                     k.quantity * (
-                       select coalesce(sum((w.took ->> t.id::text)::numeric), 0)
-                       from unnest(k.shipments) as t(id)
-                     ) / k.shipped,
-                     12
-                   )
-                 when k.quantity > 0 then 0
-                 when k.before + k.quantity <= 0 then -w.units
-                 else greatest(
-                   round(k.quantity * w.units / k.before, 12),
-                   -w.units
-                 )
-               end as change
-      ) d
-      where w.units <> 0 or k.n <= k.needed
-    ),
+    ${walkOf(organizationId, variantId, acquisition)},
     ended as (
       select w.units from walk w order by w.n desc limit 1
     ),

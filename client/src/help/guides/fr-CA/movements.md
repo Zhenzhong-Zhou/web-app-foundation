@@ -51,6 +51,8 @@ Un mouvement ne peut pas être modifié. Pour rétablir une quantité, utilisez 
 - **Fabriqué** et **Utilisé en fabrication** : ce qu’un ordre de fabrication a produit, et ce qu’il a utilisé.
 - **Envoyé en échantillon** : du stock donné.
 - **Retourné** : du stock renvoyé par un client.
+- **Retourné au fournisseur** : du stock qu’un renvoi a sorti et envoyé à son fournisseur, chaque lot des emplacements d’où il est parti. Le retour d’un client reste **Retourné**.
+- **Renvoi annulé** : du stock qu’un renvoi a sorti, remis sur l’étagère d’où chaque lot est parti, écrit dans Mouvements « Corrigé : renvoi annulé ».
 - **Utilisateur supprimé** : une personne dont le compte a été supprimé. Ses mouvements restent.
 
 Voir aussi [Inventaire](/inventory) et [Tracer un lot](/lots).

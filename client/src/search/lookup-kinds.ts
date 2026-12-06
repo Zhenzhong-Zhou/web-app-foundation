@@ -24,6 +24,10 @@ export const KIND_LABELS: Record<LookupKind, MessageDescriptor> =
       id: 'search.kind.returnAuthorization',
       defaultMessage: 'Returns',
     },
+    supplierReturn: {
+      id: 'search.kind.supplierReturn',
+      defaultMessage: 'Supplier returns',
+    },
   });
 
 /**
@@ -56,6 +60,8 @@ export function pathOf(kind: LookupKind, result: LookupResult): string {
       return `/production/${result.id}`;
     case 'returnAuthorization':
       return `/return-authorizations/${result.id}`;
+    case 'supplierReturn':
+      return `/supplier-returns/${result.id}`;
   }
 }
 
@@ -85,5 +91,8 @@ export function listOf(kind: LookupKind, query: string): string | null {
       return `/return-authorizations?${search}`;
     case 'creditNote':
       return `/credit-notes?${search}`;
+    // Returns, To suppliers (ADR-098, R8).
+    case 'supplierReturn':
+      return `/return-authorizations?tab=suppliers&${search}`;
   }
 }

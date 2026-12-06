@@ -56,6 +56,8 @@ On **Stock**, choose whether a sale ships only from a printed pick list. Off, th
 
 While it is on, a shipment that follows a list also needs **Picked by**, the name signed on it. Under it, **A second person checks each shipment** asks for **Checked by** too, another name than Picked by; leave it off where one person picks and checks. Turning **Ship needs a pick list** off turns this off with it.
 
+Beside them, **Ship back needs the supplier’s return number** keeps a return to a supplier from leaving until it has the supplier’s own number: **Ship back** says so in red and cannot be pressed. Off, the default, a missing number is only an amber warning, and the goods go all the same.
+
 It holds for the whole organization, every site alike, and each change is in the Activity log, with who made it and when.
 
 ## Branding {#branding}

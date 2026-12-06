@@ -666,6 +666,41 @@
       "when": 1796328436597,
       "tag": "0094_shipment_signed_names",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796422997395,
+      "tag": "0095_supplier_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796425251327,
+      "tag": "0096_supplier_returns_ship_back",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796437735239,
+      "tag": "0097_recent_supplier_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796459685685,
+      "tag": "0098_organization_ship_back_needs_supplier_return_number",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796494698893,
+      "tag": "0099_order_line_replacement",
+      "breakpoints": true
     }
   ]
 }

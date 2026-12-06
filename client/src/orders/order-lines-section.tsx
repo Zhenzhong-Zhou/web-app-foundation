@@ -25,8 +25,9 @@ import type { LineHold, OrderDetail, OrderLine } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { isZero } from '../lib/decimal';
-import { displayQuantity, formatMoney } from '../lib/format';
+import { displayQuantity, formatMoney, NO_VALUE } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
+import { displayWithUnit } from '../products/units';
 import { cutEdge } from '../theme/cut-edge';
 import { showsPrices } from './prices';
 import { doneLabel } from './status';
@@ -126,6 +127,25 @@ export function OrderLinesSection({
     right: totalRight,
     under,
   } = useHeldTotal();
+  /** Each figure with what it counts (#706): kilograms beside bottles. */
+  const counted = (quantity: string, line: OrderLine) =>
+    displayWithUnit(quantity, line.unitOfMeasure, intl);
+  /**
+   * Goods shipped back to their supplier to be replaced come again on the
+   * same line (ADR-098, R6): a column of its own while any is still to
+   * come, as the server works it out.
+   */
+  const replacing =
+    order.direction === 'purchase' &&
+    order.lines.some((line) => !isZero(line.quantityReplacementToCome));
+  /**
+   * Returned and Kept on a purchase only once something went back to its
+   * supplier (review 6): every purchase had them, ten columns, cut on a
+   * phone. A sale keeps them, its returns' columns since ADR-043.
+   */
+  const returns =
+    order.direction === 'sale' ||
+    order.lines.some((line) => !isZero(line.quantityReturned));
 
   return (
     <Box>
@@ -236,12 +256,22 @@ export function OrderLinesSection({
                   {doneLabel(order.direction)}
                 </TableCell>
                 {/* Beside shipped, never subtracted from it: that it
-                    shipped is the history a recall reads (ADR-043). */}
-                {order.direction === 'sale' && (
+                    shipped is the history a recall reads (ADR-043); on a
+                    purchase, what went back to the supplier beside what
+                    was received, which stays (ADR-098, A5). */}
+                {returns && (
                   <TableCell align="right">
                     {intl.formatMessage({
                       id: 'inventory.trace.returned',
                       defaultMessage: 'Returned',
+                    })}
+                  </TableCell>
+                )}
+                {replacing && (
+                  <TableCell align="right">
+                    {intl.formatMessage({
+                      id: 'orders.lines.replacementToCome',
+                      defaultMessage: 'Replacement to come',
                     })}
                   </TableCell>
                 )}
@@ -252,6 +282,17 @@ export function OrderLinesSection({
                     {intl.formatMessage({
                       id: 'orders.lines.credited',
                       defaultMessage: 'Credited',
+                    })}
+                  </TableCell>
+                )}
+                {/* What stayed with the customer, or here on a purchase,
+                    once the returns are taken off, as the server works it
+                    out (#25; ADR-025). */}
+                {returns && (
+                  <TableCell align="right">
+                    {intl.formatMessage({
+                      id: 'orders.lines.kept',
+                      defaultMessage: 'Kept after returns',
                     })}
                   </TableCell>
                 )}
@@ -302,14 +343,21 @@ export function OrderLinesSection({
                   </TableCell>
                   <TableCell>{line.description}</TableCell>
                   <TableCell align="right">
-                    {displayQuantity(line.quantityOrdered)}
+                    {counted(line.quantityOrdered, line)}
                   </TableCell>
                   <TableCell align="right">
-                    {displayQuantity(line.quantityFulfilled)}
+                    {counted(line.quantityFulfilled, line)}
                   </TableCell>
-                  {order.direction === 'sale' && (
+                  {returns && (
                     <TableCell align="right">
-                      {displayQuantity(line.quantityReturned)}
+                      {counted(line.quantityReturned, line)}
+                    </TableCell>
+                  )}
+                  {replacing && (
+                    <TableCell align="right">
+                      {isZero(line.quantityReplacementToCome)
+                        ? NO_VALUE
+                        : counted(line.quantityReplacementToCome, line)}
                     </TableCell>
                   )}
                   {order.direction === 'sale' && !order.isSample && (
@@ -317,13 +365,18 @@ export function OrderLinesSection({
                       {/* Amber while some of this line's returns wait for
                           a decision, so the gap is seen where it is. */}
                       {line.quantityUnsettled === '0.0000' ? (
-                        displayQuantity(line.quantityCredited)
+                        counted(line.quantityCredited, line)
                       ) : (
                         <StatusChip
                           tone="warning"
-                          label={displayQuantity(line.quantityCredited)}
+                          label={counted(line.quantityCredited, line)}
                         />
                       )}
+                    </TableCell>
+                  )}
+                  {returns && (
+                    <TableCell align="right">
+                      {counted(line.quantityKept, line)}
                     </TableCell>
                   )}
 
@@ -342,7 +395,7 @@ export function OrderLinesSection({
                       </Tooltip>
                     ) : (
                       <>
-                        {displayQuantity(line.quantityOutstanding)}
+                        {counted(line.quantityOutstanding, line)}
                         {/* The backorder: needed, and not held because
                             earlier-confirmed orders came first (ADR-045).
                             '0.0000' is nothing, compared as text. Under the
@@ -476,16 +529,19 @@ export function OrderLinesSection({
       </Paper>
 
       {/* Returns sit beside shipped rather than reducing what is
-          outstanding (ADR-043), which reads as a mismatch until said. */}
-      {order.lines.some((line) => Number(line.quantityReturned) > 0) && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
-          {intl.formatMessage({
-            id: 'orders.lines.returnsNote',
-            defaultMessage:
-              'Returns don’t reopen an item. To send replacements, raise a new sale.',
-          })}
-        </Typography>
-      )}
+          outstanding (ADR-043), which reads as a mismatch until said; a
+          sale's words, never a purchase's, whose ship back is to its
+          supplier (ADR-098). */}
+      {order.direction === 'sale' &&
+        order.lines.some((line) => Number(line.quantityReturned) > 0) && (
+          <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
+            {intl.formatMessage({
+              id: 'orders.lines.returnsNote',
+              defaultMessage:
+                'Returns don’t reopen an item. To send replacements, raise a new sale.',
+            })}
+          </Typography>
+        )}
 
       {order.status === 'draft' && (
         <Typography variant="caption" sx={{ color: 'text.secondary', mt: 1 }}>
@@ -638,6 +694,16 @@ function LineActions({
         <Button
           variant="text"
           size="small"
+          // Named for its line, as the ⋮ beside it is: two lines' buttons
+          // both read Receive (#706). The word shown starts the name, so
+          // voice control still finds it (WCAG 2.5.3).
+          aria-label={intl.formatMessage(
+            {
+              id: 'orders.lines.receiveFor',
+              defaultMessage: 'Receive {sku}',
+            },
+            { sku: line.sku },
+          )}
           onClick={openDialog(() => onReceive(line))}
         >
           {intl.formatMessage({

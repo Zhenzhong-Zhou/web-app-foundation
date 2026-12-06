@@ -152,6 +152,18 @@ export const organizations = pgTable(
       .default(false),
 
     /**
+     * Whether Ship back needs the supplier's return number (ADR-098, 10a):
+     * while on, a return to a supplier with none is refused at Ship back,
+     * nothing moved. Off by default, where a missing number is one amber
+     * line and the goods go all the same.
+     */
+    shipBackNeedsSupplierReturnNumber: boolean(
+      'ship_back_needs_supplier_return_number',
+    )
+      .notNull()
+      .default(false),
+
+    /**
      * What this organization's documents print in, for partners with no
      * choice of their own (ADR-054): one language, or two for a bilingual
      * sheet — French with English, Chinese with English. English until

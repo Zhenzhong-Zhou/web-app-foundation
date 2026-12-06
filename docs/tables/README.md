@@ -41,6 +41,7 @@ in `server/src/cli/table-diagrams.ts`, named as the ADRs' areas are.
 | [recent](recent.md) | `recent_records` |
 | [return-authorizations](return-authorizations.md) | `return_authorization_lines`, `return_authorizations` |
 | [stock](stock.md) | `code_fact_fills`, `code_facts`, `lot_former_codes`, `lots`, `reorder_points`, `stock_levels`, `stock_movements`, `stock_valuations`, `valuation_pools`, `waiting_pools` |
+| [supplier-returns](supplier-returns.md) | `supplier_return_credits`, `supplier_return_lines`, `supplier_return_lots`, `supplier_returns` |
 | [tax-codes](tax-codes.md) | `tax_code_components`, `tax_codes` |
 | [audit](audit.md) | `audit_log` |
 | [auth](auth.md) | `account_events`, `auth_tokens`, `sessions` |

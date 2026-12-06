@@ -13,6 +13,7 @@ import {
 } from './support/api';
 import { saidOn } from './support/said';
 import { fiftyTwo, receive } from './support/stock';
+import { shippedBack, undoShipBack } from './support/supplier-returns';
 
 /**
  * ADR-048 end to end in a browser: a priced purchase lands with a value, a
@@ -244,6 +245,44 @@ test('shows what a batch cost, and clears a receipt waiting for one', async ({
 
   await expect(page.getByText('Batch cost at close')).toBeVisible();
   await expect(page.getByText(/1\.2653/)).toBeVisible();
+});
+
+test('a lot’s cost, a ship back, a cost corrected while its 12 were away, then its undo: each row in Movements’ words, the cost back with them coming in (ADR-098, R8, S1a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { supplierReturn, lotId } = await shippedBack(freshOrg.api);
+  // The receipt's cost corrected from 4.20 to 5.00 while the 12 are
+  // away: 9.60 of it is for stock already gone, until they come back.
+  const { lotCost } = (await (
+    await freshOrg.api.get(`/v1/costs/lots/${lotId}`)
+  ).json()) as {
+    lotCost: { entries: { id: string; kind: string; reason: string }[] };
+  };
+  const receipt = lotCost.entries.find(
+    (entry) => entry.kind === 'movement' && entry.reason === 'receipt',
+  )!;
+  await ok(
+    await freshOrg.api.put(`/v1/costs/valuations/${receipt.id}`, {
+      data: { unitPrice: '5.00', currency: 'CAD' },
+    }),
+  );
+  await undoShipBack(freshOrg.api, supplierReturn.id);
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/lots/${lotId}`);
+
+  const history = page.getByRole('table', { name: 'How its value changed' });
+  const row = (what: string) =>
+    history.getByRole('row').filter({ hasText: what });
+  await expect(row('Returned to supplier')).toContainText('-12');
+  await expect(row('Corrected: ship back undone')).toContainText('12');
+  await expect(row('Cost of stock already gone')).toContainText('$9.60');
+  const back = row('Cost back with stock that returned');
+  await expect(back).toContainText('$9.60');
+  await expect(back).not.toContainText('-');
+  await expect(history).not.toContainText('Other change');
+  // Everything back at its corrected cost: 60 at 5.00.
+  await expect(page.getByText('$300.00')).toBeVisible();
 });
 
 test('enters an exchange rate', async ({ page, freshOrg }) => {

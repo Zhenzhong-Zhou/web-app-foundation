@@ -120,6 +120,7 @@ export function MoveStockDialog({
   canSeePartners,
   onClose,
   onMoved,
+  filled = '',
 }: {
   mode: MoveMode;
   row: StockPile | null;
@@ -136,6 +137,12 @@ export function MoveStockDialog({
   canSeePartners: boolean;
   onClose: () => void;
   onMoved: () => Promise<void>;
+  /**
+   * The quantity, filled as the dialog opens where the page that opened
+   * it knows how much is to move: an open supplier return's goods set
+   * apart (ADR-098, 11a). As typed, the reader's way.
+   */
+  filled?: string;
 }) {
   const pathOf = useMemo(() => placePaths(tree), [tree]);
   const intl = useIntl();
@@ -144,7 +151,7 @@ export function MoveStockDialog({
   const [quantityError, setQuantityError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
-    quantity: '',
+    quantity: filled,
     toLocationId: '',
     reasonDetail: 'miscount',
     note: '',
@@ -395,9 +402,20 @@ export function MoveStockDialog({
                     'Only locations that hold stock directly are listed.',
                 })}
               >
+                {/* A place marked not available says so: where goods set
+                    apart wait, the step before they go back to a supplier
+                    (ADR-098's review 20). */}
                 {elsewhere.map((location) => (
                   <MenuItem key={location.id} value={location.id}>
-                    {pathOf(location.id)}
+                    {location.isAvailable
+                      ? pathOf(location.id)
+                      : intl.formatMessage(
+                          {
+                            id: 'orders.return.notAvailable',
+                            defaultMessage: '{name} (not available)',
+                          },
+                          { name: pathOf(location.id) },
+                        )}
                   </MenuItem>
                 ))}
               </TextField>

@@ -167,6 +167,15 @@ describe('permissions', () => {
       }
     });
 
+    it('lets the Warehouse template see return authorizations, so Take a return can offer one (#671’s 8)', () => {
+      expect(ROLE_TEMPLATES.warehouse.permissions).toContain(
+        'return_authorizations.view',
+      );
+      expect(ROLE_TEMPLATES.warehouse.permissions).not.toContain(
+        'return_authorizations.create',
+      );
+    });
+
     it('keeps prices on orders from Warehouse, Production and Stock look-up', () => {
       for (const key of ['warehouse', 'production', 'stock_lookup'] as const) {
         expect(ROLE_TEMPLATES[key].permissions, key).not.toContain(

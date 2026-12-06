@@ -179,6 +179,9 @@ async function runPhase(
   const chain = new WriteChain(orgs, writes, tag);
   await chain.prepare();
 
+  // First, before any write takes stock from the hot items: what it ships
+  // back is a lot made for it (ADR-098).
+  results.push(await measure(phase, chain.shipBack(), writes, day));
   results.push(await measure(phase, chain.receive(), writes, day));
   results.push(await measure(phase, chain.print(), writes, day));
   results.push(await measure(phase, chain.ship(), writes, day));

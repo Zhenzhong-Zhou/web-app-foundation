@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-17
 areas: [invoices, numbering]
 amends: [ADR-046, ADR-047, ADR-056, ADR-071]
-amended-by: [ADR-094]
+amended-by: [ADR-094, ADR-098]
 ---
 
 # ADR-073 — Each organization's document numbering (amends ADR-046, ADR-047, ADR-056 and ADR-071)
@@ -296,3 +296,10 @@ transaction that saves the lot, and it differs in three ways:
   is passed over for the next.
 
 Run numbers stay ADR-074's.
+
+## Amendment (December 2026) — a series for supplier returns (ADR-098)
+
+ADR-098 adds a sixth document series, Supplier return, `SR-` and six
+digits by default with no reset, dated the day the return is raised.
+It is kept, shown and changed as the five are, and its prefix is held
+apart from theirs by the same refusal.

@@ -3,6 +3,10 @@ import {
   MOVEMENT_REASON_WORDS,
 } from '../../common/movement-reasons';
 import { PRODUCT_TYPE_WORDS } from '../../common/product-types';
+import {
+  SUPPLIER_RETURN_ANSWER_WORDS,
+  SUPPLIER_RETURN_REASON_WORDS,
+} from '../../common/supplier-return-words';
 import type {
   IdleSignOutScope,
   LicencePolicy,
@@ -15,6 +19,7 @@ import type {
   ReorderRule,
   ReorderSource,
   ReturnResolution,
+  SupplierCreditKind,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
 import type { SystemRole } from '../authorization/permissions';
@@ -85,6 +90,22 @@ const RESOLUTION_WORDS: Record<ReturnResolution, Translatable> = {
     defaultMessage: 'Replace',
   }),
   none: t({ id: 'audit.value.resolution.none', defaultMessage: 'None' }),
+};
+
+/** answer: a supplier return line's (ADR-098, R5). */
+const ANSWER_WORDS = SUPPLIER_RETURN_ANSWER_WORDS;
+
+/** creditKind: how a supplier's credit came (ADR-098, 13a). */
+const CREDIT_KIND_WORDS: Record<SupplierCreditKind, Translatable> = {
+  credit_note: t({
+    id: 'audit.value.creditKind.creditNote',
+    defaultMessage: 'Credit note',
+  }),
+  refund: t({ id: 'audit.value.creditKind.refund', defaultMessage: 'Refund' }),
+  off_invoice: t({
+    id: 'audit.value.creditKind.offInvoice',
+    defaultMessage: 'Taken off their invoice',
+  }),
 };
 
 /** policy */
@@ -187,6 +208,10 @@ const LIST_WORDS: Record<string, Translatable> = {
   reorder_points: t({
     id: 'audit.value.list.reorderPoints',
     defaultMessage: 'Reorder',
+  }),
+  supplier_returns: t({
+    id: 'audit.value.list.supplierReturns',
+    defaultMessage: 'Returns, To suppliers',
   }),
   audit: t({ id: 'audit.value.list.audit', defaultMessage: 'The audit log' }),
   'your-activity': t({
@@ -422,6 +447,12 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // Who collected a supplier return's goods, the name on the signed paper
+  // (ADR-098, R3), as typed, as Picked by is.
+  collectedBy: {
+    name: t({ id: 'audit.field.collectedBy', defaultMessage: 'Collected by' }),
+    read: 'text',
+  },
   taxRegistrationNumber: {
     name: t({
       id: 'audit.field.taxRegistrationNumber',
@@ -607,6 +638,13 @@ export const AUDIT_FIELDS = {
     }),
     read: 'boolean',
   },
+  shipBackNeedsSupplierReturnNumber: {
+    name: t({
+      id: 'audit.field.shipBackNeedsSupplierReturnNumber',
+      defaultMessage: 'Ship back needs the supplier’s return number',
+    }),
+    read: 'boolean',
+  },
   // A shipment beside the pick list it followed (ADR-097, R15).
   asPrinted: {
     name: t({ id: 'audit.field.asPrinted', defaultMessage: 'As printed' }),
@@ -651,6 +689,21 @@ export const AUDIT_FIELDS = {
   },
   reopened: {
     name: t({ id: 'audit.field.reopened', defaultMessage: 'Reopened' }),
+    read: 'boolean',
+  },
+  // A supplier return closed at Ship back, every line wanting Nothing
+  // (ADR-098, R5).
+  closed: {
+    name: t({ id: 'audit.field.closed', defaultMessage: 'Closed' }),
+    read: 'boolean',
+  },
+  // A closed purchase reopened at a ship back with a line to be replaced
+  // (ADR-098, R6), on the return's row in the purchase's History.
+  purchaseReopened: {
+    name: t({
+      id: 'audit.field.purchaseReopened',
+      defaultMessage: 'Purchase reopened',
+    }),
     read: 'boolean',
   },
   withAccount: {
@@ -792,8 +845,12 @@ export const AUDIT_FIELDS = {
   },
   reason: {
     name: t({ id: 'audit.field.reason', defaultMessage: 'Reason' }),
-    // Movements' own words, as its export names them (136a).
-    read: { set: MOVEMENT_REASON_WORDS },
+    // Movements' own words, as its export names them (136a); a supplier
+    // return's line's, as its paper prints them (ADR-098, A4). The two
+    // sets share no code.
+    read: {
+      set: { ...MOVEMENT_REASON_WORDS, ...SUPPLIER_RETURN_REASON_WORDS },
+    },
   },
   // Which lot change a move was, read as its action in place of its
   // reason, "Reason: Moved to another lot", as its row on Movements reads
@@ -937,12 +994,58 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.lot', defaultMessage: 'Lot codes' }),
     read: 'text',
   },
+  // The supplier return series' settings in a numbering change (ADR-098).
+  supplierReturn: {
+    name: t({
+      id: 'audit.field.supplierReturn',
+      defaultMessage: 'Supplier returns',
+    }),
+    read: 'text',
+  },
+  // The supplier's own number for a return to them (ADR-098).
+  supplierReturnNumber: {
+    name: t({
+      id: 'audit.field.supplierReturnNumber',
+      defaultMessage: 'Supplier’s return number',
+    }),
+    read: 'text',
+  },
   filters: {
     name: t({ id: 'audit.field.filters', defaultMessage: 'Filters' }),
     read: 'text',
   },
   lines: {
     name: t({ id: 'audit.field.lines', defaultMessage: 'Lines' }),
+    read: 'text',
+  },
+  // A supplier's answer (ADR-098, R5): each line's, by its code, and how
+  // each credit came, one a currency, its amount before tax.
+  answers: {
+    name: t({ id: 'audit.field.answers', defaultMessage: 'Answers' }),
+    read: 'text',
+  },
+  answer: {
+    name: t({ id: 'audit.field.answer', defaultMessage: 'Answer' }),
+    read: { set: ANSWER_WORDS },
+  },
+  // What a supplier return's line asks (ADR-098, R1), in the answer's words.
+  answerWanted: {
+    name: t({
+      id: 'audit.field.answerWanted',
+      defaultMessage: 'Answer wanted',
+    }),
+    read: { set: ANSWER_WORDS },
+  },
+  credits: {
+    name: t({ id: 'audit.field.credits', defaultMessage: 'Credits' }),
+    read: 'text',
+  },
+  creditKind: {
+    name: t({ id: 'audit.field.creditKind', defaultMessage: 'How it came' }),
+    read: { set: CREDIT_KIND_WORDS },
+  },
+  amount: {
+    name: t({ id: 'audit.field.amount', defaultMessage: 'Amount' }),
     read: 'text',
   },
   // How many ways a shipment differs from its pick list (ADR-097, R15).

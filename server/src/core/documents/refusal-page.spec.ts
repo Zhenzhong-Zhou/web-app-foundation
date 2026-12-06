@@ -91,6 +91,49 @@ describe('the refused document’s page (ADR-071, amended)', () => {
     ]);
   });
 
+  // Two kinds of return, each by its own name (ADR-098), in each language.
+  it('names a return authorization and a supplier return apart', () => {
+    const titleOf = (
+      page: '/return-authorizations/:id' | '/supplier-returns/:id',
+      locale: 'en' | 'fr-CA' | 'zh-Hans',
+    ) =>
+      /<h1>([^<]*)<\/h1>/.exec(
+        refusalPage({
+          body: {
+            statusCode: 404,
+            error: 'NOT_FOUND',
+            message: 'Not found',
+            path: '/v1/x',
+            timestamp: '2026-12-04T19:00:00.000Z',
+            requestId: 'req-1',
+          },
+          locale,
+          page,
+          back: `/x/${ORDER}`,
+          app: APP,
+        }),
+      )?.[1];
+
+    expect(titleOf('/return-authorizations/:id', 'en')).toBe(
+      'This return authorization doesn’t exist',
+    );
+    expect(titleOf('/supplier-returns/:id', 'en')).toBe(
+      'This supplier return doesn’t exist',
+    );
+    expect(titleOf('/return-authorizations/:id', 'fr-CA')).toBe(
+      'Cette autorisation de retour n’existe pas',
+    );
+    expect(titleOf('/supplier-returns/:id', 'fr-CA')).toBe(
+      'Ce retour au fournisseur n’existe pas',
+    );
+    expect(titleOf('/return-authorizations/:id', 'zh-Hans')).toBe(
+      '此退货授权不存在',
+    );
+    expect(titleOf('/supplier-returns/:id', 'zh-Hans')).toBe(
+      '此供应商退货不存在',
+    );
+  });
+
   it('shows a failure’s reference, and says what to do rather than its message', () => {
     const html = page({
       statusCode: 500,

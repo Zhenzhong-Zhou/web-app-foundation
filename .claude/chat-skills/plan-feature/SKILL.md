@@ -58,6 +58,12 @@ Activity log, the searches, the exports and the documents. ADR-094's
 branch after drew a lot's former code on three screens and missed
 Movements, where the log and the row then named one lot by two codes.
 
+**A requirement that changes a limit reads the table's checks, and a
+new action's or document's name the catalogue and the glossary,**
+before either is played back. ADR-098's replacement met a purchase
+line's check only when its ADR was written, and Send back sat beside
+a return authorization's "Send back to" until the boards were drawn.
+
 **Then the check,** as `docs/engineering.md`, "Process", asks, before
 anything is drafted. For each area the change touches, by its name in
 `AREAS`
@@ -202,9 +208,17 @@ gets:
   a folder while a Claude Code session works there, a patch from the
   chat included.
 - A step added while a brief runs takes the next free number, its row
-  placed where it runs in the steps table, and is run alone by its
-  number; no step already named is renumbered.
+  placed where it runs in the steps table; no step already named is
+  renumbered. A run from an earlier step takes it where its row sits,
+  so what is meant for it goes into the brief first, or it is run
+  alone by its number before that run.
 - A brief is replaced between runs only, never while one goes on.
+- A line of commands for Bob joins every part with `&&`, so a failed
+  check stops what follows.
+- Before a run that will reach a timed step, the reply says what to
+  close and gives the line that marks the Mac quiet.
+- A fix made after the reviews is read on the pushed branch before the
+  as-built is written.
 
 ## 6. The as-built and the pull request
 
@@ -215,7 +229,9 @@ gets:
   As patches.
 - When work ends in a pull request: its title, and its description as
   plain Markdown, unasked, with `Closes #N` for each issue the branch
-  fixes, riders included, and `Part of #N` for one fixed in part. The
+  fixes, riders included, the word before every number, since a list
+  after one "Closes" left #783 open on #801; and `Part of #N` for one
+  fixed in part. The
   issues its commits name are the list to check, with the issues its
   ADR names, since #665 was in no commit's subject:
   `git log --format=%s origin/main..HEAD | grep -oE '#[0-9]+' | sort -u`,
@@ -256,7 +272,8 @@ credit, read from `tmp/fix-runs/runs.tsv`, while `node
 scripts/fix-issue/run.mjs --spent` shows room. For a cloud session, or
 Claude Code on the plan, the line is `/fix-issue <N>`, a new session
 each. The runner prints the merge: `git -C <folder> switch --detach`,
-and then `gh pr merge <PR> --squash --delete-branch`. The candidates
+and then `gh pr merge <PR> --squash --delete-branch`; the detach line
+is run only once the run in that folder has ended. The candidates
 come from two exports Bob writes and attaches, not from GitHub's pages
 (ADR-090), both written by `scripts/cloud-picks.sh`: first, without
 numbers, the open `fix-now` and `when-touched` issues without their
@@ -270,7 +287,8 @@ scripts/cloud-picks.sh <N> <N> <N>
 ```
 
 The chat picks only what the skill would not stop on: read whole,
-comments included, from the second; no choice left open, no `later` or `decision` label;
+comments included, from the second; no choice left open, or its
+choice posted as a comment on the issue first; no `later` or `decision` label;
 small, an issue that names more than about five files going to a Mac
 branch instead; and no commit on
 `main` already fixing it,

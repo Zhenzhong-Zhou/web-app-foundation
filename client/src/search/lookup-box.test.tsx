@@ -315,6 +315,45 @@ describe('LookupBox', () => {
     );
   });
 
+  // ADR-098, R8 (the sixth board): a supplier return found by either
+  // number, its supplier and where it stands on its second line, opening
+  // its page; Show all, Returns' To suppliers.
+  it('reads a supplier return with its supplier and where it stands, opening its page', async () => {
+    server.use(
+      http.get('/api/v1/lookup', () =>
+        HttpResponse.json({
+          groups: [
+            {
+              kind: 'supplierReturn',
+              results: [
+                {
+                  ...ANSWER.groups[0].results[0],
+                  id: 'sr-7',
+                  title: 'SR-000007',
+                  detail: 'Pacific Extracts',
+                  status: 'sent',
+                  expiry: null,
+                },
+              ],
+            },
+          ],
+        } satisfies LookupResponse),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBox();
+
+    await user.type(await openLookup(user), 'PX-RMA-8821');
+    expect(await screen.findByText('Supplier returns')).toBeTruthy();
+    expect(
+      screen.getByText('Pacific Extracts · Waiting for the supplier'),
+    ).toBeTruthy();
+    await user.click(screen.getByText('SR-000007'));
+    expect(screen.getByTestId('where').textContent).toBe(
+      '/supplier-returns/sr-7',
+    );
+  });
+
   /** One result of the kind given, as the server answers it. */
   const found = (
     title: string,

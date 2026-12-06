@@ -15,6 +15,7 @@ import {
 import { confirmEmailInDatabase } from './support/mail';
 import { saidBy, saidOn } from './support/said';
 import { orderOf, releasedRun } from './support/stock';
+import { shippedBack } from './support/supplier-returns';
 
 /**
  * ADR-094's interaction table, row by row: each row is one test here,
@@ -493,7 +494,10 @@ test('An order’s Receive, the same lot fields: Make a code for us as Receive s
   await signInAs(page, freshOrg.api);
   await page.goto(`/orders/${purchase.id}`);
 
-  const receive = page.getByRole('button', { name: 'Receive', exact: true });
+  const receive = page.getByRole('button', {
+    name: 'Receive E2E-FISH',
+    exact: true,
+  });
   await receive.click();
   const dialog = page.getByRole('dialog', { name: 'Receive E2E-FISH' });
   await dialog.getByRole('button', { name: 'Make a code for us' }).click();
@@ -1259,6 +1263,35 @@ test('A lot’s page, Who received it, the lot a row came through: that lot’s 
   await expect(through).toBeFocused();
 });
 
+test('A lot’s page, 12 of it shipped back to its supplier: Back to its supplier on a line of its own under Who received it, never among it; its return a link to its page; Back, the lot’s page (ADR-098, R8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { supplierReturn, lotId } = await shippedBack(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto('/inventory');
+  await page.goto(`/lots/${lotId}`);
+
+  const gone = said('inventory.trace.receivedBy.onlySentBack');
+  await expect(page.getByText(gone)).toHaveCount(2);
+  await expect(
+    page.getByRole('table', { name: 'Who received it' }),
+  ).toHaveCount(0);
+  const line = page
+    .getByRole('listitem')
+    .filter({ hasText: /^Back to its supplier · Pacific Extracts · / });
+  await expect(line).toContainText(
+    `Back to its supplier · Pacific Extracts · ${supplierReturn.number} — 12 each, `,
+  );
+
+  await line.getByRole('link', { name: supplierReturn.number }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/supplier-returns/${supplierReturn.id}$`),
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/lots/${lotId}$`));
+});
+
 test('Organization › Documents, Lot codes, change the format and Save: the next code as typed; a format past 20 characters refused at its field', async ({
   page,
   freshOrg,
@@ -1307,6 +1340,51 @@ test('Organization › Documents, Lot codes, change the format and Save: the nex
     expiry: 'unknown',
   });
   expect(made.code).toBe(`${day}0001`);
+});
+
+test('Organization › Documents, Supplier returns: its row after SR-000001; change the prefix and Save: the next return takes it (ADR-098, R8)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { order, vitamin, lotId } = await shippedBack(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await page.goto('/settings/organization?tab=documents');
+
+  const row = page.getByRole('row', { name: /^Supplier returns/ });
+  await expect(row.getByText('SR-000002', { exact: true })).toBeVisible();
+  await expect(row.getByText('Last: SR-000001')).toBeVisible();
+
+  const prefix = row.getByRole('textbox', {
+    name: 'Supplier returns: Prefix',
+  });
+  await prefix.fill('RTS-');
+  await expect(row.getByText('RTS-000002', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save numbering' }).click();
+  await page
+    .getByRole('dialog', { name: 'Change the numbering?' })
+    .getByRole('button', { name: 'Change numbering' })
+    .click();
+  await expect(message(page)).toContainText(said('settings.numbering.saved'));
+
+  // The number the screen showed is the one the next return takes.
+  const { supplierReturn } = await created<{
+    supplierReturn: { number: string };
+  }>(
+    await freshOrg.api.post('/v1/supplier-returns', {
+      data: {
+        orderId: order.id,
+        lines: [
+          {
+            variantId: vitamin.variantId,
+            lots: [{ lotId, quantity: '1' }],
+            reason: 'damaged',
+            answerWanted: 'credit',
+          },
+        ],
+      },
+    }),
+  );
+  expect(supplierReturn.number).toBe('RTS-000002');
 });
 
 // ---------------------------------------------------------------------------
@@ -1575,7 +1653,9 @@ test('Receive stock, an order’s Receive, Count it in…, Move to another lot; 
     '50',
   );
   await page.goto(`/orders/${purchase.id}`);
-  await page.getByRole('button', { name: 'Receive', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Receive E2E-FISH', exact: true })
+    .click();
   dialog = page.getByRole('dialog', { name: 'Receive E2E-FISH' });
   await dialog.getByRole('textbox', { name: 'Quantity' }).fill('15');
   lotNumber = dialog.getByRole('combobox', { name: 'Lot number' });

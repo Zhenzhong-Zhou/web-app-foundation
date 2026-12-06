@@ -17,6 +17,8 @@ import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
+import { AcceptLanguage } from '../../i18n/accept-language.decorator';
+import { localeOf } from '../../i18n/translate';
 import { CreateReturnAuthorizationDto } from './dto/create-return-authorization.dto';
 import { LinkReturnDto } from './dto/link-return.dto';
 import { ListReturnAuthorizationsDto } from './dto/list-return-authorizations.dto';
@@ -54,12 +56,19 @@ export class ReturnAuthorizationsController {
     return this.rmas.list(query);
   }
 
+  /** Each line's item named in the reader's language (#296). */
   @Get(':id')
   @RequirePermissions(PERMISSIONS.RETURN_AUTHORIZATIONS_VIEW)
   async get(
     @Param('id', ParseUUIDPipe) id: string,
+    @AcceptLanguage() acceptLanguage?: string,
   ): Promise<ReturnAuthorizationEnvelope> {
-    return { returnAuthorization: await this.rmas.findById(id) };
+    return {
+      returnAuthorization: await this.rmas.findById(
+        id,
+        localeOf(acceptLanguage),
+      ),
+    };
   }
 
   @Post()
@@ -76,9 +85,15 @@ export class ReturnAuthorizationsController {
   async create(
     @Body() dto: CreateReturnAuthorizationDto,
     @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
   ): Promise<ReturnAuthorizationEnvelope> {
     const created = await this.rmas.create(dto, user.userId);
-    return { returnAuthorization: await this.rmas.findById(created.id) };
+    return {
+      returnAuthorization: await this.rmas.findById(
+        created.id,
+        localeOf(acceptLanguage),
+      ),
+    };
   }
 
   /**

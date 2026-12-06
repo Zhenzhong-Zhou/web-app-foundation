@@ -49,6 +49,10 @@ interface Numbering {
   saleOrder: Series & { next: Record<string, number>; last: string | null };
   purchaseOrder: Series & { next: Record<string, number>; last: string | null };
   lot: Series & { next: Record<string, number>; last: string | null };
+  supplierReturn: Series & {
+    next: Record<string, number>;
+    last: string | null;
+  };
   documentsInDateOrder: boolean;
   today: string;
 }
@@ -116,7 +120,9 @@ describe('Numbering (e2e)', () => {
    */
   function save(
     org: Org,
-    changes: Partial<Record<keyof typeof DEFAULTS | 'lot', Series>> & {
+    changes: Partial<
+      Record<keyof typeof DEFAULTS | 'lot' | 'supplierReturn', Series>
+    > & {
       documentsInDateOrder?: boolean;
     },
   ) {
@@ -293,13 +299,17 @@ describe('Numbering (e2e)', () => {
         .select()
         .from(documentNumbering)
         .where(eq(documentNumbering.organizationId, org.organizationId));
-      expect(rows).toHaveLength(6);
+      expect(rows).toHaveLength(7);
       // Lot codes made here, L-2026-11-21-1, again from 1 each day (ADR-094).
       expect(rows.find((row) => row.documentType === 'lot')).toMatchObject({
         prefix: 'L-{YYYY}-{MM}-{DD}-',
         digits: 1,
         reset: 'daily',
       });
+      // Supplier returns, SR-000001, never starting again (ADR-098).
+      expect(
+        rows.find((row) => row.documentType === 'supplier_return'),
+      ).toMatchObject({ prefix: 'SR-', digits: 6, reset: 'never' });
 
       const shown = await numbering(org);
       expect(shown.invoice).toMatchObject({
@@ -479,6 +489,30 @@ describe('Numbering (e2e)', () => {
         message:
           'Sale orders and lot codes would print the same numbers. Give each its own prefix.',
       });
+    });
+    it('reads the supplier return series, and refuses a prefix a purchase order’s could print the same as (ADR-098)', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      expect((await numbering(org)).supplierReturn).toMatchObject({
+        prefix: 'SR-',
+        digits: 6,
+        reset: 'never',
+        last: null,
+      });
+
+      const same = await save(org, {
+        supplierReturn: { prefix: 'PO-', digits: 6, reset: 'never' },
+      }).expect(409);
+      expect(body<Refusal>(same)).toMatchObject({
+        code: 'numbering_prefix_shared',
+        details: { series: ['purchaseOrder', 'supplierReturn'] },
+        message:
+          'Purchase orders and supplier returns would print the same numbers. Give each its own prefix.',
+      });
+
+      await save(org, {
+        supplierReturn: { prefix: 'RTV-', digits: 4, reset: 'never' },
+      }).expect(204);
+      expect((await numbering(org)).supplierReturn.prefix).toBe('RTV-');
     });
   });
 

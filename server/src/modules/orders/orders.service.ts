@@ -32,8 +32,10 @@ import {
   priceLists,
   products,
   productVariants,
+  returnAuthorizations,
   shipments,
   stockMovements,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
@@ -66,6 +68,11 @@ export interface OrderSight {
    * name (ADR-097, R6; S13a).
    */
   pickLists: boolean;
+  /**
+   * A sale's return authorizations, counted on its Returns tab beside
+   * what came back for whoever may see them (#671's 4).
+   */
+  authorizations: boolean;
 }
 
 export function sightOf(held: ReadonlySet<Permission>): OrderSight {
@@ -73,6 +80,7 @@ export function sightOf(held: ReadonlySet<Permission>): OrderSight {
     prices: held.has('orders.view_prices'),
     invoices: held.has('invoices.view'),
     pickLists: held.has('orders.ship') && held.has('locations.view'),
+    authorizations: held.has('return_authorizations.view'),
   };
 }
 
@@ -103,7 +111,38 @@ export function outstandingOrder(): SQL {
  */
 function lineStillDue(): SQL {
   return sql`(not ${orderLines.isClosedShort}
-    and ${orderLines.quantityOrdered} > ${orderLines.quantityFulfilled})`;
+    and ${lineExpects()} > ${orderLines.quantityFulfilled})`;
+}
+
+/**
+ * What a line expects to receive or ship: what was ordered, and on a
+ * purchase what was shipped back to be replaced, which comes again on the
+ * same line (ADR-098, R6); zero on a sale. The one figure Still to
+ * receive, the label beside Status, what is outstanding and whether a
+ * line is complete read, as the table's check bounds Received by it.
+ * Reads `order_lines` by its own name. availability.ts keeps its own text,
+ * which its index's condition must match word for word.
+ */
+export function lineExpects(): SQL {
+  return sql`(${orderLines.quantityOrdered} + ${orderLines.quantityReturnedToReplace})`;
+}
+
+/**
+ * Of what a purchase line still expects, what comes to replace goods
+ * shipped back (ADR-098, R6): what was shipped back to be replaced, less
+ * what has come beyond what was ordered, never more than is outstanding.
+ * Zero on a line closed short, and on a sale. The line's Replacement to
+ * come, and what a supplier return's line says its purchase still expects
+ * (S19a), read this one figure. Reads `order_lines` by its own name.
+ */
+export function replacementToCome(): SQL {
+  return sql`case
+    when ${orderLines.isClosedShort} then 0::numeric(18,4)
+    else least(
+      ${orderLines.quantityReturnedToReplace},
+      greatest(${lineExpects()} - ${orderLines.quantityFulfilled}, 0)
+    )
+  end`;
 }
 
 /**
@@ -276,6 +315,18 @@ export class OrdersService {
       if (query.late === 'true') {
         scope.push(lateOrder(await todayOf(tx, organizationId)));
       }
+      // What a supplier return may be raised from (ADR-098, R1): a
+      // purchase confirmed or closed with something received on it.
+      if (query.returnable === 'true') {
+        scope.push(sql`${orders.direction} = 'purchase'
+          and ${orders.status} in ('confirmed', 'fulfilled')
+          and exists (
+            select 1 from order_lines ol
+            where ol.organization_id = ${orders.organizationId}
+              and ol.order_id = ${orders.id}
+              and ol.quantity_fulfilled > 0
+          )`);
+      }
       // How much has come or gone, as each row's label reads (#605).
       if (query.fulfillment) {
         scope.push(sql`${fulfillmentOf()} = ${query.fulfillment}`);
@@ -400,7 +451,7 @@ export class OrdersService {
            */
           fullyFulfilled: sql<boolean>`coalesce((
             select bool_and(
-              ${orderLines.quantityFulfilled} >= ${orderLines.quantityOrdered}
+              ${orderLines.quantityFulfilled} >= ${lineExpects()}
               or ${orderLines.isClosedShort}
             )
             from ${orderLines} where ${orderLines.orderId} = ${orders.id}
@@ -540,10 +591,29 @@ export class OrdersService {
             where ${shipments.orderId} = ${orders.id}
               and ${shipments.voidedAt} is not null
           )`,
-          returnCount: sql<number>`(
-            select count(*)::int from ${orderReturns}
-            where ${orderReturns.orderId} = ${orders.id}
-          )`,
+          // A sale's goods that came back, and its return authorizations
+          // for whoever may see them, every status, as its Returns tab
+          // lists both under one count (#671's 4); a purchase's returns to
+          // its supplier, cancelled ones too (ADR-098, R8).
+          returnCount: sql<number>`case ${orders.direction}
+            when 'purchase' then (
+              select count(*)::int from ${supplierReturns}
+              where ${supplierReturns.organizationId} = ${orders.organizationId}
+                and ${supplierReturns.orderId} = ${orders.id}
+            )
+            else (
+              select count(*)::int from ${orderReturns}
+              where ${orderReturns.orderId} = ${orders.id}
+            ) + ${
+              sight.authorizations
+                ? sql`(
+                    select count(*)::int from ${returnAuthorizations}
+                    where ${returnAuthorizations.organizationId} = ${orders.organizationId}
+                      and ${returnAuthorizations.orderId} = ${orders.id}
+                  )`
+                : sql`0`
+            }
+          end`,
 
           /**
            * The order's quantities summed, when every line counts in the same
@@ -561,7 +631,7 @@ export class OrdersService {
                 'outstanding', sum(case
                   when ${orderLines.isClosedShort} then 0
                   else greatest(
-                    ${orderLines.quantityOrdered} - ${orderLines.quantityFulfilled},
+                    ${lineExpects()} - ${orderLines.quantityFulfilled},
                     0
                   )
                 end)::numeric(18,4)::text
@@ -648,9 +718,23 @@ export class OrdersService {
           quantityOutstanding: sql<string>`case
           when ${orderLines.isClosedShort} then 0::numeric(18,4)
           else greatest(
-            ${orderLines.quantityOrdered} - ${orderLines.quantityFulfilled}, 0
+            ${lineExpects()} - ${orderLines.quantityFulfilled}, 0
           )
         end::text`,
+
+          /** Of what is outstanding, what comes to replace goods shipped back. */
+          quantityReplacementToCome: sql<string>`(${replacementToCome()})::text`,
+
+          /**
+           * What was kept (#25): shipped less returned on a sale, received
+           * less shipped back on a purchase. Subtracted here
+           * for the reason outstanding is (ADR-025); never below zero, since
+           * order_lines_returned_within_fulfilled_check holds Returned to
+           * what came or went.
+           */
+          quantityKept: sql<string>`(
+          ${orderLines.quantityFulfilled} - ${orderLines.quantityReturned}
+        )::numeric(18,4)::text`,
 
           /**
            * For hiding the Receive control, which the server refuses with a
@@ -660,7 +744,7 @@ export class OrdersService {
            * scale changes.
            */
           isComplete: sql<boolean>`
-          ${orderLines.quantityFulfilled} >= ${orderLines.quantityOrdered}
+          ${orderLines.quantityFulfilled} >= ${lineExpects()}
           or ${orderLines.isClosedShort}
         `,
 

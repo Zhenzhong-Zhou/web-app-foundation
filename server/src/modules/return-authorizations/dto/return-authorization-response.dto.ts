@@ -10,6 +10,20 @@ import type { ChosenSite } from '../../locations/dto/location-response.dto';
  * organization, or who created, closed or cancelled one.
  */
 
+/**
+ * An RMA's goods summed over its lines, when every line counts in one unit
+ * (ADR-055): "5 expected, 2 back, 3 still to come" (#671's 4).
+ */
+export class ReturnAuthorizationQuantities {
+  unit!: string;
+  /** Authorized, over every line. */
+  expected!: string;
+  /** Come back against it so far. */
+  back!: string;
+  /** What each line still awaits, never below nothing, summed. */
+  toCome!: string;
+}
+
 /** A row in the returns list. */
 export class ReturnAuthorizationSummary {
   id!: string;
@@ -23,6 +37,16 @@ export class ReturnAuthorizationSummary {
   partnerName!: string;
   reason!: string;
   expectsGoods!: boolean;
+  /**
+   * Its goods summed; null when its lines count in different units, or
+   * nothing comes back.
+   */
+  quantities!: ReturnAuthorizationQuantities | null;
+  /**
+   * Every line back in full (#671's 7); false while anything is still to
+   * come, and when nothing comes back.
+   */
+  allBack!: boolean;
   createdAt!: Date;
 }
 
@@ -39,6 +63,11 @@ export class ReturnAuthorizationLine {
   orderLineId!: string;
   variantId!: string;
   sku!: string;
+  /**
+   * The item's name in the reader's language, else its base name (#296;
+   * ADR-056, amended), as an order's lines name it.
+   */
+  description!: string;
   /** Authorized: the ceiling for returns and credits against this line. */
   quantity!: string;
   resolution!: ReturnResolution;
@@ -62,6 +91,10 @@ export class ReturnAuthorizationDetail {
   reason!: string;
   /** False when the customer was told to keep or destroy the goods. */
   expectsGoods!: boolean;
+  /** As the list sends it (#671's 5). */
+  quantities!: ReturnAuthorizationQuantities | null;
+  /** As the list sends it (#671's 7). */
+  allBack!: boolean;
   /**
    * Where the goods come back to (ADR-071, amended). Null when nothing
    * comes back, and when no site was chosen, which prints the registered

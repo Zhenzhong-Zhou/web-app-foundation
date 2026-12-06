@@ -28,6 +28,18 @@ Beside its status, a confirmed order says how much has come: **Not received**, *
 
 On a purchase, **Receipts** lists each delivery with its lot and who received it, and ends with **All movements of** the order’s number, which opens [Movements](/movements) for it; a sale’s **Shipments** ends the same way. Whoever may see the order sees Receipts, where it went only if they may see locations; the link only if they may see stock.
 
+## Send goods back to a supplier {#return}
+
+Goods that arrive damaged, wrong, too many, expired or recalled go back on a supplier return, raised from the purchase they came on.
+
+1. Open the confirmed or closed purchase, press **More**, then **Return to supplier…**.
+2. Choose how much of each item goes back, and for each line its **Reason** and the **Answer wanted**. A line may return only what the purchase received, less what other returns already hold, and a tracked item only a lot the purchase received.
+3. Press **Raise return**. Nothing leaves stock until the return is shipped back.
+
+On the purchase, each line’s **Returned** shows beside **Received**, which never falls, and **Kept after returns** says what stayed: received less shipped back. Both show once something has gone back. Its **Returns** tab lists each return to the supplier with its status and how long it has waited. A return does not change how much has come: a purchase that read **All received** still does, unless a line goes back to be replaced. Shipped back with **Replace** as the answer wanted, its goods come again on the same line: the purchase reads **Partly received**, the line’s **Replacement to come** says how many, and **Receive** takes up to that many more than were ordered. A closed purchase reopens at that ship back, with a line in its History. Shipping the goods back, the paper that travels with them and the supplier’s answer are in [Returns](/return-authorizations#supplier).
+
+> Only someone who may change orders sees **Return to supplier…**. To do it, ask someone who may change roles.
+
 ## Ship a sale {#ship}
 
 1. Open the confirmed sale and press **Ship**.
@@ -54,7 +66,7 @@ Where a place above this one ships more, the line says which to choose, to take 
 
 ## An expired lot {#expired}
 
-A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
+A lot expires after its last day: on the day itself it still ships. Ship and Release never take an expired lot, whether they pick the lots themselves or you choose them, and a lot with no expiry, or with its expiry still to add, is never expired. In **Choose lots** an expired lot is listed so you see it, reads **Expired 35 days ago**, and takes no quantity. The line under the table says what to do with it: write it off on Inventory with **Correct the count**, or send it back to its supplier with **Return to supplier…** on the lot’s page, which the line links to. Where too little good stock is left, the line before **Ship** and the refusal both say how many have expired. Inventory’s own **Move…**, **Ship out…**, **Send sample…** and **Correct the count…** still take any lot: that is how expired stock leaves.
 
 ## A customer who needs days left {#days-left}
 
@@ -139,8 +151,9 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - A sale is confirmed only once every item has a price. Zero is a price.
 - An order that goods have moved against cannot be cancelled. Close it instead.
 - An item cannot be added to a confirmed order. Raise a new order for it.
+- A supplier return is raised on a confirmed or closed purchase that received something: a sale, a draft and a cancelled purchase take none, and the refusal says which it is. See [Returns](/return-authorizations#refused).
 - A line cannot change once goods are received against it. Close it short, and raise a new order for anything more.
-- An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory.
+- An expired lot cannot ship, even chosen by hand. Write it off with **Correct the count** on Inventory, or send it back to its supplier with **Return to supplier…** on the lot’s page.
 - A sale whose pick list is out of date cannot ship until the lots are settled: a printed lot has left its shelf or expired, or the quantity is not the one printed. Choose lots, or print the list again.
 - A draft, a cancelled or a fully shipped sale, and a purchase, have no pick list.
 - Where your organization ships from a printed pick list, a line not on the latest list printed from the place chosen cannot ship. Print the list again, or leave the line out.

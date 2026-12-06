@@ -1,4 +1,4 @@
-import { ESLint, type Linter } from 'eslint';
+import { ESLint } from 'eslint';
 import { expect } from 'vitest';
 
 /**
@@ -38,10 +38,8 @@ export function refusalsOf(ruleId: string, defaultPath?: string) {
  */
 export async function messageOf(ruleId: string, id: string): Promise<string> {
   const [plugin, name] = ruleId.split('/');
-  const config = (await eslint.calculateConfigForFile(
-    'src/sample.tsx',
-  )) as Linter.Config;
-  const rule = config.plugins?.[plugin]?.rules?.[name];
+  const config = await eslint.calculateConfigForFile('src/sample.tsx');
+  const rule = config?.plugins?.[plugin]?.rules?.[name];
   const message =
     typeof rule === 'object' ? rule.meta?.messages?.[id] : undefined;
   if (!message) throw new Error(`${ruleId} has no message ${id}`);

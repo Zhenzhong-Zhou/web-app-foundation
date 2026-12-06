@@ -17,6 +17,7 @@ import {
   type RecentKind,
   recentRecords,
   returnAuthorizations,
+  supplierReturns,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { namesIn } from '../stock/item-name';
@@ -34,6 +35,8 @@ export const RECENT_PERMISSION: Record<RecentKind, Permission> = {
   run: 'production.view',
   return: 'return_authorizations.view',
   priceList: 'price_lists.view',
+  // A supplier return is seen with the orders (ADR-098, 8a).
+  supplierReturn: 'orders.view',
 };
 
 /** The kinds someone holding these may see. */
@@ -204,7 +207,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(orders)
-          .innerJoin(partners, eq(partners.id, orders.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, orders.partnerId),
+              eq(partners.organizationId, orders.organizationId),
+            ),
+          )
           .where(
             and(
               eq(orders.organizationId, organizationId),
@@ -219,7 +228,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(invoices)
-          .innerJoin(partners, eq(partners.id, invoices.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, invoices.partnerId),
+              eq(partners.organizationId, invoices.organizationId),
+            ),
+          )
           .where(
             and(
               eq(invoices.organizationId, organizationId),
@@ -234,7 +249,13 @@ export class RecentService {
             detail: productVariants.sku,
           })
           .from(lots)
-          .innerJoin(productVariants, eq(productVariants.id, lots.variantId))
+          .innerJoin(
+            productVariants,
+            and(
+              eq(productVariants.id, lots.variantId),
+              eq(productVariants.organizationId, lots.organizationId),
+            ),
+          )
           .where(
             and(eq(lots.organizationId, organizationId), inArray(lots.id, ids)),
           );
@@ -288,11 +309,38 @@ export class RecentService {
             detail: partners.name,
           })
           .from(returnAuthorizations)
-          .innerJoin(partners, eq(partners.id, returnAuthorizations.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, returnAuthorizations.partnerId),
+              eq(partners.organizationId, returnAuthorizations.organizationId),
+            ),
+          )
           .where(
             and(
               eq(returnAuthorizations.organizationId, organizationId),
               inArray(returnAuthorizations.id, ids),
+            ),
+          );
+      case 'supplierReturn':
+        return tx
+          .select({
+            id: supplierReturns.id,
+            title: supplierReturns.number,
+            detail: partners.name,
+          })
+          .from(supplierReturns)
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, supplierReturns.partnerId),
+              eq(partners.organizationId, supplierReturns.organizationId),
+            ),
+          )
+          .where(
+            and(
+              eq(supplierReturns.organizationId, organizationId),
+              inArray(supplierReturns.id, ids),
             ),
           );
       case 'priceList':

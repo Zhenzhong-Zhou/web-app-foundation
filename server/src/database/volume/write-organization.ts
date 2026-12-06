@@ -10,8 +10,14 @@ import {
   typeAt,
   writeCategories,
 } from './write-categories';
+import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
 import { writePickLists } from './write-pick-lists';
 import { writeReorderPoints } from './write-reorder-points';
+import {
+  type ReceivedLine,
+  type ReceivedPurchase,
+  writeSupplierReturns,
+} from './write-supplier-returns';
 
 /** The handles perf and the plan check need, recorded in the manifest. */
 export interface Anchors {
@@ -21,6 +27,8 @@ export interface Anchors {
   taxCodeId: string;
   /** A batch made from ingredient lots: a trace with both sides filled. */
   traceLotId: string | null;
+  /** A pool that has had many late costs, for the plan check (ADR-098). */
+  latePool: LatePool;
 }
 
 /**
@@ -238,6 +246,8 @@ export class OrganizationWriter {
   private rawBinIds: string[] = [];
   private aisleBinIds: string[] = [];
   private pending: PendingShipment[] = [];
+  /** Purchases received in full, in order, which returns go back against. */
+  private received: ReceivedPurchase[] = [];
   /** Confirmed sales left unshipped, in the order they were made. */
   private openSales: string[] = [];
   private siteId = '';
@@ -332,12 +342,42 @@ export class OrganizationWriter {
       `Pick lists: ${lists.printed} printed over ${toPick.length} sales still to ship${lists.skipped > 0 ? `, ${lists.skipped} with nothing left to pick` : ''}`,
     );
 
+    // Goods sent back to their suppliers (ADR-098): one received purchase
+    // in twenty-five, as open, waiting, answered or cancelled returns by
+    // position. After the pick lists, so no list is printed for stock a
+    // return then takes; one the server refuses is counted, not a fault.
+    const sentBack = await writeSupplierReturns(
+      this.services,
+      this.received,
+      this.volume.supplierReturnShare,
+      this.actorId,
+      this.today,
+    );
+    this.calls += sentBack.calls;
+    this.logger.log(
+      `Supplier returns: ${sentBack.raised} raised over ${this.received.length} purchases received, ${sentBack.shipped} shipped back, ${sentBack.answered} answered, ${sentBack.cancelled} cancelled${sentBack.refused > 0 ? `, ${sentBack.refused} refused` : ''}`,
+    );
+    this.received = [];
+
+    // A pool that has had many late costs, last of all (ADR-098, R4).
+    const latePool = await writeLatePool(
+      this.services,
+      {
+        binId: this.aisleBinIds[0],
+        supplierId: this.suppliers[0],
+        customerId: this.customers[0],
+      },
+      this.actorId,
+    );
+    this.logger.log(`A pool with ${LATE_COSTS} late costs: LATE-0001`);
+
     return {
       customerId: this.customers[0],
       supplierId: this.suppliers[0],
       dockLocationId: this.dockId,
       taxCodeId: this.taxCodeId,
       traceLotId: this.traceLotId,
+      latePool,
     };
   }
 
@@ -668,6 +708,8 @@ export class OrganizationWriter {
 
       if (this.random.chance(this.volume.openShare)) continue;
 
+      const receivedLines: ReceivedLine[] = [];
+
       for (const line of order.lines) {
         const item = this.itemFor(line.variantId);
         const quantity = line.quantityOrdered;
@@ -739,6 +781,13 @@ export class OrganizationWriter {
         }
         this.calls += 2;
 
+        receivedLines.push({
+          variantId: item.variantId,
+          lotId: receipt.lotId ?? null,
+          quantity: Number(quantity),
+          priced: line.unitPrice !== null,
+        });
+
         // A lot already expired is never moved into or out of, and what
         // moves out of a lot waiting for a cost leaves a lot waiting.
         if (lot && receipt.lotId && !this.isExpired(lot)) {
@@ -755,6 +804,8 @@ export class OrganizationWriter {
           }
         }
       }
+
+      this.received.push({ orderId: order.id, lines: receivedLines });
     }
   }
 

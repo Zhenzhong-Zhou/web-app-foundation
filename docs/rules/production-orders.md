@@ -174,7 +174,8 @@ file is kept is in the [README](README.md).
   the pick before Release is pressed; release picks again against stock
   as it is then. Its Choose lots is the table Ship draws, each lot's code
   a link to its trace: an expired lot reads "Expired N days ago", takes
-  no quantity, and the line under the table says to write it off. Where the place is short, the dialog says by
+  no quantity, and the line under the table says to write it off or send
+  it back to its supplier, the second a link to the lot's page. Where the place is short, the dialog says by
   how much across its lots still in date, and how much there has
   expired, the issue plan's own figure, "0.0000" when none, written as
   Ship from's read writes it, and then said nowhere, as Ship says it.
@@ -193,7 +194,8 @@ file is kept is in the [README](README.md).
 - **Lots chosen by hand must add up to exactly what the line needs,
   and none may have expired.** Lots chosen for a component the maker
   supplies, or for one that does not track lots, are refused; so is an
-  expired lot, the refusal naming it and saying to write it off. So are
+  expired lot, the refusal naming it and saying to write it off or send
+  it back to its supplier. So are
   lots chosen for a component already where the run is made, saying that
   close takes its lots: Release moves none of it. The dialog offers no
   Choose lots there; the component reads "Already here", and a line
@@ -437,12 +439,15 @@ file is kept is in the [README](README.md).
 - **Closing values the batch at what its run consumed:** the material
   cost of our own components, its unit cost per unit made, carried to
   what already left, and to what moved to another lot before the close,
-  in that lot; a run that made nothing records the cost as a loss, with
-  no unit cost. Whoever may see costs sees it on the finished run.
+  in that lot; what left and comes back after the close, a shipment
+  voided or returned, brings its part back, the run's cost reading as
+  posted (#693); a run that made nothing records the cost as a loss,
+  with no unit cost. Whoever may see costs sees it on the finished run.
   [ADR-048](../adr/0048-cost.md#decision--a-batch-is-valued-at-close-from-what-its-run-consumed) ·
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--the-cost-goes-with-the-stock-and-what-waits-still-waits) ·
   [test](../../server/test/costs.e2e-spec.ts) "posts a batch its material cost at close" ·
   [test](../../server/test/costs.e2e-spec.ts) "splits the cost between what is left and what already went" ·
+  [test](../../server/test/costs.e2e-spec.ts) "brings back with a shipment voided after the close what the close put to issued for it: the 980 hold 1240.00 again, and the run’s cost reads as posted (#693)" ·
   [test](../../server/test/costs.e2e-spec.ts) "carries a batch’s cost at close to its output moved to another lot before it" ·
   [test](../../server/test/costs.e2e-spec.ts) "has a material cost and no unit cost when nothing was made" ·
   [test](../../client/e2e/costs.spec.ts) "shows what a batch cost, and clears a receipt waiting for one" ·

@@ -1,7 +1,11 @@
-import type { Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import {
+  created,
+  createLocation,
+  createPartner,
+  createProduct,
   inviteByLink,
   joinByLink,
   registerOrganization,
@@ -664,6 +668,158 @@ for (const language of LANGUAGES) {
             { ...walk, screen: 'Ship from’s places' },
             places,
           )),
+        );
+
+        await context.close();
+        await org.api.dispose();
+        expect(found, 'text cut by its box, or wider than the screen').toEqual(
+          [],
+        );
+      });
+    }
+  }
+}
+
+/**
+ * Returns' two tabs (ADR-098, R8): From customers, an authorization on a
+ * sale shipped, and To suppliers, a return with no purchase to ship
+ * back, each as a row and below 600 px as a card, at the widths
+ * Inventory's walk takes, each text size and language.
+ */
+async function returnsScene(api: APIRequestContext): Promise<void> {
+  const partner = await createPartner(api, { name: 'Pacific Extracts' });
+  const product = await createProduct(api, {
+    name: 'E2E Vitamin C 500 mg, 100 tablets',
+    sku: 'E2E-VITC-100',
+  });
+  const shelf = await createLocation(api, { name: 'Main' });
+  await created(
+    await api.post('/v1/stock/movements', {
+      data: {
+        variantId: product.variantId,
+        toLocationId: shelf.id,
+        quantity: '40',
+        reason: 'receipt',
+      },
+    }),
+  );
+
+  const { order } = await created<{
+    order: { id: string; lines: { id: string }[] };
+  }>(
+    await api.post('/v1/orders', {
+      data: {
+        partnerId: partner.id,
+        direction: 'sale',
+        lines: [
+          {
+            variantId: product.variantId,
+            quantityOrdered: '10',
+            unitPrice: '12.50',
+            currency: 'CAD',
+          },
+        ],
+      },
+    }),
+  );
+  const confirmed = await api.patch(`/v1/orders/${order.id}`, {
+    data: { status: 'confirmed' },
+  });
+  expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+  await created(
+    await api.post(`/v1/orders/${order.id}/shipments`, {
+      data: {
+        fromLocationId: shelf.id,
+        lines: [{ lineId: order.lines[0].id, quantity: '6' }],
+      },
+    }),
+  );
+  await created(
+    await api.post('/v1/return-authorizations', {
+      data: {
+        orderId: order.id,
+        reason: 'Cracked in transit',
+        lines: [
+          { lineId: order.lines[0].id, quantity: '1', resolution: 'credit' },
+        ],
+      },
+    }),
+  );
+
+  await created(
+    await api.post('/v1/supplier-returns', {
+      data: {
+        partnerId: partner.id,
+        lines: [
+          {
+            variantId: product.variantId,
+            quantity: '2',
+            reason: 'damaged',
+            answerWanted: 'credit',
+            unitPrice: '4.20',
+            currency: 'CAD',
+          },
+        ],
+      },
+    }),
+  );
+}
+
+for (const language of LANGUAGES) {
+  for (const size of TEXT_SIZES) {
+    for (const { width, height } of INVENTORY_WIDTHS) {
+      test(`cuts no text on Returns' two tabs at ${width} × ${height}, ${size.name} text, in ${language.tag}`, async ({
+        browser,
+        baseURL,
+      }) => {
+        test.setTimeout(60_000);
+        const org = await registerOrganization('cut-returns');
+        if (language.account !== 'en') {
+          const chosen = await org.api.patch('/v1/account/profile', {
+            data: { locale: language.account },
+          });
+          expect(chosen.ok(), await chosen.text()).toBeTruthy();
+        }
+        await returnsScene(org.api);
+
+        const context = await browser.newContext({
+          viewport: { width, height },
+          reducedMotion: 'reduce',
+          storageState: {
+            cookies: (await org.api.storageState()).cookies,
+            origins: [
+              {
+                origin: new URL(baseURL!).origin,
+                localStorage: [
+                  { name: 'language', value: language.tag },
+                  ...(size.stored
+                    ? [{ name: 'textSize', value: size.stored }]
+                    : []),
+                ],
+              },
+            ],
+          },
+        });
+        const page = await context.newPage();
+        const found: string[] = [];
+        const walk = { organization: org.organizationName, width };
+        const main = page.getByRole('main');
+
+        await page.goto('/return-authorizations');
+        await expect(page.locator('html')).toHaveCSS('font-size', size.rem);
+        await expect(
+          main.getByRole('link', { name: 'RMA-000001' }),
+        ).toBeVisible();
+        found.push(
+          ...(await cuts(page, { ...walk, screen: 'Returns, From customers' })),
+        );
+
+        await page.goto('/return-authorizations?tab=suppliers');
+        await expect(
+          main.getByRole('link', { name: 'SR-000001' }),
+        ).toBeVisible();
+        found.push(
+          ...(await cuts(page, { ...walk, screen: 'Returns, To suppliers' })),
         );
 
         await context.close();

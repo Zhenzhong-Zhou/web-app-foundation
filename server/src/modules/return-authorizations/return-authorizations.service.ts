@@ -9,6 +9,7 @@ import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
+import type { Locale } from '../../common/locales';
 import { codeMatches, searchTerms } from '../../common/search';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -37,7 +38,7 @@ import type {
   ReturnAuthorizationPage,
 } from './dto/return-authorization-response.dto';
 import type { UpdateReturnAuthorizationDto } from './dto/update-return-authorization.dto';
-import { linesWithProgress } from './lines-with-progress';
+import { goodsFields, goodsOf, linesWithProgress } from './lines-with-progress';
 import { lockOpen } from './lock-open';
 
 const DEFAULT_LIMIT = 50;
@@ -104,6 +105,7 @@ export class ReturnAuthorizationsService {
           partnerName: partners.name,
           reason: returnAuthorizations.reason,
           expectsGoods: returnAuthorizations.expectsGoods,
+          ...goodsOf(organizationId),
           createdAt: returnAuthorizations.createdAt,
         })
         .from(returnAuthorizations)
@@ -114,17 +116,19 @@ export class ReturnAuthorizationsService {
         .orderBy(desc(returnAuthorizations.id))
         .limit(limit + 1);
 
-      return pageOf(rows, limit);
+      return pageOf(rows.map(goodsFields), limit);
     });
   }
 
   /**
    * An RMA with, per line, what was authorized, what has come back against
    * it, and what has been credited — the three figures anyone deciding the
-   * next step needs side by side.
+   * next step needs side by side; each item named in the reader's
+   * language (#296).
    */
   async findById(
     returnAuthorizationId: string,
+    locale: Locale,
   ): Promise<ReturnAuthorizationDetail> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [row] = await tx
@@ -135,6 +139,7 @@ export class ReturnAuthorizationsService {
           orderReference: orders.reference,
           invoiceNumber: invoices.number,
           sendBackToName: locations.name,
+          ...goodsOf(organizationId),
         })
         .from(returnAuthorizations)
         .innerJoin(orders, eq(orders.id, returnAuthorizations.orderId))
@@ -163,6 +168,7 @@ export class ReturnAuthorizationsService {
         tx,
         organizationId,
         returnAuthorizationId,
+        locale,
       );
 
       // The fields the API returns (ADR-068), not the row: that would also
@@ -181,6 +187,8 @@ export class ReturnAuthorizationsService {
         invoiceNumber: row.invoiceNumber,
         reason: rma.reason,
         expectsGoods: rma.expectsGoods,
+        quantities: row.goods.quantities,
+        allBack: row.goods.allBack,
         sendBackTo:
           rma.sendBackToId && row.sendBackToName
             ? { id: rma.sendBackToId, name: row.sendBackToName }
@@ -221,7 +229,7 @@ export class ReturnAuthorizationsService {
             t({
               id: 'rmas.saleReturnedAgainstGoods',
               defaultMessage:
-                'Only a sale is returned against. Goods sent back to a supplier are an adjustment.',
+                'Only a sale is returned against. To send goods back to a supplier, use Return to supplier… on the purchase.',
             }),
           );
         }

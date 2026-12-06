@@ -31,7 +31,9 @@ import { users } from './users';
  * correction — the same, for a cost set or corrected later.
  * issued     — the share of either that belongs to units already gone. Kept
  *              against the pool's history and never in its balance, so a
- *              pool equals the sum of its other rows.
+ *              pool equals the sum of its other rows. Stock coming back
+ *              after it takes its part back: a row of the opposite sign,
+ *              naming the late value's own row (ADR-098, R4; #693).
  * opening    — the balance valuation started from, in migration 0033.
  * lot_change — what a lot change carried, two rows to its movement: the
  *              share out of the first lot's pool and into the second's.
@@ -127,9 +129,11 @@ export const stockValuations = pgTable(
      * What a row without a movement belongs to: `production_order` for a
      * run's close, `stock_valuation` for the row a correction corrects; for
      * the part of a late value a lot change carried, out of one pool and
-     * into the other, that change's row in (ADR-094, D5). On a return's
-     * own row, `valuation_pool` and its pool, where that pool's average
-     * valued it for want of a cost it shipped at (#661; AT_POOL_AVERAGE).
+     * into the other, that change's row in (ADR-094, D5); for an `issued`
+     * row stock coming back took back, the late value's own row (#693).
+     * On a return's own row, `valuation_pool` and its pool, where that
+     * pool's average valued it for want of a cost it shipped at (#661;
+     * AT_POOL_AVERAGE).
      */
     referenceType: text('reference_type'),
     referenceId: uuid('reference_id'),

@@ -23,6 +23,7 @@ const ORGANIZATION: OrganizationProfile = {
   licenceRequired: false,
   shipNeedsPickList: false,
   shipNeedsSecondCheck: false,
+  shipBackNeedsSupplierReturnNumber: false,
   documentLanguage: 'en',
   documentSecondLanguage: null,
   requiredNameLanguages: [],
@@ -153,7 +154,56 @@ describe('OrganizationPage', () => {
     await user.click(save);
     await expect
       .poll(() => sent)
-      .toEqual([{ shipNeedsPickList: true, shipNeedsSecondCheck: false }]);
+      .toEqual([
+        {
+          shipNeedsPickList: true,
+          shipNeedsSecondCheck: false,
+          shipBackNeedsSupplierReturnNumber: false,
+        },
+      ]);
+  });
+
+  // ADR-098, 10a: beside the two, in their pattern, off by default.
+  it('turns on Ship back needs the supplier’s return number on Stock, saying what on means, and saves it', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/organization', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    page('stock');
+
+    const shipping = await section('Shipping');
+    const toggle = within(shipping).getByRole('switch', {
+      name: 'Ship back needs the supplier’s return number',
+    });
+    expect(toggle).not.toBeChecked();
+    expect(
+      within(shipping).getByText(
+        /^Off: Ship back warns when the supplier’s return number is missing/,
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(
+      within(shipping).getByText(
+        /^On: a return to a supplier cannot be shipped back until/,
+      ),
+    ).toBeInTheDocument();
+    await user.click(
+      within(shipping).getByRole('button', { name: 'Save shipping' }),
+    );
+    await expect
+      .poll(() => sent)
+      .toEqual([
+        {
+          shipNeedsPickList: false,
+          shipNeedsSecondCheck: false,
+          shipBackNeedsSupplierReturnNumber: true,
+        },
+      ]);
   });
 
   // ADR-097, R16 and S33a: the second choice, under the first.
@@ -188,7 +238,13 @@ describe('OrganizationPage', () => {
     );
     await expect
       .poll(() => sent)
-      .toEqual([{ shipNeedsPickList: true, shipNeedsSecondCheck: true }]);
+      .toEqual([
+        {
+          shipNeedsPickList: true,
+          shipNeedsSecondCheck: true,
+          shipBackNeedsSupplierReturnNumber: false,
+        },
+      ]);
   });
 
   it('turns A second person checks each shipment off with Ship needs a pick list, hiding it', async () => {
@@ -219,7 +275,13 @@ describe('OrganizationPage', () => {
     );
     await expect
       .poll(() => sent)
-      .toEqual([{ shipNeedsPickList: false, shipNeedsSecondCheck: false }]);
+      .toEqual([
+        {
+          shipNeedsPickList: false,
+          shipNeedsSecondCheck: false,
+          shipBackNeedsSupplierReturnNumber: false,
+        },
+      ]);
   });
 
   it('takes What we do on one line', async () => {

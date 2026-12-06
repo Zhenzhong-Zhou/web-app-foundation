@@ -64,9 +64,10 @@ What each does:
 - **Move to another lot…**: part of a lot at one place into another lot of the same item, one it has or a new one, typed or made for us, with a note saying why. A new lot starts with the first lot’s expiry and supplier’s lot, to change where it really is another run. The movement counts in neither In nor Out, and the cost goes with the stock: a cost given later to a delivery follows any of it moved to another lot, and stock that still waits for a cost waits in the new lot too. The lot’s trace follows it, so a recall of the first lot reaches whoever received the second.
 - **Edit lot details…**: the supplier’s lot, added when it is known, and **Expires**, moved between **On a date**, **Not known yet** and **Doesn’t expire**. A code printed on the boxes is greyed; someone who may mark it ticks **We made this code up; nothing printed it** when nothing printed it, so the code can be corrected and the supplier’s lot added. Once saved it stays marked, in the Activity log. It is also a button on the lot’s own page.
 - **Trace lot** and **Movements**: where the lot went, and its movements.
+- **Return to supplier…**: goods going back to the supplier they came from, on an item’s row or a lot’s, for whoever may change orders. It raises a supplier return and moves nothing; the goods leave when it is shipped back, and the supplier, the purchase and the credit follow them, which **Ship out…** does not know. An open return does not hold its goods: they can still be picked for a sale until it is shipped back, so move them to a place marked not available to set them apart. See [Returns](/return-authorizations#supplier).
 - **Change reorder point…**: the item’s reorder point, below.
 
-> Everyone who may see stock sees **Movements** and **Trace lot**. Only someone who may move stock sees **Receive stock** and what changes stock, and only someone who may correct counts sees **Correct the count…** and **Count it in…**.
+> Everyone who may see stock sees **Movements** and **Trace lot**. Only someone who may move stock sees **Receive stock** and what changes stock, only someone who may correct counts sees **Correct the count…** and **Count it in…**, and only someone who may change orders sees **Return to supplier…**.
 
 ## What each count counts {#counts}
 
@@ -118,7 +119,7 @@ Nothing is saved until you create it, and what you create shows on the row at on
 
 - **Held**: kept for a confirmed sale.
 - **Free**: stock that can be promised, sampled or used in production.
-- **Not available**: a location whose stock is not for sending, such as a bin of returns waiting to be checked.
+- **Not available**: a location whose stock is not for sending, such as a bin of returns waiting to be checked, or of goods waiting to go back to a supplier.
 - **Expiring soon**: a lot that expires within the days your organization has set.
 - **Expiry to add**: a lot whose expiry is not known yet. It stays usable, and is never counted expired or expiring.
 - **Expired**: a lot past its expiry day. As a filter, the list shows only these, the soonest first, until you remove it.

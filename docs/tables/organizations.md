@@ -33,6 +33,7 @@ erDiagram
     boolean licence_required
     boolean ship_needs_pick_list
     boolean ship_needs_second_check
+    boolean ship_back_needs_supplier_return_number
     text document_language
     text document_second_language
     text[] required_name_languages

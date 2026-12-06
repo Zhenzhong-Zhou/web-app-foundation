@@ -37,6 +37,7 @@ export function StockActions({
   onLeave,
   onEditLot,
   onMoveToLot,
+  onReturnToSupplier,
   buttonRef,
 }: {
   row: Pile;
@@ -53,6 +54,12 @@ export function StockActions({
    * page offers none.
    */
   onMoveToLot?: (row: Pile) => void;
+  /**
+   * Return to supplier… (ADR-098; the second board's ways in), for whoever
+   * may raise one: the pile's lot, or its item. Left out where the page
+   * offers none.
+   */
+  onReturnToSupplier?: (row: Pile) => void;
   /** For a row that moves focus to it: "Choose the lot". */
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
@@ -160,6 +167,20 @@ export function StockActions({
       ]
     : [];
 
+  // Back to its supplier: raised, nothing moves until Ship back (ADR-098).
+  const back: Action[] = onReturnToSupplier
+    ? [
+        {
+          label: intl.formatMessage({
+            id: 'supplierReturns.returnToSupplier',
+            defaultMessage: 'Return to supplier…',
+          }),
+          onSelect: () => onReturnToSupplier(row),
+          unavailable: nothing,
+        },
+      ]
+    : [];
+
   // Movements, filtered as a code's row says it (ADR-093, R11): the
   // lot's, or, for a code not tracked by lot, its place's, which a reader
   // without places is not given (96a); with no days, so a lot reads its
@@ -185,7 +206,7 @@ export function StockActions({
   return (
     <ActionsMenu
       name={pileActionsName(row, intl)}
-      groups={[changes, lot, reads]}
+      groups={[changes, lot, back, reads]}
       buttonRef={buttonRef}
     />
   );

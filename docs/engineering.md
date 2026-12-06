@@ -77,7 +77,9 @@
   rider included: the issues its commits name are the list checked before
   it opens (2 November 2026: #361 fixed seven and closed none), with the
   issues its ADR names (25 November 2026: #717 fixed #665, which no
-  commit's subject named).
+  commit's subject named). Each number takes the word itself, "Closes
+  #333, closes #783": a list after one "Closes", ending "and #783",
+  left #783 open on #801 (3 December 2026).
 - **A review files an issue only for what a person meets, or for a rule
   that is wrong** (6 November 2026): every smaller tidy-up from the same
   reviews goes into one issue, "Left from ADR-NNN's reviews",
@@ -304,7 +306,10 @@ steps; this section stays the rule.
   credit month's runs (`tmp/fix-runs/runs.tsv`) against the credit, and
   a run warns once the month is past 80 %. It runs on Opus, cannot merge or force-push, and
   prints the merge for Bob to run: `git -C <folder> switch --detach`,
-  then `gh pr merge <PR> --squash --delete-branch`. Claude Code itself
+  then `gh pr merge <PR> --squash --delete-branch`. The detach line is
+  run only once the run in that folder has ended: run while a fix was
+  still working there, it left the run `UNFINISHED` with its pull
+  request open and whole (4 December 2026). Claude Code itself
   cannot spend the credit: only this runner, with the key, does. On
   macOS 26, XProtect ended one run during the Mac's browser tests (30
   November 2026): "Malicious Script Blocked", and the terminal closes.
@@ -324,6 +329,9 @@ steps; this section stays the rule.
   minutes. A probe costs about 12 US
   cents, and a pick takes 20 to 50 minutes by `--spent`'s own list:
   the chat had said a cent, and 30 minutes for #758's, which took 47.
+  A candidate that leaves one choice open becomes a pick once the
+  maintainer's choice is a comment on its issue, which the runner
+  reads (4 December 2026: #785, #777 and #788).
 - **Cloud sessions** (Claude Code on the web, from October 2026): one new
   session per task, from `main`, each cloning the repository fresh, so
   nothing is pulled first; a long session pays for its whole history at
@@ -410,14 +418,31 @@ steps; this section stays the rule.
   reaches the chat in `check.txt`, or saved to a file in `tmp/` by
   `gh issue view <N> --json number,title,labels,body,comments`; a
   description the chat is to replace is saved to `tmp/` first, in the
-  same command. A zip packed for the chat keeps its folders, never
+  same command. One issue's page at a time may answer the chat's web
+  fetch, as a summary and never as its words, and two asked at once
+  are refused (3 December 2026): a decision still rests on `check.txt`.
+  A zip packed for the chat keeps its folders, never
   `zip -j`, which refuses two files of one name. After its command,
-  `open -R <zip>` shows it in Finder, to attach (29 November 2026). A
+  `open -R <zip>` shows it in Finder, to attach (29 November 2026).
+  Where a command writes `check.txt` and then packs a zip, the reply
+  says the zip is the one file to attach: the check's own line,
+  "Attach it to the chat", sent its file alone (4 December 2026). A
   file card is downloaded before its command runs, and the command that
   moves or unpacks it stops when it is not there, `mv` or `unzip`
   chained with `&&` to what follows: a brief's move ran twice before
   its download. A brief is replaced between runs only, never while one
-  goes on (28 November 2026).
+  goes on (28 November 2026). Every part of a line of commands the
+  chat gives is joined with `&&`, so a failed check stops what follows:
+  a `;` before the branch's part merged `main` after a red check
+  (4 December 2026). A run from a step takes an added step where its
+  row sits in the steps table, so what is meant for that step goes
+  into the brief before the run, or the step is run alone first: an
+  added step ran without the text typed for it (5 December 2026).
+  Before a run that will reach a timed step, the reply says what to
+  close and gives the line that marks the Mac quiet. A fix made after
+  the reviews is read by the chat on the pushed branch before the
+  as-built is written. A red "Check the registry's signatures" with a
+  fetch error is the registry's, and its job is run again first.
 - **A file already in the repository changes by a patch, never sent
   whole** (29 October 2026; from 26 October, only a file of 600 lines or
   more). The chat makes it from a shallow, read-only clone of the
@@ -612,6 +637,16 @@ twice:
   issue for a check after each deploy was recommended before
   `.github/workflows/deploy.yml` was read, which already makes it, and
   an issue's text named docs nobody had checked, and was sent again.
+- **A requirement that changes what a table lets through reads the
+  table's checks before the playback recommends it** (4 December
+  2026): receiving a replacement on a purchase line met the line's own
+  check, received never above ordered, only when ADR-098 was written,
+  after its playback had said the migrations add only.
+- **A new action's or document's name is searched in the catalogue and
+  the glossary before it is played back** (4 December 2026): Send
+  back, for goods going to a supplier, sat beside a return
+  authorization's "Send back to" until the boards were drawn, and
+  became Ship back.
 - **An index proposed from a plan is tried on the volume database
   before it is promised** (29 November 2026): step 36 of ADR-095's
   branch was promised "no query changes", and the planner did not take

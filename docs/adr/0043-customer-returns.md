@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-23
 areas: [orders, stock]
+amended-by: [ADR-098]
 ---
 
 # ADR-043 — Customer returns
@@ -66,3 +67,16 @@ arrive. There is no step before that where the customer asks, the return is
 approved, and the goods are expected. That approval is where replacement,
 credit, or nothing is decided, so it belongs with credit notes (v0.4), not
 before them.
+
+## Amendment (December 2026) — goods sent back to a supplier are a document (ADR-098)
+
+- **"Goods sent back to a supplier are an adjustment" no longer
+  holds.** ADR-098 gives them a document of their own, a supplier
+  return, raised against what a purchase received and shipped back as
+  a movement of its own kind. Take a return still refuses a purchase:
+  what goes back to a supplier is raised from the purchase's page.
+- **Its limit is this ADR's, turned round:** only what that purchase
+  received goes back, lot by lot. Received is never lowered, and
+  Returned rises beside it, in the column this ADR gave a sale's line.
+- **The Deferred line "returns to suppliers as a document" is taken.**
+  Restock or write-off as a step of a return stays deferred.

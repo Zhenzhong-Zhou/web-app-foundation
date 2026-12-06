@@ -977,6 +977,14 @@
                 "return_authorization.updated",
                 "return_authorization.return_linked",
                 "return_authorization.replacement_raised",
+                "supplier_return.created",
+                "supplier_return.updated",
+                "supplier_return.cancelled",
+                "supplier_return.shipped_back",
+                "supplier_return.ship_back_undone",
+                "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1168,6 +1176,14 @@
                 "return_authorization.updated",
                 "return_authorization.return_linked",
                 "return_authorization.replacement_raised",
+                "supplier_return.created",
+                "supplier_return.updated",
+                "supplier_return.cancelled",
+                "supplier_return.shipped_back",
+                "supplier_return.ship_back_undone",
+                "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1740,6 +1756,14 @@
                 "return_authorization.updated",
                 "return_authorization.return_linked",
                 "return_authorization.replacement_raised",
+                "supplier_return.created",
+                "supplier_return.updated",
+                "supplier_return.cancelled",
+                "supplier_return.shipped_back",
+                "supplier_return.ship_back_undone",
+                "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1931,6 +1955,14 @@
                 "return_authorization.updated",
                 "return_authorization.return_linked",
                 "return_authorization.replacement_raised",
+                "supplier_return.created",
+                "supplier_return.updated",
+                "supplier_return.cancelled",
+                "supplier_return.shipped_back",
+                "supplier_return.ship_back_undone",
+                "supplier_return.shipment_updated",
+                "supplier_return.answered",
+                "supplier_return.answer_removed",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -4216,6 +4248,15 @@
             }
           },
           {
+            "name": "supplierReturnId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4230,7 +4271,8 @@
                 "consumption",
                 "sample",
                 "return",
-                "lot_change"
+                "lot_change",
+                "supplier_return"
               ]
             }
           },
@@ -4348,6 +4390,15 @@
             }
           },
           {
+            "name": "supplierReturnId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4362,7 +4413,8 @@
                 "consumption",
                 "sample",
                 "return",
-                "lot_change"
+                "lot_change",
+                "supplier_return"
               ]
             }
           },
@@ -7894,6 +7946,14 @@
             }
           },
           {
+            "name": "returnable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
@@ -8084,6 +8144,14 @@
                 "part",
                 "all"
               ]
+            }
+          },
+          {
+            "name": "returnable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -9361,7 +9429,16 @@
       },
       "post": {
         "operationId": "ReturnAuthorizationsController_create_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -9397,6 +9474,14 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -10589,6 +10674,678 @@
         ]
       }
     },
+    "/v1/supplier-returns": {
+      "get": {
+        "operationId": "SupplierReturnsController_listReturns_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "sent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      },
+      "post": {
+        "operationId": "SupplierReturnsController_raise_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseSupplierReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/export": {
+      "get": {
+        "operationId": "SupplierReturnsController_exportReturns_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "sent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/returnable/{orderId}": {
+      "get": {
+        "operationId": "SupplierReturnsController_returnable_v1",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnablePurchaseEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}": {
+      "get": {
+        "operationId": "SupplierReturnsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      },
+      "patch": {
+        "operationId": "SupplierReturnsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSupplierReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/ship-back": {
+      "get": {
+        "operationId": "SupplierReturnsController_shipBackPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnShipBackEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      },
+      "post": {
+        "operationId": "SupplierReturnsController_shipBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/preview": {
+      "post": {
+        "operationId": "SupplierReturnsController_previewCredit_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseSupplierReturnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnCreditPreviewEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/cancel": {
+      "post": {
+        "operationId": "SupplierReturnsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/undo-ship-back": {
+      "post": {
+        "operationId": "SupplierReturnsController_undoShipBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoShipBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/shipment": {
+      "patch": {
+        "operationId": "SupplierReturnsController_updateShipment_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipBackDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/answer": {
+      "post": {
+        "operationId": "SupplierReturnsController_recordAnswer_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSupplierAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/remove-answer": {
+      "post": {
+        "operationId": "SupplierReturnsController_removeAnswer_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "SupplierReturns"
+        ]
+      }
+    },
+    "/v1/supplier-returns/{id}/pdf": {
+      "get": {
+        "operationId": "SupplierReturnDocumentsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SupplierReturnDocuments"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -10649,7 +11406,7 @@
   "info": {
     "title": "web-app-foundation API",
     "description": "",
-    "version": "1.7",
+    "version": "1.8",
     "contact": {}
   },
   "tags": [],
@@ -15070,6 +15827,9 @@
           "shipNeedsSecondCheck": {
             "type": "boolean"
           },
+          "shipBackNeedsSupplierReturnNumber": {
+            "type": "boolean"
+          },
           "documentLanguage": {
             "type": "string",
             "enum": [
@@ -15199,6 +15959,7 @@
           "licenceRequired",
           "shipNeedsPickList",
           "shipNeedsSecondCheck",
+          "shipBackNeedsSupplierReturnNumber",
           "documentLanguage",
           "documentSecondLanguage",
           "requiredNameLanguages",
@@ -15283,6 +16044,9 @@
             "type": "boolean"
           },
           "shipNeedsSecondCheck": {
+            "type": "boolean"
+          },
+          "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
           },
           "documentLanguage": {
@@ -17073,7 +17837,8 @@
             "type": "string",
             "enum": [
               "run",
-              "order"
+              "order",
+              "supplierReturn"
             ]
           },
           "id": {
@@ -17095,6 +17860,17 @@
       "MovementRecipient": {
         "type": "object",
         "properties": {
+          "end": {
+            "enum": [
+              "from",
+              "to",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -17103,6 +17879,7 @@
           }
         },
         "required": [
+          "end",
           "id",
           "name"
         ]
@@ -18818,6 +19595,69 @@
           "leftOn"
         ]
       },
+      "LotSentBack": {
+        "type": "object",
+        "properties": {
+          "supplierReturnId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "supplierReturnNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "cancelled",
+              "sent"
+            ]
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "leftOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "supplierReturnId",
+          "number",
+          "supplierReturnNumber",
+          "status",
+          "partnerId",
+          "partnerName",
+          "lotId",
+          "lotCode",
+          "sku",
+          "quantity",
+          "leftOn"
+        ]
+      },
       "LotTrace": {
         "type": "object",
         "properties": {
@@ -18865,6 +19705,12 @@
             "items": {
               "$ref": "#/components/schemas/LotRecipient"
             }
+          },
+          "sentBack": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotSentBack"
+            }
           }
         },
         "required": [
@@ -18876,7 +19722,8 @@
           "sources",
           "madeFrom",
           "wentInto",
-          "recipients"
+          "recipients",
+          "sentBack"
         ]
       },
       "LineHold": {
@@ -20055,6 +20902,7 @@
               "lot",
               "order",
               "partner",
+              "supplierReturn",
               "creditNote",
               "returnAuthorization",
               "item",
@@ -20302,6 +21150,8 @@
               "costsWaiting",
               "invoicesToIssue",
               "returnsOpen",
+              "toShipBack",
+              "waitingForSupplier",
               "licences"
             ]
           },
@@ -20346,6 +21196,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "licences"
               ]
             }
@@ -20364,6 +21216,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "licences"
               ]
             }
@@ -20428,7 +21282,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 10,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "enum": [
@@ -20440,6 +21294,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "production",
                 "licences"
               ]
@@ -20448,7 +21304,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 10,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "enum": [
@@ -20460,6 +21316,8 @@
                 "costsWaiting",
                 "invoicesToIssue",
                 "returnsOpen",
+                "toShipBack",
+                "waitingForSupplier",
                 "production",
                 "licences"
               ]
@@ -20488,7 +21346,8 @@
               "product",
               "partner",
               "return",
-              "priceList"
+              "priceList",
+              "supplierReturn"
             ]
           },
           "id": {
@@ -20546,7 +21405,8 @@
               "partner",
               "run",
               "return",
-              "priceList"
+              "priceList",
+              "supplierReturn"
             ]
           },
           "id": {
@@ -20850,6 +21710,9 @@
           "lot": {
             "$ref": "#/components/schemas/NumberingSeries"
           },
+          "supplierReturn": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
           "documentsInDateOrder": {
             "type": "boolean"
           },
@@ -20864,6 +21727,7 @@
           "saleOrder",
           "purchaseOrder",
           "lot",
+          "supplierReturn",
           "documentsInDateOrder",
           "today"
         ]
@@ -20931,6 +21795,9 @@
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "lot": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "supplierReturn": {
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "documentsInDateOrder": {
@@ -21124,6 +21991,12 @@
               "null"
             ]
           },
+          "reasonDetail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "quantity": {
             "type": "string"
           },
@@ -21191,6 +22064,7 @@
           "id",
           "kind",
           "reason",
+          "reasonDetail",
           "quantity",
           "value",
           "unitPrice",
@@ -23024,6 +23898,9 @@
           "quantityReturned": {
             "type": "string"
           },
+          "quantityKept": {
+            "type": "string"
+          },
           "quantityCredited": {
             "type": "string"
           },
@@ -23031,6 +23908,9 @@
             "type": "string"
           },
           "quantityOutstanding": {
+            "type": "string"
+          },
+          "quantityReplacementToCome": {
             "type": "string"
           },
           "unitPrice": {
@@ -23098,9 +23978,11 @@
           "quantityOrdered",
           "quantityFulfilled",
           "quantityReturned",
+          "quantityKept",
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
+          "quantityReplacementToCome",
           "isComplete",
           "isClosedShort",
           "closedReason"
@@ -23624,6 +24506,9 @@
           "quantityReturned": {
             "type": "string"
           },
+          "quantityKept": {
+            "type": "string"
+          },
           "quantityCredited": {
             "type": "string"
           },
@@ -23631,6 +24516,9 @@
             "type": "string"
           },
           "quantityOutstanding": {
+            "type": "string"
+          },
+          "quantityReplacementToCome": {
             "type": "string"
           },
           "unitPrice": {
@@ -23701,9 +24589,11 @@
           "quantityOrdered",
           "quantityFulfilled",
           "quantityReturned",
+          "quantityKept",
           "quantityCredited",
           "quantityUnsettled",
           "quantityOutstanding",
+          "quantityReplacementToCome",
           "isComplete",
           "isClosedShort",
           "closedReason"
@@ -25262,6 +26152,29 @@
           "pickList"
         ]
       },
+      "ReturnAuthorizationQuantities": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
+          "toCome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "expected",
+          "back",
+          "toCome"
+        ]
+      },
       "ReturnAuthorizationSummary": {
         "type": "object",
         "properties": {
@@ -25303,6 +26216,19 @@
           "expectsGoods": {
             "type": "boolean"
           },
+          "quantities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnAuthorizationQuantities"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allBack": {
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -25319,6 +26245,8 @@
           "partnerName",
           "reason",
           "expectsGoods",
+          "quantities",
+          "allBack",
           "createdAt"
         ]
       },
@@ -25358,6 +26286,9 @@
           "sku": {
             "type": "string"
           },
+          "description": {
+            "type": "string"
+          },
           "quantity": {
             "type": "string"
           },
@@ -25381,6 +26312,7 @@
           "orderLineId",
           "variantId",
           "sku",
+          "description",
           "quantity",
           "resolution",
           "quantityReceived",
@@ -25440,6 +26372,19 @@
           "expectsGoods": {
             "type": "boolean"
           },
+          "quantities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnAuthorizationQuantities"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allBack": {
+            "type": "boolean"
+          },
           "sendBackTo": {
             "anyOf": [
               {
@@ -25494,6 +26439,8 @@
           "invoiceNumber",
           "reason",
           "expectsGoods",
+          "quantities",
+          "allBack",
           "sendBackTo",
           "note",
           "createdAt",
@@ -26855,6 +27802,1366 @@
           "nextCursor"
         ]
       },
+      "SupplierReturnGoods": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unitOfMeasure": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "description",
+          "quantity",
+          "unitOfMeasure"
+        ]
+      },
+      "SupplierReturnMoney": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ]
+      },
+      "SupplierReturnSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "cancelled",
+              "sent"
+            ]
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplierReturnNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "raisedOn": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "shippedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "daysWaiting": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "goods": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnGoods"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "creditExpected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          },
+          "creditReceived": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "partnerId",
+          "partnerName",
+          "orderId",
+          "orderNumber",
+          "supplierReturnNumber",
+          "raisedOn",
+          "createdAt",
+          "shippedAt",
+          "daysWaiting",
+          "goods",
+          "lineCount"
+        ]
+      },
+      "SupplierReturnCounts": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "sent": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "sent",
+          "closed",
+          "cancelled",
+          "all"
+        ]
+      },
+      "SupplierReturnPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "SupplierReturnablePlace": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "isAvailable",
+          "quantity"
+        ]
+      },
+      "SupplierReturnableLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "supplierLot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "came": {
+            "type": "string"
+          },
+          "onReturns": {
+            "type": "string"
+          },
+          "canStillGo": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnablePlace"
+            }
+          }
+        },
+        "required": [
+          "lotId",
+          "code",
+          "supplierLot",
+          "expiresAt",
+          "came",
+          "onReturns",
+          "canStillGo",
+          "onHand",
+          "places"
+        ]
+      },
+      "SupplierReturnableLine": {
+        "type": "object",
+        "properties": {
+          "orderLineId": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "received": {
+            "type": "string"
+          },
+          "onReturns": {
+            "type": "string"
+          },
+          "canStillGo": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnableLot"
+            }
+          }
+        },
+        "required": [
+          "orderLineId",
+          "variantId",
+          "productId",
+          "sku",
+          "description",
+          "tracksLots",
+          "received",
+          "onReturns",
+          "canStillGo",
+          "lots"
+        ]
+      },
+      "SupplierReturnablePurchase": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "cancelled",
+              "confirmed",
+              "fulfilled"
+            ]
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnableLine"
+            }
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "status",
+          "partnerId",
+          "partnerName",
+          "lines"
+        ]
+      },
+      "SupplierReturnablePurchaseEnvelope": {
+        "type": "object",
+        "properties": {
+          "purchase": {
+            "$ref": "#/components/schemas/SupplierReturnablePurchase"
+          }
+        },
+        "required": [
+          "purchase"
+        ]
+      },
+      "SupplierReturnLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "supplierLot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "code",
+          "supplierLot",
+          "expiresAt",
+          "quantity"
+        ]
+      },
+      "SupplierReturnPickablePlace": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "quantity"
+        ]
+      },
+      "SupplierReturnLine": {
+        "type": "object",
+        "properties": {
+          "replacement": {
+            "enum": [
+              "waiting",
+              "unexpected",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "orderLineId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "damaged",
+              "other",
+              "wrong_item",
+              "too_many",
+              "expired_or_quality",
+              "recalled"
+            ]
+          },
+          "answerWanted": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "none",
+              "credit"
+            ]
+          },
+          "answer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "replace",
+              "none",
+              "credit",
+              null
+            ]
+          },
+          "unitPrice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replacementToCome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnLot"
+            }
+          },
+          "pickableAt": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnPickablePlace"
+            }
+          }
+        },
+        "required": [
+          "replacement",
+          "id",
+          "orderLineId",
+          "variantId",
+          "productId",
+          "sku",
+          "description",
+          "quantity",
+          "reason",
+          "answerWanted",
+          "answer",
+          "replacementToCome",
+          "lots",
+          "pickableAt"
+        ]
+      },
+      "SupplierReturnCredit": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "credit_note",
+              "refund",
+              "off_invoice"
+            ]
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "creditDate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "kind",
+          "reference",
+          "creditDate"
+        ]
+      },
+      "SupplierReturnDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "cancelled",
+              "sent"
+            ]
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "supplierReturnNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "raisedByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "carrier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackingNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "collectedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippedByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "daysWaiting": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnLine"
+            }
+          },
+          "creditExpected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          },
+          "valueLeft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReturnMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnCredit"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "partnerId",
+          "partnerName",
+          "orderId",
+          "orderNumber",
+          "supplierReturnNumber",
+          "note",
+          "raisedByName",
+          "createdAt",
+          "closedAt",
+          "cancelledAt",
+          "carrier",
+          "trackingNumber",
+          "collectedBy",
+          "shippedAt",
+          "shippedByName",
+          "undoneAt",
+          "undoneByName",
+          "undoReason",
+          "daysWaiting",
+          "lines",
+          "credits"
+        ]
+      },
+      "SupplierReturnEnvelope": {
+        "type": "object",
+        "properties": {
+          "supplierReturn": {
+            "$ref": "#/components/schemas/SupplierReturnDetail"
+          }
+        },
+        "required": [
+          "supplierReturn"
+        ]
+      },
+      "SupplierReturnShipBackPlace": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "variantId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "expired",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "isAvailable",
+          "onHand",
+          "quantity"
+        ]
+      },
+      "SupplierReturnShipBackNeed": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "short": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineId",
+          "lotId",
+          "quantity",
+          "onHand",
+          "short"
+        ]
+      },
+      "SupplierReturnShipBack": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnShipBackPlace"
+            }
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnShipBackNeed"
+            }
+          },
+          "shipBackNeedsSupplierReturnNumber": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "places",
+          "needs",
+          "shipBackNeedsSupplierReturnNumber"
+        ]
+      },
+      "SupplierReturnShipBackEnvelope": {
+        "type": "object",
+        "properties": {
+          "shipBack": {
+            "$ref": "#/components/schemas/SupplierReturnShipBack"
+          }
+        },
+        "required": [
+          "shipBack"
+        ]
+      },
+      "SupplierReturnLotDto": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "quantity"
+        ]
+      },
+      "SupplierReturnLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "lots": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnLotDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "damaged",
+              "wrong_item",
+              "too_many",
+              "expired_or_quality",
+              "recalled",
+              "other"
+            ]
+          },
+          "answerWanted": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "replace",
+              "none"
+            ]
+          },
+          "unitPrice": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "variantId",
+          "reason",
+          "answerWanted"
+        ]
+      },
+      "RaiseSupplierReturnDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierReturnNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnLineDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "SupplierReturnCreditPreviewLine": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "variantId",
+          "unitPrice",
+          "currency",
+          "amount"
+        ]
+      },
+      "SupplierReturnCreditPreview": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnCreditPreviewLine"
+            }
+          },
+          "creditExpected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
+          }
+        },
+        "required": [
+          "lines",
+          "creditExpected"
+        ]
+      },
+      "SupplierReturnCreditPreviewEnvelope": {
+        "type": "object",
+        "properties": {
+          "credit": {
+            "$ref": "#/components/schemas/SupplierReturnCreditPreview"
+          }
+        },
+        "required": [
+          "credit"
+        ]
+      },
+      "UpdateSupplierReturnDto": {
+        "type": "object",
+        "properties": {
+          "supplierReturnNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnLineDto"
+            }
+          }
+        }
+      },
+      "ShipBackPlaceDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "locationId",
+          "quantity"
+        ]
+      },
+      "ShipBackDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipBackPlaceDto"
+            }
+          },
+          "carrier": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "collectedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "UndoShipBackDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ShipBackDetailsDto": {
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "trackingNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "collectedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "SupplierAnswerLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "replace",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "answer"
+        ]
+      },
+      "SupplierCreditDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "credit_note",
+              "refund",
+              "off_invoice"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "creditDate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "currency",
+          "kind",
+          "creditDate",
+          "amount"
+        ]
+      },
+      "RecordSupplierAnswerDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierAnswerLineDto"
+            }
+          },
+          "credits": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCreditDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -27068,6 +29375,14 @@
           "return_authorization.updated",
           "return_authorization.return_linked",
           "return_authorization.replacement_raised",
+          "supplier_return.created",
+          "supplier_return.updated",
+          "supplier_return.cancelled",
+          "supplier_return.shipped_back",
+          "supplier_return.ship_back_undone",
+          "supplier_return.shipment_updated",
+          "supplier_return.answered",
+          "supplier_return.answer_removed",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",
@@ -27120,6 +29435,7 @@
           "picked_by_needed",
           "checked_by_needed",
           "checked_by_same_person",
+          "supplier_return_number_needed",
           "output_expiry_refused"
         ]
       },

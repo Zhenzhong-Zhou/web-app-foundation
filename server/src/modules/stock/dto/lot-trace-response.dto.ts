@@ -4,6 +4,7 @@ import {
   LOT_EXPIRIES,
   type LotExpiry,
   type ReleaseLicenceStatus,
+  type SupplierReturnStatus,
 } from '../../../database/schema';
 
 /**
@@ -202,6 +203,29 @@ export class LotRecipient {
   leftOn!: string | null;
 }
 
+/**
+ * What of it went back to its supplier on a supplier return (ADR-098, R8):
+ * a row for each return and lot, the lot itself or one its stock moved on
+ * to, what its ship back took less what its undo brought back. Never a
+ * recipient: a recall reaches customers, not the supplier it came from.
+ */
+export class LotSentBack {
+  supplierReturnId!: string;
+  /** The return's own number, SR-000001. */
+  number!: string;
+  /** The supplier's own number for it, their RMA; null until given. */
+  supplierReturnNumber!: string | null;
+  status!: SupplierReturnStatus;
+  partnerId!: string;
+  partnerName!: string;
+  lotId!: string;
+  lotCode!: string;
+  sku!: string;
+  quantity!: string;
+  /** The organization's day it last left (ADR-052). */
+  leftOn!: string | null;
+}
+
 /** GET /stock/lots/:id/trace. */
 export class LotTrace {
   lot!: TracedLot;
@@ -224,4 +248,6 @@ export class LotTrace {
   madeFrom!: RelatedLot[];
   wentInto!: RelatedLot[];
   recipients!: LotRecipient[];
+  /** What went back to its supplier, apart from the recipients (ADR-098). */
+  sentBack!: LotSentBack[];
 }

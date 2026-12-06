@@ -66,7 +66,7 @@ Ce que fait chacune :
 - **Tracer le lot** et **Mouvements** : où le lot est allé, et ses mouvements.
 - **Modifier le point de commande…** : le point de commande de l’article, plus bas.
 
-> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, et seule une personne qui peut corriger les comptes voit **Corriger le compte…** et **Ajouter au compte…**.
+> Toute personne qui peut voir le stock voit **Mouvements** et **Tracer le lot**. Seule une personne qui peut déplacer du stock voit **Recevoir du stock** et ce qui change le stock, seule une personne qui peut corriger les comptes voit **Corriger le compte…** et **Ajouter au compte…**, et seule une personne qui peut modifier les commandes voit **Retourner au fournisseur…**.
 
 ## Ce que chaque total compte {#counts}
 
@@ -118,7 +118,7 @@ Rien n’est enregistré tant que vous ne le créez pas, et ce que vous créez s
 
 - **Réservé** : gardé pour une vente confirmée.
 - **Libre** : du stock qui peut être promis, donné en échantillon ou utilisé en production.
-- **Non disponible** : un emplacement dont le stock n’est pas à expédier, comme un casier de retours à vérifier.
+- **Non disponible** : un emplacement dont le stock n’est pas à expédier, comme un casier de retours à vérifier, ou de marchandises qui attendent de retourner à un fournisseur.
 - **Expire bientôt** : un lot qui expire dans le nombre de jours fixé par votre organisation.
 - **Date de péremption à ajouter** : un lot dont la date de péremption n’est pas encore connue. Il reste utilisable, et n’est jamais compté parmi les périmés ni ceux qui expirent bientôt.
 - **Périmés** : les lots dont la date de péremption est passée. Comme filtre, la liste n’affiche que ceux-là, les dates de péremption les plus anciennes d’abord, jusqu’à ce que vous le retiriez.

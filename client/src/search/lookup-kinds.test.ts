@@ -16,3 +16,14 @@ describe('where an item opens', () => {
     );
   });
 });
+
+describe('where a supplier return opens', () => {
+  it('opens its own page, and Show all in Returns, To suppliers, with the search (ADR-098, R8)', () => {
+    const result = { id: 'return-1' } as LookupResult;
+
+    expect(pathOf('supplierReturn', result)).toBe('/supplier-returns/return-1');
+    expect(listOf('supplierReturn', 'SR-000007')).toBe(
+      '/return-authorizations?tab=suppliers&search=SR-000007',
+    );
+  });
+});

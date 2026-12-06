@@ -101,6 +101,13 @@ rule, so the review judges each notice.
   pickers, images, the catalogue export, and who may change them,
   written from the code and the tests on 28 October 2026, and brought up
   to ADR-092 on 9 November 2026.
+- [Return authorizations](return-authorizations.md): a customer's return
+  authorization, raised on a sale with its lines and what happens to
+  each, where the goods come back to, what comes back against it,
+  crediting and replacing, cancelling and closing it, its paper, finding
+  authorizations and who may do what, written from the code and the tests
+  on 5 December 2026 by ADR-098's rules file; the goods that arrive and
+  the credit note stay in Orders' and Invoices' files, which it links.
 - [Search](search.md): the top bar's search, a list's search box and the
   item and partner pickers, how each matches, ranks and refuses, written
   from the code and the tests on 28 October 2026, and brought up to
@@ -109,8 +116,15 @@ rule, so the review judges each notice.
   and Lot view, a lot's trace, Where it stands, Reorder, what confirmed
   sales hold and what may be taken, written from the code and the tests
   on 16 November 2026 by ADR-093's Inventory branch.
+- [Supplier returns](supplier-returns.md): goods going back to a supplier,
+  raised from a purchase or with none, with what may still go back, Ship
+  back, its undo and what it costs, the supplier's answer and the credit
+  expected, Returns' To suppliers list and the purchase's Returns tab, the
+  paper that travels with the goods, and who may do what, written from the
+  code and the tests on 5 December 2026 by ADR-098's rules file; the
+  rules were first written in Orders' and Stock's as each step built them.
 
-The other areas, return authorizations and the rest of
+The other areas, the rest of
 the ADRs' [areas](../adr/README.md#by-area), follow, each written by
 [`/rules-file <area>`](../../.claude/skills/rules-file/SKILL.md) from
 its code and tests: each fix-up batch writes the rules files of the

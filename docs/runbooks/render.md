@@ -100,9 +100,9 @@ use; the reasons are in the sections named.
 - **The database expires 30 days after it was created.** It then stops
   answering, and Render deletes it after a 14-day grace period unless it is
   moved to a paid instance type. Note the creation date in the handoff.
-  The current one, Free, was created on 5 November 2026, and its page
-  says "Your database will expire on December 5, 2026": it stops
-  answering then and is deleted about 19 December. Until the database is
+  The current one, Free, was created on 4 December 2026, and its page
+  says "Your database will expire on January 3, 2027": it stops
+  answering then and is deleted about 17 January. Until the database is
   paid for, this comes back every 30 days.
 - **The web service sleeps after 15 minutes without a request,** and the
   next request waits about a minute while it starts. The seven hourly jobs
@@ -558,7 +558,7 @@ step 4.
 6. **Count the migrations,** with that same External URL, pasted at the
    prompt so it stays out of the shell's history. One row per migration,
    so the count is the number of files in `server/src/database/migrations/`
-   that end in `.sql` (78 on 5 November 2026, 79 with ADR-091's):
+   that end in `.sql` (78 on 5 November 2026, 95 on 4 December):
 
    ```bash
    read -s "DB?Paste the External URL, then Enter: "; echo
@@ -585,6 +585,12 @@ step 4.
    in R2 (leave `waf-backups` alone).
 9. **Record the dates** in the handoff's line about the database: created
    today, stops answering 30 days later, deleted 14 days after that.
+10. **Resolve the error tracker's reports from the change.** Two groups
+    are expected: the old database's connections ending, and, as the
+    health check comes back, the seven hourly jobs failing once with
+    `relation "code_fact_fills" does not exist`, the API having started
+    on the new database before the deploy's migrations. Any other
+    report, or one later than the count in step 6, is looked into.
 
 Nothing else needs running: a fresh database has no older rows, so the
 pinyin backfill is not needed, and new credentials retire the old ones.
