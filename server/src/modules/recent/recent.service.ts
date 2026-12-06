@@ -207,7 +207,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(orders)
-          .innerJoin(partners, eq(partners.id, orders.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, orders.partnerId),
+              eq(partners.organizationId, orders.organizationId),
+            ),
+          )
           .where(
             and(
               eq(orders.organizationId, organizationId),
@@ -222,7 +228,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(invoices)
-          .innerJoin(partners, eq(partners.id, invoices.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, invoices.partnerId),
+              eq(partners.organizationId, invoices.organizationId),
+            ),
+          )
           .where(
             and(
               eq(invoices.organizationId, organizationId),
@@ -237,7 +249,13 @@ export class RecentService {
             detail: productVariants.sku,
           })
           .from(lots)
-          .innerJoin(productVariants, eq(productVariants.id, lots.variantId))
+          .innerJoin(
+            productVariants,
+            and(
+              eq(productVariants.id, lots.variantId),
+              eq(productVariants.organizationId, lots.organizationId),
+            ),
+          )
           .where(
             and(eq(lots.organizationId, organizationId), inArray(lots.id, ids)),
           );
@@ -291,7 +309,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(returnAuthorizations)
-          .innerJoin(partners, eq(partners.id, returnAuthorizations.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, returnAuthorizations.partnerId),
+              eq(partners.organizationId, returnAuthorizations.organizationId),
+            ),
+          )
           .where(
             and(
               eq(returnAuthorizations.organizationId, organizationId),
