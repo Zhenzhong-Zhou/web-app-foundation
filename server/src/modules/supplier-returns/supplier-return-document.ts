@@ -1,5 +1,6 @@
 import type { Content, TableCell } from 'pdfmake/interfaces';
 
+import { SUPPLIER_RETURN_REASON_WORDS } from '../../common/supplier-return-reasons';
 import type { DocumentText } from '../../core/documents/document-text';
 import type {
   Drawing,
@@ -27,42 +28,13 @@ import {
   signingBlock,
   taxRegistration,
 } from '../../core/documents/sheet';
-import type { SupplierReturnReason } from '../../database/schema';
-import { t, type Translatable } from '../../i18n/translate';
+import { t } from '../../i18n/translate';
 import type { SupplierReturnPrint } from './supplier-return-print.service';
 
 const TITLE = t({
   id: 'documents.supplierReturn',
   defaultMessage: 'Supplier return',
 });
-
-/** Why each line goes back, the six of ADR-098's A4. */
-const REASONS: Record<SupplierReturnReason, Translatable> = {
-  damaged: t({
-    id: 'documents.supplierReturn.reason.damaged',
-    defaultMessage: 'Damaged',
-  }),
-  wrong_item: t({
-    id: 'documents.supplierReturn.reason.wrongItem',
-    defaultMessage: 'Wrong item',
-  }),
-  too_many: t({
-    id: 'documents.supplierReturn.reason.tooMany',
-    defaultMessage: 'Too many delivered',
-  }),
-  expired_or_quality: t({
-    id: 'documents.supplierReturn.reason.expiredOrQuality',
-    defaultMessage: 'Expired or quality',
-  }),
-  recalled: t({
-    id: 'documents.supplierReturn.reason.recalled',
-    defaultMessage: 'Recalled by the supplier',
-  }),
-  other: t({
-    id: 'documents.supplierReturn.reason.other',
-    defaultMessage: 'Other',
-  }),
-};
 
 /**
  * A supplier return as a PDF (ADR-098, R7), as the sixth board of "Orders
@@ -226,7 +198,7 @@ export function supplierReturnDocument(
     cell(line.supplierLot ?? NO_VALUE),
     cell(line.expiresAt ? doc.day(line.expiresAt) : NO_VALUE),
     cell(quantityWithUnit(doc, line.quantity, line.unitOfMeasure), 'right'),
-    cell(doc.label(REASONS[line.reason])),
+    cell(doc.label(SUPPLIER_RETURN_REASON_WORDS[line.reason])),
   ]);
   content.push(
     linesOf(['*', 'auto', 'auto', 'auto', 'auto', 'auto'], header, rows),

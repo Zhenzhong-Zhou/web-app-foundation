@@ -712,6 +712,11 @@ purchase's line is below.
   differs. Cancelling, an undo and Remove the answer have a row of their
   own, and an export of Returns is a list export. The credit expected's
   preview writes nothing and is listed as not audited, with its reason.
+  A line's reason and answer wanted read in words in the reader's
+  language; a field sent empty is left out; and a change says only what
+  moved, a line kept as it was not listed whatever order or decimals it
+  was sent in.
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "words a line’s reason and answer wanted in the reader’s language, leaves a field sent empty out, and holds only the supplier’s number where only it changed" ·
   [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
   [ADR-098](../adr/0098-returns-to-a-supplier.md#consequences) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "words each write, its quantities as the page writes them and no reason or note in the payload, and holds them in the purchase’s History" ·

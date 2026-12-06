@@ -3,6 +3,7 @@ import {
   MOVEMENT_REASON_WORDS,
 } from '../../common/movement-reasons';
 import { PRODUCT_TYPE_WORDS } from '../../common/product-types';
+import { SUPPLIER_RETURN_REASON_WORDS } from '../../common/supplier-return-reasons';
 import type {
   IdleSignOutScope,
   LicencePolicy,
@@ -846,8 +847,12 @@ export const AUDIT_FIELDS = {
   },
   reason: {
     name: t({ id: 'audit.field.reason', defaultMessage: 'Reason' }),
-    // Movements' own words, as its export names them (136a).
-    read: { set: MOVEMENT_REASON_WORDS },
+    // Movements' own words, as its export names them (136a); a supplier
+    // return's line's, as its paper prints them (ADR-098, A4). The two
+    // sets share no code.
+    read: {
+      set: { ...MOVEMENT_REASON_WORDS, ...SUPPLIER_RETURN_REASON_WORDS },
+    },
   },
   // Which lot change a move was, read as its action in place of its
   // reason, "Reason: Moved to another lot", as its row on Movements reads
@@ -1023,6 +1028,14 @@ export const AUDIT_FIELDS = {
   },
   answer: {
     name: t({ id: 'audit.field.answer', defaultMessage: 'Answer' }),
+    read: { set: ANSWER_WORDS },
+  },
+  // What a supplier return's line asks (ADR-098, R1), in the answer's words.
+  answerWanted: {
+    name: t({
+      id: 'audit.field.answerWanted',
+      defaultMessage: 'Answer wanted',
+    }),
     read: { set: ANSWER_WORDS },
   },
   credits: {

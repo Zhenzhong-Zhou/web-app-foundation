@@ -119,6 +119,7 @@
   "audit.field.actorId": "Person",
   "audit.field.amount": "Amount",
   "audit.field.answer": "Answer",
+  "audit.field.answerWanted": "Answer wanted",
   "audit.field.answers": "Answers",
   "audit.field.asPrinted": "As printed",
   "audit.field.authority": "Authority",

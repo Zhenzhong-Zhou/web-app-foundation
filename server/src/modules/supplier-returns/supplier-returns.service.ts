@@ -573,23 +573,10 @@ export class SupplierReturnsService {
       },
     );
 
-    // What it held, in the shape it is sent (ADR-018), its quantities as
-    // the page writes them, 6 and not 6.0000 (#784's 20): the note stays
-    // out.
+    // What it held, in the shape it is sent (ADR-018): the note stays out.
     recordPrevious({
       supplierReturnNumber: previous.row.supplierReturnNumber,
-      ...(input.lines
-        ? {
-            lines: previous.lines.map((line) => ({
-              ...line,
-              quantity: readableQuantity(line.quantity),
-              lots: line.lots.map((lot) => ({
-                ...lot,
-                quantity: readableQuantity(lot.quantity),
-              })),
-            })),
-          }
-        : {}),
+      ...(input.lines ? { lines: previous.lines } : {}),
     });
     this.logger.log(`Supplier return ${previous.row.number} changed`);
   }
@@ -860,17 +847,22 @@ async function sentLinesOf(
 ): Promise<
   (Pick<SupplierReturnLineDto, 'variantId' | 'answerWanted'> & {
     reason: SupplierReturnReason;
-    quantity: string;
-    lots: { lotId: string; quantity: string }[];
+    quantity?: string;
+    lots?: { lotId: string; quantity: string }[];
+    unitPrice?: string;
+    currency?: string;
   })[]
 > {
   const lines = await tx
     .select({
       id: supplierReturnLines.id,
       variantId: supplierReturnLines.variantId,
+      orderLineId: supplierReturnLines.orderLineId,
       quantity: supplierReturnLines.quantity,
       reason: supplierReturnLines.reason,
       answerWanted: supplierReturnLines.answerWanted,
+      unitPrice: supplierReturnLines.unitPrice,
+      currency: supplierReturnLines.currency,
     })
     .from(supplierReturnLines)
     .where(
@@ -885,12 +877,29 @@ async function sentLinesOf(
     organizationId,
     lines.map((line) => line.id),
   );
-  return lines.map(({ id, ...line }) => ({
-    ...line,
-    lots: lots
-      .filter((lot) => lot.lineId === id)
-      .map((lot) => ({ lotId: lot.lotId, quantity: lot.quantity })),
-  }));
+  // In the shape a request sends a line (ADR-018, ADR-076): a tracked
+  // line its lots and no quantity, one without lots its quantity and no
+  // lots, a price and currency only with no purchase, where it was typed;
+  // quantities as the page writes them, 6 and not 6.0000 (#784's 20).
+  return lines.map((line) => {
+    const its = lots.filter((lot) => lot.lineId === line.id);
+    return {
+      variantId: line.variantId,
+      ...(its.length
+        ? {
+            lots: its.map((lot) => ({
+              lotId: lot.lotId,
+              quantity: readableQuantity(lot.quantity),
+            })),
+          }
+        : { quantity: readableQuantity(line.quantity) }),
+      reason: line.reason,
+      answerWanted: line.answerWanted,
+      ...(line.orderLineId === null && line.unitPrice !== null
+        ? { unitPrice: line.unitPrice, currency: line.currency ?? undefined }
+        : {}),
+    };
+  });
 }
 
 /** The lots of the lines given, by code. */

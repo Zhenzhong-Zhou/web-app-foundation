@@ -119,6 +119,7 @@
   "audit.field.actorId": "人员",
   "audit.field.amount": "金额",
   "audit.field.answer": "答复",
+  "audit.field.answerWanted": "希望的答复",
   "audit.field.answers": "答复",
   "audit.field.asPrinted": "照单发货",
   "audit.field.authority": "颁发机构",

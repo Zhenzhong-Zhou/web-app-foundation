@@ -883,6 +883,61 @@ describe('Supplier returns read (e2e)', () => {
   });
 
   describe('the Activity log and the purchase’s History', () => {
+    it('words a line’s reason and answer wanted in the reader’s language, leaves a field sent empty out, and holds only the supplier’s number where only it changed', async () => {
+      const w = await world('alpha');
+      const sr = await raise(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '12')],
+      });
+      // The edit dialog sends every field it shows: the same line, its
+      // keys in another order and its quantity as kept, beside the one
+      // field that moved.
+      await w.org.agent
+        .patch(`/v1/supplier-returns/${sr.id}`)
+        .send({
+          supplierReturnNumber: 'R-1',
+          lines: [
+            {
+              answerWanted: 'credit',
+              reason: 'damaged',
+              quantity: '12.0000',
+              variantId: w.vitamin,
+            },
+          ],
+        })
+        .expect(204);
+      await w.org.agent
+        .post(`/v1/supplier-returns/${sr.id}/ship-back`)
+        .send({ carrier: 'Purolator', collectedBy: '' })
+        .expect(200);
+
+      const entries = body<{ entries: AuditEntry[] }>(
+        await w.org.agent
+          .get(`/v1/audit?resourceId=${sr.id}`)
+          .set('Accept-Language', 'zh-Hans')
+          .expect(200),
+      ).entries;
+      const of = (action: string) =>
+        entries.find((entry) => entry.action === action)!;
+
+      const raised = of('supplier_return.created').details.find(
+        (detail) => detail.field === '明细行',
+      )!;
+      expect(raised.value?.text).toContain('原因 损坏');
+      expect(raised.value?.text).toContain('退款');
+      expect(raised.value?.text).not.toContain('damaged');
+      expect(raised.value?.text).not.toContain('credit');
+
+      expect(
+        of('supplier_return.updated').details.map((detail) => detail.field),
+      ).toEqual(['供应商退货编号']);
+      expect(
+        of('supplier_return.shipped_back').details.map(
+          (detail) => detail.field,
+        ),
+      ).not.toContain('取货人');
+    });
+
     it('words each write, its quantities as the page writes them and no reason or note in the payload, and holds them in the purchase’s History', async () => {
       const w = await world('alpha');
       const sr = await raise(w, {
