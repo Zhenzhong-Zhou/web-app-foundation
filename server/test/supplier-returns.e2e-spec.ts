@@ -46,6 +46,7 @@ interface ReturnLine {
   unitPrice?: string | null;
   currency?: string | null;
   lots: ReturnLot[];
+  pickableAt: { locationName: string | null }[];
 }
 
 interface SupplierReturn {
@@ -314,6 +315,11 @@ describe('Supplier returns (e2e)', () => {
         },
       ]);
       expect(sr.lines[0].orderLineId).toBe(w.lineOf(w.vitamin));
+      // The answer is the read's own detail: a place's name for a reader
+      // with locations.view, as reading it again gives.
+      expect(sr.lines[0].pickableAt.map((at) => at.locationName)).toEqual([
+        'Main',
+      ]);
 
       // Stock, its value and every count are as they were (R1).
       expect(await books(w.org.organizationId)).toEqual(before);

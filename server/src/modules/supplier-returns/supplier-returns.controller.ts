@@ -223,13 +223,8 @@ export class SupplierReturnsController {
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<SupplierReturnEnvelope> {
     const { id } = await this.returns.raise(dto, user.userId);
-    return {
-      supplierReturn: await this.returns.findById(
-        id,
-        await this.seesPrices(user),
-        localeOf(acceptLanguage),
-      ),
-    };
+    // The read's own detail, a place's name with locations.view (ADR-068).
+    return this.get(id, user, acceptLanguage);
   }
 
   /** Its supplier's number, its note or its lines, while it is open. */
