@@ -56,6 +56,7 @@ function serve() {
 function renderPage(state?: unknown, from?: string) {
   const router = createMemoryRouter(
     [
+      { path: '/', element: <p>Home</p> },
       { path: '/orders/new', element: <CreateOrderPage /> },
       { path: '/orders/:id', element: <p>The order</p> },
       { path: '/inventory', element: <p>Reorder</p> },
@@ -771,5 +772,26 @@ describe('CreateOrderPage checking itself', () => {
     ).toBeDisabled();
     answer();
     await screen.findByText('The order');
+  });
+});
+
+/**
+ * Raised, the order takes New order's place in the history however the
+ * form was opened (ADR-026, amended for #818, D4a; #458's 30): Back goes to
+ * the page that opened it, never to an empty form to raise it again.
+ */
+describe('CreateOrderPage raised', () => {
+  it('leaves Back to the page that opened it, not an empty form', async () => {
+    serve();
+    const router = renderPage(undefined, '/');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Buying/ }));
+    await raise(user, 'Supplier');
+
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByText('Home')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 });

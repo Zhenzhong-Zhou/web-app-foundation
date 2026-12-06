@@ -6469,6 +6469,13 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R129** *(Back after Raise as draft opened New order again, empty,
+  #458's 30)* As the demo Owner, press Raise an order on Home, choose
+  Selling, a customer, an item and a quantity, and press Raise as draft:
+  the order opens. Press Back: Home, not an empty New order. The same from
+  Orders' Raise an order: Back returns to Orders. Reorder's Buy, raised,
+  still returns to Reorder (MC-4215).
+
 - **MC-R128** *(Release offered Choose lots where the run is made, took
   the lots chosen and never used them, #777)* With a lot-tracked
   component in two lots on one shelf, plan a run Made at that shelf and
@@ -9568,3 +9575,6 @@ first.
   what is missing with Raise as draft never greyed; Edit order's and
   Duplicate's lines in the order's word: section 45, MC-4501 to MC-4504
   added; MC-3904, MC-4215 and MC-R92 read the field's new name.
+- 2026-12-06: #458's 30 (ADR-026, amended for #818, D4a): once raised, the
+  order takes New order's place in the history however the form was
+  opened, so Back never opens an empty form: MC-R129 added.

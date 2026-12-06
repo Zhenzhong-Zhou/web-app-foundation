@@ -431,14 +431,16 @@ export function CreateOrderPage() {
         }),
       });
 
-      // Saved: on to the order, without asking. Filled from Reorder points,
-      // the order takes New order's place in the history, so Back returns
-      // to the list, not to the same lines filled in again (ADR-085).
+      // Saved: on to the order, without asking. The order takes New order's
+      // place in the history however the form was opened, so Back returns
+      // to the page before it: never to the same lines filled in again
+      // (ADR-085), nor to an empty form (ADR-026, amended for #818, D4a;
+      // #458's 30).
       release();
       // Raised, the rows it was filled from are no longer ticked when Back
       // returns to Reorder (ADR-093).
       if (fill) forgetTicks();
-      navigate(`/orders/${created.order.id}`, { replace: fill !== null });
+      navigate(`/orders/${created.order.id}`, { replace: true });
     });
   }
 
