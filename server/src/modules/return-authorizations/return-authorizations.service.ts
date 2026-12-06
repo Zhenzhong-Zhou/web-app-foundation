@@ -38,7 +38,7 @@ import type {
   ReturnAuthorizationPage,
 } from './dto/return-authorization-response.dto';
 import type { UpdateReturnAuthorizationDto } from './dto/update-return-authorization.dto';
-import { goodsOf, linesWithProgress } from './lines-with-progress';
+import { goodsFields, goodsOf, linesWithProgress } from './lines-with-progress';
 import { lockOpen } from './lock-open';
 
 const DEFAULT_LIMIT = 50;
@@ -116,7 +116,7 @@ export class ReturnAuthorizationsService {
         .orderBy(desc(returnAuthorizations.id))
         .limit(limit + 1);
 
-      return pageOf(rows, limit);
+      return pageOf(rows.map(goodsFields), limit);
     });
   }
 
@@ -187,8 +187,8 @@ export class ReturnAuthorizationsService {
         invoiceNumber: row.invoiceNumber,
         reason: rma.reason,
         expectsGoods: rma.expectsGoods,
-        quantities: row.quantities,
-        allBack: row.allBack,
+        quantities: row.goods.quantities,
+        allBack: row.goods.allBack,
         sendBackTo:
           rma.sendBackToId && row.sendBackToName
             ? { id: rma.sendBackToId, name: row.sendBackToName }

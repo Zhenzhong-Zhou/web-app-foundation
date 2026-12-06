@@ -45,7 +45,10 @@ export interface RmaQuantities {
  * false while anything is to come, and where nothing comes back.
  *
  * The outer row is `return_authorizations`, named in plain SQL as the
- * lines' query names its own, and summed here (ADR-025).
+ * lines' query names its own, and summed here (ADR-025). One subquery
+ * gives both, its lines and their Received read once for each RMA: a
+ * column each read them twice, 51 RMAs a page. `goodsFields` spreads it
+ * into the row.
  */
 export function goodsOf(organizationId: string) {
   const lines = sql`(
@@ -57,28 +60,40 @@ export function goodsOf(organizationId: string) {
   )`;
 
   return {
-    quantities: sql<RmaQuantities | null>`(
-      select case
-        when return_authorizations.expects_goods
-          and count(distinct pv.unit_of_measure) = 1
-        then json_build_object(
-          'unit', min(pv.unit_of_measure),
-          'expected', sum(l.quantity)::numeric(18, 4)::text,
-          'back', sum(l.received)::numeric(18, 4)::text,
-          'toCome', sum(greatest(l.quantity - l.received, 0))
-            ::numeric(18, 4)::text
-        )
-      end
+    goods: sql<RmaGoods>`(
+      select json_build_object(
+        'quantities', case
+          when return_authorizations.expects_goods
+            and count(distinct pv.unit_of_measure) = 1
+          then json_build_object(
+            'unit', min(pv.unit_of_measure),
+            'expected', sum(l.quantity)::numeric(18, 4)::text,
+            'back', sum(l.received)::numeric(18, 4)::text,
+            'toCome', sum(greatest(l.quantity - l.received, 0))
+              ::numeric(18, 4)::text
+          )
+        end,
+        'allBack', return_authorizations.expects_goods
+          and coalesce(bool_and(l.received >= l.quantity), true)
+      )
       from ${lines} l
       join product_variants pv on pv.id = l.variant_id
     )`,
-    allBack: sql<boolean>`(
-      return_authorizations.expects_goods
-      and not exists (
-        select 1 from ${lines} l where l.received < l.quantity
-      )
-    )`,
   };
+}
+
+/** An RMA's goods as goodsOf reads them, in one column. */
+export interface RmaGoods {
+  quantities: RmaQuantities | null;
+  allBack: boolean;
+}
+
+/** A row read with goodsOf, its goods as the API's two fields. */
+export function goodsFields<Row extends { goods: RmaGoods }>({
+  goods,
+  ...row
+}: Row): Omit<Row, 'goods'> & RmaGoods {
+  return { ...row, quantities: goods.quantities, allBack: goods.allBack };
 }
 
 /**
