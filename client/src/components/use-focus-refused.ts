@@ -5,6 +5,9 @@ import { useEffect } from 'react';
  * it holds, the refusal put at its field (design-language.md, "Refusals at
  * their field"). A form clears its refusal on each send, so a second one
  * focuses the field again.
+ *
+ * A form on useFormCheck names the field there instead (`refused`); this
+ * stays for NewPasswordField and Record output until #310 moves each.
  */
 export function useFocusRefused(id: string, refused: boolean) {
   useEffect(() => {
