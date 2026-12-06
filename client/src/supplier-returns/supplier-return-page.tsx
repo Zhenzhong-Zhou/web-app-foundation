@@ -19,7 +19,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { type ReactNode, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useRef, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
@@ -70,6 +70,8 @@ import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
 import { RemoveAnswerDialog } from './remove-answer-dialog';
+import { leavesPurchaseWaiting } from './replacement';
+import { StillExpectedLine } from './replacement-lines';
 import { ShipBackDetailsDialog } from './ship-back-details-dialog';
 import { ShipBackDialog } from './ship-back-dialog';
 import { SupplierAnswerDialog } from './supplier-answer-dialog';
@@ -884,6 +886,9 @@ function UndoneShipBack({
  * Each line: the item, its name first and code grey after; each lot a
  * link to its trace with the supplier's lot; why; how much; what is asked,
  * or what the supplier answered; and its credit expected where it shows.
+ * Under a line shipped back to be replaced and answered otherwise, in
+ * amber while its purchase still waits for the replacement, to every
+ * reader (S19a).
  */
 function Lines({
   supplierReturn,
@@ -946,55 +951,73 @@ function Lines({
             </TableRow>
           </TableHead>
           <TableBody>
-            {supplierReturn.lines.map((line) => (
-              <TableRow key={line.id}>
-                <TableCell>
-                  <ItemNameCode name={line.description} code={line.sku} />
-                </TableCell>
-                <TableCell>
-                  {line.lots.length === 0
-                    ? NO_VALUE
-                    : line.lots.map((lot) => (
-                        <Box key={lot.lotId}>
-                          <LotLink id={lot.lotId} code={lot.code} />
-                          {line.lots.length > 1 && SEPARATOR}
-                          {line.lots.length > 1 &&
-                            displayQuantity(lot.quantity)}
-                          {lot.supplierLot && (
-                            <Typography
-                              variant="caption"
-                              component="div"
-                              sx={{ color: 'text.secondary' }}
-                            >
-                              {intl.formatMessage(
-                                {
-                                  id: 'inventory.lot.supplierLotIs',
-                                  defaultMessage: 'Supplier’s lot {code}',
-                                },
-                                { code: lot.supplierLot },
+            {supplierReturn.lines.map((line) => {
+              const waiting = leavesPurchaseWaiting(line, line.answer);
+              return (
+                <Fragment key={line.id}>
+                  <TableRow
+                    sx={waiting ? { '& > td': { borderBottom: 0 } } : undefined}
+                  >
+                    <TableCell>
+                      <ItemNameCode name={line.description} code={line.sku} />
+                    </TableCell>
+                    <TableCell>
+                      {line.lots.length === 0
+                        ? NO_VALUE
+                        : line.lots.map((lot) => (
+                            <Box key={lot.lotId}>
+                              <LotLink id={lot.lotId} code={lot.code} />
+                              {line.lots.length > 1 && SEPARATOR}
+                              {line.lots.length > 1 &&
+                                displayQuantity(lot.quantity)}
+                              {lot.supplierLot && (
+                                <Typography
+                                  variant="caption"
+                                  component="div"
+                                  sx={{ color: 'text.secondary' }}
+                                >
+                                  {intl.formatMessage(
+                                    {
+                                      id: 'inventory.lot.supplierLotIs',
+                                      defaultMessage: 'Supplier’s lot {code}',
+                                    },
+                                    { code: lot.supplierLot },
+                                  )}
+                                </Typography>
                               )}
-                            </Typography>
-                          )}
-                        </Box>
-                      ))}
-                </TableCell>
-                <TableCell>{reasonLabel(line.reason)}</TableCell>
-                <TableCell align="right">
-                  {displayQuantity(line.quantity)}
-                </TableCell>
-                <TableCell>
-                  {answerLabel(line.answer ?? line.answerWanted)}
-                </TableCell>
-                {seesPrices && (
-                  <TableCell align="right">
-                    {(line.answer ?? line.answerWanted) === 'credit' &&
-                    line.amount
-                      ? formatMoney(line.amount, line.currency ?? null)
-                      : NO_VALUE}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
+                            </Box>
+                          ))}
+                    </TableCell>
+                    <TableCell>{reasonLabel(line.reason)}</TableCell>
+                    <TableCell align="right">
+                      {displayQuantity(line.quantity)}
+                    </TableCell>
+                    <TableCell>
+                      {answerLabel(line.answer ?? line.answerWanted)}
+                    </TableCell>
+                    {seesPrices && (
+                      <TableCell align="right">
+                        {(line.answer ?? line.answerWanted) === 'credit' &&
+                        line.amount
+                          ? formatMoney(line.amount, line.currency ?? null)
+                          : NO_VALUE}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                  {/* Answered otherwise, its purchase still waits (S19a). */}
+                  {waiting && (
+                    <TableRow>
+                      <TableCell colSpan={seesPrices ? 6 : 5}>
+                        <StillExpectedLine
+                          supplierReturn={supplierReturn}
+                          line={line}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>

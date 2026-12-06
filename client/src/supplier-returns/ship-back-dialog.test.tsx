@@ -45,6 +45,7 @@ const RETURN: SupplierReturnDetail = {
       reason: 'damaged',
       answerWanted: 'credit',
       answer: null,
+      replacementToCome: null,
       lots: [
         {
           lotId: 'lot-0402',
@@ -68,6 +69,7 @@ const RETURN: SupplierReturnDetail = {
       reason: 'expired_or_quality',
       answerWanted: 'replace',
       answer: null,
+      replacementToCome: null,
       lots: [
         {
           lotId: 'lot-24a',

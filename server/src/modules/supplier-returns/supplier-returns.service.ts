@@ -24,6 +24,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { loadOrder } from '../orders/load-order';
+import { replacementToCome } from '../orders/orders.service';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
@@ -1035,20 +1036,33 @@ async function linesOf(
     answer: SupplierReturnAnswer | null;
     unit_price: string | null;
     currency: string | null;
+    replacement_to_come: string | null;
   }>(sql`
     select srl.id, srl.order_line_id, srl.variant_id,
       product_variants.product_id, srl.sku,
       ${names.productName} as product_name,
       ${names.variantName} as variant_name,
       srl.quantity::text as quantity, srl.reason, srl.answer_wanted,
-      srl.answer, srl.unit_price::text as unit_price, srl.currency
+      srl.answer, srl.unit_price::text as unit_price, srl.currency,
+      case
+        when sr.status in ('sent', 'closed')
+          and srl.answer_wanted = 'replace'
+          and order_lines.id is not null
+        then nullif(least(srl.quantity, ${replacementToCome()}), 0)
+      end::numeric(18, 4)::text as replacement_to_come
     from supplier_return_lines srl
+    join supplier_returns sr
+      on sr.id = srl.supplier_return_id
+      and sr.organization_id = srl.organization_id
     join product_variants
       on product_variants.id = srl.variant_id
       and product_variants.organization_id = srl.organization_id
     join products
       on products.id = product_variants.product_id
       and products.organization_id = srl.organization_id
+    left join order_lines
+      on order_lines.id = srl.order_line_id
+      and order_lines.organization_id = srl.organization_id
     where srl.organization_id = ${uuid(organizationId)}
       and srl.supplier_return_id = ${uuid(supplierReturnId)}
     order by srl.id
@@ -1090,6 +1104,7 @@ async function linesOf(
           amount: expected.amounts.get(row.id) ?? null,
         }
       : {}),
+    replacementToCome: row.replacement_to_come,
     lots: lots
       .filter((lot) => lot.lineId === row.id)
       .map((lot): SupplierReturnLot => ({

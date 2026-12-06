@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -22,6 +23,7 @@ const VITAMIN: SupplierReturnLine = {
   reason: 'damaged',
   answerWanted: 'credit',
   answer: null,
+  replacementToCome: null,
   unitPrice: '4.2000',
   currency: 'CAD',
   amount: '50.40',
@@ -86,12 +88,14 @@ const SENT: SupplierReturnDetail = {
 function renderDialog(supplierReturn: SupplierReturnDetail = SENT) {
   const onAnswered = vi.fn(() => Promise.resolve());
   render(
-    <SupplierAnswerDialog
-      open
-      supplierReturn={supplierReturn}
-      onClose={() => undefined}
-      onAnswered={onAnswered}
-    />,
+    <MemoryRouter>
+      <SupplierAnswerDialog
+        open
+        supplierReturn={supplierReturn}
+        onClose={() => undefined}
+        onAnswered={onAnswered}
+      />
+    </MemoryRouter>,
   );
   return { onAnswered };
 }
@@ -306,6 +310,58 @@ describe('SupplierAnswerDialog', () => {
         { lineId: 'srl-3', answer: 'none' },
       ],
     });
+  });
+
+  it('says in amber under a line shipped back to be replaced, answered otherwise, how many its purchase still expects, a link to it, never holding back the save (S19a)', async () => {
+    const user = userEvent.setup();
+    const sent = answered();
+    const { onAnswered } = renderDialog({
+      ...SENT,
+      lines: [VITAMIN, { ...SYRUP, replacementToCome: '4.0000' }],
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    // Answered Replace, as asked: the purchase expects it, nothing said.
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+
+    const syrup = within(dialog).getByRole('combobox', {
+      name: 'Answer, ELD-250',
+    });
+    await user.click(syrup);
+    await user.click(screen.getByRole('option', { name: 'Credit' }));
+    const amber = within(dialog).getByRole('alert');
+    expect(amber).toHaveTextContent(
+      'PO-000031 still expects 4 to replace these. If none will come, Close short on the purchase’s line ends the wait.',
+    );
+    expect(
+      within(amber).getByRole('link', { name: 'PO-000031' }),
+    ).toHaveAttribute('href', '/orders/po-31');
+
+    await user.click(syrup);
+    await user.click(screen.getByRole('option', { name: 'Replace' }));
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+
+    await user.click(syrup);
+    await user.click(screen.getByRole('option', { name: 'Nothing' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'PO-000031 still expects 4 to replace these.',
+    );
+    await user.type(
+      within(dialog).getByLabelText(/^Amount, before tax/),
+      '50.40',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save the answer' }),
+    );
+    await waitFor(() => expect(onAnswered).toHaveBeenCalled());
+    expect(sent).toEqual([
+      expect.objectContaining({
+        lines: [
+          { lineId: 'srl-1', answer: 'credit' },
+          { lineId: 'srl-2', answer: 'none' },
+        ],
+      }),
+    ]);
   });
 
   it('asks the currency of a credit no priced line names, and says a refusal above the form', async () => {

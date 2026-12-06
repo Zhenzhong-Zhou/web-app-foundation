@@ -6304,6 +6304,24 @@ site, after a deploy that changes the setting, the route or the relay.
   was ordered. In Français the column reads Remplacement à venir and the
   refusal Il ne peut plus arriver que 4 de CU-2MG sur PO-…; in 中文 待收换货
   and PO-… 上的 CU-2MG 最多还能收 4.
+- **MC-4418** *(ADR-098, R6; S19a)* A replacement still expected after
+  another answer. As the demo Owner, on **PO-DEMO-17**, More, Return to
+  supplier…: 4 of CU-2MG's lot, Reason Damaged, Answer wanted Replace;
+  Raise return, then Ship back… and Ship back. Record the supplier’s
+  answer…: CU-2MG reads Replace, and nothing in amber. Choose Credit:
+  under CU-2MG, in amber, "PO-DEMO-17 still expects 4 to replace these.
+  If none will come, Close short on the purchase’s line ends the wait.",
+  PO-DEMO-17 a link; Replace again and it goes; Nothing and it is back.
+  Save the answer: the closed page reads the same amber line under
+  CU-2MG. Sign in as Sarah Chen (Viewer): the line and its link are
+  there, and the link opens PO-DEMO-17. Back as the Owner, on PO-DEMO-17,
+  Close short on CU-2MG's line, with a reason, then Back: the return's
+  page has no amber line. Reopen CU-2MG's line on PO-DEMO-17: the line is
+  back on the return; Receive CU-2MG, 4 into the Blending room as a new
+  lot: the line is gone again. In Français: "PO-DEMO-17 attend encore 4
+  pour les remplacer. Si rien ne doit venir, Clore incomplète sur la
+  ligne de l’achat met fin à l’attente."; in 中文: "PO-DEMO-17 仍有 4
+  待收换货。如果不会再发来，在采购订单的这一行选择“短缺关闭”，就不再等待。".
 
 ## Regressions
 
@@ -9392,3 +9410,7 @@ first.
   supplier and Ship back undone beside Returned, and Trace a lot's says
   where stock sent back to a supplier is read: MC-4413 reads the new
   words.
+- 2026-12-05: ADR-098, S19a: a line shipped back to be replaced and
+  answered Credit or Nothing says in amber, in the answer's dialog and on
+  the return's page, how many its purchase still expects, with a link to
+  it, until Close short or the replacement: MC-4418 added.

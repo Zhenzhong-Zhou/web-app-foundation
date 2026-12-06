@@ -126,6 +126,24 @@ function lineExpects(): SQL {
 }
 
 /**
+ * Of what a purchase line still expects, what comes to replace goods
+ * shipped back (ADR-098, R6): what was shipped back to be replaced, less
+ * what has come beyond what was ordered, never more than is outstanding.
+ * Zero on a line closed short, and on a sale. The line's Replacement to
+ * come, and what a supplier return's line says its purchase still expects
+ * (S19a), read this one figure. Reads `order_lines` by its own name.
+ */
+export function replacementToCome(): SQL {
+  return sql`case
+    when ${orderLines.isClosedShort} then 0::numeric(18,4)
+    else least(
+      ${orderLines.quantityReturnedToReplace},
+      greatest(${lineExpects()} - ${orderLines.quantityFulfilled}, 0)
+    )
+  end`;
+}
+
+/**
  * How much of a confirmed order has come or gone (#605; ADR-093's R25):
  * `all` once no line is still due, a line closed short counting as done,
  * as outstandingOrder() counts it, and something has come or gone; else
@@ -690,19 +708,8 @@ export class OrdersService {
           )
         end::text`,
 
-          /**
-           * Of what is outstanding, what comes to replace goods shipped
-           * back (ADR-098, R6): what was shipped back to be replaced, less
-           * what has come beyond what was ordered, never more than is
-           * outstanding. Zero on a line closed short, and on a sale.
-           */
-          quantityReplacementToCome: sql<string>`case
-          when ${orderLines.isClosedShort} then 0::numeric(18,4)
-          else least(
-            ${orderLines.quantityReturnedToReplace},
-            greatest(${lineExpects()} - ${orderLines.quantityFulfilled}, 0)
-          )
-        end::text`,
+          /** Of what is outstanding, what comes to replace goods shipped back. */
+          quantityReplacementToCome: sql<string>`(${replacementToCome()})::text`,
 
           /**
            * What was kept (#25): shipped less returned on a sale, received

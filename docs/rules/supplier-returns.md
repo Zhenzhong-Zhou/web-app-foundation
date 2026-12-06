@@ -477,6 +477,25 @@ document follows, a label in each language and a value once, is
   [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "closes short a line whose replacement is still to come, and nothing is then coming" ·
   [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   partly tested
+- **A line shipped back to be replaced and answered Credit or Nothing
+  says in amber that its purchase still expects the replacement,** in the
+  answer's dialog once that answer is chosen, and on the return's page,
+  to every reader, for as long as the purchase line expects it: the
+  purchase, a link, where Close short on its line ends the wait, and how
+  many, the server's figure, the line's Replacement to come at most this
+  line's quantity. It goes once the line is closed short or the
+  replacement has come, and never holds back the save. The read sends the
+  figure for a line wanting Replace once shipped back, whatever its
+  answer, and none for a line wanting Credit or Nothing.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "sends it once shipped back wanting Replace, whatever the answer, and none once the line is closed short" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "sends what is still to come as the replacement is received, and none once it has all come; none on a line wanting Credit" ·
+  [test](../../client/src/supplier-returns/supplier-answer-dialog.test.tsx) "says in amber under a line shipped back to be replaced, answered otherwise, how many its purchase still expects, a link to it, never holding back the save (S19a)" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "says in amber, while the server sends what is to come, how many the purchase still expects, with a link to it, to a reader without orders.update too" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws no amber line once the server sends none, the line closed short or its replacement received" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws none where the answer is Replace, as asked" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
+  MC-4418
 
 ## What a return shows, and where
 

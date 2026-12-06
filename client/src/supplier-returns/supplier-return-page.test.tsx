@@ -47,6 +47,7 @@ const OPEN: SupplierReturnDetail = {
       reason: 'damaged',
       answerWanted: 'credit',
       answer: null,
+      replacementToCome: null,
       unitPrice: '4.2000',
       currency: 'CAD',
       amount: '50.40',
@@ -672,5 +673,69 @@ describe('SupplierReturnPage', () => {
     expect(
       screen.queryByRole('button', { name: 'More' }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('a line answered otherwise than its purchase expects (S19a)', () => {
+    /** Closed, its one line asking for this and answered that. */
+    function closed(
+      answerWanted: 'credit' | 'replace',
+      answer: 'credit' | 'replace' | 'none',
+      replacementToCome: string | null,
+    ): SupplierReturnDetail {
+      return {
+        ...OPEN,
+        status: 'closed',
+        shippedAt: '2026-12-05T18:00:00.000Z',
+        shippedByName: 'Dock Hand',
+        closedAt: '2026-12-17T18:00:00.000Z',
+        lines: [{ ...OPEN.lines[0]!, answerWanted, answer, replacementToCome }],
+        credits: [],
+      };
+    }
+
+    const STILL =
+      'PO-000031 still expects 4 to replace these. If none will come, Close short on the purchase’s line ends the wait.';
+
+    it('says in amber, while the server sends what is to come, how many the purchase still expects, with a link to it, to a reader without orders.update too', async () => {
+      renderPage(withoutPrices(closed('replace', 'credit', '4.0000')), [
+        'orders.view',
+      ]);
+
+      const amber = (await screen.findAllByRole('alert')).find((alert) =>
+        alert.textContent?.includes('still expects'),
+      );
+      expect(amber).toHaveTextContent(STILL);
+      expect(
+        within(amber!).getByRole('link', { name: 'PO-000031' }),
+      ).toHaveAttribute('href', '/orders/po-31');
+    });
+
+    it('says it for Nothing too, to whoever may change orders', async () => {
+      renderPage(closed('replace', 'none', '4.0000'), [
+        'orders.view',
+        'orders.update',
+        'orders.view_prices',
+      ]);
+
+      expect(
+        await screen.findByText('still expects', { exact: false }),
+      ).toBeVisible();
+    });
+
+    it('draws no amber line once the server sends none, the line closed short or its replacement received', async () => {
+      renderPage(closed('replace', 'credit', null), ['orders.view']);
+      expect(
+        await screen.findByRole('heading', { name: 'SR-000007' }),
+      ).toBeVisible();
+      expect(screen.queryByText(/still expects/)).not.toBeInTheDocument();
+    });
+
+    it('draws none where the answer is Replace, as asked', async () => {
+      renderPage(closed('replace', 'replace', '4.0000'), ['orders.view']);
+      expect(
+        await screen.findByRole('heading', { name: 'SR-000007' }),
+      ).toBeVisible();
+      expect(screen.queryByText(/still expects/)).not.toBeInTheDocument();
+    });
   });
 });

@@ -28338,6 +28338,12 @@
               "null"
             ]
           },
+          "replacementToCome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "lots": {
             "type": "array",
             "items": {
@@ -28365,6 +28371,7 @@
           "reason",
           "answerWanted",
           "answer",
+          "replacementToCome",
           "lots",
           "pickable",
           "pickableAt"

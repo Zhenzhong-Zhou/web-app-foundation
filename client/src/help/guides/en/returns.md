@@ -95,7 +95,7 @@ An answer recorded wrongly is removed with **Remove the answer**, under **More**
 
 The application keeps no supplier bills or payments, so the answer is a record of what they agreed. **Credit expected** is worked out from each line’s price, before tax and one currency at a time. **Value that left stock** is the cost the goods left stock at, and **Difference** the first less the second, shown only where both are in your organization’s currency: it is a gap between a price and a cost, never money owed. Whoever may not see prices on orders sees no amount.
 
-A line whose answer wanted is **Replace** comes again on its purchase: from its ship back, the purchase’s line expects what went back, reads it as **Replacement to come**, and **Receive** takes it as any delivery, a closed purchase reopening. Where the supplier credits it instead, choose **Close short** on the purchase’s line. A return with no purchase has no line: receive its replacement with **Receive stock** on [Inventory](/inventory), naming the supplier under **From**.
+A line whose answer wanted is **Replace** comes again on its purchase: from its ship back, the purchase’s line expects what went back, reads it as **Replacement to come**, and **Receive** takes it as any delivery, a closed purchase reopening. Where the supplier answers **Credit** or **Nothing** instead, the purchase still expects the goods: the answer’s dialog and the return’s page say so in amber, with how many and a link to the purchase, until you choose **Close short** on its line or the replacement comes. A return with no purchase has no line: receive its replacement with **Receive stock** on [Inventory](/inventory), naming the supplier under **From**.
 
 ## Words you’ll meet {#words}
 

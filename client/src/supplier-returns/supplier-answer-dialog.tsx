@@ -15,7 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, Fragment, type ReactNode, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type {
@@ -44,6 +44,8 @@ import { organizationToday } from '../lib/time-zone';
 import { useSubmit } from '../lib/use-submit';
 import { rem } from '../theme/rem';
 import { ItemNameCode } from './raise-parts';
+import { leavesPurchaseWaiting } from './replacement';
+import { StillExpectedLine } from './replacement-lines';
 import { answerLabel, ANSWERS, CREDIT_KINDS, creditKindLabel } from './words';
 
 /** How the credit came in one currency, as it is typed. */
@@ -103,6 +105,8 @@ function creditKeys(
  * are the ones it counted, or the one line saying Credit in a currency.
  * The typed amount is compared with it exactly, to say in amber that it
  * is less or more; how much is the page's once saved, from the server.
+ * Under a line shipped back to be replaced, an answer other than Replace
+ * says in amber that its purchase still expects the replacement (S19a).
  *
  * Opened only for whoever may change orders, who may see prices (ADR-080).
  * Keyed by the page on opening, so it starts from the return each time.
@@ -338,52 +342,79 @@ export function SupplierAnswerDialog({
                 </TableHead>
                 <TableBody>
                   {lines.map((line, index) => (
-                    <TableRow key={line.id}>
-                      <TableCell>
-                        <ItemNameCode name={line.description} code={line.sku} />
-                      </TableCell>
-                      <TableCell align="right">
-                        {displayQuantity(line.quantity)}
-                      </TableCell>
-                      <TableCell sx={{ minWidth: rem(140) }}>
-                        <TextField
-                          select
-                          size="small"
-                          fullWidth
-                          // The first answer, where the dialog begins
-                          // (ADR-098's table, row 11).
-                          autoFocus={index === 0}
-                          value={answers[line.id]}
-                          onChange={(event) =>
-                            setAnswers((all) => ({
-                              ...all,
-                              [line.id]: event.target
-                                .value as SupplierReturnAnswer,
-                            }))
-                          }
-                          slotProps={{
-                            htmlInput: {
-                              'aria-label': intl.formatMessage(
-                                {
-                                  id: 'supplierReturns.answer.lineAnswer',
-                                  defaultMessage: 'Answer, {item}',
-                                },
-                                { item: line.sku },
-                              ),
-                            },
-                          }}
-                        >
-                          {ANSWERS.map((answer) => (
-                            <MenuItem key={answer} value={answer}>
-                              {answerLabel(answer)}
-                            </MenuItem>
-                          ))}
-                        </TextField>
-                      </TableCell>
-                      <TableCell align="right">
-                        <LineExpected line={line} answer={answers[line.id]!} />
-                      </TableCell>
-                    </TableRow>
+                    <Fragment key={line.id}>
+                      <TableRow
+                        sx={
+                          leavesPurchaseWaiting(line, answers[line.id]!)
+                            ? { '& > td': { borderBottom: 0 } }
+                            : undefined
+                        }
+                      >
+                        <TableCell>
+                          <ItemNameCode
+                            name={line.description}
+                            code={line.sku}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          {displayQuantity(line.quantity)}
+                        </TableCell>
+                        <TableCell sx={{ minWidth: rem(140) }}>
+                          <TextField
+                            select
+                            size="small"
+                            fullWidth
+                            // The first answer, where the dialog begins
+                            // (ADR-098's table, row 11).
+                            autoFocus={index === 0}
+                            value={answers[line.id]}
+                            onChange={(event) =>
+                              setAnswers((all) => ({
+                                ...all,
+                                [line.id]: event.target
+                                  .value as SupplierReturnAnswer,
+                              }))
+                            }
+                            slotProps={{
+                              htmlInput: {
+                                'aria-label': intl.formatMessage(
+                                  {
+                                    id: 'supplierReturns.answer.lineAnswer',
+                                    defaultMessage: 'Answer, {item}',
+                                  },
+                                  { item: line.sku },
+                                ),
+                              },
+                            }}
+                          >
+                            {ANSWERS.map((answer) => (
+                              <MenuItem key={answer} value={answer}>
+                                {answerLabel(answer)}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                        </TableCell>
+                        <TableCell align="right">
+                          <LineExpected
+                            line={line}
+                            answer={answers[line.id]!}
+                          />
+                        </TableCell>
+                      </TableRow>
+                      {/* Shipped back to be replaced, answered otherwise: the
+                        purchase still waits, said and never holding back
+                        the save (S19a). */}
+                      {leavesPurchaseWaiting(line, answers[line.id]!) && (
+                        <TableRow>
+                          <TableCell colSpan={4}>
+                            <StillExpectedLine
+                              supplierReturn={supplierReturn}
+                              line={line}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Fragment>
                   ))}
                 </TableBody>
               </Table>

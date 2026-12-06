@@ -4314,6 +4314,7 @@ export type SupplierReturnLine = {
   unitPrice?: string | null;
   currency?: string | null;
   amount?: string | null;
+  replacementToCome: string | null;
   lots: Array<SupplierReturnLot>;
   pickable: string;
   pickableAt: Array<SupplierReturnPickablePlace>;

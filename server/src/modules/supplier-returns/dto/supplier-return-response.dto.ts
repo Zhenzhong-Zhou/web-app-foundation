@@ -98,6 +98,15 @@ export class SupplierReturnLine {
    * asks for; null where it has no price. Only with orders.view_prices.
    */
   amount?: string | null;
+  /**
+   * Once shipped back wanting Replace, how many its purchase line still
+   * expects to come again for it (R6; S19a): the line's Replacement to
+   * come, at most this line's quantity. Null where nothing is to come: a
+   * line wanting Credit or Nothing, a return with no purchase, one not
+   * shipped back, and once the line is closed short or the replacement
+   * has come. Whatever the answer recorded, which does not change it.
+   */
+  replacementToCome!: string | null;
   /** A tracked item's lots; none for an item without lots. */
   lots!: SupplierReturnLot[];
   /**
