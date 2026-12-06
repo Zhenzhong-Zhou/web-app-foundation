@@ -1057,6 +1057,108 @@ const SCREENS: Screen[] = [
             .getByRole('combobox', { name: 'How the credit came' })
         : page.getByText('CA$8.40 · CA$1.00 less: Restocking fee'),
   })),
+  ...(
+    [
+      {
+        // Edit, on an open return: its lines, their reason and answer.
+        name: 'a supplier return, Edit',
+        shipped: false,
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByLabel('Supplier’s return number'),
+      },
+      {
+        // Undo ship back, under More on a return waiting for its supplier.
+        name: 'a supplier return, Undo ship back',
+        shipped: true,
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'More', exact: true }).click();
+          await page
+            .getByRole('menuitem', { name: 'Undo ship back', exact: true })
+            .click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByRole('textbox', { name: 'Why' }),
+      },
+      {
+        // Edit shipment details, once shipped back.
+        name: 'a supplier return, Edit shipment details',
+        shipped: true,
+        open: async (page: Page) => {
+          await page
+            .getByRole('button', { name: 'Edit shipment details' })
+            .click();
+        },
+        ready: (page: Page) => page.getByRole('dialog').getByLabel('Carrier'),
+      },
+      {
+        // The supplier's return number, added once shipped back.
+        name: 'a supplier return, its supplier’s return number',
+        shipped: true,
+        open: async (page: Page) => {
+          await page
+            .getByRole('button', { name: 'Add the supplier’s return number' })
+            .click();
+        },
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByLabel('Supplier’s return number'),
+      },
+    ] as const
+  ).map(({ name, shipped, open, ready }) => ({
+    // The return's other dialogs (ADR-098; its review's finding 70), each
+    // on a return in the status that offers it.
+    name,
+    path: (seed: Seed) => `/supplier-returns/${seed.more.supplierReturnId}`,
+    more: async (api: APIRequestContext, seed: Seed) => {
+      const { supplierReturn } = await created<{
+        supplierReturn: { id: string };
+      }>(
+        await api.post('/v1/supplier-returns', {
+          data: {
+            partnerId: seed.partnerId,
+            lines: [
+              {
+                variantId: seed.variantId,
+                lots: [{ lotId: seed.lotId, quantity: '2' }],
+                reason: 'damaged',
+                answerWanted: 'credit',
+              },
+            ],
+          },
+        }),
+      );
+      if (shipped) {
+        await created(
+          await api.post(
+            `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+            { data: { carrier: 'Purolator' } },
+          ),
+        );
+      }
+      return { supplierReturnId: supplierReturn.id };
+    },
+    open,
+    ready,
+  })),
+  {
+    // Returns' New supplier return: From a purchase or No purchase order,
+    // neither chosen, then the purchase.
+    name: 'returns, New supplier return',
+    path: () => '/return-authorizations?tab=suppliers',
+    open: async (page: Page) => {
+      // In the header; an empty list offers it a second time.
+      await page
+        .getByRole('button', { name: 'New supplier return' })
+        .first()
+        .click();
+    },
+    ready: (page: Page) =>
+      page
+        .getByRole('dialog')
+        .getByRole('radiogroup', { name: 'Where the goods came from' }),
+  },
   {
     // Return to supplier… from a purchase (ADR-098, R1): what it received,
     // by lot, its places and the credit expected as the preview sends it.
@@ -1104,10 +1206,14 @@ const SCREENS: Screen[] = [
       await page
         .getByRole('menuitem', { name: 'Return to supplier…', exact: true })
         .click();
-      await page
-        .getByRole('dialog')
-        .getByLabel('Return from lot A11Y-SR-1')
-        .fill('2');
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Return from lot A11Y-SR-1').fill('2');
+      // Neither is chosen for a new line: the credit is worked out once
+      // both are.
+      await dialog.getByLabel(/^Reason, /).click();
+      await page.getByRole('option', { name: 'Damaged' }).click();
+      await dialog.getByLabel(/^Answer wanted, /).click();
+      await page.getByRole('option', { name: 'Credit' }).click();
     },
     ready: (page) =>
       page.getByRole('dialog').getByTestId('credit-expected').filter({
