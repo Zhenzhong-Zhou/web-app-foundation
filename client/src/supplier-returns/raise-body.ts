@@ -97,6 +97,18 @@ export function otherNeedsNote(
     : null;
 }
 
+/**
+ * The hint under the Note of the same three dialogs (ADR-098, R7; review
+ * 13a): the supplier's paper prints the note, so whoever types it knows
+ * the supplier reads it. A refusal at the field takes its place.
+ */
+export function noteHelp(): string {
+  return appIntl().formatMessage({
+    id: 'supplierReturns.note.help',
+    defaultMessage: 'The paper prints it, so the supplier reads it.',
+  });
+}
+
 export const FIRST_TERMS: LineTerms = {
   reason: null,
   answerWanted: null,

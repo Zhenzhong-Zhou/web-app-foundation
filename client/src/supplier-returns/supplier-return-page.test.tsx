@@ -253,6 +253,11 @@ describe('SupplierReturnPage', () => {
     });
     const quantity = within(dialog).getByLabelText('Return from lot VC-0402');
     await waitFor(() => expect(quantity).toHaveFocus());
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Note' }),
+    ).toHaveAccessibleDescription(
+      'The paper prints it, so the supplier reads it.',
+    );
     await user.clear(quantity);
     await user.type(quantity, '6');
     await user.clear(within(dialog).getByLabelText('Supplier’s return number'));

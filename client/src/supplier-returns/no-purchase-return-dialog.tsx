@@ -28,6 +28,7 @@ import { useVariants } from '../lib/use-variants';
 import {
   FIRST_TERMS,
   type LineTerms,
+  noteHelp,
   otherNeedsNote,
   type RaiseBody,
   readQuantity,
@@ -451,7 +452,7 @@ export function NoPurchaseReturnDialog({
               value={note}
               onChange={(event) => setNote(event.target.value)}
               error={!!errors.note}
-              helperText={errors.note}
+              helperText={errors.note ?? noteHelp()}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
           </Stack>

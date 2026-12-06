@@ -23,6 +23,7 @@ import { formatQuantity, toApiDecimal } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
 import {
   type ChosenTerms,
+  noteHelp,
   otherNeedsNote,
   type RaiseLine,
   readQuantity,
@@ -353,7 +354,7 @@ export function EditSupplierReturnDialog({
               value={note}
               onChange={(event) => setNote(event.target.value)}
               error={!!errors['edit-note']}
-              helperText={errors['edit-note']}
+              helperText={errors['edit-note'] ?? noteHelp()}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
           </Stack>

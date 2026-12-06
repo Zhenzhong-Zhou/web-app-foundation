@@ -48,6 +48,7 @@ import {
   FIRST_TERMS,
   isMore,
   type LineTerms,
+  noteHelp,
   otherNeedsNote,
   type RaiseBody,
   type RaiseLine,
@@ -314,7 +315,7 @@ export function ReturnToSupplierDialog({
                     setErrors((current) => without(current, 'return-note'));
                   }}
                   error={!!errors['return-note']}
-                  helperText={errors['return-note']}
+                  helperText={errors['return-note'] ?? noteHelp()}
                   slotProps={{ htmlInput: { maxLength: 1000 } }}
                 />
                 {canSeePrices && <CreditExpected {...credit} />}

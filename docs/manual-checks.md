@@ -5961,7 +5961,11 @@ site, after a deploy that changes the setting, the route or the relay.
   lots each a link, its Return beside it, then the supplier's lot, the
   expiry, Came on this order, On hand now and Where, "Not available"
   beside that place; focus on the first lot's Return. At 390 wide the
-  lot stays in view as the table scrolls, and Return's label is whole. Escape: focus back on More. Type 51 of the
+  lot stays in view as the table scrolls, and Return's label is whole.
+  Under Note, "The paper prints it, so the supplier reads it.", as under
+  Edit's Note and the no-purchase dialog's; a line whose reason is Other
+  with no note puts "A line whose reason is Other needs a note saying
+  why it goes back." in its place. Escape: focus back on More. Type 51 of the
   untracked one and press Raise return: under it, "Only 50 more of … can
   go back on PO-… 50 were received and 0 are already on returns.", focus
   on it, nothing raised. With another return holding 12 of the first lot,

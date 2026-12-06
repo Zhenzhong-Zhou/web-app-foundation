@@ -2905,6 +2905,7 @@
   "supplierReturns.noShip.none": "Votre rôle ne permet pas de renvoyer des marchandises à un fournisseur.",
   "supplierReturns.noUpdate.ask": "Votre rôle ne permet pas de modifier les retours aux fournisseurs. Pour en faire plus, demandez à {names}.",
   "supplierReturns.noUpdate.none": "Votre rôle ne permet pas de modifier les retours aux fournisseurs.",
+  "supplierReturns.note.help": "Le document l’imprime, et le fournisseur pourra la lire.",
   "supplierReturns.pickable.line": "<b>{quantity} {tracked, select, yes {du lot {lot}} other {de {sku}}} {count, select, one {peut encore être prélevé} other {peuvent encore être prélevés}} pour une vente.</b> {count, select, one {Il se trouve} other {Ils se trouvent}} {seen, select, yes {à {place}, un emplacement} other {à un emplacement}} marqué disponible.",
   "supplierReturns.pickable.readFailed": "Déplacer n’a pas pu s’ouvrir : {reason} Essayez Déplacer… de nouveau.",
   "supplierReturns.purchase.empty": "Rien n’a été retourné au fournisseur.",

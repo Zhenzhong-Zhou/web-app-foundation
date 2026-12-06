@@ -164,4 +164,23 @@ describe('NoPurchaseReturnDialog', () => {
     expect(screen.queryByTestId('credit-expected')).not.toBeInTheDocument();
     expect(raised).toBe(0);
   });
+
+  it('says under Note that the paper prints it', () => {
+    server.use(http.get('/api/v1/partners', () => HttpResponse.json([])));
+    render(
+      <MemoryRouter>
+        <NoPurchaseReturnDialog
+          item={ITEM}
+          canSeePrices={false}
+          onClose={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole('textbox', { name: 'Note' }),
+    ).toHaveAccessibleDescription(
+      'The paper prints it, so the supplier reads it.',
+    );
+  });
 });

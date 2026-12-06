@@ -263,6 +263,25 @@ describe('ReturnToSupplierDialog', () => {
     expect(raised).toBe(0);
   });
 
+  it('says under Note that the paper prints it, and a refusal there takes its place', async () => {
+    const user = userEvent.setup();
+    server.use(returnable());
+    renderDialog({ canSeePrices: false });
+
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    expect(note).toHaveAccessibleDescription(
+      'The paper prints it, so the supplier reads it.',
+    );
+
+    await user.type(screen.getByLabelText('Return CAP-38'), '4');
+    await chooseTerms(user, 'CAP-38', 'Other', 'Credit');
+    await user.click(screen.getByRole('button', { name: 'Raise return' }));
+
+    expect(note).toHaveAccessibleDescription(
+      'A line whose reason is Other needs a note saying why it goes back.',
+    );
+  });
+
   it('sends each line’s lots or quantity with its reason and answer wanted, and opens the return raised', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

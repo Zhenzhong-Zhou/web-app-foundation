@@ -2905,6 +2905,7 @@
   "supplierReturns.noShip.none": "Your role does not include shipping goods back to a supplier.",
   "supplierReturns.noUpdate.ask": "Your role does not include changing supplier returns. To do more, ask {names}.",
   "supplierReturns.noUpdate.none": "Your role does not include changing supplier returns.",
+  "supplierReturns.note.help": "The paper prints it, so the supplier reads it.",
   "supplierReturns.pickable.line": "<b>{quantity} of {tracked, select, yes {lot {lot}} other {{sku}}} can still be picked for a sale.</b> {count, select, one {It sits} other {They sit}} at {seen, select, yes {{place}, a place} other {a place}} marked available.",
   "supplierReturns.pickable.readFailed": "Move could not open: {reason} Try Move… again.",
   "supplierReturns.purchase.empty": "Nothing has been returned to the supplier.",
