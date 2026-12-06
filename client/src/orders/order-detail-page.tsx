@@ -350,36 +350,34 @@ export function OrderDetailPage() {
     order.lines.some((line) => !line.isComplete);
 
   /**
+   * Confirmed or closed, with something shipped or received on it: the
+   * moment a return, an authorization or a return to its supplier begins.
+   * By isZero, never the quantity's text compared (ADR-025).
+   */
+  const somethingMoved =
+    (order.status === 'confirmed' || order.status === 'fulfilled') &&
+    order.lines.some((line) => !isZero(line.quantityFulfilled));
+
+  /**
    * Returns come back to the dock, so they sit under orders.receive, and are
    * possible once anything has shipped — most often after the order is done
-   * (ADR-043). A numeric(18, 4) of nothing always reads '0.0000', so this is
-   * a string check rather than parsing a quantity (ADR-025).
+   * (ADR-043).
    */
-  const returnable =
-    canReceive &&
-    order.direction === 'sale' &&
-    (order.status === 'confirmed' || order.status === 'fulfilled') &&
-    order.lines.some((line) => line.quantityFulfilled !== '0.0000');
+  const returnable = canReceive && order.direction === 'sale' && somethingMoved;
 
   /**
    * An RMA is customer service's, not the dock's (ADR-047), so it has its
    * own permission, but the same moment as a return: once anything shipped.
    */
   const authorizable =
-    canAuthorize &&
-    order.direction === 'sale' &&
-    (order.status === 'confirmed' || order.status === 'fulfilled') &&
-    order.lines.some((line) => line.quantityFulfilled !== '0.0000');
+    canAuthorize && order.direction === 'sale' && somethingMoved;
 
   /**
    * Return to supplier…, under More (ADR-098, R1): a confirmed or closed
    * purchase with something received, for whoever raises purchases.
    */
   const supplierReturnable =
-    canUpdate &&
-    order.direction === 'purchase' &&
-    (order.status === 'confirmed' || order.status === 'fulfilled') &&
-    order.lines.some((line) => line.quantityFulfilled !== '0.0000');
+    canUpdate && order.direction === 'purchase' && somethingMoved;
 
   /** Lines are editable on a draft, and amendable while confirmed (ADR-033). */
   const isDraft = order.status === 'draft';

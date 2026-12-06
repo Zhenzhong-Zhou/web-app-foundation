@@ -39,7 +39,7 @@ import { LotPickTable } from '../inventory/lot-pick-table';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
 import { api, hasCode } from '../lib/api';
-import { isZero, toScaled } from '../lib/decimal';
+import { countOf, isZero } from '../lib/decimal';
 import {
   displayQuantity,
   formatQuantity,
@@ -90,11 +90,6 @@ function needsOf(supplierReturn: SupplierReturnDetail): Need[] {
           },
         ],
   );
-}
-
-/** Which verb a quantity takes, "1 is", "6 are": one read as text. */
-function countOf(quantity: string): 'one' | 'other' {
-  return toScaled(quantity) === 10_000n ? 'one' : 'other';
 }
 
 /**

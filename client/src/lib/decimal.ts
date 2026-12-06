@@ -32,6 +32,14 @@ export function isZero(value: string): boolean {
   return toScaled(value) === 0n;
 }
 
+/**
+ * Which verb a quantity the API sent takes, "1 sits" or "4 sit": exactly
+ * one, however many places it is written with, never its text compared.
+ */
+export function countOf(quantity: string): 'one' | 'other' {
+  return toScaled(quantity) === 10_000n ? 'one' : 'other';
+}
+
 /** Back to four places, the way the server prints numeric(18, 4). */
 export function fromScaled(value: bigint): string {
   const digits = value.toString().padStart(SCALE + 1, '0');

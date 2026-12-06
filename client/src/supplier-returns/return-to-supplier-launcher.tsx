@@ -69,7 +69,6 @@ export function ReturnToSupplierLauncher({
   );
   return (
     <NoPurchaseReturnDialog
-      open
       item={item}
       suggestedPartnerId={named.size === 1 ? [...named][0] : null}
       canSeePrices={canSeePrices}

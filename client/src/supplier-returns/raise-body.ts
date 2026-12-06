@@ -4,7 +4,7 @@ import type {
   SupplierReturnAnswer,
   SupplierReturnReason,
 } from '../lib/api-names';
-import { toScaled } from '../lib/decimal';
+import { isZero, toScaled } from '../lib/decimal';
 import {
   formatMoney,
   groupedNumberMessage,
@@ -123,7 +123,7 @@ export function readQuantity(text: string): {
       }),
     };
   }
-  return { value: toScaled(value) === 0n ? null : value, error: null };
+  return { value: isZero(value) ? null : value, error: null };
 }
 
 /** Whether a quantity the API takes is more than another (ADR-025). */

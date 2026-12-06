@@ -37,7 +37,6 @@ function renderDialog(canSeePrices: boolean) {
           path="/inventory"
           element={
             <NoPurchaseReturnDialog
-              open
               item={ITEM}
               suggestedPartnerId="lakeshore"
               canSeePrices={canSeePrices}
@@ -144,7 +143,6 @@ describe('NoPurchaseReturnDialog', () => {
     render(
       <MemoryRouter>
         <NoPurchaseReturnDialog
-          open
           item={ITEM}
           canSeePrices={false}
           onClose={() => undefined}

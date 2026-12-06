@@ -75,16 +75,15 @@ const FIELD_ID: Record<Field, string> = {
  * beyond an order, or loaded from an older system. The supplier is chosen,
  * whoever the stock's receipt names first where there is one (ADR-094);
  * the limit is what is on hand, which the server holds it to; and the
- * price for the credit expected is typed, or left empty.
+ * price for the credit expected is typed, or left empty. Drawn only while
+ * it is open, by whoever opens it.
  */
 export function NoPurchaseReturnDialog({
-  open,
   item,
   suggestedPartnerId,
   canSeePrices,
   onClose,
 }: {
-  open: boolean;
   /** The item a lot's page or a Stock row brings; none from Returns. */
   item?: ReturnedItem;
   /** Whom the stock's receipt names, offered first. */
@@ -94,12 +93,8 @@ export function NoPurchaseReturnDialog({
 }) {
   const intl = useIntl();
   const navigate = useNavigate();
-  const { partners, answered } = usePartners(open);
-  const {
-    variants,
-    answered: variantsAnswered,
-    failed,
-  } = useVariants(open && !item);
+  const { partners, answered } = usePartners(true);
+  const { variants, answered: variantsAnswered, failed } = useVariants(!item);
 
   const [partnerId, setPartnerId] = useState(suggestedPartnerId ?? '');
   const [variantId, setVariantId] = useState(item?.variantId ?? '');
@@ -115,7 +110,7 @@ export function NoPurchaseReturnDialog({
   const chosen = variants.find((variant) => variant.id === variantId);
   const tracksLots = item ? item.tracksLots : (chosen?.tracksLots ?? false);
   const { lots } = useItemLots(
-    open && tracksLots && !item?.lot ? variantId || null : null,
+    tracksLots && !item?.lot ? variantId || null : null,
   );
 
   // Whoever the receipt names first, the rest as the directory has them.
@@ -172,7 +167,7 @@ export function NoPurchaseReturnDialog({
           ],
         }
       : null;
-  const credit = useCreditPreview(open && canSeePrices ? body : null);
+  const credit = useCreditPreview(canSeePrices ? body : null);
 
   function close() {
     if (submitting) return;
@@ -247,7 +242,7 @@ export function NoPurchaseReturnDialog({
   }
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
+    <Dialog open onClose={close} fullWidth maxWidth="sm">
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
           {intl.formatMessage({

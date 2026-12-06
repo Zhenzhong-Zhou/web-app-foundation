@@ -35,7 +35,7 @@ import { Reference } from '../components/reference';
 import { intl as appIntl } from '../i18n/intl';
 import { PlacePath } from '../inventory/place-path';
 import { api } from '../lib/api';
-import { sumDecimals, toScaled } from '../lib/decimal';
+import { isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   formatMoney,
@@ -191,18 +191,12 @@ export function ReturnToSupplierDialog({
   const nothingCanGo =
     purchase !== null &&
     purchase !== undefined &&
-    lines.every((line) => isNothing(line.canStillGo));
+    lines.every((line) => isZero(line.canStillGo));
   const firstField = focusLotId
     ? lines
         .filter((line) => line.lots.some((lot) => lot.lotId === focusLotId))
         .map((line) => lotField(line, focusLotId))[0]
-    : lines
-        .filter((line) => !isNothing(line.canStillGo))
-        .map((line) =>
-          line.tracksLots && line.lots[0]
-            ? lotField(line, line.lots[0].lotId)
-            : lineField(line),
-        )[0];
+    : lines.filter((line) => !isZero(line.canStillGo)).map(firstFieldOf)[0];
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="md">
@@ -317,7 +311,7 @@ export function ReturnToSupplierDialog({
                   value={note}
                   onChange={(event) => {
                     setNote(event.target.value);
-                    change('return-note', event.target.value);
+                    setErrors((current) => without(current, 'return-note'));
                   }}
                   error={!!errors['return-note']}
                   helperText={errors['return-note']}
@@ -382,7 +376,7 @@ function ReturnableLine({
   onTerms: (terms: LineTerms) => void;
 }) {
   const intl = useIntl();
-  const allGone = isNothing(line.canStillGo);
+  const allGone = isZero(line.canStillGo);
   const seesPlaces = line.lots.some((lot) =>
     lot.places.some((place) => place.locationName !== null),
   );
@@ -610,15 +604,20 @@ function ReturnableLine({
   );
 }
 
-/** A quantity of nothing, however written (ADR-025). */
-function isNothing(value: string): boolean {
-  return toScaled(value) === 0n;
-}
-
 function hasQuantityErrors(checked: Checked): boolean {
   return Object.keys(checked.errors).some((field) =>
     field.startsWith('return-quantity-'),
   );
+}
+
+/**
+ * A line's first field, its first lot's or its own: where the dialog opens
+ * and where "nothing typed" is said, the two never apart.
+ */
+function firstFieldOf(line: SupplierReturnableLine): string {
+  return line.tracksLots && line.lots[0]
+    ? lotField(line, line.lots[0].lotId)
+    : lineField(line);
 }
 
 function chosenLines(checked: Checked | null): Set<string> {
@@ -697,14 +696,8 @@ function check(
   }
 
   if (typed.size === 0 && Object.keys(errors).length === 0) {
-    const first = purchase.lines.find((line) => !isNothing(line.canStillGo));
-    if (first) {
-      errors[
-        first.tracksLots && first.lots[0]
-          ? lotField(first, first.lots[0].lotId)
-          : lineField(first)
-      ] = words.nothing();
-    }
+    const first = purchase.lines.find((line) => !isZero(line.canStillGo));
+    if (first) errors[firstFieldOf(first)] = words.nothing();
   }
   const noteNeeded = otherNeedsNote(
     lines.map((line) => line.reason),

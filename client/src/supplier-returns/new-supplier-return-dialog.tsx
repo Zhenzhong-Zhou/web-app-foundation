@@ -72,11 +72,7 @@ export function NewSupplierReturnDialog({
   }
   if (chosen === 'none') {
     return (
-      <NoPurchaseReturnDialog
-        open
-        canSeePrices={canSeePrices}
-        onClose={onClose}
-      />
+      <NoPurchaseReturnDialog canSeePrices={canSeePrices} onClose={onClose} />
     );
   }
 

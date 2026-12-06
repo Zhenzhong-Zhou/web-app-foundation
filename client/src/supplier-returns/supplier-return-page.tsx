@@ -2,11 +2,6 @@ import {
   Alert,
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   Link,
   Paper,
   Skeleton,
@@ -35,7 +30,6 @@ import type {
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
-import { FormError } from '../components/form-error';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
 import { MoreMenu } from '../components/more-menu';
@@ -46,7 +40,7 @@ import { LoadFailure } from '../errors/load-failure';
 import { MoveStockDialog } from '../inventory/move-stock-dialog';
 import { placeName } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
-import { isZero, toScaled } from '../lib/decimal';
+import { countOf, isZero } from '../lib/decimal';
 import {
   displayQuantity,
   formatDate,
@@ -63,8 +57,8 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useFocusWhen } from '../lib/use-focus-when';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
-import { useSubmit } from '../lib/use-submit';
 import { leavesOf } from '../locations/tree';
+import { CancelReturnDialog } from './cancel-return-dialog';
 import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
@@ -127,11 +121,6 @@ const NO_CHANGE_OR_SHIP = defineMessages({
       'Your role does not include changing supplier returns or shipping them back.',
   },
 });
-
-/** Which verb a quantity takes, "1 sits", "4 sit": one read as text. */
-function countOf(quantity: string): 'one' | 'other' {
-  return toScaled(quantity) === 10_000n ? 'one' : 'other';
-}
 
 /**
  * One return to a supplier (ADR-098; the first board): its status and,
@@ -223,6 +212,16 @@ export function SupplierReturnPage() {
   const seesPrices = supplierReturn.creditExpected !== undefined;
 
   /** Edit, from the page or over Ship back, at the field it names. */
+  /**
+   * After an action that changes what the return is, shipped back, undone,
+   * answered or its answer removed: read again, focus at its title, since
+   * the button pressed has gone with the old status (rows 7, 10 and 12).
+   */
+  async function reloadAtTitle() {
+    await reload();
+    title.current?.focus();
+  }
+
   function edit(focusOn: 'quantity' | 'supplierNumber', edited?: () => void) {
     setAfterEdit(() => edited ?? null);
     setEditFocus(focusOn);
@@ -431,12 +430,7 @@ export function SupplierReturnPage() {
         canUpdate={canUpdate}
         onClose={() => setShipping(false)}
         onEdit={edit}
-        onShipped={async () => {
-          await reload();
-          // The return's page, now waiting, at its title (the third
-          // board).
-          title.current?.focus();
-        }}
+        onShipped={reloadAtTitle}
       />
 
       {/* After Ship back, so Edit opened from it stands over it. */}
@@ -457,11 +451,7 @@ export function SupplierReturnPage() {
         open={undoing}
         supplierReturn={supplierReturn}
         onClose={() => setUndoing(false)}
-        onUndone={async () => {
-          await reload();
-          // Open again, at its title: More has gone with the ship back.
-          title.current?.focus();
-        }}
+        onUndone={reloadAtTitle}
       />
 
       <SupplierAnswerDialog
@@ -469,22 +459,14 @@ export function SupplierReturnPage() {
         open={answering}
         supplierReturn={supplierReturn}
         onClose={() => setAnswering(false)}
-        onAnswered={async () => {
-          await reload();
-          // The return's page, closed, at its title (row 12).
-          title.current?.focus();
-        }}
+        onAnswered={reloadAtTitle}
       />
 
       <RemoveAnswerDialog
         open={removing}
         supplierReturn={supplierReturn}
         onClose={() => setRemoving(false)}
-        onRemoved={async () => {
-          await reload();
-          // Waiting again, at its title: More has changed with it.
-          title.current?.focus();
-        }}
+        onRemoved={reloadAtTitle}
       />
 
       <SupplierNumberDialog
@@ -517,7 +499,7 @@ export function SupplierReturnPage() {
         />
       )}
 
-      <CancelDialog
+      <CancelReturnDialog
         open={cancelling}
         supplierReturn={supplierReturn}
         onClose={() => setCancelling(false)}
@@ -1148,88 +1130,5 @@ function Money({ supplierReturn }: { supplierReturn: SupplierReturnDetail }) {
         </Stack>
       ))}
     </Stack>
-  );
-}
-
-/** Cancel return, said plainly first: nothing has moved, nothing will. */
-function CancelDialog({
-  open,
-  supplierReturn,
-  onClose,
-  onCancelled,
-}: {
-  open: boolean;
-  supplierReturn: SupplierReturnDetail;
-  onClose: () => void;
-  onCancelled: () => Promise<void>;
-}) {
-  const intl = useIntl();
-  const { submitting, error, reset, submit } = useSubmit(
-    async () => {
-      close();
-      await onCancelled();
-    },
-    {
-      success: intl.formatMessage(
-        {
-          id: 'supplierReturns.cancelled',
-          defaultMessage: '{number} cancelled',
-        },
-        { number: supplierReturn.number },
-      ),
-    },
-  );
-
-  function close() {
-    reset();
-    onClose();
-  }
-
-  return (
-    <Dialog open={open} onClose={submitting ? undefined : close} maxWidth="xs">
-      <DialogTitle>
-        {intl.formatMessage(
-          {
-            id: 'supplierReturns.cancel.title',
-            defaultMessage: 'Cancel {number}?',
-          },
-          { number: <Reference>{supplierReturn.number}</Reference> },
-        )}
-      </DialogTitle>
-      <DialogContent>
-        {error && <FormError message={error} />}
-        <DialogContentText>
-          {intl.formatMessage({
-            id: 'supplierReturns.cancel.notice',
-            defaultMessage:
-              'Nothing goes back to the supplier, and what it holds can go on another return. It stays on record, marked cancelled.',
-          })}
-        </DialogContentText>
-      </DialogContent>
-      <DialogActions>
-        <Button variant="text" onClick={close} disabled={submitting}>
-          {intl.formatMessage({
-            id: 'supplierReturns.cancel.keep',
-            defaultMessage: 'Keep the return',
-          })}
-        </Button>
-        <Button
-          color="error"
-          disabled={submitting}
-          onClick={() =>
-            void submit(() =>
-              api(`/supplier-returns/${supplierReturn.id}/cancel`, {
-                method: 'POST',
-              }),
-            )
-          }
-        >
-          {intl.formatMessage({
-            id: 'rmas.cancel.confirm',
-            defaultMessage: 'Cancel it',
-          })}
-        </Button>
-      </DialogActions>
-    </Dialog>
   );
 }
