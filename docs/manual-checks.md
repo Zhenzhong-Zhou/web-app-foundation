@@ -5411,7 +5411,8 @@ The list narrows a moment after typing stops.
   On a draft order's Add an item, an item already on the order is not
   offered, typed or not. New order's Item names the variant too:
   MAGCAP-60 — Magnesium bisglycinate capsules (60 capsules) in English.
-- **MC-3904** New order's Partner: `mdyf` lists 明德药房, saying
+- **MC-3904** New order's Customer or supplier, no direction chosen
+  yet: `mdyf` lists 明德药房, saying
   Loading… until it comes; `cooperative`, without its accent, finds the
   Coopérative des pharmacies indépendantes du Bas-Saint-Laurent; `zzzz`
   says No matching partners only once the wait is over. A retired
@@ -5753,11 +5754,10 @@ site, after a deploy that changes the setting, the route or the relay.
   opens New order with Buying chosen and one line, D3-1000-120 at 96,
   nothing saved; Back returns to Reorder as it was. Choose
   D3-1000-120 and ELDER-250, and press Buy 2 items on one purchase order in the
-  dark bar. New order opens with Buying chosen, Partner empty, with a
+  dark bar. New order opens with Buying chosen, Supplier empty, with a
   note: "Filled from Reorder: 2 lines at their suggested
-  quantities. Choose the supplier under Partner, check the quantities
-  and prices, then raise it as a draft.", in 中文 请在合作伙伴中选择供应商,
-  and two lines, D3-1000-120 at 96 and ELDER-250
+  quantities. Choose the supplier, check the quantities and prices, then
+  raise it as a draft.", in 中文 请选择供应商, and two lines, D3-1000-120 at 96 and ELDER-250
   at 134. Nothing is saved yet: Cancel goes back to Reorder, on
   Low stock, as it was. Raise it again, choose Prairie and Raise as
   draft: the order opens as a draft, and Back returns to Reorder,
@@ -6401,6 +6401,69 @@ site, after a deploy that changes the setting, the route or the relay.
   Inventaire, Hors commande, reçu de …"; in 中文: "PO-DEMO-17
   没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 …".
 
+## 45. Customers and suppliers on an order (ADR-026, amended for #818)
+
+- **MC-4501** *(ADR-026, amended for #818, R2, R3, R8)* New order names
+  its partner by the direction. As the demo Owner, Raise an order: the
+  field under Direction reads Customer or supplier. Choose Selling: it
+  reads Customer; Buying: Supplier, never Partner. Choose Northside
+  Pharmacy under Buying, then Selling: Northside stays chosen, nothing is
+  cleared and no dialog opens. Press the rail's Inventory: "The order you
+  started has not been raised. Leaving loses its customer and lines.";
+  Stay, choose Buying and press it again: "…its supplier and lines.".
+  In Français the field reads Client ou fournisseur, Client and
+  Fournisseur; in 中文, 客户或供应商, 客户 and 供应商. On SO-DEMO-3, Edit
+  says under Reference "The customer’s PO number, or your own." and at
+  its foot "The customer and direction cannot change — every line and
+  every shipment is recorded against them."; Duplicate says "A
+  customer’s PO number belongs to the order it was issued against.". On
+  PO-DEMO-11 the three say supplier, and receipt.
+- **MC-4502** *(R6, R7)* New order's two lists. As the demo Owner, Raise
+  an order and open Customer or supplier: every partner in use in one run
+  by name, no heading, 明德药房 between Lakeshore Packaging and Northside
+  Pharmacy by its pinyin. Choose
+  Selling and open Customer: Customers, Northside Pharmacy, Harbour Health
+  and 明德药房 among them, by name; then one last row, Other partners with
+  its count. Tap it: the rest are listed under Other partners, Cascade
+  Botanicals and Lakeshore Packaging among them, and the list stays open.
+  Close it, reach the row by the arrow keys and press Enter: the same,
+  the keyboard on the first of them, nothing chosen. Choose Buying and
+  open Supplier: Suppliers, Cascade Botanicals and Lakeshore Packaging
+  among them, Northside in Other partners. Type `cas`: Cascade Botanicals
+  under Suppliers, Cascadia Natural Grocers under Other partners, nothing
+  folded. Old Mill Herbs, retired, is never listed. With VoiceOver each
+  group is read by its heading, and the folded row as Other partners, its
+  count, collapsed. In Français: Clients, Fournisseurs, Autres
+  partenaires; in 中文: 客户, 供应商, 其他合作伙伴.
+- **MC-4503** *(R9)* The quiet line. As the demo Owner, Raise an order,
+  Selling: open Other partners and choose Prospect Health Foods: under the
+  field, grey, "Not one of your customers yet. This would be a first sale
+  to them."; choose Lakeshore Packaging: "A supplier, not one of your
+  customers yet. This would be a first sale to them.". Raise it with an
+  item and a quantity: the draft is saved. Raise another, Buying, with
+  Northside Pharmacy: "A customer, not one of your suppliers yet. This
+  would be a first purchase from them."; with Prospect: "Not one of your
+  suppliers yet. This would be a first purchase from them."; with Cascade
+  Botanicals: no line. Change the direction with Cascade chosen: the line
+  comes and goes with it. In Français: "Un fournisseur, pas encore l’un de
+  vos clients. Ce serait une première vente à ce partenaire."; in 中文:
+  "对方是供应商，但还不是您的客户。这将是首次卖给对方。".
+- **MC-4504** *(R10; #458's 31, #607)* New order says what is missing.
+  As the demo Owner, Raise an order and press Raise as draft at once: it
+  is never greyed, and nothing is saved. Under Direction, "Choose Selling
+  or Buying."; under Customer or supplier, outlined in red, "Choose a
+  customer or supplier."; under the first line's Item, "Add an item and
+  its quantity."; focus on Selling. Choose Buying: Direction's words go,
+  and the field, now Supplier, reads "Choose a supplier."; the item's
+  stay. Choose a supplier: its words go. Choose an item and press it
+  again: focus goes to the first line's Item, its words back. Type a
+  quantity of 1,000 and press it: refused above the form, as before;
+  type 1000: the button reads Raising… while it saves, and the order
+  opens. A screen reader hears each field's words with it and the field
+  as invalid. In Français: "Choisissez un client ou un fournisseur.",
+  "Ajoutez un article et sa quantité."; in 中文: "请选择客户或供应商。",
+  "请添加物品及其数量。".
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -6712,7 +6775,7 @@ first.
 - **MC-R92** *(A sale raised from Home saved as a purchase, #454)* As the
   demo Owner, press Raise an order on Home: Direction comes first, Selling
   and Buying as two cards, neither chosen. Choose Northside Pharmacy under
-  Partner, an item and a quantity, and press Raise as draft: nothing is
+  Customer or supplier, an item and a quantity, and press Raise as draft: nothing is
   saved, "Choose Selling or Buying." shows under Direction, and focus is
   on Selling. Choose Selling and raise it: the order opens as a sale.
   Reorder's Buy 2 items on one purchase order opens it with Buying chosen.
@@ -9499,3 +9562,9 @@ first.
   by the name's sort key, a Chinese name by its pinyin, in Partners and
   the pickers; the Partners export's Customer and Supplier, by what each
   counts as: MC-1547 and MC-1558 extended.
+- 2026-12-06: ADR-026, amended for #818 (R2, R3, R6 to R10): New order's
+  field named Customer, Supplier or Customer or supplier by the direction,
+  its customers or suppliers first, the quiet line, and the form saying
+  what is missing with Raise as draft never greyed; Edit order's and
+  Duplicate's lines in the order's word: section 45, MC-4501 to MC-4504
+  added; MC-3904, MC-4215 and MC-R92 read the field's new name.

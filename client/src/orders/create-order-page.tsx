@@ -25,6 +25,7 @@ import { useCan } from '../auth/permissions';
 import { chosenCardSx } from '../components/chosen-card';
 import { CurrencyField } from '../components/currency-field';
 import { FormError } from '../components/form-error';
+import { NotYetLine } from '../components/not-yet-line';
 import { PartnerPicker } from '../components/partner-picker';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { VariantPicker } from '../components/variant-picker';
@@ -34,6 +35,8 @@ import { forgetTicks } from '../inventory/reorder-ticks';
 import { api, isRevisionRefusal } from '../lib/api';
 import type { OrderDirection } from '../lib/api-names';
 import { BLANK_LINE, groupedNumberMessage, toApiDecimal } from '../lib/format';
+import { FIRST_FOR, standingOf } from '../lib/partner-kinds';
+import { type FieldMessages, useFormCheck } from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useUnsavedChanges } from '../lib/use-unsaved-changes';
@@ -70,6 +73,67 @@ const DIRECTION_LINES = defineMessages<OrderDirection>({
     defaultMessage: 'Stock arrives, and is received against this order.',
   },
 });
+
+/**
+ * Which way New order is going, for the words that follow it: a sale's or a
+ * purchase's, or either while no direction is chosen.
+ */
+type Way = OrderDirection | 'either';
+
+/**
+ * The partner's field, named by the direction (ADR-026, amended for #818,
+ * R2): so the form never says Partner, which Orders' column keeps, showing
+ * both directions.
+ */
+const PARTNER_FIELD = defineMessages<Way>({
+  sale: { id: 'orders.create.partner.sale', defaultMessage: 'Customer' },
+  purchase: {
+    id: 'orders.create.partner.purchase',
+    defaultMessage: 'Supplier',
+  },
+  either: {
+    id: 'orders.create.partner.either',
+    defaultMessage: 'Customer or supplier',
+  },
+});
+
+/** Said under that field when Raise as draft finds it empty (R10). */
+const PARTNER_MISSING = defineMessages<Way>({
+  sale: {
+    id: 'orders.create.partnerMissing.sale',
+    defaultMessage: 'Choose a customer.',
+  },
+  purchase: {
+    id: 'orders.create.partnerMissing.purchase',
+    defaultMessage: 'Choose a supplier.',
+  },
+  either: {
+    id: 'orders.create.partnerMissing.either',
+    defaultMessage: 'Choose a customer or supplier.',
+  },
+});
+
+/** The leave warning, in the field's word (R3). */
+const UNSAVED = defineMessages<Way>({
+  sale: {
+    id: 'orders.create.unsaved.sale',
+    defaultMessage:
+      'The order you started has not been raised. Leaving loses its customer and lines.',
+  },
+  purchase: {
+    id: 'orders.create.unsaved.purchase',
+    defaultMessage:
+      'The order you started has not been raised. Leaving loses its supplier and lines.',
+  },
+  either: {
+    id: 'orders.create.unsaved.either',
+    defaultMessage:
+      'The order you started has not been raised. Leaving loses its customer or supplier and lines.',
+  },
+});
+
+/** What the form checks itself, in the order they are on screen. */
+type Checked = 'direction' | 'partner' | 'lines';
 
 function emptyLine(): LineDraft {
   return {
@@ -123,7 +187,7 @@ export function CreateOrderPage() {
   const [direction, setDirection] = useState<OrderDirection | null>(() =>
     directionOf(state),
   );
-  const [directionMissing, setDirectionMissing] = useState(false);
+  const way: Way = direction ?? 'either';
   const directionId = useId();
   const firstDirection = useRef<HTMLInputElement>(null);
   const [isSample, setIsSample] = useState(false);
@@ -276,17 +340,39 @@ export function CreateOrderPage() {
     (line) => line.variant && line.quantityOrdered.trim(),
   );
 
-  const canSubmit = !!partner && complete.length > 0 && !submitting;
+  /**
+   * The form checks itself, Raise as draft never greyed for a missing field
+   * (ADR-026, amended for #818, R10; #458's 31): pressed, each field missing
+   * says under it what it needs, focus on the first, and nothing is sent. A
+   * line is checked at the first, the order needing one with its item and
+   * its quantity; a field's words go once it changes.
+   */
+  const form = useFormCheck<Checked>({
+    direction: firstDirection,
+    partner: 'order-partner',
+    lines: `order-line-${lines[0].key}`,
+  });
+  // By the direction as it stands, so choosing one after the press renames
+  // the partner's refusal with its field.
+  const partnerMissing = intl.formatMessage(PARTNER_MISSING[way]);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!partner) return;
-    // Said at the field, and focus taken there, as every refusal is.
+    const found: FieldMessages<Checked> = {};
     if (!direction) {
-      setDirectionMissing(true);
-      firstDirection.current?.focus();
-      return;
+      found.direction = intl.formatMessage({
+        id: 'orders.create.directionMissing',
+        defaultMessage: 'Choose Selling or Buying.',
+      });
     }
+    if (!partner) found.partner = partnerMissing;
+    if (!complete.length) {
+      found.lines = intl.formatMessage({
+        id: 'orders.create.linesMissing',
+        defaultMessage: 'Add an item and its quantity.',
+      });
+    }
+    if (!form.check(found) || !direction || !partner) return;
 
     // Each number as the API takes it: the language's decimal comma made a
     // point, a thousands separator refused rather than guessed (ADR-054).
@@ -368,14 +454,10 @@ export function CreateOrderPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} noValidate>
       <UnsavedChangesDialog
         blocker={blocker}
-        message={intl.formatMessage({
-          id: 'orders.create.unsaved',
-          defaultMessage:
-            'The order you started has not been raised. Leaving loses its partner and lines.',
-        })}
+        message={intl.formatMessage(UNSAVED[way])}
       />
       <Stack spacing={3}>
         <Typography variant="h5" component="h1">
@@ -391,7 +473,7 @@ export function CreateOrderPage() {
               {
                 id: 'orders.create.filled',
                 defaultMessage:
-                  'Filled from Reorder: {count, plural, one {# line at its suggested quantity} other {# lines at their suggested quantities}}. Choose the supplier under Partner, check the quantities and prices, then raise it as a draft.',
+                  'Filled from Reorder: {count, plural, one {# line at its suggested quantity} other {# lines at their suggested quantities}}. Choose the supplier, check the quantities and prices, then raise it as a draft.',
               },
               { count: filledCount },
             )}
@@ -418,7 +500,7 @@ export function CreateOrderPage() {
             <Box
               component="fieldset"
               aria-describedby={
-                directionMissing ? `${directionId}-problem` : undefined
+                form.messages.direction ? `${directionId}-problem` : undefined
               }
               sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
             >
@@ -426,7 +508,7 @@ export function CreateOrderPage() {
                 component="legend"
                 id={`${directionId}-legend`}
                 required
-                error={directionMissing}
+                error={!!form.messages.direction}
                 sx={{ fontWeight: 600, color: 'text.primary', mb: 1 }}
               >
                 {intl.formatMessage({
@@ -434,16 +516,13 @@ export function CreateOrderPage() {
                   defaultMessage: 'Direction',
                 })}
               </FormLabel>
-              {directionMissing && (
+              {form.messages.direction && (
                 <FormHelperText
                   error
                   id={`${directionId}-problem`}
                   sx={{ mx: 0, mt: -0.5, mb: 1 }}
                 >
-                  {intl.formatMessage({
-                    id: 'orders.create.directionMissing',
-                    defaultMessage: 'Choose Selling or Buying.',
-                  })}
+                  {form.messages.direction}
                 </FormHelperText>
               )}
               <RadioGroup
@@ -452,8 +531,10 @@ export function CreateOrderPage() {
                 value={direction ?? ''}
                 onChange={(event) => {
                   const next = event.target.value as OrderDirection;
+                  // The partner stays, its field renamed and its line
+                  // worked out again: one firm can be both (R8).
                   setDirection(next);
-                  setDirectionMissing(false);
+                  form.clear('direction');
                   // A purchase cannot be a sample, so switching away clears
                   // it rather than sending a flag the server would refuse.
                   if (next === 'purchase') setIsSample(false);
@@ -500,21 +581,33 @@ export function CreateOrderPage() {
               </RadioGroup>
             </Box>
 
+            {/* Customers first selling, suppliers buying, one run before
+                either is chosen (R6, R7); a partner outside that first
+                group is still chosen, with the quiet line under it (R9). */}
             <PartnerPicker
               id="order-partner"
-              label={intl.formatMessage({
-                id: 'orders.partner',
-                defaultMessage: 'Partner',
-              })}
+              label={intl.formatMessage(PARTNER_FIELD[way])}
               required
               options={selectablePartners}
               loading={!partnersAnswered}
+              first={direction ? FIRST_FOR[direction] : undefined}
               value={partner?.id ?? ''}
-              onChange={(partnerId) =>
+              onChange={(partnerId) => {
                 setPartner(
                   selectablePartners.find((row) => row.id === partnerId) ??
                     null,
-                )
+                );
+                form.clear('partner');
+              }}
+              error={!!form.messages.partner}
+              helperText={
+                form.messages.partner
+                  ? partnerMissing
+                  : partner &&
+                    direction &&
+                    standingOf(partner, FIRST_FOR[direction]) !== 'first' && (
+                      <NotYetLine direction={direction} partner={partner} />
+                    )
               }
             />
 
@@ -630,7 +723,7 @@ export function CreateOrderPage() {
 
           <Paper variant="outlined">
             <Stack divider={<Divider />}>
-              {lines.map((line) => (
+              {lines.map((line, index) => (
                 <Stack
                   key={line.key}
                   direction="row"
@@ -652,13 +745,16 @@ export function CreateOrderPage() {
                     failed={catalogueFailed}
                     task={direction ?? undefined}
                     value={line.variant?.id ?? ''}
-                    onChange={(variantId) =>
+                    onChange={(variantId) => {
                       updateLine(line.key, {
                         variant:
                           variants.find((option) => option.id === variantId) ??
                           null,
-                      })
-                    }
+                      });
+                      form.clear('lines');
+                    }}
+                    error={index === 0 && !!form.messages.lines}
+                    helperText={index === 0 ? form.messages.lines : undefined}
                   />
 
                   <TextField
@@ -667,11 +763,12 @@ export function CreateOrderPage() {
                       defaultMessage: 'Quantity',
                     })}
                     value={line.quantityOrdered}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       updateLine(line.key, {
                         quantityOrdered: event.target.value,
-                      })
-                    }
+                      });
+                      form.clear('lines');
+                    }}
                     // Text, not number. A number input coerces through a
                     // double and strips a trailing zero that matters in a
                     // unit of measure.
@@ -754,8 +851,9 @@ export function CreateOrderPage() {
 
           {/* Created as a draft. Confirming is a separate decision, made on
               the order itself — and nothing can be received against a draft
-              (ADR-027). */}
-          <Button type="submit" disabled={!canSubmit}>
+              (ADR-027). Greyed only while it saves: pressed with something
+              missing, the form says what (R10). */}
+          <Button type="submit" disabled={submitting}>
             {submitting
               ? intl.formatMessage({
                   id: 'orders.create.raising',

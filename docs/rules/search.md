@@ -421,8 +421,8 @@ leave how it matches to this file. How this file is kept is in the
 - **Every item picker and every partner picker searches the server, as
   Items and Partners do.** The item pickers are in Receive, Add an
   item, New order, Set price, a recipe's component, Plan run and the
-  Movements filter; the partner pickers are New order's Partner, a
-  sample's Given to and Plan run's Contract manufacturer. A SKU typed whole
+  Movements filter; the partner pickers are New order's Customer or
+  Supplier, a sample's Given to and Plan run's Contract manufacturer. A SKU typed whole
   comes first, in an item picker first in its type's group.
   [ADR-056, amended](../adr/0056-search.md#decision--products-partners-and-the-item-pickers-searched-on-the-server) ·
   [test](../../server/test/whole-list-search.e2e-spec.ts) "finds an item by SKU, name, another language, pinyin or one character" ·

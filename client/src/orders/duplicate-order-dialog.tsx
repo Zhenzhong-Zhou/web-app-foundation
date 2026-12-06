@@ -8,14 +8,32 @@ import {
   Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 
 import type { OrderDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api } from '../lib/api';
+import type { OrderDirection } from '../lib/api-names';
 import { useSubmit } from '../lib/use-submit';
+
+/**
+ * Whose PO number is not copied, in the word for the order's direction
+ * (ADR-026, amended for #818, R3): a sale's customer, a purchase's supplier.
+ */
+const NOT_COPIED = defineMessages<OrderDirection>({
+  sale: {
+    id: 'orders.duplicate.notCopied.sale',
+    defaultMessage:
+      'The reference and expected date are not copied. A customer’s PO number belongs to the order it was issued against.',
+  },
+  purchase: {
+    id: 'orders.duplicate.notCopied.purchase',
+    defaultMessage:
+      'The reference and expected date are not copied. A supplier’s PO number belongs to the order it was issued against.',
+  },
+});
 
 /**
  * Confirms before copying, and takes the two fields the copy deliberately
@@ -154,11 +172,7 @@ export function DuplicateOrderDialog({
                 carries over, and the consequence — two orders claiming one PO
                 number — only shows up at reconciliation. */}
             <Alert severity="info">
-              {intl.formatMessage({
-                id: 'orders.duplicate.notCopied',
-                defaultMessage:
-                  'The reference and expected date are not copied. A supplier’s PO number belongs to the order it was issued against.',
-              })}
+              {intl.formatMessage(NOT_COPIED[order.direction])}
             </Alert>
 
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>

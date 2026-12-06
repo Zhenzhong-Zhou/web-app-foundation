@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -74,8 +74,12 @@ function renderPage(state?: unknown, from?: string) {
   return router;
 }
 
-async function raise(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('combobox', { name: 'Partner' }));
+/** Raised with Acme, an item and a quantity, the partner's field named `field`. */
+async function raise(
+  user: ReturnType<typeof userEvent.setup>,
+  field: 'Customer' | 'Supplier',
+) {
+  await user.click(await screen.findByRole('combobox', { name: field }));
   await user.click(await screen.findByRole('option', { name: /Acme/ }));
   await user.click(screen.getByRole('combobox', { name: 'Item' }));
   await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
@@ -99,7 +103,9 @@ describe('CreateOrderPage Direction', () => {
     expect(selling).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /^Buying/ })).not.toBeChecked();
 
-    await user.click(await screen.findByRole('combobox', { name: 'Partner' }));
+    await user.click(
+      await screen.findByRole('combobox', { name: 'Customer or supplier' }),
+    );
     await user.click(await screen.findByRole('option', { name: /Acme/ }));
     await user.click(screen.getByRole('combobox', { name: 'Item' }));
     await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
@@ -133,7 +139,7 @@ describe('CreateOrderPage Deliver to', () => {
     expect(
       await screen.findByRole('combobox', { name: 'Deliver to' }),
     ).toHaveTextContent('Main Site');
-    await raise(user);
+    await raise(user, 'Supplier');
 
     expect(sent.body).toMatchObject({ deliverToId: 'location-a' });
   });
@@ -148,7 +154,7 @@ describe('CreateOrderPage Deliver to', () => {
       await screen.findByRole('combobox', { name: 'Deliver to' }),
     );
     await user.click(await screen.findByRole('option', { name: 'Not chosen' }));
-    await raise(user);
+    await raise(user, 'Supplier');
 
     expect(sent.body).toMatchObject({ deliverToId: null });
   });
@@ -178,7 +184,7 @@ describe('CreateOrderPage Picking note', () => {
       'For your own people: printed on the pick list and shown in Ship. Never on a customer’s document.',
     );
     await user.type(note, '  Full cases only.  ');
-    await raise(user);
+    await raise(user, 'Customer');
 
     expect(sent.body).toMatchObject({
       direction: 'sale',
@@ -240,7 +246,9 @@ describe('CreateOrderPage Partner', () => {
 
   async function pick(typed: string, name: string) {
     const user = userEvent.setup();
-    const box = await screen.findByRole('combobox', { name: 'Partner' });
+    const box = await screen.findByRole('combobox', {
+      name: 'Customer or supplier',
+    });
     await user.type(box, typed);
     await user.click(await screen.findByRole('option', { name }));
     return box;
@@ -288,7 +296,7 @@ describe('CreateOrderPage filled from Reorder', () => {
 
     expect(
       await screen.findByText(
-        'Filled from Reorder: 2 lines at their suggested quantities. Choose the supplier under Partner, check the quantities and prices, then raise it as a draft.',
+        'Filled from Reorder: 2 lines at their suggested quantities. Choose the supplier, check the quantities and prices, then raise it as a draft.',
       ),
     ).toBeInTheDocument();
     await expect
@@ -299,10 +307,10 @@ describe('CreateOrderPage filled from Reorder', () => {
       )
       .toEqual(['2000', '12.5']);
     expect(screen.getByRole('radio', { name: /^Buying/ })).toBeChecked();
-    expect(screen.getByRole('combobox', { name: 'Partner' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveValue('');
     expect(sent.body).toBeUndefined();
 
-    await user.click(screen.getByRole('combobox', { name: 'Partner' }));
+    await user.click(screen.getByRole('combobox', { name: 'Supplier' }));
     await user.click(await screen.findByRole('option', { name: /Acme/ }));
     await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
     await screen.findByText('The order');
@@ -350,7 +358,7 @@ describe('CreateOrderPage filled from Reorder', () => {
 
     expect(
       await screen.findByText(
-        'Filled from Reorder: 2 lines at their suggested quantities. Choose the supplier under Partner, check the quantities and prices, then raise it as a draft.',
+        'Filled from Reorder: 2 lines at their suggested quantities. Choose the supplier, check the quantities and prices, then raise it as a draft.',
       ),
     ).toBeInTheDocument();
     await expect
@@ -373,7 +381,7 @@ describe('CreateOrderPage filled from Reorder', () => {
     const user = userEvent.setup();
 
     await screen.findByText(/Filled from Reorder/);
-    await user.click(screen.getByRole('combobox', { name: 'Partner' }));
+    await user.click(screen.getByRole('combobox', { name: 'Supplier' }));
     await user.click(await screen.findByRole('option', { name: /Acme/ }));
     await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
     await screen.findByText('The order');
@@ -407,5 +415,361 @@ describe('CreateOrderPage filled from Reorder', () => {
       await screen.findByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('');
     expect(screen.queryByText(/Filled from Reorder/)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * The partner's field named by the direction, customers or suppliers first,
+ * and a first sale or purchase said under it (ADR-026, amended for #818, R2,
+ * R6 to R9): Acme counts as neither.
+ */
+describe('CreateOrderPage Customer or supplier', () => {
+  const NORTHSIDE: Partner = {
+    ...PARTNER,
+    id: 'partner-north',
+    name: 'Northside Pharmacy',
+    countsAsCustomer: true,
+  };
+  const CASCADE: Partner = {
+    ...PARTNER,
+    id: 'partner-cascade',
+    name: 'Cascade Botanicals',
+    countsAsSupplier: true,
+  };
+  const PROSPECT: Partner = {
+    ...PARTNER,
+    id: 'partner-prospect',
+    name: 'Prospect Health Foods',
+  };
+
+  /** The directory in the server's order, and the order's body as sent. */
+  function serveDirectory() {
+    const sent = serve();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([PARTNER, CASCADE, NORTHSIDE, PROSPECT]),
+      ),
+    );
+    return sent;
+  }
+
+  const listed = () =>
+    within(screen.getByRole('listbox'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+
+  it('names the field Customer or supplier, then Customer selling and Supplier buying', async () => {
+    serveDirectory();
+    renderPage();
+    const user = userEvent.setup();
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Customer or supplier' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+    expect(
+      screen.getByRole('combobox', { name: 'Customer' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Buying/ }));
+    expect(
+      screen.getByRole('combobox', { name: 'Supplier' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: /Partner/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists one run before a direction, then customers first selling and suppliers first buying', async () => {
+    serveDirectory();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    expect(listed()).toEqual([
+      'Acme Supplies',
+      'Cascade Botanicals',
+      'Northside Pharmacy',
+      'Prospect Health Foods',
+    ]);
+    expect(
+      within(screen.getByRole('listbox')).queryByRole('group'),
+    ).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    expect(
+      within(await screen.findByRole('group', { name: 'Customers' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Northside Pharmacy']);
+    expect(
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }),
+    ).toBeVisible();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('radio', { name: /^Buying/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Supplier' }));
+    expect(
+      within(await screen.findByRole('group', { name: 'Suppliers' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Cascade Botanicals']);
+    expect(
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }),
+    ).toBeVisible();
+  });
+
+  it('says a first sale under a partner from Other partners, and raises it all the same', async () => {
+    const sent = serveDirectory();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Selling/ }));
+    const field = screen.getByRole('combobox', { name: 'Customer' });
+    await user.click(field);
+    await user.click(
+      await screen.findByRole('option', {
+        name: 'Other partners (3), collapsed',
+      }),
+    );
+    await user.click(
+      screen.getByRole('option', { name: 'Prospect Health Foods' }),
+    );
+
+    expect(field).toHaveAccessibleDescription(
+      'Not one of your customers yet. This would be a first sale to them.',
+    );
+    expect(field).not.toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+    await screen.findByText('The order');
+
+    expect(sent.body).toMatchObject({
+      direction: 'sale',
+      partnerId: PROSPECT.id,
+    });
+  });
+
+  it('keeps the partner chosen when the direction changes, its line worked out again', async () => {
+    serveDirectory();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Buying/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Supplier' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Cascade Botanicals' }),
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Supplier' }),
+    ).toHaveAccessibleDescription('');
+
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+    const customer = screen.getByRole('combobox', { name: 'Customer' });
+    expect(customer).toHaveValue('Cascade Botanicals');
+    expect(customer).toHaveAccessibleDescription(
+      'A supplier, not one of your customers yet. This would be a first sale to them.',
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Leave without saving?' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Buying/ }));
+    const supplier = screen.getByRole('combobox', { name: 'Supplier' });
+    expect(supplier).toHaveValue('Cascade Botanicals');
+    expect(supplier).toHaveAccessibleDescription('');
+  });
+
+  it.each([
+    {
+      direction: null,
+      words:
+        'The order you started has not been raised. Leaving loses its customer or supplier and lines.',
+    },
+    {
+      direction: /^Selling/,
+      words:
+        'The order you started has not been raised. Leaving loses its customer and lines.',
+    },
+    {
+      direction: /^Buying/,
+      words:
+        'The order you started has not been raised. Leaving loses its supplier and lines.',
+    },
+  ])(
+    'says leaving loses what was chosen in the field’s word: $words',
+    async ({ direction, words }) => {
+      // Acme alone, so no group folds it away.
+      serve();
+      const router = renderPage();
+      const user = userEvent.setup();
+
+      if (direction) {
+        await user.click(await screen.findByRole('radio', { name: direction }));
+      }
+      await user.click(
+        await screen.findByRole('combobox', {
+          name: /^(Customer or supplier|Customer|Supplier)$/,
+        }),
+      );
+      await user.click(await screen.findByRole('option', { name: /Acme/ }));
+      await act(() => router.navigate('/inventory'));
+
+      expect(
+        within(
+          await screen.findByRole('dialog', { name: 'Leave without saving?' }),
+        ).getByText(words),
+      ).toBeVisible();
+    },
+  );
+});
+
+/**
+ * The form checks itself (ADR-026, amended for #818, R10): Raise as draft
+ * pressed with something missing says under each field what it needs, in
+ * the field's word, focus on the first, nothing sent; a field's words go
+ * once it changes.
+ */
+describe('CreateOrderPage checking itself', () => {
+  it('says under each field what is missing, focus on the first, nothing sent', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    const raiseAsDraft = await screen.findByRole('button', {
+      name: 'Raise as draft',
+    });
+    expect(raiseAsDraft).toBeEnabled();
+    await user.click(raiseAsDraft);
+
+    expect(
+      screen.getByRole('group', { name: 'Direction' }),
+    ).toHaveAccessibleDescription('Choose Selling or Buying.');
+    const partner = screen.getByRole('combobox', {
+      name: 'Customer or supplier',
+    });
+    expect(partner).toHaveAccessibleDescription(
+      'Choose a customer or supplier.',
+    );
+    expect(partner).toHaveAttribute('aria-invalid', 'true');
+    const item = screen.getByRole('combobox', { name: 'Item' });
+    expect(item).toHaveAccessibleDescription('Add an item and its quantity.');
+    expect(item).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('radio', { name: /^Selling/ })).toHaveFocus();
+    expect(sent.body).toBeUndefined();
+  });
+
+  it('takes a field’s words away once it changes, the others staying, the partner’s in its new word', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Raise as draft' }),
+    );
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+
+    expect(
+      screen.queryByText('Choose Selling or Buying.'),
+    ).not.toBeInTheDocument();
+    const customer = screen.getByRole('combobox', { name: 'Customer' });
+    expect(customer).toHaveAccessibleDescription('Choose a customer.');
+    const item = screen.getByRole('combobox', { name: 'Item' });
+    expect(item).toHaveAccessibleDescription('Add an item and its quantity.');
+
+    await user.click(customer);
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    expect(customer).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText('Choose a customer.')).not.toBeInTheDocument();
+    expect(item).toHaveAccessibleDescription('Add an item and its quantity.');
+
+    await user.click(item);
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    expect(
+      screen.queryByText('Add an item and its quantity.'),
+    ).not.toBeInTheDocument();
+    expect(sent.body).toBeUndefined();
+  });
+
+  it('focuses the supplier when it alone is missing, in a purchase’s word', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Buying/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+
+    const supplier = screen.getByRole('combobox', { name: 'Supplier' });
+    expect(supplier).toHaveAccessibleDescription('Choose a supplier.');
+    expect(supplier).toHaveFocus();
+    expect(
+      screen.getByRole('group', { name: 'Direction' }),
+    ).toHaveAccessibleDescription('');
+    expect(sent.body).toBeUndefined();
+  });
+
+  it('focuses the first line’s item when no line has an item and its quantity', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Selling/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    // A quantity alone is no line, as an item alone is not.
+    await user.click(screen.getByRole('button', { name: 'Add another item' }));
+    await user.type(
+      screen.getAllByRole('textbox', { name: 'Quantity' })[1],
+      '5',
+    );
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+
+    const [first, second] = screen.getAllByRole('combobox', { name: 'Item' });
+    expect(first).toHaveAccessibleDescription('Add an item and its quantity.');
+    expect(first).toHaveFocus();
+    expect(second).not.toHaveAttribute('aria-invalid', 'true');
+    expect(sent.body).toBeUndefined();
+  });
+
+  it('reads Raising… and cannot be pressed again while it saves', async () => {
+    serve();
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post('/api/v1/orders', async () => {
+        await answered;
+        return HttpResponse.json({ order: { id: 'order-1' } }, { status: 201 });
+      }),
+    );
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Selling/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Raising…' }),
+    ).toBeDisabled();
+    answer();
+    await screen.findByText('The order');
   });
 });

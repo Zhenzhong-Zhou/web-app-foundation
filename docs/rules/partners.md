@@ -234,11 +234,12 @@ kept is in the [README](README.md).
   [test](../../server/test/whole-list-search.e2e-spec.ts) "narrows a search to the customers or the suppliers, both holding, the closest first" ·
   partly tested
 - **Every partner picker finds a partner as Partners does, from the first
-  character typed:** New order's Partner, a sample's Given to, and Plan
-  run's Contract manufacturer. Before anything is typed it lists the
-  partners the form offers, and what a search finds stays within them; it
-  says Loading… while it asks, and No matching partners only once the
-  answer comes. Plan run's We make it ourselves stays the first row.
+  character typed:** New order's Customer or Supplier, a sample's Given
+  to, and Plan run's Contract manufacturer. Before anything is typed it
+  lists the partners the form offers, and what a search finds stays
+  within them; it says Loading… while it asks, and No matching partners
+  only once the answer comes. Plan run's We make it ourselves stays the
+  first row.
   [ADR-056, amended](../adr/0056-search.md#decision--products-partners-and-the-item-pickers-searched-on-the-server) ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists what it is given before anything is typed, and asks nothing" ·
   [test](../../client/src/components/partner-picker.test.tsx) "asks once typing stops, and lists the answer in its order, within what it was given" ·
@@ -248,6 +249,22 @@ kept is in the [README](README.md).
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its name without accents" ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
   MC-3904
+- **A picker that knows whom to expect puts them first: those who count
+  as customers, or as suppliers, under that heading in the list's order,
+  everyone else folded into one last row, Other partners with its
+  count,** which a tap or Enter opens in place. Typing finds anyone, drawn
+  in the two groups with nothing folded; when nobody the form offers is in
+  the first group, the list is one run with no heading. Nobody is left out
+  for what they count as. New order puts the customers first selling and
+  the suppliers first buying.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-picker-lists-the-likely-first-and-folds-the-rest-q11a-p3a-d2a) ·
+  [test](../../client/src/components/partner-picker.test.tsx) "opens the others in place by a tap, under their heading, choosing nothing and staying open" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "opens the others by Enter, the keyboard on the first of them, sending nothing" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "lists everyone in one run with no heading when nobody it is given is in the first group" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
+  partly tested ·
+  MC-4502
 
 ## A partner's price lists and document languages
 

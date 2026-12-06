@@ -7,15 +7,48 @@ import {
   Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
-import { useIntl } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
 
 import type { Location, OrderDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import type { OrderDirection } from '../lib/api-names';
 import { useSubmit } from '../lib/use-submit';
 import { SiteSelect } from '../locations/site-select';
 import { PickingNoteField } from './pick-list';
+
+/**
+ * Whose PO number the reference holds, and what is fixed, in the word for
+ * the order's direction (ADR-026, amended for #818, R3): a sale's customer,
+ * its shipments; a purchase's supplier, its receipts. Each said "the
+ * supplier" of a sale too.
+ */
+const REFERENCE_HELP = defineMessages<OrderDirection>({
+  sale: {
+    id: 'orders.edit.reference.help.sale',
+    defaultMessage:
+      'The customer’s PO number, or your own. Shown in the orders list.',
+  },
+  purchase: {
+    id: 'orders.edit.reference.help.purchase',
+    defaultMessage:
+      'The supplier’s PO number, or your own. Shown in the orders list.',
+  },
+});
+
+const FIXED = defineMessages<OrderDirection>({
+  sale: {
+    id: 'orders.edit.fixed.sale',
+    defaultMessage:
+      'The customer and direction cannot change — every line and every shipment is recorded against them. Duplicate the order instead.',
+  },
+  purchase: {
+    id: 'orders.edit.fixed.purchase',
+    defaultMessage:
+      'The supplier and direction cannot change — every line and every receipt is recorded against them. Duplicate the order instead.',
+  },
+});
 
 /**
  * The header fields that can change after an order exists.
@@ -141,11 +174,7 @@ export function EditOrderDialog({
               fullWidth
               value={reference}
               onChange={(event) => setReference(event.target.value)}
-              helperText={intl.formatMessage({
-                id: 'orders.edit.reference.help',
-                defaultMessage:
-                  'The supplier’s PO number, or your own. Shown in the orders list.',
-              })}
+              helperText={intl.formatMessage(REFERENCE_HELP[order.direction])}
               slotProps={{ htmlInput: { maxLength: 100 } }}
             />
 
@@ -205,11 +234,7 @@ export function EditOrderDialog({
             )}
 
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {intl.formatMessage({
-                id: 'orders.edit.fixed',
-                defaultMessage:
-                  'The supplier and direction cannot change — every line and every receipt is recorded against them. Duplicate the order instead.',
-              })}
+              {intl.formatMessage(FIXED[order.direction])}
             </Typography>
           </Stack>
         </DialogContent>

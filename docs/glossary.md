@@ -29,6 +29,7 @@ offers either language (MC-1405).
 | Partner | Partenaire | 合作伙伴 | A customer, a supplier, or both. |
 | Customer | Client | 客户 | |
 | Supplier | Fournisseur | 供应商 | |
+| Customer or supplier | Client ou fournisseur | 客户或供应商 | New order's field while no direction is chosen; selling it reads Customer, buying Supplier, never Partner (ADR-026's amendment for #818). |
 | Customers / Suppliers / Other partners | Clients / Fournisseurs / Autres partenaires | 客户 / 供应商 / 其他合作伙伴 | A partner picker's groups: whoever counts as a customer, or as a supplier, first under that heading, and everyone else folded into one last row, Other partners (5), Autres partenaires (5), 其他合作伙伴（5）, opened in place (ADR-026's amendment for #818). Customers and Suppliers are also the Partners list's filter. |
 | Sales order | Commande client | 销售订单 | |
 | Purchase order | Bon de commande | 采购订单 | |

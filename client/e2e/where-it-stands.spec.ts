@@ -92,7 +92,9 @@ test('Where it stands, Buy 80: a purchase order opens filled in, the supplier as
 
   await expect(page).toHaveURL(/\/orders\/new$/);
   await expect(page.getByRole('radio', { name: /^Buying/ })).toBeChecked();
-  await expect(page.getByRole('combobox', { name: 'Partner' })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Supplier' })).toHaveValue(
+    '',
+  );
   await expect(page.getByRole('textbox', { name: 'Quantity' })).toHaveValue(
     '80',
   );
