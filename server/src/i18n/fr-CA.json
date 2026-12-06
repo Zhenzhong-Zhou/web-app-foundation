@@ -568,8 +568,6 @@
   "documents.supplierReturn.reason.tooMany": "Livré en trop",
   "documents.supplierReturn.reason.wrongItem": "Mauvais article",
   "documents.supplierReturn.to": "À",
-  "documents.supplierReturn.undoneOn": "Renvoi annulé le {date} : {reason}",
-  "documents.supplierReturn.void": "ANNULÉ — rien de ce retour n’a été renvoyé",
   "documents.supplierReturnNumber": "Numéro de retour du fournisseur {number}",
   "documents.supplierReturnNumber.label": "Numéro de retour du fournisseur",
   "documents.tax": "Taxe",

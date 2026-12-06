@@ -568,8 +568,6 @@
   "documents.supplierReturn.reason.tooMany": "Too many delivered",
   "documents.supplierReturn.reason.wrongItem": "Wrong item",
   "documents.supplierReturn.to": "To",
-  "documents.supplierReturn.undoneOn": "Ship back undone {date}: {reason}",
-  "documents.supplierReturn.void": "VOID — nothing on this return went back",
   "documents.supplierReturnNumber": "Supplier’s return number {number}",
   "documents.supplierReturnNumber.label": "Supplier’s return number",
   "documents.tax": "Tax",

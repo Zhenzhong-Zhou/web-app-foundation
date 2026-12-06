@@ -614,7 +614,7 @@ describe('Documents as PDF (e2e)', () => {
       await beta.agent.get(`/v1/supplier-returns/${sr.id}/pdf`).expect(404);
     });
 
-    it('prints each field and no price, while open, once shipped back from its site, and void after an undo', async () => {
+    it('prints each field and no price, while open, once shipped back from its site, and as open again after an undo, from no site it left before', async () => {
       const { org, made, raise } = await raisedReturn('alpha');
       const sr = await raise();
       const english = documentText('en', null, 'CA', 'UTC');
@@ -694,11 +694,14 @@ describe('Documents as PDF (e2e)', () => {
         .post(`/v1/supplier-returns/${sr.id}/undo-ship-back`)
         .send({ reason: 'Recorded a day early' })
         .expect(200);
+      // Open again, it is the paper that goes with the next ship back: no
+      // stamp, the signing block, and no site its undone ship back left
+      // from.
       const undone = await words();
-      expect(undone).toContain('VOID — nothing on this return went back');
-      expect(undone).toContain('Ship back undone');
-      expect(undone).toContain('Recorded a day early');
-      expect(undone).not.toContain('COLLECTED BY');
+      expect(undone).not.toContain('VOID');
+      expect(undone).not.toContain('Recorded a day early');
+      expect(undone).toContain('COLLECTED BY');
+      expect(undone).not.toContain('North depot');
 
       // Cancelled, it says so, and nothing is to be signed for.
       const other = await raise({ supplierReturnNumber: undefined });

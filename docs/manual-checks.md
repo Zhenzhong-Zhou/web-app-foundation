@@ -5927,8 +5927,9 @@ site, after a deploy that changes the setting, the route or the relay.
   Date to fill in; no carrier line, and no price or amount anywhere.
   Ship it back with a carrier and a tracking number and open it again:
   From names the site the goods left from, at its address, and Carrier
-  and Tracking print under the lines. Undo the ship back: VOID across
-  the top, with the day and why, and no signing block. A cancelled one
+  and Tracking print under the lines. Undo the ship back: it prints as
+  open again, with no stamp, the signing block, and From not naming the
+  site it left from. Ship back has no Print of its own. A cancelled one
   reads CANCELLED. Set the supplier's documents to 中文 then English:
   each label in both, each value once, every date like 2026-12-05. A
   role with Orders' view alone opens it; a role without gets a page
@@ -6016,7 +6017,7 @@ site, after a deploy that changes the setting, the route or the relay.
   · SR-…", type one and Save: "Supplier's return number saved", the page
   reads it with Change, and the paper prints it; a role without Orders'
   change sees neither.
-  Print, on the page and in the dialog as Print the paper, opens the PDF
+  Print, on the page and never in the dialog, opens the PDF
   in a new tab. More, then Undo ship back: "Undo ship back · SR-…", Why
   required; undone, "Ship back undone. SR-… is open again.", focus on its
   title, Open, the ship back struck through with who and when, "Undone …
@@ -6178,7 +6179,7 @@ site, after a deploy that changes the setting, the route or the relay.
   the supplier return's words and refusals. Every word in bold is on the
   screen under that name: Return to supplier…, Raise return, Reason,
   Answer wanted, Supplier's return number, Ship back…, Choose shelves,
-  Carrier, Tracking number, Collected by, Print the paper, Undo ship
+  Carrier, Tracking number, Collected by, Print, Undo ship
   back, Edit shipment details, Record the supplier's answer…, How the
   credit came, Save the answer, Remove the answer. Ship the goods back
   says the amber line counts only what this return could still lose to a

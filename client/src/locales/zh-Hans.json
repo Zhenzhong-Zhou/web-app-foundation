@@ -2964,7 +2964,6 @@
   "supplierReturns.shipBack.optional": "选填",
   "supplierReturns.shipBack.partOnHand": "{tracked, select, yes {批次 {lot}} other {{sku}}} 只有 {onHand} 在库，{count, select, one {不够} other {不够}}退货单的 {quantity}。退货单只能整张发回：请先把数量改成 {onHand}，再发回。",
   "supplierReturns.shipBack.pending": "正在发回…",
-  "supplierReturns.shipBack.print": "打印退货单",
   "supplierReturns.shipBack.readFailed": "无法读取货架：{reason}没有发回任何货物。",
   "supplierReturns.shipBack.seeItem": "查看物品",
   "supplierReturns.shipBack.seeLot": "查看批次",

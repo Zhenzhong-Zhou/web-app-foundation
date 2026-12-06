@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import {
@@ -67,9 +67,6 @@ export interface SupplierReturnPrint {
   note: string | null;
   carrier: string | null;
   trackingNumber: string | null;
-  /** Its ship back undone, when and why: the paper then prints void (R4). */
-  undoneAt: Date | null;
-  undoReason: string | null;
   language: Locale;
   secondLanguage: Locale | null;
   seller: Seller;
@@ -194,15 +191,13 @@ export class SupplierReturnPrintService {
         note: sr.note,
         carrier: sr.carrier,
         trackingNumber: sr.trackingNumber,
-        undoneAt: sr.undoneAt,
-        undoReason: sr.undoReason,
         language: languages.language,
         secondLanguage: languages.secondLanguage,
         seller,
         shipFrom: await siteOf(
           tx,
           organizationId,
-          await leavesFrom(tx, organizationId, sr.id),
+          await leavesFrom(tx, organizationId, sr),
         ),
         supplierName: row.supplierName,
         supplierAddress: await partnerAddress(
@@ -230,26 +225,31 @@ export class SupplierReturnPrintService {
 /**
  * The site the goods leave from, as a packing slip names where a shipment
  * left (ADR-071, amended, #672): once shipped back, the one site above
- * every shelf its movements left from; before, or where they left from
- * several, the organization's one site. Null where neither says, for the
- * registered address.
+ * every shelf its standing ship back left from, never one undone since;
+ * before, open again after an undo, or where they left from several, the
+ * organization's one site. Null where neither says, for the registered
+ * address.
  */
 async function leavesFrom(
   tx: Tx,
   organizationId: string,
-  supplierReturnId: string,
+  sr: { id: string; status: SupplierReturnStatus; undoneAt: Date | null },
 ): Promise<string | null> {
-  const shelves = await tx
-    .selectDistinct({ id: stockMovements.fromLocationId })
-    .from(stockMovements)
-    .where(
-      and(
-        eq(stockMovements.organizationId, organizationId),
-        eq(stockMovements.referenceType, 'supplier_return'),
-        eq(stockMovements.referenceId, supplierReturnId),
-        eq(stockMovements.reason, 'supplier_return'),
-      ),
-    );
+  const standing = sr.status === 'sent' || sr.status === 'closed';
+  const shelves = standing
+    ? await tx
+        .selectDistinct({ id: stockMovements.fromLocationId })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.organizationId, organizationId),
+            eq(stockMovements.referenceType, 'supplier_return'),
+            eq(stockMovements.referenceId, sr.id),
+            eq(stockMovements.reason, 'supplier_return'),
+            sr.undoneAt ? gt(stockMovements.createdAt, sr.undoneAt) : undefined,
+          ),
+        )
+    : [];
 
   const sites = new Set<string>();
   for (const shelf of shelves) {

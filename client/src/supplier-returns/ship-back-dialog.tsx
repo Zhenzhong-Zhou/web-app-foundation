@@ -34,7 +34,6 @@ import { DialogFooter } from '../components/dialog-footer';
 import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
 import { LotLink } from '../components/lot-link';
-import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { PlacePath } from '../inventory/place-path';
@@ -156,7 +155,6 @@ export function ShipBackDialog({
   onShipped: (shipped: SupplierReturnEnvelope) => Promise<void>;
 }) {
   const intl = useIntl();
-  const pdf = usePdfLinks()(`/supplier-returns/${supplierReturn.id}/pdf`);
   const {
     data,
     error: readError,
@@ -638,19 +636,6 @@ export function ShipBackDialog({
           })}
           // Off until the shelves are read, and where it can only fail.
           disabled={!places || shorts.length > 0 || numberNeeded}
-          start={
-            <Button
-              variant="text"
-              href={pdf.print}
-              target="_blank"
-              rel="noopener"
-            >
-              {intl.formatMessage({
-                id: 'supplierReturns.shipBack.print',
-                defaultMessage: 'Print the paper',
-              })}
-            </Button>
-          }
         />
       </form>
     </Dialog>

@@ -41,8 +41,6 @@ function returnWith(
     note: null,
     carrier: CARRIER,
     trackingNumber: TRACKING,
-    undoneAt: null,
-    undoReason: null,
     language: 'en',
     secondLanguage,
     seller: {

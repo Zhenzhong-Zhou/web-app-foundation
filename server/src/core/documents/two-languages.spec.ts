@@ -282,8 +282,6 @@ const supplierReturn: SupplierReturnPrint = {
   note: 'Seals broken on arrival',
   carrier: 'Purolator',
   trackingNumber: '3312 8840 119',
-  undoneAt: null,
-  undoReason: null,
   language: 'en',
   secondLanguage: null,
   seller: SELLER,

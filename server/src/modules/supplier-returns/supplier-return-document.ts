@@ -45,8 +45,9 @@ const TITLE = t({
  * the return's page.
  *
  * It prints while the return is open, since goods are packed before they
- * are recorded as gone, without a carrier yet; its ship back undone, it
- * prints void, as a voided packing slip does, and cancelled, as cancelled.
+ * are recorded as gone, without a carrier yet, its ship back undone or
+ * not: an undone return is open again, to be shipped back, and its paper
+ * is the one that goes. Cancelled, it prints as cancelled.
  */
 export function supplierReturnDocument(
   sr: SupplierReturnPrint,
@@ -67,26 +68,6 @@ export function supplierReturnDocument(
           }),
         ),
         [],
-      ),
-    );
-  } else if (sr.undoneAt) {
-    content.push(
-      banner(
-        doc.label(
-          t({
-            id: 'documents.supplierReturn.void',
-            defaultMessage: 'VOID — nothing on this return went back',
-          }),
-        ),
-        doc.lines(
-          t(
-            {
-              id: 'documents.supplierReturn.undoneOn',
-              defaultMessage: 'Ship back undone {date}: {reason}',
-            },
-            { date: doc.dayOf(sr.undoneAt), reason: sr.undoReason ?? '' },
-          ),
-        ),
       ),
     );
   }
@@ -258,9 +239,9 @@ export function supplierReturnDocument(
     );
   }
 
-  // Signed by whoever takes the goods: the proof they left. Not on a void
-  // or cancelled paper, where nothing left to sign for.
-  if (sr.status !== 'cancelled' && !sr.undoneAt) {
+  // Signed by whoever takes the goods: the proof they left. Not on a
+  // cancelled paper, where nothing leaves to sign for.
+  if (sr.status !== 'cancelled') {
     content.push(
       signingBlock(
         doc,

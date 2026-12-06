@@ -2964,7 +2964,6 @@
   "supplierReturns.shipBack.optional": "Optional",
   "supplierReturns.shipBack.partOnHand": "Only {onHand} of the {quantity} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, one {is} other {are}} on hand. A return goes back whole: edit it to {onHand} first, then ship it back.",
   "supplierReturns.shipBack.pending": "Shipping back…",
-  "supplierReturns.shipBack.print": "Print the paper",
   "supplierReturns.shipBack.readFailed": "The shelves could not be read: {reason} Nothing was shipped back.",
   "supplierReturns.shipBack.seeItem": "See the item",
   "supplierReturns.shipBack.seeLot": "See the lot",

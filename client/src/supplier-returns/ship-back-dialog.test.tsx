@@ -201,12 +201,8 @@ describe('ShipBackDialog', () => {
     expect(within(dialog).getAllByText('Not available')).toHaveLength(2);
     expect(within(dialog).getByText(/^Expired/)).toBeVisible();
     expect(within(dialog).getByRole('link', { name: 'ELD-24A' })).toBeVisible();
-    expect(
-      within(dialog).getByRole('link', { name: 'Print the paper' }),
-    ).toHaveAttribute(
-      'href',
-      expect.stringContaining('/api/v1/supplier-returns/sr-7/pdf'),
-    );
+    // The paper prints what is saved: the page's Print, never the dialog's.
+    expect(within(dialog).queryByRole('link', { name: /Print/ })).toBeNull();
     expect(
       within(dialog).getByRole('button', { name: 'Ship back' }),
     ).toBeEnabled();

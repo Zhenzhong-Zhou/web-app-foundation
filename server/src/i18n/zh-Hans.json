@@ -568,8 +568,6 @@
   "documents.supplierReturn.reason.tooMany": "多发货",
   "documents.supplierReturn.reason.wrongItem": "发错货",
   "documents.supplierReturn.to": "收货方",
-  "documents.supplierReturn.undoneOn": "已于 {date} 撤回发回：{reason}",
-  "documents.supplierReturn.void": "已作废——此退货单上的货物未发回",
   "documents.supplierReturnNumber": "供应商退货编号 {number}",
   "documents.supplierReturnNumber.label": "供应商退货编号",
   "documents.tax": "税",

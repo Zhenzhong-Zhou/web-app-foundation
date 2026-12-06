@@ -640,16 +640,17 @@ purchase's line is below.
   the reason; the carrier and tracking number once given; the note; and
   Collected by, a signing block of a name in print, a signature and a
   date. No price and no amount, so whoever may see the return may print
-  it, with `orders.view`. It prints while open, with no carrier yet;
-  once its ship back is undone it prints VOID with the day and why, and
-  cancelled it prints CANCELLED, neither with a signing block. It is in
+  it, with `orders.view`, from the return's page, never from inside Ship
+  back, since it prints what is saved. It prints while open, with no
+  carrier yet, its ship back undone or not, From no site an undone ship
+  back left from; cancelled it prints CANCELLED, with no signing block. It is in
   the supplier's document languages as the purchase order is, an item
   missing a required name refused as there, and a carrier or tracking
   number of up to 100 characters stays on the paper (#785).
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-paper-to-travel-with-the-goods-r7-14a) ·
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--an-eighth-document-the-supplier-return-adr-098) ·
   [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the return, prices or not, and another organization’s not at all" ·
-  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, while open, once shipped back from its site, and void after an undo" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, while open, once shipped back from its site, and as open again after an undo, from no site it left before" ·
   [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·

@@ -67,7 +67,7 @@ While a return is open, **Edit** changes its lines and its supplier’s return n
 
 1. Open the open return and press **Ship back…**. It takes the goods out of stock, so press it when they leave.
 2. The dialog proposes the shelves each lot leaves from, places marked not available first, where goods set apart wait, then the fullest. Press **Choose shelves** to name others, as Ship does.
-3. Add the **Carrier**, the **Tracking number** and **Collected by**, the name on the signed paper, if you have them. All three are optional and can be added later. Press **Print the paper** for the Supplier return PDF that travels with the goods.
+3. Add the **Carrier**, the **Tracking number** and **Collected by**, the name on the signed paper, if you have them. All three are optional and can be added later. Once shipped back, **Print** on the return’s page gives the Supplier return PDF that travels with the goods, with what you typed.
 4. Press **Ship back**.
 
 Stock falls by lot and shelf, **Returned** rises on the purchase’s line beside **Received**, which never falls, and the return reads **Sent, waiting for the supplier**, with the days it has waited. A return whose every line says Nothing closes here, since the supplier has nothing to answer. Movements shows each lot’s leaving as **Returned to supplier**, and [Trace a lot](/lots#trace) lists it apart from the customers a recall reaches.
@@ -76,7 +76,7 @@ Any lot and any place may go, an expired lot and stock at a place marked not ava
 
 An open return holds no stock. While any of its goods sit at a place marked available, its page says in amber how many can still be picked for a sale, and where, with **Move…**, which opens Inventory’s own Move for that lot with its quantity filled. The number counts only what this return could still lose to a sale, and the line goes once those goods are set apart, at a place marked not available.
 
-Press **Print** to open the paper in a new tab, in the supplier’s document languages: both numbers, the purchase and the supplier’s reference, From and To, each item with its lot, the supplier’s lot, expiry, quantity and reason, the carrier and tracking number once shipped back, and a signing block for whoever collects. It has no prices, so whoever may see the return may print it, while it is open too, without the carrier. After an undo it prints as void.
+Press **Print** to open the paper in a new tab, in the supplier’s document languages: both numbers, the purchase and the supplier’s reference, From and To, each item with its lot, the supplier’s lot, expiry, quantity and reason, the carrier and tracking number once shipped back, and a signing block for whoever collects. It has no prices, so whoever may see the return may print it, while it is open too, without the carrier. After an undo it prints as an open return again.
 
 Shipped back by mistake? On a waiting return press **More**, then **Undo ship back**, and say why. Each lot goes back on the shelf it left, at the value that left with it, a late cost included; **Returned** falls and the return is open again, its ship back kept on its page, struck through, with who undid it, when and why. It cannot be undone once the supplier’s answer is recorded: **Remove the answer** first. Nor once a replacement for its goods has been received on the purchase: the goods did go back. A carrier, tracking number or collector typed wrongly is corrected with **Edit shipment details**, beside **Shipped back**.
 

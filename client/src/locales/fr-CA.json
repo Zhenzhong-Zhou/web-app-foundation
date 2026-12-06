@@ -2964,7 +2964,6 @@
   "supplierReturns.shipBack.optional": "Facultatif",
   "supplierReturns.shipBack.partOnHand": "Seulement {onHand} des {quantity} {tracked, select, yes {du lot {lot}} other {de {sku}}} {count, select, one {est} other {sont}} en stock. Un retour part en entier : modifiez-le à {onHand} d’abord, puis renvoyez-le.",
   "supplierReturns.shipBack.pending": "Renvoi…",
-  "supplierReturns.shipBack.print": "Imprimer le document",
   "supplierReturns.shipBack.readFailed": "Les tablettes n’ont pas pu être lues : {reason} Rien n’a été renvoyé.",
   "supplierReturns.shipBack.seeItem": "Voir l’article",
   "supplierReturns.shipBack.seeLot": "Voir le lot",
