@@ -28273,6 +28273,17 @@
       "SupplierReturnLine": {
         "type": "object",
         "properties": {
+          "replacement": {
+            "enum": [
+              "waiting",
+              "unexpected",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -28366,6 +28377,7 @@
           }
         },
         "required": [
+          "replacement",
           "id",
           "orderLineId",
           "variantId",

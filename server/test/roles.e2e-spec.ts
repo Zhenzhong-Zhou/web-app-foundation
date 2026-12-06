@@ -1339,6 +1339,7 @@ describe('Roles (e2e)', () => {
         'supplierReturn.lines[].productId',
         'supplierReturn.lines[].quantity',
         'supplierReturn.lines[].reason',
+        'supplierReturn.lines[].replacement',
         'supplierReturn.lines[].replacementToCome',
         'supplierReturn.lines[].sku',
         'supplierReturn.lines[].variantId',

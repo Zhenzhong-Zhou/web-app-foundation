@@ -422,7 +422,10 @@ describe('A replacement received on the same purchase (e2e)', () => {
   });
 
   describe('what a return’s line says its purchase still expects (S19a)', () => {
-    /** Each line of the return as its read sends it: its answer and figure. */
+    /**
+     * Each line of the return as its read sends it: its answer, its figure
+     * and where it stands against its purchase.
+     */
     async function lines(w: World, id: string) {
       return body<{
         supplierReturn: {
@@ -430,6 +433,7 @@ describe('A replacement received on the same purchase (e2e)', () => {
             answerWanted: string;
             answer: string | null;
             replacementToCome: string | null;
+            replacement: string | null;
           }[];
         };
       }>(
@@ -438,6 +442,7 @@ describe('A replacement received on the same purchase (e2e)', () => {
         line.answerWanted,
         line.answer,
         line.replacementToCome,
+        line.replacement,
       ]);
     }
 
@@ -470,21 +475,27 @@ describe('A replacement received on the same purchase (e2e)', () => {
     it('sends it once shipped back wanting Replace, whatever the answer, and none once the line is closed short', async () => {
       const w = await world('alpha');
       const sr = await raised(w, 'replace');
-      expect(await lines(w, sr.id)).toEqual([['replace', null, null]]);
+      expect(await lines(w, sr.id)).toEqual([['replace', null, null, null]]);
 
       await shipBack(w, sr.id).expect(200);
-      expect(await lines(w, sr.id)).toEqual([['replace', null, '4.0000']]);
+      expect(await lines(w, sr.id)).toEqual([
+        ['replace', null, '4.0000', null],
+      ]);
 
       // The answer is a record: Credit leaves the purchase expecting 4.
       await answered(w, sr.id, 'credit');
-      expect(await lines(w, sr.id)).toEqual([['replace', 'credit', '4.0000']]);
+      expect(await lines(w, sr.id)).toEqual([
+        ['replace', 'credit', '4.0000', 'waiting'],
+      ]);
       expect((await purchase(w)).line.quantityReplacementToCome).toBe('4.0000');
 
       await w.org.agent
         .post(`/v1/orders/${w.order.id}/lines/${w.lineId}/close`)
         .send({ reason: 'The supplier credited it instead' })
         .expect(204);
-      expect(await lines(w, sr.id)).toEqual([['replace', 'credit', null]]);
+      expect(await lines(w, sr.id)).toEqual([
+        ['replace', 'credit', null, null],
+      ]);
     });
 
     it('sends what is still to come as the replacement is received, and none once it has all come; none on a line wanting Credit', async () => {
@@ -494,15 +505,19 @@ describe('A replacement received on the same purchase (e2e)', () => {
       await answered(w, sr.id, 'none');
 
       await w.receive('3').expect(201);
-      expect(await lines(w, sr.id)).toEqual([['replace', 'none', '1.0000']]);
+      expect(await lines(w, sr.id)).toEqual([
+        ['replace', 'none', '1.0000', 'waiting'],
+      ]);
       await w.receive('1').expect(201);
-      expect(await lines(w, sr.id)).toEqual([['replace', 'none', null]]);
+      expect(await lines(w, sr.id)).toEqual([['replace', 'none', null, null]]);
 
       const credit = await raised(w, 'credit', '2');
       await shipBack(w, credit.id).expect(200);
-      expect(await lines(w, credit.id)).toEqual([['credit', null, null]]);
+      expect(await lines(w, credit.id)).toEqual([['credit', null, null, null]]);
       await answered(w, credit.id, 'replace');
-      expect(await lines(w, credit.id)).toEqual([['credit', 'replace', null]]);
+      expect(await lines(w, credit.id)).toEqual([
+        ['credit', 'replace', null, 'unexpected'],
+      ]);
     });
   });
 });

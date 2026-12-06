@@ -49,6 +49,7 @@ const OPEN: SupplierReturnDetail = {
       answerWanted: 'credit',
       answer: null,
       replacementToCome: null,
+      replacement: null,
       unitPrice: '4.2000',
       currency: 'CAD',
       amount: '50.40',
@@ -687,11 +688,15 @@ describe('SupplierReturnPage', () => {
   });
 
   describe('a line answered otherwise than its purchase expects (S19a)', () => {
-    /** Closed, its one line asking for this and answered that. */
+    /**
+     * Closed, its one line asking for this and answered that, and where it
+     * stands against its purchase as the server sends it.
+     */
     function closed(
       answerWanted: 'credit' | 'replace',
       answer: 'credit' | 'replace' | 'none',
       replacementToCome: string | null,
+      replacement: 'waiting' | 'unexpected' | null,
     ): SupplierReturnDetail {
       return {
         ...OPEN,
@@ -699,7 +704,15 @@ describe('SupplierReturnPage', () => {
         shippedAt: '2026-12-05T18:00:00.000Z',
         shippedByName: 'Dock Hand',
         closedAt: '2026-12-17T18:00:00.000Z',
-        lines: [{ ...OPEN.lines[0]!, answerWanted, answer, replacementToCome }],
+        lines: [
+          {
+            ...OPEN.lines[0]!,
+            answerWanted,
+            answer,
+            replacementToCome,
+            replacement,
+          },
+        ],
         credits: [],
       };
     }
@@ -708,9 +721,10 @@ describe('SupplierReturnPage', () => {
       'PO-000031 still expects 4 to replace these. If none will come, Close short on the purchase’s line ends the wait.';
 
     it('says in amber, while the server sends what is to come, how many the purchase still expects, with a link to it, to a reader without orders.update too', async () => {
-      renderPage(withoutPrices(closed('replace', 'credit', '4.0000')), [
-        'orders.view',
-      ]);
+      renderPage(
+        withoutPrices(closed('replace', 'credit', '4.0000', 'waiting')),
+        ['orders.view'],
+      );
 
       const amber = (await screen.findAllByRole('alert')).find((alert) =>
         alert.textContent?.includes('still expects'),
@@ -722,7 +736,7 @@ describe('SupplierReturnPage', () => {
     });
 
     it('says it for Nothing too, to whoever may change orders', async () => {
-      renderPage(closed('replace', 'none', '4.0000'), [
+      renderPage(closed('replace', 'none', '4.0000', 'waiting'), [
         'orders.view',
         'orders.update',
         'orders.view_prices',
@@ -734,7 +748,7 @@ describe('SupplierReturnPage', () => {
     });
 
     it('draws no amber line once the server sends none, the line closed short or its replacement received', async () => {
-      renderPage(closed('replace', 'credit', null), ['orders.view']);
+      renderPage(closed('replace', 'credit', null, null), ['orders.view']);
       expect(
         await screen.findByRole('heading', { name: 'SR-000007' }),
       ).toBeVisible();
@@ -742,7 +756,7 @@ describe('SupplierReturnPage', () => {
     });
 
     it('draws none where the answer is Replace, as asked', async () => {
-      renderPage(closed('replace', 'replace', '4.0000'), ['orders.view']);
+      renderPage(closed('replace', 'replace', '4.0000', null), ['orders.view']);
       expect(
         await screen.findByRole('heading', { name: 'SR-000007' }),
       ).toBeVisible();
@@ -751,7 +765,9 @@ describe('SupplierReturnPage', () => {
     });
 
     it('says how a replacement its purchase does not expect is received, a line that asked for Credit answered Replace', async () => {
-      renderPage(closed('credit', 'replace', null), ['orders.view']);
+      renderPage(closed('credit', 'replace', null, 'unexpected'), [
+        'orders.view',
+      ]);
 
       const line = await screen.findByText(/doesn’t expect this replacement/);
       expect(line).toHaveTextContent(

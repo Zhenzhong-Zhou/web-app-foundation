@@ -69,7 +69,6 @@ import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
 import { RemoveAnswerDialog } from './remove-answer-dialog';
-import { leavesPurchaseWaiting, replacementNotExpected } from './replacement';
 import { NotExpectedLine, StillExpectedLine } from './replacement-lines';
 import { ShipBackDetailsDialog } from './ship-back-details-dialog';
 import { ShipBackDialog } from './ship-back-dialog';
@@ -949,8 +948,8 @@ function Lines({
           </TableHead>
           <TableBody>
             {supplierReturn.lines.map((line) => {
-              const waiting = leavesPurchaseWaiting(line, line.answer);
-              const byHand = replacementNotExpected(line);
+              const waiting = line.replacement === 'waiting';
+              const byHand = line.replacement === 'unexpected';
               return (
                 <Fragment key={line.id}>
                   <TableRow

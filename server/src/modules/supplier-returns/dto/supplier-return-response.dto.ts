@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+
 import type {
   OrderStatus,
   SupplierCreditKind,
@@ -12,6 +14,17 @@ import type {
  * closed or cancelled one. A line's price only to a reader with
  * orders.view_prices, as an order's (ADR-080).
  */
+
+/**
+ * Where a line answered otherwise than its purchase expects stands (S19a):
+ * `waiting` where it went back wanting Replace, was answered Credit or
+ * Nothing, and its purchase line still expects the replacement;
+ * `unexpected` where it asked for Credit or Nothing and was answered
+ * Replace, so its purchase does not expect what comes.
+ */
+export const REPLACEMENT_STATES = ['waiting', 'unexpected'] as const;
+
+export type ReplacementState = (typeof REPLACEMENT_STATES)[number];
 
 /** An amount in a currency (ADR-025): a decimal string, never a number. */
 export class SupplierReturnMoney {
@@ -107,6 +120,13 @@ export class SupplierReturnLine {
    * has come. Whatever the answer recorded, which does not change it.
    */
   replacementToCome!: string | null;
+  /**
+   * Its answer against what its purchase expects (S19a), worked out by the
+   * server so the page says it and works out nothing; null where they
+   * agree, or nothing is answered yet.
+   */
+  @ApiProperty({ enum: REPLACEMENT_STATES, nullable: true })
+  replacement!: ReplacementState | null;
   /** A tracked item's lots; none for an item without lots. */
   lots!: SupplierReturnLot[];
   /**

@@ -44,6 +44,7 @@ import type {
   SupplierReturnLineDto,
 } from './dto/raise-supplier-return.dto';
 import type {
+  ReplacementState,
   SupplierReturnableLine,
   SupplierReturnablePurchase,
   SupplierReturnCredit,
@@ -1036,6 +1037,30 @@ async function pickableOf(
   return rows;
 }
 
+/** A line's answer against what its purchase expects (S19a). */
+function replacementOf(line: {
+  order_line_id: string | null;
+  answer_wanted: SupplierReturnAnswer;
+  answer: SupplierReturnAnswer | null;
+  replacement_to_come: string | null;
+}): ReplacementState | null {
+  if (
+    line.answer !== null &&
+    line.answer !== 'replace' &&
+    line.replacement_to_come !== null
+  ) {
+    return 'waiting';
+  }
+  if (
+    line.order_line_id !== null &&
+    line.answer === 'replace' &&
+    line.answer_wanted !== 'replace'
+  ) {
+    return 'unexpected';
+  }
+  return null;
+}
+
 /** A return's lines as the read sends them. */
 async function linesOf(
   tx: Transaction,
@@ -1130,6 +1155,7 @@ async function linesOf(
         }
       : {}),
     replacementToCome: row.replacement_to_come,
+    replacement: replacementOf(row),
     lots: lots
       .filter((lot) => lot.lineId === row.id)
       .map((lot): SupplierReturnLot => ({

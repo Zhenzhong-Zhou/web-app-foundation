@@ -4297,6 +4297,7 @@ export type SupplierReturnPickablePlace = {
 };
 
 export type SupplierReturnLine = {
+  replacement: 'waiting' | 'unexpected' | null;
   id: string;
   orderLineId: string | null;
   variantId: string;

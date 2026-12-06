@@ -24,6 +24,7 @@ const VITAMIN: SupplierReturnLine = {
   answerWanted: 'credit',
   answer: null,
   replacementToCome: null,
+  replacement: null,
   unitPrice: '4.2000',
   currency: 'CAD',
   amount: '50.40',

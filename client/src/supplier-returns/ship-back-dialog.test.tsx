@@ -48,6 +48,7 @@ const RETURN: SupplierReturnDetail = {
       answerWanted: 'credit',
       answer: null,
       replacementToCome: null,
+      replacement: null,
       lots: [
         {
           lotId: 'lot-0402',
@@ -71,6 +72,7 @@ const RETURN: SupplierReturnDetail = {
       answerWanted: 'replace',
       answer: null,
       replacementToCome: null,
+      replacement: null,
       lots: [
         {
           lotId: 'lot-24a',
