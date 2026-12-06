@@ -585,6 +585,12 @@ step 4.
    in R2 (leave `waf-backups` alone).
 9. **Record the dates** in the handoff's line about the database: created
    today, stops answering 30 days later, deleted 14 days after that.
+10. **Resolve the error tracker's reports from the change.** Two groups
+    are expected: the old database's connections ending, and, as the
+    health check comes back, the seven hourly jobs failing once with
+    `relation "code_fact_fills" does not exist`, the API having started
+    on the new database before the deploy's migrations. Any other
+    report, or one later than the count in step 6, is looked into.
 
 Nothing else needs running: a fresh database has no older rows, so the
 pinyin backfill is not needed, and new credentials retire the old ones.

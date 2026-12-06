@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 4 December 2026:
+On 6 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,23 +24,31 @@ On 4 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
-- **Returns to a supplier, ADR-098** ([#262], [#671]), with
-  [its ADR](adr/0098-returns-to-a-supplier.md): planned on 3 and 4
-  December on `adr-098-supplier-returns`, from `main` at 7ff630cd, its
-  requirements R1 to R14 confirmed before drafting and its choices 1a
-  to 17a answered, with 2b. A supplier return is raised against what a
-  purchase received, or with no purchase, and nothing moves; Ship back
-  then writes the stock out, as a movement of its own kind; and the
-  supplier's answer is recorded, a credit, a replacement or nothing,
-  with no payables. With it: a paper to travel with the goods; Returns
-  in two tabs, From customers and To suppliers; [#671] whole; and an
-  expired lot's refusal offering its supplier again. Its check found
-  the riders its R13 and R14 list, [#784]'s findings 14, 17, 20 and 28
-  among them. Its brief goes in the ignored
-  `tmp/adr-098-supplier-returns/`. **Left:** its build, on 5 and 6
-  December, once the database is replaced (Dates); its reviews and
-  merge on 7 December. **Next:** branch 3 of December's plan, out and
-  expected back.
+- **Returns to a supplier, ADR-098** ([#262], [#671], [#693]), with [its
+  ADR and its as-built](adr/0098-returns-to-a-supplier.md): planned on 3
+  and 4 December and built on 4 to 6 December on
+  `adr-098-supplier-returns`, from `main` at 7ff630cd with `main` merged
+  in at 07075195, by its brief, versions 1 to 5, in the ignored
+  `tmp/adr-098-supplier-returns/`: 97 commits and its as-built, pull
+  request [#817]. A supplier return is raised against what a purchase
+  received, or with no purchase, and nothing moves; Ship back writes the
+  stock out, as a movement of its own kind, and its undo brings back the
+  value that left; the supplier's answer is recorded, a credit, a
+  replacement or nothing, with no payables. With it: a replacement
+  received on the same purchase; a paper to travel with the goods;
+  Returns in two tabs, From customers and To suppliers; [#671] whole;
+  two Home tiles, hidden until shown; and one rule for whatever comes
+  back after a late cost, a void, a customer's return or an undo
+  ([#693]). Nothing that could drop was dropped. Choices made while
+  building are S1a to S21a in the as-built. The reviews found 93 and the
+  branch fixed 59; what they left is [#813] to [#816] and [#819] to
+  [#833], one for each screen. The full verify passed on afa49049, and
+  CI's every-browser run on 868b4533. **Left:** its merge, and what
+  follows it (Still to do, by hand). **Next:** New order's Customer or
+  Supplier field ([#818]), a small branch of its own, its design
+  proposed on the canvas row "Orders v11" and its four choices P1 to P4
+  not yet answered; then branch 3 of December's plan, out and expected
+  back.
 - **Expired lots and the pick list, ADR-097** ([#333], [#670], [#156]),
   with
   [its ADR and its as-built](adr/0097-expired-lots-and-the-pick-list.md):
@@ -165,10 +173,12 @@ On 4 December 2026:
   20 notifications, was filed the same day. The credit month stands at
   about 53.65 of its 100 US dollars on 2 December. Shortlisted and not
   run, each waiting on a choice: [#543], [#580], [#475], [#482], [#560]
-  and [#753]. Candidates for the runner before the credit's month ends
-  on 9 December, each `fix-now`: [#785], [#777], [#788] and [#792],
-  run on 4 December, after the database is replaced and before
-  ADR-098's build starts, one at a time.
+  and [#753]. Run on 4 December, before ADR-098's build, one at a time
+  and each merged before the next: [#785] as [#804], [#792] as [#806], [#805]
+  as [#808], [#807] as [#809], [#788] as [#810] and [#777] as [#811],
+  about 8.59 US dollars together. [#805] was the Help test that failed
+  alone on the Mac; [#807], the API stopping when the database ended
+  its connections, was found at the database's change that morning.
 - **The triage after [#801]'s merge,** 3 December, applied: [#783]
   closed, which [#801] built and its description left open by writing
   "and" before its number where "Closes" belonged; [#784]
@@ -180,9 +190,15 @@ On 4 December 2026:
   its own on `main`, between branches; its text's Trigger line still
   says a branch's dependency step, a one-line edit for the next
   triage.
-- **Drawn on the canvas and not built:** the row "Orders v9", seven
-  boards, waits for ADR-098's branch, with the returns board of
-  "Orders v1" ([#671]), which it builds. The rows "Orders v3" to "Orders v8" are built by
+- **Drawn on the canvas and not built:** the row "Orders v11", two
+  boards, New order's Customer or Supplier field, proposed on 4 December
+  and waiting for its four choices and for [#818]'s branch. The row
+  "Orders v9", seven boards, is built by ADR-098's branch ([#817]), with
+  the returns board of "Orders v1" ([#671]); the rows "Orders v10",
+  "Orders v12", "Orders v13" and "Orders v14" draw what its building and
+  its reviews settled, and its as-built says where the screens differ
+  from "Orders v9". The row "Fixes v1" is built by [#804], [#810] and
+  [#811]. The rows "Orders v3" to "Orders v8" are built by
   ADR-097's branch ([#801]): v3 the pick list, Ship from a whole site
   and expired lots; v4 and v5 a value printed once ([#747]); v6 Ship
   needs a pick list, and what a shipment differed by; v7 and v8 the
@@ -279,7 +295,8 @@ On 4 December 2026:
   an ADR of its own. The reviews found 117; the branch fixed 36 in 31
   commits, and [#695] to [#714] hold what they left, [#714] the small
   ones. Filed while building: [#693], a return made after its late
-  cost. The full verify passed on 25 November at 6b6eb481, and so did
+  cost, since built by ADR-098 ([#817]). The full verify passed on
+  25 November at 6b6eb481, and so did
   CI's every-browser run on the pushed branch. Merged on 25 November as
   a merge commit (8b56ce82) and deployed, Deploy 45723140621 passing,
   `/api/health` saying `apiRevision: 7`; it closed [#678], [#677],
@@ -320,7 +337,8 @@ On 4 December 2026:
   test, Inventory at Larger text, `fix-now`. 208 open: 25 `fix-now`,
   125 `when-touched` and 58 `later`. Open and named after it: [#716],
   which needs an ADR; [#714], the reviews' small ones, the fifth check
-  for a lot at zero units among them; [#693]; [#643], its two workers
+  for a lot at zero units among them; [#693], since built by [#817];
+  [#643], its two workers
   merged as [#715]; [#718], fixed the next day by [#719]; and [#530].
 - **The triage after [#676]'s merge,** 24 November, applied as
   proposed: [#664] reopened, since [#676]'s description had closed it
@@ -927,7 +945,7 @@ On 4 December 2026:
   9:20 am; `/api/health/ready` then said the database was up, the
   migrations counted 95, the number of files, and backup run
   47376791911 passed on the new database. The error tracker's reports
-  from the change are still to read and resolve (Still to do, by hand).
+  from the change are read and resolved (Still to do, by hand).
 - **3 January 2027:** the free database created on 4 December stops
   answering, as its page says ("Your database will expire on January
   3, 2027"), and Render deletes it about 17 January. December's last
@@ -960,15 +978,32 @@ On 4 December 2026:
 ## Still to do, by hand
 
 - **After the database's change of 4 December:** the error tracker's
-  reports from that morning read and resolved. Two groups came: at
+  reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
-  longer found, as expected; and at about 9:30 am, as the health check
-  came back, seven hourly jobs' queries failing once, their reason
-  still to read in the first line of one report. A report later than
-  the deploy, or one naming the new host, is looked into. Then the
+  longer found, as expected, and the API stopped with them ([#807],
+  fixed by [#809]); and at about 9:30 am, as the health check came
+  back, seven hourly jobs' queries failing once, relation
+  "code_fact_fills" does not exist, the API having started on the new
+  database before the deploy's migrations: expected at a change, and
+  now a step of the runbook. Still to do: the
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
+- **After [#817]'s merge:** the pull request's checks read; the merge,
+  as a merge commit; `main`'s CI and Deploy read green, the deploy
+  running migrations 0095 to 0099 and raising the API revision to 8;
+  `npm run migrate:all` on the Mac, already level there; the live
+  database holding no organization since 4 December, `org:invite` first,
+  then a return to a supplier walked on the live site by MC-4401 to
+  MC-4419; `/triage`, with a `later` issue for [#777]'s way of choosing
+  lots at the run's own place and the Trigger line of [#770]; the prune
+  and the clean-up, what the next brief reads kept in an ignored folder
+  first; Project knowledge re-synced; and the planning skill, which this
+  branch changed, packed from `main` and uploaded again. Owed later: the
+  low minimatch advisory in `server/`, once its fix has passed the 7-day
+  rule on 7 December; a fresh large volume seed, about five hours,
+  before the next branch's timed step; and [#822], the old index dropped
+  a release after this one.
 - **After [#801]'s merge,** done on 3 December: the pull request's
   checks and the run of every browser read; the merge, as a merge
   commit; `main`'s CI and Deploy read green; `npm run migrate:all` on
@@ -1303,7 +1338,7 @@ to three days; the days are a guess, corrected as branches finish.
 | # | Branch | Issues | Days |
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
-| 2 | Return to a supplier, ADR-098, with [#671]: planned (Where things stand) | [#262] | 4 to 7 December |
+| 2 | Return to a supplier, ADR-098, with [#671]: built, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
@@ -1311,9 +1346,9 @@ to three days; the days are a guess, corrected as branches finish.
 | 7 | The later lint rules, if days are left | [#724] | 20 to 23 December |
 
 - **Branch 1 took two of its five days,** so branch 2 was planned on
-  3 and 4 December and is built on 5 and 6, once the database is
-  replaced, with its reviews and merge on 7 December; 8 and 9 December
-  are slack.
+  3 and 4 December and built on 4 to 6, a day ahead. New order's
+  Customer or Supplier field ([#818]) takes the days before branch 3,
+  a small branch of its own.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -1500,7 +1535,7 @@ them:
    one person in two organizations, then a practice organization
    (ADR-077, *Deferred*); a public demo, plans and billing, and the
    operator's console and support access, each with its entry in Open
-   decisions; returns to suppliers ([#262]), planned as ADR-098; stock by site or warehouse,
+   decisions; returns to suppliers ([#262]), built as ADR-098 ([#817]); stock by site or warehouse,
    and a summary by location ([#409]); a partner's history and when
    a customer will order next ([#300]); and special prices with a
    quantity limit ([#298]).
@@ -1965,3 +2000,18 @@ Not repeated here; each list has one home:
 [#801]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/801
 [#802]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/802
 [#803]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/803
+[#804]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/804
+[#805]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/805
+[#806]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/806
+[#807]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/807
+[#808]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/808
+[#809]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/809
+[#810]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/810
+[#811]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/811
+[#813]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/813
+[#816]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/816
+[#817]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/817
+[#818]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/818
+[#819]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/819
+[#822]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/822
+[#833]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/833

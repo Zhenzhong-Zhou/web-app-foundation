@@ -1,11 +1,11 @@
 ---
 status: accepted
 date: 2026-12-04
-areas: [orders, return-authorizations, stock]
-amends: [ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097]
+areas: [orders, return-authorizations, supplier-returns]
+amends: [ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-091, ADR-094, ADR-097]
 ---
 
-# ADR-098 — Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded (amends ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-097)
+# ADR-098 — Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded (amends ADR-027, ADR-043, ADR-047, ADR-048, ADR-071, ADR-073, ADR-080, ADR-091, ADR-094, ADR-097)
 
 ## Context
 
@@ -484,3 +484,167 @@ they differ from the design language's States section.
   journey; (18) the firm riders not yet done, with two code comments
   the triage found; (19) to (24) what may drop, in R14's order; (25)
   the reviews; (26) the as-built.
+
+## Amendment (December 2026) — as built (#817)
+
+Built on 4 to 6 December 2026 (Vancouver) on `adr-098-supplier-returns`,
+from `main` at 7ff630cd, with `main` merged in on 4 December at 07075195
+for that day's six small fixes (#804, #806, #808, #809, #810 and #811),
+by its brief, versions 1 to 5, in the ignored
+`tmp/adr-098-supplier-returns/`: 97 commits and this as-built, pull
+request #817. Five migrations, 0095 to 0099, and the API revision from 7
+to 8. Every decision above stands except where this amendment says
+otherwise; a choice made while building has a letter of its own, S1a to
+S21a, and a choice made on a review's finding has that finding's number.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and changed | A new line starts with no reason and no answer chosen, each refused at its field (review 66): Damaged and Credit chosen in advance made a wrong record by clicking through. The credit expected in the raise dialog is a preview read from the server, asked again as quantities change (S3b) |
+| R2 | Met, and added to | No more of a lot than came on that purchase, less what other returns hold of it; the raise dialog shows what can still go for each lot (review 28) |
+| R3 | Met, and changed | Ship back refuses only stock issued to a run and usable stock a sale holds (S2a), since Ship's own check would refuse the expired and set-apart goods a return exists for. The supplier's return number may be added or changed after Ship back, from the return's page, by whoever may change orders (review 72) |
+| R4 | Met, and widened | One rule now brings stock back at the value that left, for a voided shipment, a customer's return and the undo (S1a, #693). The undo is refused once a replacement has been received on the purchase |
+| R5 | Met, and changed | The answer is recorded for every line at once, and the return closes with it. The value that left and its difference need `costs.view` as well as `orders.view_prices` and read "at cost" (reviews 4 and 60). A closed row in the list shows the credit received (review 5) |
+| R6 | Met | Built whole, not dropped. A line answered Credit or Nothing while its purchase still expects the replacement says so in amber (S19a) |
+| R7 | Met, and changed | The paper also prints the supplier's address under To, each line's answer wanted, the typed Collected by, a line when no supplier's return number was given, and the return's note (review 13). Print is offered on the page after shipping, never inside Ship back's dialog, and an open return is never stamped VOID (review 3) |
+| R8 | Met | With S4a: the menu's Returns shows to whoever may see either tab, each tab by its own permission. A purchase's History holds its returns' entries |
+| R9 | Met | Offered only to whoever may change orders (review 69) |
+| R10 | Met | #671 whole |
+| R11 | Met | Manual checks MC-4401 to MC-4419; the journey `send-back`. Timed at large on the 22 November volume, topped up (S14a) |
+| R12 | Met | With this amendment |
+| R13 | Met | #296 and #669 are "Part of": #296's costs, runs and recipes, and #669's type on a value row's kind, stay in their issues |
+| R14 | Met, none dropped | The switch, #706's two points, #296 for an authorization's lines, #25, #669's 56, the two rules files, Home's tiles as two (S11a), and R6 |
+
+### Choices made while building
+
+| Choice | What was chosen |
+| --- | --- |
+| S1a | A voided shipment, a customer's return and an undone ship back come back by one rule: the value that left, with every late cost since. No row stores the share, so `walkOf` in `server/src/modules/stock/valuation.ts` works it out again |
+| S2a | Ship back refuses only stock issued to a run, and usable stock a sale holds |
+| S3b | The raise dialog's credit expected is a preview read from the server, the same SQL as the return's page |
+| S4a | The menu's Returns shows with `return_authorizations.view` or `orders.view`; each tab by its own |
+| S5a | The pull request closes #693; its two side cases with no test are #814 |
+| S6a | A lot's cost panel names the cost that comes back "Cost back with stock that returned" |
+| S7a, S8a | The words for the three answers, the three ways a credit came and the six reasons, as the glossary holds them; Damaged is 损坏 |
+| S9a | "Can still be picked for a sale" on an open return is the smallest of what it holds, what all open returns of that lot hold less what is set apart, and the usable stock (review 64) |
+| S10a | The answer's dialog says less or more and shows the expected figure; the closed page shows the difference from the server |
+| S11a, S12a, S13a | Home gains two tiles, To ship back and Waiting for the supplier, hidden until shown and seen with `orders.view`; the customers' tile is named Returns from customers · Open (ADR-091's amendment) |
+| S14a | The large timings stand as taken on a topped-up volume |
+| S15a, S17a, S18a | Help's Movements and trace guides gain the new words; the orders rules file keeps a link where it held the supplier return's rules; a test holds that every movement reason has its word in Help's Movements guide |
+| S16a | What the two rules files found is #815 and #816 |
+| S19a | A supplier who answers Credit or Nothing on a line shipped back to be replaced: the figure stays, and an amber line names the purchase that still expects it, where Close short ends the wait. The other way round, the return says to receive the replacement with Receive stock, not on an order |
+| S20a, S21a | eslint 10.16.0 on the client, with the lint test's one-line chore; the low minimatch advisory waits for its fix to pass the 7-day rule |
+| Reviews 5, 8, 13, 18, 60, 64, 66 | Each as the requirements' table and the lines below say |
+| Review 75 | Migration 0095 writes the series `SR-` for every organization without Numbering's own check, as 0083 did for lots; left as built |
+| Review 80 | Migration 0099 adds its index beside `order_lines_open_idx`, which the release before reads; the old one is dropped a release later (#822) |
+
+### Where it differs from the decisions and the boards
+
+- **The status words are the list's, everywhere** (review 8): To ship
+  back, Waiting for the supplier, Closed and Cancelled. This ADR and the
+  row "Orders v9" say Open and "Sent, waiting for the supplier"; the
+  shorter words say what to do next and fit a phone.
+- **The canvas rows "Orders v10", "Orders v12", "Orders v13" and "Orders
+  v14"** draw what building and the reviews settled, each beside what
+  "Orders v9" drew: S1a to S4a, Home's two tiles, the answer that
+  differs, and what the reviews changed on the screens. A green note
+  beside a board holds the words as built where the board's were an
+  example.
+- **A purchase's Returns tab names the first item and "and N more",**
+  not a quantity for each answer; a tracked line's total is not drawn;
+  the board's line on a closed return, how many are still to be
+  replaced, is S19a's amber line instead.
+- **A return with no purchase takes one item and one lot,** and Edit
+  changes only the lines a return already has: to add an item, cancel
+  and raise again.
+- **A page's header keeps a button's height with no button in it**
+  (review 18), so Returns' row of tabs does not move between its two;
+  every page with no header button is 8 px taller there.
+- **Days waiting come from the server on the page as on the list**
+  (reviews 37 and 58): the list no longer uses `at time zone`, which
+  ADR-072 forbids outside a migration.
+- **Take a return shows on a tab that already has an authorization**
+  (the interaction table's row 15), above the groups; this ADR's text
+  showed the two buttons on an empty tab only.
+
+### Known limits, each with its home
+
+- **What comes back after many late costs is worked out again each
+  time** (#813): about 90 ms for a void, a customer's return or an
+  undone ship back on a pool with 24 late costs, 3.7 ms for each; a
+  return's page on that pool reads 121 ms at p95 against 29 ms with
+  none. Inside the budgets today.
+- **Two side cases of S1a have no test** (#814): a void whose shipment
+  had no value rows, and a customer's return from before lot tracking
+  with no shipped cost. Two such writes at once on one pool are
+  reasoned, not tried.
+- **Two returns wanting Replace on one purchase line** can each show the
+  same goods still to come; Close short ends the wait for both. The grey
+  line for a replacement the purchase does not expect stays on the
+  return's page for good, since the return cannot know a hand receipt
+  took it.
+- **An item with no lots** cannot say whose stock a place not available
+  holds; S9a takes it as set apart for the returns.
+- **A return with no purchase is limited by what is on hand,** not less
+  what other open returns hold; Ship back refuses the second (review 77,
+  left).
+- **A custom role with `partners.view` and not `orders.view`** sees the
+  supplier in an undone ship back's For, against the stock rules' "never
+  the supplier"; no template has that pair.
+- **The no-purchase dialog's buttons sit below the fold at 1,440 × 900**
+  since its Note gained a hint; form dialogs that do not pin their
+  buttons are #564.
+- **The lookup finds a return by its two numbers only** (#826); the
+  customers' side of Returns has no word of its own (#830); From
+  customers is not To suppliers' twin, and has no Export (#831).
+- **`.claude/rules/stock.md` is at its 3,000 characters,** so the rule
+  that a partner's end is `endOf`'s lives in that function's comment.
+- **Left by choice,** each said in the pull request: reviews 12, 14, 46,
+  50, 77, 82, 84 and 85 to 87.
+
+### The reviews
+
+Five reviews on 5 December found 93: two Must fix (the list's `at time
+zone`, and Ship back's dialog adding quantities in the browser), eleven
+majors from the panel, five of them on this branch's screens. 59 were
+taken, each fix a commit of its own. What was left is filed, one issue
+for each screen (ADR-090): the four of 5 December, from 813 to 816, and
+the fifteen of 6 December, from 819 to 833, with comments on three older
+issues, the nine new foreign keys on issue 277 among them. New order's
+Partner field, which lists customers and suppliers alike, is issue 818;
+its design is the canvas row "Orders v11", proposed and not confirmed.
+
+### Checked
+
+- **The full verify passed on afa49049:** 685 server unit tests and
+  1,848 end-to-end; 2,094 client unit tests and 966 in Playwright;
+  Firefox 225 and Linux WebKit 225; the cut-text spec 66. oasdiff passes
+  with the revision raised, and squawk finds nothing in the five
+  migrations.
+- **After it, one commit, 868b4533,** the Note's hint: the quick verify
+  passed, and CI ran every browser on it, run 47681317415.
+- **The panel walked** `buy`, `receive`, `return` and `send-back`, eight
+  walkers, every task finished at every size. A return with no purchase
+  was added to `send-back` after the walk, and walked by hand on 6
+  December, from New supplier return to the supplier's answer, in
+  English and 简体中文.
+- **Timed at large** on the 22 November volume, topped up: To suppliers'
+  list 19 ms at p95, a return's page 27 ms, Ship back 72 ms against 500,
+  beside controls of 11 and 65 ms. A fresh large seed, about five hours,
+  is owed before the next branch's timed step.
+- **The fixes were verified a group of commits at a time,** not before
+  each commit: each commit had its lint, types and tests, and the full
+  verify judged the end state.
+
+### How it was built
+
+The building steps, 3 to 24 with 27 and 29, ran about 655 minutes
+against about 950 guessed, on Opus and Sonnet by the table in
+`docs/engineering.md`. Step 6 ran twice, the second time for S1a; steps
+12 and 29 ran again, for S19a and S18a. The reviews' fixes ran in two
+sittings, the plan's usage limit met at midnight on 6 December, the
+first on Opus and the second on Fable 5.2. Migration 0099 was edited
+before release (review 80): the test and e2e databases were made again,
+and the dev and volume databases set level by hand. The lessons are in
+`docs/engineering.md` and the planning skill.
