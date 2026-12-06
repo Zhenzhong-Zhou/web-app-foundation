@@ -778,7 +778,7 @@ test('a purchase’s page, a replacement to come: Receive takes up to what is to
   await dialog.getByRole('button', { name: 'Receive' }).click();
   await expect(
     dialog.getByText(
-      `Only 4 more of E2E-CAP can come on ${seeded.orderNumber}: 50 ordered, 50 received and 4 shipped back to be replaced.`,
+      `Only 4 more of E2E-CAP can come on ${seeded.orderNumber}: 50 ordered, 50 received and 4 shipped back to be replaced. Receive 4 here, and any more through Inventory’s Receive stock.`,
     ),
   ).toBeVisible();
 

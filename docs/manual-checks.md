@@ -6296,7 +6296,8 @@ site, after a deploy that changes the setting, the route or the relay.
   5 into the Blending room as a new lot, CU-R1: refused at the dialog,
   Only 4 more of CU-2MG can
   come on PO-…: 90 ordered, 90 received and 4 shipped back to be
-  replaced., nothing received. Receive 4: Received reads 94 each, Kept 90
+  replaced. Receive 4 here, and any more through Inventory’s Receive
+  stock., nothing received. Receive 4: Received reads 94 each, Kept 90
   each, the column is gone, the order reads All received with Everything
   has arrived. Close the order?, and To receive counts as it did. On the
   return's page, More, Undo ship back: refused, A replacement for these

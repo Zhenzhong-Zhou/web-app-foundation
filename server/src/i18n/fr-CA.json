@@ -920,7 +920,7 @@
   "orders.moreSkuFromBefore": "C’est plus de {sku} que ce qui a été expédié avant le début de son suivi par lot : {shipped} expédié alors, {returned} déjà retourné. Réduisez-le à ce qui reste.",
   "orders.moreSkuThanWas": "C’est plus de {sku} que ce qui a été commandé. {quantityOrdered} commandé, {quantityFulfilled} déjà expédié.",
   "orders.moreSkuThanWas2": "C’est plus de {sku} que ce qui a été expédié. {quantityFulfilled} expédié, {quantityReturned} déjà retourné.",
-  "orders.moreThanCanCome": "{left, select, 0 {Plus rien de {sku} ne peut arriver sur {number}} other {Il ne peut plus arriver que {left} de {sku} sur {number}}} : {quantityOrdered} commandé, {quantityFulfilled} reçu et {toReplace} renvoyé pour être remplacé.",
+  "orders.moreThanCanCome": "{left, select, 0 {Plus rien de {sku} ne peut arriver sur {number}} other {Il ne peut plus arriver que {left} de {sku} sur {number}}} : {quantityOrdered} commandé, {quantityFulfilled} reçu et {toReplace} renvoyé pour être remplacé. {left, select, 0 {Recevez le surplus} other {Recevez {left} ici, et le surplus}} par Recevoir du stock, dans Inventaire.",
   "orders.moreThanWasOrdered": "C’est plus que ce qui a été commandé. {quantityOrdered} commandé, {quantityFulfilled} déjà reçu.",
   "orders.namePriceSku": "{name} n’a pas de prix pour {sku}",
   "orders.nameRetired": "{name} est retiré",

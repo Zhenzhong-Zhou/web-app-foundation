@@ -920,7 +920,7 @@
   "orders.moreSkuFromBefore": "{sku} 的数量超过开始按批次跟踪前的发货数量。当时发货 {shipped}，已退回 {returned}。请减少到剩余的数量。",
   "orders.moreSkuThanWas": "{sku} 的数量超过订购数量。订购 {quantityOrdered}，已发货 {quantityFulfilled}。",
   "orders.moreSkuThanWas2": "{sku} 的数量超过已发货数量。已发货 {quantityFulfilled}，已退回 {quantityReturned}。",
-  "orders.moreThanCanCome": "{left, select, 0 {{number} 上的 {sku} 已经不能再收货} other {{number} 上的 {sku} 最多还能收 {left}}}：订购 {quantityOrdered}，已收货 {quantityFulfilled}，发回待换 {toReplace}。",
+  "orders.moreThanCanCome": "{left, select, 0 {{number} 上的 {sku} 已经不能再收货} other {{number} 上的 {sku} 最多还能收 {left}}}：订购 {quantityOrdered}，已收货 {quantityFulfilled}，发回待换 {toReplace}。{left, select, 0 {多出的} other {在这里收 {left}，多出的}}请在库存的“收货入库”里收。",
   "orders.moreThanWasOrdered": "数量超过订购数量。订购 {quantityOrdered}，已收货 {quantityFulfilled}。",
   "orders.namePriceSku": "{name} 没有 {sku} 的价格",
   "orders.nameRetired": "{name} 已归档",

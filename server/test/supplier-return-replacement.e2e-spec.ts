@@ -252,7 +252,7 @@ describe('A replacement received on the same purchase (e2e)', () => {
 
     const refused = await w.receive('5').expect(409);
     expect(messageOf(refused)).toBe(
-      `Only 4 more of WIDGET can come on ${w.order.number}: 10 ordered, 10 received and 4 shipped back to be replaced.`,
+      `Only 4 more of WIDGET can come on ${w.order.number}: 10 ordered, 10 received and 4 shipped back to be replaced. Receive 4 here, and any more through Inventory’s Receive stock.`,
     );
     expect(await onHand(w)).toEqual(['6.0000']);
 
@@ -274,7 +274,7 @@ describe('A replacement received on the same purchase (e2e)', () => {
 
     const more = await w.receive('1').expect(409);
     expect(messageOf(more)).toBe(
-      `Nothing more of WIDGET can come on ${w.order.number}: 10 ordered, 14 received and 4 shipped back to be replaced.`,
+      `Nothing more of WIDGET can come on ${w.order.number}: 10 ordered, 14 received and 4 shipped back to be replaced. Receive any more through Inventory’s Receive stock.`,
     );
     expect(await onHand(w)).toEqual(['10.0000']);
     await expectFactsKept(db, w.org.organizationId);

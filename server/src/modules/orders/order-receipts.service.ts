@@ -318,7 +318,7 @@ export class OrderReceiptsService {
                 {
                   id: 'orders.moreThanCanCome',
                   defaultMessage:
-                    '{left, select, 0 {Nothing more of {sku} can come on {number}} other {Only {left} more of {sku} can come on {number}}}: {quantityOrdered} ordered, {quantityFulfilled} received and {toReplace} shipped back to be replaced.',
+                    '{left, select, 0 {Nothing more of {sku} can come on {number}} other {Only {left} more of {sku} can come on {number}}}: {quantityOrdered} ordered, {quantityFulfilled} received and {toReplace} shipped back to be replaced. {left, select, 0 {Receive any more} other {Receive {left} here, and any more}} through Inventory’s Receive stock.',
                 },
                 {
                   left: readableQuantity(line.mayStillCome),

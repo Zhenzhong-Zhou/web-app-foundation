@@ -920,7 +920,7 @@
   "orders.moreSkuFromBefore": "That is more {sku} than shipped before its lot tracking started: {shipped} shipped then, {returned} already returned. Lower it to what is left.",
   "orders.moreSkuThanWas": "That is more {sku} than was ordered. {quantityOrdered} ordered, {quantityFulfilled} already shipped.",
   "orders.moreSkuThanWas2": "That is more {sku} than was shipped. {quantityFulfilled} shipped, {quantityReturned} already returned.",
-  "orders.moreThanCanCome": "{left, select, 0 {Nothing more of {sku} can come on {number}} other {Only {left} more of {sku} can come on {number}}}: {quantityOrdered} ordered, {quantityFulfilled} received and {toReplace} shipped back to be replaced.",
+  "orders.moreThanCanCome": "{left, select, 0 {Nothing more of {sku} can come on {number}} other {Only {left} more of {sku} can come on {number}}}: {quantityOrdered} ordered, {quantityFulfilled} received and {toReplace} shipped back to be replaced. {left, select, 0 {Receive any more} other {Receive {left} here, and any more}} through Inventory’s Receive stock.",
   "orders.moreThanWasOrdered": "That is more than was ordered. {quantityOrdered} ordered, {quantityFulfilled} already received.",
   "orders.namePriceSku": "{name} has no price for {sku}",
   "orders.nameRetired": "{name} is retired",

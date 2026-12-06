@@ -434,7 +434,8 @@ authorization and its credit note are in
 - **A line expects what was ordered and what was shipped back to be
   replaced,** so a replacement is received on the same line: Receive
   takes up to that much, and refuses more saying what was ordered,
-  received and shipped back to be replaced, and how many more can come.
+  received and shipped back to be replaced, how many more can come, and
+  that any more is received through Inventory's Receive stock.
   What is outstanding, whether a line is complete, the label beside
   Status, Home's purchases to receive and what is coming read the one
   figure ([Supplier returns](supplier-returns.md#a-replacement-on-the-same-purchase)).
