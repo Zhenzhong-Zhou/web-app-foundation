@@ -21,7 +21,8 @@ kept is in the [README](README.md).
   Each mark is off until set, so a partner added without them has
   neither; another field saved leaves them as they are. Nothing is hidden
   and nothing refused for a mark, or for its absence. A mark sent as
-  anything but on or off is refused.
+  anything but on or off is refused. A mark is one way a partner counts
+  as a customer or a supplier, below.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
   [test](../../server/test/partners.e2e-spec.ts) "creates a partner marked a customer, a supplier, both or neither" ·
   [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
@@ -52,6 +53,37 @@ kept is in the [README](README.md).
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#consequence) ·
   no test ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
+
+## What a partner counts as
+
+- **A partner counts as a customer when marked Customer, or when a sale
+  with it is confirmed or fulfilled now, a sample among them; as a
+  supplier when marked Supplier, when a purchase with it is confirmed or
+  fulfilled now, or when a run not cancelled names it as its contract
+  manufacturer, a planned run among them.** A draft order counts for
+  nothing, and an order cancelled since stops counting; a return to or
+  from it counts for nothing either. One partner may count as both.
+  Counting sets no mark, and nothing is hidden or refused for what a
+  partner counts as. Another organization's orders never count.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a customer by its mark, or by a sale confirmed or fulfilled now, a sample among them" ·
+  [test](../../server/test/partners.e2e-spec.ts) "stops counting an order once it is cancelled" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a supplier by its mark, or by a purchase confirmed or fulfilled now" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a supplier named by a run not cancelled, a planned one among them" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a partner both ways when it is both, and the detail says as the list does" ·
+  [test](../../server/test/partners.e2e-spec.ts) "never counts another organization’s orders" ·
+  partly tested
+- **What a partner counts as is told only from what its reader may see:**
+  its orders only to whoever holds See orders, and its runs only to
+  whoever holds See production. To anyone else a partner counts by its
+  marks alone, in the list, on its page, in the filter and in the
+  export, so none of them tells of an order or a run its reader may not
+  see. Of the templates, Sales and Finance see orders but not runs, so a
+  contract manufacturer known by its runs alone counts for nothing to
+  them.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/partners.e2e-spec.ts) "sends the marks alone to a reader without orders.view, and no run’s part without production.view" ·
+  partly tested
 
 ## Changing or retiring a partner
 
@@ -184,6 +216,23 @@ kept is in the [README](README.md).
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#partners) ·
   MC-3902 · MC-1547
+- **Partners lists by name: a Chinese name by its pinyin among the
+  others, a name without its accents, and numbers in a name as numbers,**
+  "Store 2" before "Store 10"; two of one name in the order they were
+  added. A search lists the closest first, and by name within each.
+  Every partner picker lists in the same order before anything is typed.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-rides-along) ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "lists by name without a search: a Chinese name by its pinyin among the rest, accents aside, numbers as numbers" ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "ranks exact, then at the start, then anywhere, then by name" ·
+  partly tested ·
+  MC-1547
+- **Partners can be narrowed to the customers or the suppliers,** those
+  who count as one by the rule above, a search finding among them; any
+  other kind is refused. Without it, everyone is listed, marked or not.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
+  [test](../../server/test/partners.e2e-spec.ts) "narrows the list to the customers or the suppliers by the same rule, hiding no one without it" ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "narrows a search to the customers or the suppliers, both holding, the closest first" ·
+  partly tested
 - **Every partner picker finds a partner as Partners does, from the first
   character typed:** New order's Partner, a sample's Given to, and Plan
   run's Contract manufacturer. Before anything is typed it lists the
@@ -248,16 +297,26 @@ kept is in the [README](README.md).
 
 ## Exporting partners
 
-- **Export writes the partners the list shows, each with one billing
-  address: the default if invoices go there, else the oldest in use where
-  invoices go.** It follows the list's search, and holds only the retired
-  partners while Retired is pressed; History records each export with its
-  Retired filter, never what was typed.
+- **Export writes the partners the list shows, in its order, each with
+  one billing address: the default if invoices go there, else the oldest
+  in use where invoices go.** It follows the list's search, its customers
+  or suppliers, and holds only the retired partners while Retired is
+  pressed; History records each export with its filters, never what was
+  typed.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
   [test](../../server/test/exports.e2e-spec.ts) "writes partners with their billing address on one line" ·
   [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
   [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search and Retired" ·
   partly tested ·
+  MC-1558
+- **The file says of each partner whether it counts as a customer and
+  as a supplier, Yes or No in the reader's language,** by the rule above
+  and what its reader may see.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sends the marks alone to a reader without orders.view, and no run’s part without production.view" ·
   MC-1558
 
 ## Who may do what, and what History keeps

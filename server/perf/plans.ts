@@ -992,7 +992,12 @@ async function buildProbes(
       name: 'item pickers: search',
       run: () => products.listActiveVariants('zh-Hans', 'zhuanzhu'),
     },
-    { name: 'partners: search', run: () => partners.list('harbour') },
+    // As an Owner reads it: what each partner counts as, from its orders
+    // and runs too (ADR-026's amendment for #818).
+    {
+      name: 'partners: search',
+      run: () => partners.list({ search: 'harbour' }, EVERY_PART),
+    },
     // Returns (ADR-043): what can still come back, each lot's shipped and
     // returned read from the ledger through the order's shipments and
     // returns, by the movements' reference index (#448).

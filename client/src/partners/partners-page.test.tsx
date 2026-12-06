@@ -24,6 +24,8 @@ function partner(name: string): Partner {
     isActive: true,
     isCustomer: false,
     isSupplier: false,
+    countsAsCustomer: false,
+    countsAsSupplier: false,
   };
 }
 

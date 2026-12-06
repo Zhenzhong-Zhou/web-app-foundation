@@ -3079,6 +3079,8 @@ export type Partner = {
   isActive: boolean;
   isCustomer: boolean;
   isSupplier: boolean;
+  countsAsCustomer: boolean;
+  countsAsSupplier: boolean;
 };
 
 export type Address = {
@@ -3121,6 +3123,8 @@ export type PartnerDetail = {
   isActive: boolean;
   isCustomer: boolean;
   isSupplier: boolean;
+  countsAsCustomer: boolean;
+  countsAsSupplier: boolean;
   addresses: Array<Address>;
   contacts: Array<Contact>;
 };
@@ -8175,6 +8179,7 @@ export type PartnersControllerListV1Data = {
   path?: never;
   query?: {
     search?: string;
+    kind?: 'customer' | 'supplier';
   };
   url: '/v1/partners';
 };
@@ -8208,6 +8213,7 @@ export type PartnersControllerExportPartnersV1Data = {
   path?: never;
   query?: {
     search?: string;
+    kind?: 'customer' | 'supplier';
     retired?: string;
   };
   url: '/v1/partners/export';

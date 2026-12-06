@@ -7441,6 +7441,18 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "supplier"
+              ]
+            }
           }
         ],
         "responses": {
@@ -7503,6 +7515,18 @@
             "schema": {
               "maxLength": 100,
               "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "supplier"
+              ]
             }
           },
           {
@@ -22862,6 +22886,12 @@
           },
           "isSupplier": {
             "type": "boolean"
+          },
+          "countsAsCustomer": {
+            "type": "boolean"
+          },
+          "countsAsSupplier": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -22877,7 +22907,9 @@
           "notes",
           "isActive",
           "isCustomer",
-          "isSupplier"
+          "isSupplier",
+          "countsAsCustomer",
+          "countsAsSupplier"
         ]
       },
       "Address": {
@@ -23079,6 +23111,12 @@
           "isSupplier": {
             "type": "boolean"
           },
+          "countsAsCustomer": {
+            "type": "boolean"
+          },
+          "countsAsSupplier": {
+            "type": "boolean"
+          },
           "addresses": {
             "type": "array",
             "items": {
@@ -23106,6 +23144,8 @@
           "isActive",
           "isCustomer",
           "isSupplier",
+          "countsAsCustomer",
+          "countsAsSupplier",
           "addresses",
           "contacts"
         ]

@@ -2659,6 +2659,10 @@ Paper is checked first because it must not change at all.
 - **MC-1547** Partners has Search and a Retired quick filter with its count.
   The search finds a partner by part of its name, its code or its tax ID.
   Pressing Retired shows only Old Mill Herbs. Retired reads as a grey chip.
+  With nothing typed, Partners lists by name, 明德药房 by its pinyin
+  between Lakeshore Packaging and Northside Pharmacy, not after every
+  Latin name; New order's Partner, opened before anything is typed,
+  lists them in the same order.
 - **MC-1548** On Locations, Holds stock is a quiet blue chip rather than a
   filled accent one, and Not available amber; an organization with no
   locations shows the empty message in the shared empty state.
@@ -2737,7 +2741,10 @@ Paper is checked first because it must not change at all.
   category's path, and its names in English, French and Chinese where it
   has them, the columns of the language its items are named in holding
   their own names; and so does Partners with `mill` and Retired; the Audit
-  log's entry names the filter in words, not what was typed.
+  log's entry names the filter in words, not what was typed. Partners'
+  file has Customer and Supplier after Tax ID, Yes or No (是 or 否 in
+  中文): Northside Pharmacy a customer by its confirmed sales, Lakeshore
+  Packaging a supplier by its purchases, Old Mill Herbs neither.
   Orders' Created and the Audit log's When read like
   `2026-10-15 18:54:11`, in UTC, and Movements' When the same on the
   organization's clocks, its header When (Vancouver time); each opens as
@@ -9487,3 +9494,7 @@ first.
 - 2026-12-05: ADR-098, S19a: a line that asked for Credit or Nothing and
   is answered Replace says on the return's page that its purchase does
   not expect the replacement, and how to receive it: MC-4419 added.
+- 2026-12-06: ADR-026, amended for #818 (R5, R12, D2a): partners listed
+  by the name's sort key, a Chinese name by its pinyin, in Partners and
+  the pickers; the Partners export's Customer and Supplier, by what each
+  counts as: MC-1547 and MC-1558 extended.

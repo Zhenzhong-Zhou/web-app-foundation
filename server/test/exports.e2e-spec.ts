@@ -183,7 +183,7 @@ describe('Exports (e2e)', () => {
 
     const res = await alpha.agent.get('/v1/partners/export').expect(200);
     expect(res.text).toContain(
-      'Northside Pharmacy,NORTH,,,false,"12 King St, Toronto, ON, M5H 1A1, CA"',
+      'Northside Pharmacy,NORTH,,No,No,,false,"12 King St, Toronto, ON, M5H 1A1, CA"',
     );
   });
 
@@ -496,6 +496,85 @@ describe('Exports (e2e)', () => {
     expect(await names('')).toEqual(['Northside Pharmacy', 'Old Mill Herbs']);
     expect(await names('?search=north')).toEqual(['Northside Pharmacy']);
     expect(await names('?retired=true')).toEqual(['Old Mill Herbs']);
+  });
+
+  // ADR-026's amendment for #818 (R12): what each partner counts as, by
+  // the rule the list's labels follow, in words; the list's Customers or
+  // Suppliers followed, and its order, a search's closest first; History
+  // keeps the filter and not the search (ADR-018).
+  it('writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers', async () => {
+    const alpha = await registerOrganization(app, 'alpha');
+    const { agent } = alpha;
+    await createPartner(agent, {
+      name: 'Northside Pharmacy',
+      isCustomer: true,
+    });
+    const bought = await partner(agent, 'Pharma Supply');
+    await createPartner(agent, { name: 'Pharmacie Saint-Laurent' });
+    await order(agent, 'purchase', bought, await item(agent, 'FOCUS-60'), '1');
+
+    const rows = async (query: string, language = 'en') =>
+      linesOf(
+        (
+          await agent
+            .get(`/v1/partners/export${query}`)
+            .set('Accept-Language', language)
+            .expect(200)
+        ).text,
+      ).map((line) => line.split(',').slice(0, 5));
+
+    const yes = said('zh-Hans', 'exports.value.yes');
+    const no = said('zh-Hans', 'exports.value.no');
+    expect(await rows('', 'zh-Hans')).toEqual([
+      [
+        said('zh-Hans', 'exports.column.name'),
+        said('zh-Hans', 'exports.column.code'),
+        said('zh-Hans', 'exports.column.taxId'),
+        said('zh-Hans', 'exports.column.customer'),
+        said('zh-Hans', 'exports.column.supplier'),
+      ],
+      ['Northside Pharmacy', '', '', yes, no],
+      ['Pharma Supply', '', '', no, yes],
+      ['Pharmacie Saint-Laurent', '', '', no, no],
+    ]);
+
+    const names = async (query: string) =>
+      (await rows(query)).slice(1).map(([name]) => name);
+    expect(await names('?kind=customer')).toEqual(['Northside Pharmacy']);
+    expect(await names('?kind=supplier')).toEqual(['Pharma Supply']);
+    // The list's order with a search: the closest first, not by name.
+    expect(await names('?search=pharma')).toEqual([
+      'Pharma Supply',
+      'Pharmacie Saint-Laurent',
+      'Northside Pharmacy',
+    ]);
+    expect(await names('?search=pharma&kind=customer')).toEqual([
+      'Northside Pharmacy',
+    ]);
+    await agent.get('/v1/partners/export?kind=both').expect(400);
+
+    const entries = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, alpha.organizationId),
+          eq(auditLog.action, 'list.exported'),
+        ),
+      );
+    // One entry for each file, by its filters, none with the search.
+    const filters = entries.map(({ payload }) =>
+      JSON.stringify((payload as { filters: object }).filters),
+    );
+    expect(filters.sort()).toEqual(
+      [
+        '{}',
+        '{"kind":"customer"}',
+        '{"kind":"supplier"}',
+        '{}',
+        '{"kind":"customer"}',
+      ].sort(),
+    );
   });
 
   // ADR-093's R30 (77a, #473's 29): a quantity as data without its padding

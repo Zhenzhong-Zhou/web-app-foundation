@@ -22,6 +22,8 @@ export function partnerOf(row: Partner): Partner {
     isActive: row.isActive,
     isCustomer: row.isCustomer,
     isSupplier: row.isSupplier,
+    countsAsCustomer: row.countsAsCustomer,
+    countsAsSupplier: row.countsAsSupplier,
   };
 }
 

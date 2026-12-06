@@ -36,6 +36,14 @@ export class Partner {
    */
   isCustomer!: boolean;
   isSupplier!: boolean;
+  /**
+   * Counts as a customer, as a supplier (R5, partner-kinds.ts): its mark,
+   * or a sale, a purchase or a run that names it, the orders' part sent
+   * only to a reader with orders.view and the runs' only with
+   * production.view. Without them, the marks alone.
+   */
+  countsAsCustomer!: boolean;
+  countsAsSupplier!: boolean;
 }
 
 /** One of a partner's addresses. */

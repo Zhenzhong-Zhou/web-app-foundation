@@ -549,6 +549,8 @@ describe('ReceiveStockDialog', () => {
       isActive: true,
       isCustomer: false,
       isSupplier: false,
+      countsAsCustomer: false,
+      countsAsSupplier: false,
     };
 
     it('offers the four reasons, and sends Other’s note and whom it came from', async () => {

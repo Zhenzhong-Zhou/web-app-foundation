@@ -22,6 +22,8 @@ const partner = (id: string, name: string): Partner => ({
   isActive: true,
   isCustomer: false,
   isSupplier: false,
+  countsAsCustomer: false,
+  countsAsSupplier: false,
 });
 
 const ITEM = {

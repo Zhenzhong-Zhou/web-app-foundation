@@ -4,11 +4,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, type SQL, sql } from 'drizzle-orm';
 
 import { EXPORT_LIMIT } from '../../common/export';
 import { namePinyin, pinyinOf } from '../../common/pinyin';
-import { searchTerms } from '../../common/search';
+import { type SearchTerms, searchTerms } from '../../common/search';
 import {
   type FieldValues,
   recordContext,
@@ -19,19 +19,23 @@ import { addresses, contacts, partners } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { assertListAssignable } from '../price-lists/list-price';
+import { nameSortKey } from '../stock/item-name';
 import type { CreatePartnerDto } from './dto/create-partner.dto';
 import type { ExportPartnersDto } from './dto/export-partners.dto';
+import type { ListPartnersDto } from './dto/list-partners.dto';
 import type { Partner, PartnerDetail } from './dto/partner-response.dto';
 import type { UpdatePartnerDto } from './dto/update-partner.dto';
+import { countsAs, countsOf, type PartnerSight } from './partner-kinds';
 import { partnerRank, partnerRecordMatches } from './partner-search';
 import { addressOf, contactOf, partnerOf } from './partner-views';
 
 /**
  * Everyone the organization trades with, in one table (ADR-026).
  *
- * No customer or supplier split, and no role filter here either: what a partner
- * is follows from what has been traded with them, which is a join over orders
- * and belongs to the orders module rather than this one.
+ * No customer or supplier split: a partner is marked a customer, a
+ * supplier, both or neither, and counts as one by its mark or by what has
+ * been traded with it, the rule partner-kinds writes once (ADR-026's
+ * amendment for #818). Nothing here hides or refuses anyone for either.
  */
 @Injectable()
 export class PartnersService {
@@ -40,7 +44,8 @@ export class PartnersService {
   constructor(private readonly tenantDb: TenantDb) {}
 
   /**
-   * Ordered by name, including retired ones.
+   * Ordered by name, including retired ones: a Chinese name by its pinyin,
+   * as Items are (D2a, #307's 34), then by id.
    *
    * Retired partners are listed rather than hidden because the screen that
    * reads this is a directory, and a name that vanished is harder to explain
@@ -48,30 +53,43 @@ export class PartnersService {
    * that is where an inactive partner would be a mistake.
    *
    * With a search, only the partners it finds, as the lookup finds them
-   * (partner-search), the closest first, then by name.
+   * (partner-search), the closest first, then by name. With a kind, only
+   * those who count as one, by what the reader may see. Each is sent with
+   * what it counts as, by the same rule.
    */
-  async list(search?: string): Promise<Partner[]> {
-    const terms = search ? searchTerms(search) : null;
-    const rows = await this.tenantDb.select(
-      partners,
-      terms ? partnerRecordMatches(terms) : undefined,
-      {
-        orderBy: terms
-          ? [partnerRank(terms), asc(partners.name), asc(partners.id)]
-          : asc(partners.name),
-      },
-    );
-    return rows.map(partnerOf);
+  async list(query: ListPartnersDto, sight: PartnerSight): Promise<Partner[]> {
+    const terms = query.search ? searchTerms(query.search) : null;
+
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const rows = await tx
+        .select({
+          ...getTableColumns(partners),
+          ...countsOf(organizationId, sight),
+        })
+        .from(partners)
+        .where(
+          and(
+            eq(partners.organizationId, organizationId),
+            terms ? partnerRecordMatches(terms) : undefined,
+            query.kind
+              ? countsAs(query.kind, organizationId, sight)
+              : undefined,
+          ),
+        )
+        .orderBy(...partnerOrder(terms));
+      return rows.map(partnerOf);
+    });
   }
 
   /**
    * Customers and suppliers as a spreadsheet (ADR-057), each with its
    * billing address on one line: the default one, else the first, of those
-   * still in use. The partners its list shows: those its search finds, and
-   * only the retired ones when asked. At most EXPORT_LIMIT + 1 rows, for
-   * withinLimit to judge.
+   * still in use, and what it counts as. The partners its list shows, in
+   * its order: those its search finds, the customers or the suppliers when
+   * asked, and only the retired ones when asked. At most EXPORT_LIMIT + 1
+   * rows, for withinLimit to judge.
    */
-  exportRows(query: ExportPartnersDto = {}) {
+  exportRows(query: ExportPartnersDto, sight: PartnerSight) {
     const terms = query.search ? searchTerms(query.search) : null;
 
     return this.tenantDb.transaction(async (tx, organizationId) =>
@@ -81,6 +99,7 @@ export class PartnersService {
           name: partners.name,
           code: partners.code,
           taxId: partners.taxId,
+          ...countsOf(organizationId, sight),
           documentLanguage: partners.documentLanguage,
           retired: sql<boolean>`not ${partners.isActive}`,
           // The outer partners.id written out in full: with no join, Drizzle
@@ -102,10 +121,13 @@ export class PartnersService {
           and(
             eq(partners.organizationId, organizationId),
             terms ? partnerRecordMatches(terms) : undefined,
+            query.kind
+              ? countsAs(query.kind, organizationId, sight)
+              : undefined,
             query.retired === 'true' ? eq(partners.isActive, false) : undefined,
           ),
         )
-        .orderBy(asc(partners.name))
+        .orderBy(...partnerOrder(terms))
         .limit(EXPORT_LIMIT + 1),
     );
   }
@@ -265,9 +287,33 @@ export class PartnersService {
    * Retired rows are included. The screen shows them greyed rather than
    * hiding them — the order form is where the filter belongs, because that is
    * the one place a retired address would be a mistake.
+   *
+   * The partner is read with what it counts as, by what the reader may see,
+   * as the list sends it.
    */
-  async findDetail(partnerId: string): Promise<PartnerDetail> {
-    const partner = await this.findById(partnerId);
+  async findDetail(
+    partnerId: string,
+    sight: PartnerSight,
+  ): Promise<PartnerDetail> {
+    const [partner] = await this.tenantDb.transaction((tx, organizationId) =>
+      tx
+        .select({
+          ...getTableColumns(partners),
+          ...countsOf(organizationId, sight),
+        })
+        .from(partners)
+        .where(
+          and(
+            eq(partners.organizationId, organizationId),
+            eq(partners.id, partnerId),
+          ),
+        ),
+    );
+
+    if (!partner)
+      throw new NotFoundException(
+        t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
+      );
 
     // Two queries, not a join: a join across both children multiplies rows
     // (three addresses and four contacts is twelve rows to de-duplicate in
@@ -287,6 +333,20 @@ export class PartnersService {
       contacts: partnerContacts.map(contactOf),
     };
   }
+}
+
+/**
+ * The list's order, and its export's (D2a, #307's 34): by the name's sort
+ * key, a Chinese name by its pinyin and any other without its accents, as
+ * Items and categories sort, numbers in a name read as numbers; then the
+ * id, so two partners of one name keep their places. A search ranks the
+ * closest first, and the name orders within a rank.
+ */
+function partnerOrder(terms: SearchTerms | null): SQL[] {
+  const byName = sql`${nameSortKey(sql`${partners.namePinyin}`, sql`${partners.name}`)} collate numeric_order`;
+  return terms
+    ? [partnerRank(terms), byName, asc(partners.id)]
+    : [byName, asc(partners.id)];
 }
 
 /** A mark that moved, `{ from, to }` under its audit key, or nothing. */

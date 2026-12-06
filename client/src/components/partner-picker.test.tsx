@@ -22,6 +22,8 @@ function partner(id: string, name: string, code: string | null = null) {
     isActive: true,
     isCustomer: false,
     isSupplier: false,
+    countsAsCustomer: false,
+    countsAsSupplier: false,
   } satisfies Partner;
 }
 

@@ -32,6 +32,8 @@ const PARTNER: Partner = {
   isActive: true,
   isCustomer: false,
   isSupplier: false,
+  countsAsCustomer: false,
+  countsAsSupplier: false,
 };
 
 /** The default handlers' one site, Main Site; the order's body as sent. */

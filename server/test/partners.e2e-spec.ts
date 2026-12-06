@@ -1,14 +1,20 @@
 import type { INestApplication } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
-import { addresses, contacts, partners } from '../src/database/schema';
+import { addresses, contacts, orders, partners } from '../src/database/schema';
 import {
+  addMember,
   addViewer,
   body,
   createE2eApp,
+  createLocation,
+  createPartner,
+  createVariant,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { authedAgent } from './utils/request';
@@ -22,6 +28,8 @@ interface PartnerResponse {
   isActive: boolean;
   isCustomer: boolean;
   isSupplier: boolean;
+  countsAsCustomer: boolean;
+  countsAsSupplier: boolean;
 }
 
 /**
@@ -272,6 +280,371 @@ describe('Partners (e2e)', () => {
 
       const res = await viewer.get('/v1/partners').expect(200);
       expect(body<PartnerResponse[]>(res)).toHaveLength(1);
+    });
+  });
+
+  /**
+   * What a partner counts as (ADR-026's amendment for #818, R5): its mark,
+   * or an order confirmed or fulfilled now, or a run not cancelled, the
+   * one rule in partner-kinds that the list, the detail, the filter and the
+   * export ask, each by what its reader may see.
+   */
+  describe('what a partner counts as', () => {
+    type Agent = Awaited<ReturnType<typeof registerOrganization>>['agent'];
+    type Status = 'draft' | 'confirmed' | 'fulfilled' | 'cancelled';
+
+    /** An item to order, so an order can name a partner. */
+    function anItem(agent: Agent) {
+      return createVariant(agent, {
+        type: 'good',
+        name: 'Focus 60ct',
+        variant: { sku: 'FOCUS-60', tracksLots: false },
+      });
+    }
+
+    /**
+     * An order of one line to a partner, taken to its status as a person
+     * takes it: confirmed, then fulfilled or cancelled. A sale is priced,
+     * as confirming one asks; a sample is not.
+     */
+    async function anOrder(
+      agent: Agent,
+      partnerId: string,
+      variantId: string,
+      direction: 'sale' | 'purchase',
+      status: Status,
+      isSample = false,
+    ): Promise<string> {
+      const priced = direction === 'sale' && !isSample;
+      const { order } = body<{ order: { id: string } }>(
+        await agent
+          .post('/v1/orders')
+          .send({
+            partnerId,
+            direction,
+            ...(isSample ? { isSample } : {}),
+            lines: [
+              {
+                variantId,
+                quantityOrdered: '1',
+                ...(priced ? { unitPrice: '10', currency: 'CAD' } : {}),
+              },
+            ],
+          })
+          .expect(201),
+      );
+      const steps: Record<Status, string[]> = {
+        draft: [],
+        confirmed: ['confirmed'],
+        fulfilled: ['confirmed', 'fulfilled'],
+        cancelled: ['confirmed', 'cancelled'],
+      };
+      for (const next of steps[status]) {
+        await agent
+          .patch(`/v1/orders/${order.id}`)
+          .send({ status: next })
+          .expect(204);
+      }
+      return order.id;
+    }
+
+    /** A run planned with a partner as its contract manufacturer. */
+    async function aRun(
+      agent: Agent,
+      partnerId: string,
+      cancelled = false,
+    ): Promise<void> {
+      const [locationId, outputVariantId] = await Promise.all([
+        createLocation(agent, {
+          type: 'site',
+          name: `Plant ${partnerId}`,
+          code: `P-${partnerId.slice(-8)}`,
+        }),
+        createVariant(agent, {
+          type: 'good',
+          name: 'Made for us',
+          variant: { sku: `MADE-${partnerId.slice(-8)}`, tracksLots: false },
+        }),
+      ]);
+      const { productionOrder } = body<{ productionOrder: { id: string } }>(
+        await agent
+          .post('/v1/production-orders')
+          .send({
+            outputVariantId,
+            locationId,
+            partnerId,
+            quantityPlanned: '100',
+          })
+          .expect(201),
+      );
+      if (cancelled) {
+        await agent
+          .post(`/v1/production-orders/${productionOrder.id}/cancel`)
+          .send({ reason: 'Planned by mistake' })
+          .expect(200);
+      }
+    }
+
+    /** What each partner counts as, by name: what a list's labels say. */
+    function kindOf(partner: PartnerResponse): string {
+      if (partner.countsAsCustomer && partner.countsAsSupplier) return 'both';
+      if (partner.countsAsCustomer) return 'customer';
+      return partner.countsAsSupplier ? 'supplier' : 'neither';
+    }
+
+    async function kinds(agent: Agent, query = '') {
+      const list = body<PartnerResponse[]>(
+        await agent.get(`/v1/partners${query}`).expect(200),
+      );
+      return Object.fromEntries(list.map((one) => [one.name, kindOf(one)]));
+    }
+
+    it('counts a customer by its mark, or by a sale confirmed or fulfilled now, a sample among them', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      const named = (name: string, marks = {}) =>
+        createPartner(agent, { name, ...marks });
+
+      await named('Marked', { isCustomer: true });
+      const draft = await named('Draft Alone');
+      const confirmed = await named('Confirmed Sale');
+      const fulfilled = await named('Fulfilled Sale');
+      const sample = await named('Sample Sent');
+      const cancelled = await named('Cancelled Since');
+      await named('Nothing Yet');
+
+      await anOrder(agent, draft, item, 'sale', 'draft');
+      await anOrder(agent, confirmed, item, 'sale', 'confirmed');
+      await anOrder(agent, fulfilled, item, 'sale', 'fulfilled');
+      await anOrder(agent, sample, item, 'sale', 'confirmed', true);
+      await anOrder(agent, cancelled, item, 'sale', 'cancelled');
+
+      // A sale makes a customer and never a supplier.
+      expect(await kinds(agent)).toEqual({
+        Marked: 'customer',
+        'Draft Alone': 'neither',
+        'Confirmed Sale': 'customer',
+        'Fulfilled Sale': 'customer',
+        'Sample Sent': 'customer',
+        'Cancelled Since': 'neither',
+        'Nothing Yet': 'neither',
+      });
+    });
+
+    it('stops counting an order once it is cancelled', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      const mistaken = await createPartner(agent, { name: 'Wrong Partner' });
+      const order = await anOrder(agent, mistaken, item, 'sale', 'confirmed');
+
+      expect(await kinds(agent)).toEqual({ 'Wrong Partner': 'customer' });
+
+      await agent
+        .patch(`/v1/orders/${order}`)
+        .send({ status: 'cancelled' })
+        .expect(204);
+      expect(await kinds(agent)).toEqual({ 'Wrong Partner': 'neither' });
+    });
+
+    it('counts a supplier by its mark, or by a purchase confirmed or fulfilled now', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      const named = (name: string, marks = {}) =>
+        createPartner(agent, { name, ...marks });
+
+      await named('Marked', { isSupplier: true });
+      const draft = await named('Draft Alone');
+      const confirmed = await named('Confirmed Purchase');
+      const fulfilled = await named('Fulfilled Purchase');
+      const cancelled = await named('Cancelled Since');
+
+      await anOrder(agent, draft, item, 'purchase', 'draft');
+      await anOrder(agent, confirmed, item, 'purchase', 'confirmed');
+      await anOrder(agent, fulfilled, item, 'purchase', 'fulfilled');
+      await anOrder(agent, cancelled, item, 'purchase', 'cancelled');
+
+      expect(await kinds(agent)).toEqual({
+        Marked: 'supplier',
+        'Draft Alone': 'neither',
+        'Confirmed Purchase': 'supplier',
+        'Fulfilled Purchase': 'supplier',
+        'Cancelled Since': 'neither',
+      });
+    });
+
+    // A run counts from the day it is planned, where an order counts only
+    // once confirmed: R5 says a run not cancelled.
+    it('counts a supplier named by a run not cancelled, a planned one among them', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const planned = await createPartner(agent, { name: 'Co-packer' });
+      const dropped = await createPartner(agent, { name: 'Dropped Maker' });
+
+      await aRun(agent, planned);
+      await aRun(agent, dropped, true);
+
+      expect(await kinds(agent)).toEqual({
+        'Co-packer': 'supplier',
+        'Dropped Maker': 'neither',
+      });
+    });
+
+    it('counts a partner both ways when it is both, and the detail says as the list does', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      const traded = await createPartner(agent, { name: 'Both By Orders' });
+      const marked = await createPartner(agent, {
+        name: 'Both By Marks',
+        isCustomer: true,
+        isSupplier: true,
+      });
+      const mixed = await createPartner(agent, {
+        name: 'Marked Customer, Supplies Us',
+        isCustomer: true,
+      });
+
+      await anOrder(agent, traded, item, 'sale', 'confirmed');
+      await anOrder(agent, traded, item, 'purchase', 'fulfilled');
+      await anOrder(agent, mixed, item, 'purchase', 'confirmed');
+
+      expect(await kinds(agent)).toEqual({
+        'Both By Orders': 'both',
+        'Both By Marks': 'both',
+        'Marked Customer, Supplies Us': 'both',
+      });
+      for (const id of [traded, marked, mixed]) {
+        const detail = body<PartnerResponse>(
+          await agent.get(`/v1/partners/${id}`).expect(200),
+        );
+        expect(kindOf(detail)).toBe('both');
+        // Counting changes no mark.
+        expect(detail.isCustomer).toBe(id !== traded);
+        expect(detail.isSupplier).toBe(id === marked);
+      }
+    });
+
+    // Each subquery names the organization: an order of another one counts
+    // for nothing here, even where its row names this partner, which no
+    // route allows and only the database can write.
+    it('never counts another organization’s orders', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const ours = await createPartner(alpha.agent, { name: 'Northside' });
+      const theirs = await createPartner(beta.agent, { name: 'Northside' });
+      const order = await anOrder(
+        beta.agent,
+        theirs,
+        await anItem(beta.agent),
+        'sale',
+        'confirmed',
+      );
+
+      expect(await kinds(alpha.agent)).toEqual({ Northside: 'neither' });
+      expect(await kinds(beta.agent)).toEqual({ Northside: 'customer' });
+
+      await db
+        .update(orders)
+        .set({ partnerId: ours })
+        .where(eq(orders.id, order));
+      expect(await kinds(alpha.agent)).toEqual({ Northside: 'neither' });
+      expect(await kinds(alpha.agent, '?kind=customer')).toEqual({});
+    });
+
+    // Orders only to whoever may see them: the orders' part with
+    // orders.view, the runs' with production.view; without them, the marks
+    // alone, in the list, the detail, the filter and the export alike.
+    it('sends the marks alone to a reader without orders.view, and no run’s part without production.view', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      await createPartner(agent, { name: 'Marked Customer', isCustomer: true });
+      const buyer = await createPartner(agent, { name: 'Buys From Us' });
+      const maker = await createPartner(agent, { name: 'Makes For Us' });
+      await anOrder(agent, buyer, item, 'sale', 'confirmed');
+      await aRun(agent, maker);
+
+      const reader = async (name: string, keys: string[]) => {
+        await customRole(app, alpha.organizationId, name, keys);
+        return addMember(app, alpha, `${name}@alpha.example.com`, name);
+      };
+      const directory = await reader('directory', ['partners.view']);
+      const sales = await reader('sales', ['partners.view', 'orders.view']);
+      const plant = await reader('plant', ['partners.view', 'production.view']);
+
+      expect(await kinds(agent)).toEqual({
+        'Marked Customer': 'customer',
+        'Buys From Us': 'customer',
+        'Makes For Us': 'supplier',
+      });
+      expect(await kinds(directory)).toEqual({
+        'Marked Customer': 'customer',
+        'Buys From Us': 'neither',
+        'Makes For Us': 'neither',
+      });
+      expect(await kinds(sales)).toEqual({
+        'Marked Customer': 'customer',
+        'Buys From Us': 'customer',
+        'Makes For Us': 'neither',
+      });
+      expect(await kinds(plant)).toEqual({
+        'Marked Customer': 'customer',
+        'Buys From Us': 'neither',
+        'Makes For Us': 'supplier',
+      });
+
+      // The detail, the filter and the export by the same sight.
+      const detail = body<PartnerResponse>(
+        await directory.get(`/v1/partners/${buyer}`).expect(200),
+      );
+      expect(kindOf(detail)).toBe('neither');
+      expect(await kinds(directory, '?kind=customer')).toEqual({
+        'Marked Customer': 'customer',
+      });
+      expect(await kinds(sales, '?kind=supplier')).toEqual({});
+      const file = await directory
+        .get('/v1/partners/export?kind=customer')
+        .expect(200);
+      expect(file.text).toContain('Marked Customer');
+      expect(file.text).not.toContain('Buys From Us');
+    });
+
+    it('narrows the list to the customers or the suppliers by the same rule, hiding no one without it', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { agent } = alpha;
+      const item = await anItem(agent);
+      await createPartner(agent, { name: 'Marked Customer', isCustomer: true });
+      await createPartner(agent, { name: 'Marked Supplier', isSupplier: true });
+      const both = await createPartner(agent, {
+        name: 'Both',
+        isCustomer: true,
+      });
+      const draft = await createPartner(agent, { name: 'Draft Alone' });
+      await anOrder(agent, both, item, 'purchase', 'confirmed');
+      await anOrder(agent, draft, item, 'sale', 'draft');
+
+      expect(Object.keys(await kinds(agent, '?kind=customer'))).toEqual([
+        'Both',
+        'Marked Customer',
+      ]);
+      expect(Object.keys(await kinds(agent, '?kind=supplier'))).toEqual([
+        'Both',
+        'Marked Supplier',
+      ]);
+      // Without a kind, everyone, the unmarked and untraded among them.
+      expect(Object.keys(await kinds(agent))).toEqual([
+        'Both',
+        'Draft Alone',
+        'Marked Customer',
+        'Marked Supplier',
+      ]);
+
+      for (const kind of ['both', 'customers', '']) {
+        await agent.get(`/v1/partners?kind=${kind}`).expect(400);
+      }
     });
   });
 
