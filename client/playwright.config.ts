@@ -241,7 +241,9 @@ export default defineConfig({
     },
     DEV_SERVER
       ? {
-          command: 'npm run dev -- --port 5273 --strictPort',
+          // --bypass-lock: Vite 8.4.0 refuses a second dev server in one
+          // project, and a person's own `npm run dev` may be running.
+          command: 'npm run dev -- --port 5273 --strictPort --bypass-lock',
           url: CLIENT_URL,
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
