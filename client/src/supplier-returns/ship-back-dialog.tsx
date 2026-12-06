@@ -27,6 +27,7 @@ import type {
   SupplierReturnEnvelope,
   SupplierReturnLine,
   SupplierReturnShipBackEnvelope,
+  SupplierReturnShipBackNeed,
   SupplierReturnShipBackPlace,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
@@ -39,7 +40,7 @@ import { LotPickTable } from '../inventory/lot-pick-table';
 import { PlacePath } from '../inventory/place-path';
 import { placeName } from '../inventory/stock-places';
 import { api, hasCode } from '../lib/api';
-import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
+import { isZero, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   formatQuantity,
@@ -100,16 +101,14 @@ function countOf(quantity: string): 'one' | 'other' {
 /**
  * Where a need cannot leave whole, said before Ship back is pressed: none
  * of it on hand, or less than the return sends (the seventh board's Empty
- * and Partial). The shelves' own figures, added up exactly for the words
- * alone, as Release says "Chosen 6 of 12" (ADR-025): the server refuses the
- * same at Ship back, by its own sum.
+ * and Partial). The server's on hand and its comparison, the same it
+ * refuses Ship back by: the browser adds up nothing (ADR-025, ADR-055).
  */
-function shortOf(need: Need, piles: SupplierReturnShipBackPlace[]) {
-  if (piles.length === 0) return { onHand: '0' };
-  const onHand = sumDecimals(piles.map((pile) => pile.onHand));
-  const wanted = toScaled(need.quantity);
-  if (onHand === null || wanted === null || onHand >= wanted) return null;
-  return { onHand: fromScaled(onHand) };
+function shortOf(need: Need, needs: SupplierReturnShipBackNeed[]) {
+  const read = needs.find(
+    (one) => one.lineId === need.line.id && one.lotId === need.lotId,
+  );
+  return read?.short ? { onHand: read.onHand } : null;
 }
 
 /**
@@ -236,7 +235,7 @@ export function ShipBackDialog({
     );
   const shorts = places
     ? needs.flatMap((need) => {
-        const short = shortOf(need, pilesOf(need));
+        const short = shortOf(need, data?.shipBack.needs ?? []);
         return short ? [{ need, ...short }] : [];
       })
     : [];

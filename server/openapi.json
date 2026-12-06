@@ -28720,6 +28720,36 @@
           "quantity"
         ]
       },
+      "SupplierReturnShipBackNeed": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "short": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineId",
+          "lotId",
+          "quantity",
+          "onHand",
+          "short"
+        ]
+      },
       "SupplierReturnShipBack": {
         "type": "object",
         "properties": {
@@ -28729,12 +28759,19 @@
               "$ref": "#/components/schemas/SupplierReturnShipBackPlace"
             }
           },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnShipBackNeed"
+            }
+          },
           "shipBackNeedsSupplierReturnNumber": {
             "type": "boolean"
           }
         },
         "required": [
           "places",
+          "needs",
           "shipBackNeedsSupplierReturnNumber"
         ]
       },

@@ -114,9 +114,10 @@ export class ShipBackService {
    * The shelves Ship back proposes, for its dialog: every pile of each
    * line's item, or of each of its lots, with what the server would take
    * from it, places marked not available first, where goods set apart
-   * wait, then the fullest shelf. With them, whether the organization
-   * ships nothing back without the supplier's return number (10a), so the
-   * dialog says so before Ship back is pressed.
+   * wait, then the fullest shelf. With them, each need's on hand and
+   * whether it is short, as Ship back refuses by them, and whether the
+   * organization ships nothing back without the supplier's return number
+   * (10a), so the dialog says both before Ship back is pressed.
    */
   plan(
     supplierReturnId: string,
@@ -135,6 +136,7 @@ export class ShipBackService {
       if (!found.length) throw new NotFoundException(NO_SUCH_RETURN());
 
       const piles = await pilesOf(tx, organizationId, supplierReturnId);
+      const needs = await needsOf(tx, organizationId, supplierReturnId);
       const seen = await placesSeen(
         tx,
         organizationId,
@@ -155,6 +157,13 @@ export class ShipBackService {
           isAvailable: pile.is_available,
           onHand: pile.on_hand,
           quantity: pile.quantity,
+        })),
+        needs: needs.map((need) => ({
+          lineId: need.line_id,
+          lotId: need.lot_id,
+          quantity: need.quantity,
+          onHand: need.on_hand,
+          short: need.short,
         })),
         shipBackNeedsSupplierReturnNumber: await needsSupplierNumber(
           tx,

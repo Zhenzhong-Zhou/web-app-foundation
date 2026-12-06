@@ -4384,8 +4384,17 @@ export type SupplierReturnShipBackPlace = {
   quantity: string;
 };
 
+export type SupplierReturnShipBackNeed = {
+  lineId: string;
+  lotId: string | null;
+  quantity: string;
+  onHand: string;
+  short: boolean;
+};
+
 export type SupplierReturnShipBack = {
   places: Array<SupplierReturnShipBackPlace>;
+  needs: Array<SupplierReturnShipBackNeed>;
   shipBackNeedsSupplierReturnNumber: boolean;
 };
 

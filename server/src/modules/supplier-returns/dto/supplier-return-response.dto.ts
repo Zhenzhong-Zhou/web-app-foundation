@@ -280,8 +280,28 @@ export class SupplierReturnShipBackPlace {
   quantity!: string;
 }
 
+/**
+ * What one need of a return sends back, a tracked line's one lot or an
+ * untracked line whole, and what is on hand of it anywhere, compared by
+ * the server: Ship back's dialog says where it is short, never adding up
+ * the shelves itself (ADR-025, ADR-055).
+ */
+export class SupplierReturnShipBackNeed {
+  lineId!: string;
+  /** The line's lot; null for an item without lots. */
+  lotId!: string | null;
+  /** What the return sends of it. */
+  quantity!: string;
+  /** What is on hand of it, every place together. */
+  onHand!: string;
+  /** Less on hand than it sends: Ship back is refused until it is edited. */
+  short!: boolean;
+}
+
 export class SupplierReturnShipBack {
   places!: SupplierReturnShipBackPlace[];
+  /** Each need, with what is on hand of it and whether that is short. */
+  needs!: SupplierReturnShipBackNeed[];
   /**
    * The organization's choice that Ship back needs the supplier's return
    * number (ADR-098, 10a): while on, a return with none is refused at

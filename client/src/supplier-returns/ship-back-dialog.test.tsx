@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type {
   SupplierReturnDetail,
+  SupplierReturnShipBackNeed,
   SupplierReturnShipBackPlace,
 } from '../api/types.gen';
 import { server } from '../test/setup';
@@ -131,9 +132,30 @@ const PLACES = [
   }),
 ];
 
-function shelves(places: SupplierReturnShipBackPlace[] = PLACES) {
+/** Each need of RETURN, as the server compares it: none short. */
+const NEEDS: SupplierReturnShipBackNeed[] = [
+  {
+    lineId: 'srl-1',
+    lotId: 'lot-0402',
+    quantity: '12.0000',
+    onHand: '48.0000',
+    short: false,
+  },
+  {
+    lineId: 'srl-2',
+    lotId: 'lot-24a',
+    quantity: '4.0000',
+    onHand: '4.0000',
+    short: false,
+  },
+];
+
+function shelves(
+  places: SupplierReturnShipBackPlace[] = PLACES,
+  needs: SupplierReturnShipBackNeed[] = NEEDS,
+) {
   return http.get('/api/v1/supplier-returns/sr-7/ship-back', () =>
-    HttpResponse.json({ shipBack: { places } }),
+    HttpResponse.json({ shipBack: { places, needs } }),
   );
 }
 
@@ -344,10 +366,19 @@ describe('ShipBackDialog', () => {
     expect(onShipped).not.toHaveBeenCalled();
   });
 
-  it('says where less is on hand than it sends, links to Edit or the lot, and keeps Ship back off', async () => {
+  it('says where less is on hand than it sends, by the server’s figures, links to Edit or the lot, and keeps Ship back off', async () => {
     const user = userEvent.setup();
-    // 6 of the 12 VC-0402 at one shelf, none of ELD-24A anywhere.
-    server.use(shelves([place({ onHand: '6.0000', quantity: '6.0000' })]));
+    // 6 of the 12 VC-0402 at one shelf, none of ELD-24A anywhere: the
+    // server's on hand and its comparison, the shelves never added up.
+    server.use(
+      shelves(
+        [place({ onHand: '6.0000', quantity: '6.0000' })],
+        [
+          { ...NEEDS[0]!, onHand: '6.0000', short: true },
+          { ...NEEDS[1]!, onHand: '0.0000', short: true },
+        ],
+      ),
+    );
     const { onEdit } = renderDialog();
 
     expect(
