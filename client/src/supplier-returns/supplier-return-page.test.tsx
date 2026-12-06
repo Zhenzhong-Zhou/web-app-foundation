@@ -156,6 +156,36 @@ describe('SupplierReturnPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('offers To suppliers, its own tab, as the way back from a return that does not exist', async () => {
+    server.use(
+      http.get('/api/v1/supplier-returns/sr-7', () =>
+        HttpResponse.json(
+          { statusCode: 404, message: 'No such supplier return' },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/supplier-returns/sr-7']}>
+        <Routes>
+          <Route
+            path="/supplier-returns/:id"
+            element={<SupplierReturnPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+      { permissions: ['orders.view'] },
+    );
+
+    expect(
+      await screen.findByText('This supplier return doesn’t exist'),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Returns' })).toHaveAttribute(
+      'href',
+      '/return-authorizations?tab=suppliers',
+    );
+  });
+
   it('says how many days it has waited once sent, as the server counts them', async () => {
     const sentAt = new Date(Date.now() - 12 * 86_400_000).toISOString();
     renderPage(

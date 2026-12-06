@@ -2877,6 +2877,8 @@
   "supplierReturns.list.searched": "« {text} »",
   "supplierReturns.list.waiting": "Attente",
   "supplierReturns.new.continue": "Continuer",
+  "supplierReturns.new.from": "D’où viennent les marchandises",
+  "supplierReturns.new.fromMissing": "Choisissez D’un achat, ou Aucun bon de commande.",
   "supplierReturns.new.fromPurchase": "D’un achat",
   "supplierReturns.new.intro": "Sur quel achat les marchandises sont-elles arrivées? Seul ce qu’il a reçu peut être retourné sur cet achat.",
   "supplierReturns.new.purchase": "Achat",

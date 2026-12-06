@@ -192,7 +192,8 @@ export function SupplierReturnPage() {
             defaultMessage: 'This supplier return doesn’t exist',
           })}
           list={{
-            to: '/return-authorizations',
+            // Its own tab, To suppliers, as its trail's (ADR-098, R8).
+            to: '/return-authorizations?tab=suppliers',
             label: intl.formatMessage({
               id: 'layout.nav.returns',
               defaultMessage: 'Returns',
@@ -217,7 +218,6 @@ export function SupplierReturnPage() {
   const status = supplierReturnStatus(supplierReturn.status);
   const seesPrices = supplierReturn.creditExpected !== undefined;
 
-  /** Edit, from the page or over Ship back, at the field it names. */
   /**
    * After an action that changes what the return is, shipped back, undone,
    * answered or its answer removed: read again, focus at its title, since
@@ -228,6 +228,7 @@ export function SupplierReturnPage() {
     title.current?.focus();
   }
 
+  /** Edit, from the page or over Ship back, at the field it names. */
   function edit(focusOn: 'quantity' | 'supplierNumber', edited?: () => void) {
     setAfterEdit(() => edited ?? null);
     setEditFocus(focusOn);

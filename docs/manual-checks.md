@@ -5946,7 +5946,8 @@ site, after a deploy that changes the setting, the route or the relay.
   each label in both, each value once, every date like 2026-12-05. A
   role with Orders' view alone opens it; a role without gets a page
   saying so, with Back to the supplier return. An unknown id's page
-  reads "This supplier return doesn't exist"; an unknown return
+  reads "This supplier return doesn't exist", its Go to Returns opening
+  To suppliers; an unknown return
   authorization's PDF reads "This return authorization doesn't exist",
   as the authorization's own page does in the app. In Français and 中文
   the paper's words read in its language.
@@ -5992,9 +5993,10 @@ site, after a deploy that changes the setting, the route or the relay.
   supplier…; on a confirmed purchase nothing was received on, "Nothing
   has been received on this purchase yet, so nothing can go back. Receive
   the goods first."; a role without Orders' change reads whom to ask.
-  Returns' New supplier return asks which
-  purchase, found by its number or supplier, offering none with nothing
-  received, or No purchase order; a purchase whose every line is already
+  Returns' New supplier return asks From a purchase or No purchase
+  order, neither chosen at first, and Continue with neither says to
+  choose; then which purchase, found by its number or supplier, offering
+  none with nothing received; a purchase whose every line is already
   on returns says "Nothing on PO-… can go back now", Raise return off. A
   role with Orders' view alone reads the page with no Edit or Cancel and
   "Your role does not include changing supplier returns. To do more,

@@ -2877,6 +2877,8 @@
   "supplierReturns.list.searched": "“{text}”",
   "supplierReturns.list.waiting": "已等待",
   "supplierReturns.new.continue": "继续",
+  "supplierReturns.new.from": "货物的来源",
+  "supplierReturns.new.fromMissing": "请选择“来自采购订单”或“没有采购订单”。",
   "supplierReturns.new.fromPurchase": "来自采购订单",
   "supplierReturns.new.intro": "货物是从哪张采购订单收进来的？只有该订单收到的货才能按它退回。",
   "supplierReturns.new.purchase": "采购订单",

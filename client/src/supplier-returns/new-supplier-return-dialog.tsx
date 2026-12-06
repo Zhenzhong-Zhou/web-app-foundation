@@ -5,6 +5,7 @@ import {
   DialogContentText,
   DialogTitle,
   FormControlLabel,
+  FormHelperText,
   Radio,
   RadioGroup,
   Stack,
@@ -36,7 +37,9 @@ export function NewSupplierReturnDialog({
   onClose: () => void;
 }) {
   const intl = useIntl();
-  const [from, setFrom] = useState<From>('purchase');
+  // Neither chosen for the person (review 79): the choice is theirs.
+  const [from, setFrom] = useState<From | null>(null);
+  const [fromError, setFromError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [purchase, setPurchase] = useState<OrderSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +81,16 @@ export function NewSupplierReturnDialog({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!from) {
+      setFromError(
+        intl.formatMessage({
+          id: 'supplierReturns.new.fromMissing',
+          defaultMessage: 'Choose From a purchase, or No purchase order.',
+        }),
+      );
+      document.getElementById('new-return-from-purchase')?.focus();
+      return;
+    }
     if (from === 'purchase' && !purchase) {
       setError(
         intl.formatMessage({
@@ -111,12 +124,19 @@ export function NewSupplierReturnDialog({
               })}
             </DialogContentText>
             <RadioGroup
-              value={from}
-              onChange={(event) => setFrom(event.target.value as From)}
+              aria-label={intl.formatMessage({
+                id: 'supplierReturns.new.from',
+                defaultMessage: 'Where the goods came from',
+              })}
+              value={from ?? ''}
+              onChange={(event) => {
+                setFrom(event.target.value as From);
+                setFromError(null);
+              }}
             >
               <FormControlLabel
                 value="purchase"
-                control={<Radio />}
+                control={<Radio id="new-return-from-purchase" autoFocus />}
                 label={intl.formatMessage({
                   id: 'supplierReturns.new.fromPurchase',
                   defaultMessage: 'From a purchase',
@@ -131,6 +151,7 @@ export function NewSupplierReturnDialog({
                 })}
               />
             </RadioGroup>
+            {fromError && <FormHelperText error>{fromError}</FormHelperText>}
             {from === 'purchase' && (
               <Autocomplete
                 options={purchases}

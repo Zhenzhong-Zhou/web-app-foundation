@@ -2877,6 +2877,8 @@
   "supplierReturns.list.searched": "“{text}”",
   "supplierReturns.list.waiting": "Waiting",
   "supplierReturns.new.continue": "Continue",
+  "supplierReturns.new.from": "Where the goods came from",
+  "supplierReturns.new.fromMissing": "Choose From a purchase, or No purchase order.",
   "supplierReturns.new.fromPurchase": "From a purchase",
   "supplierReturns.new.intro": "Which purchase did the goods come on? Only what it received can go back on it.",
   "supplierReturns.new.purchase": "Purchase",
