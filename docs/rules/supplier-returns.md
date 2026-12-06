@@ -245,14 +245,17 @@ document follows, a label in each language and a value once, is
   those Choose shelves names, Ship's lot table with an expired lot
   taking a quantity, so a shelf changed since the dialog read it, or
   stock held meanwhile, is refused with nothing moved, the shelves read
-  again and focus on Choose shelves. Where less of a lot or item is on
-  hand than the return sends, by the server's on hand and its comparison,
+  again and focus on Choose shelves. A typed quantity that is not one, or none typed at all, is
+  refused at its own shelf's field, focus on it, nothing sent. Where less
+  of a lot or item is on hand than the return sends, by the server's on
+  hand and its comparison,
   never the shelves added up in the browser, the dialog says so before
   the press, with Edit, and Ship back stays off: a return goes back
   whole.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "sends the shelves shown and the details typed, an empty one clearing" ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "chooses shelves through Ship’s lot table, an expired lot taking a quantity, and sends what is typed" ·
+  [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "refuses a typed quantity that is not one at its own field, focus on it, and sends nothing" ·
   [test](../../client/src/supplier-returns/ship-back-dialog.test.tsx) "says where less is on hand than it sends, by the server’s figures, links to Edit or the lot, and keeps Ship back off" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "Ship back after the shelf changed, or with stock held: refused, nothing moved, the lot and the gap named, focus on Choose shelves (row 8)" ·
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·

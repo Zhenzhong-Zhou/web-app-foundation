@@ -51,6 +51,7 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { without } from './raise-body';
 import { ItemNameCode } from './raise-parts';
 import { useFocusOnRefusal } from './use-focus-on-refusal';
 
@@ -69,6 +70,10 @@ const needKey = (lineId: string, lotId: string | null) =>
 /** A pile as Choose shelves keys what is typed for it. */
 const pileKey = (place: SupplierReturnShipBackPlace) =>
   `${needKey(place.lineId, place.lotId)} ${place.locationId}`;
+
+/** A pile's field by its id, for the focus a refusal takes. */
+const pileFieldId = (place: SupplierReturnShipBackPlace) =>
+  `ship-back-${pileKey(place).replace(/\s+/g, '-')}`;
 
 function needsOf(supplierReturn: SupplierReturnDetail): Need[] {
   return supplierReturn.lines.flatMap((line): Need[] =>
@@ -170,7 +175,8 @@ export function ShipBackDialog({
   );
   /** What is typed for each pile once Choose shelves is pressed. */
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
-  const [typedError, setTypedError] = useState<string | null>(null);
+  // A typed quantity's refusal, by its shelf's key, said at its field.
+  const [typedErrors, setTypedErrors] = useState<Record<string, string>>({});
   const chooseButton = useRef<HTMLButtonElement>(null);
   const shelvesBox = useRef<HTMLDivElement>(null);
   const numberLine = useRef<HTMLDivElement>(null);
@@ -238,7 +244,7 @@ export function ShipBackDialog({
     : [];
 
   function startChoosing() {
-    setTypedError(null);
+    setTypedErrors({});
     setChosen(
       Object.fromEntries(
         (places ?? []).map((place) => [
@@ -267,20 +273,26 @@ export function ShipBackDialog({
           .filter((place) => !isZero(place.quantity))
           .map((place) => ({ place, quantity: place.quantity }));
 
-    if (named.some((one) => one.quantity === null)) {
-      setTypedError(groupedNumberMessage());
+    // Refused at its field, focus on the first (the design language's
+    // "Refusals at their field"): a quantity that is not one; or, with
+    // none typed, the first shelf's.
+    const refused: Record<string, string> = Object.fromEntries(
+      named
+        .filter((one) => one.quantity === null)
+        .map((one) => [pileKey(one.place), groupedNumberMessage()]),
+    );
+    if (named.length === 0 && places[0]) {
+      refused[pileKey(places[0])] = intl.formatMessage({
+        id: 'supplierReturns.shipBack.noneChosen',
+        defaultMessage: 'Say how much leaves from at least one shelf.',
+      });
+    }
+    setTypedErrors(refused);
+    const first = places.find((place) => refused[pileKey(place)]);
+    if (first) {
+      document.getElementById(pileFieldId(first))?.focus();
       return;
     }
-    if (named.length === 0) {
-      setTypedError(
-        intl.formatMessage({
-          id: 'supplierReturns.shipBack.noneChosen',
-          defaultMessage: 'Say how much leaves from at least one shelf.',
-        }),
-      );
-      return;
-    }
-    setTypedError(null);
 
     void submit(async () => {
       try {
@@ -422,9 +434,12 @@ export function ShipBackDialog({
                         keyOf={pileKey}
                         shelf={shelf}
                         values={chosen}
-                        onChange={(key, value) =>
-                          setChosen({ ...chosen, [key]: value })
-                        }
+                        errors={typedErrors}
+                        idOf={pileFieldId}
+                        onChange={(key, value) => {
+                          setChosen({ ...chosen, [key]: value });
+                          setTypedErrors((current) => without(current, key));
+                        }}
                         column={intl.formatMessage({
                           id: 'supplierReturns.shipBack.action',
                           defaultMessage: 'Ship back',
@@ -478,11 +493,6 @@ export function ShipBackDialog({
                     </Box>
                   );
                 })}
-                {typedError && (
-                  <Typography variant="body2" color="error">
-                    {typedError}
-                  </Typography>
-                )}
               </Stack>
             )}
 
@@ -497,7 +507,7 @@ export function ShipBackDialog({
                   onClick={() => {
                     if (!chosen) return startChoosing();
                     setChosen(null);
-                    setTypedError(null);
+                    setTypedErrors({});
                   }}
                 >
                   {chosen

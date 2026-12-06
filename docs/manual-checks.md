@@ -6043,7 +6043,9 @@ site, after a deploy that changes the setting, the route or the relay.
   title, To ship back, the ship back struck through with who and when, "Undone …
   by …: the reason given. Each lot went back on the shelf it left.", and
   Inventory as it was. Ship back… again: Carrier, Tracking number and
-  Collected by start from the undone ship back's. At 390 wide, once
+  Collected by start from the undone ship back's. Choose shelves, then
+  "1,000.5" in a shelf's box and Ship back: refused under that box, focus
+  on it, nothing shipped. At 390 wide, once
   shipped, the title reads whole on its line, the status under it. A
   role without Ship (a
   buyer) has no Ship back…

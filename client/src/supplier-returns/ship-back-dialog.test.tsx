@@ -281,6 +281,39 @@ describe('ShipBackDialog', () => {
     ]);
   });
 
+  it('refuses a typed quantity that is not one at its own field, focus on it, and sends nothing', async () => {
+    const user = userEvent.setup();
+    let sent = 0;
+    server.use(
+      shelves(),
+      http.post('/api/v1/supplier-returns/sr-7/ship-back', () => {
+        sent += 1;
+        return HttpResponse.json({ supplierReturn: RETURN });
+      }),
+    );
+    renderDialog();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Choose shelves' }),
+    );
+    const aisle = screen.getByLabelText(
+      'Ship back lot VC-0402 from Main › Aisle 1 › 1-A',
+    );
+    await user.clear(aisle);
+    await user.type(aisle, '1,000.5');
+    await user.click(screen.getByRole('button', { name: 'Ship back' }));
+
+    await waitFor(() => expect(aisle).toHaveFocus());
+    expect(aisle).toBeInvalid();
+    // Said at the field it names, once.
+    expect(
+      within(aisle.closest('td')!).getByText(
+        'Type the number without separators between thousands, as in 1234.5.',
+      ),
+    ).toBeVisible();
+    expect(sent).toBe(0);
+  });
+
   it('chooses shelves through Ship’s lot table, an expired lot taking a quantity, and sends what is typed', async () => {
     const user = userEvent.setup();
     const sent: { places: unknown[] }[] = [];

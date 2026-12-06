@@ -91,6 +91,8 @@ export function LotPickTable<L extends PickableLot>({
   focusFirst = false,
   minDaysLeft = null,
   takesExpired = false,
+  errors = {},
+  idOf,
 }: {
   lots: L[];
   /** What a lot's quantity is kept under: its id, or its id and shelf. */
@@ -113,6 +115,13 @@ export function LotPickTable<L extends PickableLot>({
   minDaysLeft?: number | null;
   /** An expired lot may be taken: Ship back's (ADR-098, R3). */
   takesExpired?: boolean;
+  /**
+   * A field's refusal, by its key, said at the field (the design
+   * language's "Refusals at their field"); `idOf` names the field so the
+   * caller can put the focus on the first refused.
+   */
+  errors?: Record<string, string>;
+  idOf?: (lot: L) => string;
 }) {
   const intl = useIntl();
   const firstOpen = lots.find((lot) => takesExpired || !lot.expired);
@@ -211,7 +220,10 @@ export function LotPickTable<L extends PickableLot>({
                   ) : (
                     <TextField
                       size="small"
+                      id={idOf?.(lot)}
                       autoFocus={focusFirst && lot === firstOpen}
+                      error={!!errors[keyOf(lot)]}
+                      helperText={errors[keyOf(lot)]}
                       value={values[keyOf(lot)] ?? ''}
                       onChange={(event) =>
                         onChange(keyOf(lot), event.target.value)
