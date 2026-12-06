@@ -6183,7 +6183,7 @@ site, after a deploy that changes the setting, the route or the relay.
   purchase to receive, as the Owner, on a freshly seeded demo. Returns ›
   To suppliers lists **SR-000002** first, Waiting for the supplier, 9
   days, then **SR-000001**, To ship back, and **SR-000003**, Closed.
-  Open SR-000001: Open, 12 of ZN-2609 damaged, the amber line saying how
+  Open SR-000001: To ship back, 12 of ZN-2609 damaged, the amber line saying how
   many of them a sale could still pick, 12, with Move…, which opens
   Inventory's own Move for that lot, whose To reads "Quarantine (not
   available)" for each place marked so. Open SR-000002: Waiting for the
