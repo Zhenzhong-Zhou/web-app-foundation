@@ -19,8 +19,9 @@ tracking number, a new lot at receipt, a purchase's Receipts tab and what
 comes back from before lot tracking are in
 [Stock's rules](stock.md). An invoice's rules, the pro forma and the
 credit note are in [Invoices'](invoices.md); the document languages of a
-partner are in [Partners'](partners.md). Return authorizations have no
-rules file yet.
+partner are in [Partners'](partners.md). A customer's return, its
+authorization and its credit note are in
+[Return authorizations'](return-authorizations.md).
 
 ## Raising an order
 
