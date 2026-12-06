@@ -11,7 +11,7 @@ import type {
 import { t } from '../../i18n/translate';
 import { assertPriceAndCurrency } from '../orders/order-line-pricing';
 import type { SupplierReturnLineDto } from './dto/raise-supplier-return.dto';
-import { onHandOf } from './return-needs';
+import { onHandOf, uuid } from './return-needs';
 
 /** A line as it is to be kept, every limit checked. */
 export interface CheckedLine {
@@ -31,8 +31,6 @@ type Order = typeof orders.$inferSelect;
 /** Where a return's lines come from, and the return they replace, if any. */
 export type ReturnSource =
   { kind: 'purchase'; order: Order; except: string | null } | { kind: 'stock' };
-
-const uuid = (id: string) => sql`${id}::uuid`;
 
 /**
  * What returns not cancelled hold of a purchase line, shipped back or not,

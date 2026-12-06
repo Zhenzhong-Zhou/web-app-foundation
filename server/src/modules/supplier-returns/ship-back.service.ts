@@ -33,16 +33,12 @@ import type {
 } from './dto/ship-back.dto';
 import type { SupplierReturnShipBack } from './dto/supplier-return-response.dto';
 import { lockReturn, NO_SUCH_RETURN, statusPhrase } from './lock-open';
-import { needSql, onHandOf } from './return-needs';
-
-const uuid = (id: string) => sql`${id}::uuid`;
+import { needSql, onHandOf, uuid } from './return-needs';
 
 /** A line's need: the whole line, or one of its lots. */
 type Need = {
   line_id: string;
-  variant_id: string;
   sku: string;
-  order_line_id: string | null;
   lot_id: string | null;
   lot_code: string | null;
   quantity: string;
@@ -136,7 +132,12 @@ export class ShipBackService {
         );
       if (!found.length) throw new NotFoundException(NO_SUCH_RETURN());
 
-      const piles = await pilesOf(tx, organizationId, supplierReturnId);
+      const piles = await pilesOf(
+        tx,
+        organizationId,
+        supplierReturnId,
+        await todayOf(tx, organizationId),
+      );
       const needs = await needsOf(tx, organizationId, supplierReturnId);
       const seen = await placesSeen(
         tx,
@@ -259,9 +260,10 @@ export class ShipBackService {
           );
         }
 
+        const today = await todayOf(tx, organizationId);
         const picks = input.places
           ? await named(tx, organizationId, row, needs, input.places)
-          : (await pilesOf(tx, organizationId, row.id))
+          : (await pilesOf(tx, organizationId, row.id, today))
               .filter((pile) => pile.proposed)
               .map((pile): Pick => ({
                 lineId: pile.line_id,
@@ -274,8 +276,8 @@ export class ShipBackService {
               }));
 
         await assertShelves(tx, organizationId, picks);
-        await assertNotIssued(tx, organizationId, picks);
-        await assertNotHeld(tx, organizationId, picks);
+        await assertNotIssued(tx, organizationId, picks, today);
+        await assertNotHeld(tx, organizationId, picks, today);
 
         for (const pick of inVariantOrder(picks, (one) => one.variantId)) {
           await this.stock.recordWithin(
@@ -570,7 +572,7 @@ async function needsOf(
 ): Promise<Need[]> {
   const org = uuid(organizationId);
   const { rows } = await tx.execute<Need>(sql`
-    select n.line_id, n.variant_id, n.sku, n.order_line_id, n.lot_id,
+    select n.line_id, n.sku, n.lot_id,
       n.lot_code, n.quantity::text as quantity, n.answer_wanted,
       h.on_hand::text as on_hand,
       h.on_hand < n.quantity as short
@@ -592,9 +594,9 @@ async function pilesOf(
   tx: Transaction,
   organizationId: string,
   supplierReturnId: string,
+  today: string,
 ): Promise<Pile[]> {
   const org = uuid(organizationId);
-  const today = await todayOf(tx, organizationId);
   const { rows } = await tx.execute<Pile>(sql`
     with piles as (
       select n.line_id, n.variant_id, n.sku, n.lot_id, n.lot_code,
@@ -754,6 +756,14 @@ async function named(
   }));
 }
 
+/** The codes the picks take, each once, as a parenthesised list. */
+function variantsOf(picks: Pick[]): SQL {
+  return sql`(${sql.join(
+    [...new Set(picks.map((pick) => pick.variantId))].map(uuid),
+    sql`, `,
+  )})`;
+}
+
 /** The picks as a VALUES list, every table aliased by the caller. */
 function picksSql(picks: Pick[]): SQL {
   return sql.join(
@@ -833,14 +843,11 @@ async function assertNotIssued(
   tx: Transaction,
   organizationId: string,
   picks: Pick[],
+  today: string,
 ): Promise<void> {
   if (!picks.length) return;
   const org = uuid(organizationId);
-  const today = await todayOf(tx, organizationId);
-  const variants = sql`(${sql.join(
-    [...new Set(picks.map((pick) => pick.variantId))].map(uuid),
-    sql`, `,
-  )})`;
+  const variants = variantsOf(picks);
   const { rows } = await tx.execute<{
     sku: string;
     location_id: string;
@@ -935,14 +942,11 @@ async function assertNotHeld(
   tx: Transaction,
   organizationId: string,
   picks: Pick[],
+  today: string,
 ): Promise<void> {
   if (!picks.length) return;
   const org = uuid(organizationId);
-  const today = await todayOf(tx, organizationId);
-  const variants = sql`(${sql.join(
-    [...new Set(picks.map((pick) => pick.variantId))].map(uuid),
-    sql`, `,
-  )})`;
+  const variants = variantsOf(picks);
   const { rows } = await tx.execute<{
     variant_id: string;
     sku: string;

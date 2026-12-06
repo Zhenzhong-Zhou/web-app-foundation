@@ -2,6 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 
 import { minorUnits } from '../../common/money';
 import type { Transaction } from '../../database/database.module';
+import type { SupplierReturnMoney } from './dto/supplier-return-response.dto';
 
 /**
  * The credit expected (ADR-098, R5, A1): what a supplier owes back for a
@@ -56,7 +57,7 @@ export function storedLines(organizationId: SQL, supplierReturnId: SQL): SQL {
  * units, null where it has no price; and whether it counts towards the
  * credit expected. `lines` is a select of storedLines' columns.
  */
-export function lineAmounts(lines: SQL): SQL {
+function lineAmounts(lines: SQL): SQL {
   return sql`
     select l.key, l.unit_price, l.currency, l.answer = 'credit' as credited,
       round(l.quantity * l.unit_price, ${placesOf(sql`l.currency`)}) as amount
@@ -74,12 +75,6 @@ export function creditExpectedSql(lines: SQL): SQL {
   `;
 }
 
-/** An amount in a currency, as the API sends money. */
-export interface Money {
-  currency: string;
-  amount: string;
-}
-
 /**
  * Each line's amount by its key, with its price as kept (numeric(18, 4)),
  * and the credit expected by currency.
@@ -87,7 +82,7 @@ export interface Money {
 export interface CreditExpected {
   amounts: Map<string, string | null>;
   prices: Map<string, string | null>;
-  byCurrency: Money[];
+  byCurrency: SupplierReturnMoney[];
 }
 
 /** Asks the piece of these lines, in one statement. */

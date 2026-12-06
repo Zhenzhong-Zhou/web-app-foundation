@@ -65,10 +65,8 @@ import {
   heldOnLine,
   type ReturnSource,
 } from './return-limits';
-import { needSql, onHandOf } from './return-needs';
+import { needSql, onHandOf, uuid } from './return-needs';
 import { daysWaitingOf } from './supplier-return-list.service';
-
-const uuid = (id: string) => sql`${id}::uuid`;
 
 /** A line whose reason is Other, kept without a note to say why (A4). */
 const OTHER_NEEDS_NOTE = () =>

@@ -1,5 +1,8 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+/** An id as SQL, cast to uuid: the module's queries' one spelling. */
+export const uuid = (id: string): SQL => sql`${id}::uuid`;
+
 /**
  * What returns send back, need by need (ADR-098, R3): each untracked line
  * whole and each lot of a tracked one, with its line, item, code, purchase

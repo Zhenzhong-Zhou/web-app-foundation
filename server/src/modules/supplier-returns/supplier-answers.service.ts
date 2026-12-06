@@ -16,8 +16,7 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import type { RecordSupplierAnswerDto } from './dto/answer.dto';
 import { lockReturn, statusPhrase } from './lock-open';
-
-const uuid = (id: string) => sql`${id}::uuid`;
+import { uuid } from './return-needs';
 
 /**
  * The supplier's answer (ADR-098, R5, 13a): a record, not payables (N1).

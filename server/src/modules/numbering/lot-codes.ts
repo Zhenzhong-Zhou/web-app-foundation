@@ -10,20 +10,6 @@ import { calendarDay, t } from '../../i18n/translate';
 import { openSeries, takeNumber } from './document-numbers';
 
 /**
- * Writes the lot series' default for an organization that has none
- * (ADR-094): one registered by the release still serving while the deploy
- * went on, which wrote the five document series alone. Every other
- * organization has its row, from migration 0083 or its registration, and
- * this writes nothing.
- */
-export async function openLotSeries(
-  tx: Transaction,
-  organizationId: string,
-): Promise<void> {
-  await openSeries(tx, organizationId, 'lot');
-}
-
-/**
  * A code for a lot the organization makes for itself, where a delivery
  * shows none (ADR-094), taken inside the caller's transaction by the
  * organization's today, as a document's number is (ADR-073): the counter's
@@ -44,7 +30,11 @@ export async function takeLotCode(
   variantId: string,
 ): Promise<string> {
   const day = await todayOf(tx, organizationId);
-  await openLotSeries(tx, organizationId);
+  // The lot series' default for an organization that has none (ADR-094):
+  // one registered by the release still serving while the deploy went on,
+  // which wrote the five document series alone. Every other organization
+  // has its row, from migration 0083 or its registration.
+  await openSeries(tx, organizationId, 'lot');
 
   for (;;) {
     const code = await takeNumber(tx, organizationId, 'lot', day);

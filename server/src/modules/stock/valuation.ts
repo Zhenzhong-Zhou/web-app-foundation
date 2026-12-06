@@ -544,7 +544,7 @@ export function movementsReversed(
 }
 
 /** A pool's lot, as a condition its index can serve. */
-export function lotIs(column: SQL, lotId: string | null): SQL {
+function lotIs(column: SQL, lotId: string | null): SQL {
   return lotId === null
     ? sql`${column} is null`
     : sql`${column} = ${lotId}::uuid`;
