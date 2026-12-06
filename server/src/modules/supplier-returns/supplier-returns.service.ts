@@ -8,8 +8,9 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import { readableQuantity } from '../../common/readable-quantity';
+import { todayIn } from '../../common/today';
 import { recordPrevious } from '../../core/audit/audit-context';
-import { todayOf } from '../../core/organizations/time-zone';
+import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
   partners,
@@ -61,6 +62,7 @@ import {
   checkedLines,
   type ReturnSource,
 } from './return-limits';
+import { daysWaitingOf } from './supplier-return-list.service';
 
 const uuid = (id: string) => sql`${id}::uuid`;
 
@@ -141,6 +143,7 @@ export class SupplierReturnsService {
 
       const [row] = rows;
       if (!row) throw new NotFoundException(NO_SUCH_RETURN());
+      const timeZone = await timeZoneOf(tx, organizationId);
 
       const money = seesPrices
         ? await moneyOf(tx, organizationId, row.id, row.status)
@@ -176,6 +179,12 @@ export class SupplierReturnsService {
         undoneAt: row.undone_at && new Date(row.undone_at),
         undoneByName: row.undone_by_name,
         undoReason: row.undo_reason,
+        daysWaiting: daysWaitingOf(
+          row.status,
+          row.shipped_at,
+          timeZone,
+          todayIn(timeZone),
+        ),
         lines,
         ...(money
           ? {

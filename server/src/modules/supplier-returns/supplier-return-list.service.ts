@@ -14,7 +14,14 @@ import {
   orderOf,
   readKeys,
 } from '../../common/sorted-page';
-import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
+import {
+  addDays,
+  dayIn,
+  daysBetween,
+  startOfDayIn,
+  todayIn,
+} from '../../common/today';
+import { timeZoneOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
   products,
@@ -47,10 +54,8 @@ type ListRow = {
   order_id: string | null;
   order_number: string | null;
   supplier_return_number: string | null;
-  raised_on: string;
   created_at: Date;
   shipped_at: Date | null;
-  days_waiting: number | null;
   sku: string | null;
   product_name: string | null;
   variant_name: string | null;
@@ -147,7 +152,7 @@ export class SupplierReturnListService {
       const nextCursor =
         keyed.length > limit && last ? cursorOf(ORDER, last.keys) : null;
 
-      const today = await todayOf(tx, organizationId);
+      const today = todayIn(timeZone);
       const names = namesIn(locale, organizationId);
       const ids = page.map((row) => sql`${row.id}::uuid`);
       const rows: ListRow[] = ids.length
@@ -155,12 +160,7 @@ export class SupplierReturnListService {
             await tx.execute<ListRow>(sql`
             select sr.id, sr.number, sr.status, sr.partner_id,
               p.name as partner_name, sr.order_id, o.number as order_number,
-              sr.supplier_return_number,
-              (sr.created_at at time zone ${timeZone})::date::text as raised_on,
-              sr.created_at, sr.shipped_at,
-              case when sr.status = 'sent' then
-                ${today}::date - (sr.shipped_at at time zone ${timeZone})::date
-              end as days_waiting,
+              sr.supplier_return_number, sr.created_at, sr.shipped_at,
               first.sku, first.product_name, first.variant_name,
               first.quantity, first.unit_of_measure,
               lc.line_count,
@@ -221,10 +221,15 @@ export class SupplierReturnListService {
             orderId: row.order_id,
             orderNumber: row.order_number,
             supplierReturnNumber: row.supplier_return_number,
-            raisedOn: row.raised_on,
+            raisedOn: dayIn(timeZone, row.created_at),
             createdAt: new Date(row.created_at),
             shippedAt: row.shipped_at && new Date(row.shipped_at),
-            daysWaiting: row.days_waiting,
+            daysWaiting: daysWaitingOf(
+              row.status,
+              row.shipped_at,
+              timeZone,
+              today,
+            ),
             goods:
               row.sku === null
                 ? null
@@ -243,6 +248,22 @@ export class SupplierReturnListService {
       };
     });
   }
+}
+
+/**
+ * While a return waits for its supplier, the days since it was shipped
+ * back, in the organization's days (ADR-072), by the server's one reading
+ * of a day (today.ts), never Postgres's: the list and the return's page
+ * both say it. Null in any other status.
+ */
+export function daysWaitingOf(
+  status: SupplierReturnStatus,
+  shippedAt: Date | string | null,
+  timeZone: string,
+  today: string,
+): number | null {
+  if (status !== 'sent' || shippedAt === null) return null;
+  return daysBetween(dayIn(timeZone, shippedAt), today);
 }
 
 /** Each quick filter's count, with the other filters but the status. */
@@ -268,7 +289,9 @@ async function countsOf(
 /**
  * The filters a list keeps besides its status, so its counts follow them:
  * the organization, the supplier, the purchase, the day raised in the
- * organization's days, and the search.
+ * organization's days, and the search. A day is the moments from its
+ * start to the next day's, in the organization's zone, worked out by
+ * today.ts and never by `at time zone` (ADR-072).
  */
 function keptBy(
   query: SupplierReturnFiltersDto,
@@ -276,13 +299,16 @@ function keptBy(
   timeZone: string,
 ): SQL[] {
   const org = sql`${organizationId}::uuid`;
-  const raisedOn = sql`(sr.created_at at time zone ${timeZone})::date`;
   return [
     sql`sr.organization_id = ${org}`,
     query.partnerId ? sql`sr.partner_id = ${query.partnerId}::uuid` : undefined,
     query.orderId ? sql`sr.order_id = ${query.orderId}::uuid` : undefined,
-    query.from ? sql`${raisedOn} >= ${query.from}::date` : undefined,
-    query.to ? sql`${raisedOn} <= ${query.to}::date` : undefined,
+    query.from
+      ? sql`sr.created_at >= ${startOfDayIn(timeZone, query.from).toISOString()}::timestamptz`
+      : undefined,
+    query.to
+      ? sql`sr.created_at < ${startOfDayIn(timeZone, addDays(query.to, 1)).toISOString()}::timestamptz`
+      : undefined,
     query.search ? found(searchTerms(query.search), organizationId) : undefined,
   ].filter((filter): filter is SQL => filter !== undefined);
 }

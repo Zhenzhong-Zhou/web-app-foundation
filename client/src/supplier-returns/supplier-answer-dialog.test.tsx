@@ -78,6 +78,7 @@ const SENT: SupplierReturnDetail = {
   undoneAt: null,
   undoneByName: null,
   undoReason: null,
+  daysWaiting: null,
   lines: [VITAMIN, SYRUP],
   creditExpected: [{ currency: 'CAD', amount: '50.40' }],
   valueLeft: { currency: 'CAD', amount: '58.40' },

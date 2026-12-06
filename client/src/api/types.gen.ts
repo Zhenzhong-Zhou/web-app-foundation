@@ -4353,6 +4353,7 @@ export type SupplierReturnDetail = {
   undoneAt: string | null;
   undoneByName: string | null;
   undoReason: string | null;
+  daysWaiting: number | null;
   lines: Array<SupplierReturnLine>;
   creditExpected?: Array<SupplierReturnMoney>;
   valueLeft?: SupplierReturnMoney | null;

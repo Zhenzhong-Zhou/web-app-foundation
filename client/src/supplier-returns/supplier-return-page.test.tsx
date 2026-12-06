@@ -35,6 +35,7 @@ const OPEN: SupplierReturnDetail = {
   undoneAt: null,
   undoneByName: null,
   undoReason: null,
+  daysWaiting: null,
   lines: [
     {
       id: 'srl-1',
@@ -155,10 +156,16 @@ describe('SupplierReturnPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('says how many days it has waited once sent', async () => {
+  it('says how many days it has waited once sent, as the server counts them', async () => {
     const sentAt = new Date(Date.now() - 12 * 86_400_000).toISOString();
     renderPage(
-      { ...OPEN, status: 'sent', shippedAt: sentAt, shippedByName: 'Dock' },
+      {
+        ...OPEN,
+        status: 'sent',
+        shippedAt: sentAt,
+        shippedByName: 'Dock',
+        daysWaiting: 12,
+      },
       ['orders.view'],
     );
     expect(
@@ -404,6 +411,7 @@ describe('SupplierReturnPage', () => {
       status: 'sent',
       carrier: 'Purolator',
       shippedAt: '2026-12-05T18:00:00.000Z',
+      daysWaiting: 0,
       shippedByName: 'Dock Hand',
     };
     const sent: unknown[] = [];
@@ -415,6 +423,7 @@ describe('SupplierReturnPage', () => {
             ? {
                 ...SENT,
                 status: 'open',
+                daysWaiting: null,
                 undoneAt: '2026-12-06T18:00:00.000Z',
                 undoneByName: 'Demo Owner',
                 undoReason: 'Recorded a day early',
@@ -471,6 +480,7 @@ describe('SupplierReturnPage', () => {
       status: 'sent',
       carrier: 'Purolator',
       shippedAt: '2026-12-05T18:00:00.000Z',
+      daysWaiting: 0,
       shippedByName: 'Dock Hand',
     };
     const sent: unknown[] = [];
@@ -521,6 +531,7 @@ describe('SupplierReturnPage', () => {
       ...OPEN,
       status: 'sent',
       shippedAt: '2026-12-05T18:00:00.000Z',
+      daysWaiting: 0,
       shippedByName: 'Dock Hand',
     };
     const { unmount } = renderPage(SENT, [
@@ -552,11 +563,13 @@ describe('SupplierReturnPage', () => {
       ...OPEN,
       status: 'sent',
       shippedAt: '2026-12-05T18:00:00.000Z',
+      daysWaiting: 0,
       shippedByName: 'Dock Hand',
     };
     const CLOSED: SupplierReturnDetail = {
       ...SENT,
       status: 'closed',
+      daysWaiting: null,
       closedAt: '2026-12-17T18:00:00.000Z',
       lines: [{ ...OPEN.lines[0]!, answer: 'credit' }],
       credits: [

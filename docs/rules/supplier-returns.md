@@ -538,11 +538,14 @@ purchase's line is below.
 - **Its filters are a status, a supplier, a purchase, the day raised and
   a search** over either number, the supplier, an item's names and code
   and a lot's codes, as every search matches each; the counts follow all
-  but the status. Its export is every return the filters keep, in the
+  but the status. The day raised and the days waiting are the
+  organization's days as the server reads a day, on the list and on the
+  return's page alike, never Postgres's. Its export is every return the filters keep, in the
   list's words, a line for each currency its credit is expected in.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "filters by status, supplier, purchase, the day raised and a search over either number, the supplier, an item and a lot, the counts following all but the status" ·
+  [test](../../server/test/supplier-return-reads.e2e-spec.ts) "says the day raised and the days waiting in the organization’s days near midnight, on the list, in its day filter and on the return’s page, as the server reads a day (ADR-072)" ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "exports every return the filters keep, in the list’s words, a line for each currency its credit is expected in" ·
   MC-4404
 - **A return is seen with the orders,** its list, export, lookup and

@@ -47,7 +47,6 @@ import { MoveStockDialog } from '../inventory/move-stock-dialog';
 import { placeName } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
 import { isZero, toScaled } from '../lib/decimal';
-import { daysUntil } from '../lib/expiry';
 import {
   displayQuantity,
   formatDate,
@@ -280,19 +279,16 @@ export function SupplierReturnPage() {
         headingRef={title}
         status={{
           label:
-            supplierReturn.status === 'sent' && supplierReturn.shippedAt
+            supplierReturn.daysWaiting !== null
               ? `${status.label}${SEPARATOR}${intl.formatMessage(
                   {
                     id: 'supplierReturns.daysWaiting',
                     defaultMessage:
                       '{days, plural, =0 {since today} one {# day} other {# days}}',
                   },
-                  {
-                    // The organization's days (ADR-072), as the list counts.
-                    days: -daysUntil(
-                      organizationDayOf(supplierReturn.shippedAt),
-                    ),
-                  },
+                  // The server's count, in the organization's days
+                  // (ADR-072), as the list's.
+                  { days: supplierReturn.daysWaiting },
                 )}`
               : status.label,
           color: status.color,

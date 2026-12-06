@@ -28548,6 +28548,12 @@
               "null"
             ]
           },
+          "daysWaiting": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -28609,6 +28615,7 @@
           "undoneAt",
           "undoneByName",
           "undoReason",
+          "daysWaiting",
           "lines",
           "credits"
         ]

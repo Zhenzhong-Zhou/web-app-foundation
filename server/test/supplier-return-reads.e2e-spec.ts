@@ -402,6 +402,50 @@ describe('Supplier returns read (e2e)', () => {
       expect(searched.counts).toMatchObject({ open: 1, sent: 0, all: 1 });
     });
 
+    it('says the day raised and the days waiting in the organization’s days near midnight, on the list, in its day filter and on the return’s page, as the server reads a day (ADR-072)', async () => {
+      const w = await world('alpha');
+      await w.org.agent
+        .patch('/v1/organization')
+        .send({ timeZone: 'America/Vancouver' })
+        .expect(204);
+      const one = await raise(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '1')],
+      });
+      await shipBack(w, one.id);
+      // 06:30 UTC on 15 June is 23:30 on 14 June in Vancouver (UTC−7), and
+      // the shipping the same: a UTC day would say 15 June for both.
+      const raised = '2026-06-15T06:30:00.000Z';
+      await dated(one.id, raised, raised);
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Vancouver',
+      }).format(new Date());
+      const waited = Math.round(
+        (Date.parse(`${today}T00:00:00Z`) -
+          Date.parse('2026-06-14T00:00:00Z')) /
+          86_400_000,
+      );
+
+      const [row] = (await listOf(w)).entries;
+      expect(row).toMatchObject({
+        raisedOn: '2026-06-14',
+        daysWaiting: waited,
+      });
+      const numbers = (page: Page) => page.entries.map((each) => each.number);
+      expect(
+        numbers(await listOf(w, '?from=2026-06-14&to=2026-06-14')),
+      ).toEqual([one.number]);
+      expect(numbers(await listOf(w, '?from=2026-06-15'))).toEqual([]);
+      expect(numbers(await listOf(w, '?to=2026-06-13'))).toEqual([]);
+
+      const detail = body<{
+        supplierReturn: { daysWaiting: number | null };
+      }>(
+        await w.org.agent.get(`/v1/supplier-returns/${one.id}`).expect(200),
+      ).supplierReturn;
+      expect(detail.daysWaiting).toBe(waited);
+    });
+
     it('pages by its cursor, never repeating or skipping a row, and refuses a cursor of another list', async () => {
       const w = await world('alpha');
       await four(w);

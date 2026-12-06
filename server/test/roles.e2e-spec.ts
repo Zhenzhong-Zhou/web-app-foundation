@@ -1326,6 +1326,7 @@ describe('Roles (e2e)', () => {
         'supplierReturn.credits[].currency',
         'supplierReturn.credits[].kind',
         'supplierReturn.credits[].reference',
+        'supplierReturn.daysWaiting',
         'supplierReturn.id',
         'supplierReturn.lines',
         'supplierReturn.lines[].answer',

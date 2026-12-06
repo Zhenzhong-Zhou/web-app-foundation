@@ -151,6 +151,12 @@ export class SupplierReturnDetail {
   undoneAt!: Date | null;
   undoneByName!: string | null;
   undoReason!: string | null;
+  /**
+   * While it waits for the supplier, the days since it was shipped back,
+   * in the organization's days (ADR-072), as the list says; null in any
+   * other status.
+   */
+  daysWaiting!: number | null;
   lines!: SupplierReturnLine[];
   /**
    * The credit expected, one a currency, from the lines that say Credit,

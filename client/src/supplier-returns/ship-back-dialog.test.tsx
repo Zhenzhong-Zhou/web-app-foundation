@@ -33,6 +33,7 @@ const RETURN: SupplierReturnDetail = {
   undoneAt: null,
   undoneByName: null,
   undoReason: null,
+  daysWaiting: null,
   lines: [
     {
       id: 'srl-1',
