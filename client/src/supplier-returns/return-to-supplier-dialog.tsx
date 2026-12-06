@@ -28,6 +28,7 @@ import type {
   SupplierReturnEnvelope,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
+import { ExpiryChip } from '../components/expiry-chip';
 import { FormError } from '../components/form-error';
 import { LotLink } from '../components/lot-link';
 import { Reference } from '../components/reference';
@@ -37,7 +38,6 @@ import { api } from '../lib/api';
 import { sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
-  formatDay,
   formatMoney,
   NO_VALUE,
   SEPARATOR,
@@ -48,6 +48,7 @@ import {
   FIRST_TERMS,
   isMore,
   type LineTerms,
+  otherNeedsNote,
   type RaiseBody,
   type RaiseLine,
   readQuantity,
@@ -515,7 +516,13 @@ function ReturnableLine({
                       />
                     </TableCell>
                     <TableCell>
-                      {lot.expiresAt ? formatDay(lot.expiresAt) : NO_VALUE}
+                      {/* An expired lot marked as everywhere else, since
+                          it goes back first (review 44). */}
+                      {lot.expiresAt ? (
+                        <ExpiryChip expiresAt={lot.expiresAt} expiry="date" />
+                      ) : (
+                        NO_VALUE
+                      )}
                     </TableCell>
                     <TableCell align="right">
                       {displayQuantity(lot.came)}
@@ -674,9 +681,11 @@ function check(
       ] = words.nothing();
     }
   }
-  if (lines.some((line) => line.reason === 'other') && note.trim() === '') {
-    errors['return-note'] = words.otherNeedsNote();
-  }
+  const noteNeeded = otherNeedsNote(
+    lines.map((line) => line.reason),
+    note,
+  );
+  if (noteNeeded) errors['return-note'] = noteNeeded;
 
   return {
     body:
@@ -732,12 +741,6 @@ function intlWords() {
       intl.formatMessage({
         id: 'supplierReturns.raise.nothing',
         defaultMessage: 'Say how much of at least one item goes back.',
-      }),
-    otherNeedsNote: () =>
-      intl.formatMessage({
-        id: 'supplierReturns.raise.otherNeedsNote',
-        defaultMessage:
-          'A line whose reason is Other needs a note saying why it goes back.',
       }),
   };
 }

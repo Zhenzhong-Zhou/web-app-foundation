@@ -28,6 +28,7 @@ import { useVariants } from '../lib/use-variants';
 import {
   FIRST_TERMS,
   type LineTerms,
+  otherNeedsNote,
   type RaiseBody,
   readQuantity,
 } from './raise-body';
@@ -203,13 +204,8 @@ export function NoPurchaseReturnDialog({
         defaultMessage: 'Give the price’s currency, such as CAD.',
       });
     }
-    if (terms.reason === 'other' && note.trim() === '') {
-      found.note = intl.formatMessage({
-        id: 'supplierReturns.raise.otherNeedsNote',
-        defaultMessage:
-          'A line whose reason is Other needs a note saying why it goes back.',
-      });
-    }
+    const noteNeeded = otherNeedsNote([terms.reason], note);
+    if (noteNeeded) found.note = noteNeeded;
     setErrors(found);
     const first = (Object.keys(FIELD_ID) as Field[]).find(
       (field) => found[field],

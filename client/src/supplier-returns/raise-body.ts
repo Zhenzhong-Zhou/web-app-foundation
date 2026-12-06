@@ -38,6 +38,24 @@ export interface LineTerms {
   answerWanted: SupplierReturnAnswer;
 }
 
+/**
+ * Why the note is needed, or null (ADR-098, A4): a line whose reason is
+ * Other says why in the return's note. The three dialogs that raise or
+ * change a return ask this one rule.
+ */
+export function otherNeedsNote(
+  reasons: (SupplierReturnReason | null)[],
+  note: string,
+): string | null {
+  return reasons.includes('other') && note.trim() === ''
+    ? appIntl().formatMessage({
+        id: 'supplierReturns.raise.otherNeedsNote',
+        defaultMessage:
+          'A line whose reason is Other needs a note saying why it goes back.',
+      })
+    : null;
+}
+
 export const FIRST_TERMS: LineTerms = {
   reason: 'damaged',
   answerWanted: 'credit',

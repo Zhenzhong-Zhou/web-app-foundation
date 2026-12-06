@@ -21,7 +21,12 @@ import { Reference } from '../components/reference';
 import { api } from '../lib/api';
 import { formatQuantity, toApiDecimal } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
-import { type LineTerms, type RaiseLine, readQuantity } from './raise-body';
+import {
+  type LineTerms,
+  otherNeedsNote,
+  type RaiseLine,
+  readQuantity,
+} from './raise-body';
 import { ItemNameCode, TermsFields } from './raise-parts';
 
 const lineField = (line: SupplierReturnLine) => `edit-quantity-${line.id}`;
@@ -174,13 +179,11 @@ export function EditSupplierReturnDialog({
           'Keep at least one line on the return, or cancel the return.',
       });
     }
-    if (lines.some((line) => line.reason === 'other') && note.trim() === '') {
-      found['edit-note'] = intl.formatMessage({
-        id: 'supplierReturns.raise.otherNeedsNote',
-        defaultMessage:
-          'A line whose reason is Other needs a note saying why it goes back.',
-      });
-    }
+    const noteNeeded = otherNeedsNote(
+      lines.map((line) => line.reason),
+      note,
+    );
+    if (noteNeeded) found['edit-note'] = noteNeeded;
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {

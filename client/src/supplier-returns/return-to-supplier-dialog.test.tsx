@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -55,7 +55,8 @@ const PURCHASE: SupplierReturnablePurchase = {
           lotId: 'lot-0403',
           code: 'VC-0403',
           supplierLot: null,
-          expiresAt: '2027-08-31',
+          // Expired: it goes back first, and reads so.
+          expiresAt: '2026-01-31',
           came: '40.0000',
           onReturns: '0.0000',
           canStillGo: '40.0000',
@@ -143,6 +144,16 @@ describe('ReturnToSupplierDialog', () => {
     expect(screen.getByText('Supplier’s lot L2611-A')).toBeVisible();
     expect(screen.getByText('Not available')).toBeVisible();
     expect(screen.getByLabelText('Return CAP-38')).toBeVisible();
+  });
+
+  it('marks an expired lot as the rest of the app does', async () => {
+    server.use(returnable());
+    renderDialog();
+
+    const row = (await screen.findByRole('link', { name: 'VC-0403' })).closest(
+      'tr',
+    )!;
+    expect(within(row).getByText(/^Expired/)).toBeVisible();
   });
 
   it('puts the focus on the lot a lot’s page chose', async () => {
