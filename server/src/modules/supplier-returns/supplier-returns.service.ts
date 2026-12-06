@@ -215,18 +215,7 @@ export class SupplierReturnsService {
   ): Promise<SupplierReturnCreditPreview> {
     assertOneSource(input);
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      let source: ReturnSource;
-      if (input.orderId !== undefined) {
-        const order = await loadOrder(tx, organizationId, input.orderId, {
-          lock: false,
-        });
-        assertReturnablePurchase(order);
-        source = { kind: 'purchase', order, except: null };
-      } else {
-        await this.supplier(tx, organizationId, input.partnerId!);
-        source = { kind: 'stock' };
-      }
-
+      const { source } = await this.sourceOf(tx, organizationId, input, false);
       const lines = await checkedLines(tx, organizationId, input.lines, source);
       const expected = await creditExpected(
         tx,
@@ -466,17 +455,12 @@ export class SupplierReturnsService {
 
     const raised = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        let source: ReturnSource;
-        let partnerId: string;
-        if (input.orderId !== undefined) {
-          const order = await loadOrder(tx, organizationId, input.orderId);
-          assertReturnablePurchase(order);
-          source = { kind: 'purchase', order, except: null };
-          partnerId = order.partnerId;
-        } else {
-          partnerId = await this.supplier(tx, organizationId, input.partnerId!);
-          source = { kind: 'stock' };
-        }
+        const { source, partnerId } = await this.sourceOf(
+          tx,
+          organizationId,
+          input,
+          true,
+        );
 
         const lines = await checkedLines(
           tx,
@@ -635,6 +619,35 @@ export class SupplierReturnsService {
           ),
         );
     });
+  }
+
+  /**
+   * Where a return about to be raised comes from, and its supplier: the
+   * purchase named, held to what may go back (assertReturnablePurchase),
+   * and locked where it is raised, so two returns raised from it at once
+   * each count the other; or the supplier named, with no purchase. The
+   * preview and raising both ask it.
+   */
+  private async sourceOf(
+    tx: Transaction,
+    organizationId: string,
+    input: RaiseSupplierReturnDto,
+    lock: boolean,
+  ): Promise<{ source: ReturnSource; partnerId: string }> {
+    if (input.orderId !== undefined) {
+      const order = await loadOrder(tx, organizationId, input.orderId, {
+        lock,
+      });
+      assertReturnablePurchase(order);
+      return {
+        source: { kind: 'purchase', order, except: null },
+        partnerId: order.partnerId,
+      };
+    }
+    return {
+      source: { kind: 'stock' },
+      partnerId: await this.supplier(tx, organizationId, input.partnerId!),
+    };
   }
 
   /** The supplier of a return with no purchase: this organization's (400). */
