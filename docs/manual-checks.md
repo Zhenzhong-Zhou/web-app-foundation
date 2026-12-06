@@ -6130,7 +6130,9 @@ site, after a deploy that changes the setting, the route or the relay.
   the RMA's number as a link, Open and "2 expected, 0 back, 2 still to
   come", and Came back, "Nothing has come back yet.". Take a return,
   from the tab or Items: its first line reads "The goods are here. This
-  puts them back into stock.", Return authorization reads the RMA's
+  records them coming back, at the place you put them in.", and its last
+  "They are not ready to sell from there: …", the two agreeing; opened
+  from the RMA, its lines come first. Return authorization reads the RMA's
   number · 2 still expected, chosen by itself, and each lot is a link to
   its page. Choose No authorization: one amber line, "RMA-… is open for
   this order. A return with no authorization earns no credit until it

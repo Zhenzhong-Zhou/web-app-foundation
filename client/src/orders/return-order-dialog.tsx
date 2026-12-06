@@ -373,7 +373,7 @@ export function ReturnOrderDialog({
               {intl.formatMessage({
                 id: 'orders.return.moment',
                 defaultMessage:
-                  'The goods are here. This puts them back into stock.',
+                  'The goods are here. This records them coming back, at the place you put them in.',
               })}
             </Typography>
 
@@ -502,7 +502,20 @@ export function ReturnOrderDialog({
               </Alert>
             )}
 
-            {lines?.map((line) => {
+            {/* An RMA's own lines first, the order's others after
+                (review 17), as it is opened from that RMA. */}
+            {(rmaLines
+              ? [...(lines ?? [])].sort(
+                  (a, b) =>
+                    Number(
+                      rmaLines.some((rma) => rma.orderLineId === b.lineId),
+                    ) -
+                    Number(
+                      rmaLines.some((rma) => rma.orderLineId === a.lineId),
+                    ),
+                )
+              : lines
+            )?.map((line) => {
               const authorized = rmaLines?.find(
                 (rmaLine) => rmaLine.orderLineId === line.lineId,
               );
@@ -740,7 +753,7 @@ export function ReturnOrderDialog({
               {intl.formatMessage({
                 id: 'orders.return.notRestocked',
                 defaultMessage:
-                  'Nothing is restocked here. Once checked, move it to a shelf, or correct the count if it is being written off.',
+                  'They are not ready to sell from there: once checked, move them to a shelf, or correct the count if they are being written off.',
               })}
             </Typography>
           </Stack>

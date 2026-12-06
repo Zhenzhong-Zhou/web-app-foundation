@@ -258,7 +258,9 @@ test('row 15: Take a return from a sale’s Returns tab opens with its one open 
 
   const dialog = page.getByRole('dialog', { name: 'Take a return' });
   await expect(
-    dialog.getByText('The goods are here. This puts them back into stock.'),
+    dialog.getByText(
+      'The goods are here. This records them coming back, at the place you put them in.',
+    ),
   ).toBeVisible();
   await expect(
     dialog.getByRole('combobox', { name: /Return authorization/ }),

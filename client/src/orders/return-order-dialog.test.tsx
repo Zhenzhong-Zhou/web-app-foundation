@@ -1,4 +1,9 @@
-import { render as renderBare, screen, within } from '@testing-library/react';
+import {
+  render as renderBare,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
@@ -334,7 +339,9 @@ describe('ReturnOrderDialog', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getAllByText(/./, { selector: 'p' })[0],
-    ).toHaveTextContent('The goods are here. This puts them back into stock.');
+    ).toHaveTextContent(
+      'The goods are here. This records them coming back, at the place you put them in.',
+    );
     expect(await screen.findByRole('link', { name: 'LATE' })).toHaveAttribute(
       'href',
       '/lots/lot-late',
@@ -437,6 +444,49 @@ describe('ReturnOrderDialog', () => {
    * chosen among several; and after the box that brings the last of it
    * back, the message says so and offers the way to it.
    */
+  it('lists the authorization’s own lines first when opened from it', async () => {
+    answer([rma('rma-14', 'RMA-000014')]);
+    server.use(
+      http.get('/api/v1/return-authorizations/:id', () =>
+        HttpResponse.json({
+          returnAuthorization: {
+            ...rma('rma-14', 'RMA-000014'),
+            allBack: false,
+            invoiceId: null,
+            invoiceNumber: null,
+            sendBackTo: null,
+            note: null,
+            closedAt: null,
+            cancelledAt: null,
+            lines: [
+              {
+                id: 'ral-1',
+                orderLineId: 'l-scoop',
+                variantId: 'v-scoop',
+                sku: 'SCOOP',
+                description: 'Scoop',
+                quantity: '2.0000',
+                quantityReceived: '0.0000',
+                quantityCredited: '0.0000',
+                resolution: 'credit',
+              },
+            ] as ReturnAuthorizationDetail['lines'],
+          } satisfies ReturnAuthorizationDetail,
+        }),
+      ),
+    );
+    render(dialogOf({ rmaId: 'rma-14' }));
+
+    await screen.findByLabelText('Return SCOOP');
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByText(/^(FOCUS-60CT|SCOOP)$/)
+          .map((code) => /^(FOCUS-60CT|SCOOP)/.exec(code.textContent!)![1]),
+      ).toEqual(['SCOOP', 'FOCUS-60CT']),
+    );
+  });
+
   it('starts on the authorization it was opened from, and after the last box says everything is back, with Open', async () => {
     const user = userEvent.setup();
     const sent = answer(
