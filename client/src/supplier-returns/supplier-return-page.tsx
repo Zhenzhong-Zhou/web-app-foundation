@@ -658,10 +658,17 @@ function Fields({
               {[
                 formatDay(organizationDayOf(supplierReturn.shippedAt!)),
                 supplierReturn.carrier,
-                supplierReturn.trackingNumber,
               ]
                 .filter(Boolean)
                 .join(SEPARATOR)}
+              {/* Kept whole: a tracking number cut at its hyphen is copied
+                  wrong (review 19). */}
+              {supplierReturn.trackingNumber && (
+                <>
+                  {SEPARATOR}
+                  <Reference>{supplierReturn.trackingNumber}</Reference>
+                </>
+              )}
               {onEditDetails && (
                 <Button
                   variant="text"

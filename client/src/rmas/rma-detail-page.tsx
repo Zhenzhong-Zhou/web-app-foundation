@@ -468,10 +468,17 @@ export function RmaDetailPage() {
               component={RouterLink}
               to={`/invoices/${invoice.id}?credit=${rma.id}`}
             >
-              {intl.formatMessage(
-                { id: 'rmas.creditOn', defaultMessage: 'Credit on {number}' },
-                { number: <Reference>{invoice.number}</Reference> },
-              )}
+              {/* One span: a button lays its children out as a row, which
+                  drops the space before the number (review 19). */}
+              <span>
+                {intl.formatMessage(
+                  {
+                    id: 'rmas.creditOn',
+                    defaultMessage: 'Credit on {number}',
+                  },
+                  { number: <Reference>{invoice.number}</Reference> },
+                )}
+              </span>
             </Button>
           ))}
         </Stack>
