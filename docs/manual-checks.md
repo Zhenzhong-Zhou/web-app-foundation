@@ -5835,7 +5835,7 @@ site, after a deploy that changes the setting, the route or the relay.
 - **MC-4401** *(ADR-098, R1, R2)* Only what came can go back. On a
   confirmed purchase that received 100 of an item and 30 and 18 of a
   tracked one's two lots, raise a supplier return for 60 of the first and
-  10 of the first lot: it takes the next SR- number, reads Open, and
+  10 of the first lot: it takes the next SR- number, reads To ship back, and
   Inventory, Stock value and Reorder are as they were. Raise a second for
   41 of the first item: refused, "Only 40 more of … can go back on PO-…
   100 were received and 60 are already on returns.", and nothing is
@@ -5856,12 +5856,12 @@ site, after a deploy that changes the setting, the route or the relay.
   the 8 leave the place not available first, then 2 from the shelf; the
   purchase's Received stays and Returned reads 12 and 10; Movements has
   three rows, Returned to supplier; the Activity log reads "Supplier
-  return shipped back" with what left; it reads Sent, waiting for the
+  return shipped back" with what left; it reads Waiting for the
   supplier. With a confirmed sale holding all but 5 of the item, a
   return of 12 from the shelf is refused, "Only 5 of … can go: … are
   held for SO-…"; moved to the place not available first, it goes. An
   expired lot goes. Undo ship back with a reason: each lot is back on
-  the shelf it left, Returned falls, it reads Open again, and Stock
+  the shelf it left, Returned falls, it reads To ship back again, and Stock
   value is what it was before, 110.00 for 20 bought at 5.00 and 6.00
   with 4 shipped back and undone. Of 10 received with no price, 4
   shipped back, then Set cost 5.00 on the receipt: Stock value reads
@@ -5880,8 +5880,8 @@ site, after a deploy that changes the setting, the route or the relay.
   line being among them. Record the answer, the 12 Credit with a credit
   note of 45.40 and "Restocking fee, 10%", the 4 Replace: it reads
   Closed, the credit 5.00 less than the 50.40 expected; Undo ship back
-  is refused; Remove the answer and it reads Sent, waiting for the
-  supplier, again, and the undo goes. Of 10 at 5.00 and 10 at 6.00, 4
+  is refused; Remove the answer and it reads Waiting for the
+  supplier again, and the undo goes. Of 10 at 5.00 and 10 at 6.00, 4
   returned from the first purchase for a credit: 20.00 expected, 22.00
   left, a difference of -2.00, read as "Value that left stock, at cost"
   and "Credit expected less cost, not owed". A role with prices and no
@@ -5969,7 +5969,7 @@ site, after a deploy that changes the setting, the route or the relay.
   while it is worked out, the line's "CA$50.40, at CA$4.20 each, the
   line's price" beside it; a role without See prices sees neither. Raise
   return: the return's page, SR-…, focus on its title, "Return raised.
-  Ship it back when the goods leave.", Open, the supplier and the
+  Ship it back when the goods leave.", To ship back, the supplier and the
   purchase as links, raised on the day by whom, the supplier's return
   number, the lines with their lots as links, the reason and Credit, and
   the credit expected; Print opens the paper; Inventory is as it was;
@@ -5986,7 +5986,7 @@ site, after a deploy that changes the setting, the route or the relay.
   purchase, found by its number or supplier, or No purchase order. A
   role with Orders' view alone reads the page with no Edit or Cancel and
   "Your role does not include changing supplier returns. To do more,
-  ask …". Once shipped back, the status reads "Sent, waiting for the
+  ask …". Once shipped back, the status reads "Waiting for the
   supplier · N days", counted in the organization's days. An item's
   Where it stands, with expired stock not usable, says to send it back
   to its supplier from its lot's page or write it off. In Français and
@@ -6018,7 +6018,7 @@ site, after a deploy that changes the setting, the route or the relay.
   first, then ship it back.", with Edit the return, and Ship back off;
   with none, "None of lot … is on hand.", with See the lot. Ship back
   with a carrier and Collected by: "Shipped back. SR-… now waits for
-  …", focus on its title, "Sent, waiting for the supplier · since
+  …", focus on its title, "Waiting for the supplier · since
   today", Shipped back with the day and the carrier, Collected by;
   Inventory falls and the purchase's Returned rises. Edit shipment
   details: add the tracking number, and the page and the paper read it.
@@ -6030,7 +6030,7 @@ site, after a deploy that changes the setting, the route or the relay.
   Print, on the page and never in the dialog, opens the PDF
   in a new tab. More, then Undo ship back: "Undo ship back · SR-…", Why
   required; undone, "Ship back undone. SR-… is open again.", focus on its
-  title, Open, the ship back struck through with who and when, "Undone …
+  title, To ship back, the ship back struck through with who and when, "Undone …
   by …: the reason given. Each lot went back on the shelf it left.", and
   Inventory as it was. A role without Ship (a buyer) has no Ship back…
   and reads "Your role does not include shipping goods back to a
@@ -6169,7 +6169,7 @@ site, after a deploy that changes the setting, the route or the relay.
   days, then **SR-000001**, To ship back, and **SR-000003**, Closed.
   Open SR-000001: Open, 12 of ZN-2609 damaged, the amber line saying how
   many of them a sale could still pick, 12, with Move…, which opens
-  Inventory's own Move for that lot. Open SR-000002: Sent, waiting for the
+  Inventory's own Move for that lot. Open SR-000002: Waiting for the
   supplier, RMA-48213, Purolator, PUR-7301-2288, Collected by Marcus Webb,
   Print opening the paper with them, and Undo ship back under More. Open
   SR-000003: Closed; Credit "Credit note CN-20418 · … · CA$64.80"; Expected

@@ -8,7 +8,7 @@ import { fulfillmentLabel, orderStatusLabel } from '../orders/status';
 import { KIND_LABELS } from '../search/lookup-kinds';
 import { lookupLongEnough } from '../search/lookup-minimum';
 import { useLookup } from '../search/use-lookup';
-import { supplierReturnListStatus } from '../supplier-returns/words';
+import { supplierReturnStatusWord } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
 import { lotExpiryPart } from './lot-expiry';
 import { wasCode } from './was-code';
@@ -132,7 +132,7 @@ export function MovementFinder({
         result.title,
         result.detail,
         result.status &&
-          supplierReturnListStatus(result.status as SupplierReturnStatus),
+          supplierReturnStatusWord(result.status as SupplierReturnStatus),
       ]
         .filter(Boolean)
         .join(SEPARATOR);

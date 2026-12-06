@@ -11,14 +11,16 @@ How this file is kept is in the [README](README.md).
 
 A supplier return is raised before anything moves: nothing in stock, its
 value or any count changes until it is shipped back. A return has four
-statuses, and says in words what it waits for:
+statuses, and says in words what it waits for, the same words on its
+page, its list and export, the purchase's tab, the lookup and every
+refusal:
 
-| Status | The page reads | The list and export read | Means |
-| --- | --- | --- | --- |
-| `open` | Open | To ship back | Raised, editable, holding no stock. |
-| `sent` | Sent, waiting for the supplier | Waiting for the supplier | Shipped back, its answer not yet recorded. |
-| `closed` | Closed | Closed | Every line has its answer, or Ship back closed it on Nothing. |
-| `cancelled` | Cancelled | Cancelled | Cancelled while open; its quantities are free again. |
+| Status | It reads | Means |
+| --- | --- | --- |
+| `open` | To ship back | Raised, editable, holding no stock. |
+| `sent` | Waiting for the supplier | Shipped back, its answer not yet recorded. |
+| `closed` | Closed | Every line has its answer, or Ship back closed it on Nothing. |
+| `cancelled` | Cancelled | Cancelled while open; its quantities are free again. |
 
 A customer's return, the authorization it is taken against and the
 credit note for it are [Return authorizations'](return-authorizations.md),

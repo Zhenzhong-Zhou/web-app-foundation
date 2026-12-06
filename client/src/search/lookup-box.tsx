@@ -39,7 +39,7 @@ import { RECENT_PATHS, type RecentEntry } from '../lib/recent';
 import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
 import { productTypeIcon, typeAfter } from '../products/product-types';
-import { supplierReturnListStatus } from '../supplier-returns/words';
+import { supplierReturnStatusWord } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
 import { KIND_LABELS, LIST_LABELS, listOf, pathOf } from './lookup-kinds';
 import { lookupLongEnough } from './lookup-minimum';
@@ -381,7 +381,7 @@ function LookupField({
                         option.result.status && (
                           <>
                             {SEPARATOR}
-                            {supplierReturnListStatus(
+                            {supplierReturnStatusWord(
                               option.result.status as SupplierReturnStatus,
                             )}
                           </>

@@ -55,7 +55,7 @@ A supplier return says which goods go back to a supplier, and why. It has a numb
 2. For each item, type how much goes back. A line may return what the purchase received, less what other returns already hold; for an item tracked by lot, the dialog lists the lots that purchase received, with how much came on it and how much is on hand.
 3. Choose each line’s **Reason**: **Damaged**, **Wrong item**, **Too many delivered**, **Expired or quality**, **Recalled by the supplier** or **Other**, which needs a note. Choose the **Answer wanted**: **Credit**, **Replace** or **Nothing**.
 4. Type the **Supplier’s return number** if they gave you one, since many suppliers refuse goods that arrive without it. It can be added later.
-5. Press **Raise return**. The return reads **Open**, and nothing has left stock. For whoever may see prices, **Credit expected, before tax** shows what each currency should come back, worked out by the server from the price each line was bought at, never from the cost it leaves stock at.
+5. Press **Raise return**. The return reads **To ship back**, and nothing has left stock. For whoever may see prices, **Credit expected, before tax** shows what each currency should come back, worked out by the server from the price each line was bought at, never from the cost it leaves stock at.
 
 The same dialog opens from **Return to supplier…** on a lot’s page and in a row’s Actions on [Inventory](/inventory): a lot received on one purchase opens that purchase’s dialog with the lot chosen, and any other stock the dialog with no purchase. **New supplier return**, on To suppliers, asks which purchase, or **No purchase order**. A return with no purchase is for stock that came with no order here: it names the supplier, offering first whoever the stock was received from, takes a price you type for the credit expected, or none, and is held to what is on hand.
 
@@ -70,7 +70,7 @@ While a return is open, **Edit** changes its lines and its supplier’s return n
 3. Add the **Carrier**, the **Tracking number** and **Collected by**, the name on the signed paper, if you have them. All three are optional and can be added later. Once shipped back, **Print** on the return’s page gives the Supplier return PDF that travels with the goods, with what you typed.
 4. Press **Ship back**.
 
-Stock falls by lot and shelf, **Returned** rises on the purchase’s line beside **Received**, which never falls, and the return reads **Sent, waiting for the supplier**, with the days it has waited. A return whose every line says Nothing closes here, since the supplier has nothing to answer. Movements shows each lot’s leaving as **Returned to supplier**, and [Trace a lot](/lots#trace) lists it apart from the customers a recall reaches.
+Stock falls by lot and shelf, **Returned** rises on the purchase’s line beside **Received**, which never falls, and the return reads **Waiting for the supplier**, with the days it has waited. A return whose every line says Nothing closes here, since the supplier has nothing to answer. Movements shows each lot’s leaving as **Returned to supplier**, and [Trace a lot](/lots#trace) lists it apart from the customers a recall reaches.
 
 Any lot and any place may go, an expired lot and stock at a place marked not available included: this is their way out. Only stock held for a confirmed sale or issued to a run is refused, and the line names the lot, the gap and what to do. A return goes back once and whole: where less is on hand than it sends, the dialog says so and offers **Edit the return**; edit it to what leaves, then ship it back. A missing supplier’s return number is one amber line, never a refusal, with **Add it**; where your organization has turned on **Ship back needs the supplier’s return number**, on [Organization](/settings/organization) under Stock, the line is red and **Ship back** stays off until the number is added.
 
@@ -103,7 +103,7 @@ A line whose answer wanted is **Replace** comes again on its purchase: from its 
 - **Closed**: finished. What was received and credited stays.
 - **Cancelled**: it never happened.
 - **Supplier return**: goods going back to a supplier, with a number of its own. It is not a return authorization, which is a customer’s.
-- **To ship back** and **Waiting for the supplier**: a supplier return not yet shipped, and one shipped and waiting; its own page says **Open** and **Sent, waiting for the supplier**.
+- **To ship back** and **Waiting for the supplier**: a supplier return not yet shipped, and one shipped and waiting; its own page says the same.
 - **Supplier’s return number**: the supplier’s own number for the return, their RMA, which many suppliers ask for before they take the goods.
 
 ## If something is refused {#refused}

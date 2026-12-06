@@ -234,7 +234,7 @@ test('Raise return: the return’s page with its number, focus on its title, sto
   await expect(
     page.getByText('Return raised. Ship it back when the goods leave.'),
   ).toBeVisible();
-  await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  await expect(page.getByText('To ship back', { exact: true })).toBeVisible();
   await expect(page.getByText('PX-RMA-8821')).toBeVisible();
   await expect(page.getByRole('link', { name: 'VC-0402' })).toBeVisible();
   expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(before);
@@ -447,9 +447,7 @@ test('Ship back: stock falls, the purchase’s Returned rises, it waits for its 
   await expect(
     page.getByRole('heading', { level: 1, name: supplierReturn.number }),
   ).toBeFocused();
-  await expect(
-    page.getByText(/^Sent, waiting for the supplier · /),
-  ).toBeVisible();
+  await expect(page.getByText(/^Waiting for the supplier · /)).toBeVisible();
   await expect(page.getByText(/Purolator/)).toBeVisible();
   expect(await onHand(freshOrg.api, seeded.lot0402)).toEqual(['48.0000']);
   expect(await returnedOn(freshOrg.api, seeded.orderId)).toBe('12.0000');
@@ -554,9 +552,7 @@ test('a waiting return’s Print opens the paper in a new tab (row 9)', async ({
   );
   await signInAs(page, freshOrg.api);
   await page.goto(`/supplier-returns/${supplierReturn.id}`);
-  await expect(
-    page.getByText(/^Sent, waiting for the supplier · /),
-  ).toBeVisible();
+  await expect(page.getByText(/^Waiting for the supplier · /)).toBeVisible();
 
   const opened = page.waitForEvent('popup');
   const asked = page
@@ -609,7 +605,7 @@ test('a waiting return’s More, then Undo ship back: asks why, each lot back on
   await expect(
     page.getByText(`Ship back undone. ${supplierReturn.number} is open again.`),
   ).toBeVisible();
-  await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  await expect(page.getByText('To ship back', { exact: true })).toBeVisible();
   await expect(page.getByText(/^Shipped back .* · Purolator$/)).toHaveCSS(
     'text-decoration-line',
     'line-through',
@@ -671,9 +667,7 @@ test('a waiting return’s Record the supplier’s answer…: each line’s answ
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(recordAnswer(page)).toBeFocused();
-  await expect(
-    page.getByText(/^Sent, waiting for the supplier · /),
-  ).toBeVisible();
+  await expect(page.getByText(/^Waiting for the supplier · /)).toBeVisible();
 });
 
 test('Save the answer: recorded, the return closed at its title, the credit and how much less came; Back, where it was opened from (row 12)', async ({

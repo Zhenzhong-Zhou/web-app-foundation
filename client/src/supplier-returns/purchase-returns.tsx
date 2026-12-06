@@ -10,7 +10,7 @@ import { organizationDayOf } from '../lib/time-zone';
 import { useResource } from '../lib/use-resource';
 import { STATUS_TONES } from '../theme/status';
 import { Goods, Waiting } from './supplier-returns-tab';
-import { supplierReturnListStatus } from './words';
+import { supplierReturnStatusWord } from './words';
 
 /**
  * A purchase's Returns tab (ADR-098, R8; the first board): each return
@@ -71,7 +71,7 @@ export function PurchaseReturns({ orderId }: { orderId: string }) {
                 </Link>
                 <StatusChip
                   tone={STATUS_TONES.supplierReturn[row.status]}
-                  label={supplierReturnListStatus(row.status)}
+                  label={supplierReturnStatusWord(row.status)}
                 />
                 {row.daysWaiting !== null && (
                   <Typography variant="body2">

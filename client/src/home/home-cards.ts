@@ -90,11 +90,11 @@ const TITLES = defineMessages<HomeKind>({
   },
   returnsOpen: { id: 'rmas.status.open', defaultMessage: 'Open' },
   toShipBack: {
-    id: 'supplierReturns.list.status.open',
+    id: 'supplierReturns.status.open',
     defaultMessage: 'To ship back',
   },
   waitingForSupplier: {
-    id: 'supplierReturns.list.status.sent',
+    id: 'supplierReturns.status.sent',
     defaultMessage: 'Waiting for the supplier',
   },
   production: {

@@ -112,7 +112,7 @@ describe('SupplierReturnPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'SR-000007' }),
     ).toBeVisible();
-    expect(screen.getByText('Open')).toBeVisible();
+    expect(screen.getByText('To ship back')).toBeVisible();
     expect(screen.getByRole('link', { name: 'VC-0402' })).toHaveAttribute(
       'href',
       '/lots/lot-0402',
@@ -169,7 +169,7 @@ describe('SupplierReturnPage', () => {
       ['orders.view'],
     );
     expect(
-      await screen.findByText('Sent, waiting for the supplier · 12 days'),
+      await screen.findByText('Waiting for the supplier · 12 days'),
     ).toBeVisible();
   });
 
@@ -456,7 +456,7 @@ describe('SupplierReturnPage', () => {
     await waitFor(() =>
       expect(sent).toEqual([{ reason: 'Recorded a day early' }]),
     );
-    expect(await screen.findByText('Open')).toBeVisible();
+    expect(await screen.findByText('To ship back')).toBeVisible();
     const struck = screen.getByText(
       /^Shipped back .* by Dock Hand · Purolator$/,
     );
@@ -728,7 +728,7 @@ describe('SupplierReturnPage', () => {
 
     await waitFor(() => expect(posted).toEqual(['answer', 'remove']));
     expect(
-      await screen.findByText(/^Sent, waiting for the supplier · /),
+      await screen.findByText(/^Waiting for the supplier · /),
     ).toBeVisible();
     expect(
       await screen.findByRole('button', {

@@ -60,7 +60,7 @@ import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import { NewSupplierReturnDialog } from './new-supplier-return-dialog';
 import { moneyList } from './raise-body';
-import { NO_UPDATE, supplierReturnListStatus } from './words';
+import { NO_UPDATE, supplierReturnStatusWord } from './words';
 
 const PAGE_SIZE = 25;
 
@@ -140,7 +140,7 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
   const statusLabel = (value: StatusFilter) =>
     value === 'all'
       ? intl.formatMessage({ id: 'invoices.filter.all', defaultMessage: 'All' })
-      : supplierReturnListStatus(value);
+      : supplierReturnStatusWord(value);
   // Each quick filter, its count beside it where the board draws one,
   // saying it counts returns (108a).
   const quick: QuickFilter[] = (['open', 'sent', 'closed', 'all'] as const).map(
@@ -355,7 +355,7 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
                         <TableCell>
                           <StatusChip
                             tone={STATUS_TONES.supplierReturn[row.status]}
-                            label={supplierReturnListStatus(row.status)}
+                            label={supplierReturnStatusWord(row.status)}
                           />
                         </TableCell>
                         <TableCell {...NUMBER_COLUMN}>
@@ -550,7 +550,7 @@ function ReturnCard({
         <Box>
           <StatusChip
             tone={STATUS_TONES.supplierReturn[row.status]}
-            label={supplierReturnListStatus(row.status)}
+            label={supplierReturnStatusWord(row.status)}
           />
         </Box>
         {row.daysWaiting !== null && (

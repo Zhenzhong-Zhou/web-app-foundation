@@ -10,35 +10,23 @@ import type {
 } from '../lib/api-names';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 
-/** A supplier return's status as its page names it, the first board's words. */
+/**
+ * A supplier return's four statuses in one set of words everywhere (ADR-098,
+ * R8; review 8): its page and chip, Returns, To suppliers' list and quick
+ * filters, the purchase's tab, the lookup and Movements' finder; the
+ * server's export and refusals say the same under the same ids.
+ */
 const STATUS = defineMessages({
-  open: { id: 'supplierReturns.status.open', defaultMessage: 'Open' },
+  open: { id: 'supplierReturns.status.open', defaultMessage: 'To ship back' },
   sent: {
     id: 'supplierReturns.status.sent',
-    defaultMessage: 'Sent, waiting for the supplier',
+    defaultMessage: 'Waiting for the supplier',
   },
   closed: { id: 'supplierReturns.status.closed', defaultMessage: 'Closed' },
   cancelled: {
     id: 'supplierReturns.status.cancelled',
     defaultMessage: 'Cancelled',
   },
-});
-
-/**
- * The same four as Returns, To suppliers lists them (ADR-098, R8): Open
- * and Sent as its quick filters and its export name them (glossary).
- */
-const LIST_STATUS = defineMessages({
-  open: {
-    id: 'supplierReturns.list.status.open',
-    defaultMessage: 'To ship back',
-  },
-  sent: {
-    id: 'supplierReturns.list.status.sent',
-    defaultMessage: 'Waiting for the supplier',
-  },
-  closed: STATUS.closed,
-  cancelled: STATUS.cancelled,
 });
 
 /**
@@ -131,9 +119,9 @@ export function supplierReturnStatus(status: SupplierReturnStatus): {
   };
 }
 
-/** A status as Returns, To suppliers names it: To ship back for Open. */
-export function supplierReturnListStatus(status: SupplierReturnStatus): string {
-  return intl().formatMessage(LIST_STATUS[status]);
+/** A status in words, as every screen names it. */
+export function supplierReturnStatusWord(status: SupplierReturnStatus): string {
+  return intl().formatMessage(STATUS[status]);
 }
 
 export function reasonLabel(reason: SupplierReturnReason): string {
