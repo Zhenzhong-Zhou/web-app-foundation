@@ -30,7 +30,7 @@ import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
 import { baseCurrency } from '../stock/rates';
-import { AVAILABLE } from '../stock/usable-stock';
+import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
 import { valueAway } from '../stock/valuation';
 import {
   type CreditExpected,
@@ -934,8 +934,10 @@ async function lotsOfLines(
  * each line, or each of its lots, the smallest of what this return holds
  * of it; what all the open returns hold of that lot together, of that item
  * where it has no lots, less what sits at places not available, never
- * below zero; and what sits at places marked available and not expired,
- * by the usable rule's two tests (usable-stock.ts). The open returns are
+ * below zero; and what is usable at places marked available, by the
+ * usable rule's own reader (usableByLocation): not expired, and none of
+ * what a released run at that place was issued; a lot's pile at most its
+ * item's usable there, since a run is issued an item, not a lot. The open returns are
  * counted together, so two never each count the same stock set apart as
  * their own; an item without lots cannot say whose stock a place not
  * available holds, so all of it counts as set apart for them.
@@ -983,17 +985,21 @@ async function pickableOf(
     ),
     there as (
       select n.line_id, n.lot_id, n.lot_code, n.quantity as need,
-        sl.location_id, sl.quantity
+        sl.location_id, least(sl.quantity, u.usable) as quantity
       from need n
       join stock_levels sl
         on sl.organization_id = ${org}
         and sl.variant_id = n.variant_id
         and sl.lot_id is not distinct from n.lot_id
         and sl.quantity > 0
-      join locations loc
-        on loc.id = sl.location_id
-        and loc.organization_id = ${org}
-        and ${AVAILABLE}
+      join (${usableByLocation(
+        organizationId,
+        today,
+        sql`(select n2.variant_id from need n2)`,
+      )}) u
+        on u.variant_id = sl.variant_id
+        and u.location_id = sl.location_id
+        and u.usable > 0
       left join lots lt on lt.id = sl.lot_id and lt.organization_id = ${org}
       where ${notExpired(today)}
     ),

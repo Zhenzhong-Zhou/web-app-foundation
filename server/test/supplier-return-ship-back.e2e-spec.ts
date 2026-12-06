@@ -610,38 +610,7 @@ describe('Supplier returns shipped back (e2e)', () => {
         type: 'site',
         name: 'Line 1',
       });
-      const pack = await createVariant(w.org.agent, {
-        type: 'good',
-        name: 'Vitamin pack',
-        variant: { sku: 'PACK-10' },
-      });
-      const bomId = body<{ bom: { id: string } }>(
-        await w.org.agent
-          .post('/v1/boms')
-          .send({
-            outputVariantId: pack,
-            outputQuantity: '1',
-            lines: [{ componentVariantId: w.vitamin, quantity: '10' }],
-          })
-          .expect(201),
-      ).bom.id;
-      await w.org.agent.post(`/v1/boms/${bomId}/promote`).expect(204);
-      const run = body<{ productionOrder: { id: string } }>(
-        await w.org.agent
-          .post('/v1/production-orders')
-          .send({
-            outputVariantId: pack,
-            bomId,
-            locationId: line1,
-            quantityPlanned: '5',
-            reference: 'RUN-0042',
-          })
-          .expect(201),
-      ).productionOrder;
-      await w.org.agent
-        .post(`/v1/production-orders/${run.id}/release`)
-        .send({ sourceLocationId: w.main })
-        .expect(200);
+      await releasedRun(w, line1, '5');
 
       const sr = await raised(w, {
         orderId: w.order.id,
@@ -940,6 +909,45 @@ describe('Supplier returns shipped back (e2e)', () => {
     });
   });
 
+  /**
+   * A run RUN-0042 at `at`, released from Main, its packs each taking 10
+   * of VITC-100: issued at `at`, and moved there unless `at` is Main.
+   */
+  async function releasedRun(w: World, at: string, packs: string) {
+    const pack = await createVariant(w.org.agent, {
+      type: 'good',
+      name: 'Vitamin pack',
+      variant: { sku: 'PACK-10' },
+    });
+    const bomId = body<{ bom: { id: string } }>(
+      await w.org.agent
+        .post('/v1/boms')
+        .send({
+          outputVariantId: pack,
+          outputQuantity: '1',
+          lines: [{ componentVariantId: w.vitamin, quantity: '10' }],
+        })
+        .expect(201),
+    ).bom.id;
+    await w.org.agent.post(`/v1/boms/${bomId}/promote`).expect(204);
+    const run = body<{ productionOrder: { id: string } }>(
+      await w.org.agent
+        .post('/v1/production-orders')
+        .send({
+          outputVariantId: pack,
+          bomId,
+          locationId: at,
+          quantityPlanned: packs,
+          reference: 'RUN-0042',
+        })
+        .expect(201),
+    ).productionOrder;
+    await w.org.agent
+      .post(`/v1/production-orders/${run.id}/release`)
+      .send({ sourceLocationId: w.main })
+      .expect(200);
+  }
+
   describe('what an open return could still lose to a sale (S9a)', () => {
     /** Each line's figure, and each place with what could go from it. */
     const saidOf = (line: ReturnLine) =>
@@ -1059,6 +1067,23 @@ describe('Supplier returns shipped back (e2e)', () => {
         quantity: '7',
       });
       expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([]);
+    });
+    it('counts none of what a released run was issued at a place as could still be picked, by the usable rule', async () => {
+      const w = await world('alpha');
+      const sr = await raised(w, {
+        orderId: w.order.id,
+        lines: [vitaminLine(w, '12')],
+      });
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([
+        [null, 'Main', '12.0000'],
+      ]);
+
+      // A run at Main issued 90 of the 100 there: 10 are still usable,
+      // so no more than 10 could go to a sale.
+      await releasedRun(w, w.main, '9');
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([
+        [null, 'Main', '10.0000'],
+      ]);
     });
   });
 
