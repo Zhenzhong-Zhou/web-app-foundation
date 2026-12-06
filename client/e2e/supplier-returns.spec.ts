@@ -930,3 +930,27 @@ test('a line shipped back to be replaced and answered Credit: amber in the answe
   await expect(main.getByText('Closed', { exact: true })).toBeVisible();
   await expect(main.getByText('still expects')).toBeHidden();
 });
+
+test('Returns’ two tabs: the tab row stays where it is from one to the other, one with buttons in its header and one with none', async ({
+  page,
+  freshOrg,
+}) => {
+  // Wide enough that each tab's opening words sit on one line: what is
+  // left to move the row is the header, with buttons or without.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await signInAs(page, freshOrg.api);
+  await page.goto('/return-authorizations');
+  const tabs = page.getByRole('tablist', { name: 'Returns' });
+  await expect(tabs).toBeVisible();
+  const customers = (await tabs.boundingBox())!;
+
+  await page.getByRole('tab', { name: 'To suppliers' }).click();
+  // In the header; an empty list offers it a second time.
+  await expect(
+    page.getByRole('button', { name: 'New supplier return' }).first(),
+  ).toBeVisible();
+  const suppliers = (await tabs.boundingBox())!;
+
+  // The header above them is as tall with buttons as without.
+  expect(Math.abs(suppliers.y - customers.y)).toBeLessThan(1);
+});

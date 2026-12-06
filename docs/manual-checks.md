@@ -6096,7 +6096,9 @@ site, after a deploy that changes the setting, the route or the relay.
   two tabs, and a purchase's Returns tab. With a return waiting for its
   supplier since 21 days ago, one to ship back with no purchase and one
   closed: as the Owner, the menu's Returns opens From customers, and To
-  suppliers beside it, kept in the address as `?tab=suppliers`. To
+  suppliers beside it, kept in the address as `?tab=suppliers`; going
+  from one to the other on a wide screen, the row of tabs does not move.
+  To
   suppliers lists the waiting one first: its number, the supplier, its
   purchase as a link, or No purchase order, Waiting for the supplier, 21
   days, its first item with how many and "and 1 more" for a second
