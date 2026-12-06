@@ -70,8 +70,8 @@ import { EditSupplierReturnDialog } from './edit-supplier-return-dialog';
 import { moneyList } from './raise-body';
 import { ItemNameCode } from './raise-parts';
 import { RemoveAnswerDialog } from './remove-answer-dialog';
-import { leavesPurchaseWaiting } from './replacement';
-import { StillExpectedLine } from './replacement-lines';
+import { leavesPurchaseWaiting, replacementNotExpected } from './replacement';
+import { NotExpectedLine, StillExpectedLine } from './replacement-lines';
 import { ShipBackDetailsDialog } from './ship-back-details-dialog';
 import { ShipBackDialog } from './ship-back-dialog';
 import { SupplierAnswerDialog } from './supplier-answer-dialog';
@@ -886,9 +886,10 @@ function UndoneShipBack({
  * Each line: the item, its name first and code grey after; each lot a
  * link to its trace with the supplier's lot; why; how much; what is asked,
  * or what the supplier answered; and its credit expected where it shows.
- * Under a line shipped back to be replaced and answered otherwise, in
- * amber while its purchase still waits for the replacement, to every
- * reader (S19a).
+ * Under a line answered otherwise than its purchase expects, one line
+ * (S19a): in amber while the purchase still waits for its replacement, to
+ * every reader; or, answered Replace where Credit or Nothing was asked,
+ * how that replacement is received.
  */
 function Lines({
   supplierReturn,
@@ -953,10 +954,15 @@ function Lines({
           <TableBody>
             {supplierReturn.lines.map((line) => {
               const waiting = leavesPurchaseWaiting(line, line.answer);
+              const byHand = replacementNotExpected(line);
               return (
                 <Fragment key={line.id}>
                   <TableRow
-                    sx={waiting ? { '& > td': { borderBottom: 0 } } : undefined}
+                    sx={
+                      waiting || byHand
+                        ? { '& > td': { borderBottom: 0 } }
+                        : undefined
+                    }
                   >
                     <TableCell>
                       <ItemNameCode name={line.description} code={line.sku} />
@@ -1004,14 +1010,20 @@ function Lines({
                       </TableCell>
                     )}
                   </TableRow>
-                  {/* Answered otherwise, its purchase still waits (S19a). */}
-                  {waiting && (
+                  {/* Answered otherwise than its purchase expects (S19a):
+                      it still waits, in amber while the server says so; or
+                      it waits for nothing, the replacement coming by hand. */}
+                  {(waiting || byHand) && (
                     <TableRow>
                       <TableCell colSpan={seesPrices ? 6 : 5}>
-                        <StillExpectedLine
-                          supplierReturn={supplierReturn}
-                          line={line}
-                        />
+                        {waiting ? (
+                          <StillExpectedLine
+                            supplierReturn={supplierReturn}
+                            line={line}
+                          />
+                        ) : (
+                          <NotExpectedLine supplierReturn={supplierReturn} />
+                        )}
                       </TableCell>
                     </TableRow>
                   )}

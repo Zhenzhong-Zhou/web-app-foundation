@@ -1,4 +1,4 @@
-import { Alert, Link } from '@mui/material';
+import { Alert, Link, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
@@ -47,5 +47,32 @@ export function StillExpectedLine({
         },
       )}
     </Alert>
+  );
+}
+
+/**
+ * Under a line whose replacement its purchase does not expect (S19a): it
+ * comes by hand, as a return with no purchase's does.
+ */
+export function NotExpectedLine({
+  supplierReturn,
+}: {
+  supplierReturn: SupplierReturnDetail;
+}) {
+  const intl = useIntl();
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      {intl.formatMessage(
+        {
+          id: 'supplierReturns.replacement.notExpected',
+          defaultMessage:
+            '{number} doesn’t expect this replacement. Receive it with Receive stock on Inventory, Not on an order, from {supplier}.',
+        },
+        {
+          number: <Reference>{supplierReturn.orderNumber}</Reference>,
+          supplier: supplierReturn.partnerName,
+        },
+      )}
+    </Typography>
   );
 }

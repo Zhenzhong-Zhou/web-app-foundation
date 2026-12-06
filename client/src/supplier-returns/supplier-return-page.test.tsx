@@ -736,6 +736,17 @@ describe('SupplierReturnPage', () => {
         await screen.findByRole('heading', { name: 'SR-000007' }),
       ).toBeVisible();
       expect(screen.queryByText(/still expects/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/doesn’t expect/)).not.toBeInTheDocument();
+    });
+
+    it('says how a replacement its purchase does not expect is received, a line that asked for Credit answered Replace', async () => {
+      renderPage(closed('credit', 'replace', null), ['orders.view']);
+
+      const line = await screen.findByText(/doesn’t expect this replacement/);
+      expect(line).toHaveTextContent(
+        'PO-000031 doesn’t expect this replacement. Receive it with Receive stock on Inventory, Not on an order, from Pacific Extracts.',
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 });

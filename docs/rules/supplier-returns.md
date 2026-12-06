@@ -496,6 +496,21 @@ document follows, a label in each language and a value once, is
   [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "draws none where the answer is Replace, as asked" ·
   [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
   MC-4418
+- **A line that asked for Credit or Nothing and is answered Replace adds
+  nothing to its purchase,** whose ship back raised nothing to be
+  replaced: the purchase does not expect that replacement, and Receive
+  refuses it beyond what was ordered. The return's page says under the
+  line that the purchase does not expect it, and to receive it with
+  Receive stock on Inventory, Not on an order, from the supplier, as a
+  return with no purchase's replacement is received.
+  [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
+  [ADR-094](../adr/0094-lots-at-receipt.md) ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "raises nothing to be replaced for a line that wants Credit, so Receive still refuses more than was ordered" ·
+  [test](../../server/test/supplier-return-replacement.e2e-spec.ts) "sends what is still to come as the replacement is received, and none once it has all come; none on a line wanting Credit" ·
+  [test](../../server/test/lots-at-receipt.e2e-spec.ts) "names who it came from, a partner of this organization alone, on the movement and as its export’s From, For staying the document’s (D3)" ·
+  [test](../../client/src/supplier-returns/supplier-return-page.test.tsx) "says how a replacement its purchase does not expect is received, a line that asked for Credit answered Replace" ·
+  [Help](../../client/src/help/guides/en/returns.md#record-the-suppliers-answer-answer) ·
+  MC-4419
 
 ## What a return shows, and where
 

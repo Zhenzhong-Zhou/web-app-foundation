@@ -2941,6 +2941,7 @@
   "supplierReturns.removeAnswer.notice": "每一行的答复和退款方式都会移除。退货单重新等 {supplier} 答复，发回也可以撤回。",
   "supplierReturns.removeAnswer.pending": "正在移除…",
   "supplierReturns.removeAnswer.title": "移除 {number} 的答复？",
+  "supplierReturns.replacement.notExpected": "{number} 没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 {supplier}。",
   "supplierReturns.replacement.stillExpected": "<b>{number} 仍有 {quantity} 待收换货。</b>如果不会再发来，在采购订单的这一行选择“短缺关闭”，就不再等待。",
   "supplierReturns.returnToSupplier": "退货给供应商…",
   "supplierReturns.saved": "{number} 已保存",

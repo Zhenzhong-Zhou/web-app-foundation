@@ -14,3 +14,16 @@ export function leavesPurchaseWaiting(
     answer !== null && answer !== 'replace' && line.replacementToCome !== null
   );
 }
+
+/**
+ * Whether a line's replacement is one its purchase does not expect (S19a):
+ * it asked for Credit or Nothing, so its ship back added nothing to the
+ * purchase line, and the supplier answered Replace.
+ */
+export function replacementNotExpected(line: SupplierReturnLine): boolean {
+  return (
+    line.orderLineId !== null &&
+    line.answer === 'replace' &&
+    line.answerWanted !== 'replace'
+  );
+}

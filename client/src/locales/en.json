@@ -2941,6 +2941,7 @@
   "supplierReturns.removeAnswer.notice": "Each line’s answer and how the credit came are removed. It waits for {supplier} again, and its ship back can be undone.",
   "supplierReturns.removeAnswer.pending": "Removing…",
   "supplierReturns.removeAnswer.title": "Remove the answer to {number}?",
+  "supplierReturns.replacement.notExpected": "{number} doesn’t expect this replacement. Receive it with Receive stock on Inventory, Not on an order, from {supplier}.",
   "supplierReturns.replacement.stillExpected": "<b>{number} still expects {quantity} to replace these.</b> If none will come, Close short on the purchase’s line ends the wait.",
   "supplierReturns.returnToSupplier": "Return to supplier…",
   "supplierReturns.saved": "{number} saved",

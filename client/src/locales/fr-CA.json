@@ -2941,6 +2941,7 @@
   "supplierReturns.removeAnswer.notice": "La réponse de chaque ligne et la façon dont le crédit est venu sont retirées. Il attend de nouveau {supplier}, et son renvoi peut être annulé.",
   "supplierReturns.removeAnswer.pending": "Retrait…",
   "supplierReturns.removeAnswer.title": "Retirer la réponse de {number}?",
+  "supplierReturns.replacement.notExpected": "{number} n’attend pas ce remplacement. Recevez-le avec Recevoir du stock dans Inventaire, Hors commande, reçu de {supplier}.",
   "supplierReturns.replacement.stillExpected": "<b>{number} attend encore {quantity} pour les remplacer.</b> Si rien ne doit venir, Clore incomplète sur la ligne de l’achat met fin à l’attente.",
   "supplierReturns.returnToSupplier": "Retourner au fournisseur…",
   "supplierReturns.saved": "{number} enregistré",

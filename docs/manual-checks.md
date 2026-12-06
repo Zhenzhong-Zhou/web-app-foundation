@@ -6322,6 +6322,21 @@ site, after a deploy that changes the setting, the route or the relay.
   pour les remplacer. Si rien ne doit venir, Clore incomplète sur la
   ligne de l’achat met fin à l’attente."; in 中文: "PO-DEMO-17 仍有 4
   待收换货。如果不会再发来，在采购订单的这一行选择“短缺关闭”，就不再等待。".
+- **MC-4419** *(ADR-098, R6; S19a)* A replacement the purchase does not
+  expect. As the demo Owner, on **PO-DEMO-17**, More, Return to
+  supplier…: 2 of SE-200MCG's lot, Reason Damaged, Answer wanted Credit;
+  Raise return, Ship back… and Ship back. Record the supplier’s answer…:
+  choose Replace for SE-200MCG, nothing in amber; Save the answer. Under
+  SE-200MCG the page reads, grey, "PO-DEMO-17 doesn’t expect this
+  replacement. Receive it with Receive stock on Inventory, Not on an
+  order, from …", the supplier's name, to Sarah Chen (Viewer) too.
+  PO-DEMO-17 has no Replacement to come for SE-200MCG. On Inventory,
+  Receive stock…, SE-200MCG, 2 into the Blending room as a new lot, Which
+  delivery is this? Not on an order, Why Other, From that supplier:
+  received, and the lot's page names the supplier. In Français: "PO-DEMO-17
+  n’attend pas ce remplacement. Recevez-le avec Recevoir du stock dans
+  Inventaire, Hors commande, reçu de …"; in 中文: "PO-DEMO-17
+  没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 …".
 
 ## Regressions
 
@@ -9414,3 +9429,6 @@ first.
   answered Credit or Nothing says in amber, in the answer's dialog and on
   the return's page, how many its purchase still expects, with a link to
   it, until Close short or the replacement: MC-4418 added.
+- 2026-12-05: ADR-098, S19a: a line that asked for Credit or Nothing and
+  is answered Replace says on the return's page that its purchase does
+  not expect the replacement, and how to receive it: MC-4419 added.
