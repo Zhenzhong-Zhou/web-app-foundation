@@ -754,11 +754,14 @@ const SCREENS: Screen[] = [
     ready: (page) => page.getByRole('tab', { name: 'History' }),
   },
   {
-    // A purchase's returns to its supplier, none yet (ADR-098, R8).
+    // A purchase's returns to its supplier, none yet and nothing received
+    // to send back (ADR-098, R8).
     name: "a purchase's returns",
     path: (seed) => `/orders/${seed.orderId}?tab=returns`,
     ready: (page) =>
-      page.getByText('Nothing has been returned to the supplier.'),
+      page.getByText(
+        'Nothing has been received on this purchase yet, so nothing can go back. Receive the goods first.',
+      ),
   },
   {
     // A purchase's receipts, none yet, and All movements of PO-… (R25).

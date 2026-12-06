@@ -2903,6 +2903,7 @@
   "supplierReturns.noUpdate.none": "Your role does not include changing supplier returns.",
   "supplierReturns.pickable.line": "<b>{quantity} of {tracked, select, yes {lot {lot}} other {{sku}}} can still be picked for a sale.</b> {count, select, one {It sits} other {They sit}} at {seen, select, yes {{place}, a place} other {a place}} marked available.",
   "supplierReturns.purchase.empty": "Nothing has been returned to the supplier.",
+  "supplierReturns.purchase.receiveFirst": "Nothing has been received on this purchase yet, so nothing can go back. Receive the goods first.",
   "supplierReturns.purchase.title": "Returns to the supplier",
   "supplierReturns.raise.action": "Raise return",
   "supplierReturns.raise.allReturned": "{received} received. All returned.",

@@ -2903,6 +2903,7 @@
   "supplierReturns.noUpdate.none": "您的角色不能修改供应商退货单。",
   "supplierReturns.pickable.line": "<b>{tracked, select, yes {批次 {lot}} other {{sku}}} 还有 {quantity} 仍可被拣去销售。</b>{count, select, one {它} other {它们}}{seen, select, yes {在 {place}，一个标为可用的库位。} other {在一个标为可用的库位。}}",
   "supplierReturns.purchase.empty": "还没有退给供应商的货。",
+  "supplierReturns.purchase.receiveFirst": "这张采购订单还没有收过货，所以没有东西可以退。请先收货。",
   "supplierReturns.purchase.title": "退给供应商",
   "supplierReturns.raise.action": "开退货单",
   "supplierReturns.raise.allReturned": "已收货 {received}。已全部退回。",

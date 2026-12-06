@@ -1917,6 +1917,51 @@ describe('a purchase’s returns to its supplier (ADR-098, R8)', () => {
     expect(screen.getByText('Nov 22, 2026')).toBeVisible();
   });
 
+  it('offers Return to supplier… on its Returns tab, and before anything is received says to receive first', async () => {
+    const user = userEvent.setup();
+    const noReturns = () =>
+      server.use(
+        http.get('/api/v1/supplier-returns', () =>
+          HttpResponse.json({ entries: [], nextCursor: null, counts: null }),
+        ),
+      );
+    serve(
+      order({
+        status: 'confirmed',
+        lines: [
+          orderLine({
+            quantityFulfilled: '40.0000',
+            quantityOutstanding: '0.0000',
+            isComplete: true,
+          }),
+        ],
+      }),
+    );
+    noReturns();
+    const { unmount } = renderPage();
+    await user.click(await screen.findByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByText('Nothing has been returned to the supplier.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Return to supplier…' }),
+    ).toBeVisible();
+    unmount();
+
+    serve(order({ status: 'confirmed', lines: [orderLine({})] }));
+    noReturns();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /^Returns/ }));
+    expect(
+      await screen.findByText(
+        'Nothing has been received on this purchase yet, so nothing can go back. Receive the goods first.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Return to supplier…' }),
+    ).not.toBeInTheDocument();
+  });
+
   /**
    * A replacement comes on the same purchase (ADR-098, R6): what the
    * server sends as still to come for it reads in a column of its own,

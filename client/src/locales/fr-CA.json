@@ -2903,6 +2903,7 @@
   "supplierReturns.noUpdate.none": "Votre rôle ne permet pas de modifier les retours aux fournisseurs.",
   "supplierReturns.pickable.line": "<b>{quantity} {tracked, select, yes {du lot {lot}} other {de {sku}}} {count, select, one {peut encore être prélevé} other {peuvent encore être prélevés}} pour une vente.</b> {count, select, one {Il se trouve} other {Ils se trouvent}} {seen, select, yes {à {place}, un emplacement} other {à un emplacement}} marqué disponible.",
   "supplierReturns.purchase.empty": "Rien n’a été retourné au fournisseur.",
+  "supplierReturns.purchase.receiveFirst": "Rien n’a encore été reçu sur cet achat, donc rien ne peut retourner. Recevez d’abord les marchandises.",
   "supplierReturns.purchase.title": "Retours au fournisseur",
   "supplierReturns.raise.action": "Ouvrir le retour",
   "supplierReturns.raise.allReturned": "{received} reçus. Tout est retourné.",

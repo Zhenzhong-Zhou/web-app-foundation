@@ -133,9 +133,11 @@ document follows, a label in each language and a value once, is
 
 ## The ways in, on the screen
 
-- **Return to supplier… is offered four ways, to whoever may change
+- **Return to supplier… is offered five ways, to whoever may change
   orders:** under a purchase's More once it is confirmed or closed with
-  something received; on a lot's page and in a Stock row's Actions,
+  something received, and on its Returns tab, which says to receive
+  first while nothing has been, and to a role that may not raise one
+  whom to ask; on a lot's page and in a Stock row's Actions,
   where a lot received on one purchase opens that purchase's dialog with
   the lot chosen, and any other stock the dialog with no purchase,
   offering first whoever its receipt names; and To suppliers' New
@@ -147,6 +149,7 @@ document follows, a label in each language and a value once, is
   [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says nothing can go back where nothing on the purchase can, and keeps Raise return off" ·
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s More, then Return to supplier…: what was received and its lots, focus on the first quantity; Escape, focus on More (row 1)" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers Return to supplier… on its Returns tab, and before anything is received says to receive first" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a lot’s page, Return to supplier…: its purchase’s dialog, the lot chosen; Cancel, back on the page (row 4)" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a Stock row’s Actions, Return to supplier…: a lot received by hand opens the dialog with no purchase, its supplier first; Cancel, its row (row 4)" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·

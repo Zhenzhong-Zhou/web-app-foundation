@@ -5982,7 +5982,12 @@ site, after a deploy that changes the setting, the route or the relay.
   supplier · no purchase order", that supplier first ("First in the
   list: whoever this stock was received from."), the item and the lot
   named, a typed price and currency giving the credit expected; Cancel,
-  focus back on Actions. Returns' New supplier return asks which
+  focus back on Actions. The purchase's Returns tab, with no return yet,
+  reads "Nothing has been returned to the supplier." with Return to
+  supplier…; on a confirmed purchase nothing was received on, "Nothing
+  has been received on this purchase yet, so nothing can go back. Receive
+  the goods first."; a role without Orders' change reads whom to ask.
+  Returns' New supplier return asks which
   purchase, found by its number or supplier, offering none with nothing
   received, or No purchase order; a purchase whose every line is already
   on returns says "Nothing on PO-… can go back now", Raise return off. A

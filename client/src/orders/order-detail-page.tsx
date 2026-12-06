@@ -30,6 +30,7 @@ import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
 import { api, messageFor } from '../lib/api';
 import type { OrderStatus } from '../lib/api-names';
+import { isZero } from '../lib/decimal';
 import { formatDay, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
@@ -832,7 +833,18 @@ export function OrderDetailPage() {
                   count: order.counts.returns || undefined,
                   content: (
                     <Box sx={{ p: 2 }}>
-                      <PurchaseReturns orderId={order.id} />
+                      <PurchaseReturns
+                        orderId={order.id}
+                        received={order.lines.some(
+                          (line) => !isZero(line.quantityFulfilled),
+                        )}
+                        canUpdate={canUpdate}
+                        onReturnToSupplier={
+                          supplierReturnable
+                            ? () => setReturningToSupplier(true)
+                            : undefined
+                        }
+                      />
                     </Box>
                   ),
                 },
