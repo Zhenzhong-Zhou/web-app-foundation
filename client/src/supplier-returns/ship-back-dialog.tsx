@@ -166,9 +166,13 @@ export function ShipBackDialog({
   const places = data?.shipBack.places ?? null;
   const showSkeleton = useDelayedFlag(loading);
 
-  const [carrier, setCarrier] = useState('');
-  const [tracking, setTracking] = useState('');
-  const [collectedBy, setCollectedBy] = useState('');
+  // Shipped again after an undo, the details start from the undone ship
+  // back's, kept on the return, to change or keep (review 15).
+  const [carrier, setCarrier] = useState(supplierReturn.carrier ?? '');
+  const [tracking, setTracking] = useState(supplierReturn.trackingNumber ?? '');
+  const [collectedBy, setCollectedBy] = useState(
+    supplierReturn.collectedBy ?? '',
+  );
   /** What is typed for each pile once Choose shelves is pressed. */
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
   const [typedError, setTypedError] = useState<string | null>(null);

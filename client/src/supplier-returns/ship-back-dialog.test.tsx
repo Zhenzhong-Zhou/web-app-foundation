@@ -208,6 +208,27 @@ describe('ShipBackDialog', () => {
     ).toBeEnabled();
   });
 
+  it('starts from the undone ship back’s details when shipped again after an undo', async () => {
+    server.use(shelves());
+    renderDialog({
+      supplierReturn: {
+        ...RETURN,
+        carrier: 'Purolator',
+        trackingNumber: 'PUR-7301-2288',
+        collectedBy: 'Marcus Webb',
+        shippedAt: '2026-12-05T18:00:00.000Z',
+        undoneAt: '2026-12-06T18:00:00.000Z',
+        undoReason: 'Recorded a day early',
+      },
+    });
+
+    expect(await screen.findByLabelText('Carrier')).toHaveValue('Purolator');
+    expect(screen.getByLabelText('Tracking number')).toHaveValue(
+      'PUR-7301-2288',
+    );
+    expect(screen.getByLabelText('Collected by')).toHaveValue('Marcus Webb');
+  });
+
   it('sends the shelves shown and the details typed, an empty one clearing', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
