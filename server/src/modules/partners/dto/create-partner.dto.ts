@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -6,6 +7,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { IsLocale } from '../../../common/dto/locale';
@@ -74,4 +76,18 @@ export class CreatePartnerDto {
   @Min(1)
   @Max(MAX_DAYS_LEFT)
   minDaysLeft?: number | null;
+
+  /**
+   * Ticked as a customer, a supplier, both or neither (ADR-026's amendment
+   * for #818): each only puts the partner first where one is chosen. Left
+   * out, false; never null, which IsOptional would let through to the NOT
+   * NULL column as a 500.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isCustomer?: boolean;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isSupplier?: boolean;
 }

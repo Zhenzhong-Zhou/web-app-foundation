@@ -12,13 +12,21 @@ kept is in the [README](README.md).
 
 ## Adding a partner
 
-- **A partner is anyone the organization buys from or sells to: there is
-  no customer or supplier to choose.** One list holds both, and what a
-  partner is follows from the orders raised with them.
+- **A partner is anyone the organization buys from or sells to, in one
+  list:** one firm may be both, and an order says which way the goods go.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
-  [test](../../server/test/partners.e2e-spec.ts) "creates a partner with no kind attached to it" ·
   [test](../../client/e2e/partners.spec.ts) "adds a partner and lists it" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
+- **A partner may be marked a customer, a supplier, both or neither.**
+  Each mark is off until set, so a partner added without them has
+  neither; another field saved leaves them as they are. Nothing is hidden
+  and nothing refused for a mark, or for its absence. A mark sent as
+  anything but on or off is refused.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
+  [test](../../server/test/partners.e2e-spec.ts) "creates a partner marked a customer, a supplier, both or neither" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a mark sent as null, or as anything but true or false, with a 400" ·
+  partly tested
 - **A partner needs a name, and names need not be unique:** two branches
   of one company are two partners. A blank name is refused.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
@@ -248,8 +256,8 @@ kept is in the [README](README.md).
 
 - **Seeing partners takes See customers and suppliers; adding one, Add a
   customer or supplier; and everything else, Edit or retire a customer or
-  supplier,** which covers retiring, addresses, contacts, price lists and
-  document languages. The Owner and an Admin hold all three and a Viewer
+  supplier,** which covers retiring, the two marks, addresses, contacts,
+  price lists and document languages. The Owner and an Admin hold all three and a Viewer
   sees; of the templates, Sales holds all three and Finance sees; and
   anyone holds what their roles grant. Controls a person may not use are
   hidden, or greyed as Document languages is, and Price lists shows only
@@ -279,7 +287,10 @@ kept is in the [README](README.md).
 - **History keeps who added or changed a partner, and who added, changed
   or retired one of its addresses or contacts, and when, all on the
   partner's own History; and each export of the list, with how many rows.
-  Never what was typed.**
+  Never what was typed.** A change of a mark says which, from and to, as
+  Customer or Supplier, Yes or No; a mark saved as it was says nothing.
   [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
   [test](../../server/test/audit-coverage.e2e-spec.ts) "audits every write route, or says why not" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
   partly tested

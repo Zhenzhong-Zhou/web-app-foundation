@@ -3077,6 +3077,8 @@ export type Partner = {
   minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
+  isCustomer: boolean;
+  isSupplier: boolean;
 };
 
 export type Address = {
@@ -3117,6 +3119,8 @@ export type PartnerDetail = {
   minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
+  isCustomer: boolean;
+  isSupplier: boolean;
   addresses: Array<Address>;
   contacts: Array<Contact>;
 };
@@ -3129,6 +3133,8 @@ export type CreatePartnerDto = {
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   minDaysLeft?: number | null;
+  isCustomer?: boolean;
+  isSupplier?: boolean;
 };
 
 export type PartnerEnvelope = {
@@ -3146,6 +3152,8 @@ export type UpdatePartnerDto = {
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   minDaysLeft?: number | null;
+  isCustomer?: boolean;
+  isSupplier?: boolean;
 };
 
 export type CreateAddressDto = {

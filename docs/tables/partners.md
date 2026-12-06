@@ -46,6 +46,8 @@ erDiagram
     text tax_id
     text notes
     boolean is_active
+    boolean is_customer
+    boolean is_supplier
     uuid sale_price_list_id FK
     uuid purchase_price_list_id FK
     text document_language

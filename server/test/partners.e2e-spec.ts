@@ -20,12 +20,15 @@ interface PartnerResponse {
   code: string | null;
   taxId: string | null;
   isActive: boolean;
+  isCustomer: boolean;
+  isSupplier: boolean;
 }
 
 /**
  * One table for customers and suppliers (ADR-026), so most of what is worth
  * asserting here is about what the table does *not* enforce: names collide
- * freely, codes do not, and nothing marks a partner as one kind or the other.
+ * freely, codes do not, and a partner's two marks, Customer and Supplier,
+ * put it first in a list and refuse nothing (ADR-026's amendment for #818).
  */
 describe('Partners (e2e)', () => {
   let app: INestApplication;
@@ -51,28 +54,89 @@ describe('Partners (e2e)', () => {
   });
 
   describe('POST /v1/partners', () => {
-    it('creates a partner with no kind attached to it', async () => {
+    it('creates a partner marked a customer, a supplier, both or neither', async () => {
       const alpha = await registerOrganization(app, 'alpha');
 
-      const res = await alpha.agent
-        .post('/v1/partners')
-        .send(partner)
-        .expect(201);
-
-      const created = body<{ partner: PartnerResponse }>(res).partner;
-
-      expect(created.name).toBe('Acme Supplies');
-      expect(created.isActive).toBe(true);
-
       /**
-       * Nothing here says customer or supplier. What a partner is follows from
-       * what has been traded with them (ADR-026) — flags would go stale because
-       * nobody unsets them, and a stale flag is a filter that quietly excludes
-       * the right answer.
+       * Each mark is false until ticked, so a partner added as before, with
+       * neither sent, is marked neither and known by its orders alone. One
+       * firm is often both, which is why there is one table (ADR-026).
        */
+      const sent = [
+        { name: 'Left Out Ltd' },
+        { name: 'Customer Ltd', isCustomer: true },
+        { name: 'Supplier Ltd', isSupplier: true },
+        { name: 'Both Ltd', isCustomer: true, isSupplier: true },
+        { name: 'Neither Ltd', isCustomer: false, isSupplier: false },
+      ];
+      const marked = (one: (typeof sent)[number]) => ({
+        name: one.name,
+        isCustomer: 'isCustomer' in one ? one.isCustomer : false,
+        isSupplier: 'isSupplier' in one ? one.isSupplier : false,
+      });
+
+      for (const one of sent) {
+        const created = body<{ partner: PartnerResponse }>(
+          await alpha.agent.post('/v1/partners').send(one).expect(201),
+        ).partner;
+        expect(created).toMatchObject(marked(one));
+
+        // The detail sends them as the envelope did.
+        const detail = await alpha.agent
+          .get(`/v1/partners/${created.id}`)
+          .expect(200);
+        expect(body<PartnerResponse>(detail)).toMatchObject(marked(one));
+      }
+
+      // And the list, which the pickers read.
+      const byName = (a: { name: string }, b: { name: string }) =>
+        a.name.localeCompare(b.name);
+      const list = body<PartnerResponse[]>(
+        await alpha.agent.get('/v1/partners').expect(200),
+      );
+      expect(
+        list
+          .map(({ name, isCustomer, isSupplier }) => ({
+            name,
+            isCustomer,
+            isSupplier,
+          }))
+          .sort(byName),
+      ).toEqual(sent.map(marked).sort(byName));
+    });
+
+    // IsOptional would let a null through to the NOT NULL column as a 500.
+    it('refuses a mark sent as null, or as anything but true or false, with a 400', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      for (const mark of [
+        { isCustomer: null },
+        { isSupplier: null },
+        { isCustomer: 'yes' },
+        { isSupplier: 1 },
+      ]) {
+        await alpha.agent
+          .post('/v1/partners')
+          .send({ ...partner, ...mark })
+          .expect(400);
+      }
+      expect(await db.select().from(partners)).toHaveLength(0);
+
+      const created = body<{ partner: PartnerResponse }>(
+        await alpha.agent
+          .post('/v1/partners')
+          .send({ ...partner, isCustomer: true })
+          .expect(201),
+      ).partner;
+      for (const mark of [{ isCustomer: null }, { isSupplier: null }]) {
+        await alpha.agent
+          .patch(`/v1/partners/${created.id}`)
+          .send(mark)
+          .expect(400);
+      }
+
       const [row] = await db.select().from(partners);
-      expect(Object.keys(row)).not.toContain('isCustomer');
-      expect(Object.keys(row)).not.toContain('isSupplier');
+      expect(row).toMatchObject({ isCustomer: true, isSupplier: false });
     });
 
     it('creates a partner with no code at all', async () => {
@@ -153,6 +217,10 @@ describe('Partners (e2e)', () => {
       const viewer = await addViewer(app, alpha, 'viewer@alpha.example.com');
 
       await viewer.post('/v1/partners').send(partner).expect(403);
+      await viewer
+        .post('/v1/partners')
+        .send({ ...partner, isCustomer: true, isSupplier: true })
+        .expect(403);
       expect(await db.select().from(partners)).toHaveLength(0);
     });
 
@@ -241,6 +309,88 @@ describe('Partners (e2e)', () => {
         .patch(`/v1/partners/${created.id}`)
         .send({ name: 'Hijacked' })
         .expect(404);
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ isCustomer: true, isSupplier: true })
+        .expect(404);
+
+      const [row] = await db.select().from(partners);
+      expect(row).toMatchObject({
+        name: 'Acme Supplies',
+        isCustomer: false,
+        isSupplier: false,
+      });
+    });
+
+    it('sets and clears a mark, and History says which, from and to', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      const created = body<{ partner: PartnerResponse }>(
+        await alpha.agent.post('/v1/partners').send(partner).expect(201),
+      ).partner;
+      const marks = async () =>
+        body<PartnerResponse>(
+          await alpha.agent.get(`/v1/partners/${created.id}`).expect(200),
+        );
+
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ isCustomer: true })
+        .expect(204);
+      expect(await marks()).toMatchObject({
+        isCustomer: true,
+        isSupplier: false,
+      });
+
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ isCustomer: false, isSupplier: true })
+        .expect(204);
+      expect(await marks()).toMatchObject({
+        isCustomer: false,
+        isSupplier: true,
+      });
+
+      // Edit sends both marks on every save: sent as they were, they are no
+      // change to tell, and the rename is still recorded.
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ name: 'Acme Renamed', isCustomer: false, isSupplier: true })
+        .expect(204);
+      // Left out, each stays as it is.
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ code: 'ACME-02' })
+        .expect(204);
+      expect(await marks()).toMatchObject({
+        isCustomer: false,
+        isSupplier: true,
+      });
+
+      const history = await alpha.agent
+        .get(`/v1/audit?action=partner.updated&resourceId=${created.id}`)
+        .set('Accept-Language', 'zh-Hans')
+        .expect(200);
+      const [recoded, renamed, swapped, ticked] = body<{
+        entries: {
+          payload: unknown;
+          details: unknown[];
+        }[];
+      }>(history).entries;
+
+      expect(recoded.payload).toBeNull();
+      expect(renamed.payload).toBeNull();
+      expect(swapped.payload).toEqual({
+        isCustomer: { from: true, to: false },
+        isSupplier: { from: false, to: true },
+      });
+      expect(swapped.details).toMatchObject([
+        { field: '客户', from: { text: '是' }, value: { text: '否' } },
+        { field: '供应商', from: { text: '否' }, value: { text: '是' } },
+      ]);
+      expect(ticked.payload).toEqual({
+        isCustomer: { from: false, to: true },
+      });
     });
 
     it('refuses a code already used by another partner', async () => {
@@ -274,6 +424,13 @@ describe('Partners (e2e)', () => {
         .patch(`/v1/partners/${created.id}`)
         .send({ isActive: false })
         .expect(403);
+      await viewer
+        .patch(`/v1/partners/${created.id}`)
+        .send({ isCustomer: true })
+        .expect(403);
+
+      const [row] = await db.select().from(partners);
+      expect(row).toMatchObject({ isActive: true, isCustomer: false });
     });
   });
 

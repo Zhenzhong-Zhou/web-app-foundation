@@ -22,6 +22,8 @@ function partner(name: string): Partner {
     minDaysLeft: null,
     notes: null,
     isActive: true,
+    isCustomer: false,
+    isSupplier: false,
   };
 }
 

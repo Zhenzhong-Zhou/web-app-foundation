@@ -9,6 +9,10 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { EXPORT_LIMIT } from '../../common/export';
 import { namePinyin, pinyinOf } from '../../common/pinyin';
 import { searchTerms } from '../../common/search';
+import {
+  type FieldValues,
+  recordContext,
+} from '../../core/audit/audit-context';
 import { assertLanguagePair } from '../../core/organizations/document-languages';
 import { isUniqueViolation } from '../../database/errors';
 import { addresses, contacts, partners } from '../../database/schema';
@@ -137,6 +141,8 @@ export class PartnersService {
           documentLanguage: input.documentLanguage ?? null,
           documentSecondLanguage: input.documentSecondLanguage ?? null,
           minDaysLeft: input.minDaysLeft ?? null,
+          isCustomer: input.isCustomer ?? false,
+          isSupplier: input.isSupplier ?? false,
         })
         .returning();
 
@@ -209,6 +215,14 @@ export class PartnersService {
       });
     }
 
+    // A mark set or cleared, from and to, in the partner's History
+    // (ADR-026's amendment for #818, R4). Only a mark that moves: a save
+    // may send both as they were, which is no change to tell.
+    recordContext({
+      ...markChange('isCustomer', existing.isCustomer, input.isCustomer),
+      ...markChange('isSupplier', existing.isSupplier, input.isSupplier),
+    });
+
     try {
       await this.tenantDb.update(
         partners,
@@ -273,4 +287,13 @@ export class PartnersService {
       contacts: partnerContacts.map(contactOf),
     };
   }
+}
+
+/** A mark that moved, `{ from, to }` under its audit key, or nothing. */
+function markChange(
+  key: 'isCustomer' | 'isSupplier',
+  from: boolean,
+  to: boolean | undefined,
+): FieldValues {
+  return to === undefined || to === from ? {} : { [key]: { from, to } };
 }

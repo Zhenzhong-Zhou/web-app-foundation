@@ -22856,6 +22856,12 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -22869,7 +22875,9 @@
           "documentSecondLanguage",
           "minDaysLeft",
           "notes",
-          "isActive"
+          "isActive",
+          "isCustomer",
+          "isSupplier"
         ]
       },
       "Address": {
@@ -23065,6 +23073,12 @@
           "isActive": {
             "type": "boolean"
           },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
           "addresses": {
             "type": "array",
             "items": {
@@ -23090,6 +23104,8 @@
           "minDaysLeft",
           "notes",
           "isActive",
+          "isCustomer",
+          "isSupplier",
           "addresses",
           "contacts"
         ]
@@ -23145,6 +23161,12 @@
             ],
             "minimum": 1,
             "maximum": 3650
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23230,6 +23252,12 @@
             ],
             "minimum": 1,
             "maximum": 3650
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
           }
         }
       },

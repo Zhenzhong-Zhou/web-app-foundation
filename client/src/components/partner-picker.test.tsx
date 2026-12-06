@@ -20,6 +20,8 @@ function partner(id: string, name: string, code: string | null = null) {
     minDaysLeft: null,
     notes: null,
     isActive: true,
+    isCustomer: false,
+    isSupplier: false,
   } satisfies Partner;
 }
 

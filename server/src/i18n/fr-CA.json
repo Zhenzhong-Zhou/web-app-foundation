@@ -176,6 +176,8 @@
   "audit.field.invoiceDate": "Date de facture",
   "audit.field.invoiceId": "Facture",
   "audit.field.isActive": "En usage",
+  "audit.field.isCustomer": "Client",
+  "audit.field.isSupplier": "Fournisseur",
   "audit.field.issuedAt": "Délivrée le",
   "audit.field.items": "Articles",
   "audit.field.licence": "Licence",

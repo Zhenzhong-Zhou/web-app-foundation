@@ -20,6 +20,8 @@ export function partnerOf(row: Partner): Partner {
     minDaysLeft: row.minDaysLeft,
     notes: row.notes,
     isActive: row.isActive,
+    isCustomer: row.isCustomer,
+    isSupplier: row.isSupplier,
   };
 }
 

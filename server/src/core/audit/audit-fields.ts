@@ -597,6 +597,15 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.isActive', defaultMessage: 'In use' }),
     read: 'boolean',
   },
+  // A partner's two marks, set or cleared (ADR-026's amendment for #818).
+  isCustomer: {
+    name: t({ id: 'audit.field.isCustomer', defaultMessage: 'Customer' }),
+    read: 'boolean',
+  },
+  isSupplier: {
+    name: t({ id: 'audit.field.isSupplier', defaultMessage: 'Supplier' }),
+    read: 'boolean',
+  },
   // An item's type, from and to, and Items' export's filter (ADR-092).
   type: {
     name: t({ id: 'audit.field.type', defaultMessage: 'Type' }),

@@ -8,6 +8,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { IsLocale } from '../../../common/dto/locale';
@@ -83,4 +84,16 @@ export class UpdatePartnerDto {
   @Min(1)
   @Max(MAX_DAYS_LEFT)
   minDaysLeft?: number | null;
+
+  /**
+   * The two marks (ADR-026's amendment for #818), set or cleared; left
+   * out, each stays as it is. Never null, as in CreatePartnerDto.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isCustomer?: boolean;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isSupplier?: boolean;
 }

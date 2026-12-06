@@ -19,6 +19,8 @@ const PARTNER: Partner = {
   minDaysLeft: 180,
   notes: null,
   isActive: true,
+  isCustomer: false,
+  isSupplier: false,
 };
 
 describe('EditPartnerDialog', () => {

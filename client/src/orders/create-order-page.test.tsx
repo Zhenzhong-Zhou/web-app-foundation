@@ -30,6 +30,8 @@ const PARTNER: Partner = {
   minDaysLeft: null,
   notes: null,
   isActive: true,
+  isCustomer: false,
+  isSupplier: false,
 };
 
 /** The default handlers' one site, Main Site; the order's body as sent. */

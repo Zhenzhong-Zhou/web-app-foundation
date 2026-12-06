@@ -30,6 +30,12 @@ export class Partner {
   minDaysLeft!: number | null;
   notes!: string | null;
   isActive!: boolean;
+  /**
+   * Ticked as a customer, as a supplier (ADR-026's amendment for #818):
+   * each puts the partner first where one is chosen, and refuses nothing.
+   */
+  isCustomer!: boolean;
+  isSupplier!: boolean;
 }
 
 /** One of a partner's addresses. */

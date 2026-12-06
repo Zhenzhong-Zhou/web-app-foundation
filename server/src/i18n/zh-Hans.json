@@ -176,6 +176,8 @@
   "audit.field.invoiceDate": "发票日期",
   "audit.field.invoiceId": "发票",
   "audit.field.isActive": "使用中",
+  "audit.field.isCustomer": "客户",
+  "audit.field.isSupplier": "供应商",
   "audit.field.issuedAt": "签发日期",
   "audit.field.items": "物品",
   "audit.field.licence": "许可证",

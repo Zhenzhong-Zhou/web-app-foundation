@@ -20,6 +20,8 @@ const partner = (id: string, name: string): Partner => ({
   minDaysLeft: null,
   notes: null,
   isActive: true,
+  isCustomer: false,
+  isSupplier: false,
 });
 
 const ITEM = {
