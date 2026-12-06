@@ -2902,6 +2902,7 @@
   "supplierReturns.noUpdate.ask": "您的角色不能修改供应商退货单。如需更多权限，请联系{names}。",
   "supplierReturns.noUpdate.none": "您的角色不能修改供应商退货单。",
   "supplierReturns.pickable.line": "<b>{tracked, select, yes {批次 {lot}} other {{sku}}} 还有 {quantity} 仍可被拣去销售。</b>{count, select, one {它} other {它们}}{seen, select, yes {在 {place}，一个标为可用的库位。} other {在一个标为可用的库位。}}",
+  "supplierReturns.pickable.readFailed": "无法打开移库：{reason}请再点一次“移库…”。",
   "supplierReturns.purchase.empty": "还没有退给供应商的货。",
   "supplierReturns.purchase.receiveFirst": "这张采购订单还没有收过货，所以没有东西可以退。请先收货。",
   "supplierReturns.purchase.title": "退给供应商",

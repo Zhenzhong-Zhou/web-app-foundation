@@ -39,7 +39,7 @@ import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
 import { MoveStockDialog } from '../inventory/move-stock-dialog';
 import { placeName } from '../inventory/stock-places';
-import { api, withQuery } from '../lib/api';
+import { api, messageFor, withQuery } from '../lib/api';
 import { countOf, isZero } from '../lib/decimal';
 import {
   displayQuantity,
@@ -156,6 +156,12 @@ export function SupplierReturnPage() {
   const [removing, setRemoving] = useState(false);
   const [editingDetails, setEditingDetails] = useState(false);
   const [editingNumber, setEditingNumber] = useState(false);
+  /** The pile Move… is reading, and the one whose read failed, by key. */
+  const [readingPile, setReadingPile] = useState<string | null>(null);
+  const [pileError, setPileError] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
   // Inventory's own Move, for goods still at a place marked available
   // (11a): the pile as Stock reads it, and how much of it to move.
   const [moving, setMoving] = useState<{
@@ -238,11 +244,24 @@ export function SupplierReturnPage() {
     place: SupplierReturnPickablePlace,
   ) {
     setMovedOnce(true);
-    const { places } = await api<StockCodePlaces>(
-      withQuery(`/stock/by-code/${line.variantId}/places`, {
-        locationId: place.locationId,
-      }),
-    );
+    // Busy while the pile is read, and a failed read said where the
+    // button is (the design language's "States"), never silence.
+    const key = pickableKey(line, place);
+    setReadingPile(key);
+    setPileError(null);
+    let places: StockCodePlaces['places'];
+    try {
+      ({ places } = await api<StockCodePlaces>(
+        withQuery(`/stock/by-code/${line.variantId}/places`, {
+          locationId: place.locationId,
+        }),
+      ));
+    } catch (caught) {
+      setPileError({ key, message: messageFor(caught) });
+      return;
+    } finally {
+      setReadingPile(null);
+    }
     const row = places
       .flatMap((each) => each.lots)
       .find(
@@ -387,9 +406,15 @@ export function SupplierReturnPage() {
         supplierReturn.lines.flatMap((line) =>
           line.pickableAt.map((place) => (
             <PickableLine
-              key={`${line.id} ${place.lotId ?? ''} ${place.locationId}`}
+              key={pickableKey(line, place)}
               line={line}
               place={place}
+              reading={readingPile === pickableKey(line, place)}
+              error={
+                pileError?.key === pickableKey(line, place)
+                  ? pileError.message
+                  : null
+              }
               onMove={
                 canMove
                   ? (button) => void startMoving(button, line, place)
@@ -703,10 +728,16 @@ function Fields({
 function PickableLine({
   line,
   place,
+  reading = false,
+  error = null,
   onMove,
 }: {
   line: SupplierReturnLine;
   place: SupplierReturnPickablePlace;
+  /** Its pile is being read for Move…: the button waits. */
+  reading?: boolean;
+  /** Why its pile could not be read, said under the line. */
+  error?: string | null;
   /** Move…, for whoever may move stock; none otherwise. */
   onMove?: (button: HTMLElement) => void;
 }) {
@@ -721,6 +752,7 @@ function PickableLine({
             variant="outlined"
             color="inherit"
             size="small"
+            loading={reading}
             onClick={(event) => onMove(event.currentTarget)}
           >
             {intl.formatMessage({
@@ -748,9 +780,26 @@ function PickableLine({
           place: placeName(place),
         },
       )}
+      {error && (
+        <Typography variant="body2" role="alert" sx={{ mt: 0.5 }}>
+          {intl.formatMessage(
+            {
+              id: 'supplierReturns.pickable.readFailed',
+              defaultMessage: 'Move could not open: {reason} Try Move… again.',
+            },
+            { reason: error },
+          )}
+        </Typography>
+      )}
     </Alert>
   );
 }
+
+/** A pickable line's key: its line, its lot and its place. */
+const pickableKey = (
+  line: SupplierReturnLine,
+  place: SupplierReturnPickablePlace,
+) => `${line.id} ${place.lotId ?? ''} ${place.locationId}`;
 
 /**
  * The supplier's answer in money once recorded (R5; the fourth board),

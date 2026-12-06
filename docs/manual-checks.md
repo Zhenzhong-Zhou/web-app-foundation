@@ -6190,7 +6190,9 @@ site, after a deploy that changes the setting, the route or the relay.
   Open SR-000001: To ship back, 12 of ZN-2609 damaged, the amber line saying how
   many of them a sale could still pick, 12, with Move…, which opens
   Inventory's own Move for that lot, whose To reads "Quarantine (not
-  available)" for each place marked so. Open SR-000002: Waiting for the
+  available)" for each place marked so; Move… waits while it reads the
+  pile, and with the server stopped says under the line "Move could not
+  open: … Try Move… again.". Open SR-000002: Waiting for the
   supplier, RMA-48213, Purolator, PUR-7301-2288, Collected by Marcus Webb,
   Print opening the paper with them, and Undo ship back under More. Open
   SR-000003: Closed; Credit "Credit note CN-20418 · … · CA$64.80"; Expected

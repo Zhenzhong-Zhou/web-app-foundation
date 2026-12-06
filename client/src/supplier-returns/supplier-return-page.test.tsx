@@ -266,6 +266,50 @@ describe('SupplierReturnPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says under the amber line why Move… could not open when its pile cannot be read, and offers it again', async () => {
+    const user = userEvent.setup();
+    renderPage(
+      {
+        ...OPEN,
+        lines: [
+          {
+            ...OPEN.lines[0]!,
+            pickableAt: [
+              {
+                lotId: 'lot-0402',
+                lotCode: 'VC-0402',
+                locationId: 'aisle-1a',
+                locationName: '1-A',
+                locationCode: null,
+                locationPath: ['Main', 'Aisle 1'],
+                quantity: '4.0000',
+              },
+            ],
+          },
+        ],
+      },
+      ['orders.view', 'stock.view', 'stock.move', 'locations.view'],
+    );
+    server.use(
+      http.get('/api/v1/stock/by-code/v-vitc/places', () =>
+        HttpResponse.json(
+          { statusCode: 503, message: 'The server is busy.' },
+          { status: 503 },
+        ),
+      ),
+      http.get('/api/v1/locations', () => HttpResponse.json([])),
+    );
+
+    const move = await screen.findByRole('button', { name: 'Move…' });
+    await user.click(move);
+
+    expect(
+      await screen.findByText(/^Move could not open: .+ Try Move… again\.$/),
+    ).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(move).toBeEnabled());
+  });
+
   it('says in amber what can still be picked, and Move… opens Inventory’s Move with the lot and quantity filled, the line read again after', async () => {
     const user = userEvent.setup();
     const AISLE: Location = {
@@ -382,7 +426,9 @@ describe('SupplierReturnPage', () => {
       within(dialog).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('4.0000');
     await user.click(within(dialog).getByRole('combobox', { name: 'To' }));
-    await user.click(screen.getByRole('option', { name: 'Quarantine (not available)' }));
+    await user.click(
+      screen.getByRole('option', { name: 'Quarantine (not available)' }),
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Move' }));
 
     await waitFor(() => expect(moved).toHaveLength(1));
