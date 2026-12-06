@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 
 import { readableQuantity } from '../../common/readable-quantity';
 import type { Transaction } from '../../database/database.module';
@@ -32,6 +32,76 @@ export type ReturnSource =
   { kind: 'purchase'; order: Order; except: string | null } | { kind: 'stock' };
 
 const uuid = (id: string) => sql`${id}::uuid`;
+
+/**
+ * What returns not cancelled hold of a purchase line, shipped back or not,
+ * the return being changed left out (R2): a scalar, `numeric(18, 4)`. The
+ * one piece raising's limit and the raise dialog's figures read.
+ */
+export function heldOnLine(
+  org: SQL,
+  orderLineId: SQL,
+  except: SQL = sql`null::uuid`,
+): SQL {
+  return sql`(
+    select coalesce(sum(srl.quantity), 0)::numeric(18, 4)
+    from supplier_return_lines srl
+    join supplier_returns sr
+      on sr.id = srl.supplier_return_id
+      and sr.organization_id = srl.organization_id
+    where srl.organization_id = ${org}
+      and srl.order_line_id = ${orderLineId}
+      and sr.status <> 'cancelled'
+      and sr.id is distinct from ${except}
+  )`;
+}
+
+/** How much of a lot came on a purchase, by its receipts: a scalar. */
+export function cameOfLot(
+  org: SQL,
+  orderId: SQL,
+  variantId: SQL,
+  lotId: SQL,
+): SQL {
+  return sql`(
+    select coalesce(sum(m.quantity), 0)::numeric(18, 4)
+    from stock_movements m
+    where m.organization_id = ${org}
+      and m.reference_type = 'purchase_order'
+      and m.reference_id = ${orderId}
+      and m.reason = 'receipt'
+      and m.variant_id = ${variantId}
+      and m.lot_id = ${lotId}
+  )`;
+}
+
+/**
+ * What returns not cancelled hold of a lot on a purchase line, shipped
+ * back or not, the return being changed left out: a scalar. What came on
+ * it less this is what of the lot can still go.
+ */
+export function heldOfLot(
+  org: SQL,
+  lotId: SQL,
+  orderLineId: SQL,
+  except: SQL = sql`null::uuid`,
+): SQL {
+  return sql`(
+    select coalesce(sum(lot.quantity), 0)::numeric(18, 4)
+    from supplier_return_lots lot
+    join supplier_return_lines srl
+      on srl.id = lot.supplier_return_line_id
+      and srl.organization_id = lot.organization_id
+    join supplier_returns sr
+      on sr.id = srl.supplier_return_id
+      and sr.organization_id = srl.organization_id
+    where lot.organization_id = ${org}
+      and lot.lot_id = ${lotId}
+      and srl.order_line_id = ${orderLineId}
+      and sr.status <> 'cancelled'
+      and sr.id is distinct from ${except}
+  )`;
+}
 
 /**
  * A purchase that goods may go back against (ADR-098, R1): a purchase, not
@@ -318,15 +388,7 @@ async function withinPurchase(
       and ol.order_id = ${uuid(order.id)}
       and ol.variant_id = r.variant_id
     left join lateral (
-      select coalesce(sum(srl.quantity), 0)::numeric(18, 4) as quantity
-      from supplier_return_lines srl
-      join supplier_returns sr
-        on sr.id = srl.supplier_return_id
-        and sr.organization_id = srl.organization_id
-      where srl.organization_id = ${org}
-        and srl.order_line_id = ol.id
-        and sr.status <> 'cancelled'
-        and sr.id is distinct from ${except}
+      select ${heldOnLine(org, sql`ol.id`, except)} as quantity
     ) held on true
   `);
   const found = new Map(rows.map((row) => [row.variant_id, row]));
@@ -402,29 +464,12 @@ async function withinPurchase(
     )}) as r(lot_id, variant_id, order_line_id, quantity)
     join lots l on l.id = r.lot_id and l.organization_id = ${org}
     cross join lateral (
-      select coalesce(sum(m.quantity), 0)::numeric(18, 4) as quantity
-      from stock_movements m
-      where m.organization_id = ${org}
-        and m.reference_type = 'purchase_order'
-        and m.reference_id = ${uuid(order.id)}
-        and m.reason = 'receipt'
-        and m.variant_id = r.variant_id
-        and m.lot_id = r.lot_id
+      select ${cameOfLot(org, uuid(order.id), sql`r.variant_id`, sql`r.lot_id`)}
+        as quantity
     ) came
     cross join lateral (
-      select coalesce(sum(lot.quantity), 0)::numeric(18, 4) as quantity
-      from supplier_return_lots lot
-      join supplier_return_lines srl
-        on srl.id = lot.supplier_return_line_id
-        and srl.organization_id = lot.organization_id
-      join supplier_returns sr
-        on sr.id = srl.supplier_return_id
-        and sr.organization_id = srl.organization_id
-      where lot.organization_id = ${org}
-        and lot.lot_id = r.lot_id
-        and srl.order_line_id = r.order_line_id
-        and sr.status <> 'cancelled'
-        and sr.id is distinct from ${except}
+      select ${heldOfLot(org, sql`r.lot_id`, sql`r.order_line_id`, except)}
+        as quantity
     ) held
   `);
 

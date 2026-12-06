@@ -4244,6 +4244,8 @@ export type SupplierReturnableLot = {
   supplierLot: string | null;
   expiresAt: string | null;
   came: string;
+  onReturns: string;
+  canStillGo: string;
   onHand: string;
   places: Array<SupplierReturnablePlace>;
 };

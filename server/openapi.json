@@ -28046,6 +28046,12 @@
           "came": {
             "type": "string"
           },
+          "onReturns": {
+            "type": "string"
+          },
+          "canStillGo": {
+            "type": "string"
+          },
           "onHand": {
             "type": "string"
           },
@@ -28062,6 +28068,8 @@
           "supplierLot",
           "expiresAt",
           "came",
+          "onReturns",
+          "canStillGo",
           "onHand",
           "places"
         ]

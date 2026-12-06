@@ -72,6 +72,8 @@ interface Returnable {
     lots: {
       code: string;
       came: string;
+      onReturns: string;
+      canStillGo: string;
       onHand: string;
       places: {
         locationId: string;
@@ -331,7 +333,7 @@ describe('Supplier returns (e2e)', () => {
       expect(sr.status).toBe('open');
     });
 
-    it('says what may still go back, by lot and place, and counts a return already raised', async () => {
+    it('says what may still go back, by lot and place, and counts a return already raised, of each lot too', async () => {
       const w = await world('alpha');
       const lotA = await lotOf(w, 'ELD-A');
 
@@ -374,26 +376,49 @@ describe('Supplier returns (e2e)', () => {
         },
       ]);
       expect(
-        purchase.lines[1].lots.map(({ code, came, onHand, places }) => ({
-          code,
-          came,
-          onHand,
-          places: places.map((place) => [place.locationName, place.quantity]),
-        })),
+        purchase.lines[1].lots.map(
+          ({ code, came, onReturns, canStillGo, onHand, places }) => ({
+            code,
+            came,
+            onReturns,
+            canStillGo,
+            onHand,
+            places: places.map((place) => [place.locationName, place.quantity]),
+          }),
+        ),
       ).toEqual([
         {
           code: 'ELD-A',
           came: '30.0000',
+          onReturns: '10.0000',
+          canStillGo: '20.0000',
           onHand: '30.0000',
           places: [['Main', '30.0000']],
         },
         {
           code: 'ELD-B',
           came: '18.0000',
+          onReturns: '0.0000',
+          canStillGo: '18.0000',
           onHand: '18.0000',
           places: [['Main', '18.0000']],
         },
       ]);
+
+      // A second return on the same lot: what the read said can still go
+      // of it is what raising takes, and one more is refused.
+      const lotRefused = await raise(w, {
+        orderId: w.order.id,
+        lines: [
+          {
+            variantId: w.syrup,
+            ...syrupLine([{ lotId: lotA, quantity: '21' }]),
+          },
+        ],
+      }).expect(409);
+      expect(messageOf(lotRefused)).toBe(
+        `Only 20 more of lot ELD-A can go back on ${w.order.number}. 30 came on it and 10 are already on returns.`,
+      );
 
       // A second return counts the first (R2).
       const refused = await raise(w, {

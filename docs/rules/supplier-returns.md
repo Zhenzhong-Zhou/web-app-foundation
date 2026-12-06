@@ -88,18 +88,19 @@ document follows, a label in each language and a value once, is
   saved.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses more than can still go, a lot it did not receive, an item twice, and more of a lot than came" ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised, of each lot too" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   [Help](../../client/src/help/guides/en/returns.md#if-something-is-refused-refused) ·
   MC-4401
 - **What may still go back is one read of the server's,** for a
   purchase: each line it received, with what returns not cancelled
   already hold and what can still go, and for a tracked line the lots
-  that purchase received, each with how much came on it and how much is
-  on hand, by place. A place's name comes only with `locations.view` and
+  that purchase received, each with how much came on it, how much of it
+  returns already hold and can still go, and how much is on hand, by
+  place. A place's name comes only with `locations.view` and
   a price only with `orders.view_prices`; whoever may see orders reads it.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
-  [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised" ·
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "says what may still go back, by lot and place, and counts a return already raised, of each lot too" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·

@@ -58,8 +58,11 @@ import type { UpdateSupplierReturnDto } from './dto/update-supplier-return.dto';
 import { lockOpen, NO_SUCH_RETURN } from './lock-open';
 import {
   assertReturnablePurchase,
+  cameOfLot,
   type CheckedLine,
   checkedLines,
+  heldOfLot,
+  heldOnLine,
   type ReturnSource,
 } from './return-limits';
 import { daysWaitingOf } from './supplier-return-list.service';
@@ -317,14 +320,7 @@ export class SupplierReturnsService {
           on products.id = product_variants.product_id
           and products.organization_id = ol.organization_id
         cross join lateral (
-          select coalesce(sum(srl.quantity), 0)::numeric(18, 4) as quantity
-          from supplier_return_lines srl
-          join supplier_returns sr
-            on sr.id = srl.supplier_return_id
-            and sr.organization_id = srl.organization_id
-          where srl.organization_id = ${org}
-            and srl.order_line_id = ol.id
-            and sr.status <> 'cancelled'
+          select ${heldOnLine(org, sql`ol.id`)} as quantity
         ) held
         where ol.organization_id = ${org}
           and ol.order_id = ${uuid(order.id)}
@@ -339,27 +335,45 @@ export class SupplierReturnsService {
         supplier_lot: string | null;
         expires_at: string | null;
         came: string;
+        on_returns: string;
+        can_still_go: string;
         on_hand: string;
       }>(sql`
-        select m.variant_id, m.lot_id, l.code, l.supplier_lot,
-          l.expires_at::text as expires_at,
-          sum(m.quantity)::numeric(18, 4)::text as came,
+        select c.variant_id, c.lot_id, c.code, c.supplier_lot, c.expires_at,
+          c.came::text as came, held.quantity::text as on_returns,
+          greatest(c.came - held.quantity, 0)::numeric(18, 4)::text
+            as can_still_go,
           (
             select coalesce(sum(sl.quantity), 0)::numeric(18, 4)::text
             from stock_levels sl
             where sl.organization_id = ${org}
-              and sl.variant_id = m.variant_id
-              and sl.lot_id = m.lot_id
+              and sl.variant_id = c.variant_id
+              and sl.lot_id = c.lot_id
           ) as on_hand
-        from stock_movements m
-        join lots l on l.id = m.lot_id and l.organization_id = m.organization_id
-        where m.organization_id = ${org}
-          and m.reference_type = 'purchase_order'
-          and m.reference_id = ${uuid(order.id)}
-          and m.reason = 'receipt'
-          and m.lot_id is not null
-        group by m.variant_id, m.lot_id, l.code, l.supplier_lot, l.expires_at
-        order by l.code
+        from (
+          select r.variant_id, r.lot_id, l.code, l.supplier_lot,
+            l.expires_at::text as expires_at,
+            ${cameOfLot(org, uuid(order.id), sql`r.variant_id`, sql`r.lot_id`)}
+              as came
+          from (
+            select distinct m.variant_id, m.lot_id
+            from stock_movements m
+            where m.organization_id = ${org}
+              and m.reference_type = 'purchase_order'
+              and m.reference_id = ${uuid(order.id)}
+              and m.reason = 'receipt'
+              and m.lot_id is not null
+          ) r
+          join lots l on l.id = r.lot_id and l.organization_id = ${org}
+        ) c
+        join order_lines ol
+          on ol.organization_id = ${org}
+          and ol.order_id = ${uuid(order.id)}
+          and ol.variant_id = c.variant_id
+        cross join lateral (
+          select ${heldOfLot(org, sql`c.lot_id`, sql`ol.id`)} as quantity
+        ) held
+        order by c.code
       `);
 
       const lotIds = lots.rows.map((lot) => lot.lot_id);
@@ -418,6 +432,8 @@ export class SupplierReturnsService {
               supplierLot: lot.supplier_lot,
               expiresAt: lot.expires_at,
               came: lot.came,
+              onReturns: lot.on_returns,
+              canStillGo: lot.can_still_go,
               onHand: lot.on_hand,
               places: places
                 .filter((place) => place.lot_id === lot.lot_id)

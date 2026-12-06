@@ -207,6 +207,10 @@ export class SupplierReturnableLot {
   expiresAt!: string | null;
   /** How much of it came on this purchase. */
   came!: string;
+  /** Of it, on returns not cancelled from this purchase, shipped or not. */
+  onReturns!: string;
+  /** Came less on returns: the most of it a return may take. */
+  canStillGo!: string;
   /** How much of it is on hand now, anywhere. */
   onHand!: string;
   places!: SupplierReturnablePlace[];

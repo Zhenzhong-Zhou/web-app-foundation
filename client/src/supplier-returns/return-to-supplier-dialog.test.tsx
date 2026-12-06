@@ -37,6 +37,8 @@ const PURCHASE: SupplierReturnablePurchase = {
           supplierLot: 'L2611-A',
           expiresAt: '2027-06-30',
           came: '60.0000',
+          onReturns: '12.0000',
+          canStillGo: '48.0000',
           onHand: '52.0000',
           places: [
             {
@@ -55,6 +57,8 @@ const PURCHASE: SupplierReturnablePurchase = {
           supplierLot: null,
           expiresAt: '2027-08-31',
           came: '40.0000',
+          onReturns: '0.0000',
+          canStillGo: '40.0000',
           onHand: '40.0000',
           places: [],
         },
