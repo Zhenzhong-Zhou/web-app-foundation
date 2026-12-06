@@ -1114,7 +1114,7 @@ its test and its manual check.
   goods back to a supplier, in Français and 中文 too.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
-  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·

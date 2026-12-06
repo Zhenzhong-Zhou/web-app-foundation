@@ -775,7 +775,7 @@ describe('Supplier returns shipped back (e2e)', () => {
       );
     });
 
-    it('refuses a Viewer each ship back write and the shelves, and finds no other organization’s return', async () => {
+    it('refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place', async () => {
       const w = await world('alpha');
       const sr = await raised(w, {
         orderId: w.order.id,
@@ -803,6 +803,17 @@ describe('Supplier returns shipped back (e2e)', () => {
         .post(`/v1/supplier-returns/${sr.id}/undo-ship-back`)
         .send({ reason: 'No' })
         .expect(404);
+
+      // A shelf of another organization's is no such place, never one
+      // said to hold nothing.
+      const theirs = await createLocation(beta.agent, {
+        type: 'site',
+        name: 'Theirs',
+      });
+      const elsewhere = await shipBack(w, sr.id, {
+        places: [{ lineId: sr.lines[0].id, locationId: theirs, quantity: '3' }],
+      }).expect(400);
+      expect(messageOf(elsewhere)).toBe('No such location');
 
       expect((await read(w, sr.id)).status).toBe('open');
     });

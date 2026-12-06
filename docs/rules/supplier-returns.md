@@ -668,7 +668,7 @@ purchase's line is below.
   goods back to a supplier, in Français and 中文 too.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--no-new-permission-8a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "lets a Viewer read and refuses each write" ·
-  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
@@ -696,12 +696,12 @@ purchase's line is below.
   partly tested ·
   MC-3302
 - **Another organization's supplier return is never found,** by any
-  route; a supplier, item or lot of another organization sent in the body
-  is refused as not found, as a 400.
+  route; a supplier, item, lot or Ship back's shelf of another
+  organization sent in the body is refused as not found, as a 400.
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "finds no other organization’s return" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
-  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return"
 - **Every write is in the Activity log, and no free text is.** Raising
   keeps the purchase, the supplier, the supplier's return number and

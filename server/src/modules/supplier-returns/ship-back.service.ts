@@ -665,6 +665,22 @@ async function named(
     }
   }
 
+  // Another organization's place, or none, is not found, as in any body
+  // (ADR-003): never a 409 saying it holds nothing.
+  const placeIds = [...new Set(places.map((place) => place.locationId))];
+  if (placeIds.length) {
+    const { rows: known } = await tx.execute<{ id: string }>(sql`
+      select l.id from locations l
+      where l.organization_id = ${uuid(organizationId)}
+        and l.id in (${sql.join(placeIds.map(uuid), sql`, `)})
+    `);
+    if (known.length !== placeIds.length) {
+      throw new BadRequestException(
+        t({ id: 'locations.suchLocation', defaultMessage: 'No such location' }),
+      );
+    }
+  }
+
   const values = sql.join(
     places.map(
       (place) =>
