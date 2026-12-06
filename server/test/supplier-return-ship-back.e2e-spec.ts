@@ -714,7 +714,7 @@ describe('Supplier returns shipped back (e2e)', () => {
       await shipBack(w, sr.id).expect(200);
       const again = await shipBack(w, sr.id).expect(409);
       expect(messageOf(again)).toBe(
-        `${sr.number} is sent, waiting for the supplier, so it cannot be shipped back.`,
+        `${sr.number} is waiting for the supplier, so it cannot be shipped back.`,
       );
 
       const lessening = await raised(w, {
@@ -1170,7 +1170,7 @@ describe('Supplier returns shipped back (e2e)', () => {
 
       const nothing = await undo(w, sr.id).expect(409);
       expect(messageOf(nothing)).toBe(
-        `${sr.number} is open, not shipped back, so there is no ship back to undo.`,
+        `${sr.number} is still to ship back, so there is no ship back to undo.`,
       );
     });
   });

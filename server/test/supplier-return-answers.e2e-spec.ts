@@ -452,7 +452,7 @@ describe('Supplier returns answered (e2e)', () => {
       await shipBack(w, sr.id);
       const waiting = await removeAnswer(w, sr.id).expect(409);
       expect(messageOf(waiting)).toBe(
-        `${sr.number} is sent, waiting for the supplier, so it has no answer to remove.`,
+        `${sr.number} is waiting for the supplier, so it has no answer to remove.`,
       );
 
       await answer(w, sr.id, {

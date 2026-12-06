@@ -32,7 +32,7 @@ import type {
   UndoShipBackDto,
 } from './dto/ship-back.dto';
 import type { SupplierReturnShipBack } from './dto/supplier-return-response.dto';
-import { lockReturn, NO_SUCH_RETURN } from './lock-open';
+import { lockReturn, NO_SUCH_RETURN, statusPhrase } from './lock-open';
 
 const uuid = (id: string) => sql`${id}::uuid`;
 
@@ -494,9 +494,9 @@ function notOpen(row: Locked, doing: 'ship' | 'undo' | 'details') {
       {
         id: 'supplierReturns.shipBack.notOpen',
         defaultMessage:
-          '{number} is {status, select, open {open, not shipped back} sent {sent, waiting for the supplier} closed {closed} other {cancelled}}, so {doing, select, ship {it cannot be shipped back.} undo {there is no ship back to undo.} other {its shipment details can no longer be changed.}}',
+          '{number} is {status}, so {doing, select, ship {it cannot be shipped back.} undo {there is no ship back to undo.} other {its shipment details can no longer be changed.}}',
       },
-      { number: row.number, status: row.status, doing },
+      { number: row.number, status: statusPhrase(row.status), doing },
     ),
   );
 }

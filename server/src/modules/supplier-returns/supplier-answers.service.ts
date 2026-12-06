@@ -15,7 +15,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import type { RecordSupplierAnswerDto } from './dto/answer.dto';
-import { lockReturn } from './lock-open';
+import { lockReturn, statusPhrase } from './lock-open';
 
 const uuid = (id: string) => sql`${id}::uuid`;
 
@@ -233,9 +233,9 @@ export class SupplierAnswersService {
               {
                 id: 'supplierReturns.answer.notClosed',
                 defaultMessage:
-                  '{number} is {status, select, open {open} sent {sent, waiting for the supplier} other {cancelled}}, so it has no answer to remove.',
+                  '{number} is {status}, so it has no answer to remove.',
               },
-              { number: row.number, status: row.status },
+              { number: row.number, status: statusPhrase(row.status) },
             ),
           );
         }
