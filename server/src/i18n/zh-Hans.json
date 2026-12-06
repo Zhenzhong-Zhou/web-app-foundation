@@ -1332,6 +1332,7 @@
   "stock.unknownProduct": "该物品不属于本组织。请从筛选中移除它，查看所有物品。",
   "stock.unknownVariant": "该物品不属于本组织。请从列表中选择。",
   "supplierReturns.answer.creditMissing": "{currency, select, none {{sku} 要求退款。请说明退款是怎么来的。} other {{sku} 要求以 {currency} 退款。请说明 {currency} 退款是怎么来的。}}",
+  "supplierReturns.answer.creditNotAsked": "没有要求退款的行使用 {currency}。请删去 {currency} 的退款，或按它所付那一行的币种记录。",
   "supplierReturns.answer.currencyTwice": "{currency} 的退款填了两次。每种币种只记一笔。",
   "supplierReturns.answer.everyLine": "请给 {number} 的每一行一个答复：退款、换货或不处理。",
   "supplierReturns.answer.noCreditLine": "没有哪一行要求退款，所以没有退款可记。请去掉这笔退款，或在它对应的行上答复“退款”。",

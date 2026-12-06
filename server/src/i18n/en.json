@@ -1332,6 +1332,7 @@
   "stock.unknownProduct": "That item is not in this organization. Remove it from the filter to see every item.",
   "stock.unknownVariant": "That item is not in this organization. Choose one from the list.",
   "supplierReturns.answer.creditMissing": "{currency, select, none {{sku} says Credit. Say how the credit came.} other {{sku} says Credit in {currency}. Say how the {currency} credit came.}}",
+  "supplierReturns.answer.creditNotAsked": "No line that says Credit is in {currency}. Leave the {currency} credit out, or record it in the currency of the line it pays for.",
   "supplierReturns.answer.currencyTwice": "The credit in {currency} is given twice. Record one for each currency.",
   "supplierReturns.answer.everyLine": "Give each line of {number} one answer: Credit, Replace or Nothing.",
   "supplierReturns.answer.noCreditLine": "No line says Credit, so there is no credit to record. Leave it out, or answer Credit on the line it pays for.",

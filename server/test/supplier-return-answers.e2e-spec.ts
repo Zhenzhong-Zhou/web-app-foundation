@@ -670,6 +670,20 @@ describe('Supplier returns answered (e2e)', () => {
           }).expect(400),
         ),
       ).toBe('VITC-100 says Credit in CAD. Say how the CAD credit came.');
+      // Beside the CAD credit the line asks for, one in USD no line is in.
+      expect(
+        messageOf(
+          await answer(w, sr.id, {
+            lines: both,
+            credits: [
+              creditNote('50.40'),
+              { ...creditNote('9.00'), currency: 'USD' },
+            ],
+          }).expect(400),
+        ),
+      ).toBe(
+        'No line that says Credit is in USD. Leave the USD credit out, or record it in the currency of the line it pays for.',
+      );
 
       const still = await read(w, sr.id);
       expect(still.status).toBe('sent');

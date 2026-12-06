@@ -385,8 +385,9 @@ document follows, a label in each language and a value once, is
   return closes. It is refused, nothing saved, on a return not sent,
   saying to ship it back or remove the answer first; for a line left
   out, named twice or not on the return; for a currency given twice; for
-  a credit where no line says Credit; and where a line says Credit with
-  no credit given in its currency, or none at all.
+  a credit where no line says Credit, or in a currency no Credit line is
+  in, unless one has no price; and where a line says Credit with no
+  credit given in its currency, or none at all.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--the-suppliers-answer-is-a-record-not-payables-r5-4a-13a) ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records each line’s answer and how the credit came, closes, and its removal makes the return wait again" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "records a credit in each of two currencies, and closes a return whose every answer is Replace or Nothing with none" ·

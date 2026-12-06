@@ -1332,6 +1332,7 @@
   "stock.unknownProduct": "Cet article ne fait pas partie de cette organisation. Retirez-le du filtre pour voir tous les articles.",
   "stock.unknownVariant": "Cet article ne fait pas partie de cette organisation. Choisissez-en un dans la liste.",
   "supplierReturns.answer.creditMissing": "{currency, select, none {{sku} demande un crédit. Indiquez comment le crédit est arrivé.} other {{sku} demande un crédit en {currency}. Indiquez comment le crédit en {currency} est arrivé.}}",
+  "supplierReturns.answer.creditNotAsked": "Aucune ligne qui dit Crédit n’est en {currency}. Retirez le crédit en {currency}, ou inscrivez-le dans la devise de la ligne qu’il règle.",
   "supplierReturns.answer.currencyTwice": "Le crédit en {currency} est indiqué deux fois. Enregistrez-en un par devise.",
   "supplierReturns.answer.everyLine": "Donnez une réponse à chaque ligne de {number} : Crédit, Remplacement ou Rien.",
   "supplierReturns.answer.noCreditLine": "Aucune ligne ne demande de crédit, il n’y a donc aucun crédit à enregistrer. Retirez-le, ou répondez Crédit sur la ligne qu’il rembourse.",

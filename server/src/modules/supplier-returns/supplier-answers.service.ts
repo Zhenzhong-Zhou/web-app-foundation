@@ -151,6 +151,26 @@ export class SupplierAnswersService {
           );
         }
 
+        // A credit in a currency no Credit line is in pays for nothing on
+        // the return: it would show with nothing expected and no
+        // difference. A Credit line with no price may be paid in any.
+        const asked = new Set(credited.map((line) => line.currency));
+        const stray = asked.has(null)
+          ? undefined
+          : credits.find((credit) => !asked.has(credit.currency));
+        if (stray) {
+          throw new BadRequestException(
+            t(
+              {
+                id: 'supplierReturns.answer.creditNotAsked',
+                defaultMessage:
+                  'No line that says Credit is in {currency}. Leave the {currency} credit out, or record it in the currency of the line it pays for.',
+              },
+              { currency: stray.currency },
+            ),
+          );
+        }
+
         const org = uuid(organizationId);
         await tx.execute(sql`
           update supplier_return_lines srl
