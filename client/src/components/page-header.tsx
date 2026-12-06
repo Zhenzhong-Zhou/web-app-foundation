@@ -185,10 +185,19 @@ export function PageHeader({
         useFlexGap
         sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
       >
+        {/* Wraps, so a long status goes under the title on a phone rather
+            than squeezing it to a letter a line (ADR-098's review 16). */}
         <Stack
           direction="row"
+          useFlexGap
           spacing={1.5}
-          sx={{ alignItems: 'center', flex: `1 1 ${rem(280)}`, minWidth: 0 }}
+          sx={{
+            alignItems: 'center',
+            flex: `1 1 ${rem(280)}`,
+            flexWrap: 'wrap',
+            rowGap: 1,
+            minWidth: 0,
+          }}
         >
           {/* Not on a top-level page reached from the navigation, a new
               tab or a bookmark: it has nowhere to go up to. */}
