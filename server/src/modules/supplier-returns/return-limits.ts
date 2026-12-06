@@ -11,6 +11,7 @@ import type {
 import { t } from '../../i18n/translate';
 import { assertPriceAndCurrency } from '../orders/order-line-pricing';
 import type { SupplierReturnLineDto } from './dto/raise-supplier-return.dto';
+import { onHandOf } from './return-needs';
 
 /** A line as it is to be kept, every limit checked. */
 export interface CheckedLine {
@@ -560,11 +561,7 @@ async function withinStock(
       sql`, `,
     )}) as r(variant_id, lot_id, quantity)
     cross join lateral (
-      select coalesce(sum(sl.quantity), 0)::numeric(18, 4) as quantity
-      from stock_levels sl
-      where sl.organization_id = ${org}
-        and sl.variant_id = r.variant_id
-        and sl.lot_id is not distinct from r.lot_id
+      select ${onHandOf(org, sql`r.variant_id`, sql`r.lot_id`)} as quantity
     ) here
     where r.quantity > here.quantity
   `);

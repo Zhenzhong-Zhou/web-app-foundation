@@ -65,6 +65,7 @@ import {
   heldOnLine,
   type ReturnSource,
 } from './return-limits';
+import { needSql, onHandOf } from './return-needs';
 import { daysWaitingOf } from './supplier-return-list.service';
 
 const uuid = (id: string) => sql`${id}::uuid`;
@@ -343,13 +344,7 @@ export class SupplierReturnsService {
           c.came::text as came, held.quantity::text as on_returns,
           greatest(c.came - held.quantity, 0)::numeric(18, 4)::text
             as can_still_go,
-          (
-            select coalesce(sum(sl.quantity), 0)::numeric(18, 4)::text
-            from stock_levels sl
-            where sl.organization_id = ${org}
-              and sl.variant_id = c.variant_id
-              and sl.lot_id = c.lot_id
-          ) as on_hand
+          ${onHandOf(org, sql`c.variant_id`, sql`c.lot_id`)}::text as on_hand
         from (
           select r.variant_id, r.lot_id, l.code, l.supplier_lot,
             l.expires_at::text as expires_at,
@@ -950,28 +945,16 @@ async function pickableOf(
     location_id: string;
     quantity: string;
   }>(sql`
-    with need as (
-      select srl.id as line_id, srl.variant_id, lo.lot_id, l.code as lot_code,
-        coalesce(lo.quantity, srl.quantity) as quantity
-      from supplier_return_lines srl
-      left join supplier_return_lots lo
-        on lo.supplier_return_line_id = srl.id and lo.organization_id = ${org}
-      left join lots l on l.id = lo.lot_id and l.organization_id = ${org}
-      where srl.organization_id = ${org}
-        and srl.supplier_return_id = ${uuid(supplierReturnId)}
-    ),
+    with need as (${needSql(org, uuid(supplierReturnId))}),
     held as (
-      select ol.variant_id, olo.lot_id,
-        sum(coalesce(olo.quantity, ol.quantity)) as quantity
-      from supplier_returns r
-      join supplier_return_lines ol
-        on ol.supplier_return_id = r.id and ol.organization_id = ${org}
-      left join supplier_return_lots olo
-        on olo.supplier_return_line_id = ol.id and olo.organization_id = ${org}
-      where r.organization_id = ${org}
-        and r.status = 'open'
-        and ol.variant_id in (select n.variant_id from need n)
-      group by ol.variant_id, olo.lot_id
+      select o.variant_id, o.lot_id, sum(o.quantity) as quantity
+      from (${needSql(
+        org,
+        sql`select r.id from supplier_returns r
+          where r.organization_id = ${org} and r.status = 'open'`,
+      )}) o
+      where o.variant_id in (select n.variant_id from need n)
+      group by o.variant_id, o.lot_id
     ),
     apart as (
       select sl.variant_id, sl.lot_id, sum(sl.quantity) as quantity

@@ -33,6 +33,7 @@ import type {
 } from './dto/ship-back.dto';
 import type { SupplierReturnShipBack } from './dto/supplier-return-response.dto';
 import { lockReturn, NO_SUCH_RETURN, statusPhrase } from './lock-open';
+import { needSql, onHandOf } from './return-needs';
 
 const uuid = (id: string) => sql`${id}::uuid`;
 
@@ -571,38 +572,15 @@ async function needsOf(
   const { rows } = await tx.execute<Need>(sql`
     select n.line_id, n.variant_id, n.sku, n.order_line_id, n.lot_id,
       n.lot_code, n.quantity::text as quantity, n.answer_wanted,
-      h.on_hand::numeric(18, 4)::text as on_hand,
+      h.on_hand::text as on_hand,
       h.on_hand < n.quantity as short
-    from (${needSql(organizationId, supplierReturnId)}) n
+    from (${needSql(org, uuid(supplierReturnId))}) n
     cross join lateral (
-      select coalesce(sum(sl.quantity), 0) as on_hand
-      from stock_levels sl
-      where sl.organization_id = ${org}
-        and sl.variant_id = n.variant_id
-        and sl.lot_id is not distinct from n.lot_id
+      select ${onHandOf(org, sql`n.variant_id`, sql`n.lot_id`)} as on_hand
     ) h
     order by n.line_id, n.lot_code
   `);
   return rows;
-}
-
-/** A return's needs: each untracked line whole, each lot of a tracked one. */
-function needSql(organizationId: string, supplierReturnId: string): SQL {
-  const org = uuid(organizationId);
-  return sql`
-    select srl.id as line_id, srl.variant_id, srl.sku, srl.order_line_id,
-      srl.answer_wanted, lo.lot_id, l.code as lot_code,
-      coalesce(lo.quantity, srl.quantity) as quantity
-    from supplier_return_lines srl
-    left join supplier_return_lots lo
-      on lo.supplier_return_line_id = srl.id
-      and lo.organization_id = ${org}
-    left join lots l
-      on l.id = lo.lot_id
-      and l.organization_id = ${org}
-    where srl.organization_id = ${org}
-      and srl.supplier_return_id = ${uuid(supplierReturnId)}
-  `;
 }
 
 /**
@@ -629,7 +607,7 @@ async function pilesOf(
           order by loc.is_available, sl.quantity desc, sl.location_id
           rows between unbounded preceding and 1 preceding
         ), 0) as before
-      from (${needSql(organizationId, supplierReturnId)}) n
+      from (${needSql(org, uuid(supplierReturnId))}) n
       join stock_levels sl
         on sl.organization_id = ${org}
         and sl.variant_id = n.variant_id
@@ -703,7 +681,7 @@ async function named(
     select n.sku, n.lot_code,
       coalesce(sum(p.quantity), 0)::numeric(18, 4)::text as picked,
       n.quantity::text as quantity
-    from (${needSql(organizationId, row.id)}) n
+    from (${needSql(uuid(organizationId), uuid(row.id))}) n
     left join (values ${values}) as p(line_id, lot_id, location_id, quantity)
       on p.line_id = n.line_id
       and p.lot_id is not distinct from n.lot_id
@@ -741,7 +719,7 @@ async function named(
   }>(sql`
     select n.line_id, n.variant_id, n.sku, n.lot_id, n.lot_code,
       p.location_id, sum(p.quantity)::numeric(18, 4)::text as quantity
-    from (${needSql(organizationId, row.id)}) n
+    from (${needSql(uuid(organizationId), uuid(row.id))}) n
     join (values ${values}) as p(line_id, lot_id, location_id, quantity)
       on p.line_id = n.line_id
       and p.lot_id is not distinct from n.lot_id
