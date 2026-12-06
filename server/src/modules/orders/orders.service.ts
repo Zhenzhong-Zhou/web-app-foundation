@@ -120,8 +120,10 @@ function lineStillDue(): SQL {
  * same line (ADR-098, R6); zero on a sale. The one figure Still to
  * receive, the label beside Status, what is outstanding and whether a
  * line is complete read, as the table's check bounds Received by it.
+ * Reads `order_lines` by its own name. availability.ts keeps its own text,
+ * which its index's condition must match word for word.
  */
-function lineExpects(): SQL {
+export function lineExpects(): SQL {
   return sql`(${orderLines.quantityOrdered} + ${orderLines.quantityReturnedToReplace})`;
 }
 

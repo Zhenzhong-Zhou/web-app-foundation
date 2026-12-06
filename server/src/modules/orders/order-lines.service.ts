@@ -28,6 +28,7 @@ import {
   insertLines,
   pricedCurrencies,
 } from './order-line-pricing';
+import { lineExpects } from './orders.service';
 
 type OrderLine = typeof orderLines.$inferSelect;
 
@@ -369,7 +370,7 @@ export class OrderLinesService {
         const [{ complete }] = await tx
           .select({
             complete: sql<boolean>`${orderLines.quantityFulfilled}
-              >= ${orderLines.quantityOrdered} + ${orderLines.quantityReturnedToReplace}`,
+              >= ${lineExpects()}`,
           })
           .from(orderLines)
           .where(eq(orderLines.id, lineId));

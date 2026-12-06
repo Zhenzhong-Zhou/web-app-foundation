@@ -24,6 +24,7 @@ import { StockService } from '../stock/stock.service';
 import type { Delivery, OrderReceiptPage } from './dto/order-response.dto';
 import type { ReceiveLineDto } from './dto/receive-line.dto';
 import { loadOrder } from './load-order';
+import { lineExpects } from './orders.service';
 
 /**
  * Receiving goods against an order's line: the receipt movement and the
@@ -228,9 +229,7 @@ export class OrderReceiptsService {
         .select({
           ...getTableColumns(orderLines),
           mayStillCome: sql<string>`greatest(
-            ${orderLines.quantityOrdered}
-              + ${orderLines.quantityReturnedToReplace}
-              - ${orderLines.quantityFulfilled},
+            ${lineExpects()} - ${orderLines.quantityFulfilled},
             0
           )::numeric(18, 4)::text`,
         })
