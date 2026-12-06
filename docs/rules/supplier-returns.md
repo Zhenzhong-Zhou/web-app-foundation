@@ -139,8 +139,12 @@ document follows, a label in each language and a value once, is
   where a lot received on one purchase opens that purchase's dialog with
   the lot chosen, and any other stock the dialog with no purchase,
   offering first whoever its receipt names; and To suppliers' New
-  supplier return, which asks for the purchase first, or No purchase
-  order.
+  supplier return, which asks for the purchase first, offering only those
+  the server says something was received on, or No purchase order. A
+  purchase nothing on which can still go says so, Raise return off.
+  [test](../../server/test/supplier-returns.e2e-spec.ts) "lists, for New supplier return, only purchases confirmed or closed with something received" ·
+  [test](../../client/src/supplier-returns/new-supplier-return-dialog.test.tsx) "offers the purchases the server says goods may go back from, asking for them by that rule" ·
+  [test](../../client/src/supplier-returns/return-to-supplier-dialog.test.tsx) "says nothing can go back where nothing on the purchase can, and keeps Raise return off" ·
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--how-it-behaves) ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a purchase’s More, then Return to supplier…: what was received and its lots, focus on the first quantity; Escape, focus on More (row 1)" ·
   [test](../../client/e2e/supplier-returns.spec.ts) "a lot’s page, Return to supplier…: its purchase’s dialog, the lot chosen; Cancel, back on the page (row 4)" ·

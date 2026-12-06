@@ -153,6 +153,31 @@ describe('ReturnToSupplierDialog', () => {
     await waitFor(() => expect(chosen).toHaveFocus());
   });
 
+  it('says nothing can go back where nothing on the purchase can, and keeps Raise return off', async () => {
+    server.use(
+      http.get('/api/v1/supplier-returns/returnable/po-31', () =>
+        HttpResponse.json({
+          purchase: {
+            ...PURCHASE,
+            lines: PURCHASE.lines.map((line) => ({
+              ...line,
+              onReturns: line.received,
+              canStillGo: '0.0000',
+            })),
+          },
+        }),
+      ),
+    );
+    renderDialog();
+
+    expect(
+      await screen.findByText(
+        'Nothing on PO-000031 can go back now: nothing was received on it, or all of it is already on returns.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Raise return' })).toBeDisabled();
+  });
+
   it('says at the field how much may still go, and sends nothing', async () => {
     const user = userEvent.setup();
     let raised = 0;

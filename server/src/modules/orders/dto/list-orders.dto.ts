@@ -75,6 +75,15 @@ export class ListOrdersDto extends CalendarRangeQueryDto {
   @IsIn(ORDER_FULFILLMENTS)
   fulfillment?: OrderFulfillment;
 
+  /**
+   * Orders goods may go back to their supplier from (ADR-098, R1): a
+   * purchase confirmed or closed with something received on it, as New
+   * supplier return asks, so it offers none that would come up empty.
+   */
+  @IsOptional()
+  @IsBooleanString()
+  returnable?: string;
+
   /** Sorted by expected date (ADR-057), orders without one last. */
   @IsOptional()
   @IsIn(['expectedAt'])

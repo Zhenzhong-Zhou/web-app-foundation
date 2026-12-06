@@ -42,22 +42,23 @@ export function NewSupplierReturnDialog({
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<From | null>(null);
 
-  // Purchases only, confirmed or closed: what something was received on.
+  // The server's own rule for what goods may go back from: a purchase
+  // confirmed or closed with something received on it, so the twenty it
+  // sends are twenty that can be chosen.
   const answer = useDebouncedRead<OrderPage>(
     from === 'purchase'
       ? {
           path: withQuery('/orders', {
             direction: 'purchase',
             status: 'all',
+            returnable: 'true',
             search: search.trim() || undefined,
             limit: '20',
           }),
         }
       : null,
   );
-  const purchases = (answer?.value?.entries ?? []).filter(
-    (order) => order.status === 'confirmed' || order.status === 'fulfilled',
-  );
+  const purchases = answer?.value?.entries ?? [];
 
   if (chosen === 'purchase' && purchase) {
     return (

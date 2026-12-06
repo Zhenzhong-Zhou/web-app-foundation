@@ -457,6 +457,43 @@ describe('Supplier returns (e2e)', () => {
   });
 
   describe('refused from a purchase, nothing saved', () => {
+    it('lists, for New supplier return, only purchases confirmed or closed with something received', async () => {
+      const w = await world('alpha');
+      const draft = body<{ order: { id: string } }>(
+        await w.org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: w.supplier,
+            direction: 'purchase',
+            lines: [{ variantId: w.vitamin, quantityOrdered: '5' }],
+          })
+          .expect(201),
+      ).order;
+      const unreceived = body<{ order: { id: string } }>(
+        await w.org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: w.supplier,
+            direction: 'purchase',
+            lines: [{ variantId: w.vitamin, quantityOrdered: '5' }],
+          })
+          .expect(201),
+      ).order;
+      await w.org.agent
+        .patch(`/v1/orders/${unreceived.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+
+      const listed = body<{ entries: { id: string }[] }>(
+        await w.org.agent
+          .get('/v1/orders?status=all&returnable=true')
+          .expect(200),
+      ).entries.map((order) => order.id);
+      expect(listed).toEqual([w.order.id]);
+      expect(listed).not.toContain(draft.id);
+      expect(listed).not.toContain(unreceived.id);
+    });
+
     it('refuses a sale, a draft and a cancelled order, saying which', async () => {
       const w = await world('alpha');
       const customer = await createPartner(w.org.agent, {

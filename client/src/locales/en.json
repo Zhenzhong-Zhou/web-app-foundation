@@ -2916,6 +2916,7 @@
   "supplierReturns.raise.moreThanCanGo": "{left, select, 0 {No more of {sku} can go back on {order}.} other {Only {left} more of {sku} can go back on {order}.}} {received} {received, select, 1 {was} other {were}} received and {onReturns} {onReturns, select, 1 {is} other {are}} already on returns.",
   "supplierReturns.raise.notAvailable": "Not available",
   "supplierReturns.raise.nothing": "Say how much of at least one item goes back.",
+  "supplierReturns.raise.nothingCanGo": "Nothing on {order} can go back now: nothing was received on it, or all of it is already on returns.",
   "supplierReturns.raise.onHand": "On hand now",
   "supplierReturns.raise.otherNeedsNote": "A line whose reason is Other needs a note saying why it goes back.",
   "supplierReturns.raise.quantityInvalid": "Type a quantity, such as 12.",

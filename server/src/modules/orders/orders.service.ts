@@ -315,6 +315,18 @@ export class OrdersService {
       if (query.late === 'true') {
         scope.push(lateOrder(await todayOf(tx, organizationId)));
       }
+      // What a supplier return may be raised from (ADR-098, R1): a
+      // purchase confirmed or closed with something received on it.
+      if (query.returnable === 'true') {
+        scope.push(sql`${orders.direction} = 'purchase'
+          and ${orders.status} in ('confirmed', 'fulfilled')
+          and exists (
+            select 1 from order_lines ol
+            where ol.organization_id = ${orders.organizationId}
+              and ol.order_id = ${orders.id}
+              and ol.quantity_fulfilled > 0
+          )`);
+      }
       // How much has come or gone, as each row's label reads (#605).
       if (query.fulfillment) {
         scope.push(sql`${fulfillmentOf()} = ${query.fulfillment}`);

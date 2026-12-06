@@ -182,6 +182,12 @@ export function ReturnToSupplierDialog({
   }
 
   const lines = purchase?.lines ?? [];
+  // Nothing on the purchase can go back: nothing received, or all of it on
+  // returns already. Said, and Raise return stays off.
+  const nothingCanGo =
+    purchase !== null &&
+    purchase !== undefined &&
+    lines.every((line) => isNothing(line.canStillGo));
   const firstField = focusLotId
     ? lines
         .filter((line) => line.lots.some((lot) => lot.lotId === focusLotId))
@@ -222,6 +228,19 @@ export function ReturnToSupplierDialog({
             </DialogContentText>
 
             {refusal && <FormError message={refusal} />}
+
+            {nothingCanGo && (
+              <Alert severity="info">
+                {intl.formatMessage(
+                  {
+                    id: 'supplierReturns.raise.nothingCanGo',
+                    defaultMessage:
+                      'Nothing on {order} can go back now: nothing was received on it, or all of it is already on returns.',
+                  },
+                  { order: purchase!.orderNumber },
+                )}
+              </Alert>
+            )}
 
             {!purchase && error && (
               <Alert
@@ -302,7 +321,7 @@ export function ReturnToSupplierDialog({
         <DialogFooter
           submitting={submitting}
           onCancel={close}
-          disabled={!purchase}
+          disabled={!purchase || nothingCanGo}
           label={intl.formatMessage({
             id: 'supplierReturns.raise.action',
             defaultMessage: 'Raise return',

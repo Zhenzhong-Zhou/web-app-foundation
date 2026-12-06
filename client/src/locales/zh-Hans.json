@@ -2916,6 +2916,7 @@
   "supplierReturns.raise.moreThanCanGo": "{left, select, 0 {{sku} 在 {order} 上已不能再退。} other {{sku} 在 {order} 上最多还能退 {left}。}}已收货 {received}，已有 {onReturns} 在退货单上。",
   "supplierReturns.raise.notAvailable": "不可发货",
   "supplierReturns.raise.nothing": "请至少填写一个物品要退回的数量。",
+  "supplierReturns.raise.nothingCanGo": "{order} 上现在没有可以退的：它没有收过货，或者全部已在退货单上。",
   "supplierReturns.raise.onHand": "现有库存",
   "supplierReturns.raise.otherNeedsNote": "原因为“其他”的行需要填写备注，说明为什么退回。",
   "supplierReturns.raise.quantityInvalid": "请填写数量，例如 12。",

@@ -8383,6 +8383,7 @@ export type OrdersControllerListV1Data = {
     outstanding?: string;
     late?: string;
     fulfillment?: 'none' | 'part' | 'all';
+    returnable?: string;
     sort?: 'expectedAt';
     order?: 'asc' | 'desc';
     from?: string;
@@ -8431,6 +8432,7 @@ export type OrdersControllerExportOrdersV1Data = {
     outstanding?: string;
     late?: string;
     fulfillment?: 'none' | 'part' | 'all';
+    returnable?: string;
     sort?: 'expectedAt';
     order?: 'asc' | 'desc';
     from?: string;

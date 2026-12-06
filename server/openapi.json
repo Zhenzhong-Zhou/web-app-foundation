@@ -7946,6 +7946,14 @@
             }
           },
           {
+            "name": "returnable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
@@ -8136,6 +8144,14 @@
                 "part",
                 "all"
               ]
+            }
+          },
+          {
+            "name": "returnable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {

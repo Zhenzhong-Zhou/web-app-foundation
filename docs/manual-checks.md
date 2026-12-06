@@ -5983,7 +5983,9 @@ site, after a deploy that changes the setting, the route or the relay.
   list: whoever this stock was received from."), the item and the lot
   named, a typed price and currency giving the credit expected; Cancel,
   focus back on Actions. Returns' New supplier return asks which
-  purchase, found by its number or supplier, or No purchase order. A
+  purchase, found by its number or supplier, offering none with nothing
+  received, or No purchase order; a purchase whose every line is already
+  on returns says "Nothing on PO-… can go back now", Raise return off. A
   role with Orders' view alone reads the page with no Edit or Cancel and
   "Your role does not include changing supplier returns. To do more,
   ask …". Once shipped back, the status reads "Waiting for the

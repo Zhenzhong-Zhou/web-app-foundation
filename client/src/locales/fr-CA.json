@@ -2916,6 +2916,7 @@
   "supplierReturns.raise.moreThanCanGo": "{left, select, 0 {Plus rien de {sku} ne peut être retourné sur {order}.} other {Seulement {left} de plus de {sku} peuvent être retournés sur {order}.}} {received} ont été reçus et {onReturns} sont déjà sur des retours.",
   "supplierReturns.raise.notAvailable": "Non disponible",
   "supplierReturns.raise.nothing": "Indiquez combien d’au moins un article est retourné.",
+  "supplierReturns.raise.nothingCanGo": "Rien sur {order} ne peut retourner maintenant : rien n’y a été reçu, ou tout est déjà sur des retours.",
   "supplierReturns.raise.onHand": "En stock maintenant",
   "supplierReturns.raise.otherNeedsNote": "Une ligne dont le motif est Autre a besoin d’une note qui explique pourquoi elle est retournée.",
   "supplierReturns.raise.quantityInvalid": "Saisissez une quantité, par exemple 12.",
