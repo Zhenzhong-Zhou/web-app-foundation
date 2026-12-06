@@ -17,6 +17,7 @@ import {
 } from './utils/fixtures';
 import { point } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
+import { confirmedPurchase } from './utils/supplier-return-world';
 import { expectBooksToReconcile } from './utils/valuation';
 
 interface OrderLineRead {
@@ -92,34 +93,11 @@ describe('A replacement received on the same purchase (e2e)', () => {
     });
     // A point, so Reorder reads what is coming of it.
     await point(org.agent, widget, '5');
-    const order = body<{
-      order: { id: string; number: string; lines: { id: string }[] };
-    }>(
-      await org.agent
-        .post('/v1/orders')
-        .send({
-          partnerId: supplier,
-          direction: 'purchase',
-          lines: [
-            {
-              variantId: widget,
-              quantityOrdered: '10',
-              unitPrice: '5.00',
-              currency: 'CAD',
-            },
-          ],
-        })
-        .expect(201),
-    ).order;
-    const lineId = order.lines[0].id;
-    await org.agent
-      .patch(`/v1/orders/${order.id}`)
-      .send({ status: 'confirmed' })
-      .expect(204);
-    const receive = (quantity: string) =>
-      org.agent
-        .post(`/v1/orders/${order.id}/lines/${lineId}/receipts`)
-        .send({ toLocationId: main, quantity });
+    const order = await confirmedPurchase(org.agent, supplier, [
+      { variantId: widget, quantity: '10', unitPrice: '5.00' },
+    ]);
+    const lineId = order.lineOf(widget);
+    const receive = (quantity: string) => order.receive(widget, main, quantity);
     await receive('10').expect(201);
 
     return { org, supplier, main, widget, order, lineId, receive };

@@ -33,6 +33,10 @@ import {
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
 import {
+  confirmedPurchase,
+  vitaminAndSyrup,
+} from './utils/supplier-return-world';
+import {
   buy,
   cad,
   expectBooksToReconcile,
@@ -141,60 +145,16 @@ describe('Supplier returns shipped back (e2e)', () => {
       .patch(`/v1/locations/${quarantine}`)
       .send({ isAvailable: false })
       .expect(204);
-    const vitamin = await createVariant(org.agent, {
-      type: 'good',
-      name: 'Vitamin C',
-      variant: { sku: 'VITC-100' },
-    });
-    const syrup = await createVariant(org.agent, {
-      type: 'good',
-      name: 'Elderberry syrup',
-      variant: { sku: 'ELD-250', tracksLots: true },
-    });
+    const { vitamin, syrup } = await vitaminAndSyrup(org.agent);
 
-    const order = body<{
-      order: { id: string; lines: { id: string; variantId: string }[] };
-    }>(
-      await org.agent
-        .post('/v1/orders')
-        .send({
-          partnerId: supplier,
-          direction: 'purchase',
-          lines: [
-            {
-              variantId: vitamin,
-              quantityOrdered: '100',
-              unitPrice: '4.20',
-              currency: 'CAD',
-            },
-            {
-              variantId: syrup,
-              quantityOrdered: '48',
-              unitPrice: '2.00',
-              currency: 'CAD',
-            },
-          ],
-        })
-        .expect(201),
-    ).order;
-    const lineOf = (variantId: string) =>
-      order.lines.find((line) => line.variantId === variantId)!.id;
-    await org.agent
-      .patch(`/v1/orders/${order.id}`)
-      .send({ status: 'confirmed' })
-      .expect(204);
-    const receive = (variantId: string, quantity: string, lot?: string) =>
-      org.agent
-        .post(`/v1/orders/${order.id}/lines/${lineOf(variantId)}/receipts`)
-        .send({
-          toLocationId: main,
-          quantity,
-          ...(lot ? { lot: { code: lot } } : {}),
-        })
-        .expect(201);
-    await receive(vitamin, '100');
-    await receive(syrup, '30', 'ELD-A');
-    await receive(syrup, '18', 'ELD-B');
+    const order = await confirmedPurchase(org.agent, supplier, [
+      { variantId: vitamin, quantity: '100', unitPrice: '4.20' },
+      { variantId: syrup, quantity: '48', unitPrice: '2.00' },
+    ]);
+    const { lineOf } = order;
+    await order.receive(vitamin, main, '100').expect(201);
+    await order.receive(syrup, main, '30', 'ELD-A').expect(201);
+    await order.receive(syrup, main, '18', 'ELD-B').expect(201);
 
     return {
       org,

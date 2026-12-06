@@ -20,12 +20,17 @@ import {
   body,
   createE2eApp,
   createLocation,
-  createPartner,
   createVariant,
   customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { resetDatabase } from './utils/reset-db';
+import {
+  type PurchaseLine,
+  receivedPurchase,
+  returnsOrganization,
+  vitaminAndSyrup,
+} from './utils/supplier-return-world';
 import {
   buy,
   cad,
@@ -116,28 +121,12 @@ describe('Supplier returns answered (e2e)', () => {
    * 2.00, confirmed and received at Main, 30 of ELD-A and 18 of ELD-B.
    */
   async function world(slug: string) {
-    const org = await registerOrganization(app, slug);
-    await org.agent
-      .patch('/v1/organization')
-      .send({ baseCurrency: 'CAD' })
-      .expect(204);
-    const supplier = await createPartner(org.agent, {
-      name: 'Pacific Extracts',
-    });
+    const { org, supplier } = await returnsOrganization(app, slug);
     const main = await createLocation(org.agent, {
       type: 'site',
       name: 'Main',
     });
-    const vitamin = await createVariant(org.agent, {
-      type: 'good',
-      name: 'Vitamin C',
-      variant: { sku: 'VITC-100' },
-    });
-    const syrup = await createVariant(org.agent, {
-      type: 'good',
-      name: 'Elderberry syrup',
-      variant: { sku: 'ELD-250', tracksLots: true },
-    });
+    const { vitamin, syrup } = await vitaminAndSyrup(org.agent);
     const w = { org, supplier, main, vitamin, syrup };
 
     const order = await purchase(w, [
@@ -149,54 +138,16 @@ describe('Supplier returns answered (e2e)', () => {
 
   type World = Awaited<ReturnType<typeof world>>;
 
-  /** A purchase, confirmed and received at Main, its id and number. */
-  async function purchase(
+  /** A purchase from the supplier, confirmed and received whole at Main. */
+  function purchase(
     w: {
       org: Awaited<ReturnType<typeof registerOrganization>>;
       supplier: string;
       main: string;
     },
-    lines: {
-      variantId: string;
-      quantity: string;
-      unitPrice?: string;
-      currency?: string;
-      lot?: string;
-    }[],
+    lines: (PurchaseLine & { lot?: string })[],
   ) {
-    const order = body<{
-      order: { id: string; number: string; lines: { id: string }[] };
-    }>(
-      await w.org.agent
-        .post('/v1/orders')
-        .send({
-          partnerId: w.supplier,
-          direction: 'purchase',
-          lines: lines.map((line) => ({
-            variantId: line.variantId,
-            quantityOrdered: line.quantity,
-            ...(line.unitPrice
-              ? { unitPrice: line.unitPrice, currency: line.currency ?? 'CAD' }
-              : {}),
-          })),
-        })
-        .expect(201),
-    ).order;
-    await w.org.agent
-      .patch(`/v1/orders/${order.id}`)
-      .send({ status: 'confirmed' })
-      .expect(204);
-    for (const [n, line] of lines.entries()) {
-      await w.org.agent
-        .post(`/v1/orders/${order.id}/lines/${order.lines[n].id}/receipts`)
-        .send({
-          toLocationId: w.main,
-          quantity: line.quantity,
-          ...(line.lot ? { lot: { code: line.lot } } : {}),
-        })
-        .expect(201);
-    }
-    return { id: order.id, number: order.number };
+    return receivedPurchase(w.org.agent, w.supplier, w.main, lines);
   }
 
   async function lotOf(w: World, code: string): Promise<string> {
