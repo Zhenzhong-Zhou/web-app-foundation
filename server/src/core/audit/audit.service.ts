@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, lt, or, SQL, sql } from 'drizzle-orm';
 
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
-import { auditLog, users } from '../../database/schema';
+import { auditLog, orders, users } from '../../database/schema';
 import { getTenantContext } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
 import { timeZoneOf } from '../organizations/time-zone';
@@ -94,6 +94,20 @@ export class AuditService {
    */
   async list(query: ListAuditDto, locale: Locale): Promise<AuditPage> {
     const limit = query.limit ?? DEFAULT_LIMIT;
+    // Whether the record is a purchase, whose History holds its supplier
+    // returns too: one look-up by its key, so no other record's History
+    // asks the log for returns it cannot have.
+    const purchase = query.resourceId
+      ? (
+          await this.tenantDb.select(
+            orders,
+            and(
+              eq(orders.id, query.resourceId),
+              eq(orders.direction, 'purchase'),
+            ),
+          )
+        ).length > 0
+      : false;
 
     const filters = [
       // The cursor. `lt` on a UUIDv7 is "created before", because the
@@ -101,7 +115,7 @@ export class AuditService {
       query.before ? lt(auditLog.id, query.before) : undefined,
       query.actorId ? eq(auditLog.actorId, query.actorId) : undefined,
       query.action ? eq(auditLog.action, query.action) : undefined,
-      query.resourceId ? ofRecord(query.resourceId) : undefined,
+      query.resourceId ? ofRecord(query.resourceId, purchase) : undefined,
       query.from ? gte(auditLog.createdAt, query.from) : undefined,
       query.until ? lt(auditLog.createdAt, query.until) : undefined,
     ].filter((f): f is SQL => f !== undefined);
@@ -191,9 +205,11 @@ export class AuditService {
  * of its supplier returns too, which ship its goods back and raise its
  * Returned (ADR-098, R8), as a sale's History holds its shipments and
  * returns, recorded against the order itself. The returns are found
- * first, as an array, so both arms read the log's resource index.
+ * first, as an array, so both arms read the log's resource index. Any
+ * other record reads its own entries alone.
  */
-function ofRecord(resourceId: string): SQL {
+function ofRecord(resourceId: string, purchase: boolean): SQL {
+  if (!purchase) return eq(auditLog.resourceId, resourceId);
   const org = sql`${getTenantContext()?.organizationId ?? null}::uuid`;
   return or(
     eq(auditLog.resourceId, resourceId),
