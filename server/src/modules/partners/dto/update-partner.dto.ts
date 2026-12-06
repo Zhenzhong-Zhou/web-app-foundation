@@ -23,7 +23,11 @@ import { MAX_DAYS_LEFT } from './create-partner.dto';
  * the flag only ever changes after creation.
  */
 export class UpdatePartnerDto {
-  @IsOptional()
+  /**
+   * Left out to keep it; never null: ValidateIf rather than IsOptional,
+   * which lets a null through to the NOT NULL column as a 500 (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @trim()
   @IsString()
   @MinLength(1)
@@ -57,7 +61,8 @@ export class UpdatePartnerDto {
   @MaxLength(1000)
   notes?: string;
 
-  @IsOptional()
+  /** Never null, as `name`. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isActive?: boolean;
 

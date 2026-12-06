@@ -5,6 +5,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { trim } from '../../../common/dto/trim';
@@ -27,7 +28,11 @@ export class UpdateAddressDto {
   @MaxLength(100)
   label?: string;
 
-  @IsOptional()
+  /**
+   * Never null: ValidateIf rather than IsOptional, which lets a null
+   * through to the NOT NULL column as a 500 (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @trim()
   @IsString()
   @MinLength(1)
@@ -58,7 +63,8 @@ export class UpdateAddressDto {
   @MaxLength(32)
   postalCode?: string;
 
-  @IsOptional()
+  /** Never null, as `line1`. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @upper()
   @IsString()
   @Matches(/^[A-Z]{2}$/, {
@@ -71,15 +77,16 @@ export class UpdateAddressDto {
   })
   country?: string;
 
-  @IsOptional()
+  /** Never null, as `line1`. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isBilling?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isShipping?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isDefault?: boolean;
 }

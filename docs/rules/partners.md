@@ -28,10 +28,13 @@ kept is in the [README](README.md).
   [test](../../server/test/partners.e2e-spec.ts) "refuses a mark sent as null, or as anything but true or false, with a 400" ·
   partly tested
 - **A partner needs a name, and names need not be unique:** two branches
-  of one company are two partners. A blank name is refused.
+  of one company are two partners. A blank name is refused, and so is a
+  name, or In use, sent as nothing on editing, the refusal naming the
+  field.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
   [test](../../server/test/partners.e2e-spec.ts) "allows two partners to share a name" ·
   [test](../../server/test/partners.e2e-spec.ts) "rejects a blank name" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null name or in use with a 400 naming it, changing nothing" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 - **A code is optional, and unique within the organization.** A code
   another partner already uses is refused, the refusal naming it, whether
@@ -86,9 +89,12 @@ kept is in the [README](README.md).
 - **A partner may have any number of addresses, each marked for
   invoices, for deliveries, or both.** An address needs a street line and
   a two-letter country, stored in capitals ("ca" becomes CA); nothing
-  checks a postal code, a city or a region.
+  checks a postal code, a city or a region. Editing one, its street line,
+  its country, or what it is for or the default sent as nothing is
+  refused, naming the field.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#consequence) ·
   [test](../../server/test/partners.e2e-spec.ts) "stores the country uppercased" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null street line, country or flag with a 400 naming it, changing nothing" ·
   [test](../../client/e2e/partner-detail.spec.ts) "adds an address and shows it on the partner" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses)
@@ -131,9 +137,11 @@ kept is in the [README](README.md).
 
 - **A contact needs a name, and an email or a phone; the refusal says so
   in the reader's language.** An email must look like one; a phone is
-  free text.
+  free text. Editing one, its name, Main contact or In use sent as
+  nothing is refused, naming the field.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#decision) ·
   [test](../../server/test/partners.e2e-spec.ts) "requires an email or a phone, and says so in the reader’s language" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null name, main contact or in use with a 400 naming it, changing nothing" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses) ·
   MC-R51

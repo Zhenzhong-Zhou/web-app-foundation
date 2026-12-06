@@ -322,6 +322,27 @@ describe('Partners (e2e)', () => {
       });
     });
 
+    // IsOptional let a null through to the NOT NULL column, which refused
+    // it as a 500 (#307's 29); a 400 says which field is wrong.
+    it('refuses a null name or in use with a 400 naming it, changing nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      const created = body<{ partner: PartnerResponse }>(
+        await alpha.agent.post('/v1/partners').send(partner).expect(201),
+      ).partner;
+
+      for (const field of ['name', 'isActive']) {
+        const res = await alpha.agent
+          .patch(`/v1/partners/${created.id}`)
+          .send({ [field]: null })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(field);
+      }
+
+      const [row] = await db.select().from(partners);
+      expect(row).toMatchObject({ name: 'Acme Supplies', isActive: true });
+    });
+
     it('sets and clears a mark, and History says which, from and to', async () => {
       const alpha = await registerOrganization(app, 'alpha');
 
@@ -563,6 +584,43 @@ describe('Partners (e2e)', () => {
       expect(row.isActive).toBe(true);
     });
 
+    // The same gap as a partner's name: each of these reached its NOT NULL
+    // column as a 500 (#307's 29).
+    it('refuses a null street line, country or flag with a 400 naming it, changing nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const created = await createPartnerIn(alpha);
+
+      const made = body<{ address: { id: string } }>(
+        await alpha.agent
+          .post(`/v1/partners/${created.id}/addresses`)
+          .send({ ...address, isBilling: true })
+          .expect(201),
+      ).address;
+
+      for (const field of [
+        'line1',
+        'country',
+        'isBilling',
+        'isShipping',
+        'isDefault',
+      ]) {
+        const res = await alpha.agent
+          .patch(`/v1/partners/${created.id}/addresses/${made.id}`)
+          .send({ [field]: null })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(field);
+      }
+
+      const [row] = await db.select().from(addresses);
+      expect(row).toMatchObject({
+        line1: address.line1,
+        country: 'CA',
+        isBilling: true,
+        isShipping: false,
+        isDefault: false,
+      });
+    });
+
     it('refuses an address reached through the wrong partner', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const owner = await createPartnerIn(alpha);
@@ -715,6 +773,34 @@ describe('Partners (e2e)', () => {
 
       const [kept] = await db.select().from(contacts);
       expect(kept).toMatchObject({ email: contact.email, isPrimary: false });
+    });
+
+    // The same gap as a partner's name (#307's 29).
+    it('refuses a null name, main contact or in use with a 400 naming it, changing nothing', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const created = await createPartnerIn(alpha);
+
+      const made = body<{ contact: { id: string } }>(
+        await alpha.agent
+          .post(`/v1/partners/${created.id}/contacts`)
+          .send(contact)
+          .expect(201),
+      ).contact;
+
+      for (const field of ['name', 'isPrimary', 'isActive']) {
+        const res = await alpha.agent
+          .patch(`/v1/partners/${created.id}/contacts/${made.id}`)
+          .send({ [field]: null })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(field);
+      }
+
+      const [row] = await db.select().from(contacts);
+      expect(row).toMatchObject({
+        name: contact.name,
+        isPrimary: false,
+        isActive: true,
+      });
     });
 
     it('allows one person at two partners', async () => {
