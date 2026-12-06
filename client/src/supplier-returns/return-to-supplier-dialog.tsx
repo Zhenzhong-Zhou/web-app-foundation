@@ -336,6 +336,17 @@ export function ReturnToSupplierDialog({
   );
 }
 
+/**
+ * The lot stays in view while the table scrolls sideways on a phone, so
+ * the field beside it says whose it is (review 7).
+ */
+const PINNED = {
+  position: 'sticky',
+  left: 0,
+  zIndex: 1,
+  bgcolor: 'background.paper',
+} as const;
+
 /** One received line: what came, what can still go, and how much goes. */
 function ReturnableLine({
   line,
@@ -420,10 +431,16 @@ function ReturnableLine({
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>
+                <TableCell sx={PINNED}>
                   {intl.formatMessage({
                     id: 'inventory.lot',
                     defaultMessage: 'Lot',
+                  })}
+                </TableCell>
+                <TableCell>
+                  {intl.formatMessage({
+                    id: 'supplierReturns.raise.returnColumn',
+                    defaultMessage: 'Return',
                   })}
                 </TableCell>
                 <TableCell>
@@ -452,12 +469,6 @@ function ReturnableLine({
                     })}
                   </TableCell>
                 )}
-                <TableCell>
-                  {intl.formatMessage({
-                    id: 'supplierReturns.raise.returnColumn',
-                    defaultMessage: 'Return',
-                  })}
-                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -465,7 +476,7 @@ function ReturnableLine({
                 const field = lotField(line, lot.lotId);
                 return (
                   <TableRow key={lot.lotId}>
-                    <TableCell>
+                    <TableCell sx={PINNED}>
                       <LotLink id={lot.lotId} code={lot.code} />
                       {lot.supplierLot && (
                         <Typography
@@ -482,6 +493,26 @@ function ReturnableLine({
                           )}
                         </Typography>
                       )}
+                    </TableCell>
+                    <TableCell sx={{ minWidth: '13rem' }}>
+                      <TextField
+                        id={field}
+                        label={intl.formatMessage(
+                          {
+                            id: 'supplierReturns.raise.returnLot',
+                            defaultMessage: 'Return from lot {code}',
+                          },
+                          { code: lot.code },
+                        )}
+                        autoFocus={firstField === field}
+                        value={quantities[field] ?? ''}
+                        onChange={(event) =>
+                          onQuantity(field, event.target.value)
+                        }
+                        error={!!errors[field]}
+                        helperText={errors[field]}
+                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                      />
                     </TableCell>
                     <TableCell>
                       {lot.expiresAt ? formatDay(lot.expiresAt) : NO_VALUE}
@@ -519,27 +550,6 @@ function ReturnableLine({
                         ))}
                       </TableCell>
                     )}
-                    <TableCell sx={{ minWidth: '8rem' }}>
-                      <TextField
-                        id={field}
-                        size="small"
-                        label={intl.formatMessage(
-                          {
-                            id: 'supplierReturns.raise.returnLot',
-                            defaultMessage: 'Return from lot {code}',
-                          },
-                          { code: lot.code },
-                        )}
-                        autoFocus={firstField === field}
-                        value={quantities[field] ?? ''}
-                        onChange={(event) =>
-                          onQuantity(field, event.target.value)
-                        }
-                        error={!!errors[field]}
-                        helperText={errors[field]}
-                        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                      />
-                    </TableCell>
                   </TableRow>
                 );
               })}
