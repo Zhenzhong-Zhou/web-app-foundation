@@ -180,14 +180,18 @@ credit (ADR-098).
   the carrier comes, with its carrier and tracking number, and print the
   paper that travels with them; undo a ship back recorded a day early
   and ship it again; record the supplier's credit note, for less than
-  expected; and find the return again from the top bar's search.
+  expected; find the return again from the top bar's search; and send
+  back stock that came on no purchase here, a lot received by hand from
+  its supplier, with a return that names the supplier and a typed price.
 - **For the warehouse worker:** receiving, setting the damaged part
   apart, shipping back with the carrier and printing the paper, and the
   undo; the return and the credit are the buyer's, and the worker says
   where they look for what comes next.
 - **For the first-week buyer:** raising the return, the supplier's
-  return number, the answer, and finding the return again; and says
-  where they looked to learn what the supplier still owes.
+  return number, the answer, finding the return again, and the return
+  with no purchase; and says where they looked to learn what the
+  supplier still owes, and whether the supplier's list said enough to
+  choose from.
 - **Sizes:** the warehouse worker on a tablet held sideways, 1180 × 820,
   then a phone, 390 × 844; the first-week buyer on a laptop, 1366 × 768,
   where the rail first shows, then a desktop, 1920 × 1080.
