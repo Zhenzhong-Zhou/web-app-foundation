@@ -102,7 +102,10 @@ export function RmaDetailPage() {
   // Taking the goods back is the dock's, as on the order (ADR-043), and
   // orders.receive brings seeing places, where they are put.
   const canTake = can('orders.receive') && can('locations.view');
-  const { locations } = useLocations(canTake);
+  // The places are Take a return's alone: read when it is first opened,
+  // not with every authorization's page (ADR-098's review 49).
+  const [placesWanted, setPlacesWanted] = useState(false);
+  const { locations } = useLocations(canTake && placesWanted);
 
   const orderId = rma?.orderId;
   const namedInvoiceId = rma?.invoiceId ?? null;
@@ -301,7 +304,10 @@ export function RmaDetailPage() {
           {takeable && canTake && (
             <Button
               variant="contained"
-              onClick={openDialog(() => setTaking(true))}
+              onClick={openDialog(() => {
+                setPlacesWanted(true);
+                setTaking(true);
+              })}
             >
               {intl.formatMessage({
                 id: 'rmas.takeReturn',

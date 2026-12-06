@@ -111,6 +111,13 @@ describe('An authorization’s page (#671’s 5)', () => {
   it('says its goods expected, back and still to come, and opens Take a return… with it chosen', async () => {
     const user = userEvent.setup();
     answer();
+    let placesRead = 0;
+    server.use(
+      http.get('/api/v1/locations', () => {
+        placesRead += 1;
+        return HttpResponse.json([BIN]);
+      }),
+    );
     renderAt([...READS, 'orders.receive', 'locations.view']);
 
     expect(
@@ -119,8 +126,11 @@ describe('An authorization’s page (#671’s 5)', () => {
     expect(
       screen.queryByText(/Goods come back through Take a return/),
     ).not.toBeInTheDocument();
+    // The places are read for Take a return, not with the page.
+    expect(placesRead).toBe(0);
 
     await user.click(screen.getByRole('button', { name: 'Take a return…' }));
+    await waitFor(() => expect(placesRead).toBe(1));
 
     const dialog = await screen.findByRole('dialog', {
       name: 'Take a return',
