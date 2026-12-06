@@ -2629,8 +2629,9 @@ Paper is checked first because it must not change at all.
 - **MC-1542** On a touch screen (or with touch emulation), buttons, filters,
   icon buttons (Home's Refresh among them), a chip that does something
   and its × (Orders' Late, from Home's late button), a quick filter
-  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks)
-  and table actions are at least 44px tall; with a mouse, 36px (#170).
+  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks),
+  table actions, and a partner picker's rows on a tablet as on a phone
+  (New order's, open), are at least 44px tall; with a mouse, 36px (#170).
   No text a person reads to decide by is under 14 px (DevTools): the top
   bar's words, a field's hint, a status chip, a quick filter and its
   count (#566), the avatar's initials at every text size; Settings'

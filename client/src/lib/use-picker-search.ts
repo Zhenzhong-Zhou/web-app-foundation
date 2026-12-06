@@ -16,6 +16,10 @@ import { SEARCH_WAIT_MS, withSearch } from './use-list-search';
  * and every row is one the form knows. An answer that comes after a newer
  * search is dropped.
  *
+ * `searching` says the list is an answer to what is typed, not `options`
+ * as given, for a picker that draws the two differently, as the partner
+ * pickers fold their others only before typing (ADR-026, amended).
+ *
  * `autocomplete` is the search's part of Autocomplete's props, for the
  * picker to spread: the rows as answered, what is typed, and while the
  * options load (`loading`) or it asks, that it is loading, in the popup's
@@ -41,6 +45,8 @@ export function usePickerSearch<T extends { id: string }, C = T>(
 ): {
   /** What the picker lists; empty while it asks. */
   shown: T[];
+  /** Something is typed: `shown` is the server's answer to it. */
+  searching: boolean;
   /** Loading, asking, or waiting for typing to stop: nothing to list yet. */
   waiting: boolean;
   autocomplete: {
@@ -93,6 +99,7 @@ export function usePickerSearch<T extends { id: string }, C = T>(
     shown: !search
       ? options
       : (answer?.ids ?? []).flatMap((id) => offered.get(id) ?? []),
+    searching: search !== '',
     waiting,
     autocomplete: {
       filterOptions: (choices) => choices,
