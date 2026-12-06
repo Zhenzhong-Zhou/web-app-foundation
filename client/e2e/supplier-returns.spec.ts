@@ -201,7 +201,7 @@ test('a purchase’s More, then Return to supplier…: what was received and its
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Return from lot VC-0402')).toBeFocused();
   await expect(
-    dialog.getByText('100 received, 0 already returned, 100 can still go'),
+    dialog.getByText('100 received, 0 already on returns, 100 can still go'),
   ).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'VC-0403' })).toBeVisible();
   await expect(dialog.getByLabel('Return E2E-CAP')).toBeVisible();

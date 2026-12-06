@@ -136,8 +136,8 @@ document follows, a label in each language and a value once, is
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4406
 - **Raising says at its field what cannot go,** before the server is
-  asked: more of a line than can still go, in the server's own words, and
-  more of a lot than came on the purchase; the server still decides, and
+  asked: more of a line than can still go, and more of a lot than can
+  still go of it, each in the server's own words; the server still decides, and
   a refusal of its own is said above the form.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--only-what-came-can-go-back-r2) ·
   [test](../../client/e2e/supplier-returns.spec.ts) "more than can still go is refused at its field, focus on it, nothing saved (row 3)" ·

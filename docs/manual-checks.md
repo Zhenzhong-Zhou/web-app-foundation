@@ -5943,13 +5943,16 @@ site, after a deploy that changes the setting, the route or the relay.
   first, and 50 of an untracked one, open More, then Return to
   supplier…: "Return to supplier · PO-…", the supplier and "Nothing
   leaves stock yet"; each item its name, its code grey after, "100
-  received, 0 already returned, 100 can still go"; the tracked one's
+  received, 0 already on returns, 100 can still go"; the tracked one's
   lots each a link, with the supplier's lot, the expiry, Came on this
   order, On hand now and Where, "Not available" beside that place; focus
   on the first lot's Return. Escape: focus back on More. Type 51 of the
   untracked one and press Raise return: under it, "Only 50 more of … can
   go back on PO-… 50 were received and 0 are already on returns.", focus
-  on it, nothing raised. Type 12 of the first lot: Reason and Answer
+  on it, nothing raised. With another return holding 12 of the first lot,
+  type 49 of it: "Only 48 more of lot … can go back on PO-… 60 came on
+  it and 12 are already on returns." at its field. Type 12 of the first
+  lot: Reason and Answer
   wanted show for it, and, as a role that sees prices, "Credit expected,
   before tax" reads CA$50.40 a moment after the typing stops, greyed
   while it is worked out, the line's "CA$50.40, at CA$4.20 each, the

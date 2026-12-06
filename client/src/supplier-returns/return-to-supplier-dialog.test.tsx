@@ -134,7 +134,7 @@ describe('ReturnToSupplierDialog', () => {
     const first = await screen.findByLabelText('Return from lot VC-0402');
     await waitFor(() => expect(first).toHaveFocus());
     expect(
-      screen.getByText('100 received, 0 already returned, 100 can still go'),
+      screen.getByText('100 received, 0 already on returns, 100 can still go'),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'VC-0402' })).toHaveAttribute(
       'href',
@@ -167,12 +167,13 @@ describe('ReturnToSupplierDialog', () => {
 
     const caps = await screen.findByLabelText('Return CAP-38');
     await user.type(caps, '41');
-    await user.type(screen.getByLabelText('Return from lot VC-0402'), '61');
+    // Less than came on it, more than another return leaves of it.
+    await user.type(screen.getByLabelText('Return from lot VC-0402'), '49');
     await user.click(screen.getByRole('button', { name: 'Raise return' }));
 
     expect(
       screen.getByText(
-        'Only 60 of lot VC-0402 came on PO-000031, so no more of it can go back.',
+        'Only 48 more of lot VC-0402 can go back on PO-000031. 60 came on it and 12 are already on returns.',
       ),
     ).toBeVisible();
     expect(

@@ -23,6 +23,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import type {
   SupplierReturnableLine,
+  SupplierReturnableLot,
   SupplierReturnablePurchase,
   SupplierReturnEnvelope,
 } from '../api/types.gen';
@@ -365,7 +366,7 @@ function ReturnableLine({
               {
                 id: 'supplierReturns.raise.lineFigures',
                 defaultMessage:
-                  '{received} received, {onReturns} already returned, {canStillGo} can still go',
+                  '{received} received, {onReturns} already on returns, {canStillGo} can still go',
               },
               {
                 received: displayQuantity(line.received),
@@ -581,7 +582,7 @@ function chosenLines(checked: Checked | null): Set<string> {
 /**
  * What is typed, read as raising takes it, and each field that cannot be
  * sent: a quantity that is not one, more than can still go, more of a lot
- * than came on this order; nothing at all; Other with no note.
+ * of a lot than can still go of it; nothing at all; Other with no note.
  */
 function check(
   purchase: SupplierReturnablePurchase,
@@ -616,12 +617,8 @@ function check(
       const field = lotField(line, lot.lotId);
       const { value, error } = readQuantity(quantities[field] ?? '');
       if (error) errors[field] = error;
-      else if (value && isMore(value, lot.came)) {
-        errors[field] = words.moreOfLotThanCame(
-          lot.code,
-          lot.came,
-          purchase.orderNumber,
-        );
+      else if (value && isMore(value, lot.canStillGo)) {
+        errors[field] = words.moreOfLotThanCanGo(lot, purchase.orderNumber);
       }
       if (value) lots.push({ lotId: lot.lotId, quantity: value });
     }
@@ -687,14 +684,20 @@ function intlWords() {
           onReturns: displayQuantity(line.onReturns),
         },
       ),
-    moreOfLotThanCame: (lot: string, came: string, order: string) =>
+    moreOfLotThanCanGo: (lot: SupplierReturnableLot, order: string) =>
       intl.formatMessage(
         {
-          id: 'supplierReturns.raise.moreOfLotThanCame',
+          id: 'supplierReturns.raise.moreOfLotThanCanGo',
           defaultMessage:
-            'Only {came} of lot {lot} came on {order}, so no more of it can go back.',
+            '{left, select, 0 {No more of lot {lot} can go back on {order}.} other {Only {left} more of lot {lot} can go back on {order}.}} {came} came on it and {onReturns} {onReturns, select, 1 {is} other {are}} already on returns.',
         },
-        { lot, came: displayQuantity(came), order },
+        {
+          lot: lot.code,
+          order,
+          left: displayQuantity(lot.canStillGo),
+          came: displayQuantity(lot.came),
+          onReturns: displayQuantity(lot.onReturns),
+        },
       ),
     nothing: () =>
       intl.formatMessage({
