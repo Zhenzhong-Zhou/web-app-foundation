@@ -27904,6 +27904,15 @@
             "items": {
               "$ref": "#/components/schemas/SupplierReturnMoney"
             }
+          },
+          "creditReceived": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnMoney"
+            }
           }
         },
         "required": [

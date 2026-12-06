@@ -5902,6 +5902,9 @@ site, after a deploy that changes the setting, the route or the relay.
   Its export, `/api/v1/supplier-returns/export`, reads Waiting for the
   supplier and To ship back in words, a line a currency of the credit
   expected; a role with Orders' view alone has no Credit expected column.
+  On Returns, To suppliers a closed return's row reads the credit the
+  supplier gave, "received", and the others the credit expected,
+  "expected".
   The top bar's search finds the return by its number or the supplier's,
   under Supplier returns; a role without Orders' view finds none. On
   Movements, Reason Returned to supplier lists the ship back, its For

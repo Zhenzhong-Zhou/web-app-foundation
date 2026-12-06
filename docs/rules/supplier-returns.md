@@ -548,8 +548,11 @@ purchase's line is below.
   waited in the organization's days; then to ship back, the earliest
   raised first; then closed and cancelled, the latest first. Each row
   names its supplier, purchase, status, its first item with how many
-  lines it has, and the credit expected one currency at a time by the
-  return's own figure; each quick filter says how many it holds.
+  lines it has, and its credit one currency at a time: once closed what
+  the supplier gave, said received, else the credit expected by the
+  return's own figure, said expected; each quick filter says how many it
+  holds.
+  [test](../../client/src/rmas/returns-page.test.tsx) "shows a closed row’s credit as received, the others’ as expected, each as the server sends it" ·
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--returns-in-the-menu-holds-both-and-671-whole-r10-6a) ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "lists the longest wait first, its days waiting in the organization’s days, its goods by their first item, and counts each quick filter" ·
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "pages by its cursor, never repeating or skipping a row, and refuses a cursor of another list" ·

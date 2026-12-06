@@ -399,6 +399,12 @@ export class SupplierReturnSummary {
   lineCount!: number;
   /** One a currency, the read's figure. Only with orders.view_prices. */
   creditExpected?: SupplierReturnMoney[];
+  /**
+   * Once closed, the credit the supplier gave, one a currency, before tax:
+   * what the row shows in place of what was expected. Null while not
+   * closed. Only with orders.view_prices.
+   */
+  creditReceived?: SupplierReturnMoney[] | null;
 }
 
 /**

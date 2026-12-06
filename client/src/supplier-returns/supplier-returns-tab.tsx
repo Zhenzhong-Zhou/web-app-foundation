@@ -204,7 +204,7 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
     }),
     credit: intl.formatMessage({
       id: 'supplierReturns.list.credit',
-      defaultMessage: 'Credit expected',
+      defaultMessage: 'Credit',
     }),
     clear: intl.formatMessage({
       id: 'supplierReturns.list.clear',
@@ -366,7 +366,7 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
                         </TableCell>
                         {seesPrices && (
                           <TableCell {...NUMBER_COLUMN}>
-                            {moneyList(row.creditExpected ?? [])}
+                            <Credit row={row} />
                           </TableCell>
                         )}
                       </TableRow>
@@ -566,10 +566,40 @@ function ReturnCard({
         </CardLine>
         {seesPrices && (
           <CardLine label={words.credit}>
-            {moneyList(row.creditExpected ?? [])}
+            <Credit row={row} />
           </CardLine>
         )}
       </Stack>
     </Box>
+  );
+}
+
+/**
+ * A row's credit (review 5): once closed, what the supplier gave; before,
+ * what is expected; each said with its word, as the server sent it.
+ */
+function Credit({ row }: { row: SupplierReturnSummary }) {
+  const intl = useIntl();
+  const received = row.creditReceived ?? null;
+  const money = received ?? row.creditExpected ?? [];
+  if (money.length === 0) return <>{NO_VALUE}</>;
+  return (
+    <>
+      {moneyList(money)}
+      <Typography
+        component="span"
+        variant="caption"
+        sx={{ color: 'text.secondary', ml: 0.5 }}
+      >
+        {intl.formatMessage(
+          {
+            id: 'supplierReturns.list.creditState',
+            defaultMessage:
+              '{state, select, received {received} other {expected}}',
+          },
+          { state: received ? 'received' : 'expected' },
+        )}
+      </Typography>
+    </>
   );
 }

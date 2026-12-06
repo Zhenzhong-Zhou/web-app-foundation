@@ -39,6 +39,7 @@ const WAITING: SupplierReturnSummary = {
   },
   lineCount: 1,
   creditExpected: [{ currency: 'CAD', amount: '312.00' }],
+  creditReceived: null,
 };
 
 /** Its third: to ship back, with no purchase. */
@@ -183,7 +184,7 @@ describe('Returns, in two tabs (ADR-098, R8; S4a)', () => {
     expect(tabNames()).toEqual(['To suppliers']);
     // No prices, so no money: the server sends none, and no column.
     expect(
-      screen.queryByRole('columnheader', { name: 'Credit expected' }),
+      screen.queryByRole('columnheader', { name: 'Credit' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('CA$312.00')).not.toBeInTheDocument();
     expect(
@@ -207,6 +208,32 @@ describe('Returns, in two tabs (ADR-098, R8; S4a)', () => {
 
 describe('Returns, To suppliers (ADR-098, R8)', () => {
   beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
+
+  it('shows a closed row’s credit as received, the others’ as expected, each as the server sends it', async () => {
+    answer([
+      WAITING,
+      {
+        ...WAITING,
+        id: 'sr-3',
+        number: 'SR-000003',
+        status: 'closed',
+        daysWaiting: null,
+        creditExpected: [{ currency: 'CAD', amount: '62.00' }],
+        creditReceived: [{ currency: 'CAD', amount: '55.00' }],
+      },
+    ]);
+    renderAt('/return-authorizations?tab=suppliers');
+
+    const closed = (
+      await screen.findByRole('link', { name: 'SR-000003' })
+    ).closest('tr')!;
+    expect(closed).toHaveTextContent('CA$55.00received');
+    expect(closed).not.toHaveTextContent('CA$62.00');
+    const waiting = screen
+      .getByRole('link', { name: 'SR-000005' })
+      .closest('tr')!;
+    expect(waiting).toHaveTextContent('CA$312.00expected');
+  });
 
   it('lists each return with its supplier, purchase, status, days waiting, goods and credit expected, its quick filters counting returns', async () => {
     const asked = answer();

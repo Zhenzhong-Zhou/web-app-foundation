@@ -427,6 +427,13 @@ describe('Supplier returns answered (e2e)', () => {
           note: 'Restocking fee, 10%',
         },
       ]);
+      // Closed, its row on Returns, To suppliers shows what was received.
+      const listed = body<{
+        entries: { id: string; creditReceived: unknown }[];
+      }>(await w.org.agent.get('/v1/supplier-returns').expect(200)).entries;
+      expect(listed.find((row) => row.id === sr.id)!.creditReceived).toEqual([
+        { currency: 'CAD', amount: '45.4000' },
+      ]);
 
       // Answered once: again is refused, and so is the undo.
       const twice = await answer(w, sr.id, {

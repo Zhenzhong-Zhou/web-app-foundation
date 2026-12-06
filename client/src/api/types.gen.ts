@@ -4213,6 +4213,7 @@ export type SupplierReturnSummary = {
   goods: SupplierReturnGoods | null;
   lineCount: number;
   creditExpected?: Array<SupplierReturnMoney>;
+  creditReceived?: Array<SupplierReturnMoney> | null;
 };
 
 export type SupplierReturnCounts = {

@@ -63,6 +63,7 @@ type ListRow = {
   unit_of_measure: string | null;
   line_count: number;
   credit: SupplierReturnMoney[] | null;
+  received: SupplierReturnMoney[] | null;
 };
 
 /** A page holds this many unless asked. */
@@ -173,7 +174,19 @@ export class SupplierReturnListService {
                       from (${creditExpectedSql(storedLines(org, sql`sr.id`))}) e
                     )`
                   : sql`null::json`
-              } as credit
+              } as credit,
+              ${
+                seesPrices
+                  ? sql`case when sr.status = 'closed' then (
+                      select coalesce(json_agg(json_build_object(
+                        'currency', c.currency, 'amount', c.amount::text
+                      ) order by c.currency), '[]'::json)
+                      from supplier_return_credits c
+                      where c.organization_id = ${org}
+                        and c.supplier_return_id = sr.id
+                    ) end`
+                  : sql`null::json`
+              } as received
             from supplier_returns sr
             join partners p
               on p.id = sr.partner_id and p.organization_id = ${org}
@@ -240,7 +253,12 @@ export class SupplierReturnListService {
                     unitOfMeasure: row.unit_of_measure!,
                   },
             lineCount: row.line_count,
-            ...(seesPrices ? { creditExpected: row.credit ?? [] } : {}),
+            ...(seesPrices
+              ? {
+                  creditExpected: row.credit ?? [],
+                  creditReceived: row.received,
+                }
+              : {}),
           };
         }),
         nextCursor,
