@@ -379,10 +379,9 @@ async function valueInbound(
       // before costs were kept has no cost to come back at: the return
       // lands at its pool's average, marked so, or waits and takes a cost
       // on its own row (#661).
-      const shipped =
-        movement.referenceType === 'order_return' && movement.referenceId
-          ? await shippedAt(tx, organizationId, movement)
-          : null;
+      const shipped = comesBack(movement)
+        ? await shippedAt(tx, organizationId, movement)
+        : null;
 
       return (
         shipped ??
@@ -398,12 +397,9 @@ async function valueInbound(
       // pool's average, since it was
       // bought at the price its pool already carries, and waits for a cost
       // while that pool does.
-      const reversed =
-        (movement.referenceType === 'shipment' ||
-          movement.referenceType === 'supplier_return') &&
-        movement.referenceId
-          ? await shippedAt(tx, organizationId, movement)
-          : null;
+      const reversed = comesBack(movement)
+        ? await shippedAt(tx, organizationId, movement)
+        : null;
 
       return (
         reversed ??
@@ -491,6 +487,49 @@ export function shipmentsReversed(
     select ${referenceId}
     where ${referenceType} = 'shipment'
   `;
+}
+
+/**
+ * The movements that bring back stock that left with its cost (ADR-098,
+ * R4; S1a), by reason and what they name: a customer's return of an order
+ * return, and a voided shipment's or an undone ship back's adjustment.
+ * One list, read by the cost a row in takes (comesBack) and the late
+ * cost's walk (comesBackSql): a kind added to one alone would leave a late
+ * cost in `issued` for stock back on the shelf, saying nothing.
+ */
+const COMES_BACK = {
+  return: ['order_return'],
+  adjustment: ['shipment', 'supplier_return'],
+} as const satisfies Partial<Record<string, readonly string[]>>;
+
+/** Whether a movement brings back stock that left with its cost. */
+function comesBack(movement: {
+  reason: string;
+  referenceType: string | null;
+  referenceId: string | null;
+}): boolean {
+  const named: readonly string[] | undefined =
+    COMES_BACK[movement.reason as keyof typeof COMES_BACK];
+  return (
+    named !== undefined &&
+    movement.referenceType !== null &&
+    named.includes(movement.referenceType) &&
+    movement.referenceId !== null
+  );
+}
+
+/** comesBack in SQL, for the movement aliased `m`. */
+function comesBackSql(m: SQL): SQL {
+  return sql`(${sql.join(
+    Object.entries(COMES_BACK).map(
+      ([reason, references]) =>
+        sql`(${m}.reason = ${reason} and ${m}.reference_type in (${sql.join(
+          references.map((reference) => sql`${reference}`),
+          sql`, `,
+        )}))`,
+    ),
+    sql` or `,
+  )})`;
 }
 
 /**
@@ -661,11 +700,7 @@ export function walkOf(
         on m.organization_id = ${organizationId}::uuid
        and m.id = came.id
       where r.quantity > 0
-        and (
-          (m.reason = 'return' and m.reference_type = 'order_return')
-          or m.reference_type = 'shipment'
-          or (m.reason = 'adjustment' and m.reference_type = 'supplier_return')
-        )
+        and ${comesBackSql(sql`m`)}
     ),
     backs as (
       select r.id, array_agg(s.id) as shipments, -sum(s.quantity) as shipped
