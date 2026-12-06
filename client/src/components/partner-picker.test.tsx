@@ -177,6 +177,46 @@ describe('PartnerPicker', () => {
     ).not.toHaveAttribute('translate');
   });
 
+  /**
+   * A form that checks itself (#310, #818's R10): a picker it refuses is
+   * marked invalid, the refusal's words read with it, as any field's.
+   */
+  it('is marked refused, its words read with it; its help alone marks nothing', () => {
+    const { rerender } = render(
+      <PartnerPicker
+        id="picker"
+        label="Supplier"
+        options={PARTNERS}
+        value=""
+        onChange={vi.fn()}
+        required
+        error
+        helperText="Choose a supplier."
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Supplier' });
+
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('Choose a supplier.');
+
+    rerender(
+      <PartnerPicker
+        id="picker"
+        label="Supplier"
+        options={PARTNERS}
+        value=""
+        onChange={vi.fn()}
+        required
+        helperText="First in the list: whoever this stock was received from."
+      />,
+    );
+
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(field).toHaveAccessibleDescription(
+      'First in the list: whoever this stock was received from.',
+    );
+  });
+
   it('shows the empty choice as the field’s value, never a blank', () => {
     renderPicker({ none: 'We make it ourselves' });
 

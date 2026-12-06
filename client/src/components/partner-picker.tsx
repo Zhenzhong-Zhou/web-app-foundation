@@ -34,6 +34,9 @@ type Choice = Partner | typeof NONE;
  *
  * Takes and reports an id, '' for none, as VariantPicker does.
  *
+ * `error` marks it refused by a form that checks itself (#310): invalid,
+ * with `helperText` the refusal's words, read with it.
+ *
  * A partner's option is translate="no", so a browser translating the page
  * leaves its name and code as typed (#245); `none`, the app's words, stays
  * translatable.
@@ -49,6 +52,7 @@ export function PartnerPicker({
   required = false,
   disabled = false,
   helperText,
+  error = false,
 }: {
   id: string;
   label: string;
@@ -61,7 +65,10 @@ export function PartnerPicker({
   onChange: (partnerId: string) => void;
   required?: boolean;
   disabled?: boolean;
+  /** Said under it, and read with it (`aria-describedby`). */
   helperText?: string;
+  /** A refusal of what was chosen, said in `helperText` (WCAG 3.3.1). */
+  error?: boolean;
 }) {
   const intl = useIntl();
   const { shown, waiting, autocomplete } = usePickerSearch<Partner, Choice>(
@@ -118,6 +125,7 @@ export function PartnerPicker({
           label={label}
           required={required}
           helperText={helperText}
+          error={error}
         />
       )}
     />
