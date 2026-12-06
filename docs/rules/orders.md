@@ -1102,11 +1102,13 @@ its test and its manual check.
   cancelling one, and recording or removing the supplier's answer, are
   `orders.update`; Ship back, its undo, its shelves and its shipment
   details are `orders.ship`.** No permission of its own: every amount,
-  a line's price and amount, the credit expected, the value that left,
-  a credit's amount, what was expected of it, a difference and why it
-  differs, needs `orders.view_prices`, and a place's name
-  `locations.view`, and the server sends none of them without; how a
-  credit came, its reference and its date reach every reader. The
+  a line's price and amount, the credit expected, a credit's amount,
+  what was expected of it, a difference and why it differs, needs
+  `orders.view_prices`; the value that left stock and the credit
+  expected less that cost are costs, and need `costs.view` as well
+  (ADR-048); a place's name needs `locations.view`; and the server
+  sends none of them without. How a credit came, its reference and its
+  date reach every reader. The
   credit expected's preview needs `orders.update` and
   `orders.view_prices`. The Activity log, which keeps a typed price and
   a credit's amount, is read only with `orders.view_prices` (ADR-080). A
@@ -1121,6 +1123,7 @@ its test and its manual check.
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends the value that left and the difference, costs both, only to a reader who may see costs as well as prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return" ·
   [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·
