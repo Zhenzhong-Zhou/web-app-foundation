@@ -306,7 +306,13 @@ export class RecentService {
             detail: partners.name,
           })
           .from(supplierReturns)
-          .innerJoin(partners, eq(partners.id, supplierReturns.partnerId))
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, supplierReturns.partnerId),
+              eq(partners.organizationId, supplierReturns.organizationId),
+            ),
+          )
           .where(
             and(
               eq(supplierReturns.organizationId, organizationId),
