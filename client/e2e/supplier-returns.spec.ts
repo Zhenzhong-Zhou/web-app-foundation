@@ -840,3 +840,93 @@ test('Returns, To suppliers: open a row, the return’s page; Back, the list as 
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('link', { name: toShip.number })).toBeFocused();
 });
+
+test('a line shipped back to be replaced and answered Credit: amber in the answer’s dialog and on the return’s page, its link to the purchase that still expects it; closed short there, the line gone (S19a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  // 4 of the 50 caps shipped back to be replaced, through the API.
+  const { supplierReturn } = await created<{
+    supplierReturn: { id: string; number: string };
+  }>(
+    await freshOrg.api.post('/v1/supplier-returns', {
+      data: {
+        orderId: seeded.orderId,
+        lines: [
+          {
+            variantId: seeded.caps,
+            quantity: '4',
+            reason: 'damaged',
+            answerWanted: 'replace',
+          },
+        ],
+      },
+    }),
+  );
+  await created(
+    await freshOrg.api.post(
+      `/v1/supplier-returns/${supplierReturn.id}/ship-back`,
+      { data: {} },
+    ),
+  );
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/supplier-returns/${supplierReturn.id}`);
+  const STILL = `${seeded.orderNumber} still expects 4 to replace these. If none will come, Close short on the purchase’s line ends the wait.`;
+
+  // The answer's dialog: Replace, as asked, says nothing; Credit says in
+  // amber that the purchase still expects the replacement.
+  await recordAnswer(page).click();
+  const dialog = page.getByRole('dialog', {
+    name: `Record the supplier’s answer · ${supplierReturn.number}`,
+  });
+  const answer = dialog.getByRole('combobox', { name: 'Answer, E2E-CAP' });
+  await expect(answer).toHaveText('Replace');
+  await expect(dialog.getByText(STILL)).toBeHidden();
+  await answer.click();
+  await page.getByRole('option', { name: 'Credit', exact: true }).click();
+  await expect(dialog.getByText(STILL)).toBeVisible();
+
+  await dialog.getByLabel('Their reference').fill('CN-7001');
+  await dialog.getByLabel(/^Date/).fill('2026-12-17');
+  await dialog.getByLabel(/^Amount, before tax/).fill('4.00');
+  await dialog.getByRole('button', { name: 'Save the answer' }).click();
+  await expect(dialog).toBeHidden();
+
+  // The return's page, closed: the same line, and its link to the purchase.
+  const main = page.getByRole('main');
+  await expect(main.getByText('Closed', { exact: true })).toBeVisible();
+  const amber = main.getByRole('alert').filter({ hasText: 'still expects' });
+  await expect(amber).toHaveText(STILL);
+  await amber.getByRole('link', { name: seeded.orderNumber }).click();
+
+  // The purchase still expects it: Replacement to come, 4 of the caps.
+  await expect(page).toHaveURL(new RegExp(`/orders/${seeded.orderId}`));
+  await expect(
+    main.getByRole('columnheader', { name: 'Replacement to come' }),
+  ).toBeVisible();
+  const caps = main.getByRole('row', { name: /E2E-CAP/ });
+  await expect(
+    caps.getByRole('cell', { name: '4 each', exact: true }).first(),
+  ).toBeVisible();
+
+  // Closed short on the purchase's line, the wait ends: no amber line on
+  // the return any more.
+  const order = (await (
+    await freshOrg.api.get(`/v1/orders/${seeded.orderId}`)
+  ).json()) as { lines: { id: string; sku: string }[] };
+  const closed = await freshOrg.api.post(
+    `/v1/orders/${seeded.orderId}/lines/${
+      order.lines.find((line) => line.sku === 'E2E-CAP')!.id
+    }/close`,
+    { data: { reason: 'The supplier credited it instead' } },
+  );
+  expect(closed.ok(), await closed.text()).toBeTruthy();
+  await page.goBack();
+  await expect(
+    page.getByRole('heading', { level: 1, name: supplierReturn.number }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(main.getByText('Closed', { exact: true })).toBeVisible();
+  await expect(main.getByText('still expects')).toBeHidden();
+});
