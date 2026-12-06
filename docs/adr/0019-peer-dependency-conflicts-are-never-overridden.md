@@ -104,3 +104,11 @@ GHSA-ghv9-86vm-4v8m's range (7.0.0 to 7.0.6; Dependabot alert 17). A
 patched release of the same major, so it hides no peer conflict, as
 js-yaml's override is. It goes once `@hey-api/shared`'s own dependency
 is outside that range, tried at each `@hey-api` update.
+
+*Amended (6 December 2026, #835):* the server overrides minimatch to
+11.0.10 under `@nestjs/cli`, which pins it at exactly 11.0.9, inside
+GHSA-3924-r96c-gp9w's range (11.0.6 to 11.0.9; Dependabot alert 23). A
+patched release of the same major, so it hides no peer conflict, as
+js-yaml's override is. It was taken at once as a security fix, before 7
+days, its publisher and its diff read. It goes once `@nestjs/cli`'s own
+dependency is 11.0.10 or later, tried at each `@nestjs/cli` update.
