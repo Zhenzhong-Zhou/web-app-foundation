@@ -1353,7 +1353,7 @@
   "supplierReturns.purchaseOrSupplier": "A return from a purchase goes back to its supplier. Send the purchase or the supplier, not both.",
   "supplierReturns.purchasePriced": "A line from a purchase is priced as it was bought. Send no price for {sku}.",
   "supplierReturns.purchaseStatus": "{number} is {status, select, draft {a draft} other {cancelled}}, so nothing on it was received to send back.",
-  "supplierReturns.shipBack.held": "Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, or choose another lot.",
+  "supplierReturns.shipBack.held": "Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the return to what can go.}}",
   "supplierReturns.shipBack.issued": "Only {takeable} of {sku} can go from {place}: {issued} {issued, select, 1 {is} other {are}} issued to run {run}. Choose another shelf, or close the run first.",
   "supplierReturns.shipBack.lessOnHand": "{onHand, select, 0 {None of {tracked, select, yes {lot {lot}} other {{sku}}} is on hand} other {Only {onHand} of {tracked, select, yes {lot {lot}} other {{sku}}} {onHand, select, 1 {is} other {are}} on hand}}, and {number} sends back {quantity}. Edit the return to what leaves, then ship it back.",
   "supplierReturns.shipBack.moreThanReceived": "This would send back more of a line than its purchase received. Edit the return to what came, then ship it back.",

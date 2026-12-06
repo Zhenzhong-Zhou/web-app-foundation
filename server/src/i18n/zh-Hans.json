@@ -1353,7 +1353,7 @@
   "supplierReturns.purchaseOrSupplier": "从采购订单开的退货单退给该订单的供应商。请只填写采购订单或供应商中的一个。",
   "supplierReturns.purchasePriced": "采购订单上的行按买入时的单价计算。请不要为 {sku} 填写单价。",
   "supplierReturns.purchaseStatus": "{number} {status, select, draft {还是草稿} other {已取消}}，没有收过货，没有可退的。",
-  "supplierReturns.shipBack.held": "{tracked, select, yes {{lots}} other {{sku}}} 只能发回 {takeable}：{held, select, other {{held}}} 已为 {orders} 预留。请先发出{count, select, one {该订单} other {这些订单}}，或选择其他批次。",
+  "supplierReturns.shipBack.held": "{tracked, select, yes {{lots}} other {{sku}}} 只能发回 {takeable}：{held, select, other {{held}}} 已为 {orders} 预留。请先发出{count, select, one {该订单} other {这些订单}}，{tracked, select, yes {或选择其他批次。} other {或把退货单改为能发回的数量。}}",
   "supplierReturns.shipBack.issued": "{place} 的 {sku} 只能发回 {takeable}：{issued, select, other {{issued}}} 已领用到生产订单 {run}。请选择其他库位，或先完成该生产订单。",
   "supplierReturns.shipBack.lessOnHand": "{onHand, select, 0 {{tracked, select, yes {批次 {lot}} other {{sku}}} 现有为零} other {{tracked, select, yes {批次 {lot}} other {{sku}}} 现有只有 {onHand}}}，而 {number} 要发回 {quantity}。请先把退货单改成实际发走的数量，再发回。",
   "supplierReturns.shipBack.moreThanReceived": "这样发回的数量会超过该采购行的收货数量。请先按实际到货修改退货单，再发回。",

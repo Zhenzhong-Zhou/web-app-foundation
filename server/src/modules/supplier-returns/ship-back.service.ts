@@ -1006,7 +1006,7 @@ async function assertNotHeld(
       {
         id: 'supplierReturns.shipBack.held',
         defaultMessage:
-          'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, or choose another lot.',
+          'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the return to what can go.}}',
       },
       {
         sku: held.sku,

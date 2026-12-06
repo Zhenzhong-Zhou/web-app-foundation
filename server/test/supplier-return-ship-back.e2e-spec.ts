@@ -589,7 +589,7 @@ describe('Supplier returns shipped back (e2e)', () => {
       const before = await books(w.org.organizationId);
       const held = await shipBack(w, sr.id).expect(409);
       expect(messageOf(held)).toBe(
-        `Only 5 of VITC-100 can go: 95 are held for ${sale.number}. Ship that order first, or choose another lot.`,
+        `Only 5 of VITC-100 can go: 95 are held for ${sale.number}. Ship that order first, or edit the return to what can go.`,
       );
       expect(await books(w.org.organizationId)).toEqual(before);
 
