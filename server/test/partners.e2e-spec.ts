@@ -680,7 +680,9 @@ describe('Partners (e2e)', () => {
       ).partner;
 
       // Scoped, so it is not found rather than forbidden — a 403 would confirm
-      // the id exists somewhere.
+      // the id exists somewhere. Its page reads it by hand, by the
+      // organization, where it read through TenantDb before (review 48).
+      await alpha.agent.get(`/v1/partners/${created.id}`).expect(404);
       await alpha.agent
         .patch(`/v1/partners/${created.id}`)
         .send({ name: 'Hijacked' })
