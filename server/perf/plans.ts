@@ -113,7 +113,8 @@ const ALLOWED: { probe?: string; table: string; reason: string }[] = [
       'organization once there are many: tried at large with ' +
       'enable_seqscan off, every probe that scans it plans a bitmap scan ' +
       'of code_facts_pkey instead, in about the same time (stock by code: 1.0 ' +
-      'ms against 1.5).',
+      'ms against 1.5). Remove this once the volume seeds more than five ' +
+      'organizations, or once a probe plans code_facts_pkey without it.',
   },
   ...['valuation_pools', 'lots', 'product_variants'].map((table) => ({
     probe: 'valuation export',
