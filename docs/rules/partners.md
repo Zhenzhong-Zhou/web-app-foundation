@@ -148,12 +148,14 @@ kept is in the [README](README.md).
 - **A partner may have any number of addresses, each marked for
   invoices, for deliveries, or both.** An address needs a street line and
   a two-letter country, stored in capitals ("ca" becomes CA); nothing
-  checks a postal code, a city or a region. Editing one, its street line,
-  its country, or what it is for or the default sent as nothing is
-  refused, naming the field.
+  checks a postal code, a city or a region. What it is for or the default
+  sent as nothing is refused, naming the field, on adding one as on
+  editing it; left out on adding, each is no. Editing one, its street line
+  or its country sent as nothing is refused the same way.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#consequence) ·
   [test](../../server/test/partners.e2e-spec.ts) "stores the country uppercased" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a null street line, country or flag with a 400 naming it, changing nothing" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a yes/no sent as null with a 400 naming it, adding nothing, and one left out takes its default" ·
   [test](../../client/e2e/partner-detail.spec.ts) "adds an address and shows it on the partner" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses)
@@ -196,11 +198,14 @@ kept is in the [README](README.md).
 
 - **A contact needs a name, and an email or a phone; the refusal says so
   in the reader's language.** An email must look like one; a phone is
-  free text. Editing one, its name, Main contact or In use sent as
-  nothing is refused, naming the field.
+  free text. Main contact or In use sent as nothing is refused, naming
+  the field, on adding one as on editing it; left out on adding, the
+  contact is not the main one and is in use. Editing one, its name sent
+  as nothing is refused the same way.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#decision) ·
   [test](../../server/test/partners.e2e-spec.ts) "requires an email or a phone, and says so in the reader’s language" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a null name, main contact or in use with a 400 naming it, changing nothing" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a yes/no sent as null with a 400 naming it, adding nothing, and one left out takes its default" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses) ·
   MC-R51

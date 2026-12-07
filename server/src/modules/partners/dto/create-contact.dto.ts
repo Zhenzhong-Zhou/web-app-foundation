@@ -5,6 +5,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { trim } from '../../../common/dto/trim';
@@ -62,12 +63,16 @@ export class CreateContactDto {
   @MaxLength(1000)
   notes?: string;
 
-  /** Who to contact when nothing more specific applies. At most one per owner. */
-  @IsOptional()
+  /**
+   * Who to contact when nothing more specific applies. At most one per
+   * owner. Left out, false, and `isActive` true; never null, as an
+   * address's yes/no (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isPrimary?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isActive?: boolean;
 }

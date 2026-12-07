@@ -5,6 +5,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { trim } from '../../../common/dto/trim';
@@ -78,17 +79,21 @@ export class CreateAddressDto {
   })
   country!: string;
 
-  /** Both, often. One address is frequently used for invoices and deliveries. */
-  @IsOptional()
+  /**
+   * Both, often. One address is frequently used for invoices and deliveries.
+   * Left out, false; never null: ValidateIf rather than IsOptional, which
+   * lets a null through to the NOT NULL column as a 500 (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isBilling?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isShipping?: boolean;
 
   /** Setting this demotes whichever address currently holds it. */
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isDefault?: boolean;
 }

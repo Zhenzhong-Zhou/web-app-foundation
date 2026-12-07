@@ -1280,4 +1280,56 @@ describe('Partners (e2e)', () => {
       expect(row.isPrimary).toBe(false);
     });
   });
+
+  // Adding one had the gap editing had before #307's 29: a yes/no sent as
+  // null reached its NOT NULL column as a 500 (S2a).
+  describe('A new address or contact', () => {
+    it('refuses a yes/no sent as null with a 400 naming it, adding nothing, and one left out takes its default', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const { id } = body<{ partner: PartnerResponse }>(
+        await alpha.agent.post('/v1/partners').send(partner).expect(201),
+      ).partner;
+      const address = { line1: '1 Example Way', country: 'CA' };
+      const contact = { name: 'Dana Reed', email: 'dana@example.com' };
+
+      for (const field of ['isBilling', 'isShipping', 'isDefault']) {
+        const res = await alpha.agent
+          .post(`/v1/partners/${id}/addresses`)
+          .send({ ...address, [field]: null })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(field);
+      }
+      for (const field of ['isPrimary', 'isActive']) {
+        const res = await alpha.agent
+          .post(`/v1/partners/${id}/contacts`)
+          .send({ ...contact, [field]: null })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain(field);
+      }
+      const of = { addresses, contacts };
+      const rows = (table: keyof typeof of) =>
+        db.select().from(of[table]).where(eq(of[table].partnerId, id));
+      expect(await rows('addresses')).toEqual([]);
+      expect(await rows('contacts')).toEqual([]);
+
+      await alpha.agent
+        .post(`/v1/partners/${id}/addresses`)
+        .send(address)
+        .expect(201);
+      await alpha.agent
+        .post(`/v1/partners/${id}/contacts`)
+        .send(contact)
+        .expect(201);
+      expect(await rows('addresses')).toEqual([
+        expect.objectContaining({
+          isBilling: false,
+          isShipping: false,
+          isDefault: false,
+        }),
+      ]);
+      expect(await rows('contacts')).toEqual([
+        expect.objectContaining({ isPrimary: false, isActive: true }),
+      ]);
+    });
+  });
 });
