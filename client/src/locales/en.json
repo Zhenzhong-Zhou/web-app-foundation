@@ -1566,6 +1566,7 @@
   "orders.lines.closedShort": "Closed short",
   "orders.lines.closedShortDone": "Line closed short",
   "orders.lines.confirmedNotice": "This order has been confirmed. Changing the quantity or price amends what was agreed with the supplier.",
+  "orders.lines.confirmedNotice.sale": "This order has been confirmed. Changing the quantity or price amends what was agreed with the customer.",
   "orders.lines.credited": "Credited",
   "orders.lines.draftPurchase": "Nothing can be received against a draft. Confirming is what says this order is real.",
   "orders.lines.draftSale": "Nothing can be shipped against a draft. Confirming is what says this order is real.",

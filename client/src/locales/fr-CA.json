@@ -1566,6 +1566,7 @@
   "orders.lines.closedShort": "Close incomplète",
   "orders.lines.closedShortDone": "Ligne close incomplète",
   "orders.lines.confirmedNotice": "Cette commande a été confirmée. Modifier la quantité ou le prix change ce qui a été convenu avec le fournisseur.",
+  "orders.lines.confirmedNotice.sale": "Cette commande a été confirmée. Modifier la quantité ou le prix change ce qui a été convenu avec le client.",
   "orders.lines.credited": "Crédité",
   "orders.lines.draftPurchase": "Vous ne pouvez pas recevoir de marchandises pour un brouillon. Confirmez d’abord le bon de commande.",
   "orders.lines.draftSale": "Vous ne pouvez pas expédier d’articles pour un brouillon. Confirmez d’abord la commande client.",

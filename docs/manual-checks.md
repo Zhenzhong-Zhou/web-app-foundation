@@ -6548,6 +6548,14 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
+  sale too, S6a)* As the demo Owner, raise a sale with one item and
+  confirm it; on the line's ⋮ menu, Edit: the notice reads "This order
+  has been confirmed. Changing the quantity or price amends what was
+  agreed with the customer.". The same on a confirmed purchase ends "with
+  the supplier.". In Français, on the sale: "… change ce qui a été
+  convenu avec le client."; in 中文: "此订单已确认。修改数量或价格将变更与客户的约定。".
+
 - **MC-R130** *(Edit could not empty a partner's code, tax ID or notes,
   #307's 2)* As the demo Owner, on Partners, add Emptied Co with a Code,
   a Tax ID and Notes. On its page, Edit: empty all three and Save: the
@@ -9692,3 +9700,6 @@ first.
 - 2026-12-06: ADR-026, amended for #818 (S3a): History names an export of
   Partners by its search and its filters after Only, Only Customers, Only
   Retired, where it read Detail customer: MC-1558 extended.
+- 2026-12-06: ADR-026, amended for #818 (S6a): Edit a line's notice on a
+  confirmed sale says "agreed with the customer", where it said the
+  supplier: MC-R131 added.

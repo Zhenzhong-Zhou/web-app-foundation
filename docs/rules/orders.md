@@ -181,13 +181,17 @@ authorization and its credit note are in
   quantity or price can still be amended.** Adding to an order already
   sent is a new agreement, so the refusal says to raise a new one; and
   removing one is a partial cancellation, so it says to cancel the order.
+  Editing a line of a confirmed order says the change amends what was
+  agreed, with the customer on a sale and with the supplier on a purchase.
   [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-same-rule-that-froze-the-order-reference) ·
   [test](../../server/test/orders.e2e-spec.ts) "adds, amends, and removes on a draft" ·
   [test](../../server/test/orders.e2e-spec.ts) "amends a confirmed order but will not remove from one" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "does not offer add or remove" ·
+  [test](../../client/src/orders/edit-order-line-dialog.test.tsx) "says a change to a confirmed sale amends what was agreed with the customer" ·
+  [test](../../client/src/orders/edit-order-line-dialog.test.tsx) "says a change to a confirmed purchase amends what was agreed with the supplier" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
-  MC-401
+  MC-401 · MC-R131
 - **The last item of an order cannot be removed:** an order with no lines
   orders nothing, so cancel the order instead.
   [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-last-line-cannot-be-removed) ·
