@@ -784,6 +784,43 @@ describe('CreateOrderPage checking itself', () => {
     );
   });
 
+  /**
+   * A day typed in part reads as none: refused under Expected, nothing
+   * raised, as the browser's own check did before noValidate (second
+   * review's C). jsdom reports no unreadable entry, so the field says it
+   * has one here; each browser's own is the browser test's.
+   */
+  it('refuses a date typed in part under Expected, nothing raised, and raises once it is cleared', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Selling/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    const expected = screen.getByLabelText('Expected');
+    Object.defineProperty(expected, 'validity', {
+      configurable: true,
+      value: { badInput: true },
+    });
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+
+    expect(expected).toHaveFocus();
+    expect(expected).toHaveAccessibleDescription(
+      'Type the whole date, or leave it empty.',
+    );
+    expect(expected).toHaveAttribute('aria-invalid', 'true');
+    expect(sent.body).toBeUndefined();
+
+    Reflect.deleteProperty(expected, 'validity');
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+    await expect.poll(() => sent.body).toBeDefined();
+    expect(sent.body).not.toHaveProperty('expectedAt');
+  });
+
   it('reads Raising… and cannot be pressed again while it saves', async () => {
     serve();
     let answer: () => void = () => undefined;

@@ -1478,6 +1478,7 @@
   "orders.create.currency.help": "用于下方所有价格",
   "orders.create.currencyFirst": "请先设置币种",
   "orders.create.directionMissing": "请选择销售或采购。",
+  "orders.create.expectedUnreadable": "请填写完整的日期，或留空。",
   "orders.create.filled": "已按库存下限填写：{count, plural, other {# 行，按建议数量}}。请选择供应商，核对数量和价格，然后保存为草稿。",
   "orders.create.filledSale": "已按库存下限填写：{count, plural, other {# 行，按建议数量}}。请选择客户，核对数量和价格，然后保存为草稿。",
   "orders.create.isSample": "这是样品——如免费请将价格设为零",

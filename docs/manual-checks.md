@@ -6600,6 +6600,16 @@ site, after a deploy that changes the setting, the route or the relay.
   saved, the page reading 30 days; Edit, empty it and Save: none again.
   In Français « Saisissez un nombre entier de 1 à 3650, ou laissez-le
   vide. »; in 中文 请输入 1 到 3650 之间的整数，或留空。
+- **MC-4513** *(#818's second review, C)* A date typed in part refused at
+  Expected, in each browser: Chrome, Safari and Firefox, at least. As the
+  demo Owner, Raise an order: Buying, a supplier, an item and a quantity;
+  in Expected type the month alone and press Tab, then Raise as draft:
+  "Type the whole date, or leave it empty." under Expected, outlined in
+  red, focus there, nothing raised. Clear the date, Backspace on each
+  part (Safari keeps a part otherwise), and Raise as draft: the draft
+  opens with no Expected date; typed whole instead, it opens with it. In
+  Français « Saisissez la date en entier, ou laissez-la vide. »; in
+  中文 请填写完整的日期，或留空。
 
 ## Regressions
 

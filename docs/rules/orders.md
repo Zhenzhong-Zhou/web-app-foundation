@@ -69,9 +69,10 @@ authorization and its credit note are in
   "Choose Selling or Buying.", "Choose a customer.", "Choose a
   supplier." or "Choose a customer or supplier.", and "Add an item and
   its quantity." at the first line's Item, or at its Quantity when its
-  item is chosen and only the quantity is missing; focus goes to the
-  first, and a
-  field's words go once it changes. A line is sent only with its item and
+  item is chosen and only the quantity is missing; a date typed in part
+  under Expected, "Type the whole date, or leave it empty.", never raised
+  without it; focus goes to the first, and a field's words go once it
+  changes. A line is sent only with its item and
   its quantity, one with either alone left out where another is whole. A
   number written with a thousands separator is refused above the form.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-form-checks-itself-through-one-shared-hook-q5a-d5a) ·
@@ -80,13 +81,15 @@ authorization and its credit note are in
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the supplier when it alone is missing, in a purchase’s word" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s item when no line has an item and its quantity" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s quantity when its item is chosen and only the quantity is missing" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "refuses a date typed in part under Expected, nothing raised, and raises once it is cleared" ·
+  [test](../../client/e2e/unreadable-entries.spec.ts) "New order › Type only the month of Expected, then Raise as draft: refused under Expected, nothing raised; clear it, Raise as draft: raised" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "raises nothing until Selling or Buying is chosen, said at the field" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "reads Raising… and cannot be pressed again while it saves" ·
   [test](../../client/e2e/orders.spec.ts) "New order › Press Raise as draft with nothing filled: each missing field says what it needs, nothing saved; focus on Direction" ·
   [test](../../client/e2e/orders.spec.ts) "New order › Fill one of the missing fields: its message goes, the others stay" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
-  MC-4504 · MC-R92
+  MC-4504 · MC-R92 · MC-4513
 - **The order and its lines are made together or not at all, and the same
   item twice is refused,** saying to amend the quantity instead.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--orders-and-order_lines-covering-purchase-and-sale) ·

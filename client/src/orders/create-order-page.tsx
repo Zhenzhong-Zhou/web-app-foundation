@@ -36,7 +36,11 @@ import { api, isRevisionRefusal } from '../lib/api';
 import type { OrderDirection } from '../lib/api-names';
 import { BLANK_LINE, groupedNumberMessage, toApiDecimal } from '../lib/format';
 import { FIRST_FOR } from '../lib/partner-kinds';
-import { type FieldMessages, useFormCheck } from '../lib/use-form-check';
+import {
+  type FieldMessages,
+  unreadableEntry,
+  useFormCheck,
+} from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useUnsavedChanges } from '../lib/use-unsaved-changes';
@@ -133,7 +137,10 @@ const UNSAVED = defineMessages<Way>({
 });
 
 /** What the form checks itself, in the order they are on screen. */
-type Checked = 'direction' | 'partner' | 'lines';
+type Checked = 'direction' | 'partner' | 'expectedAt' | 'lines';
+
+/** Expected's input, read for a day typed in part (second review's C). */
+const EXPECTED_ID = 'order-expected';
 
 function emptyLine(): LineDraft {
   return {
@@ -354,6 +361,7 @@ export function CreateOrderPage() {
   const form = useFormCheck<Checked>({
     direction: firstDirection,
     partner: 'order-partner',
+    expectedAt: EXPECTED_ID,
     lines: quantityMissing
       ? `order-line-${lines[0].key}-quantity`
       : `order-line-${lines[0].key}`,
@@ -372,6 +380,14 @@ export function CreateOrderPage() {
       });
     }
     if (!partner) found.partner = partnerMissing;
+    // A day typed in part reads as none: refused at Expected, never raised
+    // without it, as the browser's own check did before noValidate.
+    if (unreadableEntry(EXPECTED_ID)) {
+      found.expectedAt = intl.formatMessage({
+        id: 'orders.create.expectedUnreadable',
+        defaultMessage: 'Type the whole date, or leave it empty.',
+      });
+    }
     if (!complete.length) {
       found.lines = intl.formatMessage({
         id: 'orders.create.linesMissing',
@@ -688,6 +704,7 @@ export function CreateOrderPage() {
               />
 
               <TextField
+                id={EXPECTED_ID}
                 label={intl.formatMessage({
                   id: 'orders.expected',
                   defaultMessage: 'Expected',
@@ -695,7 +712,12 @@ export function CreateOrderPage() {
                 type="date"
                 fullWidth
                 value={expectedAt}
-                onChange={(event) => setExpectedAt(event.target.value)}
+                onChange={(event) => {
+                  setExpectedAt(event.target.value);
+                  form.clear('expectedAt');
+                }}
+                error={!!form.messages.expectedAt}
+                helperText={form.messages.expectedAt}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
 
