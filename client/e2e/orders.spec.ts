@@ -516,7 +516,12 @@ test('New order › Open Other partners by Enter, and choose one: the rest liste
   await page.keyboard.press('ArrowDown');
   await expect(folded(page, 3)).toBeVisible();
   await page.keyboard.press('End');
-  await expect(folded(page, 3)).toHaveClass(/Mui-focused/);
+  // The keyboard's row is what a screen reader is told: the field's
+  // aria-activedescendant names it.
+  await expect(customer).toHaveAttribute(
+    'aria-activedescendant',
+    (await folded(page, 3).getAttribute('id')) ?? '',
+  );
   await page.keyboard.press('Enter');
 
   // Opened in place, by name, the keyboard on the first of them; nothing
@@ -526,9 +531,12 @@ test('New order › Open Other partners by Enter, and choose one: the rest liste
     'Dune Botanicals',
     'Mill Packaging',
   ]);
-  await expect(
-    page.getByRole('option', { name: 'Casa Verde Labs', exact: true }),
-  ).toHaveClass(/Mui-focused/);
+  await expect(customer).toHaveAttribute(
+    'aria-activedescendant',
+    (await page
+      .getByRole('option', { name: 'Casa Verde Labs', exact: true })
+      .getAttribute('id')) ?? '',
+  );
   await expect(customer).toHaveValue('');
   await expect(page).toHaveURL(/\/orders\/new$/);
 
