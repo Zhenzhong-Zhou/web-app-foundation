@@ -6485,6 +6485,17 @@ site, after a deploy that changes the setting, the route or the relay.
   Herbs, retired, is never listed. "Optional. Recorded so a recall can
   find it." stays under it, and Send works with nobody chosen. In
   Français: Clients; in 中文: 客户.
+- **MC-4507** *(R7)* Receive stock's From. As the demo Owner, on
+  Inventory, Receive stock…, choose an item with nothing ordered and open
+  From before Why: every partner in use in one run by name, no heading.
+  Choose Why Returned and open From: Customers, Northside Pharmacy and
+  Harbour Health among them, then the row Other partners with its count,
+  Cascade Botanicals behind it. Choose Opening stock, A sample or Other:
+  Suppliers first, Cascade Botanicals and Lakeshore Packaging among them,
+  Northside Pharmacy behind Other partners. A partner chosen stays chosen
+  when Why changes. "Optional. Who it came from, so the lot traces to
+  them." stays under it. In Français: Clients, Fournisseurs; in 中文: 客户,
+  供应商.
 
 ## Regressions
 
@@ -9607,3 +9618,6 @@ first.
   added.
 - 2026-12-06: ADR-026, amended for #818 (R7): Send a sample's Given to
   puts the customers first: MC-4506 added.
+- 2026-12-06: ADR-026, amended for #818 (R7): Receive stock's From puts
+  the customers first for goods Returned and the suppliers for any other
+  Why, nobody before one is chosen: MC-4507 added.

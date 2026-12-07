@@ -20,6 +20,7 @@ import { FormError } from '../components/form-error';
 import { PartnerPicker } from '../components/partner-picker';
 import { VariantPicker } from '../components/variant-picker';
 import { api } from '../lib/api';
+import type { PartnerKind } from '../lib/api-names';
 import { groupedNumberMessage, toApiDecimal } from '../lib/format';
 import { useFormCheck } from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
@@ -198,6 +199,15 @@ export function ReceiveStockDialog({
     open && canSeePartners && !waiting && !question,
   );
   const senders = partners.filter((partner) => partner.isActive);
+  // Goods Returned were sent by a customer, any other receipt's goods by a
+  // supplier; nobody first until Why is chosen (ADR-026, amended for #818,
+  // R7).
+  const sendersFirst: PartnerKind | undefined =
+    form.why === ''
+      ? undefined
+      : form.why === 'returned'
+        ? 'customer'
+        : 'supplier';
 
   // Back from Count it in…: focus on the question it was chosen from.
   const wasCounting = useRef(counting);
@@ -642,6 +652,7 @@ export function ReceiveStockDialog({
                     })}
                     options={senders}
                     loading={!partnersAnswered}
+                    first={sendersFirst}
                     value={form.partnerId}
                     onChange={(partnerId) =>
                       setForm((current) => ({ ...current, partnerId }))

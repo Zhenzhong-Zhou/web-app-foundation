@@ -258,7 +258,8 @@ kept is in the [README](README.md).
   for what they count as. New order puts the customers first selling and
   the suppliers first buying; the return with no purchase, whoever the
   stock's receipt names, then the suppliers; a sample's Given to, the
-  customers.
+  customers; Receive stock's From, the customers for goods Returned and
+  the suppliers for any other reason, nobody before Why is chosen.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-picker-lists-the-likely-first-and-folds-the-rest-q11a-p3a-d2a) ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others in place by a tap, under their heading, choosing nothing and staying open" ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others by Enter, the keyboard on the first of them, sending nothing" ·
@@ -267,8 +268,9 @@ kept is in the [README](README.md).
   [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
   [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "puts whoever the stock was received from above the suppliers, the others folded" ·
   [test](../../client/src/inventory/move-stock-dialog.test.tsx) "puts the customers first under Given to, the others folded" ·
+  [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "puts the customers first under From for goods Returned, the suppliers for any other reason, nobody before a Why" ·
   partly tested ·
-  MC-4502 · MC-4505 · MC-4506
+  MC-4502 · MC-4505 · MC-4506 · MC-4507
 
 ## A partner's price lists and document languages
 

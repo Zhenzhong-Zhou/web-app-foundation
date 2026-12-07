@@ -608,6 +608,81 @@ describe('ReceiveStockDialog', () => {
       );
     });
 
+    /**
+     * The five places' one rule (ADR-026, amended for #818, R7): goods
+     * Returned come back from a customer, the rest from a supplier.
+     */
+    it('puts the customers first under From for goods Returned, the suppliers for any other reason, nobody before a Why', async () => {
+      const user = userEvent.setup();
+      const sender = (id: string, name: string, counts: Partial<Partner>) => ({
+        ...NORTHSIDE,
+        id,
+        name,
+        code: null,
+        ...counts,
+      });
+      server.use(
+        http.get('/api/v1/partners', () =>
+          HttpResponse.json([
+            sender('casc', 'Cascade Botanicals', { countsAsSupplier: true }),
+            sender('harbour', 'Harbour Health', { countsAsCustomer: true }),
+            sender('lake', 'Lakeshore Packaging', {
+              isSupplier: true,
+              countsAsSupplier: true,
+            }),
+            sender('north', 'Northside Pharmacy', { countsAsCustomer: true }),
+            sender('prospect', 'Prospect Health Foods', {}),
+          ]),
+        ),
+      );
+      render(
+        <ReceiveStockDialog
+          open
+          locations={LOCATIONS}
+          tree={LOCATIONS}
+          defaultLocationId="location-a"
+          canSeePartners
+          onClose={vi.fn()}
+          onReceived={vi.fn()}
+        />,
+      );
+      const from = () => screen.getByRole('combobox', { name: 'From' });
+      const listed = () =>
+        within(screen.getByRole('listbox'))
+          .getAllByRole('option')
+          .map((option) => option.textContent);
+
+      await user.click(from());
+      expect(
+        await screen.findByRole('option', { name: 'Cascade Botanicals' }),
+      ).toBeVisible();
+      expect(listed()).toHaveLength(5);
+      expect(screen.queryAllByRole('group')).toEqual([]);
+      await user.keyboard('{Escape}');
+
+      await why('Returned');
+      await user.click(from());
+      expect(screen.getByRole('group', { name: 'Customers' })).toBeVisible();
+      expect(listed()).toEqual([
+        'Harbour Health',
+        'Northside Pharmacy',
+        'Other partners (3)',
+      ]);
+      await user.keyboard('{Escape}');
+
+      await user.click(
+        screen.getByRole('combobox', { name: /^Why is there no order\?/ }),
+      );
+      await user.click(screen.getByRole('option', { name: 'Opening stock' }));
+      await user.click(from());
+      expect(screen.getByRole('group', { name: 'Suppliers' })).toBeVisible();
+      expect(listed()).toEqual([
+        'Cascade Botanicals',
+        'Lakeshore Packaging',
+        'Other partners (3)',
+      ]);
+    });
+
     it('asks no From of a reader who may not see partners', async () => {
       open();
       await choose('Item', /PLAIN-1/);
