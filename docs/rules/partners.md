@@ -32,6 +32,7 @@ kept is in the [README](README.md).
   [test](../../client/src/partners/create-partner-dialog.test.tsx) "asks They are, each mark with what it means, and says a mark is optional" ·
   [test](../../client/src/partners/create-partner-dialog.test.tsx) "adds a partner with the marks ticked, both, one or neither" ·
   [test](../../client/src/partners/edit-partner-dialog.test.tsx) "starts from the marks as saved, and sends one set and one cleared" ·
+  [test](../../client/e2e/partners.spec.ts) "Partners, Add a partner › Tick A customer, then Add partner: added with its label, among New order’s Customers at once; the partner’s page; Back, Partners" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add) ·
   MC-4509
@@ -79,6 +80,8 @@ kept is in the [README](README.md).
   [test](../../server/test/partners.e2e-spec.ts) "counts a supplier named by a run not cancelled, a planned one among them" ·
   [test](../../server/test/partners.e2e-spec.ts) "counts a partner both ways when it is both, and the detail says as the list does" ·
   [test](../../server/test/partners.e2e-spec.ts) "never counts another organization’s orders" ·
+  [test](../../client/e2e/partner-detail.spec.ts) "A partner’s page, Edit › Open it for a partner that counts from its orders and is not ticked: the line under the ticks says it counts already, and why; Edit; Cancel" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run › Open Contract manufacturer: We make it ourselves, then Suppliers, then Other partners; Cancel" ·
   partly tested
 - **What a partner counts as is told only from what its reader may see:**
   its orders only to whoever holds See orders, and its runs only to
@@ -105,6 +108,7 @@ kept is in the [README](README.md).
   [test](../../client/src/partners/partners-page.test.tsx) "shows each partner’s labels, Customer and Supplier, in a column of their own" ·
   [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says why a label shows while its tick is off: a sale names them, a purchase or a run" ·
   [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says nothing of orders for a partner counting by its mark alone, or not at all" ·
+  [test](../../client/e2e/partner-detail.spec.ts) "A partner’s page, Edit › Open it for a partner that counts from its orders and is not ticked: the line under the ticks says it counts already, and why; Edit; Cancel" ·
   [Help](../../client/src/help/guides/en/partners.md#words-youll-meet-words) ·
   MC-4510
 
@@ -272,6 +276,7 @@ kept is in the [README](README.md).
   [test](../../client/src/partners/partners-page.test.tsx) "narrows to the customers or the suppliers, asked of the server and kept in the address" ·
   [test](../../client/src/partners/partners-page.test.tsx) "says no partner matches for a filter that leaves nobody" ·
   [test](../../client/src/partners/partners-page.test.tsx) "shows Customers or Suppliers as a chip under the row, its × taking it off" ·
+  [test](../../client/e2e/exports.spec.ts) "Partners › Choose the Customers filter, then Export: the list narrows, the file holds the same rows with the two columns; the list; Clear the filter" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#partners) ·
   MC-1547
@@ -292,6 +297,7 @@ kept is in the [README](README.md).
   [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its pinyin" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its name without accents" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Type “cas”: both groups searched, each under its heading, the closest first; Loading… while it waits, No matching partners for none; Delete the typing" ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
   MC-3904
 - **A picker that knows whom to expect puts them first: those who count
@@ -316,6 +322,12 @@ kept is in the [README](README.md).
   [test](../../client/src/inventory/move-stock-dialog.test.tsx) "puts the customers first under Given to, the others folded" ·
   [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "puts the customers first under From for goods Returned, the suppliers for any other reason, nobody before a Why" ·
   [test](../../client/src/production/create-run-dialog.test.tsx) "lists We make it ourselves, then the suppliers, the others folded" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose Selling: the field reads Customer, its list the Customers, then Other partners with its count; Buying switches it" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Open Other partners by Enter, and choose one: the rest listed by name, then the quiet line says it would be a first; Choose another" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Return to supplier, no purchase order › Open Supplier: the receipt’s supplier first, then Suppliers, then Other partners; a missing supplier said and the field marked; Cancel" ·
+  [test](../../client/e2e/inventory.spec.ts) "Send a sample › Open Given to: the customers first, the rest folded, opened by a tap; Cancel" ·
+  [test](../../client/e2e/inventory.spec.ts) "Receive stock, Not on an order › Choose Returned, then open From: the customers first; with any other reason, the suppliers first; Cancel" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run › Open Contract manufacturer: We make it ourselves, then Suppliers, then Other partners; Cancel" ·
   partly tested ·
   MC-4502 · MC-4505 · MC-4506 · MC-4507 · MC-4508
 
@@ -380,6 +392,7 @@ kept is in the [README](README.md).
   [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
   [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search, Customers or Suppliers and Retired" ·
+  [test](../../client/e2e/exports.spec.ts) "Partners › Choose the Customers filter, then Export: the list narrows, the file holds the same rows with the two columns; the list; Clear the filter" ·
   [test](../../server/src/core/audit/audit-words.spec.ts) "reads each of Partners’ filters after Only, in each language" ·
   [test](../../server/src/core/audit/audit-words.spec.ts) "reads a search beside Customers, in each language" ·
   partly tested ·

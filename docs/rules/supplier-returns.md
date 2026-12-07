@@ -60,6 +60,7 @@ document follows, a label in each language and a value once, is
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
   [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "marks a missing supplier on the picker, its words read with it, gone once one is chosen" ·
   [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "takes a field’s words away once it changes, the others staying" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Return to supplier, no purchase order › Open Supplier: the receipt’s supplier first, then Suppliers, then Other partners; a missing supplier said and the field marked; Cancel" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
   MC-4401 · MC-4505
 - **A return goes against one source: a purchase, or a supplier named

@@ -53,6 +53,11 @@ authorization and its credit note are in
   [test](../../client/src/orders/create-order-page.test.tsx) "keeps the partner chosen when the direction changes, its line worked out again" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "says a first sale under a partner from Other partners, and raises it all the same" ·
   [test](../../client/src/components/partner-picker.test.tsx) "says nothing of a partner in the first group, one that is both among them" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose Selling: the field reads Customer, its list the Customers, then Other partners with its count; Buying switches it" ·
+  [test](../../client/e2e/orders.spec.ts) "New order, no direction chosen › Open the field: it reads Customer or supplier, one run by name with no heading" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose a partner of the first group: the field shows its name and code, no line under it, focus on it; Clear the field" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Open Other partners by Enter, and choose one: the rest listed by name, then the quiet line says it would be a first; Choose another" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Change the direction after choosing: the partner stays, the field renamed, the line worked out again; Change it back" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
   MC-4501 · MC-4502 · MC-4503
@@ -72,6 +77,8 @@ authorization and its credit note are in
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s item when no line has an item and its quantity" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "raises nothing until Selling or Buying is chosen, said at the field" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "reads Raising… and cannot be pressed again while it saves" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Press Raise as draft with nothing filled: each missing field says what it needs, nothing saved; focus on Direction" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Fill one of the missing fields: its message goes, the others stay" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
   MC-4504 · MC-R92
