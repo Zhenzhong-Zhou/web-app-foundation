@@ -1,3 +1,4 @@
+import type { PartnerKind } from '../../modules/partners/partner-kinds';
 import type { Volume } from './scale';
 
 /**
@@ -17,8 +18,6 @@ export const MARKED_EVERY = 3;
  */
 export const QUIET_EVERY = 20;
 
-export type Side = 'customer' | 'supplier';
-
 /**
  * The marks the partner at a position is made with, by position and never
  * from the random source, so the rest of the year is the year it was and
@@ -26,7 +25,7 @@ export type Side = 'customer' | 'supplier';
  * others left as made.
  */
 export function marksFor(
-  side: Side,
+  side: PartnerKind,
   position: number,
 ): { isCustomer?: true; isSupplier?: true } {
   if (position % MARKED_EVERY !== 0) return {};
