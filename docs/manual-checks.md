@@ -6510,11 +6510,12 @@ site, after a deploy that changes the setting, the route or the relay.
   sell to them.", and A supplier, "We buy from them, or they make goods
   for us.", then "Optional. A mark only puts them first in the lists;
   anyone can still be chosen."; nothing else says there is nothing to
-  pick. Add Westside Apothecary with A customer ticked: its row reads
+  pick. Add Westside Apothecary with A customer ticked: its page opens,
+  Customer beside its name; Back returns to Partners, its row reading
   Customer. Raise an order, Selling, and open Customer: Westside
-  Apothecary is among Customers at once. On its page, Customer beside
-  its name; Edit shows A customer ticked; untick it and Save: the label
-  goes, and its History says Customer, from Yes to No. In Français: Ce
+  Apothecary is among Customers at once. On its page, Edit shows A
+  customer ticked; untick it and Save: the label goes, and its History
+  says Customer, from Yes to No. In Français: Ce
   partenaire est, Un client, "Nous lui vendons.", Un fournisseur; in 中文:
   这个合作伙伴是, 客户, "我们卖给对方。", 供应商.
 - **MC-4510** *(R4, R11)* A label an order gives. As the demo Owner,
@@ -9683,3 +9684,6 @@ first.
 - 2026-12-06: #307's 2 (ADR-026, amended for #818, D3a): Edit empties a
   partner's code, tax ID or notes, where an emptied one kept its old
   value: MC-R130 added.
+- 2026-12-06: ADR-026, amended for #818 (its interaction table): Add a
+  partner opens the new partner's page, Back returning to Partners, where
+  the list stayed: MC-4509 walks it.

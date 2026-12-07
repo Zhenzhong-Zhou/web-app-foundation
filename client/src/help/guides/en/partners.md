@@ -12,7 +12,7 @@ The **Search** box finds a partner by part of its name, with or without accents,
 2. Type the name. Names need not be unique: two branches of one company are two partners.
 3. Add your own **Code** for them and their **Tax ID**, if you use them.
 4. Under **They are**, tick **A customer**, **A supplier**, both or neither. It is optional, and **Edit** changes it later.
-5. Press **Add partner**.
+5. Press **Add partner**. The partner’s page opens, ready for its addresses and contacts.
 
 > Only someone who may add partners sees **Add partner**.
 

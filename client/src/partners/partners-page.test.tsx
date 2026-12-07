@@ -1,7 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
@@ -37,6 +43,20 @@ function renderAt(address: string) {
       <Address />
     </MemoryRouter>,
     { permissions: ['partners.view'] },
+  );
+}
+
+/** A partner's page, as far as a test of the list needs it: where, and Back. */
+function PartnerPage() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="Where">{pathname}</output>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Back
+      </button>
+    </>
   );
 }
 
@@ -289,5 +309,50 @@ describe('PartnersPage', () => {
     } finally {
       clicked.mockRestore();
     }
+  });
+
+  /**
+   * Once added, the partner's page opens in the list's place, as the
+   * amendment for #818's interaction table lands it and Add item does
+   * (design-language.md, "After saving"); Back returns to Partners.
+   */
+  it('opens the partner’s page once added, Back returning to Partners', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () => HttpResponse.json([])),
+      http.post('/api/v1/partners', () =>
+        HttpResponse.json({ partner: { id: 'partner-9' } }, { status: 201 }),
+      ),
+    );
+
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/partners']}>
+        <Routes>
+          <Route path="/partners" element={<PartnersPage />} />
+          <Route path="/partners/:id" element={<PartnerPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { permissions: ['partners.view', 'partners.create'] },
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Add partner' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /^Name/ }),
+      'Westside Apothecary',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Add partner' }),
+    );
+
+    expect(
+      await screen.findByRole('status', { name: 'Where' }),
+    ).toHaveTextContent('/partners/partner-9');
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Partners' }),
+    ).toBeVisible();
   });
 });

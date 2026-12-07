@@ -77,7 +77,7 @@ describe('CreatePartnerDialog', () => {
       }
       await user.click(screen.getByRole('button', { name: 'Add partner' }));
 
-      await expect.poll(() => onCreated.mock.calls.length).toBe(1);
+      await expect.poll(() => onCreated.mock.calls).toEqual([['partner-1']]);
       expect(sent).toEqual([{ name: 'Mingde Pharmacy', ...marks }]);
       unmount();
     }

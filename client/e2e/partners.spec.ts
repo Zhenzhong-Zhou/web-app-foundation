@@ -10,7 +10,10 @@ import { createPartner, signInAs } from './support/api';
  * thing a well-meaning refactor would "fix" by filtering the list.
  */
 
-test('adds a partner and lists it', async ({ page, freshOrg }) => {
+test('adds a partner, opens its page, and lists it', async ({
+  page,
+  freshOrg,
+}) => {
   await signInAs(page, freshOrg.api);
 
   await page.goto('/partners');
@@ -28,6 +31,16 @@ test('adds a partner and lists it', async ({ page, freshOrg }) => {
   await dialog.getByLabel('Tax ID').fill('123456789RT0001');
   // Scoped to the dialog: the trigger behind it carries the same name.
   await dialog.getByRole('button', { name: 'Add partner' }).click();
+
+  // Its page in the list's place, where its addresses and contacts are
+  // added (ADR-026, amended for #818); Back returns to the list.
+  await expect(
+    page.getByRole('heading', { name: 'E2E Acme Supplies' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/partners\/[^/]+$/);
+  await expect(page.getByText('E2E-ACME · 123456789RT0001')).toBeVisible();
+
+  await page.goBack();
 
   const row = page.getByRole('row', { name: /E2E Acme Supplies/ });
   await expect(row).toBeVisible();

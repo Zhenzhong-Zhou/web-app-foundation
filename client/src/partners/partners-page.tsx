@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import type { Partner } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
@@ -61,6 +61,7 @@ const ADDRESS_FILTERS = {
 export function PartnersPage() {
   const intl = useIntl();
   const can = useCan();
+  const navigate = useNavigate();
 
   /**
    * Searched on the server (ADR-056, amended), as the lookup finds a
@@ -334,7 +335,8 @@ export function PartnersPage() {
       <CreatePartnerDialog
         open={creating}
         onClose={() => setCreating(false)}
-        onCreated={reload}
+        // The partner's page in the list's place: Back returns to Partners.
+        onCreated={(id) => void navigate(`/partners/${id}`)}
       />
 
       {/**

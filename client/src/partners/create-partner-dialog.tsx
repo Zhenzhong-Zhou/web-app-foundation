@@ -8,6 +8,7 @@ import {
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
+import type { PartnerEnvelope } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
@@ -17,6 +18,12 @@ import { type Marks, PartnerMarks } from './partner-marks';
 const EMPTY = { name: '', code: '', taxId: '', notes: '' };
 const NO_MARKS: Marks = { isCustomer: false, isSupplier: false };
 
+/**
+ * Add a partner (ADR-026). Once added, `onCreated` takes the new
+ * partner's id, so its page opens in the list's place, where its
+ * addresses and contacts are added (the amendment for #818's interaction
+ * table; design-language.md, "After saving").
+ */
 export function CreatePartnerDialog({
   open,
   onClose,
@@ -24,16 +31,16 @@ export function CreatePartnerDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreated: () => Promise<void>;
+  onCreated: (partnerId: string) => void;
 }) {
   const intl = useIntl();
   const [form, setForm] = useState(EMPTY);
   const [marks, setMarks] = useState(NO_MARKS);
 
-  const { submitting, error, reset, submit } = useSubmit(
-    async () => {
+  const { submitting, error, reset, submit } = useSubmit<string>(
+    (id) => {
       close();
-      await onCreated();
+      onCreated(id);
     },
     {
       success: intl.formatMessage({
@@ -58,8 +65,8 @@ export function CreatePartnerDialog({
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    void submit(() =>
-      api('/partners', {
+    void submit(async () => {
+      const { partner } = await api<PartnerEnvelope>('/partners', {
         method: 'POST',
         body: JSON.stringify({
           name: form.name,
@@ -71,8 +78,9 @@ export function CreatePartnerDialog({
           notes: form.notes || undefined,
           ...marks,
         }),
-      }),
-    );
+      });
+      return partner.id;
+    });
   }
 
   return (
