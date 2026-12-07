@@ -66,10 +66,16 @@ For what a partner counts as (ADR-026, amended for #818), nobody ticked
 the demo's older partners, so each counts from its orders; around them,
 **Granville Island Apothecary** is ticked a customer and **Fraser Valley
 Labels** a supplier, no order naming either, **Okanagan Capsule Works** is
-a supplier by its one planned run, **OKANAGAN-WO-1**, alone, and
-**Prospect Health Foods** and the **Coopérative des pharmacies
+a supplier by its one planned run, **OKANAGAN-WO-1**, alone,
+**Kitsilano Wellness Studio** a customer by its confirmed sample,
+**SO-DEMO-14**, alone, and **Burnaby Herbal Exchange** both, by
+**SO-DEMO-16**, a confirmed sale, and **PO-DEMO-19**, a confirmed
+purchase. **Prospect Health Foods**, the **Coopérative des pharmacies
 indépendantes du Bas-Saint-Laurent**, whose only order is the draft
-SO-DEMO-3, count as neither (MC-4510, MC-4511).
+SO-DEMO-3, **Davie Village Pharmacy**, whose sale **SO-DEMO-15** was
+confirmed and then cancelled, and **Abbotsford Contract Packaging**, whose
+run **ABBOTSFORD-WO-1** was cancelled, count as neither (MC-4510,
+MC-4511).
 
 Around those, a team of nine, whose addresses the seed prints; each signs in
 with the demo password. **Anika Sharma** is a second Owner; **Daniel
@@ -1320,8 +1326,8 @@ a second organization.
   Produced, Made by, Created, then Open; the first row names "Vitamin K2
   100 mcg, 60 capsules" with K2-60CT grey under it, Reference "—",
   Planned, and today under Created. Search "k2": that run alone; "90ct":
-  the three CALM-90CT runs, found by their item, since no reference holds
-  it; "CALM-RUN-03": that run alone. Press Finished
+  the CALM-90CT runs, OKANAGAN-WO-1 and ABBOTSFORD-WO-1 among them, found
+  by their item, since no reference holds it; "CALM-RUN-03": that run alone. Press Finished
   with "k2" typed: "Nothing matches “k2” with Finished on.", with Show all
   runs, which clears both and lists every run. Narrow the window until the
   table scrolls sideways: Item stays where it is while the other columns
@@ -2551,7 +2557,7 @@ Paper is checked first because it must not change at all.
   the demo's Owner. Every demo order starts so, from Order created.
 - **MC-1525** On Orders, Open, Fulfilled, Cancelled and All are a row of
   buttons above the list, Open pressed. Pressing Cancelled shows SO-DEMO-4
-  alone and presses only Cancelled; pressing it again keeps it. Open lists
+  and SO-DEMO-15, the two there are, and presses only Cancelled; pressing it again keeps it. Open lists
   PO-DEMO-4, Partly received, and not PO-DEMO-14, All received; Fulfilled
   lists PO-DEMO-14 beside PO-DEMO-3, which was closed (#698).
 - **MC-1526** Statuses are tinted by the one table: Draft grey, Confirmed
@@ -6538,23 +6544,34 @@ site, after a deploy that changes the setting, the route or the relay.
   purchases, and its Edit says "Counts as a supplier already: a confirmed
   purchase or a run names them."; so does Okanagan Capsule Works', which
   only the planned run OKANAGAN-WO-1 names, no order and no tick.
-  Prospect Health Foods' page reads neither, and nor does the Coopérative
-  des pharmacies indépendantes du Bas-Saint-Laurent's, whose only order is
-  a draft: their Edit says neither line. Granville Island Apothecary
-  reads Customer and Fraser Valley Labels Supplier, each ticked by hand
-  with no order naming it: their Edit shows the tick on and says neither
-  line. In Français: "Compte déjà comme
+  Kitsilano Wellness Studio's page reads Customer, which only its
+  confirmed sample SO-DEMO-14 gives, and its Edit says the customer line
+  with the tick off. Burnaby Herbal Exchange's reads Customer and
+  Supplier, from SO-DEMO-16 and PO-DEMO-19, and its Edit says both lines,
+  each under its tick. Prospect Health Foods' page reads neither, and nor
+  do the Coopérative des pharmacies indépendantes du Bas-Saint-Laurent's,
+  whose only order is a draft, Davie Village Pharmacy's, whose sale was
+  confirmed and then cancelled, and Abbotsford Contract Packaging's, whose
+  run was cancelled: their Edit says neither line. Granville Island
+  Apothecary reads Customer and Fraser Valley Labels Supplier, each ticked
+  by hand with no order naming it: their Edit shows the tick on and says
+  neither line. In Français: "Compte déjà comme
   client : une vente confirmée est à son nom."; in 中文:
   "已算作客户：有已确认的销售订单卖给对方。".
 - **MC-4511** *(R12)* Partners' labels and filter. As the demo Owner, on
   Partners, the column Customer or supplier reads Customer for Northside
-  Pharmacy and Granville Island Apothecary, Supplier for Lakeshore
-  Packaging, Fraser Valley Labels and Okanagan Capsule Works, and a dash
-  for Prospect Health Foods. Press Customers: only the customers,
-  Granville Island Apothecary among them and Lakeshore gone, and
+  Pharmacy, Granville Island Apothecary and Kitsilano Wellness Studio,
+  Supplier for Lakeshore Packaging, Fraser Valley Labels and Okanagan
+  Capsule Works, both, Customer and Supplier, for Burnaby Herbal Exchange,
+  and a dash for Prospect Health Foods, Davie Village Pharmacy and
+  Abbotsford Contract Packaging. Press Customers: only the customers,
+  Granville Island Apothecary, Kitsilano Wellness Studio and Burnaby Herbal
+  Exchange among them, and Lakeshore, Davie Village Pharmacy and
+  Abbotsford Contract Packaging gone, and
   the address ends `?kind=customer`; reload: still Customers. Press
-  Suppliers: only the suppliers, Customers no longer pressed; press it
-  again: everyone. With Customers pressed and `north` typed, Export: the
+  Suppliers: only the suppliers, Burnaby Herbal Exchange among them as it
+  was among the customers, Customers no longer pressed; press it again:
+  everyone. With Customers pressed and `north` typed, Export: the
   file holds the rows the list shows, Customer Yes on each. Pressed with
   Retired too, a filter leaving nobody says "No partners match these
   filters.". In Français: Clients, Fournisseurs, Client ou fournisseur;
@@ -9725,3 +9742,12 @@ first.
   supplier with no order, and Okanagan Capsule Works known by its planned
   run alone; MC-4510 no longer says Precision Encapsulation Ltd. has a
   run, which it never had, and MC-4510 and MC-4511 name the new partners.
+- 2026-12-06: ADR-026, amended for #818 (R13, review point 5): the demo
+  gains Kitsilano Wellness Studio (a confirmed sample), Davie Village
+  Pharmacy (a sale confirmed and then cancelled), Abbotsford Contract
+  Packaging (a cancelled run) and Burnaby Herbal Exchange (a confirmed
+  sale and a confirmed purchase), so each turn of the rule is seen in a
+  partner of its own; MC-1525 names SO-DEMO-15 beside SO-DEMO-4, MC-4510
+  and MC-4511 name the four, and the production search's "90ct" no longer
+  counts the CALM-90CT runs as three, which OKANAGAN-WO-1 had already made
+  untrue.

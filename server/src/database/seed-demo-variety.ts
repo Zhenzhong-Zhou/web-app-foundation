@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import type { Locale } from '../common/locales';
 import { addDays, todayIn } from '../common/today';
+import { AUDIT_ACTIONS } from '../core/audit/audit-actions';
 import { OrganizationsService } from '../core/organizations/organizations.service';
 import { BomsService } from '../modules/boms/boms.service';
 import { InvoiceDraftsService } from '../modules/invoices/invoice-drafts.service';
@@ -74,7 +75,10 @@ const DRAFT_STARTED_DAYS_AGO = 6;
  * - what the marks change (ADR-026, amended for #818): a customer and a
  *   supplier ticked and named by no order, a partner whose only order is
  *   a draft, and the contract manufacturer above, the three counting as
- *   they do for different reasons;
+ *   they do for different reasons; then a partner named by a sample, one
+ *   by a sale confirmed and cancelled, one by a run cancelled, and one by
+ *   a sale and a purchase, which count as a customer, neither, neither
+ *   and both;
  * - an order in every status, and an invoice still in draft;
  * - a receipt waiting for a cost, a discontinued product, a retired partner,
  *   and names long enough to test wrapping in French;
@@ -372,6 +376,27 @@ export async function addVariety(
     code: 'OKANAGAN',
   });
 
+  // Four more, each named by one order or run alone, so each of the rule's
+  // turns is seen in a partner of its own (R5, R13): a sample is a sale, a
+  // sale cancelled since stops counting, a run cancelled stops counting,
+  // and a partner can be both. Their orders and run are made below.
+  const sampled = await partners.create({
+    name: 'Kitsilano Wellness Studio',
+    code: 'KITSILANO',
+  });
+  const calledOffSale = await partners.create({
+    name: 'Davie Village Pharmacy',
+    code: 'DAVIE',
+  });
+  const droppedMaker = await partners.create({
+    name: 'Abbotsford Contract Packaging',
+    code: 'ABBOTSFORD',
+  });
+  const bothWays = await partners.create({
+    name: 'Burnaby Herbal Exchange',
+    code: 'BURNABY',
+  });
+
   /**
    * Five lines, two of them in two lots, received in full and closed: a
    * fulfilled purchase, and most of the inventory table. The first
@@ -546,6 +571,31 @@ export async function addVariety(
     reference: 'OKANAGAN-WO-1',
   });
 
+  // Planned for a contract manufacturer and then cancelled: a run that is
+  // cancelled stops naming anyone a supplier, and no order names this one
+  // either, so it counts as neither (R5).
+  const droppedRun = await runs.create({
+    outputVariantId: calm.variantId,
+    bomId: recipe.id,
+    locationId: anchors.blendingId,
+    partnerId: droppedMaker.id,
+    quantityPlanned: '500',
+    reference: 'ABBOTSFORD-WO-1',
+  });
+  await audited(
+    actor,
+    {
+      action: AUDIT_ACTIONS.PRODUCTION_ORDER_CANCELLED,
+      type: 'production_order',
+      id: droppedRun.id,
+    },
+    () =>
+      runs.cancel(droppedRun.id, {
+        reason:
+          'The works moved the batch to another week; CALM-RUN-02 covers it',
+      }),
+  );
+
   /**
    * A sale still being put together: a draft, holding nothing. Started six
    * days ago, as a membership is dated (seed-demo-team.ts), so the demo's
@@ -577,6 +627,45 @@ export async function addVariety(
     lines: [cad(vitaminD.variantId, '24', '14.9900')],
   });
   await ordering.setStatus(calledOff.id, 'cancelled');
+
+  // What a confirmed order makes a partner, each with a partner of its own
+  // and the probiotic, which no manual check counts (R5, R13): a sample
+  // confirmed, a sale confirmed and then cancelled, and a partner both sold
+  // to and bought from. Nothing is shipped or received, so nothing moves
+  // but what the confirmed ones hold and expect.
+  const sample = await ordering.create({
+    partnerId: sampled.id,
+    direction: 'sale',
+    isSample: true,
+    reference: 'SO-DEMO-14',
+    lines: [cad(probiotic.variantId, '6', '0')],
+  });
+  await ordering.setStatus(sample.id, 'confirmed');
+
+  const calledOffLater = await ordering.create({
+    partnerId: calledOffSale.id,
+    direction: 'sale',
+    reference: 'SO-DEMO-15',
+    lines: [cad(probiotic.variantId, '12', '19.9900')],
+  });
+  await ordering.setStatus(calledOffLater.id, 'confirmed');
+  await ordering.setStatus(calledOffLater.id, 'cancelled');
+
+  const soldBoth = await ordering.create({
+    partnerId: bothWays.id,
+    direction: 'sale',
+    reference: 'SO-DEMO-16',
+    lines: [cad(probiotic.variantId, '10', '19.9900')],
+  });
+  await ordering.setStatus(soldBoth.id, 'confirmed');
+
+  const boughtBoth = await ordering.create({
+    partnerId: bothWays.id,
+    direction: 'purchase',
+    reference: 'PO-DEMO-19',
+    lines: [cad(probiotic.variantId, '24', '9.5000')],
+  });
+  await ordering.setStatus(boughtBoth.id, 'confirmed');
 
   /**
    * Shipped in full and closed, with its invoice drafted and not yet issued:
@@ -702,6 +791,7 @@ export async function addVariety(
     'CALM-RUN-01 released and CALM-RUN-02 planned, ' +
     'OKANAGAN-WO-1 planned for a contract manufacturer no order names, ' +
     'Granville Island Apothecary ticked a customer and Fraser Valley Labels a supplier, ' +
+    'SO-DEMO-14 a confirmed sample, SO-DEMO-15 confirmed then cancelled, ABBOTSFORD-WO-1 a cancelled run, SO-DEMO-16 and PO-DEMO-19 confirmed with one partner, ' +
     `SO-DEMO-3 a draft started ${DRAFT_STARTED_DAYS_AGO} days ago, ` +
     'SO-DEMO-4 cancelled, SO-DEMO-5 shipped with a draft invoice and a ' +
     'closed RMA, its vitamin D from two lots, SO-DEMO-6 with a voided invoice, PO-DEMO-6 closed short; ' +

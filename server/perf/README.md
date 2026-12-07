@@ -146,9 +146,12 @@ from the random source, so the year before it is the year it was; the rest
 are known by the year's orders, a confirmed sale or purchase naming them.
 One partner in twenty of the directory, 15 at small and 150 at large, is
 made last with no mark and no order naming it, so some count as neither
-(`Q0001`…). The year's runs name no contract manufacturer, so the run's part
-of what a partner counts as finds nothing at either scale. A volume seeded
-before 6 December 2026 has no marks and no such partners; reseed it for
+(`Q0001`…). One production run in ten, by its position and never from the
+random source, names a contract manufacturer, the partners seeded as
+suppliers in turn (`contractManufacturerFor`), so the run's part of what
+a partner counts as reads real rows: 9 of the 98 runs made at small (two of
+the 100 planned find no recipe to make), about 100 at large. A volume seeded before 6 December 2026 has no marks,
+no such partners and no run naming one; reseed it for
 `GET /partners?kind=…` to read as a first year of ticking would.
 
 Pick lists (ADR-097, R10): at the year's end, every second sale still to

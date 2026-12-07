@@ -43,3 +43,28 @@ export function quietPartners(
 ): number {
   return Math.floor((volume.suppliers + volume.customers) / QUIET_EVERY);
 }
+
+/**
+ * One production run in this many names a contract manufacturer, as a
+ * works that has some made for it does, so the run's part of what a
+ * partner counts as (ADR-026, amended for #818, R5) reads real rows.
+ */
+export const CONTRACTED_EVERY = 10;
+
+/**
+ * Who the run at a position is made by, by position and never from the
+ * random source, so the rest of the year is the year it was: every
+ * `CONTRACTED_EVERY`th run names one of the partners seeded as suppliers,
+ * each in turn, and the others name none. Positions count the runs made,
+ * from 1.
+ */
+export function contractManufacturerFor(
+  position: number,
+  suppliers: readonly string[],
+): string | undefined {
+  if (position % CONTRACTED_EVERY !== 0 || suppliers.length === 0) {
+    return undefined;
+  }
+
+  return suppliers[(position / CONTRACTED_EVERY - 1) % suppliers.length];
+}

@@ -11,7 +11,11 @@ import {
   writeCategories,
 } from './write-categories';
 import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
-import { marksFor, quietPartners } from './write-partner-marks';
+import {
+  contractManufacturerFor,
+  marksFor,
+  quietPartners,
+} from './write-partner-marks';
 import { writePickLists } from './write-pick-lists';
 import { writeReorderPoints } from './write-reorder-points';
 import {
@@ -262,6 +266,8 @@ export class OrganizationWriter {
   private lotMoves = 0;
   private calls = 0;
   private skippedSales = 0;
+  /** Runs made so far, which the one in ten for a contract manufacturer counts. */
+  private runsMade = 0;
 
   constructor(
     private readonly services: Services,
@@ -840,10 +846,14 @@ export class OrganizationWriter {
       const batches = this.random.int(1, 3);
       const planned = recipe.outputQuantity * batches;
 
+      // Every tenth run is made by a contract manufacturer, by position
+      // (write-partner-marks.ts): no draw, so the rest of the year is what
+      // it was.
       const run = await this.services.runs.create({
         outputVariantId: recipe.output.variantId,
         bomId: recipe.bomId,
         locationId: this.blendingId,
+        partnerId: contractManufacturerFor(++this.runsMade, this.suppliers),
         quantityPlanned: String(planned),
         reference: `RUN-${this.next()}`,
       });

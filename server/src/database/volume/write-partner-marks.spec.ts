@@ -1,5 +1,7 @@
 import { VOLUMES } from './scale';
 import {
+  CONTRACTED_EVERY,
+  contractManufacturerFor,
   MARKED_EVERY,
   marksFor,
   QUIET_EVERY,
@@ -63,6 +65,46 @@ describe('the volume seed’s partner marks', () => {
         Math.floor((volume.suppliers + volume.customers) / QUIET_EVERY),
       );
       expect(quiet).toBeGreaterThan(0);
+    },
+  );
+
+  it('names a contract manufacturer on every tenth run, each supplier in turn, and none on the rest', () => {
+    const suppliers = ['s1', 's2', 's3'];
+    const named = Array.from({ length: 35 }, (_, at) => [
+      at + 1,
+      contractManufacturerFor(at + 1, suppliers),
+    ]).filter(([, partner]) => partner !== undefined);
+
+    expect(named).toEqual([
+      [10, 's1'],
+      [20, 's2'],
+      [30, 's3'],
+    ]);
+  });
+
+  it('comes back to the first supplier after the last', () => {
+    const suppliers = ['s1', 's2'];
+
+    expect(
+      [10, 20, 30, 40].map((at) => contractManufacturerFor(at, suppliers)),
+    ).toEqual(['s1', 's2', 's1', 's2']);
+  });
+
+  it('names nobody when there is no supplier to take', () => {
+    expect(contractManufacturerFor(CONTRACTED_EVERY, [])).toBeUndefined();
+  });
+
+  it.each(Object.keys(VOLUMES) as (keyof typeof VOLUMES)[])(
+    'names a contract manufacturer on one run in ten of %s’s year',
+    (scale) => {
+      const { productionRuns, suppliers } = VOLUMES[scale];
+      const ids = Array.from({ length: suppliers }, (_, at) => `s${at}`);
+      const named = Array.from({ length: productionRuns }, (_, at) =>
+        contractManufacturerFor(at + 1, ids),
+      ).filter((partner) => partner !== undefined);
+
+      expect(named).toHaveLength(Math.floor(productionRuns / CONTRACTED_EVERY));
+      expect(named.every((partner) => ids.includes(partner))).toBe(true);
     },
   );
 });
