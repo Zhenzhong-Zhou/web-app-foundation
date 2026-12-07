@@ -88,10 +88,13 @@ export function CreatePartnerDialog({
           name: form.name,
           // undefined rather than '': the columns are nullable and the DTO
           // treats the field as absent, so an untouched field stores null
-          // instead of an empty string nothing will ever match on.
-          code: form.code || undefined,
-          taxId: form.taxId || undefined,
-          notes: form.notes || undefined,
+          // instead of an empty string nothing will ever match on. One of
+          // spaces alone is none too, as Edit sends it (e02c640f): the
+          // server would trim it to '', which the code's unique index
+          // counts (second review's D).
+          code: form.code.trim() || undefined,
+          taxId: form.taxId.trim() || undefined,
+          notes: form.notes.trim() || undefined,
           ...marks,
         }),
       });

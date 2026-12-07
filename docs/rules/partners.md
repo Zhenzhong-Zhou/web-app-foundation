@@ -51,12 +51,14 @@ kept is in the [README](README.md).
 - **A code is optional, and unique within the organization.** A code
   another partner already uses is refused, the refusal naming it, whether
   on adding or on editing. Any number of partners may have no code, and
-  another organization may use the same one.
+  another organization may use the same one. Add a partner sends a Code,
+  a Tax ID or Notes of spaces alone as none, as Edit does.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
   [test](../../server/test/partners.e2e-spec.ts) "rejects a duplicate code and names it" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a code already used by another partner" ·
   [test](../../server/test/partners.e2e-spec.ts) "creates a partner with no code at all" ·
   [test](../../server/test/partners.e2e-spec.ts) "allows the same code in another organization" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "sends a Code, Tax ID or Notes of spaces alone as none" ·
   [test](../../client/e2e/partners.spec.ts) "refuses a duplicate code" ·
   [Help](../../client/src/help/guides/en/partners.md#if-something-is-refused-refused)
 - **A tax ID is stored as typed:** nothing checks its form, for any

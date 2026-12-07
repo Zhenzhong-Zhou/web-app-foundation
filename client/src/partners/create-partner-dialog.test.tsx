@@ -67,6 +67,30 @@ describe('CreatePartnerDialog', () => {
     );
   });
 
+  /** Spaces alone are none, as Edit sends them (second review's D). */
+  it('sends a Code, Tax ID or Notes of spaces alone as none', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    serveCreate(sent);
+    render(<CreatePartnerDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Name/ }),
+      'Westside Apothecary',
+    );
+    await user.type(screen.getByRole('textbox', { name: /^Code/ }), '   ');
+    await user.type(screen.getByRole('textbox', { name: /^Tax ID/ }), '  ');
+    await user.type(screen.getByRole('textbox', { name: /^Notes/ }), ' ');
+    await user.click(screen.getByRole('button', { name: 'Add partner' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({
+      name: 'Westside Apothecary',
+      isCustomer: false,
+      isSupplier: false,
+    });
+  });
+
   it('adds a partner with the marks ticked, both, one or neither', async () => {
     const user = userEvent.setup();
     const cases = [
