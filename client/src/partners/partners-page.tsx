@@ -19,6 +19,7 @@ import { useCan } from '../auth/permissions';
 import { ActionsHeader } from '../components/actions-header';
 import { EmptyState } from '../components/empty-state';
 import { ExportButton } from '../components/export-button';
+import { FilterChips } from '../components/filter-chips';
 import { FilterRow, type QuickFilter } from '../components/filter-row';
 import { ListTable } from '../components/list-table';
 import { NAME_COLUMN } from '../components/name-column';
@@ -107,6 +108,39 @@ export function PartnersPage() {
     retired: retiredOnly ? 'true' : undefined,
   });
 
+  const kindLabels: Record<PartnerKind, string> = {
+    customer: intl.formatMessage({
+      id: 'partners.filter.customers',
+      defaultMessage: 'Customers',
+    }),
+    supplier: intl.formatMessage({
+      id: 'partners.filter.suppliers',
+      defaultMessage: 'Suppliers',
+    }),
+  };
+  const retiredLabel = intl.formatMessage({
+    id: 'common.retired',
+    defaultMessage: 'Retired',
+  });
+  // What No results names (design language, States): each filter on, as
+  // its button and chip show it, and what was typed, as Supplier returns
+  // names them; Show all partners clears them in one press.
+  const filtersOn = [
+    kind && kindLabels[kind],
+    retiredOnly && retiredLabel,
+    search &&
+      intl.formatMessage(
+        { id: 'partners.empty.searched', defaultMessage: '“{text}”' },
+        { text: search },
+      ),
+  ].filter((name): name is string => !!name);
+  const narrowed = !!kind || retiredOnly;
+  const showAll = () => {
+    setText('');
+    setFilters({ kind: '' });
+    setRetiredOnly(false);
+  };
+
   /** Customers and Suppliers, one at a time: pressed again, everyone. */
   const kindFilter = (of: PartnerKind, label: string): QuickFilter => ({
     id: of,
@@ -166,29 +200,25 @@ export function PartnersPage() {
           onChange: setText,
         }}
         quick={[
-          kindFilter(
-            'customer',
-            intl.formatMessage({
-              id: 'partners.filter.customers',
-              defaultMessage: 'Customers',
-            }),
-          ),
-          kindFilter(
-            'supplier',
-            intl.formatMessage({
-              id: 'partners.filter.suppliers',
-              defaultMessage: 'Suppliers',
-            }),
-          ),
+          kindFilter('customer', kindLabels.customer),
+          kindFilter('supplier', kindLabels.supplier),
           {
             id: 'retired',
-            label: intl.formatMessage({
-              id: 'common.retired',
-              defaultMessage: 'Retired',
-            }),
+            label: retiredLabel,
             count: retired,
             pressed: retiredOnly,
             onToggle: () => setRetiredOnly((on) => !on),
+          },
+        ]}
+      />
+
+      {/* The filter on, as a chip its × removes (design language, Filters). */}
+      <FilterChips
+        chips={[
+          !!kind && {
+            id: 'kind',
+            label: kindLabels[kind],
+            onRemove: () => setFilters({ kind: '' }),
           },
         ]}
       />
@@ -314,12 +344,27 @@ export function PartnersPage() {
             </TableBody>
           </ListTable>
         ) : (
-          <EmptyState learnMore={{ guide: 'partners', section: 'add' }}>
-            {kind
-              ? intl.formatMessage({
-                  id: 'partners.empty.filtered',
-                  defaultMessage: 'No partners match these filters.',
-                })
+          <EmptyState
+            learnMore={{ guide: 'partners', section: 'add' }}
+            action={
+              narrowed || search ? (
+                <Button variant="text" onClick={showAll}>
+                  {intl.formatMessage({
+                    id: 'partners.empty.showAll',
+                    defaultMessage: 'Show all partners',
+                  })}
+                </Button>
+              ) : undefined
+            }
+          >
+            {narrowed
+              ? intl.formatMessage(
+                  {
+                    id: 'partners.empty.noneMatch',
+                    defaultMessage: 'No partners match: {filters}.',
+                  },
+                  { filters: intl.formatList(filtersOn) },
+                )
               : search || items?.length
                 ? intl.formatMessage({
                     id: 'inventory.noMatch',

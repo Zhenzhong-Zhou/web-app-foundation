@@ -239,14 +239,56 @@ describe('PartnersPage', () => {
     );
   });
 
+  /**
+   * No results names the filter and the search on, with one button that
+   * clears them (design language, States), as Supplier returns names its
+   * own (review 36 of #818's).
+   */
   it('says no partner matches for a filter that leaves nobody', async () => {
-    server.use(http.get('/api/v1/partners', () => HttpResponse.json([])));
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).search ? [] : [partner('Old Mill Herbs')],
+        ),
+      ),
+    );
 
-    renderAt('/partners?kind=supplier');
+    renderAt('/partners?kind=supplier&search=zzz');
 
     expect(
-      await screen.findByText('No partners match these filters.'),
+      await screen.findByText('No partners match: Suppliers and “zzz”.'),
     ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Show all partners' }));
+
+    expect(await screen.findByText('Old Mill Herbs')).toBeVisible();
+    expect(
+      screen.getByRole('status', { name: 'Address' }),
+    ).toBeEmptyDOMElement();
+  });
+
+  /** A filter on is a chip under the row, its × taking it off (Filters). */
+  it('shows Customers or Suppliers as a chip under the row, its × taking it off', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([partner('Old Mill Herbs')]),
+      ),
+    );
+
+    renderAt('/partners?kind=customer');
+    await screen.findByText('Old Mill Herbs');
+    await user.click(
+      screen.getByRole('button', { name: 'Remove filter: Customers' }),
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Remove filter: Customers' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Customers' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   /**

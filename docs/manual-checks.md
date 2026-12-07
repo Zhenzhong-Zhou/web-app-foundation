@@ -6574,9 +6574,11 @@ site, after a deploy that changes the setting, the route or the relay.
   Suppliers: only the suppliers, Burnaby Herbal Exchange among them as it
   was among the customers, Customers no longer pressed; press it again:
   everyone. With Customers pressed and `north` typed, Export: the
-  file holds the rows the list shows, Customer Yes on each. Pressed with
-  Retired too, a filter leaving nobody says "No partners match these
-  filters.". In Français: Clients, Fournisseurs, Client ou fournisseur;
+  file holds the rows the list shows, Customer Yes on each. Pressed, a
+  chip "Customers ×" shows under the row, and its × takes it off. Pressed
+  with Retired too, a filter leaving nobody says "No partners match:
+  Customers and Retired." with Show all partners, which clears both and
+  lists everyone. In Français: Clients, Fournisseurs, Client ou fournisseur;
   in 中文: 客户, 供应商, 客户或供应商.
 
 ## Regressions

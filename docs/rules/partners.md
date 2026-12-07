@@ -263,12 +263,15 @@ kept is in the [README](README.md).
   other kind is refused. Without it, everyone is listed, marked or not.
   On Partners it is Customers or Suppliers, one at a time, pressed again
   for everyone, kept in the page's address beside the search; Retired
-  then narrows what it lists. A filter that leaves nobody says so.
+  then narrows what it lists. The kind on shows as a chip under the row,
+  its × taking it off; a filter that leaves nobody names the filters and
+  the search on, with Show all partners, which clears them.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
   [test](../../server/test/partners.e2e-spec.ts) "narrows the list to the customers or the suppliers by the same rule, hiding no one without it" ·
   [test](../../server/test/whole-list-search.e2e-spec.ts) "narrows a search to the customers or the suppliers, both holding, the closest first" ·
   [test](../../client/src/partners/partners-page.test.tsx) "narrows to the customers or the suppliers, asked of the server and kept in the address" ·
   [test](../../client/src/partners/partners-page.test.tsx) "says no partner matches for a filter that leaves nobody" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "shows Customers or Suppliers as a chip under the row, its × taking it off" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#partners) ·
   MC-1547
