@@ -718,8 +718,10 @@ a second organization.
   under it "… Found in a count is not a receipt: it opens Count it
   in…", the four alone for a role without `stock.adjust`; Receive
   without one says "Choose why there is no order." there, focus on it.
-  Other shows a Note; From lists the partners, optional. Receive as
-  Returned from Northside Pharmacy: Movements reads "Received: returned".
+  Other shows a Note; From lists the partners, optional, the customers
+  first for Returned and the suppliers for any other reason (MC-4507).
+  Receive as Returned from Northside Pharmacy: Movements reads
+  "Received: returned".
   Choose Found in a count: Correct the count opens over Receive stock
   with Count it in's fields, the item's place kept; Escape returns to
   Receive stock, focus on Why is there no order?, still unanswered;
@@ -9751,3 +9753,8 @@ first.
   and MC-4511 name the four, and the production search's "90ct" no longer
   counts the CALM-90CT runs as three, which OKANAGAN-WO-1 had already made
   untrue.
+- 2026-12-07: ADR-026, amended for #818 (R3, R14): Help's Orders,
+  Partners, Inventory, Production and Returns guides, in three languages,
+  say what New order's field is called by its direction, the first group
+  and Other partners, the quiet line, and that a mark refuses nothing;
+  MC-326 says whom From lists first.

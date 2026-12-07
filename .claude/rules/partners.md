@@ -36,6 +36,11 @@ commit that changes one of those rules updates it (ADR-087).
   from the row, by `assertLanguagePair` before the check constraints see
   it (ADR-054); a price list named on a partner by `assertListAssignable`
   (ADR-049, "which list applies").
+- **What a partner counts as is worked out in
+  `server/src/modules/partners/partner-kinds.ts` and nowhere else:** the
+  list's two fields, a partner's labels, the `kind` filter and the export's
+  columns all ask it; no screen works it out or reads an order to decide,
+  and no route reads it to refuse (ADR-026, amended for #818).
 - **Responses through `partner-views.ts`:** `partnerOf`, `addressOf` and
   `contactOf`, never the row, which carries the organization and the
   pinyin (ADR-068).

@@ -273,17 +273,20 @@ kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/partners.md#partners) ·
   MC-1547
 - **Every partner picker finds a partner as Partners does, from the first
-  character typed:** New order's Customer or Supplier, a sample's Given
-  to, and Plan run's Contract manufacturer. Before anything is typed it
+  character typed:** New order's Customer or Supplier, the return with no
+  purchase's Supplier, a sample's Given to, Receive stock's From and Plan
+  run's Contract manufacturer. Before anything is typed it
   lists the partners the form offers, and what a search finds stays
   within them; it says Loading… while it asks, and No matching partners
-  only once the answer comes. Plan run's We make it ourselves stays the
-  first row.
+  only once the answer comes, and what is found is drawn in the two
+  groups the next rule describes. Plan run's We make it ourselves stays
+  the first row.
   [ADR-056, amended](../adr/0056-search.md#decision--products-partners-and-the-item-pickers-searched-on-the-server) ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists what it is given before anything is typed, and asks nothing" ·
   [test](../../client/src/components/partner-picker.test.tsx) "asks once typing stops, and lists the answer in its order, within what it was given" ·
   [test](../../client/src/components/partner-picker.test.tsx) "says it is loading while it asks, and that nothing matches only from an answer" ·
   [test](../../client/src/components/partner-picker.test.tsx) "names the empty choice in words, as the value and as the first row" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its pinyin" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its name without accents" ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·

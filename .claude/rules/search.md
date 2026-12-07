@@ -54,4 +54,7 @@ for people; a commit that changes one of those rules updates it
   `useListSearch`, a picker through `usePickerSearch`; each shows the
   server's answer in its order, asks once typing stops, and drops a late
   answer (ADR-056, amended). The item picker groups it by type, keeping
-  that order within each group (ADR-092).
+  that order within each group (ADR-092); the partner picker draws it in
+  two groups, those who count as the customers or the suppliers its form
+  expects, then everyone else, each in that order, with nothing folded
+  (ADR-026, amended for #818).

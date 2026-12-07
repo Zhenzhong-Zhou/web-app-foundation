@@ -1,15 +1,18 @@
 # Partenaires
 
-Un partenaire est une entreprise auprès de laquelle vous achetez, à laquelle vous vendez, ou les deux : une seule liste pour les deux côtés du commerce. Qu’un partenaire soit fournisseur ou client découle des commandes que vous passez avec lui; il n’y a donc rien à choisir quand vous l’ajoutez.
+Un partenaire est une entreprise auprès de laquelle vous achetez, à laquelle vous vendez, ou les deux : une seule liste pour les deux côtés du commerce. Un partenaire compte comme client quand il est marqué **Un client**, ou dès qu’une vente avec lui est confirmée; comme fournisseur quand il est marqué **Un fournisseur**, dès qu’un achat auprès de lui est confirmé, ou dès qu’un ordre de fabrication le nomme comme fabricant à façon. La liste des partenaires et la page du partenaire montrent ce que chacun compte comme, avec les étiquettes **Client** et **Fournisseur**.
 
-Le champ **Rechercher** trouve un partenaire par une partie de son nom, avec ou sans accents, de son code ou de son numéro de taxe; un nom chinois aussi par son pinyin, ou par un seul caractère.
+Une marque ne fait que placer un partenaire en premier là où l’on en choisit un, les clients d’abord pour une vente et les fournisseurs d’abord pour un achat; elle ne cache ni ne refuse rien, et une marque oubliée ne fait perdre personne, puisque les commandes comptent aussi.
+
+Le champ **Rechercher** trouve un partenaire par une partie de son nom, avec ou sans accents, de son code ou de son numéro de taxe; un nom chinois aussi par son pinyin, ou par un seul caractère. **Clients** et **Fournisseurs** limitent la liste, et son exportation, à ceux qui comptent comme tels.
 
 ## Ajouter un partenaire {#add}
 
 1. Appuyez sur **Ajouter un partenaire**.
 2. Saisissez le nom. Les noms ne sont pas uniques : deux succursales d’une même entreprise sont deux partenaires.
 3. Ajoutez votre propre **Code** pour lui et son **Numéro de taxe**, si vous les utilisez.
-4. Appuyez sur **Ajouter un partenaire**.
+4. Sous **Ce partenaire est**, cochez **Un client**, **Un fournisseur**, les deux ou aucun. C’est facultatif, et **Modifier** le change plus tard.
+5. Appuyez sur **Ajouter un partenaire**. La page du partenaire s’ouvre, prête pour ses adresses et ses contacts.
 
 > Seule une personne qui peut ajouter des partenaires voit **Ajouter un partenaire**.
 
@@ -36,6 +39,7 @@ Rien ici n’est supprimé, puisque des commandes y font référence. Pour ne pl
 - **Code** : votre propre référence pour le partenaire, unique dans votre organisation.
 - **Par défaut** : l’adresse choisie en premier quand plusieurs conviendraient.
 - **Retiré** : n’est plus utilisé, conservé pour les documents qui le nomment.
+- **Client**, **Fournisseur** : ce qu’un partenaire compte comme, par sa marque ou ses commandes. Une étiquette qui s’affiche alors que sa case est décochée vient d’une commande confirmée ou d’un ordre de fabrication, et **Modifier** le dit sous les cases.
 
 ## Si quelque chose est refusé {#refused}
 

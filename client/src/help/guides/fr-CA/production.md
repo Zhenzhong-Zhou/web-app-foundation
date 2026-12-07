@@ -8,7 +8,7 @@ Un ordre de fabrication consomme des composants et produit un article fini, fabr
 2. Choisissez ce que vous fabriquez sous **Fabrication de**, et sa **Recette**. Les articles qui ont une recette viennent en premier, sous **Avec une recette**; les autres sont sous **Pas encore de recette**, et un ordre de l’un d’eux peut être planifié, mais pas lancé tant que sa recette n’est pas mise en vigueur.
 3. Saisissez la **Quantité à fabriquer**. Les quantités de composants sont calculées d’après la recette et la quantité saisie.
 4. Choisissez où il est **Fabriqué à** : les composants y sont sortis, et la production y est reçue.
-5. Choisissez le **Fabricant à façon**, ou **Nous le fabriquons nous-mêmes**, et appuyez sur **Planifier l’ordre**. Rien ne bouge encore.
+5. Choisissez le **Fabricant à façon** : **Nous le fabriquons nous-mêmes** reste en tête, puis les fournisseurs, les autres derrière **Autres partenaires**. Appuyez sur **Planifier l’ordre**. Rien ne bouge encore.
 
 > Seule une personne qui peut planifier des ordres voit **Planifier un ordre**.
 

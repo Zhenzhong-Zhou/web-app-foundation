@@ -7,10 +7,12 @@ An order is what you buy from a supplier or sell to a customer. A purchase bring
 ## Raise an order {#raise}
 
 1. Press **Raise an order**.
-2. Choose **Selling** or **Buying**, then the partner. From Reorder, it is **Buying** already.
+2. Choose **Selling** or **Buying**, then the **Customer** or the **Supplier**, as the field is named once a direction is chosen; before that it reads **Customer or supplier**. From Reorder, it is **Buying** already.
 3. Add each item and its quantity. A price can wait: left blank, the partner’s price list supplies it when there is one.
 4. Press **Raise as draft**. Nothing moves yet, and you can still change anything.
 5. Once the partner agrees, press **Confirm**.
+
+The list opens with the customers first when selling and the suppliers first when buying, under their heading, then one last row, **Other partners** with its count, which opens everyone else in place. Typing finds anyone from either: a mark only puts a partner first, and hides and refuses nobody ([Partners](/partners) says what counts as a customer or a supplier). When the partner chosen is not yet one of your customers on a sale, or one of your suppliers on a purchase, a quiet line under the field says so, such as “Not one of your customers yet. This would be a first sale to them.”, and the order raises all the same. Changing **Selling** to **Buying** keeps the partner chosen.
 
 A confirmed sale holds the stock it needs, so nobody promises the same units twice.
 
@@ -145,9 +147,12 @@ Home’s tiles and its late buttons open Orders with the list already narrowed o
 - **Late**: confirmed, with something still to ship or receive, and expected before today.
 - **Pick list**: a paper for the shelf, made from a confirmed sale and numbered with each print.
 - **Picking note**: a note on a sale for your own people, printed on its pick list and shown in Ship.
+- **Customer**, **Supplier**: what a partner counts as, by its mark or its orders, as [Partners](/partners#words) says. A new order’s field takes the word of its direction, and reads **Customer or supplier** until one is chosen.
+- **Other partners**: the last row of a partner’s list, which opens everyone not put first in place; nobody is left out.
 
 ## If something is refused {#refused}
 
+- **Raise as draft** with something missing sends nothing: under each field it says what, such as “Choose Selling or Buying.”, “Choose a customer.” or “Add an item and its quantity.”, and you are put on the first.
 - A sale is confirmed only once every item has a price. Zero is a price.
 - An order that goods have moved against cannot be cancelled. Close it instead.
 - An item cannot be added to a confirmed order. Raise a new order for it.

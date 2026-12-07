@@ -8,7 +8,7 @@ A production run consumes components and produces a finished item, made by you o
 2. Choose what you are **Making**, and its **Recipe**. Items with a recipe come first, under **With a recipe**; the rest are under **No recipe yet**, and a run of one can be planned but not released until its recipe is promoted.
 3. Enter the **Quantity to make**. The components scale from the recipe to whatever you enter.
 4. Choose where it is **Made at**: components are issued there, and the output is received there.
-5. Choose the **Contract manufacturer**, or **We make it ourselves**, and press **Plan run**. Nothing moves yet.
+5. Choose the **Contract manufacturer**: **We make it ourselves** stays first, then the suppliers, the rest behind **Other partners**. Press **Plan run**. Nothing moves yet.
 
 > Only someone who may plan runs sees **Plan a run**.
 
