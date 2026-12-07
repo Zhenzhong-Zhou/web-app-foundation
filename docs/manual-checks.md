@@ -6529,7 +6529,9 @@ site, after a deploy that changes the setting, the route or the relay.
   A reader without `partners.view` finds it greyed on We make it
   ourselves, as before. In Français: Fournisseurs; in 中文: 供应商.
 - **MC-4509** *(R4)* A partner's marks. As the demo Owner, on Partners,
-  Add partner: under Tax ID, They are, with two ticks, A customer, "We
+  Add partner and press it at once: "Give it a name." under Name, in
+  red, focus there, no browser bubble (Donnez-lui un nom.; 请填写名称。);
+  Edit a partner, empty Name and Save: the same. Then under Tax ID, They are, with two ticks, A customer, "We
   sell to them.", and A supplier, "We buy from them, or they make goods
   for us.", then "Optional. A mark only puts them first in the lists;
   anyone can still be chosen.", which a screen reader reads with They

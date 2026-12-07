@@ -12,6 +12,7 @@ import type { Partner, PartnerEnvelope } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import { useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
 import { type Marks, PartnerMarks } from './partner-marks';
 
@@ -36,6 +37,14 @@ export function CreatePartnerDialog({
   const intl = useIntl();
   const [form, setForm] = useState(EMPTY);
   const [marks, setMarks] = useState(NO_MARKS);
+  // The form checks itself, no browser bubble (#310, review 55): a name
+  // missing is said under Name, focus there, as Add item says it.
+  const fields = useFormCheck<'name'>({ name: 'partner-name' });
+
+  const needsName = intl.formatMessage({
+    id: 'partners.needsName',
+    defaultMessage: 'Give it a name.',
+  });
 
   const { submitting, error, reset, submit } = useSubmit<Partner>(
     (partner) => {
@@ -56,17 +65,21 @@ export function CreatePartnerDialog({
   function close() {
     setForm(EMPTY);
     setMarks(NO_MARKS);
+    fields.reset();
     reset();
     onClose();
   }
 
   function update(field: keyof typeof EMPTY) {
-    return (event: { target: { value: string } }) =>
+    return (event: { target: { value: string } }) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
+      if (field === 'name') fields.clear('name');
+    };
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(form.name.trim() ? {} : { name: needsName })) return;
 
     void submit(async () => {
       const { partner } = await api<PartnerEnvelope>('/partners', {
@@ -93,7 +106,7 @@ export function CreatePartnerDialog({
       fullWidth
       maxWidth="sm"
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <DialogTitle>
           {intl.formatMessage({
             id: 'partners.create.title',
@@ -115,11 +128,15 @@ export function CreatePartnerDialog({
               fullWidth
               value={form.name}
               onChange={update('name')}
-              helperText={intl.formatMessage({
-                id: 'partners.name.help',
-                defaultMessage:
-                  'Names are not unique — two branches of one company are two partners.',
-              })}
+              error={!!fields.messages.name}
+              helperText={
+                fields.messages.name ??
+                intl.formatMessage({
+                  id: 'partners.name.help',
+                  defaultMessage:
+                    'Names are not unique — two branches of one company are two partners.',
+                })
+              }
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
 

@@ -142,6 +142,39 @@ describe('EditPartnerDialog', () => {
    * otherwise puzzle. A reader without See orders is sent the marks alone,
    * so this is all they ever see.
    */
+  /** Its own check, no browser bubble (#310, review 55). */
+  it('says Give it a name. under an emptied Name, focus there, nothing sent', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/partners/partner-1', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    render(
+      <EditPartnerDialog
+        partner={PARTNER}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    const name = screen.getByRole('textbox', { name: /^Name/ });
+    await user.clear(name);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription('Give it a name.');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(sent).toEqual([]);
+
+    await user.type(name, 'Harbour Health Ltd');
+    expect(name).not.toHaveAccessibleDescription('Give it a name.');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => sent.length).toBe(1);
+  });
+
   it('says nothing of orders for a partner counting by its mark alone, or not at all', () => {
     const { unmount } = render(
       <EditPartnerDialog

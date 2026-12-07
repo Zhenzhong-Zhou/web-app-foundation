@@ -46,6 +46,27 @@ describe('CreatePartnerDialog', () => {
     expect(screen.queryByText(/nothing to pick/)).not.toBeInTheDocument();
   });
 
+  /** Its own check, no browser bubble (#310, review 55). */
+  it('says Give it a name. under an empty Name, focus there, nothing sent', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    serveCreate(sent);
+    render(<CreatePartnerDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Add partner' }));
+
+    const name = screen.getByRole('textbox', { name: /^Name/ });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription('Give it a name.');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(sent).toEqual([]);
+
+    await user.type(name, 'Westside Apothecary');
+    expect(name).toHaveAccessibleDescription(
+      'Names are not unique — two branches of one company are two partners.',
+    );
+  });
+
   it('adds a partner with the marks ticked, both, one or neither', async () => {
     const user = userEvent.setup();
     const cases = [

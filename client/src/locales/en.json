@@ -1884,6 +1884,7 @@
   "partners.minDaysLeft.help": "For a customer who refuses stock near its expiry: a lot with fewer days left is not picked for its orders. Leave empty for none.",
   "partners.minDaysLeft.shown": "Customer needs {days, plural, one {# day} other {# days}} left on each lot it is sent. A lot with fewer is not picked for its orders.",
   "partners.name.help": "Names are not unique — two branches of one company are two partners.",
+  "partners.needsName": "Give it a name.",
   "partners.noCodeOrTaxId": "No code or tax ID",
   "partners.retire": "Retire",
   "partners.saved": "Partner saved",

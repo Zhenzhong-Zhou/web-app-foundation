@@ -39,11 +39,14 @@ kept is in the [README](README.md).
 - **A partner needs a name, and names need not be unique:** two branches
   of one company are two partners. A blank name is refused, and so is a
   name, or In use, sent as nothing on editing, the refusal naming the
-  field.
+  field. Add a partner and Edit check it themselves, with no browser
+  bubble: "Give it a name." under Name, focus there, nothing sent.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
   [test](../../server/test/partners.e2e-spec.ts) "allows two partners to share a name" ·
   [test](../../server/test/partners.e2e-spec.ts) "rejects a blank name" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a null name or in use with a 400 naming it, changing nothing" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "says Give it a name. under an empty Name, focus there, nothing sent" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says Give it a name. under an emptied Name, focus there, nothing sent" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 - **A code is optional, and unique within the organization.** A code
   another partner already uses is refused, the refusal naming it, whether

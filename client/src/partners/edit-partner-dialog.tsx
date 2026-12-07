@@ -14,6 +14,7 @@ import type { Partner } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import { useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
 import { PartnerMarks } from './partner-marks';
 
@@ -38,6 +39,14 @@ export function EditPartnerDialog({
     isSupplier: partner?.isSupplier ?? false,
   });
 
+  // The form checks itself, no browser bubble (#310, review 55): a name
+  // emptied is said under Name, focus there, as Add item says it.
+  const fields = useFormCheck<'name'>({ name: 'edit-partner-name' });
+  const needsName = intl.formatMessage({
+    id: 'partners.needsName',
+    defaultMessage: 'Give it a name.',
+  });
+
   const { submitting, error, reset, submit } = useSubmit(
     async () => {
       close();
@@ -52,18 +61,22 @@ export function EditPartnerDialog({
   );
 
   function close() {
+    fields.reset();
     reset();
     onClose();
   }
 
   function update(field: 'name' | 'code' | 'taxId' | 'notes' | 'minDaysLeft') {
-    return (event: { target: { value: string } }) =>
+    return (event: { target: { value: string } }) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
+      if (field === 'name') fields.clear('name');
+    };
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!partner) return;
+    if (!fields.check(form.name.trim() ? {} : { name: needsName })) return;
 
     void submit(() =>
       api(`/partners/${partner.id}`, {
@@ -101,7 +114,7 @@ export function EditPartnerDialog({
       fullWidth
       maxWidth="sm"
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <DialogTitle>
           {intl.formatMessage(
             { id: 'partners.edit.title', defaultMessage: 'Edit {name}' },
@@ -123,6 +136,8 @@ export function EditPartnerDialog({
               fullWidth
               value={form.name}
               onChange={update('name')}
+              error={!!fields.messages.name}
+              helperText={fields.messages.name}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
 
