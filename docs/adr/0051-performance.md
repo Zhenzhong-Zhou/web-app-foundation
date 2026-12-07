@@ -357,6 +357,36 @@ so the timing is the evidence for the name lookup.
   128 ms at large on the Mac, the partners walked in full (15,000, under
   1 ms), allowed in the plan check with its reason. Trigger: past 150 ms at large. Then the label
   stored on the order, kept with its lines, an ADR of its own.
+- **Partners' list, with what each counts as** (ADR-026's amendment for
+  #818, R13): `GET /partners` reads every partner of the organization,
+  unpaged, each sent with its two answers worked out from its marks and,
+  for an Owner, the confirmed orders and runs that name it. At large,
+  in one organization's 3,150 partners (15,750 on the volume, over five
+  organizations), 210 ms at p95 (Chrome open), 7.5 times its 28 ms at
+  small (Chrome open), and 181 ms for the customers alone (Chrome open),
+  25 at small (Chrome open). Its plan reads the orders once for all the
+  partners, not once for each: 29 ms alone at large, 38 for the
+  customers; at 59 requests a second the server spends about 17 ms on
+  each, so most of the 210 is the rows built and sent, not the plan, not
+  timed apart. The search by part of a name went from 29 to 32 ms before
+  the branch to 58 (Chrome open), its plan from 4.6 to 23 ms, since the
+  two order reads cover the whole organization however few partners
+  match. Trigger: the read past its budget, 300 ms, at large. Then the
+  two answers kept on the partner and written with the order, as ADR-095
+  keeps its counts (ADR-026's Deferred), timed before and after. By the
+  line through the two sizes the budget is crossed at about 4,500
+  partners in one organization, not at the 15,000 the amendment names;
+  not timed there.
+  *7 December 2026 (#818's branch, at its timed step, on 7188c79d with
+  the step's two scenarios and probes):* the median of three rounds at
+  ten connections, rounds of 213, 210 and 206
+  for the list and 180, 181 and 196 for the customers, 28 (27, 28, 30)
+  and 25 (26, 25, 25) at small, all with Chrome open and idle, the
+  Mac on power, Playwright's processes stopped. Two controls the branch
+  does not touch stood beside it: `GET /orders (open)` at 11 ms at both
+  sizes and `GET /products` at 64 ms at large and 49 at small (Chrome
+  open), each within 1 ms from round to round, as on 5 December. All 82
+  budgets pass at small.
 - **Migrations on large live tables.** 0036 builds its index inside the
   migration's transaction, which blocks writes to `order_lines` briefly:
   fine at today's sizes. On a production table with millions of rows and

@@ -998,6 +998,15 @@ async function buildProbes(
       name: 'partners: search',
       run: () => partners.list({ search: 'harbour' }, EVERY_PART),
     },
+    // The rule's read, no search (ADR-026's amendment for #818, R13): each
+    // partner's two answers worked out from its mark and the confirmed
+    // orders and runs that name it, and the customers alone, the same
+    // rule as the where.
+    { name: 'partners: all', run: () => partners.list({}, EVERY_PART) },
+    {
+      name: 'partners: customers',
+      run: () => partners.list({ kind: 'customer' }, EVERY_PART),
+    },
     // Returns (ADR-043): what can still come back, each lot's shipped and
     // returned read from the ledger through the order's shipments and
     // returns, by the movements' reference index (#448).

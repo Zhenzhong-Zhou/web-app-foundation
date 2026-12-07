@@ -77,7 +77,8 @@ Why each setting is there:
 
 `seed:volume` takes `--scale small|large`, `--organizations n` (default 5)
 and `--seed n` (default 51; the same seed writes the same data). Small took
-18.5 minutes on 5 December 2026; a large one fresh, about 5 hours, at about
+16.0 minutes on 7 December 2026, 18.5 on 5 December; a large one fresh,
+about 5 hours, at about
 29 service calls a second for each organization, since every service call
 is its own transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`
@@ -270,7 +271,9 @@ answers:
     order list searched; Products by one Chinese character and the item
     pickers by pinyin, both asked in Chinese; and Partners by part of a
     name; and Products unsearched, asked in Chinese, which sorts and names
-    every product by the name shown;
+    every product by the name shown; and Partners as it opens and its
+    filter for customers (ADR-026's amendment for #818, R13), each partner
+    with what it counts as, from its mark and the orders and runs naming it;
   - Items' categories (ADR-092): the category tree with its counts, and
     the list filtered by a category, at the top-level one with the most
     items beneath it, which reads its whole branch, and at the
@@ -437,6 +440,14 @@ back itself runs in its own transaction, rolled back, on the first open
 return the server would ship, each tried in turn since stock a confirmed
 sale holds is refused as it is for a person. A volume seeded before the
 returns names none and the check stops.
+
+Two probes, `partners: all` and `partners: customers`, explain Partners'
+list as an Owner reads it (ADR-026's amendment for #818, R13): every
+partner of the organization with what it counts as, and the customers
+alone, each by the one rule `partner-kinds` writes, from the marks and
+from the confirmed orders and runs that name a partner. `partners:
+search` beside them is the same read with a search. Each reads the
+orders once for all the partners, not once for each.
 
 Three probes, `late costs: a voided shipment`, `a customer's return` and
 `an undone ship back`, each run on the pool the seed gave 24 late costs
