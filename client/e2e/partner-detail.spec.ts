@@ -7,6 +7,7 @@ import {
   signInAs,
 } from './support/api';
 import { saidOn } from './support/said';
+import { orderOf } from './support/stock';
 
 /**
  * The screen where a partner stops being a name and becomes something you can
@@ -144,27 +145,7 @@ test('A partner’s page, Edit › Open it for a partner that counts from its or
   const product = await createProduct(freshOrg.api, { sku: 'E2E-HARBOUR' });
   const plant = await createLocation(freshOrg.api, { name: 'E2E Plant' });
 
-  const { order } = await created<{ order: { id: string } }>(
-    await freshOrg.api.post('/v1/orders', {
-      data: {
-        partnerId: partner.id,
-        direction: 'sale',
-        // A sale is confirmed with its prices.
-        lines: [
-          {
-            variantId: product.variantId,
-            quantityOrdered: '5',
-            unitPrice: '10.00',
-            currency: 'CAD',
-          },
-        ],
-      },
-    }),
-  );
-  const confirmed = await freshOrg.api.patch(`/v1/orders/${order.id}`, {
-    data: { status: 'confirmed' },
-  });
-  expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+  await orderOf(freshOrg.api, partner, 'sale', product, '5');
   await created(
     await freshOrg.api.post('/v1/production-orders', {
       data: {

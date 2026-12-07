@@ -17,6 +17,7 @@ import {
   customRole,
   registerOrganization,
 } from './utils/fixtures';
+import { item as newItem, order as newOrder } from './utils/reorder-world';
 import { authedAgent } from './utils/request';
 import { resetDatabase } from './utils/reset-db';
 
@@ -293,19 +294,11 @@ describe('Partners (e2e)', () => {
     type Agent = Awaited<ReturnType<typeof registerOrganization>>['agent'];
     type Status = 'draft' | 'confirmed' | 'fulfilled' | 'cancelled';
 
-    /** An item to order, so an order can name a partner. */
-    function anItem(agent: Agent) {
-      return createVariant(agent, {
-        type: 'good',
-        name: 'Focus 60ct',
-        variant: { sku: 'FOCUS-60', tracksLots: false },
-      });
-    }
-
     /**
      * An order of one line to a partner, taken to its status as a person
-     * takes it: confirmed, then fulfilled or cancelled. A sale is priced,
-     * as confirming one asks; a sample is not.
+     * takes it: confirmed, then fulfilled or cancelled. Made by the world's
+     * `order`, priced as confirming a sale asks; a sample, which takes no
+     * price, by hand.
      */
     async function anOrder(
       agent: Agent,
@@ -315,24 +308,23 @@ describe('Partners (e2e)', () => {
       status: Status,
       isSample = false,
     ): Promise<string> {
-      const priced = direction === 'sale' && !isSample;
-      const { order } = body<{ order: { id: string } }>(
-        await agent
-          .post('/v1/orders')
-          .send({
-            partnerId,
-            direction,
-            ...(isSample ? { isSample } : {}),
-            lines: [
-              {
-                variantId,
-                quantityOrdered: '1',
-                ...(priced ? { unitPrice: '10', currency: 'CAD' } : {}),
-              },
-            ],
-          })
-          .expect(201),
-      );
+      const id = isSample
+        ? body<{ order: { id: string } }>(
+            await agent
+              .post('/v1/orders')
+              .send({
+                partnerId,
+                direction,
+                isSample,
+                lines: [{ variantId, quantityOrdered: '1' }],
+              })
+              .expect(201),
+          ).order.id
+        : (
+            await newOrder(agent, direction, partnerId, variantId, '1', {
+              draft: true,
+            })
+          ).id;
       const steps: Record<Status, string[]> = {
         draft: [],
         confirmed: ['confirmed'],
@@ -341,11 +333,11 @@ describe('Partners (e2e)', () => {
       };
       for (const next of steps[status]) {
         await agent
-          .patch(`/v1/orders/${order.id}`)
+          .patch(`/v1/orders/${id}`)
           .send({ status: next })
           .expect(204);
       }
-      return order.id;
+      return id;
     }
 
     /** A run planned with a partner as its contract manufacturer. */
@@ -402,7 +394,7 @@ describe('Partners (e2e)', () => {
     it('counts a customer by its mark, or by a sale confirmed or fulfilled now, a sample among them', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       const named = (name: string, marks = {}) =>
         createPartner(agent, { name, ...marks });
 
@@ -435,7 +427,7 @@ describe('Partners (e2e)', () => {
     it('stops counting an order once it is cancelled', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       const mistaken = await createPartner(agent, { name: 'Wrong Partner' });
       const order = await anOrder(agent, mistaken, item, 'sale', 'confirmed');
 
@@ -451,7 +443,7 @@ describe('Partners (e2e)', () => {
     it('counts a supplier by its mark, or by a purchase confirmed or fulfilled now', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       const named = (name: string, marks = {}) =>
         createPartner(agent, { name, ...marks });
 
@@ -495,7 +487,7 @@ describe('Partners (e2e)', () => {
     it('counts a partner both ways when it is both, and the detail says as the list does', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       const traded = await createPartner(agent, { name: 'Both By Orders' });
       const marked = await createPartner(agent, {
         name: 'Both By Marks',
@@ -538,7 +530,7 @@ describe('Partners (e2e)', () => {
       const order = await anOrder(
         beta.agent,
         theirs,
-        await anItem(beta.agent),
+        await newItem(beta.agent, 'FOCUS-60'),
         'sale',
         'confirmed',
       );
@@ -560,7 +552,7 @@ describe('Partners (e2e)', () => {
     it('sends the marks alone to a reader without orders.view, and no run’s part without production.view', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       await createPartner(agent, { name: 'Marked Customer', isCustomer: true });
       const buyer = await createPartner(agent, { name: 'Buys From Us' });
       const maker = await createPartner(agent, { name: 'Makes For Us' });
@@ -615,7 +607,7 @@ describe('Partners (e2e)', () => {
     it('narrows the list to the customers or the suppliers by the same rule, hiding no one without it', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const { agent } = alpha;
-      const item = await anItem(agent);
+      const item = await newItem(agent, 'FOCUS-60');
       await createPartner(agent, { name: 'Marked Customer', isCustomer: true });
       await createPartner(agent, { name: 'Marked Supplier', isSupplier: true });
       const both = await createPartner(agent, {

@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 
 import { expect, test } from './fixtures';
-import { created, createPartner, createProduct, signInAs } from './support/api';
+import { createPartner, createProduct, signInAs } from './support/api';
 import { saidBy } from './support/said';
+import { orderOf } from './support/stock';
 
 /**
  * Exports (ADR-057), end to end: a list narrowed to a period, exported, and
@@ -63,27 +64,7 @@ test('Partners › Choose the Customers filter, then Export: the list narrows, t
   });
   const soldTo = await createPartner(freshOrg.api, { name: 'E2E Sold To' });
   const product = await createProduct(freshOrg.api, { sku: 'E2E-EXP-818' });
-  const { order } = await created<{ order: { id: string } }>(
-    await freshOrg.api.post('/v1/orders', {
-      data: {
-        partnerId: soldTo.id,
-        direction: 'sale',
-        // A sale is confirmed with its prices.
-        lines: [
-          {
-            variantId: product.variantId,
-            quantityOrdered: '5',
-            unitPrice: '10.00',
-            currency: 'CAD',
-          },
-        ],
-      },
-    }),
-  );
-  const confirmed = await freshOrg.api.patch(`/v1/orders/${order.id}`, {
-    data: { status: 'confirmed' },
-  });
-  expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+  await orderOf(freshOrg.api, soldTo, 'sale', product, '5');
 
   await signInAs(page, freshOrg.api);
   await page.goto('/partners');
