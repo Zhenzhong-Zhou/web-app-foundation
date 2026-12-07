@@ -5,7 +5,7 @@ import {
   Box,
   TextField,
 } from '@mui/material';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type { Partner } from '../api/types.gen';
@@ -136,6 +136,8 @@ export function PartnerPicker({
   });
   // The others opened in place, until the list closes.
   const [opened, setOpened] = useState(false);
+  // The option the keyboard is on, as MUI reports it, for Enter below.
+  const highlighted = useRef<Choice | null>(null);
 
   const selected: Choice | null =
     options.find((option) => option.id === value) ??
@@ -197,16 +199,16 @@ export function PartnerPicker({
         if (choice !== FOLD) onChange(choice?.id ?? '');
       }}
       onClose={() => setOpened(false)}
+      onHighlightChange={(_event, choice) => {
+        highlighted.current = choice;
+      }}
       // Enter on the folded row opens it, as a tap does: it neither
-      // chooses the row nor sends the form.
+      // chooses the row nor sends the form. The row is told by the option
+      // MUI highlights, never by rebuilding its option ids.
       onKeyDown={(event) => {
         if (event.key !== 'Enter' || !folded || event.nativeEvent.isComposing)
           return;
-        const active =
-          event.target instanceof Element
-            ? event.target.getAttribute('aria-activedescendant')
-            : null;
-        if (active !== `${id}-option-${listed.indexOf(FOLD)}`) return;
+        if (highlighted.current !== FOLD) return;
         event.preventDefault();
         event.defaultMuiPrevented = true;
         setOpened(true);
