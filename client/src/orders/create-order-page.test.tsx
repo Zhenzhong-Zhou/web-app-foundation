@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { VARIANTS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -18,23 +19,7 @@ import { fillState } from './order-fill';
  * as none, so the server does not choose the site anyway.
  */
 
-const PARTNER: Partner = {
-  id: 'partner-1',
-  name: 'Acme Supplies',
-  code: null,
-  taxId: null,
-  salePriceListId: null,
-  purchasePriceListId: null,
-  documentLanguage: null,
-  documentSecondLanguage: null,
-  minDaysLeft: null,
-  notes: null,
-  isActive: true,
-  isCustomer: false,
-  isSupplier: false,
-  countsAsCustomer: false,
-  countsAsSupplier: false,
-};
+const PARTNER: Partner = partnerRow({ name: 'Acme Supplies' });
 
 /** The default handlers' one site, Main Site; the order's body as sent. */
 function serve() {

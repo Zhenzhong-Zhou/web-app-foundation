@@ -4,26 +4,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { PartnerDetail } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { PartnerDetailPage } from './partner-detail-page';
 
 const PARTNER: PartnerDetail = {
-  id: 'partner-1',
-  name: 'Prairie Naturals Wholesale',
-  code: 'PRAIRIE',
-  taxId: null,
-  salePriceListId: null,
-  purchasePriceListId: null,
-  documentLanguage: null,
-  documentSecondLanguage: null,
-  minDaysLeft: null,
-  notes: null,
-  isActive: true,
-  isCustomer: false,
-  isSupplier: false,
-  countsAsCustomer: false,
-  countsAsSupplier: false,
+  ...partnerRow({ name: 'Prairie Naturals Wholesale', code: 'PRAIRIE' }),
   addresses: [],
   contacts: [],
 };

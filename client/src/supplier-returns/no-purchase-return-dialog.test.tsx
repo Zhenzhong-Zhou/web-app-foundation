@@ -5,26 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { server } from '../test/setup';
 import { NoPurchaseReturnDialog } from './no-purchase-return-dialog';
 
-const partner = (id: string, name: string): Partner => ({
-  id,
-  name,
-  code: null,
-  taxId: null,
-  salePriceListId: null,
-  purchasePriceListId: null,
-  documentLanguage: null,
-  documentSecondLanguage: null,
-  minDaysLeft: null,
-  notes: null,
-  isActive: true,
-  isCustomer: false,
-  isSupplier: false,
-  countsAsCustomer: false,
-  countsAsSupplier: false,
-});
+const partner = (id: string, name: string): Partner => partnerRow({ id, name });
 
 /** The options under a heading, as a screen reader hears the group. */
 const inGroup = (name: string) =>

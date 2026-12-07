@@ -11,29 +11,13 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { PartnersPage } from './partners-page';
 
 function partner(name: string, counts: Partial<Partner> = {}): Partner {
-  return {
-    id: name,
-    name,
-    code: null,
-    taxId: null,
-    salePriceListId: null,
-    purchasePriceListId: null,
-    documentLanguage: null,
-    documentSecondLanguage: null,
-    minDaysLeft: null,
-    notes: null,
-    isActive: true,
-    isCustomer: false,
-    isSupplier: false,
-    countsAsCustomer: false,
-    countsAsSupplier: false,
-    ...counts,
-  };
+  return partnerRow({ id: name, name, ...counts });
 }
 
 function renderAt(address: string) {

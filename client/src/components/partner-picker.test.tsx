@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Partner } from '../api/types.gen';
 import type { OrderDirection, PartnerKind } from '../lib/api-names';
 import { FIRST_FOR } from '../lib/partner-kinds';
+import { partnerRow } from '../test/factories';
 import { server } from '../test/setup';
 import { notYetLine } from './not-yet-line';
 import { PartnerPicker } from './partner-picker';
@@ -17,23 +18,13 @@ function partner(
   code: string | null = null,
   counts: { customer?: boolean; supplier?: boolean } = {},
 ) {
-  return {
+  return partnerRow({
     id,
     name,
     code,
-    taxId: null,
-    salePriceListId: null,
-    purchasePriceListId: null,
-    documentLanguage: null,
-    documentSecondLanguage: null,
-    minDaysLeft: null,
-    notes: null,
-    isActive: true,
-    isCustomer: false,
-    isSupplier: false,
     countsAsCustomer: counts.customer ?? false,
     countsAsSupplier: counts.supplier ?? false,
-  } satisfies Partner;
+  });
 }
 
 const ACME = partner('partner-acme', 'Acme Supplies', 'ACME');

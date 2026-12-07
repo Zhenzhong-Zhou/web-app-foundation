@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Location, Partner, StockPile } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -155,24 +156,7 @@ describe('MoveStockDialog, sending a sample', () => {
     id: string,
     name: string,
     counts: Partial<Partner> = {},
-  ): Partner => ({
-    id,
-    name,
-    code: null,
-    taxId: null,
-    salePriceListId: null,
-    purchasePriceListId: null,
-    documentLanguage: null,
-    documentSecondLanguage: null,
-    minDaysLeft: null,
-    notes: null,
-    isActive: true,
-    isCustomer: false,
-    isSupplier: false,
-    countsAsCustomer: false,
-    countsAsSupplier: false,
-    ...counts,
-  });
+  ): Partner => partnerRow({ id, name, ...counts });
 
   it('puts the customers first under Given to, the others folded', async () => {
     server.use(

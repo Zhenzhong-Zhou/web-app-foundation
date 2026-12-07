@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { partnerRow } from '../test/factories';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -554,24 +555,7 @@ describe('CreateRunDialog', () => {
       id: string,
       name: string,
       counts: { countsAsCustomer?: boolean; countsAsSupplier?: boolean },
-    ) => ({
-      id,
-      name,
-      code: null,
-      taxId: null,
-      salePriceListId: null,
-      purchasePriceListId: null,
-      documentLanguage: null,
-      documentSecondLanguage: null,
-      minDaysLeft: null,
-      notes: null,
-      isActive: true,
-      isCustomer: false,
-      isSupplier: false,
-      countsAsCustomer: false,
-      countsAsSupplier: false,
-      ...counts,
-    });
+    ) => partnerRow({ id, name, ...counts });
     server.use(
       http.get('/api/v1/products/variants', () => HttpResponse.json([VARIANT])),
       http.get('/api/v1/locations', () => HttpResponse.json([])),

@@ -4,26 +4,14 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
 import { server } from '../test/setup';
 import { EditPartnerDialog } from './edit-partner-dialog';
 
-const PARTNER: Partner = {
-  id: 'partner-1',
+const PARTNER: Partner = partnerRow({
   name: 'Harbour Health',
-  code: null,
-  taxId: null,
-  salePriceListId: null,
-  purchasePriceListId: null,
-  documentLanguage: null,
-  documentSecondLanguage: null,
   minDaysLeft: 180,
-  notes: null,
-  isActive: true,
-  isCustomer: false,
-  isSupplier: false,
-  countsAsCustomer: false,
-  countsAsSupplier: false,
-};
+});
 
 describe('EditPartnerDialog', () => {
   /**

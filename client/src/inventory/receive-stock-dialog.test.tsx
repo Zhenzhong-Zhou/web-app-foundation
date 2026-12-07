@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Delivery, Location, Partner } from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
+import { partnerRow } from '../test/factories';
 import { apiError, VARIANTS } from '../test/handlers';
 import { server } from '../test/setup';
 import { themeFor } from '../theme';
@@ -535,23 +536,10 @@ describe('ReceiveStockDialog', () => {
   });
 
   describe('why there is no order, and from whom (ADR-094, R11, R12)', () => {
-    const NORTHSIDE: Partner = {
+    const NORTHSIDE: Partner = partnerRow({
       id: 'partner-north',
-      name: 'Northside Pharmacy',
       code: 'NP',
-      taxId: null,
-      salePriceListId: null,
-      purchasePriceListId: null,
-      documentLanguage: null,
-      documentSecondLanguage: null,
-      minDaysLeft: null,
-      notes: null,
-      isActive: true,
-      isCustomer: false,
-      isSupplier: false,
-      countsAsCustomer: false,
-      countsAsSupplier: false,
-    };
+    });
 
     it('offers the four reasons, and sends Other’s note and whom it came from', async () => {
       const user = userEvent.setup();
