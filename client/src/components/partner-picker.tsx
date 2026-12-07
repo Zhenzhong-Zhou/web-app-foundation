@@ -41,9 +41,9 @@ type Part = 'own' | 'first' | 'others' | 'fold';
 
 /**
  * Choosing a partner by typing, behind every partner picker: New order's
- * Partner, the return with no purchase's Supplier, a sample's Given to,
- * Receive stock's From and Plan run's contract manufacturer (ADR-056,
- * amended).
+ * Customer or Supplier, the return with no purchase's Supplier, a
+ * sample's Given to, Receive stock's From and Plan run's contract
+ * manufacturer (ADR-056, amended).
  *
  * Before anything is typed, it lists `options`, the partners as the form
  * offers them. From the first character it asks `GET /partners?search=`
