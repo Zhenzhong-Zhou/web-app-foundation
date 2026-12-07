@@ -477,7 +477,10 @@ describe('Exports (e2e)', () => {
     );
   });
 
-  it('writes the partners the list shows: its search and Retired', async () => {
+  // History keeps the search and Retired, as the exports of Orders and
+  // the others keep theirs, Retired only when on, since the export reads
+  // no other value (S3a).
+  it('writes the partners the list shows: its search and Retired, as History names them', async () => {
     const alpha = await registerOrganization(app, 'alpha');
     await createPartner(alpha.agent, { name: 'Northside Pharmacy' });
     const mill = await createPartner(alpha.agent, { name: 'Old Mill Herbs' });
@@ -496,12 +499,32 @@ describe('Exports (e2e)', () => {
     expect(await names('')).toEqual(['Northside Pharmacy', 'Old Mill Herbs']);
     expect(await names('?search=north')).toEqual(['Northside Pharmacy']);
     expect(await names('?retired=true')).toEqual(['Old Mill Herbs']);
+    expect(await names('?retired=false')).toEqual([
+      'Northside Pharmacy',
+      'Old Mill Herbs',
+    ]);
+
+    const entries = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, alpha.organizationId),
+          eq(auditLog.action, 'list.exported'),
+        ),
+      );
+    const filters = entries.map(({ payload }) =>
+      JSON.stringify((payload as { filters: object }).filters),
+    );
+    expect(filters.sort()).toEqual(
+      ['{}', '{"search":"north"}', '{"retired":"true"}', '{}'].sort(),
+    );
   });
 
   // ADR-026's amendment for #818 (R12): what each partner counts as, by
   // the rule the list's labels follow, in words; the list's Customers or
   // Suppliers followed, and its order, a search's closest first; History
-  // keeps the filter and not the search (ADR-018).
+  // keeps the filter beside the search (S3a).
   it('writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers', async () => {
     const alpha = await registerOrganization(app, 'alpha');
     const { agent } = alpha;
@@ -562,7 +585,7 @@ describe('Exports (e2e)', () => {
           eq(auditLog.action, 'list.exported'),
         ),
       );
-    // One entry for each file, by its filters, none with the search.
+    // One entry for each file, by its filters and its search.
     const filters = entries.map(({ payload }) =>
       JSON.stringify((payload as { filters: object }).filters),
     );
@@ -571,8 +594,8 @@ describe('Exports (e2e)', () => {
         '{}',
         '{"kind":"customer"}',
         '{"kind":"supplier"}',
-        '{}',
-        '{"kind":"customer"}',
+        '{"search":"pharma"}',
+        '{"kind":"customer","search":"pharma"}',
       ].sort(),
     );
   });

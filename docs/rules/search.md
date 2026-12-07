@@ -393,7 +393,7 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [ADR-092](../adr/0092-items.md#decision--fifty-at-a-time-the-counts-from-the-server) ·
   [test](../../server/test/exports.e2e-spec.ts) "writes the items the list shows, by its own query and in its order" ·
-  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   [test](../../client/src/products/products-page.test.tsx) "exports what the list shows, its tab, search, Discontinued and sort" ·
   partly tested ·
   MC-1558
@@ -498,5 +498,6 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-056](../adr/0056-search.md#decision--permissions-and-tenancy-decide-what-is-found) ·
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [test](../../server/test/audit-words.e2e-spec.ts) "names every field of the entries written outside @Audited" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   partly tested ·
   MC-1558

@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { csvFile, withinLimit } from '../../common/export';
+import { csvFile, exportFilters, withinLimit } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
@@ -78,14 +78,15 @@ export class PartnersController {
     const rows = withinLimit(
       await this.partners.exportRows(query, await this.sight(user)),
     );
-    // The filters, not the search: a search is text a person typed, which
-    // stays out of History (ADR-018).
+    // Its filters and its search, as the exports of Orders, Invoices and
+    // Movements record theirs; Retired only when on, since the export reads
+    // no other value (S3a).
     recordContext({
       list: 'partners',
-      filters: {
-        ...(query.kind ? { kind: query.kind } : {}),
-        ...(query.retired ? { retired: query.retired } : {}),
-      },
+      filters: exportFilters({
+        ...query,
+        retired: query.retired === 'true' ? query.retired : undefined,
+      }),
       rows: rows.length,
     });
     return csvFile(

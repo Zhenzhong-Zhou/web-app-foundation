@@ -2743,7 +2743,9 @@ Paper is checked first because it must not change at all.
   category's path, and its names in English, French and Chinese where it
   has them, the columns of the language its items are named in holding
   their own names; and so does Partners with `mill` and Retired; the Audit
-  log's entry names the filter in words, not what was typed. Partners'
+  log's entry names the filter in words, not what was typed, but for
+  Partners, whose entry reads `Search mill, Only Retired`, and with
+  Customers pressed `Only Customers` (`仅 客户` in 中文). Partners'
   file has Customer and Supplier after Tax ID, Yes or No (是 or 否 in
   中文): Northside Pharmacy a customer by its confirmed sales, Lakeshore
   Packaging a supplier by its purchases, Old Mill Herbs neither.
@@ -9687,3 +9689,6 @@ first.
 - 2026-12-06: ADR-026, amended for #818 (its interaction table): Add a
   partner opens the new partner's page, Back returning to Partners, where
   the list stayed: MC-4509 walks it.
+- 2026-12-06: ADR-026, amended for #818 (S3a): History names an export of
+  Partners by its search and its filters after Only, Only Customers, Only
+  Retired, where it read Detail customer: MC-1558 extended.

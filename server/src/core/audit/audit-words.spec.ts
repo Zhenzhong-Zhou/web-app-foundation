@@ -167,6 +167,50 @@ describe('wordEntry, a filter on Low or Out', () => {
 });
 
 /**
+ * An export of Partners names its filters as the list's pills do, each
+ * after Only, and its search as every list's export names one (ADR-026's
+ * amendment for #818, S3a).
+ */
+describe('wordEntry, a filter on Customers, Suppliers or Retired', () => {
+  const filters = (kept: Record<string, unknown>, locale: Locale) =>
+    wordEntry(entry({ list: 'partners', filters: kept }), {
+      locale,
+      timeZone: 'UTC',
+      readerId: null,
+    }).details[1]?.value?.text;
+
+  it('reads each of Partners’ filters after Only, in each language', () => {
+    const read = (locale: Locale) =>
+      [{ kind: 'customer' }, { kind: 'supplier' }, { retired: 'true' }].map(
+        (kept) => filters(kept, locale),
+      );
+
+    expect(read('en')).toEqual([
+      'Only Customers',
+      'Only Suppliers',
+      'Only Retired',
+    ]);
+    expect(read('fr-CA')).toEqual([
+      'Seulement Clients',
+      'Seulement Fournisseurs',
+      'Seulement Retirés',
+    ]);
+    expect(read('zh-Hans')).toEqual(['仅 客户', '仅 供应商', '仅 已归档']);
+  });
+
+  it('reads a search beside Customers, in each language', () => {
+    // As jsonb keeps them: their keys by length.
+    const searched = { kind: 'customer', search: 'north' };
+
+    expect(filters(searched, 'en')).toBe('Only Customers, Search north');
+    expect(filters(searched, 'fr-CA')).toBe(
+      'Seulement Clients, Recherche north',
+    );
+    expect(filters(searched, 'zh-Hans')).toBe('仅 客户, 搜索 north');
+  });
+});
+
+/**
  * A movement's reason in Movements' own words, as its export names it,
  * each with its capital, never the older Receipt or Shipment (136a).
  */

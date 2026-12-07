@@ -365,14 +365,17 @@ kept is in the [README](README.md).
   one billing address: the default if invoices go there, else the oldest
   in use where invoices go.** It follows the list's search, its customers
   or suppliers, and holds only the retired partners while Retired is
-  pressed; History records each export with its filters, never what was
-  typed.
+  pressed; History records each export with its filters and its search,
+  as the other lists' exports do, its filters after Only: Only Customers,
+  Only Suppliers, Only Retired. Retired is recorded only while pressed.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
   [test](../../server/test/exports.e2e-spec.ts) "writes partners with their billing address on one line" ·
-  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
   [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search, Customers or Suppliers and Retired" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "reads each of Partners’ filters after Only, in each language" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "reads a search beside Customers, in each language" ·
   partly tested ·
   MC-1558
 - **The file says of each partner whether it counts as a customer and
@@ -417,8 +420,9 @@ kept is in the [README](README.md).
   partly tested
 - **History keeps who added or changed a partner, and who added, changed
   or retired one of its addresses or contacts, and when, all on the
-  partner's own History; and each export of the list, with how many rows.
-  Never what was typed.** A change of a mark says which, from and to, as
+  partner's own History; and each export of the list, with how many rows,
+  its filters and its search. Never what was typed into a partner, an
+  address or a contact.** A change of a mark says which, from and to, as
   Customer or Supplier, Yes or No; a mark saved as it was says nothing.
   [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
