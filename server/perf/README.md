@@ -140,6 +140,17 @@ starts tracking lots, so its later receipts carry one: about one movement
 in 200 is a lot change. Its lot codes, `LV-…` and `LM-…`, are typed as
 printed.
 
+Partners' marks (ADR-026, amended for #818, R13): one customer in three
+and one supplier in three is ticked as what it is, by position and never
+from the random source, so the year before it is the year it was; the rest
+are known by the year's orders, a confirmed sale or purchase naming them.
+One partner in twenty of the directory, 15 at small and 150 at large, is
+made last with no mark and no order naming it, so some count as neither
+(`Q0001`…). The year's runs name no contract manufacturer, so the run's part
+of what a partner counts as finds nothing at either scale. A volume seeded
+before 6 December 2026 has no marks and no such partners; reseed it for
+`GET /partners?kind=…` to read as a first year of ticking would.
+
 Pick lists (ADR-097, R10): at the year's end, every second sale still to
 ship, in the order they were made, has its list printed from the whole
 site, and every fifth of those a second time, each print walking every

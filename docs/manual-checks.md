@@ -62,6 +62,15 @@ credit note, **PO-DEMO-6** with a line closed short, a discontinued product
 and a retired partner. Every state the redesigned screens draw (ADR-055) has
 one example among them.
 
+For what a partner counts as (ADR-026, amended for #818), nobody ticked
+the demo's older partners, so each counts from its orders; around them,
+**Granville Island Apothecary** is ticked a customer and **Fraser Valley
+Labels** a supplier, no order naming either, **Okanagan Capsule Works** is
+a supplier by its one planned run, **OKANAGAN-WO-1**, alone, and
+**Prospect Health Foods** and the **Coopérative des pharmacies
+indépendantes du Bas-Saint-Laurent**, whose only order is the draft
+SO-DEMO-3, count as neither (MC-4510, MC-4511).
+
 Around those, a team of nine, whose addresses the seed prints; each signs in
 with the demo password. **Anika Sharma** is a second Owner; **Daniel
 Okafor**, **李静**, **Marc-André Gagnon**, **王建国** and **Sarah Chen** are
@@ -6526,15 +6535,23 @@ site, after a deploy that changes the setting, the route or the relay.
   ticks "Counts as a customer already: a confirmed sale names them.",
   read with A customer by a screen reader; tick it and the line goes;
   Cancel. Precision Encapsulation Ltd.'s page reads Supplier, from its
-  purchases and its run, and its Edit says "Counts as a supplier already: a confirmed
-  purchase or a run names them."; Prospect Health Foods' reads neither,
-  and its Edit says neither line. In Français: "Compte déjà comme
+  purchases, and its Edit says "Counts as a supplier already: a confirmed
+  purchase or a run names them."; so does Okanagan Capsule Works', which
+  only the planned run OKANAGAN-WO-1 names, no order and no tick.
+  Prospect Health Foods' page reads neither, and nor does the Coopérative
+  des pharmacies indépendantes du Bas-Saint-Laurent's, whose only order is
+  a draft: their Edit says neither line. Granville Island Apothecary
+  reads Customer and Fraser Valley Labels Supplier, each ticked by hand
+  with no order naming it: their Edit shows the tick on and says neither
+  line. In Français: "Compte déjà comme
   client : une vente confirmée est à son nom."; in 中文:
   "已算作客户：有已确认的销售订单卖给对方。".
 - **MC-4511** *(R12)* Partners' labels and filter. As the demo Owner, on
   Partners, the column Customer or supplier reads Customer for Northside
-  Pharmacy, Supplier for Lakeshore Packaging and a dash for Prospect
-  Health Foods. Press Customers: only the customers, Lakeshore gone, and
+  Pharmacy and Granville Island Apothecary, Supplier for Lakeshore
+  Packaging, Fraser Valley Labels and Okanagan Capsule Works, and a dash
+  for Prospect Health Foods. Press Customers: only the customers,
+  Granville Island Apothecary among them and Lakeshore gone, and
   the address ends `?kind=customer`; reload: still Customers. Press
   Suppliers: only the suppliers, Customers no longer pressed; press it
   again: everyone. With Customers pressed and `north` typed, Export: the
@@ -9703,3 +9720,8 @@ first.
 - 2026-12-06: ADR-026, amended for #818 (S6a): Edit a line's notice on a
   confirmed sale says "agreed with the customer", where it said the
   supplier: MC-R131 added.
+- 2026-12-06: ADR-026, amended for #818 (R13): the demo gains Granville
+  Island Apothecary and Fraser Valley Labels ticked a customer and a
+  supplier with no order, and Okanagan Capsule Works known by its planned
+  run alone; MC-4510 no longer says Precision Encapsulation Ltd. has a
+  run, which it never had, and MC-4510 and MC-4511 name the new partners.

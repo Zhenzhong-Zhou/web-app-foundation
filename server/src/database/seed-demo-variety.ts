@@ -69,7 +69,12 @@ const DRAFT_STARTED_DAYS_AGO = 6;
  *
  * - a dozen items, several with two lots, expiring at different distances,
  *   one within the month;
- * - a second recipe, with one run released and not yet made and one planned;
+ * - a second recipe, with one run released and not yet made and two
+ *   planned, one of them for a contract manufacturer no order names;
+ * - what the marks change (ADR-026, amended for #818): a customer and a
+ *   supplier ticked and named by no order, a partner whose only order is
+ *   a draft, and the contract manufacturer above, the three counting as
+ *   they do for different reasons;
  * - an order in every status, and an invoice still in draft;
  * - a receipt waiting for a cost, a discontinued product, a retired partner,
  *   and names long enough to test wrapping in French;
@@ -325,7 +330,10 @@ export async function addVariety(
   });
 
   // A customer with a long French name, to test how lists and headers cope
-  // with one; its documents print in French and English.
+  // with one; its documents print in French and English. Its only order is
+  // a draft (SO-DEMO-3, below), which counts for nothing, so it is neither
+  // a customer nor a supplier yet: the partner with a draft alone and no
+  // mark (R5, R13).
   const cooperative = await partners.create({
     name: 'Coopérative des pharmacies indépendantes du Bas-Saint-Laurent',
     code: 'COOP-BSL',
@@ -339,6 +347,30 @@ export async function addVariety(
     code: 'OLDMILL',
   });
   await partners.update(oldMill.id, { isActive: false });
+
+  // Ticked by hand and named by no order: the marks alone put them first in
+  // the lists, a customer and a supplier that are not yet either by any
+  // order (ADR-026, amended for #818, R13). Every other partner here is
+  // left unmarked, and counts from its orders, which is how a first-week
+  // organization has them.
+  await partners.create({
+    name: 'Granville Island Apothecary',
+    code: 'GRANVILLE',
+    isCustomer: true,
+  });
+  await partners.create({
+    name: 'Fraser Valley Labels',
+    code: 'FVLABELS',
+    isSupplier: true,
+  });
+
+  // A contract manufacturer known by its run alone: the planned run below
+  // names it and no order does, and nobody ticked it, so it counts as a
+  // supplier by that run (R5) and Edit says why under the ticks (R11).
+  const maker = await partners.create({
+    name: 'Okanagan Capsule Works',
+    code: 'OKANAGAN',
+  });
 
   /**
    * Five lines, two of them in two lots, received in full and closed: a
@@ -503,6 +535,17 @@ export async function addVariety(
     reference: 'CALM-RUN-02',
   });
 
+  // Made for us by the contract manufacturer above, whose own works order
+  // is the reference. Only planned: a run not cancelled names it a supplier.
+  await runs.create({
+    outputVariantId: calm.variantId,
+    bomId: recipe.id,
+    locationId: anchors.blendingId,
+    partnerId: maker.id,
+    quantityPlanned: '1500',
+    reference: 'OKANAGAN-WO-1',
+  });
+
   /**
    * A sale still being put together: a draft, holding nothing. Started six
    * days ago, as a membership is dated (seed-demo-team.ts), so the demo's
@@ -657,6 +700,8 @@ export async function addVariety(
     'Variety added: 12 more items, ELD-24A expiring in 20 days, ' +
     'THE-0915 waiting for a cost (PO-DEMO-5), PO-DEMO-4 partly received, ' +
     'CALM-RUN-01 released and CALM-RUN-02 planned, ' +
+    'OKANAGAN-WO-1 planned for a contract manufacturer no order names, ' +
+    'Granville Island Apothecary ticked a customer and Fraser Valley Labels a supplier, ' +
     `SO-DEMO-3 a draft started ${DRAFT_STARTED_DAYS_AGO} days ago, ` +
     'SO-DEMO-4 cancelled, SO-DEMO-5 shipped with a draft invoice and a ' +
     'closed RMA, its vitamin D from two lots, SO-DEMO-6 with a voided invoice, PO-DEMO-6 closed short; ' +
