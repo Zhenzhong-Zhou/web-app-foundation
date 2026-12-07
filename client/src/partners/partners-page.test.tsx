@@ -312,6 +312,51 @@ describe('PartnersPage', () => {
   });
 
   /**
+   * On the floor's browsers, Chrome 111 and Safari 16.4, URLSearchParams
+   * has no `size` (Chrome 113, Safari 17), which lint cannot see when read
+   * from a variable: the export keeps its filters there too (#197).
+   */
+  it('exports the list’s filters where URLSearchParams has no size', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:export');
+    URL.revokeObjectURL = vi.fn();
+    const clicked = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const size = Object.getOwnPropertyDescriptor(
+      URLSearchParams.prototype,
+      'size',
+    );
+    Object.defineProperty(URLSearchParams.prototype, 'size', {
+      configurable: true,
+      get: () => undefined,
+    });
+    const exported: string[] = [];
+    server.use(
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([partner('Old Mill Herbs')]),
+      ),
+      http.get('/api/v1/partners/export', ({ request }) => {
+        exported.push(new URL(request.url).search);
+        return new HttpResponse('﻿Name\r\n', {
+          headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+        });
+      }),
+    );
+
+    try {
+      renderAt('/partners?kind=customer');
+      await screen.findByText('Old Mill Herbs');
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+
+      await expect.poll(() => exported).toEqual(['?kind=customer']);
+    } finally {
+      clicked.mockRestore();
+      if (size) Object.defineProperty(URLSearchParams.prototype, 'size', size);
+    }
+  });
+
+  /**
    * Once added, the partner's page opens in the list's place, as the
    * amendment for #818's interaction table lands it and Add item does
    * (design-language.md, "After saving"); Back returns to Partners.

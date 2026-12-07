@@ -25,6 +25,7 @@ import { NAME_COLUMN } from '../components/name-column';
 import { PageHeader } from '../components/page-header';
 import { StatusChip } from '../components/status-chip';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import { withQuery } from '../lib/api';
 import type { PartnerKind } from '../lib/api-names';
 import { NO_VALUE } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
@@ -71,6 +72,9 @@ export function PartnersPage() {
    */
   const { text, setText, search } = useListSearch();
   const [{ kind }, setFilters] = useListFilters(ADDRESS_FILTERS);
+  // One query for the list and its export, so the file keeps what the list
+  // shows (ADR-057).
+  const filtered = { kind: kind || undefined };
   const {
     data: items,
     error,
@@ -78,7 +82,7 @@ export function PartnersPage() {
     loading,
     reload,
   } = useResource<Partner[]>(
-    withSearch(kind ? `/partners?kind=${kind}` : '/partners', search),
+    withSearch(withQuery('/partners', filtered), search),
   );
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Partner | null>(null);
@@ -98,12 +102,10 @@ export function PartnersPage() {
     [items, retiredOnly],
   );
 
-  const exported = new URLSearchParams();
-  if (kind) exported.set('kind', kind);
-  if (retiredOnly) exported.set('retired', 'true');
-  const exportPath = exported.size
-    ? `/partners/export?${exported.toString()}`
-    : '/partners/export';
+  const exportPath = withQuery('/partners/export', {
+    ...filtered,
+    retired: retiredOnly ? 'true' : undefined,
+  });
 
   /** Customers and Suppliers, one at a time: pressed again, everyone. */
   const kindFilter = (of: PartnerKind, label: string): QuickFilter => ({
