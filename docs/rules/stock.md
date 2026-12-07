@@ -1372,10 +1372,12 @@ file is kept is in the [README](README.md).
 - **Receive stock asks why there is no order of every receipt it
   makes,** and receives nothing until it is answered. Found in a count
   is no receipt: it opens Count it in… with the item and the place, for
-  whoever may correct counts.
+  whoever may correct counts; chosen before an item, it says under Item
+  to choose the item first, and focus goes there.
   [ADR-094](../adr/0094-lots-at-receipt.md#decision--a-receipt-with-no-order-says-why-and-from-whom) ·
   [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "says what each empty field needs, focusing the first" ·
-  [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "opens Count it in… for Found in a count with the item and place, then gives focus back to the question"
+  [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "opens Count it in… for Found in a count with the item and place, then gives focus back to the question" ·
+  [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "says to choose the item first, focus on Item, for Found in a count with no item"
 - **A receipt with no order may name whom it came from,** a partner of
   this organization, kept as a sample's recipient is and read as the
   From end of its From → to on Movements and in its export's From, For

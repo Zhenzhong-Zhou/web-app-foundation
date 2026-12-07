@@ -279,13 +279,13 @@ export function ReceiveStockDialog({
    */
   function foundInCount() {
     if (!variant || !onFoundInCount) {
-      fields.refuse(
-        'variantId',
-        intl.formatMessage({
-          id: 'inventory.receive.foundNeedsItem',
-          defaultMessage: 'Choose the item first, then Found in a count.',
-        }),
-      );
+      const words = intl.formatMessage({
+        id: 'inventory.receive.foundNeedsItem',
+        defaultMessage: 'Choose the item first, then Found in a count.',
+      });
+      // Once the question's menu has closed: closing, it hands focus back
+      // to the question, which would take it from Item (review 64; #310).
+      setTimeout(() => fields.refuse('variantId', words));
       return;
     }
     onFoundInCount(

@@ -722,7 +722,9 @@ a second organization.
   first for Returned and the suppliers for any other reason (MC-4507).
   Receive as Returned from Northside Pharmacy: Movements reads
   "Received: returned".
-  Choose Found in a count: Correct the count opens over Receive stock
+  Choose Found in a count before an item: "Choose the item first, then
+  Found in a count." under Item, focus there, nothing opened. With an
+  item, choose Found in a count: Correct the count opens over Receive stock
   with Count it in's fields, the item's place kept; Escape returns to
   Receive stock, focus on Why is there no order?, still unanswered;
   counting it in instead closes both and Stock opens the item's row at

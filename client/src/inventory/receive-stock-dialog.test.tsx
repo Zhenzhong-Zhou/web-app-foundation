@@ -719,6 +719,35 @@ describe('ReceiveStockDialog', () => {
       expect(question).toHaveFocus();
     });
 
+    /**
+     * With no item, Found in a count is refused at Item, and focus goes
+     * there, not back to the question whose menu just closed (review 64;
+     * #310).
+     */
+    it('says to choose the item first, focus on Item, for Found in a count with no item', async () => {
+      const onFoundInCount = vi.fn();
+      render(
+        <ReceiveStockDialog
+          open
+          locations={LOCATIONS}
+          tree={LOCATIONS}
+          defaultLocationId="location-a"
+          onClose={vi.fn()}
+          onReceived={vi.fn()}
+          onFoundInCount={onFoundInCount}
+        />,
+      );
+
+      await why('Found in a count');
+
+      const item = screen.getByRole('combobox', { name: 'Item' });
+      await waitFor(() => expect(item).toHaveFocus());
+      expect(item).toHaveAccessibleDescription(
+        'Choose the item first, then Found in a count.',
+      );
+      expect(onFoundInCount).not.toHaveBeenCalled();
+    });
+
     it('offers no Found in a count to a reader who may not correct counts', async () => {
       const user = userEvent.setup();
       open();
