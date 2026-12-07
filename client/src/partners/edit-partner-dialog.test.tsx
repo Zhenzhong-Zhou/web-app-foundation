@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -71,5 +71,107 @@ describe('EditPartnerDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await expect.poll(() => sent.length).toBe(2);
     expect(sent[1]).toMatchObject({ minDaysLeft: null });
+  });
+
+  /**
+   * The two marks (ADR-026, amended for #818, R4): Edit starts from them
+   * as saved and sends them as ticked, a mark set and one cleared.
+   */
+  it('starts from the marks as saved, and sends one set and one cleared', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/partners/partner-1', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <EditPartnerDialog
+        partner={{ ...PARTNER, isSupplier: true, countsAsSupplier: true }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    const marks = screen.getByRole('group', { name: 'They are' });
+    const customer = within(marks).getByRole('checkbox', {
+      name: /^A customer/,
+    });
+    const supplier = within(marks).getByRole('checkbox', {
+      name: /^A supplier/,
+    });
+    expect(customer).not.toBeChecked();
+    expect(supplier).toBeChecked();
+
+    await user.click(customer);
+    await user.click(supplier);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ isCustomer: true, isSupplier: false });
+  });
+
+  /**
+   * A partner counting by its orders or runs while its tick is off shows
+   * its label all the same, so Edit says why under the ticks (R11), read
+   * with the tick, and stops once it is ticked: a label beside an empty
+   * tick is never read as a tick that failed to save.
+   */
+  it('says why a label shows while its tick is off: a sale names them, a purchase or a run', async () => {
+    const user = userEvent.setup();
+    render(
+      <EditPartnerDialog
+        partner={{ ...PARTNER, countsAsCustomer: true, countsAsSupplier: true }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    const customer = screen.getByRole('checkbox', { name: /^A customer/ });
+    const supplier = screen.getByRole('checkbox', { name: /^A supplier/ });
+    expect(customer).toHaveAccessibleDescription(
+      'Counts as a customer already: a confirmed sale names them.',
+    );
+    expect(supplier).toHaveAccessibleDescription(
+      'Counts as a supplier already: a confirmed purchase or a run names them.',
+    );
+
+    await user.click(customer);
+    expect(
+      screen.queryByText(/Counts as a customer already/),
+    ).not.toBeInTheDocument();
+    expect(customer).not.toHaveAccessibleDescription();
+    expect(
+      screen.getByText(/Counts as a supplier already/),
+    ).toBeInTheDocument();
+  });
+
+  /**
+   * A mark saved explicitly says nothing of orders, and neither does a
+   * partner counting for nothing: the line is only for a label that would
+   * otherwise puzzle. A reader without See orders is sent the marks alone,
+   * so this is all they ever see.
+   */
+  it('says nothing of orders for a partner counting by its mark alone, or not at all', () => {
+    const { unmount } = render(
+      <EditPartnerDialog
+        partner={{ ...PARTNER, isCustomer: true, countsAsCustomer: true }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/already/)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <EditPartnerDialog
+        partner={PARTNER}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/already/)).not.toBeInTheDocument();
   });
 });

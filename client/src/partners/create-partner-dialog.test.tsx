@@ -1,0 +1,85 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
+
+import { server } from '../test/setup';
+import { CreatePartnerDialog } from './create-partner-dialog';
+
+function serveCreate(sent: unknown[]) {
+  server.use(
+    http.post('/api/v1/partners', async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json(
+        { partner: { id: 'partner-1' } },
+        { status: 201 },
+      );
+    }),
+  );
+}
+
+/**
+ * A partner's two marks (ADR-026, amended for #818, R4): ticked when it
+ * is added, both, one or neither, under They are, each with what it
+ * means, and a line saying a mark is optional and refuses nothing.
+ */
+describe('CreatePartnerDialog', () => {
+  it('asks They are, each mark with what it means, and says a mark is optional', () => {
+    render(<CreatePartnerDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+
+    const marks = screen.getByRole('group', { name: 'They are' });
+    expect(
+      within(marks).getByRole('checkbox', {
+        name: 'A customer We sell to them.',
+      }),
+    ).not.toBeChecked();
+    expect(
+      within(marks).getByRole('checkbox', {
+        name: 'A supplier We buy from them, or they make goods for us.',
+      }),
+    ).not.toBeChecked();
+    expect(marks).toHaveTextContent(
+      'Optional. A mark only puts them first in the lists; anyone can still be chosen.',
+    );
+    // The line it replaces said there was nothing to pick.
+    expect(screen.queryByText(/nothing to pick/)).not.toBeInTheDocument();
+  });
+
+  it('adds a partner with the marks ticked, both, one or neither', async () => {
+    const user = userEvent.setup();
+    const cases = [
+      { ticked: [], marks: { isCustomer: false, isSupplier: false } },
+      {
+        ticked: [/^A customer/],
+        marks: { isCustomer: true, isSupplier: false },
+      },
+      {
+        ticked: [/^A supplier/],
+        marks: { isCustomer: false, isSupplier: true },
+      },
+      {
+        ticked: [/^A customer/, /^A supplier/],
+        marks: { isCustomer: true, isSupplier: true },
+      },
+    ];
+
+    for (const { ticked, marks } of cases) {
+      const sent: unknown[] = [];
+      serveCreate(sent);
+      const onCreated = vi.fn();
+      const { unmount } = render(
+        <CreatePartnerDialog open onClose={vi.fn()} onCreated={onCreated} />,
+      );
+
+      await user.type(screen.getByLabelText(/^Name/), 'Mingde Pharmacy');
+      for (const name of ticked) {
+        await user.click(screen.getByRole('checkbox', { name }));
+      }
+      await user.click(screen.getByRole('button', { name: 'Add partner' }));
+
+      await expect.poll(() => onCreated.mock.calls.length).toBe(1);
+      expect(sent).toEqual([{ name: 'Mingde Pharmacy', ...marks }]);
+      unmount();
+    }
+  });
+});

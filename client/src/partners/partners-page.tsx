@@ -19,26 +19,39 @@ import { useCan } from '../auth/permissions';
 import { ActionsHeader } from '../components/actions-header';
 import { EmptyState } from '../components/empty-state';
 import { ExportButton } from '../components/export-button';
-import { FilterRow } from '../components/filter-row';
+import { FilterRow, type QuickFilter } from '../components/filter-row';
 import { ListTable } from '../components/list-table';
 import { NAME_COLUMN } from '../components/name-column';
 import { PageHeader } from '../components/page-header';
 import { StatusChip } from '../components/status-chip';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import type { PartnerKind } from '../lib/api-names';
 import { NO_VALUE } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { oneOf, useListFilters } from '../lib/use-list-filters';
 import { useListSearch, withSearch } from '../lib/use-list-search';
 import { useResource } from '../lib/use-resource';
 import { CreatePartnerDialog } from './create-partner-dialog';
 import { EditPartnerDialog } from './edit-partner-dialog';
+import { partnerLabels } from './partner-labels';
+
+/**
+ * Customers or Suppliers, kept in the address as `?kind=` (ADR-091), as
+ * the search is; everyone when it is left out.
+ */
+const ADDRESS_FILTERS = {
+  kind: oneOf<PartnerKind | ''>(['', 'customer', 'supplier'], ''),
+};
 
 /**
  * The directory of everyone the organization trades with (ADR-026).
  *
- * One list, no customer/supplier split: the same firm is often both, and what
- * a partner *is* follows from what has been traded with them — a join over
- * orders, which belongs to that screen rather than this one.
+ * One list, no customer/supplier split: the same firm is often both. Each
+ * row shows its labels, Customer and Supplier, by what it counts as, and
+ * Customers or Suppliers narrows the list to them, both asked of the
+ * server's one rule, a mark or its orders and runs, never worked out here
+ * (ADR-026, amended for #818, R4, R12).
  *
  * Retired partners are listed here rather than hidden. This is a directory,
  * and a name that vanished is harder to explain than one shown as inactive.
@@ -56,13 +69,16 @@ export function PartnersPage() {
    * From the address too: the lookup's "Show all" opens it narrowed.
    */
   const { text, setText, search } = useListSearch();
+  const [{ kind }, setFilters] = useListFilters(ADDRESS_FILTERS);
   const {
     data: items,
     error,
     refused,
     loading,
     reload,
-  } = useResource<Partner[]>(withSearch('/partners', search));
+  } = useResource<Partner[]>(
+    withSearch(kind ? `/partners?kind=${kind}` : '/partners', search),
+  );
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Partner | null>(null);
 
@@ -81,6 +97,21 @@ export function PartnersPage() {
     [items, retiredOnly],
   );
 
+  const exported = new URLSearchParams();
+  if (kind) exported.set('kind', kind);
+  if (retiredOnly) exported.set('retired', 'true');
+  const exportPath = exported.size
+    ? `/partners/export?${exported.toString()}`
+    : '/partners/export';
+
+  /** Customers and Suppliers, one at a time: pressed again, everyone. */
+  const kindFilter = (of: PartnerKind, label: string): QuickFilter => ({
+    id: of,
+    label,
+    pressed: kind === of,
+    onToggle: () => setFilters({ kind: kind === of ? '' : of }),
+  });
+
   if (refused) {
     return (
       <RevisionRefusalPage failure={refused} onRetry={() => void reload()} />
@@ -97,16 +128,9 @@ export function PartnersPage() {
         })}
         actions={
           <>
-            {/* What the list shows, its search and Retired, with billing
-                addresses (ADR-057). */}
-            <ExportButton
-              path={withSearch(
-                retiredOnly
-                  ? '/partners/export?retired=true'
-                  : '/partners/export',
-                search,
-              )}
-            />
+            {/* What the list shows, its search, Customers or Suppliers
+                and Retired, with billing addresses (ADR-057). */}
+            <ExportButton path={withSearch(exportPath, search)} />
             <Button
               variant="text"
               disabled={loading}
@@ -139,6 +163,20 @@ export function PartnersPage() {
           onChange: setText,
         }}
         quick={[
+          kindFilter(
+            'customer',
+            intl.formatMessage({
+              id: 'partners.filter.customers',
+              defaultMessage: 'Customers',
+            }),
+          ),
+          kindFilter(
+            'supplier',
+            intl.formatMessage({
+              id: 'partners.filter.suppliers',
+              defaultMessage: 'Suppliers',
+            }),
+          ),
           {
             id: 'retired',
             label: intl.formatMessage({
@@ -194,6 +232,12 @@ export function PartnersPage() {
                 </TableCell>
                 <TableCell>
                   {intl.formatMessage({
+                    id: 'partners.labels',
+                    defaultMessage: 'Customer or supplier',
+                  })}
+                </TableCell>
+                <TableCell>
+                  {intl.formatMessage({
                     id: 'common.status',
                     defaultMessage: 'Status',
                   })}
@@ -224,6 +268,9 @@ export function PartnersPage() {
                     rendering fault, and every one of these is optional. */}
                   <TableCell>{partner.code ?? NO_VALUE}</TableCell>
                   <TableCell>{partner.taxId ?? NO_VALUE}</TableCell>
+                  <TableCell>
+                    <LabelsCell labels={partnerLabels(partner, intl)} />
+                  </TableCell>
 
                   <TableCell>
                     {partner.isActive ? (
@@ -265,16 +312,21 @@ export function PartnersPage() {
           </ListTable>
         ) : (
           <EmptyState learnMore={{ guide: 'partners', section: 'add' }}>
-            {search || items?.length
+            {kind
               ? intl.formatMessage({
-                  id: 'inventory.noMatch',
-                  defaultMessage: 'Nothing matches that search.',
+                  id: 'partners.empty.filtered',
+                  defaultMessage: 'No partners match these filters.',
                 })
-              : intl.formatMessage({
-                  id: 'partners.empty',
-                  defaultMessage:
-                    'No partners yet. Add the firms you buy from and sell to — an order needs one before it can be raised. The same partner can be both.',
-                })}
+              : search || items?.length
+                ? intl.formatMessage({
+                    id: 'inventory.noMatch',
+                    defaultMessage: 'Nothing matches that search.',
+                  })
+                : intl.formatMessage({
+                    id: 'partners.empty',
+                    defaultMessage:
+                      'No partners yet. Add the firms you buy from and sell to — an order needs one before it can be raised. The same partner can be both.',
+                  })}
           </EmptyState>
         )}
       </Paper>
@@ -297,6 +349,18 @@ export function PartnersPage() {
         onClose={() => setEditing(null)}
         onSaved={reload}
       />
+    </Stack>
+  );
+}
+
+/** A row's labels, Customer and Supplier, or a dash for neither. */
+function LabelsCell({ labels }: { labels: string[] }) {
+  if (!labels.length) return NO_VALUE;
+  return (
+    <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+      {labels.map((label) => (
+        <StatusChip key={label} tone="neutral" label={label} />
+      ))}
     </Stack>
   );
 }

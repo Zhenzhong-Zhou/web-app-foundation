@@ -29,8 +29,9 @@ offers either language (MC-1405).
 | Partner | Partenaire | 合作伙伴 | A customer, a supplier, or both. |
 | Customer | Client | 客户 | |
 | Supplier | Fournisseur | 供应商 | |
-| Customer or supplier | Client ou fournisseur | 客户或供应商 | New order's field while no direction is chosen; selling it reads Customer, buying Supplier, never Partner (ADR-026's amendment for #818). |
+| Customer or supplier | Client ou fournisseur | 客户或供应商 | New order's field while no direction is chosen; selling it reads Customer, buying Supplier, never Partner; also the heading of the Partners list's column of labels, Customer and Supplier (ADR-026's amendment for #818). |
 | Customers / Suppliers / Other partners | Clients / Fournisseurs / Autres partenaires | 客户 / 供应商 / 其他合作伙伴 | A partner picker's groups: whoever counts as a customer, or as a supplier, first under that heading, and everyone else folded into one last row, Other partners (5), Autres partenaires (5), 其他合作伙伴（5）, opened in place (ADR-026's amendment for #818). Customers and Suppliers are also the Partners list's filter. |
+| They are | Ce partenaire est | 这个合作伙伴是 | A partner's two marks in Add a partner and Edit, each a tick with its line: A customer: We sell to them. / Un client : nous lui vendons. / 客户：我们卖给对方。, and A supplier: We buy from them, or they make goods for us. / Un fournisseur : nous lui achetons, ou il fabrique pour nous. / 供应商：我们向对方采购，或由对方代工。 Optional: a mark puts a partner first in the pickers and refuses nothing. The labels Customer and Supplier, on its page and in Partners, say what it counts as, by its mark or a confirmed order or a run; Edit says when an order or a run gives the label while the tick is off (ADR-026's amendment for #818). |
 | Sales order | Commande client | 销售订单 | |
 | Purchase order | Bon de commande | 采购订单 | |
 | Shipment | Expédition | 发货 | |

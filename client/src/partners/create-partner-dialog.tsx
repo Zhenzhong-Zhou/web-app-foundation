@@ -4,7 +4,6 @@ import {
   DialogTitle,
   Stack,
   TextField,
-  Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -13,8 +12,10 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
+import { type Marks, PartnerMarks } from './partner-marks';
 
 const EMPTY = { name: '', code: '', taxId: '', notes: '' };
+const NO_MARKS: Marks = { isCustomer: false, isSupplier: false };
 
 export function CreatePartnerDialog({
   open,
@@ -27,6 +28,7 @@ export function CreatePartnerDialog({
 }) {
   const intl = useIntl();
   const [form, setForm] = useState(EMPTY);
+  const [marks, setMarks] = useState(NO_MARKS);
 
   const { submitting, error, reset, submit } = useSubmit(
     async () => {
@@ -43,6 +45,7 @@ export function CreatePartnerDialog({
 
   function close() {
     setForm(EMPTY);
+    setMarks(NO_MARKS);
     reset();
     onClose();
   }
@@ -66,6 +69,7 @@ export function CreatePartnerDialog({
           code: form.code || undefined,
           taxId: form.taxId || undefined,
           notes: form.notes || undefined,
+          ...marks,
         }),
       }),
     );
@@ -142,6 +146,8 @@ export function CreatePartnerDialog({
               slotProps={{ htmlInput: { maxLength: 64 } }}
             />
 
+            <PartnerMarks value={marks} onChange={setMarks} />
+
             <TextField
               id="partner-notes"
               label={intl.formatMessage({
@@ -155,14 +161,6 @@ export function CreatePartnerDialog({
               onChange={update('notes')}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
-
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {intl.formatMessage({
-                id: 'partners.create.oneList',
-                defaultMessage:
-                  'One list for both sides of the trade. There is nothing to pick here — whether this partner is a supplier or a customer follows from the orders you raise against them.',
-              })}
-            </Typography>
           </Stack>
         </DialogContent>
 

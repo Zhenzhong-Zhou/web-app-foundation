@@ -15,6 +15,7 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
+import { PartnerMarks } from './partner-marks';
 
 export function EditPartnerDialog({
   partner,
@@ -33,6 +34,8 @@ export function EditPartnerDialog({
     notes: partner?.notes ?? '',
     minDaysLeft: partner?.minDaysLeft?.toString() ?? '',
     isActive: partner?.isActive ?? true,
+    isCustomer: partner?.isCustomer ?? false,
+    isSupplier: partner?.isSupplier ?? false,
   });
 
   const { submitting, error, reset, submit } = useSubmit(
@@ -82,6 +85,8 @@ export function EditPartnerDialog({
           minDaysLeft:
             form.minDaysLeft.trim() === '' ? null : Number(form.minDaysLeft),
           isActive: form.isActive,
+          isCustomer: form.isCustomer,
+          isSupplier: form.isSupplier,
         }),
       }),
     );
@@ -145,6 +150,22 @@ export function EditPartnerDialog({
               value={form.taxId}
               onChange={update('taxId')}
               slotProps={{ htmlInput: { maxLength: 64 } }}
+            />
+
+            {/* What it counts as by its orders or runs alone, its mark
+                off as saved, says why its label shows (R11). */}
+            <PartnerMarks
+              value={{
+                isCustomer: form.isCustomer,
+                isSupplier: form.isSupplier,
+              }}
+              onChange={(marks) =>
+                setForm((current) => ({ ...current, ...marks }))
+              }
+              counted={{
+                customer: !!partner?.countsAsCustomer && !partner.isCustomer,
+                supplier: !!partner?.countsAsSupplier && !partner.isSupplier,
+              }}
             />
 
             <TextField

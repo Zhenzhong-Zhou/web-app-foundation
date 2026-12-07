@@ -2657,13 +2657,14 @@ Paper is checked first because it must not change at all.
   grey chip. A search that matches nothing says so, with Clear search,
   and an organization with no items says what to add first, with Add
   item.
-- **MC-1547** Partners has Search and a Retired quick filter with its count.
-  The search finds a partner by part of its name, its code or its tax ID.
+- **MC-1547** Partners has Search, Customers, Suppliers and a Retired
+  quick filter with its count. The search finds a partner by part of its
+  name, its code or its tax ID.
   Pressing Retired shows only Old Mill Herbs. Retired reads as a grey chip.
   With nothing typed, Partners lists by name, 明德药房 by its pinyin
   between Lakeshore Packaging and Northside Pharmacy, not after every
-  Latin name; New order's Partner, opened before anything is typed,
-  lists them in the same order.
+  Latin name; New order's Customer or supplier, opened before anything is
+  typed, lists them in the same order.
 - **MC-1548** On Locations, Holds stock is a quiet blue chip rather than a
   filled accent one, and Not available amber; an organization with no
   locations shows the empty message in the shared empty state.
@@ -6504,6 +6505,40 @@ site, after a deploy that changes the setting, the route or the relay.
   Encapsulation Ltd. under Suppliers, We make it ourselves still first.
   A reader without `partners.view` finds it greyed on We make it
   ourselves, as before. In Français: Fournisseurs; in 中文: 供应商.
+- **MC-4509** *(R4)* A partner's marks. As the demo Owner, on Partners,
+  Add partner: under Tax ID, They are, with two ticks, A customer, "We
+  sell to them.", and A supplier, "We buy from them, or they make goods
+  for us.", then "Optional. A mark only puts them first in the lists;
+  anyone can still be chosen."; nothing else says there is nothing to
+  pick. Add Westside Apothecary with A customer ticked: its row reads
+  Customer. Raise an order, Selling, and open Customer: Westside
+  Apothecary is among Customers at once. On its page, Customer beside
+  its name; Edit shows A customer ticked; untick it and Save: the label
+  goes, and its History says Customer, from Yes to No. In Français: Ce
+  partenaire est, Un client, "Nous lui vendons.", Un fournisseur; in 中文:
+  这个合作伙伴是, 客户, "我们卖给对方。", 供应商.
+- **MC-4510** *(R4, R11)* A label an order gives. As the demo Owner,
+  open Northside Pharmacy, which nobody ticked: Customer beside its name,
+  from its confirmed sales. Edit: A customer is not ticked, and under the
+  ticks "Counts as a customer already: a confirmed sale names them.",
+  read with A customer by a screen reader; tick it and the line goes;
+  Cancel. Precision Encapsulation Ltd.'s page reads Supplier, from its
+  purchases and its run, and its Edit says "Counts as a supplier already: a confirmed
+  purchase or a run names them."; Prospect Health Foods' reads neither,
+  and its Edit says neither line. In Français: "Compte déjà comme
+  client : une vente confirmée est à son nom."; in 中文:
+  "已算作客户：有已确认的销售订单卖给对方。".
+- **MC-4511** *(R12)* Partners' labels and filter. As the demo Owner, on
+  Partners, the column Customer or supplier reads Customer for Northside
+  Pharmacy, Supplier for Lakeshore Packaging and a dash for Prospect
+  Health Foods. Press Customers: only the customers, Lakeshore gone, and
+  the address ends `?kind=customer`; reload: still Customers. Press
+  Suppliers: only the suppliers, Customers no longer pressed; press it
+  again: everyone. With Customers pressed and `north` typed, Export: the
+  file holds the rows the list shows, Customer Yes on each. Pressed with
+  Retired too, a filter leaving nobody says "No partners match these
+  filters.". In Français: Clients, Fournisseurs, Client ou fournisseur;
+  in 中文: 客户, 供应商, 客户或供应商.
 
 ## Regressions
 
@@ -9633,3 +9668,9 @@ first.
   manufacturer puts the suppliers first, under We make it ourselves:
   MC-4508 added; MC-3904 and MC-R83 read the suppliers and Other
   partners where they read the partners.
+- 2026-12-06: ADR-026, amended for #818 (R4, R11, R12): Add a partner and
+  Edit tick a partner's marks under They are, Edit saying why a label
+  shows while its tick is off; a partner's page and Partners show the
+  labels Customer and Supplier; Partners narrows to the customers or the
+  suppliers, kept in the address, and its export follows: MC-4509 to
+  MC-4511 added; MC-1547 names the two filters and New order's field.

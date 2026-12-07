@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
@@ -9,7 +9,7 @@ import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { PartnersPage } from './partners-page';
 
-function partner(name: string): Partner {
+function partner(name: string, counts: Partial<Partner> = {}): Partner {
   return {
     id: name,
     name,
@@ -26,6 +26,7 @@ function partner(name: string): Partner {
     isSupplier: false,
     countsAsCustomer: false,
     countsAsSupplier: false,
+    ...counts,
   };
 }
 
@@ -33,9 +34,16 @@ function renderAt(address: string) {
   return renderWithAuth(
     <MemoryRouter initialEntries={[address]}>
       <PartnersPage />
+      <Address />
     </MemoryRouter>,
     { permissions: ['partners.view'] },
   );
+}
+
+/** The address as the list last wrote it. */
+function Address() {
+  const { search } = useLocation();
+  return <output aria-label="Address">{search}</output>;
 }
 
 const names = () =>
@@ -139,10 +147,109 @@ describe('PartnersPage', () => {
   });
 
   /**
-   * The export writes what the list shows (ADR-057): its search, and
-   * Retired, which the list applies itself.
+   * Each partner's labels (ADR-026, amended for #818, R4), by what the
+   * server says it counts as, its mark or its orders and runs: a column
+   * of its own, a dash for neither.
    */
-  it('exports what the list shows, its search and Retired', async () => {
+  it('shows each partner’s labels, Customer and Supplier, in a column of their own', async () => {
+    server.use(
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([
+          partner('Northside Pharmacy', { countsAsCustomer: true }),
+          partner('Prairie Naturals Wholesale', {
+            isCustomer: true,
+            countsAsCustomer: true,
+            countsAsSupplier: true,
+          }),
+          partner('Prospect Health Foods'),
+        ]),
+      ),
+    );
+
+    renderAt('/partners');
+    await screen.findByRole('link', { name: 'Northside Pharmacy' });
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Customer or supplier' }),
+    ).toBeVisible();
+    const labels = (name: string) =>
+      within(screen.getByRole('row', { name: new RegExp(name) })).getAllByRole(
+        'cell',
+      )[3].textContent;
+    expect(labels('Northside Pharmacy')).toBe('Customer');
+    expect(labels('Prairie Naturals Wholesale')).toBe('CustomerSupplier');
+    expect(labels('Prospect Health Foods')).toBe('—');
+  });
+
+  /**
+   * Customers or Suppliers (R12): asked of the server, which narrows by
+   * its one rule, and kept in the address as the search is, so Back from
+   * a partner and a link land on the list as it was. One at a time;
+   * pressed again, everyone.
+   */
+  it('narrows to the customers or the suppliers, asked of the server and kept in the address', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    server.use(
+      http.get('/api/v1/partners', ({ request }) => {
+        const kind = new URL(request.url).searchParams.get('kind');
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json(
+          kind === 'customer'
+            ? [partner('Northside Pharmacy', { countsAsCustomer: true })]
+            : kind === 'supplier'
+              ? [partner('Cascade Botanicals', { countsAsSupplier: true })]
+              : [],
+        );
+      }),
+    );
+
+    renderAt('/partners?kind=customer&search=north');
+    expect(
+      await screen.findByRole('link', { name: 'Northside Pharmacy' }),
+    ).toBeVisible();
+    expect(asked).toEqual(['?kind=customer&search=north']);
+    expect(screen.getByRole('button', { name: 'Customers' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Suppliers' }));
+    expect(
+      await screen.findByRole('link', { name: 'Cascade Botanicals' }),
+    ).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Address' })).toHaveTextContent(
+      '?kind=supplier&search=north',
+    );
+    expect(screen.getByRole('button', { name: 'Customers' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Suppliers' }));
+    expect(
+      await screen.findByText('Nothing matches that search.'),
+    ).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Address' })).toHaveTextContent(
+      '?search=north',
+    );
+  });
+
+  it('says no partner matches for a filter that leaves nobody', async () => {
+    server.use(http.get('/api/v1/partners', () => HttpResponse.json([])));
+
+    renderAt('/partners?kind=supplier');
+
+    expect(
+      await screen.findByText('No partners match these filters.'),
+    ).toBeVisible();
+  });
+
+  /**
+   * The export writes what the list shows (ADR-057): its search, its
+   * customers or suppliers, and Retired, which the list applies itself.
+   */
+  it('exports what the list shows, its search, Customers or Suppliers and Retired', async () => {
     const user = userEvent.setup();
     URL.createObjectURL = vi.fn(() => 'blob:export');
     URL.revokeObjectURL = vi.fn();
@@ -169,6 +276,16 @@ describe('PartnersPage', () => {
       await user.click(screen.getByRole('button', { name: 'Export' }));
 
       await expect.poll(() => exported).toEqual(['?retired=true&search=mill']);
+
+      await user.click(screen.getByRole('button', { name: 'Suppliers' }));
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+
+      await expect
+        .poll(() => exported)
+        .toEqual([
+          '?retired=true&search=mill',
+          '?kind=supplier&retired=true&search=mill',
+        ]);
     } finally {
       clicked.mockRestore();
     }

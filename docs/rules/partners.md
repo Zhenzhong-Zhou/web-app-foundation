@@ -18,16 +18,23 @@ kept is in the [README](README.md).
   [test](../../client/e2e/partners.spec.ts) "adds a partner and lists it" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 - **A partner may be marked a customer, a supplier, both or neither.**
-  Each mark is off until set, so a partner added without them has
-  neither; another field saved leaves them as they are. Nothing is hidden
-  and nothing refused for a mark, or for its absence. A mark sent as
-  anything but on or off is refused. A mark is one way a partner counts
-  as a customer or a supplier, below.
+  Add a partner and Edit ask They are, a tick for A customer and one for
+  A supplier, each with what it means, and say a mark is optional. Each
+  mark is off until set, so a partner added without them has neither;
+  another field saved leaves them as they are. Nothing is hidden and
+  nothing refused for a mark, or for its absence. A mark sent as anything
+  but on or off is refused. A mark is one way a partner counts as a
+  customer or a supplier, below.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
   [test](../../server/test/partners.e2e-spec.ts) "creates a partner marked a customer, a supplier, both or neither" ·
   [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a mark sent as null, or as anything but true or false, with a 400" ·
-  partly tested
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "asks They are, each mark with what it means, and says a mark is optional" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "adds a partner with the marks ticked, both, one or neither" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "starts from the marks as saved, and sends one set and one cleared" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add) ·
+  MC-4509
 - **A partner needs a name, and names need not be unique:** two branches
   of one company are two partners. A blank name is refused, and so is a
   name, or In use, sent as nothing on editing, the refusal naming the
@@ -84,6 +91,22 @@ kept is in the [README](README.md).
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
   [test](../../server/test/partners.e2e-spec.ts) "sends the marks alone to a reader without orders.view, and no run’s part without production.view" ·
   partly tested
+- **A partner shows what it counts as, Customer and Supplier, as labels
+  beside its name on its page and in a column of Partners,** a dash in
+  the column for neither. A label shows for a mark or for an order or a
+  run alike, so Edit says why under the ticks while a tick is off for a
+  partner that counts all the same: "Counts as a customer already: a
+  confirmed sale names them.", or "Counts as a supplier already: a
+  confirmed purchase or a run names them."; ticking it, or a mark already
+  saved, says nothing more. Unticking a mark takes away the mark, not
+  what the orders say.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows Customer and Supplier beside the name by what it counts as" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "shows each partner’s labels, Customer and Supplier, in a column of their own" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says why a label shows while its tick is off: a sale names them, a purchase or a run" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says nothing of orders for a partner counting by its mark alone, or not at all" ·
+  [Help](../../client/src/help/guides/en/partners.md#words-youll-meet-words) ·
+  MC-4510
 
 ## Changing or retiring a partner
 
@@ -229,10 +252,17 @@ kept is in the [README](README.md).
 - **Partners can be narrowed to the customers or the suppliers,** those
   who count as one by the rule above, a search finding among them; any
   other kind is refused. Without it, everyone is listed, marked or not.
+  On Partners it is Customers or Suppliers, one at a time, pressed again
+  for everyone, kept in the page's address beside the search; Retired
+  then narrows what it lists. A filter that leaves nobody says so.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
   [test](../../server/test/partners.e2e-spec.ts) "narrows the list to the customers or the suppliers by the same rule, hiding no one without it" ·
   [test](../../server/test/whole-list-search.e2e-spec.ts) "narrows a search to the customers or the suppliers, both holding, the closest first" ·
-  partly tested
+  [test](../../client/src/partners/partners-page.test.tsx) "narrows to the customers or the suppliers, asked of the server and kept in the address" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "says no partner matches for a filter that leaves nobody" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/partners.md#partners) ·
+  MC-1547
 - **Every partner picker finds a partner as Partners does, from the first
   character typed:** New order's Customer or Supplier, a sample's Given
   to, and Plan run's Contract manufacturer. Before anything is typed it
@@ -333,7 +363,7 @@ kept is in the [README](README.md).
   [test](../../server/test/exports.e2e-spec.ts) "writes partners with their billing address on one line" ·
   [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
   [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
-  [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search and Retired" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search, Customers or Suppliers and Retired" ·
   partly tested ·
   MC-1558
 - **The file says of each partner whether it counts as a customer and
