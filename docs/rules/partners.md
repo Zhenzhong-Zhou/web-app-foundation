@@ -445,10 +445,12 @@ kept is in the [README](README.md).
   or retired one of its addresses or contacts, and when, all on the
   partner's own History; and each export of the list, with how many rows,
   its filters and its search. Never what was typed into a partner, an
-  address or a contact.** A change of a mark says which, from and to, as
-  Customer or Supplier, Yes or No; a mark saved as it was says nothing.
+  address or a contact.** A partner's adding keeps both marks as added,
+  Customer and Supplier, Yes or No; a change of a mark says which, from
+  and to; a mark saved as it was says nothing.
   [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
   [test](../../server/test/audit-coverage.e2e-spec.ts) "audits every write route, or says why not" ·
   [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
+  [test](../../server/test/partners.e2e-spec.ts) "keeps both marks as added in the created entry, Customer Yes and Supplier No" ·
   partly tested

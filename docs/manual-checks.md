@@ -6540,7 +6540,8 @@ site, after a deploy that changes the setting, the route or the relay.
   Customer. Raise an order, Selling, and open Customer: Westside
   Apothecary is among Customers at once. On its page, Edit shows A
   customer ticked; untick it and Save: the label goes, and its History
-  says Customer, from Yes to No. In Français: Ce
+  says Customer, from Yes to No, below Partner created with Customer Yes
+  and Supplier No. In Français: Ce
   partenaire est, Un client, "Nous lui vendons.", Un fournisseur; in 中文:
   这个合作伙伴是, 客户, "我们卖给对方。", 供应商.
 - **MC-4510** *(R4, R11)* A label an order gives. As the demo Owner,

@@ -823,6 +823,30 @@ describe('Partners (e2e)', () => {
       });
     });
 
+    it('keeps both marks as added in the created entry, Customer Yes and Supplier No', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      const created = body<{ partner: PartnerResponse }>(
+        await alpha.agent
+          .post('/v1/partners')
+          .send({ ...partner, isCustomer: true })
+          .expect(201),
+      ).partner;
+
+      const [entry] = body<{
+        entries: { payload: unknown; details: unknown[] }[];
+      }>(
+        await alpha.agent
+          .get(`/v1/audit?action=partner.created&resourceId=${created.id}`)
+          .expect(200),
+      ).entries;
+      expect(entry.payload).toEqual({ isCustomer: true, isSupplier: false });
+      expect(entry.details).toMatchObject([
+        { field: 'Customer', value: { text: 'Yes' } },
+        { field: 'Supplier', value: { text: 'No' } },
+      ]);
+    });
+
     it('refuses a code already used by another partner', async () => {
       const alpha = await registerOrganization(app, 'alpha');
 

@@ -152,6 +152,12 @@ export class PartnersService {
         })
         .returning();
 
+      // Both marks as added, in the created entry, so History says what
+      // was ticked from the first (review 65).
+      recordContext({
+        isCustomer: partner.isCustomer,
+        isSupplier: partner.isSupplier,
+      });
       this.logger.log(`Partner ${partner.id} created`);
       return partner;
     } catch (error) {
