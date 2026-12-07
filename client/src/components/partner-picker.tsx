@@ -5,7 +5,7 @@ import {
   Box,
   TextField,
 } from '@mui/material';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type { Partner } from '../api/types.gen';
@@ -74,7 +74,7 @@ type Part = 'own' | 'first' | 'others' | 'fold';
  *
  * Takes and reports an id, '' for none, as VariantPicker does. Whether the
  * partner chosen is in the first group is `standingOf`, the picker's own
- * grouping, for a form's quiet line (NotYetLine).
+ * grouping, for a form's quiet line (`notYetLine`).
  *
  * `error` marks it refused by a form that checks itself (#310): invalid,
  * with `helperText` the refusal's words, read with it.
@@ -115,7 +115,7 @@ export function PartnerPicker({
   required?: boolean;
   disabled?: boolean;
   /** Said under it, and read with it (`aria-describedby`). */
-  helperText?: ReactNode;
+  helperText?: string;
   /** A refusal of what was chosen, said in `helperText` (WCAG 3.3.1). */
   error?: boolean;
 }) {

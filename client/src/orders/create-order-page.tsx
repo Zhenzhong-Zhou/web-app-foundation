@@ -25,7 +25,7 @@ import { useCan } from '../auth/permissions';
 import { chosenCardSx } from '../components/chosen-card';
 import { CurrencyField } from '../components/currency-field';
 import { FormError } from '../components/form-error';
-import { NotYetLine } from '../components/not-yet-line';
+import { notYetLine } from '../components/not-yet-line';
 import { PartnerPicker } from '../components/partner-picker';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { VariantPicker } from '../components/variant-picker';
@@ -35,7 +35,7 @@ import { forgetTicks } from '../inventory/reorder-ticks';
 import { api, isRevisionRefusal } from '../lib/api';
 import type { OrderDirection } from '../lib/api-names';
 import { BLANK_LINE, groupedNumberMessage, toApiDecimal } from '../lib/format';
-import { FIRST_FOR, standingOf } from '../lib/partner-kinds';
+import { FIRST_FOR } from '../lib/partner-kinds';
 import { type FieldMessages, useFormCheck } from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
@@ -605,11 +605,9 @@ export function CreateOrderPage() {
               helperText={
                 form.messages.partner
                   ? partnerMissing
-                  : partner &&
-                    direction &&
-                    standingOf(partner, FIRST_FOR[direction]) !== 'first' && (
-                      <NotYetLine direction={direction} partner={partner} />
-                    )
+                  : partner && direction
+                    ? notYetLine(intl, direction, partner)
+                    : undefined
               }
             />
 

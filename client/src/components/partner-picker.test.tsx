@@ -1,13 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useIntl } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
 import type { OrderDirection, PartnerKind } from '../lib/api-names';
 import { FIRST_FOR } from '../lib/partner-kinds';
 import { server } from '../test/setup';
-import { NotYetLine } from './not-yet-line';
+import { notYetLine } from './not-yet-line';
 import { PartnerPicker } from './partner-picker';
 
 function partner(
@@ -515,7 +516,29 @@ describe('PartnerPicker, putting the likely first', () => {
  * The quiet line (#818's R9): under the field once the partner chosen is
  * not in the first group, read with it, in four wordings; it stops nobody.
  */
-describe('NotYetLine', () => {
+describe('notYetLine', () => {
+  /** The picker with the line a form would give it, in the reader's words. */
+  function Quiet({
+    direction,
+    chosen,
+  }: {
+    direction: OrderDirection;
+    chosen: Partner;
+  }) {
+    const intl = useIntl();
+    return (
+      <PartnerPicker
+        id="picker"
+        label="Partner"
+        options={DIRECTORY}
+        first={FIRST_FOR[direction]}
+        value={chosen.id}
+        onChange={vi.fn()}
+        helperText={notYetLine(intl, direction, chosen)}
+      />
+    );
+  }
+
   it.each<{
     direction: OrderDirection;
     chosen: Partner;
@@ -548,17 +571,7 @@ describe('NotYetLine', () => {
   ])(
     'says, for a $direction to $chosen.name, that it would be a first',
     ({ direction, chosen, words }) => {
-      render(
-        <PartnerPicker
-          id="picker"
-          label="Partner"
-          options={DIRECTORY}
-          first={FIRST_FOR[direction]}
-          value={chosen.id}
-          onChange={vi.fn()}
-          helperText={<NotYetLine direction={direction} partner={chosen} />}
-        />,
-      );
+      render(<Quiet direction={direction} chosen={chosen} />);
 
       expect(box()).toHaveAccessibleDescription(words);
       expect(box()).toHaveAttribute('aria-invalid', 'false');
@@ -566,15 +579,19 @@ describe('NotYetLine', () => {
   );
 
   it('says nothing of a partner in the first group, one that is both among them', () => {
-    const { container } = render(
-      <>
-        <NotYetLine direction="sale" partner={CASCADIA} />
-        <NotYetLine direction="sale" partner={PRAIRIE} />
-        <NotYetLine direction="purchase" partner={PRAIRIE} />
-        <NotYetLine direction="purchase" partner={CASC} />
-      </>,
-    );
+    const said: (string | undefined)[] = [];
+    function Lines() {
+      const intl = useIntl();
+      said.push(
+        notYetLine(intl, 'sale', CASCADIA),
+        notYetLine(intl, 'sale', PRAIRIE),
+        notYetLine(intl, 'purchase', PRAIRIE),
+        notYetLine(intl, 'purchase', CASC),
+      );
+      return null;
+    }
+    render(<Lines />);
 
-    expect(container).toBeEmptyDOMElement();
+    expect(said).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
