@@ -38,7 +38,8 @@ describe('CreatePartnerDialog', () => {
         name: 'A supplier We buy from them, or they make goods for us.',
       }),
     ).not.toBeChecked();
-    expect(marks).toHaveTextContent(
+    // Read with the group, not only shown under it (review 44).
+    expect(marks).toHaveAccessibleDescription(
       'Optional. A mark only puts them first in the lists; anyone can still be chosen.',
     );
     // The line it replaces said there was nothing to pick.

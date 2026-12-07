@@ -98,7 +98,9 @@ export function PartnerMarks({
   );
 
   return (
-    <FormControl component="fieldset">
+    // The optional line read with the group, as New order's Direction
+    // reads its words (review 44).
+    <FormControl component="fieldset" aria-describedby={`${id}-help`}>
       <FormLabel component="legend" sx={{ mb: 0.5 }}>
         {intl.formatMessage({
           id: 'partners.marks.legend',
@@ -137,7 +139,7 @@ export function PartnerMarks({
             </FormHelperText>
           ),
       )}
-      <FormHelperText>
+      <FormHelperText id={`${id}-help`}>
         {intl.formatMessage({
           id: 'partners.marks.help',
           defaultMessage:

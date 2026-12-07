@@ -6529,8 +6529,8 @@ site, after a deploy that changes the setting, the route or the relay.
   Add partner: under Tax ID, They are, with two ticks, A customer, "We
   sell to them.", and A supplier, "We buy from them, or they make goods
   for us.", then "Optional. A mark only puts them first in the lists;
-  anyone can still be chosen."; nothing else says there is nothing to
-  pick. Add Westside Apothecary with A customer ticked: its page opens,
+  anyone can still be chosen.", which a screen reader reads with They
+  are; nothing else says there is nothing to pick. Add Westside Apothecary with A customer ticked: its page opens,
   Customer beside its name; Back returns to Partners, its row reading
   Customer. Raise an order, Selling, and open Customer: Westside
   Apothecary is among Customers at once. On its page, Edit shows A
