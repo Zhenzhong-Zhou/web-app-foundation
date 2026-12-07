@@ -256,15 +256,17 @@ kept is in the [README](README.md).
   in the two groups with nothing folded; when nobody the form offers is in
   the first group, the list is one run with no heading. Nobody is left out
   for what they count as. New order puts the customers first selling and
-  the suppliers first buying.
+  the suppliers first buying; the return with no purchase, whoever the
+  stock's receipt names, then the suppliers.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-picker-lists-the-likely-first-and-folds-the-rest-q11a-p3a-d2a) ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others in place by a tap, under their heading, choosing nothing and staying open" ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others by Enter, the keyboard on the first of them, sending nothing" ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists everyone in one run with no heading when nobody it is given is in the first group" ·
   [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
+  [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "puts whoever the stock was received from above the suppliers, the others folded" ·
   partly tested ·
-  MC-4502
+  MC-4502 · MC-4505
 
 ## A partner's price lists and document languages
 

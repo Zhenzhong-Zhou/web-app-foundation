@@ -6401,7 +6401,7 @@ site, after a deploy that changes the setting, the route or the relay.
   Inventaire, Hors commande, reçu de …"; in 中文: "PO-DEMO-17
   没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 …".
 
-## 45. Customers and suppliers on an order (ADR-026, amended for #818)
+## 45. Customers and suppliers wherever a partner is chosen (ADR-026, amended for #818)
 
 - **MC-4501** *(ADR-026, amended for #818, R2, R3, R8)* New order names
   its partner by the direction. As the demo Owner, Raise an order: the
@@ -6463,6 +6463,21 @@ site, after a deploy that changes the setting, the route or the relay.
   as invalid. In Français: "Choisissez un client ou un fournisseur.",
   "Ajoutez un article et sa quantité."; in 中文: "请选择客户或供应商。",
   "请添加物品及其数量。".
+- **MC-4505** *(R7, R10)* The return with no purchase. As the demo
+  Owner, on Inventory, Receive stock… 5 of SE-200MCG as a new lot, Which
+  delivery is this? Not on an order, Why Other, From Prospect Health
+  Foods; then that lot's Stock row's Actions › Return to supplier…:
+  Supplier reads Prospect Health Foods, "First in the list: whoever this
+  stock was received from."; opened, Prospect Health Foods first with no
+  heading, then Suppliers, Cascade Botanicals, Lakeshore Packaging and
+  Precision Encapsulation Ltd. among them, by name, then the row Other
+  partners with its count, Northside Pharmacy behind it. Clear Supplier
+  and press Raise return: under it, outlined in red, "Choose the supplier
+  the goods go back to.", focus on it, nothing raised; choose one and its
+  words go, the quantity's staying. Type a quantity: its words go. A
+  screen reader hears Supplier as invalid, its words with it. In
+  Français: Fournisseurs, Autres partenaires; in 中文: 供应商,
+  其他合作伙伴.
 
 ## Regressions
 
@@ -9578,3 +9593,8 @@ first.
 - 2026-12-06: #458's 30 (ADR-026, amended for #818, D4a): once raised, the
   order takes New order's place in the history however the form was
   opened, so Back never opens an empty form: MC-R129 added.
+- 2026-12-06: ADR-026, amended for #818 (R7, R10): the return with no
+  purchase puts its receipt's supplier, then the suppliers, first, and
+  marks a missing supplier at its field, each field's words going once it
+  changes: section 45 named for every place a partner is chosen, MC-4505
+  added.
