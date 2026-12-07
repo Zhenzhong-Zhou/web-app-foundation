@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useState } from 'react';
 
 /**
  * How focus reaches a field's visible control: the element with this id,
@@ -48,22 +48,14 @@ function focusOn(focus: FieldFocus) {
  * gives it to `check`, which says each message under its field and puts
  * focus on the first; a field's own `onChange` calls `clear` for it.
  *
- * `refused` is the field a refusal from the server names, focused each
- * time the server refuses it, as useFocusRefused does for a form not yet
- * on this hook. A form clears its refusal on each send, so a second one
- * focuses the field again; its words stay the form's to say there.
+ * A field the server refuses is useFocusRefused's for now: no form on
+ * this hook places one yet, and #310 adds it here when the first does
+ * (review 28 of #818's).
  */
 export function useFormCheck<Field extends string>(
   fields: Record<Field, FieldFocus>,
-  { refused = null }: { refused?: Field | null } = {},
 ): FormCheck<Field> {
   const [messages, setMessages] = useState<FieldMessages<Field>>({});
-
-  // An id, or a ref, each the same from one render to the next.
-  const refusedAt = refused ? fields[refused] : null;
-  useEffect(() => {
-    if (refusedAt) focusOn(refusedAt);
-  }, [refusedAt]);
 
   return {
     messages,

@@ -6,8 +6,8 @@ import { useEffect } from 'react';
  * their field"). A form clears its refusal on each send, so a second one
  * focuses the field again.
  *
- * A form on useFormCheck names the field there instead (`refused`); this
- * stays for NewPasswordField and Record output until #310 moves each.
+ * For NewPasswordField and Record output, and for a form on useFormCheck
+ * until #310 brings a server's refusal to the hook.
  */
 export function useFocusRefused(id: string, refused: boolean) {
   useEffect(() => {

@@ -1290,8 +1290,9 @@ Use these rather than writing the thing again on a page:
   (`noValidate`): given its fields in screen order, each with how focus
   reaches it, it holds each field's message, clears one when its field
   changes, and on a check that finds something says them all and focuses
-  the first field's visible control; it focuses a field the server refused
-  too. Receive stock, the return with no purchase and New order use it; the
+  the first field's visible control. A field the server refuses is
+  `useFocusRefused`'s until #310 brings it here. Receive stock, the return
+  with no purchase, New order, Add a partner and Edit a partner use it; the
   other dialogs move to it as they are next changed (the design language's
   "Refusals at their field"; #310).
 - **`treeOf`** (`lib/tree.ts`) for a tree the server sends flat, the

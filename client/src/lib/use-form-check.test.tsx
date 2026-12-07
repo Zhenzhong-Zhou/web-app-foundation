@@ -9,23 +9,17 @@ import { useFormCheck } from './use-form-check';
 /**
  * A form as Receive stock is: a field focused by its id, as a picker that
  * takes no ref; a select by MUI's handle, whose focus() is its box; a text
- * field by its input. `refused` stands for the field a server's refusal
- * names.
+ * field by its input.
  */
-function Form({
-  refused = null,
-  onSend = vi.fn(),
-}: {
-  refused?: 'name' | 'kind' | 'amount' | null;
-  onSend?: () => void;
-}) {
+function Form({ onSend = vi.fn() }: { onSend?: () => void }) {
   const [form, setForm] = useState({ name: '', kind: '', amount: '' });
   const kindRef = useRef<{ focus: () => void }>(null);
   const amountRef = useRef<HTMLInputElement>(null);
-  const fields = useFormCheck(
-    { name: 'form-name', kind: kindRef, amount: amountRef },
-    { refused },
-  );
+  const fields = useFormCheck({
+    name: 'form-name',
+    kind: kindRef,
+    amount: amountRef,
+  });
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -184,21 +178,5 @@ describe('useFormCheck', () => {
     expect(name()).not.toHaveAccessibleDescription('Type a name.');
     expect(kind()).not.toHaveAccessibleDescription('Choose a kind.');
     expect(amount()).not.toHaveAccessibleDescription('Type an amount.');
-  });
-
-  // As useFocusRefused does: a form clears its refusal on each send.
-  it('focuses the field a refusal from the server names, again on each refusal', () => {
-    const { rerender } = render(<Form />);
-    expect(document.body).toHaveFocus();
-
-    rerender(<Form refused="amount" />);
-    expect(amount()).toHaveFocus();
-
-    name().focus();
-    rerender(<Form refused={null} />);
-    expect(name()).toHaveFocus();
-
-    rerender(<Form refused="amount" />);
-    expect(amount()).toHaveFocus();
   });
 });
