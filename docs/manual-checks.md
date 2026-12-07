@@ -1117,7 +1117,7 @@ a second organization.
 ## 4. Buying
 
 - **MC-401** A purchase order: draft, add lines, confirm. A confirmed order's
-  lines cannot be edited.
+  quantity and price can be amended, no line added or removed (ADR-033).
 - **MC-402** Receive part of a line into a new lot with an expiry, then the
   rest into a second lot. The order shows each receipt, and Inventory shows
   both lots, each with the expiry typed — the same day on the lot trace.
