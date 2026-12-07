@@ -6561,7 +6561,7 @@ site, after a deploy that changes the setting, the route or the relay.
   client : une vente confirmée est à son nom."; in 中文:
   "已算作客户：有已确认的销售订单卖给对方。".
 - **MC-4511** *(R12)* Partners' labels and filter. As the demo Owner, on
-  Partners, the column Customer or supplier reads Customer for Northside
+  Partners, the column Counts as reads Customer for Northside
   Pharmacy, Granville Island Apothecary and Kitsilano Wellness Studio,
   Supplier for Lakeshore Packaging, Fraser Valley Labels and Okanagan
   Capsule Works, both, Customer and Supplier, for Burnaby Herbal Exchange,
@@ -6578,8 +6578,8 @@ site, after a deploy that changes the setting, the route or the relay.
   chip "Customers ×" shows under the row, and its × takes it off. Pressed
   with Retired too, a filter leaving nobody says "No partners match:
   Customers and Retired." with Show all partners, which clears both and
-  lists everyone. In Français: Clients, Fournisseurs, Client ou fournisseur;
-  in 中文: 客户, 供应商, 客户或供应商.
+  lists everyone. In Français: Clients, Fournisseurs, Compte comme;
+  in 中文: 客户, 供应商, 算作.
 
 ## Regressions
 

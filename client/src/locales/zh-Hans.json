@@ -1870,7 +1870,7 @@
   "partners.inUse": "使用中",
   "partners.label.customer": "客户",
   "partners.label.supplier": "供应商",
-  "partners.labels": "客户或供应商",
+  "partners.labels": "算作",
   "partners.marks.countsCustomer": "已算作客户：有已确认的销售订单卖给对方。",
   "partners.marks.countsSupplier": "已算作供应商：有已确认的采购订单向对方采购，或有生产订单由对方代工。",
   "partners.marks.customer": "客户",

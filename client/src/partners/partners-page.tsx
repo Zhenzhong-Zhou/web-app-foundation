@@ -264,9 +264,12 @@ export function PartnersPage() {
                   })}
                 </TableCell>
                 <TableCell>
+                  {/* What it counts as, by a mark or an order: the words
+                      of Edit's line, where "They are" names the ticks
+                      alone (review 49). */}
                   {intl.formatMessage({
                     id: 'partners.labels',
-                    defaultMessage: 'Customer or supplier',
+                    defaultMessage: 'Counts as',
                   })}
                 </TableCell>
                 <TableCell>

@@ -174,7 +174,7 @@ describe('PartnersPage', () => {
     await screen.findByRole('link', { name: 'Northside Pharmacy' });
 
     expect(
-      screen.getByRole('columnheader', { name: 'Customer or supplier' }),
+      screen.getByRole('columnheader', { name: 'Counts as' }),
     ).toBeVisible();
     const labels = (name: string) =>
       within(screen.getByRole('row', { name: new RegExp(name) })).getAllByRole(

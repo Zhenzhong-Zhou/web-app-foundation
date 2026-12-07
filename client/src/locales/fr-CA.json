@@ -1870,7 +1870,7 @@
   "partners.inUse": "En usage",
   "partners.label.customer": "Client",
   "partners.label.supplier": "Fournisseur",
-  "partners.labels": "Client ou fournisseur",
+  "partners.labels": "Compte comme",
   "partners.marks.countsCustomer": "Compte déjà comme client : une vente confirmée est à son nom.",
   "partners.marks.countsSupplier": "Compte déjà comme fournisseur : un achat confirmé ou un ordre de fabrication est à son nom.",
   "partners.marks.customer": "Un client",

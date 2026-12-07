@@ -1870,7 +1870,7 @@
   "partners.inUse": "In use",
   "partners.label.customer": "Customer",
   "partners.label.supplier": "Supplier",
-  "partners.labels": "Customer or supplier",
+  "partners.labels": "Counts as",
   "partners.marks.countsCustomer": "Counts as a customer already: a confirmed sale names them.",
   "partners.marks.countsSupplier": "Counts as a supplier already: a confirmed purchase or a run names them.",
   "partners.marks.customer": "A customer",
