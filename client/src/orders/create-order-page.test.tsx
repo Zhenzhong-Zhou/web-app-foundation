@@ -729,6 +729,36 @@ describe('CreateOrderPage checking itself', () => {
     expect(sent.body).toBeUndefined();
   });
 
+  /** Its item chosen, only its quantity missing: said at Quantity (review 41). */
+  it('focuses the first line’s quantity when its item is chosen and only the quantity is missing', async () => {
+    const sent = serve();
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Selling/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.click(screen.getByRole('button', { name: 'Raise as draft' }));
+
+    const quantity = screen.getByRole('textbox', { name: 'Quantity' });
+    expect(quantity).toHaveAccessibleDescription(
+      'Add an item and its quantity.',
+    );
+    expect(quantity).toHaveFocus();
+    expect(screen.getByRole('combobox', { name: 'Item' })).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(sent.body).toBeUndefined();
+
+    await user.type(quantity, '5');
+    expect(quantity).not.toHaveAccessibleDescription(
+      'Add an item and its quantity.',
+    );
+  });
+
   it('reads Raising… and cannot be pressed again while it saves', async () => {
     serve();
     let answer: () => void = () => undefined;

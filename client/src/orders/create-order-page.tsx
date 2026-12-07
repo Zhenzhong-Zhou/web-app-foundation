@@ -347,10 +347,16 @@ export function CreateOrderPage() {
    * line is checked at the first, the order needing one with its item and
    * its quantity; a field's words go once it changes.
    */
+  // The first line's Quantity when its item is chosen and only its
+  // quantity is missing, else its Item (review 41).
+  const quantityMissing =
+    !!lines[0].variant && !lines[0].quantityOrdered.trim();
   const form = useFormCheck<Checked>({
     direction: firstDirection,
     partner: 'order-partner',
-    lines: `order-line-${lines[0].key}`,
+    lines: quantityMissing
+      ? `order-line-${lines[0].key}-quantity`
+      : `order-line-${lines[0].key}`,
   });
   // By the direction as it stands, so choosing one after the press renames
   // the partner's refusal with its field.
@@ -753,11 +759,18 @@ export function CreateOrderPage() {
                       });
                       form.clear('lines');
                     }}
-                    error={index === 0 && !!form.messages.lines}
-                    helperText={index === 0 ? form.messages.lines : undefined}
+                    error={
+                      index === 0 && !quantityMissing && !!form.messages.lines
+                    }
+                    helperText={
+                      index === 0 && !quantityMissing
+                        ? form.messages.lines
+                        : undefined
+                    }
                   />
 
                   <TextField
+                    id={`order-line-${line.key}-quantity`}
                     label={intl.formatMessage({
                       id: 'inventory.quantity',
                       defaultMessage: 'Quantity',
@@ -772,10 +785,15 @@ export function CreateOrderPage() {
                     // Text, not number. A number input coerces through a
                     // double and strips a trailing zero that matters in a
                     // unit of measure.
+                    error={
+                      index === 0 && quantityMissing && !!form.messages.lines
+                    }
                     helperText={
-                      line.variant
-                        ? unitLabel(line.variant.unitOfMeasure, intl)
-                        : BLANK_LINE
+                      index === 0 && quantityMissing && form.messages.lines
+                        ? form.messages.lines
+                        : line.variant
+                          ? unitLabel(line.variant.unitOfMeasure, intl)
+                          : BLANK_LINE
                     }
                     sx={{ width: rem(140) }}
                   />

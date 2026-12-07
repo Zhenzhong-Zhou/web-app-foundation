@@ -66,7 +66,9 @@ authorization and its credit note are in
   sent, and each field says under it what it needs, in the field's word:
   "Choose Selling or Buying.", "Choose a customer.", "Choose a
   supplier." or "Choose a customer or supplier.", and "Add an item and
-  its quantity." at the first line; focus goes to the first, and a
+  its quantity." at the first line's Item, or at its Quantity when its
+  item is chosen and only the quantity is missing; focus goes to the
+  first, and a
   field's words go once it changes. A line is sent only with its item and
   its quantity, one with either alone left out where another is whole. A
   number written with a thousands separator is refused above the form.
@@ -75,6 +77,7 @@ authorization and its credit note are in
   [test](../../client/src/orders/create-order-page.test.tsx) "takes a field’s words away once it changes, the others staying, the partner’s in its new word" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the supplier when it alone is missing, in a purchase’s word" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s item when no line has an item and its quantity" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s quantity when its item is chosen and only the quantity is missing" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "raises nothing until Selling or Buying is chosen, said at the field" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "reads Raising… and cannot be pressed again while it saves" ·
   [test](../../client/e2e/orders.spec.ts) "New order › Press Raise as draft with nothing filled: each missing field says what it needs, nothing saved; focus on Direction" ·

@@ -6476,7 +6476,8 @@ site, after a deploy that changes the setting, the route or the relay.
   its quantity."; focus on Selling. Choose Buying: Direction's words go,
   and the field, now Supplier, reads "Choose a supplier."; the item's
   stay. Choose a supplier: its words go. Choose an item and press it
-  again: focus goes to the first line's Item, its words back. Type a
+  again: the words move under the first line's Quantity, outlined in red,
+  and focus goes there. Type a
   quantity of 1,000 and press it: refused above the form, as before;
   type 1000: the button reads Raising… while it saves, and the order
   opens. A screen reader hears each field's words with it and the field
