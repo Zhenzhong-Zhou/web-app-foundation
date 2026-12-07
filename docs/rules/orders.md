@@ -39,7 +39,8 @@ authorization and its credit note are in
   MC-401 · MC-4501
 - **New order names its partner by the direction: Customer when selling,
   Supplier when buying, Customer or supplier until one is chosen,** never
-  Partner, and its leave warning says the same word. Its list puts the
+  Partner, and its leave warning, and the note on a form filled from
+  Reorder, say the same word. Its list puts the
   customers first selling and the suppliers first buying, everyone else
   folded under Other partners and still there to choose, as Partners'
   rules say who counts as which; before a direction, one run by name.
@@ -49,6 +50,7 @@ authorization and its credit note are in
   the other way.
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--new-order-names-its-field-by-the-direction-and-says-a-first-q8a-q7a) ·
   [test](../../client/src/orders/create-order-page.test.tsx) "names the field Customer or supplier, then Customer selling and Supplier buying" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "says Choose the customer once switched to Selling, the supplier again on Buying" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "keeps the partner chosen when the direction changes, its line worked out again" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "says a first sale under a partner from Other partners, and raises it all the same" ·

@@ -268,6 +268,31 @@ describe('CreateOrderPage Partner', () => {
  * is saved until it is raised.
  */
 describe('CreateOrderPage filled from Reorder', () => {
+  /** Switched to Selling, the banner asks for the customer (review 66). */
+  it('says Choose the customer once switched to Selling, the supplier again on Buying', async () => {
+    serve();
+    renderPage(
+      fillState({
+        lines: [{ variantId: 'variant-plain', quantity: '2000.0000' }],
+      }),
+    );
+    const user = userEvent.setup();
+
+    await screen.findByText(/Choose the supplier, check the quantities/);
+    await user.click(screen.getByRole('radio', { name: /^Selling/ }));
+    expect(
+      screen.getByText(/Choose the customer, check the quantities/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Choose the supplier, check the quantities/),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /^Buying/ }));
+    expect(
+      screen.getByText(/Choose the supplier, check the quantities/),
+    ).toBeInTheDocument();
+  });
+
   it('opens as a purchase with a line per item at its suggestion, and raises them as typed', async () => {
     const sent = serve();
     renderPage(

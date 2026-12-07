@@ -477,14 +477,25 @@ export function CreateOrderPage() {
 
         {filledCount > 0 && (
           <Alert severity="info">
-            {intl.formatMessage(
-              {
-                id: 'orders.create.filled',
-                defaultMessage:
-                  'Filled from Reorder: {count, plural, one {# line at its suggested quantity} other {# lines at their suggested quantities}}. Choose the supplier, check the quantities and prices, then raise it as a draft.',
-              },
-              { count: filledCount },
-            )}
+            {/* In the order's word: switched to Selling, the customer
+                (review 66); a purchase reads as it did. */}
+            {direction === 'sale'
+              ? intl.formatMessage(
+                  {
+                    id: 'orders.create.filledSale',
+                    defaultMessage:
+                      'Filled from Reorder: {count, plural, one {# line at its suggested quantity} other {# lines at their suggested quantities}}. Choose the customer, check the quantities and prices, then raise it as a draft.',
+                  },
+                  { count: filledCount },
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'orders.create.filled',
+                    defaultMessage:
+                      'Filled from Reorder: {count, plural, one {# line at its suggested quantity} other {# lines at their suggested quantities}}. Choose the supplier, check the quantities and prices, then raise it as a draft.',
+                  },
+                  { count: filledCount },
+                )}
           </Alert>
         )}
 

@@ -5780,7 +5780,8 @@ site, after a deploy that changes the setting, the route or the relay.
   note: "Filled from Reorder: 2 lines at their suggested
   quantities. Choose the supplier, check the quantities and prices, then
   raise it as a draft.", in 中文 请选择供应商, and two lines, D3-1000-120 at 96 and ELDER-250
-  at 134. Nothing is saved yet: Cancel goes back to Reorder, on
+  at 134; choose Selling and the note says "Choose the customer", in 中文
+  请选择客户, then Buying again. Nothing is saved yet: Cancel goes back to Reorder, on
   Low stock, as it was. Raise it again, choose Prairie and Raise as
   draft: the order opens as a draft, and Back returns to Reorder,
   not to New order filled in again; there, both rows' In draft reads Drafted in
