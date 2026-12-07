@@ -72,7 +72,7 @@ import { PLANS_SUFFIX, REPORTS } from './report';
  * Usage, from `server/`, against the volume seed's database (README):
  *
  *     NODE_ENV=test DATABASE_URL_TEST=$PERF_DB npm run perf:plans
- *     ... npm run perf:plans -- --scale large --min-rows 50000
+ *     ... npm run perf:plans -- --scale large
  *
  * Large means at least --min-rows rows (default 10,000) by the planner's own
  * estimate, after a fresh ANALYZE. Below that a sequential scan is often the
@@ -99,9 +99,22 @@ const EVERY_PART = { places: true, orders: true, runs: true, partners: true };
 
 /**
  * Sequential scans that are the decision, not an accident. Each says why,
- * so the next person can tell whether the reason still holds.
+ * so the next person can tell whether the reason still holds. An entry with
+ * no probe holds for every probe.
  */
-const ALLOWED: { probe: string; table: string; reason: string }[] = [
+const ALLOWED: { probe?: string; table: string; reason: string }[] = [
+  {
+    table: 'code_facts',
+    reason:
+      'The kept facts hold a row for each item of each organization, and ' +
+      'with five organizations one holds a fifth of the table (25,005 ' +
+      'rows at large), so the planner rightly reads it whole, in 1 to 2 ' +
+      'ms. Its primary key (organization_id, variant_id) serves one ' +
+      'organization once there are many: tried at large with ' +
+      'enable_seqscan off, every probe that scans it plans a bitmap scan ' +
+      'of code_facts_pkey instead, in about the same time (stock by code: 1.0 ' +
+      'ms against 1.5).',
+  },
   ...['valuation_pools', 'lots', 'product_variants'].map((table) => ({
     probe: 'valuation export',
     table,
@@ -1544,7 +1557,8 @@ async function explain(
         ...scan,
         allowed: ALLOWED.some(
           (entry) =>
-            entry.probe === statement.probe && entry.table === scan.table,
+            (entry.probe === undefined || entry.probe === statement.probe) &&
+            entry.table === scan.table,
         ),
       }));
 
@@ -1655,7 +1669,7 @@ function summary(
   for (const entry of ALLOWED) {
     lines.push(
       '',
-      `Allowed: ${entry.probe} on ${entry.table}. ${entry.reason}`,
+      `Allowed: ${entry.probe ?? 'every probe'} on ${entry.table}. ${entry.reason}`,
     );
   }
 
