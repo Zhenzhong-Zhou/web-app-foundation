@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, getTableColumns, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, type SQL, sql } from 'drizzle-orm';
 
 import { EXPORT_LIMIT } from '../../common/export';
 import { namePinyin, pinyinOf } from '../../common/pinyin';
@@ -22,7 +22,12 @@ import type { ExportPartnersDto } from './dto/export-partners.dto';
 import type { ListPartnersDto } from './dto/list-partners.dto';
 import type { Partner, PartnerDetail } from './dto/partner-response.dto';
 import type { UpdatePartnerDto } from './dto/update-partner.dto';
-import { countsAs, countsOf, type PartnerSight } from './partner-kinds';
+import {
+  countsAs,
+  countsOf,
+  type PartnerKind,
+  type PartnerSight,
+} from './partner-kinds';
 import { partnerRank, partnerRecordMatches } from './partner-search';
 import { addressOf, contactOf, partnerOf } from './partner-views';
 
@@ -59,20 +64,9 @@ export class PartnersService {
 
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const rows = await tx
-        .select({
-          ...getTableColumns(partners),
-          ...countsOf(organizationId, sight),
-        })
+        .select(partnerRead(organizationId, sight))
         .from(partners)
-        .where(
-          and(
-            eq(partners.organizationId, organizationId),
-            terms ? partnerRecordMatches(terms) : undefined,
-            query.kind
-              ? countsAs(query.kind, organizationId, sight)
-              : undefined,
-          ),
-        )
+        .where(listWhere(organizationId, terms, query.kind, sight))
         .orderBy(...partnerOrder(terms));
       return rows.map(partnerOf);
     });
@@ -116,11 +110,7 @@ export class PartnersService {
         .from(partners)
         .where(
           and(
-            eq(partners.organizationId, organizationId),
-            terms ? partnerRecordMatches(terms) : undefined,
-            query.kind
-              ? countsAs(query.kind, organizationId, sight)
-              : undefined,
+            listWhere(organizationId, terms, query.kind, sight),
             query.retired === 'true' ? eq(partners.isActive, false) : undefined,
           ),
         )
@@ -135,10 +125,7 @@ export class PartnersService {
       eq(partners.id, partnerId),
     );
 
-    if (!partner)
-      throw new NotFoundException(
-        t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
-      );
+    if (!partner) throw noSuchPartner();
 
     return partner;
   }
@@ -196,10 +183,7 @@ export class PartnersService {
       eq(partners.id, partnerId),
     );
 
-    if (!existing)
-      throw new NotFoundException(
-        t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
-      );
+    if (!existing) throw noSuchPartner();
 
     // The pair as it will stand (ADR-054): a side left out keeps its value.
     assertLanguagePair(
@@ -294,10 +278,7 @@ export class PartnersService {
   ): Promise<PartnerDetail> {
     const [partner] = await this.tenantDb.transaction((tx, organizationId) =>
       tx
-        .select({
-          ...getTableColumns(partners),
-          ...countsOf(organizationId, sight),
-        })
+        .select(partnerRead(organizationId, sight))
         .from(partners)
         .where(
           and(
@@ -307,10 +288,7 @@ export class PartnersService {
         ),
     );
 
-    if (!partner)
-      throw new NotFoundException(
-        t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
-      );
+    if (!partner) throw noSuchPartner();
 
     // Two queries, not a join: a join across both children multiplies rows
     // (three addresses and four contacts is twelve rows to de-duplicate in
@@ -344,4 +322,53 @@ function partnerOrder(terms: SearchTerms | null): SQL[] {
   return terms
     ? [partnerRank(terms), byName, asc(partners.id)]
     : [byName, asc(partners.id)];
+}
+
+/**
+ * A partner as the API sends it (ADR-068), its declared fields and never
+ * the row, with what it counts as by what the reader may see: the list's
+ * read and the detail's, one shape.
+ */
+function partnerRead(organizationId: string, sight: PartnerSight) {
+  return {
+    id: partners.id,
+    name: partners.name,
+    code: partners.code,
+    taxId: partners.taxId,
+    salePriceListId: partners.salePriceListId,
+    purchasePriceListId: partners.purchasePriceListId,
+    documentLanguage: partners.documentLanguage,
+    documentSecondLanguage: partners.documentSecondLanguage,
+    minDaysLeft: partners.minDaysLeft,
+    notes: partners.notes,
+    isActive: partners.isActive,
+    isCustomer: partners.isCustomer,
+    isSupplier: partners.isSupplier,
+    ...countsOf(organizationId, sight),
+  };
+}
+
+/**
+ * The partners the list shows, which its export writes too (ADR-057): the
+ * organization's, those its search finds, and with a kind those who count
+ * as one, by what the reader may see.
+ */
+function listWhere(
+  organizationId: string,
+  terms: SearchTerms | null,
+  kind: PartnerKind | undefined,
+  sight: PartnerSight,
+): SQL | undefined {
+  return and(
+    eq(partners.organizationId, organizationId),
+    terms ? partnerRecordMatches(terms) : undefined,
+    kind ? countsAs(kind, organizationId, sight) : undefined,
+  );
+}
+
+/** Another organization's partner, or none, reads as not found. */
+function noSuchPartner(): NotFoundException {
+  return new NotFoundException(
+    t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
+  );
 }
