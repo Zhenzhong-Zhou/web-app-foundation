@@ -34,17 +34,19 @@ export class UpdatePartnerDto {
   @MaxLength(200)
   name?: string;
 
+  /** Null clears it, as Edit does when it is emptied (#307's 2). */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(64)
-  code?: string;
+  code?: string | null;
 
+  /** Null clears it, as `code`. */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(64)
-  taxId?: string;
+  taxId?: string | null;
 
   /** ADR-049. Null clears it; the service checks the list's direction. */
   @IsOptional()
@@ -55,11 +57,12 @@ export class UpdatePartnerDto {
   @IsUUID()
   purchasePriceListId?: string | null;
 
+  /** Null clears it, as `code`. */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(1000)
-  notes?: string;
+  notes?: string | null;
 
   /** Never null, as `name`. */
   @ValidateIf((_object, value: unknown) => value !== undefined)

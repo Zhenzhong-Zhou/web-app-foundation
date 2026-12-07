@@ -23233,11 +23233,17 @@
             "maxLength": 200
           },
           "code": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 64
           },
           "taxId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 64
           },
           "salePriceListId": {
@@ -23255,7 +23261,10 @@
             "format": "uuid"
           },
           "notes": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 1000
           },
           "isActive": {

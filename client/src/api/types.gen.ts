@@ -3147,11 +3147,11 @@ export type PartnerEnvelope = {
 
 export type UpdatePartnerDto = {
   name?: string;
-  code?: string;
-  taxId?: string;
+  code?: string | null;
+  taxId?: string | null;
   salePriceListId?: string | null;
   purchasePriceListId?: string | null;
-  notes?: string;
+  notes?: string | null;
   isActive?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
