@@ -1883,6 +1883,7 @@
   "partners.minDaysLeft": "批次所需剩余天数",
   "partners.minDaysLeft.help": "适用于拒收临近过期库存的客户：剩余天数更少的批次不会为其订单拣货。留空表示不限。",
   "partners.minDaysLeft.shown": "客户要求发给它的每个批次剩余 {days} 天。剩余天数更少的批次不会为其订单拣货。",
+  "partners.minDaysLeft.wrong": "请输入 1 到 3650 之间的整数，或留空。",
   "partners.name.help": "名称不要求唯一——同一公司的两个分支即两个合作伙伴。",
   "partners.needsName": "请填写名称。",
   "partners.noCodeOrTaxId": "无编码或税号",

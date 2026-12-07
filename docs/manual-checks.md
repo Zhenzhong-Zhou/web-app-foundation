@@ -6591,6 +6591,15 @@ site, after a deploy that changes the setting, the route or the relay.
   Customers and Retired." with Show all partners, which clears both and
   lists everyone. In Français: Clients, Fournisseurs, Compte comme;
   in 中文: 客户, 供应商, 算作.
+- **MC-4512** *(#818's second review, B)* Days left refused at its
+  field, in each browser: Chrome, Safari and Firefox, at least. As the
+  demo Owner, open Harbour Health, Edit, and type 3e in Days left needed
+  on a lot, then Save: "Type a whole number from 1 to 3650, or leave it
+  empty." under the field, outlined in red, focus there, the dialog open
+  and nothing saved. The same for 0, 3651 and 1.5. Type 30 and Save:
+  saved, the page reading 30 days; Edit, empty it and Save: none again.
+  In Français « Saisissez un nombre entier de 1 à 3650, ou laissez-le
+  vide. »; in 中文 请输入 1 到 3650 之间的整数，或留空。
 
 ## Regressions
 

@@ -31,6 +31,19 @@ export interface FormCheck<Field extends string> {
   reset: () => void;
 }
 
+/**
+ * An entry the browser holds but cannot read (`validity.badInput`), as a
+ * date typed in part or a number with a letter in it, in the field with
+ * this id: its value reads as empty, so a form that checks itself
+ * (`noValidate`) refuses it at its field, never sending it as nothing
+ * (the design language's "Refusals at their field"). False for a field
+ * that is not an input, or not there.
+ */
+export function unreadableEntry(id: string): boolean {
+  const field = document.getElementById(id);
+  return field instanceof HTMLInputElement && field.validity.badInput;
+}
+
 function focusOn(focus: FieldFocus) {
   if (typeof focus === 'string') document.getElementById(focus)?.focus();
   else focus.current?.focus();

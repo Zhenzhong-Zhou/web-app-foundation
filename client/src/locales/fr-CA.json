@@ -1883,6 +1883,7 @@
   "partners.minDaysLeft": "Jours restants exigés sur un lot",
   "partners.minDaysLeft.help": "Pour un client qui refuse le stock proche de sa péremption : un lot qui a moins de jours restants n’est pas prélevé pour ses commandes. Laissez vide pour aucun.",
   "partners.minDaysLeft.shown": "Le client exige {days, plural, one {# jour restant} other {# jours restants}} sur chaque lot qui lui est envoyé. Un lot qui en a moins n’est pas prélevé pour ses commandes.",
+  "partners.minDaysLeft.wrong": "Saisissez un nombre entier de 1 à 3650, ou laissez-le vide.",
   "partners.name.help": "Les noms ne sont pas uniques — deux succursales d’une même entreprise sont deux partenaires.",
   "partners.needsName": "Donnez-lui un nom.",
   "partners.noCodeOrTaxId": "Aucun code ni numéro d’identification fiscale",

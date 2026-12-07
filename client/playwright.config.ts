@@ -51,7 +51,7 @@ const DEV_SERVER = Boolean(process.env.E2E_DEV_SERVER);
 
 /** The specs WebKit and Firefox run besides Chromium (projects, below). */
 const EVERY_ENGINE =
-  /(?:accessibility|document-refusals|page-frame|sign-in-return)\.spec\.ts/;
+  /(?:accessibility|document-refusals|page-frame|sign-in-return|unreadable-entries)\.spec\.ts/;
 
 /**
  * What the client is given, built or on the dev server: vite.config.ts

@@ -175,6 +175,59 @@ describe('EditPartnerDialog', () => {
     await expect.poll(() => sent.length).toBe(1);
   });
 
+  /**
+   * Days left checks itself, its bounds the browser's before noValidate:
+   * a whole number from 1 to 3650, an entry the browser cannot read
+   * refused too, never sent as none (second review's B). jsdom reports no
+   * unreadable entry, so the field says it has one here; the browsers'
+   * own is the browser test's.
+   */
+  it('refuses Days left outside 1 to 3650, a fraction, or an entry the browser cannot read, under the field, nothing sent', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/partners/partner-1', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    render(
+      <EditPartnerDialog
+        partner={PARTNER}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    const days = screen.getByLabelText('Days left needed on a lot');
+    const wrong = 'Type a whole number from 1 to 3650, or leave it empty.';
+
+    for (const typed of ['0', '3651', '1.5']) {
+      await user.clear(days);
+      await user.type(days, typed);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(days).toHaveFocus();
+      expect(days).toHaveAccessibleDescription(wrong);
+      expect(days).toHaveAttribute('aria-invalid', 'true');
+    }
+
+    await user.clear(days);
+    Object.defineProperty(days, 'validity', {
+      configurable: true,
+      value: { badInput: true },
+    });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(days).toHaveAccessibleDescription(wrong);
+    expect(sent).toEqual([]);
+
+    Reflect.deleteProperty(days, 'validity');
+    await user.type(days, '3650');
+    expect(days).not.toHaveAccessibleDescription(wrong);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ minDaysLeft: 3650 });
+  });
+
   it('says nothing of orders for a partner counting by its mark alone, or not at all', () => {
     const { unmount } = render(
       <EditPartnerDialog
