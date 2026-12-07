@@ -110,11 +110,15 @@ kept is in the [README](README.md).
 
 ## Changing or retiring a partner
 
-- **Edit changes a partner's name, code, tax ID and notes, but an emptied
-  Code, Tax ID or Notes is left as it was.** Once given, each can be
-  changed on the screen, not cleared.
+- **Edit changes a partner's name, code, tax ID and notes, and an
+  emptied Code, Tax ID or Notes is cleared,** one of spaces alone with
+  it; a field left as it was stays.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
-  no test
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-rides-along) ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "empties a code, a tax ID or notes, each cleared sent as none" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "sends a code, a tax ID and notes left alone as they were" ·
+  [test](../../server/test/partners.e2e-spec.ts) "empties a code, a tax ID or notes sent as null" ·
+  MC-R130
 - **A partner is retired, never deleted.** Turning off In use keeps them in
   Partners, marked Retired, and readable on every record that names them;
   turning it on again brings them back. Nobody may delete a partner.

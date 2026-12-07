@@ -6545,6 +6545,12 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R130** *(Edit could not empty a partner's code, tax ID or notes,
+  #307's 2)* As the demo Owner, on Partners, add Emptied Co with a Code,
+  a Tax ID and Notes. On its page, Edit: empty all three and Save: the
+  line under its name reads "No code or tax ID", and Notes is gone. Edit
+  again: the three are empty.
+
 - **MC-R129** *(Back after Raise as draft opened New order again, empty,
   #458's 30)* As the demo Owner, press Raise an order on Home, choose
   Selling, a customer, an item and a quantity, and press Raise as draft:
@@ -9674,3 +9680,6 @@ first.
   labels Customer and Supplier; Partners narrows to the customers or the
   suppliers, kept in the address, and its export follows: MC-4509 to
   MC-4511 added; MC-1547 names the two filters and New order's field.
+- 2026-12-06: #307's 2 (ADR-026, amended for #818, D3a): Edit empties a
+  partner's code, tax ID or notes, where an emptied one kept its old
+  value: MC-R130 added.

@@ -71,16 +71,14 @@ export function EditPartnerDialog({
         body: JSON.stringify({
           name: form.name,
           /**
-           * Emptying a field leaves the stored value alone rather than
-           * clearing it, since '' would store a blank the unique index still
-           * treats as a value. Null is not refused: UpdatePartnerDto's
-           * @IsOptional() lets it through, as minDaysLeft clears with it
-           * below. Whether Edit should clear a code, a tax ID or notes is
-           * #307's to decide.
+           * Emptied, each clears (#307's 2): sent as null, never '', which
+           * would store a blank the unique index still treats as a code.
+           * UpdatePartnerDto's @IsOptional() takes null for these three,
+           * nullable columns, as minDaysLeft clears with it below.
            */
-          code: form.code || undefined,
-          taxId: form.taxId || undefined,
-          notes: form.notes || undefined,
+          code: form.code.trim() || null,
+          taxId: form.taxId.trim() || null,
+          notes: form.notes.trim() || null,
           // Emptied, it clears: no minimum, as before (ADR-097, 2a).
           minDaysLeft:
             form.minDaysLeft.trim() === '' ? null : Number(form.minDaysLeft),

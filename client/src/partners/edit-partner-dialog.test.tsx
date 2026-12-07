@@ -174,4 +174,71 @@ describe('EditPartnerDialog', () => {
     );
     expect(screen.queryByText(/already/)).not.toBeInTheDocument();
   });
+
+  /**
+   * #307's 2: Edit could change a code, a tax ID or notes but never
+   * empty one, the emptied field sent as nothing and the old value kept.
+   * Emptied, each is sent as null, which clears it; one left alone is
+   * sent as it was.
+   */
+  it('empties a code, a tax ID or notes, each cleared sent as none', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/partners/partner-1', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <EditPartnerDialog
+        partner={{
+          ...PARTNER,
+          code: 'HARBOUR',
+          taxId: '123456789RT0001',
+          notes: 'Deliveries before noon.',
+        }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await user.clear(screen.getByLabelText('Code'));
+    await user.clear(screen.getByLabelText('Tax ID'));
+    await user.clear(screen.getByLabelText('Notes'));
+    await user.type(screen.getByLabelText('Notes'), '   ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ code: null, taxId: null, notes: null });
+  });
+
+  it('sends a code, a tax ID and notes left alone as they were', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.patch('/api/v1/partners/partner-1', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    render(
+      <EditPartnerDialog
+        partner={{ ...PARTNER, code: 'HARBOUR', taxId: '123456789RT0001' }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({
+      code: 'HARBOUR',
+      taxId: '123456789RT0001',
+      notes: null,
+    });
+  });
 });

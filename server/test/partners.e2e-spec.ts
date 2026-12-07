@@ -716,6 +716,37 @@ describe('Partners (e2e)', () => {
       expect(row).toMatchObject({ name: 'Acme Supplies', isActive: true });
     });
 
+    // Edit sends a field it emptied as null, which clears it (#307's 2):
+    // the three are nullable, so IsOptional takes null, and the partial
+    // unique index leaves any number of partners without a code.
+    it('empties a code, a tax ID or notes sent as null', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+
+      const created = body<{ partner: PartnerResponse }>(
+        await alpha.agent
+          .post('/v1/partners')
+          .send({ ...partner, notes: 'Deliveries before noon.' })
+          .expect(201),
+      ).partner;
+
+      await alpha.agent
+        .patch(`/v1/partners/${created.id}`)
+        .send({ code: null, taxId: null, notes: null })
+        .expect(204);
+
+      const [row] = await db.select().from(partners);
+      expect(row).toMatchObject({
+        name: 'Acme Supplies',
+        code: null,
+        taxId: null,
+        notes: null,
+      });
+      const read = body<PartnerResponse>(
+        await alpha.agent.get(`/v1/partners/${created.id}`).expect(200),
+      );
+      expect(read).toMatchObject({ code: null, taxId: null });
+    });
+
     it('sets and clears a mark, and History says which, from and to', async () => {
       const alpha = await registerOrganization(app, 'alpha');
 
