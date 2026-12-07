@@ -8,11 +8,10 @@ import {
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import {
-  type FieldValues,
+  fromTo,
   recordContext,
   recordUnchanged,
 } from '../../core/audit/audit-context';
-import type { AuditField } from '../../core/audit/audit-fields';
 import { isUniqueViolation } from '../../database/errors';
 import { lotFormerCodes, lots, productVariants } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -307,12 +306,4 @@ export class LotsService {
       return { marked };
     });
   }
-}
-
-/**
- * A field Edit lot details changed, `{ from, to }` under its audit key, or
- * nothing where it stayed as it was.
- */
-function fromTo(key: AuditField, from: unknown, to: unknown): FieldValues {
-  return to === undefined || to === from ? {} : { [key]: { from, to } };
 }

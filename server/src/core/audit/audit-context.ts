@@ -73,6 +73,18 @@ export function recordContext(values: FieldValues): void {
 }
 
 /**
+ * A field a save changed, `{ from, to }` under its audit key, for
+ * recordContext; nothing where it was not sent or stayed as it was.
+ */
+export function fromTo(
+  key: AuditField,
+  from: unknown,
+  to: unknown,
+): FieldValues {
+  return to === undefined || to === from ? {} : { [key]: { from, to } };
+}
+
+/**
  * Records that the handler wrote nothing, so the request leaves no row.
  *
  * For a save the payload cannot judge: a field kept out of the log by name,
