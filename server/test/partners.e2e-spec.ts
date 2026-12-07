@@ -602,6 +602,17 @@ describe('Partners (e2e)', () => {
         .expect(200);
       expect(file.text).toContain('Marked Customer');
       expect(file.text).not.toContain('Buys From Us');
+
+      // The file's Customer and Supplier columns by the same sight: only a
+      // reader who may see orders is told a sale makes Buys From Us one.
+      const columnsOf = async (reader: typeof directory) =>
+        (await reader.get('/v1/partners/export').expect(200)).text
+          .split('\r\n')
+          .find((line) => line.startsWith('Buys From Us,'))
+          ?.split(',')
+          .slice(3, 5);
+      expect(await columnsOf(directory)).toEqual(['No', 'No']);
+      expect(await columnsOf(sales)).toEqual(['Yes', 'No']);
     });
 
     it('narrows the list to the customers or the suppliers by the same rule, hiding no one without it', async () => {
