@@ -11,13 +11,11 @@ import {
 import { useId } from 'react';
 import { useIntl } from 'react-intl';
 
+import type { Partner } from '../api/types.gen';
 import type { PartnerKind } from '../lib/api-names';
 
 /** A partner's two marks, as Add a partner and Edit hold them. */
-export interface Marks {
-  isCustomer: boolean;
-  isSupplier: boolean;
-}
+export type Marks = Pick<Partner, 'isCustomer' | 'isSupplier'>;
 
 const MARK_OF: Record<PartnerKind, keyof Marks> = {
   customer: 'isCustomer',
