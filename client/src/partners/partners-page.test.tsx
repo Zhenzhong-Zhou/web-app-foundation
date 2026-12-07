@@ -11,6 +11,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import { ToastProvider } from '../components/toast-provider';
 import { partnerRow } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -392,17 +393,22 @@ describe('PartnersPage', () => {
     server.use(
       http.get('/api/v1/partners', () => HttpResponse.json([])),
       http.post('/api/v1/partners', () =>
-        HttpResponse.json({ partner: { id: 'partner-9' } }, { status: 201 }),
+        HttpResponse.json(
+          { partner: { id: 'partner-9', name: 'Westside Apothecary' } },
+          { status: 201 },
+        ),
       ),
     );
 
     renderWithAuth(
-      <MemoryRouter initialEntries={['/partners']}>
-        <Routes>
-          <Route path="/partners" element={<PartnersPage />} />
-          <Route path="/partners/:id" element={<PartnerPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/partners']}>
+          <Routes>
+            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/partners/:id" element={<PartnerPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
       { permissions: ['partners.view', 'partners.create'] },
     );
     await user.click(
@@ -420,6 +426,10 @@ describe('PartnersPage', () => {
     expect(
       await screen.findByRole('status', { name: 'Where' }),
     ).toHaveTextContent('/partners/partner-9');
+    // The message names what was added, as Add item's (review 63).
+    expect(
+      await screen.findByText('Added “Westside Apothecary”.'),
+    ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(

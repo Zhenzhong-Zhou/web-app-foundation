@@ -1818,7 +1818,7 @@
   "orders.void.warning": "Only for a box that has not left. Everything on it goes back where it came from and the order can ship again. The shipment stays on the order, struck through, with your reason. If the box did leave and came back, take a return instead.",
   "orders.void.why.help": "Customer cancelled before pickup, recorded on the wrong order, clicked too early.",
   "partners.add": "Add partner",
-  "partners.added": "Partner added",
+  "partners.added": "Added “{name}”.",
   "partners.address.add": "Add address",
   "partners.address.addTitle": "Add an address",
   "partners.address.billing": "Billing",

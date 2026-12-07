@@ -1818,7 +1818,7 @@
   "orders.void.warning": "Utilisez cette option seulement si le colis n’a pas quitté l’entrepôt. Les articles retournent à leur emplacement d’origine et la commande peut être expédiée de nouveau. L’expédition reste dans l’historique de la commande, barrée et accompagnée de votre motif. Si le colis est parti puis revenu, enregistrez plutôt un retour.",
   "orders.void.why.help": "Le client a annulé avant le ramassage; l’expédition a été enregistrée sur la mauvaise commande; vous avez cliqué trop tôt.",
   "partners.add": "Ajouter un partenaire",
-  "partners.added": "Partenaire ajouté",
+  "partners.added": "« {name} » ajouté.",
   "partners.address.add": "Ajouter une adresse",
   "partners.address.addTitle": "Ajouter une adresse",
   "partners.address.billing": "Facturation",

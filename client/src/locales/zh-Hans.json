@@ -1818,7 +1818,7 @@
   "orders.void.warning": "仅适用于货物尚未实际发出的情况。作废后，货物会退回原来的库位，订单可以再次发货。此次发货记录仍留在订单中，以删除线标出，并附上您填写的原因。如果货物已经发出后又退回，请办理退货。",
   "orders.void.why.help": "客户在取件前取消、发货记错订单，或过早点击了发货按钮。",
   "partners.add": "添加合作伙伴",
-  "partners.added": "合作伙伴已添加",
+  "partners.added": "已添加“{name}”。",
   "partners.address.add": "添加地址",
   "partners.address.addTitle": "添加地址",
   "partners.address.billing": "账单",

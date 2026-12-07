@@ -8,7 +8,7 @@ import {
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
-import type { PartnerEnvelope } from '../api/types.gen';
+import type { Partner, PartnerEnvelope } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
@@ -37,16 +37,19 @@ export function CreatePartnerDialog({
   const [form, setForm] = useState(EMPTY);
   const [marks, setMarks] = useState(NO_MARKS);
 
-  const { submitting, error, reset, submit } = useSubmit<string>(
-    (id) => {
+  const { submitting, error, reset, submit } = useSubmit<Partner>(
+    (partner) => {
       close();
-      onCreated(id);
+      onCreated(partner.id);
     },
     {
-      success: intl.formatMessage({
-        id: 'partners.added',
-        defaultMessage: 'Partner added',
-      }),
+      // What was added, by name, as Add item says it (design language,
+      // "After saving"; review 63).
+      success: (partner) =>
+        intl.formatMessage(
+          { id: 'partners.added', defaultMessage: 'Added “{name}”.' },
+          { name: partner.name },
+        ),
     },
   );
 
@@ -79,7 +82,7 @@ export function CreatePartnerDialog({
           ...marks,
         }),
       });
-      return partner.id;
+      return partner;
     });
   }
 
