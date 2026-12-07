@@ -1,5 +1,12 @@
 import { expect, test } from './fixtures';
-import { createPartner, signInAs } from './support/api';
+import {
+  created,
+  createLocation,
+  createPartner,
+  createProduct,
+  signInAs,
+} from './support/api';
+import { saidOn } from './support/said';
 
 /**
  * The screen where a partner stops being a name and becomes something you can
@@ -121,4 +128,81 @@ test('hides every write control from a viewer', async ({
   await expect(page.getByRole('button', { name: 'Add address' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add contact' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Edit' })).toBeHidden();
+});
+
+/**
+ * A partner that counts by what names it, with neither tick (ADR-026,
+ * amended for #818, R11; its interaction table's row): a sale confirmed
+ * to it, and a run planned with it as its contract manufacturer. Its
+ * labels show both, and Edit says under each tick why.
+ */
+test('A partner’s page, Edit › Open it for a partner that counts from its orders and is not ticked: the line under the ticks says it counts already, and why; Edit; Cancel', async ({
+  page,
+  freshOrg,
+}) => {
+  const partner = await createPartner(freshOrg.api, { name: 'E2E Harbour Co' });
+  const product = await createProduct(freshOrg.api, { sku: 'E2E-HARBOUR' });
+  const plant = await createLocation(freshOrg.api, { name: 'E2E Plant' });
+
+  const { order } = await created<{ order: { id: string } }>(
+    await freshOrg.api.post('/v1/orders', {
+      data: {
+        partnerId: partner.id,
+        direction: 'sale',
+        // A sale is confirmed with its prices.
+        lines: [
+          {
+            variantId: product.variantId,
+            quantityOrdered: '5',
+            unitPrice: '10.00',
+            currency: 'CAD',
+          },
+        ],
+      },
+    }),
+  );
+  const confirmed = await freshOrg.api.patch(`/v1/orders/${order.id}`, {
+    data: { status: 'confirmed' },
+  });
+  expect(confirmed.ok(), await confirmed.text()).toBeTruthy();
+  await created(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: product.variantId,
+        locationId: plant.id,
+        partnerId: partner.id,
+        quantityPlanned: '100',
+      },
+    }),
+  );
+
+  await signInAs(page, freshOrg.api);
+  await page.goto(`/partners/${partner.id}`);
+
+  const main = page.getByRole('main');
+  await expect(page.getByRole('heading', { name: partner.name })).toBeVisible();
+  await expect(main.getByText('Customer', { exact: true })).toBeVisible();
+  await expect(main.getByText('Supplier', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+
+  const dialog = page.getByRole('dialog');
+  const marks = dialog.getByRole('group', { name: 'They are' });
+  const customer = marks.getByRole('checkbox', { name: /^A customer/ });
+  const supplier = marks.getByRole('checkbox', { name: /^A supplier/ });
+  await expect(customer).not.toBeChecked();
+  await expect(supplier).not.toBeChecked();
+  await expect(customer).toHaveAccessibleDescription(
+    saidOn('en', 'partners.marks.countsCustomer'),
+  );
+  await expect(supplier).toHaveAccessibleDescription(
+    saidOn('en', 'partners.marks.countsSupplier'),
+  );
+  await expect(
+    marks.getByText(saidOn('en', 'partners.marks.countsCustomer')),
+  ).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: partner.name })).toBeVisible();
 });

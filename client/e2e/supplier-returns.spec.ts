@@ -9,6 +9,8 @@ import {
   daysFromNow,
   signInAs,
 } from './support/api';
+import { folded, inGroup, listed } from './support/partner-picker';
+import { saidOn } from './support/said';
 
 /**
  * Raising a return to a supplier through the browser (ADR-098, R1, R2):
@@ -333,6 +335,76 @@ test('a Stock row’s Actions, Return to supplier…: a lot received by hand ope
   );
   await expect(dialog.getByText('Lot VC-EXTRA')).toBeVisible();
   await expect(dialog.getByLabel('Quantity')).toBeFocused();
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
+});
+
+/**
+ * The return with no purchase's Supplier (ADR-026, amended for #818, R7
+ * and R10; its interaction table's row): whoever the stock was received
+ * from first, then the suppliers, then the rest folded; left empty, it is
+ * said and the field marked.
+ */
+test('Return to supplier, no purchase order › Open Supplier: the receipt’s supplier first, then Suppliers, then Other partners; a missing supplier said and the field marked; Cancel', async ({
+  page,
+  freshOrg,
+}) => {
+  const seeded = await seedReceived(freshOrg.api);
+  await createPartner(freshOrg.api, {
+    name: 'E2E Bottle Works',
+    isSupplier: true,
+  });
+  await createPartner(freshOrg.api, {
+    name: 'E2E Corner Pharmacy',
+    isCustomer: true,
+  });
+  await createPartner(freshOrg.api, { name: 'E2E Quiet Co' });
+  await signInAs(page, freshOrg.api);
+  await page.goto('/inventory?search=E2E-VITC');
+  await page
+    .getByRole('button', { name: /: (show|hide) where E2E Vitamin C is$/ })
+    .click();
+  await page
+    .getByRole('button', {
+      name: new RegExp(`: (show|hide) the lots at ${seeded.shelf.name}$`),
+    })
+    .click();
+  const actions = page.getByRole('button', {
+    name: `Actions for lot VC-EXTRA at ${seeded.shelf.name}`,
+  });
+  await actions.click();
+  await page
+    .getByRole('menuitem', { name: 'Return to supplier…', exact: true })
+    .click();
+
+  const dialog = page.getByRole('dialog', {
+    name: 'Return to supplier · no purchase order',
+  });
+  const supplier = dialog.getByRole('combobox', { name: /^Supplier/ });
+  await expect(supplier).toHaveValue('Pacific Extracts');
+  await supplier.click();
+  await expect(listed(page)).toHaveText([
+    'Pacific Extracts',
+    'E2E Bottle Works',
+    'Other partners (2)',
+  ]);
+  await expect(inGroup(page, 'Suppliers')).toHaveText(['E2E Bottle Works']);
+  await expect(folded(page, 2)).toBeVisible();
+
+  // Emptied and raised: said at the field, which is marked, nothing sent.
+  await supplier.fill('');
+  await page.keyboard.press('Escape');
+  await expect(supplier).toHaveValue('');
+  await dialog.getByLabel('Quantity').fill('2');
+  await dialog.getByRole('button', { name: 'Raise return' }).click();
+  await expect(supplier).toHaveAttribute('aria-invalid', 'true');
+  await expect(supplier).toHaveAccessibleDescription(
+    saidOn('en', 'supplierReturns.noPurchase.supplierMissing'),
+  );
+  await expect(supplier).toBeFocused();
+  await expect(dialog).toBeVisible();
 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();

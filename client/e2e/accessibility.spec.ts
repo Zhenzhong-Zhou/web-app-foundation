@@ -628,6 +628,36 @@ const SCREENS: Screen[] = [
   },
   { name: 'orders', path: () => '/orders', ready: heading },
   {
+    // New order as it opens, no direction chosen: its field reads
+    // Customer or supplier (ADR-026, amended for #818, R2).
+    name: 'New order',
+    path: () => '/orders/new',
+    ready: (page) =>
+      page.getByRole('combobox', { name: 'Customer or supplier', exact: true }),
+  },
+  {
+    // Raise as draft pressed on an empty form, once the partners have
+    // come: each field missing marked and saying what it needs (R10).
+    name: 'New order, Raise as draft pressed with nothing filled',
+    path: () => '/orders/new',
+    open: async (page) => {
+      const field = page.getByRole('combobox', {
+        name: 'Customer or supplier',
+        exact: true,
+      });
+      await field.click();
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Raise as draft' }).click();
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+    },
+    ready: (page) =>
+      page
+        .getByRole('combobox', { name: 'Item', exact: true })
+        .and(page.locator('[aria-invalid="true"]')),
+  },
+  {
     // Beside the page at this run's 1280 px, the page keeping its room
     // (ADR-079; ADR-091).
     name: 'Help, open on Orders',

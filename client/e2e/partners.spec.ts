@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { createPartner, signInAs } from './support/api';
+import { inGroup } from './support/partner-picker';
 
 /**
  * The directory of everyone the organization trades with (ADR-026).
@@ -10,7 +11,14 @@ import { createPartner, signInAs } from './support/api';
  * thing a well-meaning refactor would "fix" by filtering the list.
  */
 
-test('adds a partner, opens its page, and lists it', async ({
+/**
+ * Add a partner, a customer ticked (ADR-026, amended for #818; its
+ * interaction table's row): its page in the list's place, where its
+ * addresses and contacts are added, its label beside its name; Back
+ * returns to the list; and it is among New order's Customers at once,
+ * with no order yet.
+ */
+test('Partners, Add a partner › Tick A customer, then Add partner: added with its label, among New order’s Customers at once; the partner’s page; Back, Partners', async ({
   page,
   freshOrg,
 }) => {
@@ -26,26 +34,48 @@ test('adds a partner, opens its page, and lists it', async ({
   await page.getByRole('button', { name: 'Add partner' }).click();
 
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Name').fill('E2E Acme Supplies');
+  await dialog.getByLabel('Name').fill('E2E Acme Pharmacy');
   await dialog.getByLabel('Code').fill('E2E-ACME');
   await dialog.getByLabel('Tax ID').fill('123456789RT0001');
+  const marks = dialog.getByRole('group', { name: 'They are' });
+  await marks.getByRole('checkbox', { name: /^A customer/ }).check();
+  await expect(
+    marks.getByRole('checkbox', { name: /^A supplier/ }),
+  ).not.toBeChecked();
   // Scoped to the dialog: the trigger behind it carries the same name.
   await dialog.getByRole('button', { name: 'Add partner' }).click();
 
-  // Its page in the list's place, where its addresses and contacts are
-  // added (ADR-026, amended for #818); Back returns to the list.
+  const main = page.getByRole('main');
   await expect(
-    page.getByRole('heading', { name: 'E2E Acme Supplies' }),
+    page.getByRole('heading', { name: 'E2E Acme Pharmacy' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/partners\/[^/]+$/);
   await expect(page.getByText('E2E-ACME · 123456789RT0001')).toBeVisible();
+  await expect(main.getByText('Customer', { exact: true })).toBeVisible();
+  await expect(main.getByText('Supplier', { exact: true })).toHaveCount(0);
 
   await page.goBack();
 
-  const row = page.getByRole('row', { name: /E2E Acme Supplies/ });
+  const row = page.getByRole('row', { name: /E2E Acme Pharmacy/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText('E2E-ACME');
   await expect(row).toContainText('Active');
+  await expect(
+    row.getByRole('cell', { name: 'Customer', exact: true }),
+  ).toBeVisible();
+
+  // Among the customers a sale lists first, though it has no order yet;
+  // the one other partner listed under its heading, a fold of one hiding
+  // nothing.
+  await createPartner(freshOrg.api, { name: 'E2E Quiet Co' });
+  await page.goto('/orders/new');
+  await page.getByRole('radio', { name: /^Selling/ }).check();
+  await page.getByRole('combobox', { name: 'Customer', exact: true }).click();
+  await expect(inGroup(page, 'Customers')).toHaveText([
+    'E2E Acme Pharmacy (E2E-ACME)',
+  ]);
+  await expect(inGroup(page, 'Other partners')).toHaveText(['E2E Quiet Co']);
+  await expect(page.getByRole('option', { name: /collapsed/ })).toHaveCount(0);
 });
 
 test('keeps a retired partner in the list', async ({ page, freshOrg }) => {

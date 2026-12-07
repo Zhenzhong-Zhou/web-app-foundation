@@ -15,7 +15,7 @@ kept is in the [README](README.md).
 - **A partner is anyone the organization buys from or sells to, in one
   list:** one firm may be both, and an order says which way the goods go.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
-  [test](../../client/e2e/partners.spec.ts) "adds a partner, opens its page, and lists it" ·
+  [test](../../client/e2e/partners.spec.ts) "Partners, Add a partner › Tick A customer, then Add partner: added with its label, among New order’s Customers at once; the partner’s page; Back, Partners" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 - **A partner may be marked a customer, a supplier, both or neither.**
   Add a partner and Edit ask They are, a tick for A customer and one for
