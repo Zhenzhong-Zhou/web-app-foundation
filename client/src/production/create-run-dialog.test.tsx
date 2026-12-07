@@ -544,6 +544,79 @@ describe('CreateRunDialog', () => {
   });
 
   /**
+   * The five places' one rule (ADR-026, amended for #818, R7): a contract
+   * manufacturer is a supplier here, so the suppliers come next, under We
+   * make it ourselves, and the rest are folded.
+   */
+  it('lists We make it ourselves, then the suppliers, the others folded', async () => {
+    const user = userEvent.setup();
+    const partner = (
+      id: string,
+      name: string,
+      counts: { countsAsCustomer?: boolean; countsAsSupplier?: boolean },
+    ) => ({
+      id,
+      name,
+      code: null,
+      taxId: null,
+      salePriceListId: null,
+      purchasePriceListId: null,
+      documentLanguage: null,
+      documentSecondLanguage: null,
+      minDaysLeft: null,
+      notes: null,
+      isActive: true,
+      isCustomer: false,
+      isSupplier: false,
+      countsAsCustomer: false,
+      countsAsSupplier: false,
+      ...counts,
+    });
+    server.use(
+      http.get('/api/v1/products/variants', () => HttpResponse.json([VARIANT])),
+      http.get('/api/v1/locations', () => HttpResponse.json([])),
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([
+          partner('casc', 'Cascade Botanicals', { countsAsSupplier: true }),
+          partner('harbour', 'Harbour Health', { countsAsCustomer: true }),
+          partner('north', 'Northside Pharmacy', { countsAsCustomer: true }),
+          partner('precision', 'Precision Encapsulation Ltd.', {
+            countsAsSupplier: true,
+          }),
+          partner('prospect', 'Prospect Health Foods', {}),
+        ]),
+      ),
+    );
+
+    renderWithAuth(
+      <CreateRunDialog
+        open
+        canSeePartners
+        onClose={() => undefined}
+        onCreated={() => undefined}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Contract manufacturer' }),
+    );
+
+    expect(
+      await screen.findByRole('group', { name: 'Suppliers' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'We make it ourselves',
+      'Cascade Botanicals',
+      'Precision Encapsulation Ltd.',
+      'Other partners (3)',
+    ]);
+  });
+
+  /**
    * A catalogue that failed to load says so, as Receive does, above the
    * picker and in its list, never as "No matching items" (#303).
    */

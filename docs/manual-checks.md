@@ -5419,8 +5419,8 @@ The list narrows a moment after typing stops.
   partner is not offered, typed or not. Send a sample from an Inventory
   row: Given to finds 明德药房 by `mdyf` as well. Plan a run: Contract
   manufacturer reads We make it ourselves before anything is chosen;
-  opened, it lists We make it ourselves first, then the partners, and
-  typing `mdyf` keeps it first, above 明德药房. Choose it back after a
+  opened, it lists We make it ourselves first, then Suppliers and Other
+  partners, and typing `mdyf` keeps it first, above 明德药房. Choose it back after a
   partner, and the field reads We make it ourselves again.
 
 ## 40. Rate limits (ADR-011, amended)
@@ -6496,6 +6496,14 @@ site, after a deploy that changes the setting, the route or the relay.
   when Why changes. "Optional. Who it came from, so the lot traces to
   them." stays under it. In Français: Clients, Fournisseurs; in 中文: 客户,
   供应商.
+- **MC-4508** *(R7)* Plan a run's Contract manufacturer. As the demo
+  Owner, on Production, Plan a run and open Contract manufacturer: We
+  make it ourselves first, then Suppliers, Precision Encapsulation Ltd.
+  and Cascade Botanicals among them, by name, then the row Other partners
+  with its count, Northside Pharmacy behind it. Type `pre`: Precision
+  Encapsulation Ltd. under Suppliers, We make it ourselves still first.
+  A reader without `partners.view` finds it greyed on We make it
+  ourselves, as before. In Français: Fournisseurs; in 中文: 供应商.
 
 ## Regressions
 
@@ -6883,8 +6891,8 @@ first.
 - **MC-R83** *(Plan run offering a retired partner as contract
   manufacturer, #304)* As the demo Owner, Partners with Retired pressed
   shows Old Mill Herbs. On Production, Plan a run and open Contract
-  manufacturer: We make it ourselves, then the partners in use, with no
-  Old Mill Herbs. Type `mill`: We make it ourselves alone, and still no
+  manufacturer: We make it ourselves, then Suppliers and Other partners,
+  opened, with no Old Mill Herbs. Type `mill`: We make it ourselves alone, and still no
   Old Mill Herbs.
 
 - **MC-R82** *(Plan run planning a run without its recipe when the item's
@@ -9621,3 +9629,7 @@ first.
 - 2026-12-06: ADR-026, amended for #818 (R7): Receive stock's From puts
   the customers first for goods Returned and the suppliers for any other
   Why, nobody before one is chosen: MC-4507 added.
+- 2026-12-06: ADR-026, amended for #818 (R7): Plan a run's Contract
+  manufacturer puts the suppliers first, under We make it ourselves:
+  MC-4508 added; MC-3904 and MC-R83 read the suppliers and Other
+  partners where they read the partners.
