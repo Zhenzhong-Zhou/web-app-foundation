@@ -136,8 +136,11 @@ export function PartnerPicker({
   });
   // The others opened in place, until the list closes.
   const [opened, setOpened] = useState(false);
-  // The option the keyboard is on, as MUI reports it, for Enter below.
+  // The option the keyboard is on, as MUI reports it, for Enter below,
+  // and whether the list is open: MUI reports no highlight as it closes,
+  // so the row last under the pointer is forgotten here (second review's A).
   const highlighted = useRef<Choice | null>(null);
+  const listOpen = useRef(false);
 
   const selected: Choice | null =
     options.find((option) => option.id === value) ??
@@ -198,17 +201,25 @@ export function PartnerPicker({
       onChange={(_event, choice) => {
         if (choice !== FOLD) onChange(choice?.id ?? '');
       }}
-      onClose={() => setOpened(false)}
+      onOpen={() => {
+        listOpen.current = true;
+      }}
+      onClose={() => {
+        listOpen.current = false;
+        highlighted.current = null;
+        setOpened(false);
+      }}
       onHighlightChange={(_event, choice) => {
         highlighted.current = choice;
       }}
       // Enter on the folded row opens it, as a tap does: it neither
       // chooses the row nor sends the form. The row is told by the option
-      // MUI highlights, never by rebuilding its option ids.
+      // MUI highlights, never by rebuilding its option ids, and only while
+      // the list is open: closed, Enter sends the form.
       onKeyDown={(event) => {
         if (event.key !== 'Enter' || !folded || event.nativeEvent.isComposing)
           return;
-        if (highlighted.current !== FOLD) return;
+        if (!listOpen.current || highlighted.current !== FOLD) return;
         event.preventDefault();
         event.defaultMuiPrevented = true;
         setOpened(true);

@@ -362,6 +362,29 @@ describe('PartnerPicker, putting the likely first', () => {
     expect(box()).toHaveFocus();
   });
 
+  /**
+   * The row last highlighted is forgotten once the list closes: Enter in
+   * the closed field sends the form, as without the fold (second review's
+   * A of #818's).
+   */
+  it('sends the form on Enter once the list has closed, the folded row last under the pointer', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    const { submit } = renderFirst({ first: 'customer' });
+
+    await user.click(box());
+    await user.hover(
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }),
+    );
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
   it('opens the others by Enter, the keyboard on the first of them, sending nothing', async () => {
     const user = userEvent.setup();
     serve(async () => []);

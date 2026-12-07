@@ -306,7 +306,8 @@ kept is in the [README](README.md).
 - **A picker that knows whom to expect puts them first: those who count
   as customers, or as suppliers, under that heading in the list's order,
   everyone else folded into one last row, Other partners with its
-  count,** which a tap or Enter opens in place. One other partner alone
+  count,** which a tap or Enter opens in place while the list is open;
+  with the list closed, Enter sends the form. One other partner alone
   is listed under its heading, not folded, and the others are listed
   opened while the partner chosen is among them. Typing finds anyone, drawn
   in the two groups with nothing folded; when nobody the form offers is in
@@ -320,6 +321,7 @@ kept is in the [README](README.md).
   [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-picker-lists-the-likely-first-and-folds-the-rest-q11a-p3a-d2a) ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others in place by a tap, under their heading, choosing nothing and staying open" ·
   [test](../../client/src/components/partner-picker.test.tsx) "opens the others by Enter, the keyboard on the first of them, sending nothing" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "sends the form on Enter once the list has closed, the folded row last under the pointer" ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists one other partner under its heading rather than folding it" ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists the others opened when the partner chosen is among them" ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists everyone in one run with no heading when nobody it is given is in the first group" ·
