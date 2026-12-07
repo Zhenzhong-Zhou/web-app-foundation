@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Location, StockPile } from '../api/types.gen';
+import type { Location, Partner, StockPile } from '../api/types.gen';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -142,5 +142,79 @@ describe('MoveStockDialog, correcting the count', () => {
         .getAllByRole('option')
         .map((option) => option.textContent),
     ).toEqual(['Miscount', 'Damaged', 'Expired', 'Lost', 'Found']);
+  });
+});
+
+/**
+ * Send a sample's Given to (ADR-026, amended for #818, R7): the customers
+ * first, since a sample mostly goes to one; the rest folded, a retired
+ * partner never offered.
+ */
+describe('MoveStockDialog, sending a sample', () => {
+  const partner = (
+    id: string,
+    name: string,
+    counts: Partial<Partner> = {},
+  ): Partner => ({
+    id,
+    name,
+    code: null,
+    taxId: null,
+    salePriceListId: null,
+    purchasePriceListId: null,
+    documentLanguage: null,
+    documentSecondLanguage: null,
+    minDaysLeft: null,
+    notes: null,
+    isActive: true,
+    isCustomer: false,
+    isSupplier: false,
+    countsAsCustomer: false,
+    countsAsSupplier: false,
+    ...counts,
+  });
+
+  it('puts the customers first under Given to, the others folded', async () => {
+    server.use(
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([
+          partner('casc', 'Cascade Botanicals', { countsAsSupplier: true }),
+          partner('harbour', 'Harbour Health', {
+            isCustomer: true,
+            countsAsCustomer: true,
+          }),
+          partner('lake', 'Lakeshore Packaging', { countsAsSupplier: true }),
+          partner('north', 'Northside Pharmacy', { countsAsCustomer: true }),
+          partner('mill', 'Old Mill Herbs', {
+            countsAsCustomer: true,
+            isActive: false,
+          }),
+          partner('prospect', 'Prospect Health Foods'),
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithAuth(
+      <MoveStockDialog
+        mode="sample"
+        row={ROW}
+        locations={[]}
+        tree={[]}
+        canSeePartners
+        onClose={vi.fn()}
+        onMoved={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Given to' }));
+
+    expect(
+      await screen.findByRole('group', { name: 'Customers' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Harbour Health', 'Northside Pharmacy', 'Other partners (3)']);
   });
 });

@@ -162,7 +162,8 @@ export function MoveStockDialog({
    * Who a sample went to — optional, and a partner rather than free text, so
    * a recall can find it (ADR-042). Retired partners are left out: a new
    * sample to a partner you no longer deal with is a mistake worth not
-   * offering.
+   * offering. The customers first, since a sample mostly goes to one
+   * (ADR-026, amended for #818, R7).
    */
   // Silent if they fail: without the list the field is empty, and a sample
   // with no recipient is valid.
@@ -337,6 +338,7 @@ export function MoveStockDialog({
                 })}
                 options={recipients}
                 loading={canSeePartners && !partnersAnswered}
+                first="customer"
                 value={recipientId}
                 onChange={setRecipientId}
                 disabled={!canSeePartners}
