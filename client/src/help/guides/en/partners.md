@@ -1,6 +1,6 @@
 # Partners
 
-A partner is a firm you buy from, sell to, or both: one list for both sides of the trade. A partner counts as a customer when marked **A customer**, or once a sale with them is confirmed; as a supplier when marked **A supplier**, once a purchase from them is confirmed, or once a run names them as its contract manufacturer. Partners and the partner’s page show what each counts as with the labels **Customer** and **Supplier**.
+A partner is a firm you buy from, sell to, or both: one list for both sides of the trade. A partner counts as a customer when marked **A customer**, or once a sale with them is confirmed; as a supplier when marked **A supplier**, once a purchase from them is confirmed, or once a run names them as its contract manufacturer. An order still a draft, or an order or a run cancelled since, counts for nothing. Partners and the partner’s page show what each counts as with the labels **Customer** and **Supplier**.
 
 A mark only puts a partner first where one is chosen, customers first on a sale and suppliers first on a purchase; it hides and refuses nothing, and a forgotten mark loses nobody, since the orders count too.
 

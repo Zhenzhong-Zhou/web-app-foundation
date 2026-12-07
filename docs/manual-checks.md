@@ -6555,7 +6555,9 @@ site, after a deploy that changes the setting, the route or the relay.
   do the Coopérative des pharmacies indépendantes du Bas-Saint-Laurent's,
   whose only order is a draft, Davie Village Pharmacy's, whose sale was
   confirmed and then cancelled, and Abbotsford Contract Packaging's, whose
-  run was cancelled: their Edit says neither line. Granville Island
+  run was cancelled: their Edit says neither line, and Help's Partners
+  guide, in each language, says an order still a draft, or an order or a
+  run cancelled since, counts for nothing. Granville Island
   Apothecary reads Customer and Fraser Valley Labels Supplier, each ticked
   by hand with no order naming it: their Edit shows the tick on and says
   neither line. In Français: "Compte déjà comme

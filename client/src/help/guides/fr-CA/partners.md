@@ -1,6 +1,6 @@
 # Partenaires
 
-Un partenaire est une entreprise auprès de laquelle vous achetez, à laquelle vous vendez, ou les deux : une seule liste pour les deux côtés du commerce. Un partenaire compte comme client quand il est marqué **Un client**, ou dès qu’une vente avec lui est confirmée; comme fournisseur quand il est marqué **Un fournisseur**, dès qu’un achat auprès de lui est confirmé, ou dès qu’un ordre de fabrication le nomme comme fabricant à façon. La liste des partenaires et la page du partenaire montrent ce que chacun compte comme, avec les étiquettes **Client** et **Fournisseur**.
+Un partenaire est une entreprise auprès de laquelle vous achetez, à laquelle vous vendez, ou les deux : une seule liste pour les deux côtés du commerce. Un partenaire compte comme client quand il est marqué **Un client**, ou dès qu’une vente avec lui est confirmée; comme fournisseur quand il est marqué **Un fournisseur**, dès qu’un achat auprès de lui est confirmé, ou dès qu’un ordre de fabrication le nomme comme fabricant à façon. Une commande encore en brouillon, ou une commande ou un ordre de fabrication annulés depuis, ne comptent pour rien. La liste des partenaires et la page du partenaire montrent ce que chacun compte comme, avec les étiquettes **Client** et **Fournisseur**.
 
 Une marque ne fait que placer un partenaire en premier là où l’on en choisit un, les clients d’abord pour une vente et les fournisseurs d’abord pour un achat; elle ne cache ni ne refuse rien, et une marque oubliée ne fait perdre personne, puisque les commandes comptent aussi.
 
