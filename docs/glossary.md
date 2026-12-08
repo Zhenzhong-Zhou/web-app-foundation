@@ -328,6 +328,8 @@ fails on each word a translation uses where its row holds.
 | 简体中文 | 退出该组织 | 离开该组织: a member's own Leave is 离开, as the Account page's button says; 退出 is Sign out's word, 退出登录, where it stays right | Everywhere |
 | 简体中文 | 退出组织 | 离开组织, as 退出该组织 says | Everywhere |
 | 简体中文 | 预计可用 | 预计剩余, as Left says: one name for the projected figure, which 预计可用 made read as Free (94a) | Everywhere |
+| 简体中文 | 库位 | 存放地点 for a place stock sits in, at any depth; 货位 for a Bin: 库位 reads as one slot on a shelf, and named a building too (#837) | Everywhere |
+| 简体中文 | 站点 | 场所, as Site says: 站点 reads as a stop or a website (#837) | Everywhere |
 
 ## Settled messages
 
