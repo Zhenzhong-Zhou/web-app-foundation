@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 7 December 2026
+# web-app-foundation — handoff, 8 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 7 December 2026:
+On 8 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,18 +24,22 @@ On 7 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
-- **The Chinese word for a Location** ([#837]), with
-  [ADR-054's amendment](adr/0054-languages.md): planned on 7 December
-  on `fix-837-location-word`, from `main` at 22b8ba2a, by its brief in
-  the ignored `tmp/fix-837-location-word/`. In 简体中文 a Location reads
-  存放地点 at every depth and a Site 场所, where they read 库位 and
-  站点: 195 and 22 lines in 18 files, the screens, the server's messages
-  and ten guides. A place named for its use is 发货地点 or 来源地点, as
-  拣货地点 and 生产地点 are; a sentence that names the place twice may
-  say 此处 the second time; and the glossary refuses the two old words
-  from then on. The maintainer reads every changed sentence before it
-  is committed. Words alone: no API change and no migration, English
-  and French as they are. **Next:** branch 2b, the shared pieces a
+- **The Chinese words for a Location and a Site** ([#837]), with
+  [ADR-054's amendment and its as-built](adr/0054-languages.md):
+  planned on 7 December and built on 7 and 8 December on
+  `fix-837-location-word`, from `main` at 22b8ba2a, 19 commits, pull
+  request [#858]. In 简体中文 a Location reads 存放地点 at every depth
+  and a Site 场所, where they read 库位 and 站点: 115 messages, 83
+  lines of ten guides, four tests and three manual checks. A place
+  named for its use is that use and 地点, eight names, 发货地点 and
+  来源地点 among them; a sentence that names the place twice may say
+  此处 or 该处 for one of them; beside 存放地点 the verb is 放; and the
+  glossary refuses the two old words from now on. ChatGPT read the 213
+  changed rows and the maintainer the short lists. Words alone: no API
+  change and no migration, English and French as they are. The
+  reviews: 57 findings, 11 fixed; filed [#851] to [#857]. **Left:** the
+  pictures in the pull request's table, the merge and what follows it
+  (Still to do, by hand). **Next:** branch 2b, the shared pieces a
   phone meets, then branch 3 of December's plan.
 - **New order's Customer or Supplier field** ([#818]), with
   [ADR-026's amendment and its as-built](adr/0026-customers-and-suppliers-are-one-table.md):
@@ -249,8 +253,8 @@ On 7 December 2026:
   says a branch's dependency step, a one-line edit for the next
   triage.
 - **Drawn on the canvas and not built:** the row "The word for
-  Location v1", one board and a note, confirmed on 6 December, waits
-  for [#837]'s branch, `fix-837-location-word`. The row "Orders v16",
+  Location v1", one board and a note, confirmed on 6 December, is
+  built by [#837]'s branch ([#858]). The row "Orders v16",
   two boards and a note, New order's Customer or Supplier field with
   the two marks, is
   built by [#818]'s branch ([#848]); the rows "Orders v11" and "Orders
@@ -1070,6 +1074,15 @@ On 7 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
+- **Before and after [#858]'s merge,** owed on 8 December. Before it:
+  the 11 pairs of pictures placed each in its cell of the pull
+  request's table, and its checks read. After it: `main`'s CI and
+  Deploy read green, the API revision still 8; the prune and the
+  clean-up, the branch's `summaries.md` kept in the ignored
+  `tmp/from-837/` for the next brief's time guesses; Project knowledge
+  re-synced; `/triage`, before branch 2b's own check is written, with
+  one line of its own, the four screens the screenshots have no shot
+  of; and MC-1426 walked in 中文 on the Mac.
 - **After [#848]'s merge,** done on 7 December: CI's run of every
   browser by hand (47960708577) and the pull request's checks read;
   its 26 pictures each in its cell; the merge, as a merge commit;
@@ -1439,7 +1452,7 @@ to three days; the days are a guess, corrected as branches finish.
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
-| 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), planned on 7 December | [#818], [#822] | 6 and 7 December |
+| 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), built, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended first: a toast's rule, a dialog on a phone, the row's height on touch set once in the theme, and four-place quantities, which may drop | [#543], [#564], [#170], [#160] | 8 and 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
@@ -2146,3 +2159,6 @@ Not repeated here; each list has one home:
 [#848]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/848
 [#849]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/849
 [#850]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/850
+[#851]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/851
+[#857]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/857
+[#858]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/858

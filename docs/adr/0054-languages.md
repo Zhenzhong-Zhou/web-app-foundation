@@ -1651,3 +1651,119 @@ States section.
   after and the cut-text test; the maintainer's look; dependencies
   again; the reviews; the as-built; after the merge, the prune, the
   clean-up and `/triage`.
+
+## Amendment (December 2026) — the Chinese words for a Location and a Site, as built (#858)
+
+Built on 7 and 8 December 2026 on `fix-837-location-word`, 19 commits
+with this one, from the brief's 15 steps: steps 2 to 4, then 6 to 10,
+then 12, each on the model its row named, then the reviews in two
+prompts. The building steps took 53 minutes of the brief's 151, and the
+reviews' findings 24. The words are as the decisions above chose them;
+what follows is where the rules around them changed while building.
+
+### Each requirement
+
+| R | As built | Mark |
+| --- | --- | --- |
+| R1 | The Location and Site rows of the glossary (`070443ad`); 库位 and 站点 in Words not to use, with one test for both (`d2a08333`, `5c20377`). Tried first on the tree: the check named 164 places, every one of the 106 and 14 messages among them | met |
+| R2 | 68 messages of the client's catalogue (`f6d06984`), and Home's Getting started hint (`32ebf66`) | met |
+| R3 | 47 messages of the server's catalogue (`c2b9b14e`) | met |
+| R4 | 83 lines in ten guides (`f6d06984`), four of them mended by the reviews (`f34b96f`, `5f95a72`) | met |
+| R5 | Eight names, not three, below | met, changed |
+| R6 | The guards as S1a set them, and a rule the decisions lacked, both below | met, changed |
+| R7 | 334 pictures in Chinese before and after, 166 differing; the cut-text test, 66 of 66. Four screens have no shot and were looked at by hand, below | met, changed |
+| R8 | No English or French catalogue or guide in the branch | met |
+| R9 | Four tests and MC-301, MC-1418 and MC-R73; MC-1426 new | met |
+| R10 | Read by ChatGPT, the maintainer and the chat, below | met, changed |
+| R11 | The amendment first (`f20390d8`); the reviews, 57 findings, 11 fixed; #858 closes #837 | met |
+
+### Built differently
+
+- **Eight names for a place by its use, where the decision named
+  three.** The inventory found 目标地点 (a movement's To, 来源地点's
+  pair), 拣货地点 in one more message, 取料地点 (where a run's
+  components were picked from), 入库地点 (where a receipt goes) and
+  送货场所 (the Site a purchase is delivered to), beside 发货地点,
+  来源地点 and 退回场所. Four of them have a field whose own label
+  stays: 送货至, 入库至, 物料取自 and 退回至. The glossary's rows give
+  both, the field's label and the word a sentence uses.
+- **The first guard was wrong, and the decision's own example broke
+  it.** "The first mention is the whole word" refused
+  此处存有库存。请先将其库存移至另一个存放地点。 The guards as built
+  (S1a), in the glossary's How it reads: 此处 stands for the place on
+  the screen and 该处 for one named earlier, in the same sentence or
+  the one before; the light word may come before the whole one; the
+  place a person must choose next, or move stock to, is whole; and a
+  message's own name for the place counts as its whole mention
+  (`2bd75beb`, S4a, a commit between steps 10 and 12 that no step's
+  summary holds), so `orders.ship.fromChanged` reads
+  已按 {place} 重新读取：每行数量现为从该处可以发货的数量。
+- **A rule the decisions lacked: beside 存放地点 the verb is 放**
+  (S2a), since 存放在…存放地点 says 存放 twice. Four messages, nine
+  guide lines and Home's hint say 放在, 放有 or 放, always 放 and never
+  放置, 存 or 保管. A line that quotes a message keeps it, and
+  `locations.create.parentStopsHolding` keeps 存放库存, its 存放地点
+  being in the next sentence.
+- **The lighter form in two messages and five guide lines.** The
+  decision counted 18 messages and 39 guide lines that held the old
+  word twice; most name two places, or the place to choose, and stay
+  whole.
+- **Read by ChatGPT, not line by line by the maintainer.** The list
+  held 213 rows, too many for one reading, so ChatGPT read it, as the
+  November amendment has it lead the wording, with the rules as its
+  brief; the maintainer read the names, the sentences that name a place
+  twice and the lines with 存放, and later the reviews' five. Of
+  ChatGPT's 17 changes the chat kept 10, all the verb, and refused 7
+  that put the whole word back. One refusal was wrong: Production's
+  release step said 该处 three sentences after its place, which the
+  reviews found and mended (`f34b96f`).
+- **Why that one was missed.** The list showed a guide's changed
+  sentences side by side, with no mark where the page has others
+  between them, in five rows. A words list from now on shows …… where
+  sentences are skipped.
+- **Pictures of the screens the shots have.** The decision named five
+  screens; the screenshots hold no shot of Locations, an order's Ship
+  from, a Site or an item's stock by place, so the comparison covers
+  the menu, Inventory, Movements, a lot's page and the filters sheet,
+  in 11 rows of the pull request, and the maintainer looked at the four
+  by hand in Chinese (S3a).
+- **Inventory is wider in Chinese.** At 1440 px its item column is
+  narrower, and at a tablet's 1180 px the table scrolls sideways with
+  最早到期 out of sight, as French already does. Accepted (S5a): a wide
+  table scrolls with its name pinned, by the design language. Kept as a
+  comment on #159.
+- **Dependencies twice.** None was of age at the branch's start; ten
+  hours later two were, `@aws-sdk/client-s3` 3.1183.0 and globals
+  17.15.0 (`4af0bf88`).
+- **Four tests quote a word, not "one browser test"** as Deferred says
+  above: one browser test, one of the client's unit tests and two of
+  the server's. Reading them by id is a comment on #585.
+
+### The reviews
+
+- **57 findings:** the panel on `stock`, 25, its 7 major ones all on
+  screens this branch did not change, and both walkers in Chinese read
+  存放地点 everywhere; `/simplify` 10; `/code-review` 15, two to fix;
+  `/production-readiness` 1; the prompt audit 4; the step's own 2.
+- **Fixed, 11, a commit each** (`f34b96f` to `5d395b9`), then the full
+  verify: Chromium 993, Linux Firefox 231, Linux WebKit 231 and the
+  cut-text test 66, all passed.
+- **Filed:** #851, nothing says who may do an action a role lacks;
+  #852, Edit lot details points to a Move that goes to a place; #853,
+  the way to one shelf's movements; #854, a French label said two ways;
+  #855, the refusal's 此处 on Edit; #856, Chinese wording beside the new
+  words, 仓库 for a Site among it, which starts in English; #857, what
+  is left from the panel. Fifteen comments went to issues that held a
+  finding already, #622, #170, #159, #711, #160, #836 and #585 among
+  them, after a search of all 238 open issues.
+- **No second review on another model,** which starts with the next
+  branch. The chat read the eleven fixes on the pushed branch at
+  `5d395b9` before writing this: each holds.
+
+### Still owed
+
+- MC-1426 walked in Chinese on the Mac after the merge, the live site
+  holding no organization.
+- A line for `/triage`: the screenshots have no shot of Locations, an
+  order's Ship from, a Site or an item's stock by place.
+- MC-1405, a fluent reader's walk, as before.
