@@ -2311,7 +2311,9 @@ folder by folder; these check what is already in place.
   and Add location's types read 场所, 区域, 通道, 货架 and 货位. Help on
   Locations is titled 存放地点, and in Help a 此处 or 该处 has its place
   in the same sentence or the one before, as Production's Release step
-  reads 若生产订单就在该存放地点生产. None of these reads 库位 or 站点, and in
+  reads 若生产订单就在该存放地点生产. Beside 存放地点 the verb is 放, as
+  Help on Inventory opens: 库存显示您有什么、放在哪里. None of these
+  reads 库位 or 站点, and in
   English and Français each reads as before.
 - **MC-1405** *Skipped for now (6 October 2026), and still owed (13
   November 2026): no fluent reader yet. In its place, as ADR-054's
