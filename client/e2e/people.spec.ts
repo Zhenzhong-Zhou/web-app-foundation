@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { signInAs } from './support/api';
+import { saidOn } from './support/said';
 
 /** A 4 × 4 PNG: enough for the server to crop and size. */
 const PNG = Buffer.from(
@@ -21,7 +22,9 @@ test('sets details and a photo, and finds them on People', async ({
   await page.getByLabel('Job title').fill('Operations manager');
   await page.getByLabel('Extension').fill('214');
   await page.getByRole('button', { name: 'Save details' }).click();
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(
+    page.getByText(saidOn('en', 'account.details.saved')),
+  ).toBeVisible();
 
   await page.locator('input[type="file"]').setInputFiles({
     name: 'me.png',

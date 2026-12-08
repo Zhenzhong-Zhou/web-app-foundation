@@ -1,30 +1,115 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithAuth } from '../test/render-with-auth';
+import { server } from '../test/setup';
 import { ProfileForm } from './profile-form';
 
+/** The status region holding `words`, if it is one. */
+function regionOf(words: HTMLElement) {
+  return words.closest('[role="status"]');
+}
+
 /**
- * The Account page's language line (#119): said only while the account
- * has none chosen, as the picker's description.
+ * The Account page's Profile: the language line (#119), said only while
+ * the account has none chosen, as the picker's description; and what a
+ * save says, beside what it saved (ADR-090, amended December 2026, R4).
  */
 describe('ProfileForm', () => {
+  afterEach(() => {
+    localStorage.clear();
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
   it('says what no language chosen means, under the picker', () => {
     renderWithAuth(<ProfileForm />, { user: { locale: null } });
 
     const picker = screen.getByRole('combobox', { name: 'Language' });
     expect(picker).toHaveTextContent('Not chosen');
     expect(picker).toHaveAccessibleDescription(
-      /^Not chosen yet: the screens follow this device/,
+      /^Saves as soon as you choose\. Not chosen yet: the screens follow this device/,
     );
   });
 
-  it('says nothing more once the account has one', () => {
+  it('says only that it saves on choice once the account has one', () => {
     renderWithAuth(<ProfileForm />, { user: { locale: 'en' } });
 
     const picker = screen.getByRole('combobox', { name: 'Language' });
     expect(picker).toHaveTextContent('English');
-    expect(picker).not.toHaveAccessibleDescription();
+    expect(picker).toHaveAccessibleDescription('Saves as soon as you choose.');
     expect(screen.queryByText(/Not chosen yet/)).not.toBeInTheDocument();
+  });
+
+  it('says "Language saved." in the language just chosen, in a status there before, until the next choice', async () => {
+    let saves = 0;
+    server.use(
+      http.patch('/api/v1/account/profile', () => {
+        saves += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderWithAuth(<ProfileForm />, { user: { locale: 'en' } });
+    const before = screen.getAllByRole('status');
+    expect(before.map((region) => region.textContent)).toEqual(['', '']);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Language' }));
+    await userEvent.click(
+      screen.getByRole('option', { name: '简体中文（测试版）' }),
+    );
+
+    const said = await screen.findByText('语言已保存。');
+    expect(before).toContain(regionOf(said));
+    expect(
+      screen.getByText('选好就保存，不用再点“保存”。'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }),
+    );
+
+    // The next choice takes it away, and it comes back once that is saved.
+    await userEvent.click(screen.getByRole('combobox', { name: '语言' }));
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Français (Canada) — bêta' }),
+    );
+    expect(screen.queryByText('语言已保存。')).not.toBeInTheDocument();
+    expect(await screen.findByText('Langue enregistrée.')).toBeInTheDocument();
+    expect(saves).toBe(2);
+  });
+
+  it('says the name is saved beside Save, in a status there before, until the name changes again', async () => {
+    let sent: unknown = null;
+    server.use(
+      http.patch('/api/v1/account/profile', async ({ request }) => {
+        sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderWithAuth(<ProfileForm />, { user: { locale: 'en' } });
+    const before = screen.getAllByRole('status');
+
+    const name = screen.getByRole('textbox', { name: 'Your name' });
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Renamed Owner');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const said = await screen.findByText('Your name is saved.');
+    expect(sent).toEqual({ name: 'Renamed Owner' });
+    expect(before).toContain(regionOf(said));
+    // Beside the button, not above the fields.
+    expect(regionOf(said)?.parentElement).toContainElement(
+      screen.getByRole('button', { name: 'Save' }),
+    );
+    await waitFor(() =>
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }),
+    );
+
+    await userEvent.type(name, '!');
+    expect(screen.queryByText('Your name is saved.')).not.toBeInTheDocument();
   });
 });

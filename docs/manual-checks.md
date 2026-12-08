@@ -3235,6 +3235,14 @@ Paper is checked first because it must not change at all.
     holds it there until both have left.
   - **Undo's message,** Items' Set category, sits in the same place,
     above a bar and a dialog's buttons, and keeps its own time.
+- **MC-1579** *(ADR-090, amended December 2026, R4; #543, #486)* A save
+  says so, on a phone, as the demo Owner on Your account: under Language,
+  "Saves as soon as you choose."; choose 简体中文 and 语言已保存。 shows
+  under it, in view, until the next choice; change your name and press
+  保存: 您的姓名已保存。 beside the button; add a job title, scroll until
+  保存信息 is at the screen's foot and press it: 您的资料已保存。同事会在“同事”页面看到。
+  beside it, the page scrolling it into view; with VoiceOver on, each is
+  read out as it shows.
 
 ## 16. Files (ADR-059)
 
@@ -9872,3 +9880,8 @@ first.
   held while the pointer or focus is on it; every message sits above a
   pinned bar and a full dialog's buttons, the page making room at its
   foot: MC-1578 added.
+- 2026-12-08: ADR-090, amended for #543 and #486 (R4): Your account's
+  Language says it saves as soon as you choose, then "Language saved." in
+  the language chosen; Save and Save details say what they saved beside
+  their button, brought into view, each announced; Help's Your account
+  says the language saves on choice: MC-1579 added.
