@@ -9808,4 +9808,4 @@ first.
   MC-326 says whom From lists first.
 - 2026-12-08: ADR-054, amended for #837: in 中文 a Location reads
   存放地点 and a Site 场所, the screens and Help alike: MC-1426 added;
-  MC-301 and MC-R73 quote the new words.
+  MC-301, MC-1418 and MC-R73 quote the new words.
