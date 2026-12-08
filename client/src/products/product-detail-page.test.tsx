@@ -656,14 +656,10 @@ describe('Start tracking lots', () => {
     expect(sent).toEqual([]);
   });
 
-  // Review 83: the whole screen on a phone, as #564's dialogs.
-  it('fills the screen on a phone', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: /max-width/.test(query),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+  // Review 83: the whole screen on a phone, as every form dialog, by the
+  // theme's CSS on a form that is the paper's child (ADR-090, amended
+  // December 2026); the browser measures it (form-dialogs.spec.ts).
+  it('holds its form as the paper’s child, which a phone’s screen fills', async () => {
     const { user } = startable();
     await user.click(
       await screen.findByRole('button', {
@@ -671,12 +667,11 @@ describe('Start tracking lots', () => {
       }),
     );
 
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Start tracking lots for CALM-90',
-      }),
-    ).toHaveClass('MuiDialog-paperFullScreen');
-    vi.unstubAllGlobals();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Start tracking lots for CALM-90',
+    });
+    expect(dialog.querySelector(':scope > form')).not.toBeNull();
+    expect(dialog).not.toHaveClass('MuiDialog-paperFullScreen');
   });
 
   // Review 19: v16's Error state, with Try again.

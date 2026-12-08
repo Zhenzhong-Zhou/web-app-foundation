@@ -1,16 +1,20 @@
-import { autocompleteClasses } from '@mui/material';
+import {
+  autocompleteClasses,
+  dialogTitleClasses,
+  inputBaseClasses,
+} from '@mui/material';
 import { enUS, frFR, zhCN } from '@mui/material/locale';
 import {
   createTheme,
   type Theme,
   type ThemeOptions,
 } from '@mui/material/styles';
-import { createElement } from 'react';
+import { createElement, type MouseEvent } from 'react';
 
 import { BAR_HEIGHT_VAR, STUCK_HEADER_VAR } from '../layout/use-bar-height';
 import type { Locale } from '../lib/locales';
 import { returnFocus } from '../lib/open-dialog';
-import { VersionPaper } from '../version/version-paper';
+import { PAPER_CLOSE, VersionPaper } from '../version/version-paper';
 import { type Brand, DEFAULT_BRAND } from './brand-store';
 import { scrollShades } from './cut-edge';
 import { TOUCH } from './media';
@@ -407,16 +411,64 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      * transition onExited would replace this one; none does.
      *
      * Every dialog's paper is drawn as VersionPaper, which puts the amber
-     * line at its top once this tab's saves would be refused (ADR-081).
+     * line at its top once this tab's saves would be refused (ADR-081),
+     * and holds the Close a form dialog shows on a phone, given the
+     * dialog's own onClose as Escape would call it. A dialog always the
+     * whole screen, the lookup, Help and the image viewer, draws its own
+     * paper and its own way out, so is given none.
+     *
+     * A form dialog (ADR-090, amended December 2026; #564, #567), one
+     * rule for every one, with none edited by hand:
+     *
+     * - The `<form>` between the paper and its parts is a column, as the
+     *   paper is, so its body scrolls and its buttons stay at its foot at
+     *   every height.
+     * - Below 600 px it fills the screen, by CSS, so its first paint is
+     *   right: the visible screen's height, no margin and no corners,
+     *   with the paper's Close before its title. A dialog with no form, a
+     *   confirmation, stays a card.
+     * - A field brought into view keeps room above and below it, so the
+     *   one typed in is not left at the keyboard's edge or under the
+     *   title.
      */
     MuiDialog: {
       defaultProps: {
         slotProps: {
           transition: returnFocus,
-          paper: { component: VersionPaper },
+          paper: ({ fullScreen, onClose }) => ({
+            component: VersionPaper,
+            ...(!fullScreen &&
+              onClose && {
+                onClose: (event: MouseEvent) => onClose(event, 'escapeKeyDown'),
+              }),
+          }),
         },
       },
-      styleOverrides: { paper: { borderRadius: RADIUS.dialog } },
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          borderRadius: RADIUS.dialog,
+          '& > form': {
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            flex: '1 1 auto',
+          },
+          [`& .${inputBaseClasses.input}`]: { scrollMarginBlock: 24 },
+          [theme.breakpoints.down('sm')]: {
+            '&:has(> form)': {
+              margin: 0,
+              width: '100%',
+              maxWidth: '100%',
+              height: '100dvh',
+              maxHeight: 'none',
+              borderRadius: 0,
+              [`& > .${PAPER_CLOSE}`]: { display: 'block' },
+              // The Close's 44 px from 8 px in, and 8 px between.
+              [`& .${dialogTitleClasses.root}`]: { paddingLeft: 60 },
+            },
+          },
+        }),
+      },
     },
     MuiDrawer: {
       defaultProps: { slotProps: { transition: returnFocus } },

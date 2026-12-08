@@ -2295,9 +2295,9 @@ folder by folder; these check what is already in place.
     many differ and that at most 500 can be chosen at once, focus on the
     field and no dialog.
 
-  On a phone (390 px) the dialog fills the screen, its two buttons pinned
-  at its foot while the list scrolls, each row a card under Every own
-  name and Every English name. In Français the title reads Nommer les
+  On a phone (390 px) the dialog is a card, as a confirmation is, its
+  two buttons pinned at its foot while the list scrolls, each row a card
+  under Every own name and Every English name. In Français the title reads Nommer les
   articles en anglais?, in 中文 以英文命名物品？. A Viewer sees the
   section greyed, with no Save.
 - **MC-1426** *(ADR-054's amendment for #837, R2 and R4)* A Location
@@ -3193,6 +3193,25 @@ Paper is checked first because it must not change at all.
   foot, every row above it reachable by scrolling. In Français
   « … autres plus bas · faites défiler, ou continuez à taper pour
   affiner », in 中文 “下面还有 … 条 · 滚动查看，或继续输入以缩小范围”.
+- **MC-1577** *(ADR-090, amended December 2026, R5; #564, #567)* A form
+  dialog on a phone with the keyboard open, on an iPhone, or in the Mac's
+  iOS Simulator with its software keyboard on (I/O › Keyboard › Toggle
+  Software Keyboard), as the demo Owner in Safari:
+  - **Add item,** from Items: the dialog fills the screen, no margin and
+    no rounded corners, with × before Add an item at its top and Cancel
+    and Add item at its foot. Tap Code: the keyboard lies over the foot,
+    Code and its label stay above the keyboard with room around them,
+    and × stays in view. × closes the dialog, as Cancel does, and leaves
+    Items as it was.
+  - **A purchase line's Receive,** on PO-DEMO-4: tap Quantity, the
+    number pad lies over the foot, Quantity and × stay in view; tap Done
+    above the keys, the keyboard closes and Cancel and Receive are back
+    at the foot.
+  - **A confirmation,** Delete draft on SO-DEMO-5's draft invoice: still
+    a card with a margin around it, and no × at its top.
+  - At 1366 × 768 in a browser, Add item's Cancel and Add item show at
+    its foot without scrolling, the fields scrolling above them, as a
+    tall Receive's do at 890 × 626.
 
 ## 16. Files (ADR-059)
 
@@ -9818,3 +9837,9 @@ first.
   picker's option, a menu's entry, a field, a select and a switch are at
   least 44 px, in the theme, the partner picker's own line gone, and a
   quick filter 44 px wide: MC-1542 extended.
+- 2026-12-08: ADR-090, amended for #564 and #567 (R5): a form dialog
+  keeps its buttons at its foot at every height, fills a phone's screen
+  by the theme's CSS with a Close before its title, and a confirmation
+  stays a card; Invite's own Close and its stacked phone buttons go, and
+  Name items in …? is a card on a phone: MC-1577 added, MC-1425
+  reworded.

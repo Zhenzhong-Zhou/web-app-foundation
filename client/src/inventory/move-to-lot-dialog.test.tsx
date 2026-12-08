@@ -169,20 +169,15 @@ describe('MoveToLotDialog (ADR-094, R20)', () => {
     );
   });
 
-  // Review 83: the whole screen on a phone, as #564's dialogs.
-  it('fills the screen on a phone', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: /max-width/.test(query),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+  // Review 83: the whole screen on a phone, as every form dialog, by the
+  // theme's CSS on a form that is the paper's child (ADR-090, amended
+  // December 2026); the browser measures it (form-dialogs.spec.ts).
+  it('holds its form as the paper’s child, which a phone’s screen fills', () => {
     open();
 
-    expect(
-      screen.getByRole('dialog', { name: 'Move to another lot' }),
-    ).toHaveClass('MuiDialog-paperFullScreen');
-    vi.unstubAllGlobals();
+    const dialog = screen.getByRole('dialog', { name: 'Move to another lot' });
+    expect(dialog.querySelector(':scope > form')).not.toBeNull();
+    expect(dialog).not.toHaveClass('MuiDialog-paperFullScreen');
   });
 
   // Review 6 and 27: what it is for, and that Expires is this lot's.

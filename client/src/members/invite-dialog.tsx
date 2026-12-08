@@ -1,5 +1,4 @@
 import CheckCircle from '@mui/icons-material/CheckCircle';
-import Close from '@mui/icons-material/Close';
 import LinkIcon from '@mui/icons-material/Link';
 import {
   Alert,
@@ -9,13 +8,10 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   MenuItem,
   Stack,
   TextField,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
 import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -53,7 +49,7 @@ import { articleOf, isOwnerRole, mayGiveAll, roleList } from './role-names';
  * person do, the language to write to them in and an optional note; then
  * the link emailed, or copied for the inviter to send. Each refusal shows
  * where it applies, keyed on its code, never on its words. On a phone the
- * dialog takes the screen. Mounted afresh for each opening (its key), so
+ * form takes the screen, as every form dialog's does (the theme). Mounted afresh for each opening (its key), so
  * it starts where `start` says, the form empty.
  */
 export function InviteDialog({
@@ -74,8 +70,6 @@ export function InviteDialog({
   onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
   const titleId = useId();
 
   const [view, setView] = useState<InviteView>(start);
@@ -86,13 +80,11 @@ export function InviteDialog({
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      fullScreen={phone}
       aria-labelledby={titleId}
     >
       {view.kind === 'form' && (
         <InviteForm
           titleId={titleId}
-          phone={phone}
           roles={roles}
           members={members}
           invitations={invitations}
@@ -102,17 +94,11 @@ export function InviteDialog({
         />
       )}
       {view.kind === 'copied' && (
-        <LinkCopied
-          titleId={titleId}
-          phone={phone}
-          view={view}
-          onClose={onClose}
-        />
+        <LinkCopied titleId={titleId} view={view} onClose={onClose} />
       )}
       {view.kind === 'notSent' && (
         <NotSent
           titleId={titleId}
-          phone={phone}
           invitation={view.invitation}
           onClose={onClose}
           onChanged={onChanged}
@@ -123,54 +109,8 @@ export function InviteDialog({
   );
 }
 
-/** The dialog's title, with a close button before it on a phone. */
-function Title({
-  id,
-  phone,
-  onClose,
-  children,
-}: {
-  id: string;
-  phone: boolean;
-  onClose: () => void;
-  children: string;
-}) {
-  const intl = useIntl();
-  return (
-    <DialogTitle
-      id={id}
-      sx={
-        phone
-          ? {
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              pl: 1,
-              borderBottom: 1,
-              borderColor: 'divider',
-            }
-          : undefined
-      }
-    >
-      {phone && (
-        <IconButton
-          onClick={onClose}
-          aria-label={intl.formatMessage({
-            id: 'common.close',
-            defaultMessage: 'Close',
-          })}
-        >
-          <Close />
-        </IconButton>
-      )}
-      {children}
-    </DialogTitle>
-  );
-}
-
 function InviteForm({
   titleId,
-  phone,
   roles,
   members,
   invitations,
@@ -179,7 +119,6 @@ function InviteForm({
   onView,
 }: {
   titleId: string;
-  phone: boolean;
   roles: Role[];
   members: Member[];
   invitations: Invitation[];
@@ -366,12 +305,8 @@ function InviteForm({
   });
 
   return (
-    <Box
-      component="form"
-      onSubmit={handleSubmit}
-      sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
-    >
-      <Title id={titleId} phone={phone} onClose={close}>
+    <form onSubmit={handleSubmit}>
+      <DialogTitle id={titleId}>
         {intl.formatMessage(
           {
             id: 'members.invite.title',
@@ -379,7 +314,7 @@ function InviteForm({
           },
           { organization: organizationName },
         )}
-      </Title>
+      </DialogTitle>
 
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -588,49 +523,26 @@ function InviteForm({
         </Stack>
       </DialogContent>
 
-      {phone ? (
-        // A phone's buttons stack at the foot, the main one first.
-        <Stack spacing={1.25} sx={{ p: 2, mt: 'auto' }}>
-          <Button
-            type="submit"
-            variant="contained"
-            size="large"
-            disabled={submitting}
-          >
-            {sendLabel}
-          </Button>
-          <Button
-            variant="outlined"
-            size="large"
-            startIcon={<LinkIcon />}
-            disabled={submitting}
-            onClick={() => send('link')}
-          >
-            {copyLabel}
-          </Button>
-        </Stack>
-      ) : (
-        <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-          <Button variant="text" onClick={close} disabled={submitting}>
-            {intl.formatMessage({
-              id: 'common.cancel',
-              defaultMessage: 'Cancel',
-            })}
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<LinkIcon />}
-            disabled={submitting}
-            onClick={() => send('link')}
-          >
-            {copyLabel}
-          </Button>
-          <Button type="submit" variant="contained" disabled={submitting}>
-            {sendLabel}
-          </Button>
-        </DialogActions>
-      )}
-    </Box>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="text" onClick={close} disabled={submitting}>
+          {intl.formatMessage({
+            id: 'common.cancel',
+            defaultMessage: 'Cancel',
+          })}
+        </Button>
+        <Button
+          variant="outlined"
+          startIcon={<LinkIcon />}
+          disabled={submitting}
+          onClick={() => send('link')}
+        >
+          {copyLabel}
+        </Button>
+        <Button type="submit" variant="contained" disabled={submitting}>
+          {sendLabel}
+        </Button>
+      </DialogActions>
+    </form>
   );
 }
 
@@ -640,12 +552,10 @@ function InviteForm({
  */
 function LinkCopied({
   titleId,
-  phone,
   view,
   onClose,
 }: {
   titleId: string;
-  phone: boolean;
   view: Extract<InviteView, { kind: 'copied' }>;
   onClose: () => void;
 }) {
@@ -669,7 +579,7 @@ function LinkCopied({
 
   return (
     <>
-      <Title id={titleId} phone={phone} onClose={onClose}>
+      <DialogTitle id={titleId}>
         {copied
           ? intl.formatMessage({
               id: 'members.invite.copied.title',
@@ -679,7 +589,7 @@ function LinkCopied({
               id: 'members.invite.copied.titleManual',
               defaultMessage: 'Your invitation link',
             })}
-      </Title>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {
@@ -768,8 +678,8 @@ function LinkCopied({
           </Typography>
         </Stack>
       </DialogContent>
-      <DialogActions sx={phone ? { p: 2 } : undefined}>
-        <Button variant="contained" onClick={onClose} fullWidth={phone}>
+      <DialogActions>
+        <Button variant="contained" onClick={onClose}>
           {intl.formatMessage({
             id: 'members.invite.done',
             defaultMessage: 'Done',
@@ -786,14 +696,12 @@ function LinkCopied({
  */
 function NotSent({
   titleId,
-  phone,
   invitation,
   onClose,
   onChanged,
   onView,
 }: {
   titleId: string;
-  phone: boolean;
   invitation: Invitation;
   onClose: () => void;
   onChanged: () => Promise<void>;
@@ -842,12 +750,12 @@ function NotSent({
 
   return (
     <>
-      <Title id={titleId} phone={phone} onClose={onClose}>
+      <DialogTitle id={titleId}>
         {intl.formatMessage({
           id: 'members.invite.notSent.title',
           defaultMessage: 'Couldn’t send the email',
         })}
-      </Title>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && (
@@ -888,9 +796,7 @@ function NotSent({
           </Typography>
         </Stack>
       </DialogContent>
-      <DialogActions
-        sx={{ flexWrap: 'wrap', gap: 1, p: phone ? 2 : undefined }}
-      >
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button variant="text" onClick={onClose} disabled={submitting}>
           {intl.formatMessage({ id: 'common.close', defaultMessage: 'Close' })}
         </Button>

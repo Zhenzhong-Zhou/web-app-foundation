@@ -253,7 +253,6 @@ export function ItemNamesConfirmation({
       onClose={submitting ? undefined : onClose}
       fullWidth
       maxWidth="md"
-      fullScreen={phone}
       aria-labelledby={titleId}
     >
       <DialogTitle id={titleId}>
