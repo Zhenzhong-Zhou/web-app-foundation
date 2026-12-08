@@ -28,6 +28,7 @@ import { AddressDialog } from './address-dialog';
 import { ContactDialog } from './contact-dialog';
 import { EditPartnerDialog } from './edit-partner-dialog';
 import { PartnerDocumentLanguages } from './partner-document-languages';
+import { partnerLabels } from './partner-labels';
 
 function formatAddress(address: Address): string {
   // eslint-disable-next-line no-restricted-syntax -- an address's parts on one line, not names in a list (ADR-071)
@@ -132,6 +133,20 @@ export function PartnerDetailPage() {
   }
   if (!partner) return null;
 
+  // Its labels, Customer and Supplier, by what it counts as (R4), then
+  // Retired.
+  const status = [
+    ...partnerLabels(partner, intl),
+    ...(partner.isActive
+      ? []
+      : [
+          intl.formatMessage({
+            id: 'common.retired',
+            defaultMessage: 'Retired',
+          }),
+        ]),
+  ].map((label) => ({ label, color: 'default' as const }));
+
   return (
     <Stack spacing={3}>
       <PageHeader
@@ -145,17 +160,7 @@ export function PartnerDetailPage() {
           },
         ]}
         title={partner.name}
-        status={
-          partner.isActive
-            ? undefined
-            : {
-                label: intl.formatMessage({
-                  id: 'common.retired',
-                  defaultMessage: 'Retired',
-                }),
-                color: 'default',
-              }
-        }
+        status={status.length ? status : undefined}
         actions={
           <>
             <HistoryButton resourceId={partner.id} />

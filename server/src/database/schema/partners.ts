@@ -29,10 +29,11 @@ import { priceLists } from './price-lists';
  * merging two rows that already have orders pointing at them is the expensive
  * migration. Splitting later is a SELECT into a new table; merging is not.
  *
- * No is_customer or is_supplier flags. They go stale because nobody unsets
- * them, and a stale flag is a filter that quietly excludes the right answer.
- * What a partner is follows from what has been traded with them, which is a
- * join over orders.
+ * Two marks, is_customer and is_supplier, which put a partner first where
+ * one is chosen and refuse nothing (ADR-026's amendment for #818): no list
+ * leaves a partner out for a mark, so one that goes stale excludes nobody.
+ * What a partner counts as also follows from what has been traded with it,
+ * a join over orders and runs.
  */
 export const partners = pgTable(
   'partners',
@@ -71,10 +72,19 @@ export const partners = pgTable(
     isActive: boolean('is_active').notNull().default(true),
 
     /**
+     * Ticked as a customer, a supplier, both or neither (ADR-026's
+     * amendment for #818): each puts the partner first in the lists that
+     * choose one that way, and nothing reads either to refuse. False until
+     * ticked; existing partners are left unmarked, known by their orders.
+     */
+    isCustomer: boolean('is_customer').notNull().default(false),
+    isSupplier: boolean('is_supplier').notNull().default(false),
+
+    /**
      * The lists a sale to this partner, or a purchase from it, takes its
-     * default prices from (ADR-049). A partner is a customer or a supplier by
-     * what it is on an order, not by a flag (ADR-026), so it may have one of
-     * each. Each list's direction is checked by the service.
+     * default prices from (ADR-049). One partner may be both a customer and
+     * a supplier (ADR-026), so it may have one of each. Each list's
+     * direction is checked by the service.
      */
     salePriceListId: uuid('sale_price_list_id').references(
       () => priceLists.id,

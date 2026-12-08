@@ -32,9 +32,64 @@ authorization and its credit note are in
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#direction-is-a-column-not-a-table) ·
   [test](../../server/test/orders.e2e-spec.ts) "creates the order and its lines together, snapshotting the SKU" ·
   [test](../../server/test/orders.e2e-spec.ts) "rejects an order with no lines" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a sale’s customer, under Reference and in what cannot change" ·
+  [test](../../client/src/orders/edit-order-dialog.test.tsx) "says a purchase’s supplier, under Reference and in what cannot change" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
-  MC-401
+  MC-401 · MC-4501
+- **New order names its partner by the direction: Customer when selling,
+  Supplier when buying, Customer or supplier until one is chosen,** never
+  Partner, and its leave warning, and the note on a form filled from
+  Reorder, say the same word. Its list puts the
+  customers first selling and the suppliers first buying, everyone else
+  folded under Other partners and still there to choose, as Partners'
+  rules say who counts as which; before a direction, one run by name.
+  Changing the direction keeps the partner chosen. A partner outside the
+  first group is raised all the same, a grey line under the field saying
+  this would be a first sale or purchase, and what the partner already is
+  the other way.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--new-order-names-its-field-by-the-direction-and-says-a-first-q8a-q7a) ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "names the field Customer or supplier, then Customer selling and Supplier buying" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "says Choose the customer once switched to Selling, the supplier again on Buying" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "keeps the partner chosen when the direction changes, its line worked out again" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "says a first sale under a partner from Other partners, and raises it all the same" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "says nothing of a partner in the first group, one that is both among them" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose Selling: the field reads Customer, its list the Customers, then Other partners with its count; Buying switches it" ·
+  [test](../../client/e2e/orders.spec.ts) "New order, no direction chosen › Open the field: it reads Customer or supplier, one run by name with no heading" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose a partner of the first group: the field shows its name and code, no line under it, focus on it; Clear the field" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Open Other partners by Enter, and choose one: the rest listed by name, then the quiet line says it would be a first; Choose another" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Change the direction after choosing: the partner stays, the field renamed, the line worked out again; Change it back" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
+  MC-4501 · MC-4502 · MC-4503
+- **New order checks itself, and Raise as draft is greyed only while it
+  saves, reading Raising….** Pressed with something missing, nothing is
+  sent, and each field says under it what it needs, in the field's word:
+  "Choose Selling or Buying.", "Choose a customer.", "Choose a
+  supplier." or "Choose a customer or supplier.", and "Add an item and
+  its quantity." at the first line's Item, or at its Quantity when its
+  item is chosen and only the quantity is missing; a date typed in part
+  under Expected, "Type the whole date, or leave it empty.", never raised
+  without it; focus goes to the first, and a field's words go once it
+  changes. A line is sent only with its item and
+  its quantity, one with either alone left out where another is whole. A
+  number written with a thousands separator is refused above the form.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-form-checks-itself-through-one-shared-hook-q5a-d5a) ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "says under each field what is missing, focus on the first, nothing sent" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "takes a field’s words away once it changes, the others staying, the partner’s in its new word" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "focuses the supplier when it alone is missing, in a purchase’s word" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s item when no line has an item and its quantity" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "focuses the first line’s quantity when its item is chosen and only the quantity is missing" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "refuses a date typed in part under Expected, nothing raised, and raises once it is cleared" ·
+  [test](../../client/e2e/unreadable-entries.spec.ts) "New order › Type only the month of Expected, then Raise as draft: refused under Expected, nothing raised; clear it, Raise as draft: raised" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "raises nothing until Selling or Buying is chosen, said at the field" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "reads Raising… and cannot be pressed again while it saves" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Press Raise as draft with nothing filled: each missing field says what it needs, nothing saved; focus on Direction" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Fill one of the missing fields: its message goes, the others stay" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
+  MC-4504 · MC-R92 · MC-4513
 - **The order and its lines are made together or not at all, and the same
   item twice is refused,** saying to amend the quantity instead.
   [ADR-027](../adr/0027-orders-are-purchase-and-sale-and-nothing-else.md#decision--orders-and-order_lines-covering-purchase-and-sale) ·
@@ -95,12 +150,15 @@ authorization and its credit note are in
   MC-403 ·
   MC-613
 - **A duplicate's reference and expected date are its own,** typed in the
-  dialog or empty, never the original's: the reference was the supplier's
-  number for that order, and last month's date is wrong every time.
+  dialog or empty, never the original's: the reference was the customer's
+  or the supplier's number for that order, as the dialog says in the
+  order's word, and last month's date is wrong every time.
   [ADR-031](../adr/0031-a-duplicate-re-resolves-snapshots.md#decision) ·
   [test](../../server/test/orders.e2e-spec.ts) "gives the copy the reference and expected date it is sent" ·
   [test](../../server/test/orders.e2e-spec.ts) "refuses an expected date that is not a calendar day" ·
-  MC-403
+  [test](../../client/src/orders/duplicate-order-dialog.test.tsx) "says a sale’s customer’s PO number is not copied" ·
+  [test](../../client/src/orders/duplicate-order-dialog.test.tsx) "says a purchase’s supplier’s PO number is not copied" ·
+  MC-403 · MC-4501
 - **An order partly received or shipped is not duplicated, nor onto a
   retired partner,** since the copy would order again what already
   arrived, or go to a partner who takes no new orders.
@@ -138,13 +196,17 @@ authorization and its credit note are in
   quantity or price can still be amended.** Adding to an order already
   sent is a new agreement, so the refusal says to raise a new one; and
   removing one is a partial cancellation, so it says to cancel the order.
+  Editing a line of a confirmed order says the change amends what was
+  agreed, with the customer on a sale and with the supplier on a purchase.
   [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-same-rule-that-froze-the-order-reference) ·
   [test](../../server/test/orders.e2e-spec.ts) "adds, amends, and removes on a draft" ·
   [test](../../server/test/orders.e2e-spec.ts) "amends a confirmed order but will not remove from one" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "does not offer add or remove" ·
+  [test](../../client/src/orders/edit-order-line-dialog.test.tsx) "says a change to a confirmed sale amends what was agreed with the customer" ·
+  [test](../../client/src/orders/edit-order-line-dialog.test.tsx) "says a change to a confirmed purchase amends what was agreed with the supplier" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/orders.md#if-something-is-refused-refused) ·
-  MC-401
+  MC-401 · MC-R131
 - **The last item of an order cannot be removed:** an order with no lines
   orders nothing, so cancel the order instead.
   [ADR-033](../adr/0033-a-line-is-editable-until-something-depends-on-it.md#decision--the-last-line-cannot-be-removed) ·
@@ -1102,11 +1164,13 @@ its test and its manual check.
   cancelling one, and recording or removing the supplier's answer, are
   `orders.update`; Ship back, its undo, its shelves and its shipment
   details are `orders.ship`.** No permission of its own: every amount,
-  a line's price and amount, the credit expected, the value that left,
-  a credit's amount, what was expected of it, a difference and why it
-  differs, needs `orders.view_prices`, and a place's name
-  `locations.view`, and the server sends none of them without; how a
-  credit came, its reference and its date reach every reader. The
+  a line's price and amount, the credit expected, a credit's amount,
+  what was expected of it, a difference and why it differs, needs
+  `orders.view_prices`; the value that left stock and the credit
+  expected less that cost are costs, and need `costs.view` as well
+  (ADR-048); a place's name needs `locations.view`; and the server
+  sends none of them without. How a credit came, its reference and its
+  date reach every reader. The
   credit expected's preview needs `orders.update` and
   `orders.view_prices`. The Activity log, which keeps a typed price and
   a credit's amount, is read only with `orders.view_prices` (ADR-080). A
@@ -1121,6 +1185,7 @@ its test and its manual check.
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses a Viewer each ship back write and the shelves, and finds no other organization’s return or place" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "sends no price without orders.view_prices, and no place’s name without locations.view" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends a reader without orders.view_prices no amount, expected figure or difference, the reference and date kept" ·
+  [test](../../server/test/supplier-return-answers.e2e-spec.ts) "sends the value that left and the difference, costs both, only to a reader who may see costs as well as prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "keeps the Activity log, which holds a typed price and a credit’s amount, from every reader without orders.view_prices" ·
   [test](../../server/test/supplier-return-answers.e2e-spec.ts) "refuses a Viewer the answer and its removal, and finds no other organization’s return" ·
   [test](../../server/test/roles.e2e-spec.ts) "sends whoever may not see prices exactly these fields, and no more" ·

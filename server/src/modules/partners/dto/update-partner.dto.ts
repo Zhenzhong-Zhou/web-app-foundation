@@ -8,6 +8,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { IsLocale } from '../../../common/dto/locale';
@@ -22,24 +23,30 @@ import { MAX_DAYS_LEFT } from './create-partner.dto';
  * the flag only ever changes after creation.
  */
 export class UpdatePartnerDto {
-  @IsOptional()
+  /**
+   * Left out to keep it; never null: ValidateIf rather than IsOptional,
+   * which lets a null through to the NOT NULL column as a 500 (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @trim()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
   name?: string;
 
+  /** Null clears it, as Edit does when it is emptied (#307's 2). */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(64)
-  code?: string;
+  code?: string | null;
 
+  /** Null clears it, as `code`. */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(64)
-  taxId?: string;
+  taxId?: string | null;
 
   /** ADR-049. Null clears it; the service checks the list's direction. */
   @IsOptional()
@@ -50,13 +57,15 @@ export class UpdatePartnerDto {
   @IsUUID()
   purchasePriceListId?: string | null;
 
+  /** Null clears it, as `code`. */
   @IsOptional()
   @trim()
   @IsString()
   @MaxLength(1000)
-  notes?: string;
+  notes?: string | null;
 
-  @IsOptional()
+  /** Never null, as `name`. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isActive?: boolean;
 
@@ -83,4 +92,16 @@ export class UpdatePartnerDto {
   @Min(1)
   @Max(MAX_DAYS_LEFT)
   minDaysLeft?: number | null;
+
+  /**
+   * The two marks (ADR-026's amendment for #818), set or cleared; left
+   * out, each stays as it is. Never null, as in CreatePartnerDto.
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isCustomer?: boolean;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isSupplier?: boolean;
 }

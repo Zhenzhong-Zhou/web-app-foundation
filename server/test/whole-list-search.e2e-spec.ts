@@ -323,6 +323,63 @@ describe('Whole-list search (e2e)', () => {
       ]);
     });
 
+    // As Items sort (ADR-056's amendment; D2a, #307's 34): sorted as
+    // stored, a Chinese name came after every Latin one.
+    it('lists by name without a search: a Chinese name by its pinyin among the rest, accents aside, numbers as numbers', async () => {
+      const alpha = await directory('alpha');
+      for (const name of [
+        'Store 10',
+        'Maple Leaf Foods',
+        'Éclair Bakery',
+        'Store 2',
+      ]) {
+        await createPartner(alpha.agent, { name });
+      }
+
+      const all = body<PartnerRow[]>(
+        await alpha.agent.get('/v1/partners').expect(200),
+      );
+      expect(all.map((row) => row.name)).toEqual([
+        'Éclair Bakery',
+        'Maple Leaf Foods',
+        '明德药房',
+        'Northside Pharmacy',
+        'Pharma',
+        'Pharmabest',
+        'Pharmacie Saint-Laurent',
+        'Store 2',
+        'Store 10',
+      ]);
+    });
+
+    // ADR-026's amendment for #818: the customers or the suppliers, by the
+    // rule the list's labels follow, and what the search finds among them.
+    it('narrows a search to the customers or the suppliers, both holding, the closest first', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      for (const [name, marks] of [
+        ['Northside Pharmacy', { isCustomer: true }],
+        ['Pharmabest', { isSupplier: true }],
+        ['Pharma', { isCustomer: true, isSupplier: true }],
+        ['Harbour Customers', { isCustomer: true }],
+      ] as const) {
+        await createPartner(alpha.agent, { name, ...marks });
+      }
+      const among = async (kind: string, search: string) =>
+        (await get<PartnerRow>(alpha, `/v1/partners?kind=${kind}`, search)).map(
+          (row) => row.name,
+        );
+
+      expect(await among('customer', 'pharma')).toEqual([
+        'Pharma',
+        'Northside Pharmacy',
+      ]);
+      expect(await among('supplier', 'pharma')).toEqual([
+        'Pharma',
+        'Pharmabest',
+      ]);
+      expect(await among('supplier', 'harbour')).toEqual([]);
+    });
+
     it('answers as before without a search', async () => {
       const alpha = await directory('alpha');
 

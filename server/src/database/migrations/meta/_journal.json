@@ -701,6 +701,20 @@
       "when": 1796494698893,
       "tag": "0099_order_line_replacement",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796595135687,
+      "tag": "0100_partner_marks",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796597700585,
+      "tag": "0101_drop_order_lines_open_idx",
+      "breakpoints": true
     }
   ]
 }

@@ -784,6 +784,20 @@ business.
 - **Reads timed while PDFs draw,** before the move to the paid plan: a
   PDF is drawn on the server's one thread, so other requests wait behind
   it (ADR-051's Watch).
+- **The largest organization's partners counted,** then and after any
+  import of partners: the Partners list and every partner picker read
+  all of an organization's partners at once, inside their budget to
+  about 4,500 (ADR-026's as-built for #818). Past 3,000 in one
+  organization, ADR-051's Watch line for the partners' list has fired.
+  With the database's External URL, pasted at the prompt as in
+  [Replacing the database](#replacing-the-database), step 6:
+
+  ```bash
+  read -s "DB?Paste the External URL, then Enter: "; echo
+  docker exec -it foundation-postgres psql "${DB}?sslmode=verify-full&sslrootcert=system" -c "select max(n) as most_partners_in_one_organization from (select count(*) as n from partners group by organization_id) as s;"
+  unset DB
+  ```
+
 - **Terms and a privacy policy,** written, and linked in the signed-out
   footer above the © line: the one item here that needs code (ADR-082,
   Deferred). The app keeps personal details (names,

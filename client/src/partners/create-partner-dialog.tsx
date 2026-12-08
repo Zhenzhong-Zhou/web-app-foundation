@@ -4,18 +4,27 @@ import {
   DialogTitle,
   Stack,
   TextField,
-  Typography,
 } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
+import type { Partner, PartnerEnvelope } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import { useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
+import { type Marks, PartnerMarks } from './partner-marks';
 
 const EMPTY = { name: '', code: '', taxId: '', notes: '' };
+const NO_MARKS: Marks = { isCustomer: false, isSupplier: false };
 
+/**
+ * Add a partner (ADR-026). Once added, `onCreated` takes the new
+ * partner's id, so its page opens in the list's place, where its
+ * addresses and contacts are added (the amendment for #818's interaction
+ * table; design-language.md, "After saving").
+ */
 export function CreatePartnerDialog({
   open,
   onClose,
@@ -23,52 +32,74 @@ export function CreatePartnerDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onCreated: () => Promise<void>;
+  onCreated: (partnerId: string) => void;
 }) {
   const intl = useIntl();
   const [form, setForm] = useState(EMPTY);
+  const [marks, setMarks] = useState(NO_MARKS);
+  // The form checks itself, no browser bubble (#310, review 55): a name
+  // missing is said under Name, focus there, as Add item says it.
+  const fields = useFormCheck<'name'>({ name: 'partner-name' });
 
-  const { submitting, error, reset, submit } = useSubmit(
-    async () => {
+  const needsName = intl.formatMessage({
+    id: 'partners.needsName',
+    defaultMessage: 'Give it a name.',
+  });
+
+  const { submitting, error, reset, submit } = useSubmit<Partner>(
+    (partner) => {
       close();
-      await onCreated();
+      onCreated(partner.id);
     },
     {
-      success: intl.formatMessage({
-        id: 'partners.added',
-        defaultMessage: 'Partner added',
-      }),
+      // What was added, by name, as Add item says it (design language,
+      // "After saving"; review 63).
+      success: (partner) =>
+        intl.formatMessage(
+          { id: 'partners.added', defaultMessage: 'Added “{name}”.' },
+          { name: partner.name },
+        ),
     },
   );
 
   function close() {
     setForm(EMPTY);
+    setMarks(NO_MARKS);
+    fields.reset();
     reset();
     onClose();
   }
 
   function update(field: keyof typeof EMPTY) {
-    return (event: { target: { value: string } }) =>
+    return (event: { target: { value: string } }) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
+      if (field === 'name') fields.clear('name');
+    };
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!fields.check(form.name.trim() ? {} : { name: needsName })) return;
 
-    void submit(() =>
-      api('/partners', {
+    void submit(async () => {
+      const { partner } = await api<PartnerEnvelope>('/partners', {
         method: 'POST',
         body: JSON.stringify({
           name: form.name,
           // undefined rather than '': the columns are nullable and the DTO
           // treats the field as absent, so an untouched field stores null
-          // instead of an empty string nothing will ever match on.
-          code: form.code || undefined,
-          taxId: form.taxId || undefined,
-          notes: form.notes || undefined,
+          // instead of an empty string nothing will ever match on. One of
+          // spaces alone is none too, as Edit sends it (e02c640f): the
+          // server would trim it to '', which the code's unique index
+          // counts (second review's D).
+          code: form.code.trim() || undefined,
+          taxId: form.taxId.trim() || undefined,
+          notes: form.notes.trim() || undefined,
+          ...marks,
         }),
-      }),
-    );
+      });
+      return partner;
+    });
   }
 
   return (
@@ -78,7 +109,7 @@ export function CreatePartnerDialog({
       fullWidth
       maxWidth="sm"
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <DialogTitle>
           {intl.formatMessage({
             id: 'partners.create.title',
@@ -100,11 +131,15 @@ export function CreatePartnerDialog({
               fullWidth
               value={form.name}
               onChange={update('name')}
-              helperText={intl.formatMessage({
-                id: 'partners.name.help',
-                defaultMessage:
-                  'Names are not unique — two branches of one company are two partners.',
-              })}
+              error={!!fields.messages.name}
+              helperText={
+                fields.messages.name ??
+                intl.formatMessage({
+                  id: 'partners.name.help',
+                  defaultMessage:
+                    'Names are not unique — two branches of one company are two partners.',
+                })
+              }
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
 
@@ -142,6 +177,8 @@ export function CreatePartnerDialog({
               slotProps={{ htmlInput: { maxLength: 64 } }}
             />
 
+            <PartnerMarks value={marks} onChange={setMarks} />
+
             <TextField
               id="partner-notes"
               label={intl.formatMessage({
@@ -155,14 +192,6 @@ export function CreatePartnerDialog({
               onChange={update('notes')}
               slotProps={{ htmlInput: { maxLength: 1000 } }}
             />
-
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {intl.formatMessage({
-                id: 'partners.create.oneList',
-                defaultMessage:
-                  'One list for both sides of the trade. There is nothing to pick here — whether this partner is a supplier or a customer follows from the orders you raise against them.',
-              })}
-            </Typography>
           </Stack>
         </DialogContent>
 

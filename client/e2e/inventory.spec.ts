@@ -1,5 +1,13 @@
+import type { APIRequestContext } from '@playwright/test';
+
 import { expect, test } from './fixtures';
-import { createLocation, createProduct } from './support/api';
+import {
+  createLocation,
+  createPartner,
+  createProduct,
+  signInAs,
+} from './support/api';
+import { folded, inGroup, listed } from './support/partner-picker';
 
 /**
  * The end-to-end claim the whole stock layer was built to make: a person types
@@ -174,6 +182,110 @@ test('says items that are out have no lots, with Group by Item', async ({
     'aria-pressed',
     'true',
   );
+});
+
+/**
+ * A customer and a supplier by their marks, and one that is neither: so
+ * either group comes first with the other two folded behind it (ADR-026,
+ * amended for #818, R7).
+ */
+async function threePartners(api: APIRequestContext) {
+  await createPartner(api, { name: 'E2E Corner Pharmacy', isCustomer: true });
+  await createPartner(api, { name: 'E2E Bottle Works', isSupplier: true });
+  await createPartner(api, { name: 'E2E Quiet Co' });
+}
+
+test('Send a sample › Open Given to: the customers first, the rest folded, opened by a tap; Cancel', async ({
+  page,
+  freshOrg,
+}) => {
+  await threePartners(freshOrg.api);
+  const product = await createProduct(freshOrg.api, {
+    name: 'E2E Sample Tea',
+  });
+  const location = await createLocation(freshOrg.api);
+  const received = await freshOrg.api.post('/v1/stock/movements', {
+    data: {
+      variantId: product.variantId,
+      toLocationId: location.id,
+      quantity: '10',
+      reason: 'receipt',
+    },
+  });
+  expect(received.ok(), await received.text()).toBeTruthy();
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/inventory');
+  await page
+    .getByRole('button', { name: 'Actions for E2E Sample Tea', exact: true })
+    .click();
+  await page
+    .getByRole('menuitem', { name: 'Send sample…', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: /Send a sample/ });
+
+  await dialog.getByRole('combobox', { name: 'Given to' }).click();
+  await expect(listed(page)).toHaveText([
+    'E2E Corner Pharmacy',
+    'Other partners (2)',
+  ]);
+  await expect(inGroup(page, 'Customers')).toHaveText(['E2E Corner Pharmacy']);
+
+  // A tap opens the rest in place, by name; the list stays open.
+  await folded(page, 2).click();
+  await expect(inGroup(page, 'Other partners')).toHaveText([
+    'E2E Bottle Works',
+    'E2E Quiet Co',
+  ]);
+  await expect(page.getByRole('listbox')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('Receive stock, Not on an order › Choose Returned, then open From: the customers first; with any other reason, the suppliers first; Cancel', async ({
+  page,
+  freshOrg,
+}) => {
+  await threePartners(freshOrg.api);
+  // Something to receive, and somewhere to put it, or Receive stock waits.
+  await createProduct(freshOrg.api, { name: 'E2E Returned Tea' });
+  await createLocation(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/inventory');
+  await page.getByRole('button', { name: 'Receive stock' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Receive stock' });
+  const from = dialog.getByRole('combobox', { name: 'From' });
+
+  // Goods that came back were sent by a customer.
+  await dialog.getByLabel('Why is there no order?').click();
+  await page.getByRole('option', { name: 'Returned', exact: true }).click();
+  await from.click();
+  await expect(listed(page)).toHaveText([
+    'E2E Corner Pharmacy',
+    'Other partners (2)',
+  ]);
+  await expect(inGroup(page, 'Customers')).toHaveText(['E2E Corner Pharmacy']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+
+  await dialog.getByLabel('Why is there no order?').click();
+  await page
+    .getByRole('option', { name: 'Opening stock', exact: true })
+    .click();
+  await from.click();
+  await expect(listed(page)).toHaveText([
+    'E2E Bottle Works',
+    'Other partners (2)',
+  ]);
+  await expect(inGroup(page, 'Suppliers')).toHaveText(['E2E Bottle Works']);
+  await page.keyboard.press('Escape');
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
 });
 
 // A quick filter is read to decide by, so 14 px, not MUI's small 13

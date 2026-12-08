@@ -2,7 +2,9 @@ import type {
   HomeCard,
   HomeResponse,
   Movement,
+  OrderDetail,
   OrderLine,
+  Partner,
   Role,
   RoleRef,
   Welcome,
@@ -45,6 +47,69 @@ export function orderLine(over: Partial<OrderLine> = {}): OrderLine {
     isComplete: false,
     isClosedShort: false,
     closedReason: null,
+    ...over,
+  };
+}
+
+/**
+ * An order as GET /v1/orders/:id reads it: a draft sale, SO-000001, to
+ * Acme Supplies, one line, nothing shipped, with whatever the case is
+ * about overridden. Its number follows the direction given.
+ */
+export function orderDetail(over: Partial<OrderDetail> = {}): OrderDetail {
+  const direction = over.direction ?? 'sale';
+
+  return {
+    id: 'order-1',
+    number: direction === 'sale' ? 'SO-000001' : 'PO-000001',
+    partnerId: 'partner-1',
+    partnerName: 'Acme Supplies',
+    direction,
+    status: 'draft',
+    reference: null,
+    expectedAt: null,
+    note: null,
+    pickingNote: null,
+    duplicatedFromId: null,
+    deliverTo: null,
+    fullyFulfilled: false,
+    fulfillment: null,
+    isSample: false,
+    totals: [],
+    totalsComplete: false,
+    money: null,
+    unsettledReturns: 0,
+    counts: { shipments: 0, voidedShipments: 0, returns: 0, documents: 0 },
+    quantities: null,
+    documents: null,
+    lines: [orderLine()],
+    ...over,
+  };
+}
+
+/**
+ * A partner as GET /v1/partners lists it: Northside Pharmacy, in use, no
+ * mark and counting as neither, with whatever the case is about
+ * overridden. One builder, so a field the API adds to a partner is added
+ * here once, not in every spec that lists one (review 25 of #818's).
+ */
+export function partnerRow(over: Partial<Partner> = {}): Partner {
+  return {
+    id: 'partner-1',
+    name: 'Northside Pharmacy',
+    code: null,
+    taxId: null,
+    salePriceListId: null,
+    purchasePriceListId: null,
+    documentLanguage: null,
+    documentSecondLanguage: null,
+    minDaysLeft: null,
+    notes: null,
+    isActive: true,
+    isCustomer: false,
+    isSupplier: false,
+    countsAsCustomer: false,
+    countsAsSupplier: false,
     ...over,
   };
 }

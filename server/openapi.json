@@ -7441,6 +7441,18 @@
               "maxLength": 100,
               "type": "string"
             }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "supplier"
+              ]
+            }
           }
         ],
         "responses": {
@@ -7503,6 +7515,18 @@
             "schema": {
               "maxLength": 100,
               "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "customer",
+                "supplier"
+              ]
             }
           },
           {
@@ -22856,6 +22880,18 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "countsAsCustomer": {
+            "type": "boolean"
+          },
+          "countsAsSupplier": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -22869,7 +22905,11 @@
           "documentSecondLanguage",
           "minDaysLeft",
           "notes",
-          "isActive"
+          "isActive",
+          "isCustomer",
+          "isSupplier",
+          "countsAsCustomer",
+          "countsAsSupplier"
         ]
       },
       "Address": {
@@ -23065,6 +23105,18 @@
           "isActive": {
             "type": "boolean"
           },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "countsAsCustomer": {
+            "type": "boolean"
+          },
+          "countsAsSupplier": {
+            "type": "boolean"
+          },
           "addresses": {
             "type": "array",
             "items": {
@@ -23090,6 +23142,10 @@
           "minDaysLeft",
           "notes",
           "isActive",
+          "isCustomer",
+          "isSupplier",
+          "countsAsCustomer",
+          "countsAsSupplier",
           "addresses",
           "contacts"
         ]
@@ -23145,6 +23201,12 @@
             ],
             "minimum": 1,
             "maximum": 3650
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -23171,11 +23233,17 @@
             "maxLength": 200
           },
           "code": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 64
           },
           "taxId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 64
           },
           "salePriceListId": {
@@ -23193,7 +23261,10 @@
             "format": "uuid"
           },
           "notes": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 1000
           },
           "isActive": {
@@ -23230,6 +23301,12 @@
             ],
             "minimum": 1,
             "maximum": 3650
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
           }
         }
       },

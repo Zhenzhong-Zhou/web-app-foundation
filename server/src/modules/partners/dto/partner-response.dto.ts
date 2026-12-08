@@ -30,6 +30,20 @@ export class Partner {
   minDaysLeft!: number | null;
   notes!: string | null;
   isActive!: boolean;
+  /**
+   * Ticked as a customer, as a supplier (ADR-026's amendment for #818):
+   * each puts the partner first where one is chosen, and refuses nothing.
+   */
+  isCustomer!: boolean;
+  isSupplier!: boolean;
+  /**
+   * Counts as a customer, as a supplier (R5, partner-kinds.ts): its mark,
+   * or a sale, a purchase or a run that names it, the orders' part sent
+   * only to a reader with orders.view and the runs' only with
+   * production.view. Without them, the marks alone.
+   */
+  countsAsCustomer!: boolean;
+  countsAsSupplier!: boolean;
 }
 
 /** One of a partner's addresses. */

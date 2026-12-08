@@ -724,6 +724,13 @@ export function readScenarios(orgs: Org[]): Scenario[] {
       'zh-Hans',
     ),
     read('GET /partners?search', () => '/partners?search=harbour'),
+    // Partners as it opens, and its filter for the customers (ADR-026's
+    // amendment for #818, R13): every partner with what it counts as,
+    // each worked out from the marks and, for an Owner, the confirmed
+    // orders and the runs that name it; the filter asks the same rule
+    // for its where.
+    read('GET /partners', () => '/partners'),
+    read('GET /partners?kind=customer', () => '/partners?kind=customer'),
     // Home (ADR-058, ADR-091): the page everyone opens first, every tile's
     // count an owner sees and Getting started, in one request.
     read('GET /home', () => '/home'),

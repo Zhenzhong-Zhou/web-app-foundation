@@ -13,17 +13,20 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
-import { SearchQueryDto } from '../../common/dto/search-query.dto';
-import { csvFile, withinLimit } from '../../common/export';
+import { csvFile, exportFilters, withinLimit } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
+import { CurrentUser } from '../../core/auth/current-user.decorator';
+import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
+import { PermissionsService } from '../../core/authorization/permissions.service';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
 import { CreatePartnerDto } from './dto/create-partner.dto';
 import { ExportPartnersDto } from './dto/export-partners.dto';
+import { ListPartnersDto } from './dto/list-partners.dto';
 import type {
   Partner,
   PartnerDetail,
@@ -31,16 +34,32 @@ import type {
 } from './dto/partner-response.dto';
 import { UpdatePartnerDto } from './dto/update-partner.dto';
 import { PARTNER_COLUMNS } from './partner-exports';
+import { MARKS_ALONE, type PartnerSight, partnerSight } from './partner-kinds';
 import { PartnersService } from './partners.service';
 
 @Controller({ path: 'partners', version: '1' })
 export class PartnersController {
-  constructor(private readonly partners: PartnersService) {}
+  constructor(
+    private readonly partners: PartnersService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  /**
+   * Why a partner counts as a customer or a supplier, as far as the reader
+   * may see: its orders with orders.view, its runs with production.view,
+   * else its marks alone (ADR-026's amendment for #818, R5).
+   */
+  private async sight(user: RequestContext): Promise<PartnerSight> {
+    return partnerSight(await this.permissions.heldBy(user.membershipId));
+  }
 
   @Get()
   @RequirePermissions(PERMISSIONS.PARTNERS_VIEW)
-  list(@Query() query: SearchQueryDto): Promise<Partner[]> {
-    return this.partners.list(query.search);
+  async list(
+    @Query() query: ListPartnersDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<Partner[]> {
+    return this.partners.list(query, await this.sight(user));
   }
 
   /**
@@ -52,15 +71,22 @@ export class PartnersController {
   @Audited({ action: AUDIT_ACTIONS.LIST_EXPORTED, resourceType: 'partners' })
   async exportPartners(
     @Query() query: ExportPartnersDto,
+    @CurrentUser() user: RequestContext,
     @Res({ passthrough: true }) res: Response,
     @AcceptLanguage() acceptLanguage?: string,
   ) {
-    const rows = withinLimit(await this.partners.exportRows(query));
-    // The quick filter, not the search: a search is text a person typed,
-    // which stays out of History (ADR-018).
+    const rows = withinLimit(
+      await this.partners.exportRows(query, await this.sight(user)),
+    );
+    // Its filters and its search, as the exports of Orders, Invoices and
+    // Movements record theirs; Retired only when on, since the export reads
+    // no other value (S3a).
     recordContext({
       list: 'partners',
-      filters: query.retired ? { retired: query.retired } : {},
+      filters: exportFilters({
+        ...query,
+        retired: query.retired === 'true' ? query.retired : undefined,
+      }),
       rows: rows.length,
     });
     return csvFile(
@@ -82,8 +108,11 @@ export class PartnersController {
    */
   @Get(':id')
   @RequirePermissions(PERMISSIONS.PARTNERS_VIEW)
-  find(@Param('id', ParseUUIDPipe) id: string): Promise<PartnerDetail> {
-    return this.partners.findDetail(id);
+  async find(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+  ): Promise<PartnerDetail> {
+    return this.partners.findDetail(id, await this.sight(user));
   }
 
   @Post()
@@ -96,7 +125,10 @@ export class PartnersController {
   })
   async create(@Body() dto: CreatePartnerDto): Promise<PartnerEnvelope> {
     const created = await this.partners.create(dto);
-    return { partner: await this.partners.findDetail(created.id) };
+    // No order or run names it yet: it counts by its marks, whoever reads.
+    return {
+      partner: await this.partners.findDetail(created.id, MARKS_ALONE),
+    };
   }
 
   /**

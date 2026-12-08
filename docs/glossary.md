@@ -26,9 +26,13 @@ offers either language (MC-1405).
 | Site / Zone / Aisle / Shelf / Bin | Site / Zone / Allée / Tablette / Casier | 站点 / 区域 / 通道 / 货架 / 货位 | A location's type by depth, outermost first. |
 | Stock | Stock | 库存 | |
 | Movement | Mouvement | 库存变动 | |
-| Partner | Partenaire | 合作伙伴 | A customer, a supplier, or both. |
+| Partner | Partenaire | 合作伙伴 | A customer, a supplier, or both. New order's field never reads Partner: it reads Customer selling, Supplier buying and Customer or supplier before a direction is chosen, Client / Fournisseur / Client ou fournisseur, 客户 / 供应商 / 客户或供应商 (ADR-026's amendment for #818). |
 | Customer | Client | 客户 | |
 | Supplier | Fournisseur | 供应商 | |
+| Customer or supplier | Client ou fournisseur | 客户或供应商 | New order's field while no direction is chosen; selling it reads Customer, buying Supplier, never Partner (ADR-026's amendment for #818). |
+| Counts as | Compte comme | 算作 | The heading of the Partners list's column of labels, Customer and Supplier: what a partner counts as, by a tick or by a confirmed order, in the words of Edit's line, "Counts as a customer already" (ADR-026's amendment for #818, review 49). |
+| Customers / Suppliers / Other partners | Clients / Fournisseurs / Autres partenaires | 客户 / 供应商 / 其他合作伙伴 | A partner picker's groups: whoever counts as a customer, or as a supplier, first under that heading, and everyone else folded into one last row, Other partners (5), Autres partenaires (5), 其他合作伙伴（5）, opened in place (ADR-026's amendment for #818). Customers and Suppliers are also the Partners list's filter; History names an export by it, or by Retired, after Only: Only Customers, Seulement Clients, 仅 客户; Only Retired, Seulement Retirés, 仅 已归档 (S3a). |
+| They are | Ce partenaire est | 这个合作伙伴是 | A partner's two marks in Add a partner and Edit, each a tick with its line: A customer: We sell to them. / Un client : nous lui vendons. / 客户：我们卖给对方。, and A supplier: We buy from them, or they make goods for us. / Un fournisseur : nous lui achetons, ou il fabrique pour nous. / 供应商：我们向对方采购，或由对方代工。 Optional: a mark puts a partner first in the pickers and refuses nothing. The labels Customer and Supplier, on its page and in Partners, say what it counts as, by its mark or a confirmed order or a run; Edit says when an order or a run gives the label while the tick is off (ADR-026's amendment for #818). |
 | Sales order | Commande client | 销售订单 | |
 | Purchase order | Bon de commande | 采购订单 | |
 | Shipment | Expédition | 发货 | |
@@ -93,7 +97,7 @@ as the catalogues word it.
 | --- | --- | --- | --- |
 | Draft | Brouillon | 草稿 | Written, not yet agreed. |
 | Orders · Draft | Commandes · Brouillon | 订单 · 草稿 | Home's drafts tile, its page's name first and Orders' Draft filter after it; hidden until a person shows it in Customise Home, never late (ADR-091, amended November 2026). |
-| Confirmed | Confirmée | 已确认 | Agreed with the partner. |
+| Confirmed | Confirmée | 已确认 | Agreed with the partner. Editing a line of a confirmed order says in its direction's word what changes: "agreed with the customer" on a sale, convenu avec le client, 与客户的约定, and the supplier on a purchase (S6a, ADR-026's amendment for #818). |
 | Received / Shipped | Reçue / Expédiée | 已收货 / 已发货 | Closed: the one status, in its direction's word (ADR-041). |
 | Not received / Partly received / All received | Non reçue / Reçue en partie / Entièrement reçue | 未收货 / 部分收货 / 已全部收货 | How much of a confirmed purchase has come, beside its status on Orders and the order's page (#605, ADR-093): worked out from its lines, a line closed short counting as done, every line closed short with nothing in Not received (113a), and gone once the order is closed. Once nothing is due its page asks to close it; where a line was closed short, "Nothing more is expected. Close the order?" / « Plus rien n’est attendu. Clore la commande? » / 不再有货要来或要发。关闭订单？ All received is not Received, the status a person gives it by closing it. Orders' filter by it is Receiving / Réception / 收货进度, its empty choice Any / Toutes / 不限. |
 | Not shipped / Partly shipped / All shipped | Non expédiée / Expédiée en partie / Entièrement expédiée | 未发货 / 部分发货 / 已全部发货 | The same for a sale, its filter Shipping / Expédition / 发货进度. With sales and purchases listed together the filter names both: Receiving or shipping, Réception ou expédition, 收发货进度; Partly received or shipped, Reçue ou expédiée en partie, 部分收货或发货. |

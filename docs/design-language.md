@@ -272,8 +272,20 @@ Each with what holds it in the code today, or the issue that will.
 
 - Each form checks itself (`noValidate`) and says under each field what
   it needs, focus on the first one's visible control, through one shared
-  hook (#310). Every refusal says what to do next
-  ([principles.md](principles.md)).
+  hook, `useFormCheck` in `client/src/lib/use-form-check.ts` (#310). Every
+  refusal says what to do next ([principles.md](principles.md)).
+- A form made `noValidate` covers each check the browser made before: a
+  required field, a number's bounds and its step, a number's or a date's
+  type, each said under its field, or left to a refusal from the server
+  said at it. An entry the browser holds but cannot read, a date typed in
+  part or a number with a letter in it (`validity.badInput`), is refused
+  at its field, never read as empty and sent as none (`unreadableEntry`
+  in `client/src/lib/use-form-check.ts`; #818's second review).
+- A field's refusal goes once that field is changed, not when the form is
+  sent again (#764).
+- A form's main button is not greyed for a missing field, since pressing
+  it is what says what is missing; it is greyed only while it saves
+  (#764).
 - A field brought into view brings its label, in a dialog and on a page,
   so a refused Name never sits under the dialog's top edge (#310's hook).
 - A refusal from the server is put at its field by name, scrolled to and

@@ -62,6 +62,21 @@ credit note, **PO-DEMO-6** with a line closed short, a discontinued product
 and a retired partner. Every state the redesigned screens draw (ADR-055) has
 one example among them.
 
+For what a partner counts as (ADR-026, amended for #818), nobody ticked
+the demo's older partners, so each counts from its orders; around them,
+**Granville Island Apothecary** is ticked a customer and **Fraser Valley
+Labels** a supplier, no order naming either, **Okanagan Capsule Works** is
+a supplier by its one planned run, **OKANAGAN-WO-1**, alone,
+**Kitsilano Wellness Studio** a customer by its confirmed sample,
+**SO-DEMO-14**, alone, and **Burnaby Herbal Exchange** both, by
+**SO-DEMO-16**, a confirmed sale, and **PO-DEMO-19**, a confirmed
+purchase. **Prospect Health Foods**, the **Coopérative des pharmacies
+indépendantes du Bas-Saint-Laurent**, whose only order is the draft
+SO-DEMO-3, **Davie Village Pharmacy**, whose sale **SO-DEMO-15** was
+confirmed and then cancelled, and **Abbotsford Contract Packaging**, whose
+run **ABBOTSFORD-WO-1** was cancelled, count as neither (MC-4510,
+MC-4511).
+
 Around those, a team of nine, whose addresses the seed prints; each signs in
 with the demo password. **Anika Sharma** is a second Owner; **Daniel
 Okafor**, **李静**, **Marc-André Gagnon**, **王建国** and **Sarah Chen** are
@@ -703,9 +718,13 @@ a second organization.
   under it "… Found in a count is not a receipt: it opens Count it
   in…", the four alone for a role without `stock.adjust`; Receive
   without one says "Choose why there is no order." there, focus on it.
-  Other shows a Note; From lists the partners, optional. Receive as
-  Returned from Northside Pharmacy: Movements reads "Received: returned".
-  Choose Found in a count: Correct the count opens over Receive stock
+  Other shows a Note; From lists the partners, optional, the customers
+  first for Returned and the suppliers for any other reason (MC-4507).
+  Receive as Returned from Northside Pharmacy: Movements reads
+  "Received: returned".
+  Choose Found in a count before an item: "Choose the item first, then
+  Found in a count." under Item, focus there, nothing opened. With an
+  item, choose Found in a count: Correct the count opens over Receive stock
   with Count it in's fields, the item's place kept; Escape returns to
   Receive stock, focus on Why is there no order?, still unanswered;
   counting it in instead closes both and Stock opens the item's row at
@@ -1098,7 +1117,7 @@ a second organization.
 ## 4. Buying
 
 - **MC-401** A purchase order: draft, add lines, confirm. A confirmed order's
-  lines cannot be edited.
+  quantity and price can be amended, no line added or removed (ADR-033).
 - **MC-402** Receive part of a line into a new lot with an expiry, then the
   rest into a second lot. The order shows each receipt, and Inventory shows
   both lots, each with the expiry typed — the same day on the lot trace.
@@ -1311,8 +1330,8 @@ a second organization.
   Produced, Made by, Created, then Open; the first row names "Vitamin K2
   100 mcg, 60 capsules" with K2-60CT grey under it, Reference "—",
   Planned, and today under Created. Search "k2": that run alone; "90ct":
-  the three CALM-90CT runs, found by their item, since no reference holds
-  it; "CALM-RUN-03": that run alone. Press Finished
+  the CALM-90CT runs, OKANAGAN-WO-1 and ABBOTSFORD-WO-1 among them, found
+  by their item, since no reference holds it; "CALM-RUN-03": that run alone. Press Finished
   with "k2" typed: "Nothing matches “k2” with Finished on.", with Show all
   runs, which clears both and lists every run. Narrow the window until the
   table scrolls sideways: Item stays where it is while the other columns
@@ -2542,7 +2561,7 @@ Paper is checked first because it must not change at all.
   the demo's Owner. Every demo order starts so, from Order created.
 - **MC-1525** On Orders, Open, Fulfilled, Cancelled and All are a row of
   buttons above the list, Open pressed. Pressing Cancelled shows SO-DEMO-4
-  alone and presses only Cancelled; pressing it again keeps it. Open lists
+  and SO-DEMO-15, the two there are, and presses only Cancelled; pressing it again keeps it. Open lists
   PO-DEMO-4, Partly received, and not PO-DEMO-14, All received; Fulfilled
   lists PO-DEMO-14 beside PO-DEMO-3, which was closed (#698).
 - **MC-1526** Statuses are tinted by the one table: Draft grey, Confirmed
@@ -2629,8 +2648,9 @@ Paper is checked first because it must not change at all.
 - **MC-1542** On a touch screen (or with touch emulation), buttons, filters,
   icon buttons (Home's Refresh among them), a chip that does something
   and its × (Orders' Late, from Home's late button), a quick filter
-  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks)
-  and table actions are at least 44px tall; with a mouse, 36px (#170).
+  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks),
+  table actions, and a partner picker's rows on a tablet as on a phone
+  (New order's, open), are at least 44px tall; with a mouse, 36px (#170).
   No text a person reads to decide by is under 14 px (DevTools): the top
   bar's words, a field's hint, a status chip, a quick filter and its
   count (#566), the avatar's initials at every text size; Settings'
@@ -2656,9 +2676,14 @@ Paper is checked first because it must not change at all.
   grey chip. A search that matches nothing says so, with Clear search,
   and an organization with no items says what to add first, with Add
   item.
-- **MC-1547** Partners has Search and a Retired quick filter with its count.
-  The search finds a partner by part of its name, its code or its tax ID.
+- **MC-1547** Partners has Search, Customers, Suppliers and a Retired
+  quick filter with its count. The search finds a partner by part of its
+  name, its code or its tax ID.
   Pressing Retired shows only Old Mill Herbs. Retired reads as a grey chip.
+  With nothing typed, Partners lists by name, 明德药房 by its pinyin
+  between Lakeshore Packaging and Northside Pharmacy, not after every
+  Latin name; New order's Customer or supplier, opened before anything is
+  typed, lists them in the same order.
 - **MC-1548** On Locations, Holds stock is a quiet blue chip rather than a
   filled accent one, and Not available amber; an organization with no
   locations shows the empty message in the shared empty state.
@@ -2737,7 +2762,12 @@ Paper is checked first because it must not change at all.
   category's path, and its names in English, French and Chinese where it
   has them, the columns of the language its items are named in holding
   their own names; and so does Partners with `mill` and Retired; the Audit
-  log's entry names the filter in words, not what was typed.
+  log's entry names the filter in words, not what was typed, but for
+  Partners, whose entry reads `Search mill, Only Retired`, and with
+  Customers pressed `Only Customers` (`仅 客户` in 中文). Partners'
+  file has Customer and Supplier after Tax ID, Yes or No (是 or 否 in
+  中文): Northside Pharmacy a customer by its confirmed sales, Lakeshore
+  Packaging a supplier by its purchases, Old Mill Herbs neither.
   Orders' Created and the Audit log's When read like
   `2026-10-15 18:54:11`, in UTC, and Movements' When the same on the
   organization's clocks, its header When (Vancouver time); each opens as
@@ -5403,15 +5433,16 @@ The list narrows a moment after typing stops.
   On a draft order's Add an item, an item already on the order is not
   offered, typed or not. New order's Item names the variant too:
   MAGCAP-60 — Magnesium bisglycinate capsules (60 capsules) in English.
-- **MC-3904** New order's Partner: `mdyf` lists 明德药房, saying
+- **MC-3904** New order's Customer or supplier, no direction chosen
+  yet: `mdyf` lists 明德药房, saying
   Loading… until it comes; `cooperative`, without its accent, finds the
   Coopérative des pharmacies indépendantes du Bas-Saint-Laurent; `zzzz`
   says No matching partners only once the wait is over. A retired
   partner is not offered, typed or not. Send a sample from an Inventory
   row: Given to finds 明德药房 by `mdyf` as well. Plan a run: Contract
   manufacturer reads We make it ourselves before anything is chosen;
-  opened, it lists We make it ourselves first, then the partners, and
-  typing `mdyf` keeps it first, above 明德药房. Choose it back after a
+  opened, it lists We make it ourselves first, then Suppliers and Other
+  partners, and typing `mdyf` keeps it first, above 明德药房. Choose it back after a
   partner, and the field reads We make it ourselves again.
 
 ## 40. Rate limits (ADR-011, amended)
@@ -5745,12 +5776,12 @@ site, after a deploy that changes the setting, the route or the relay.
   opens New order with Buying chosen and one line, D3-1000-120 at 96,
   nothing saved; Back returns to Reorder as it was. Choose
   D3-1000-120 and ELDER-250, and press Buy 2 items on one purchase order in the
-  dark bar. New order opens with Buying chosen, Partner empty, with a
+  dark bar. New order opens with Buying chosen, Supplier empty, with a
   note: "Filled from Reorder: 2 lines at their suggested
-  quantities. Choose the supplier under Partner, check the quantities
-  and prices, then raise it as a draft.", in 中文 请在合作伙伴中选择供应商,
-  and two lines, D3-1000-120 at 96 and ELDER-250
-  at 134. Nothing is saved yet: Cancel goes back to Reorder, on
+  quantities. Choose the supplier, check the quantities and prices, then
+  raise it as a draft.", in 中文 请选择供应商, and two lines, D3-1000-120 at 96 and ELDER-250
+  at 134; choose Selling and the note says "Choose the customer", in 中文
+  请选择客户, then Buying again. Nothing is saved yet: Cancel goes back to Reorder, on
   Low stock, as it was. Raise it again, choose Prairie and Raise as
   draft: the order opens as a draft, and Back returns to Reorder,
   not to New order filled in again; there, both rows' In draft reads Drafted in
@@ -6393,10 +6424,218 @@ site, after a deploy that changes the setting, the route or the relay.
   Inventaire, Hors commande, reçu de …"; in 中文: "PO-DEMO-17
   没有在等这批换货。请在库存用“收货入库”收下，选“不属于任何订单”，来自 …".
 
+## 45. Customers and suppliers wherever a partner is chosen (ADR-026, amended for #818)
+
+- **MC-4501** *(ADR-026, amended for #818, R2, R3, R8)* New order names
+  its partner by the direction. As the demo Owner, Raise an order: the
+  field under Direction reads Customer or supplier. Choose Selling: it
+  reads Customer; Buying: Supplier, never Partner. Choose Northside
+  Pharmacy under Buying, then Selling: Northside stays chosen, nothing is
+  cleared and no dialog opens. Press the rail's Inventory: "The order you
+  started has not been raised. Leaving loses its customer and lines.";
+  Stay, choose Buying and press it again: "…its supplier and lines.".
+  In Français the field reads Client ou fournisseur, Client and
+  Fournisseur; in 中文, 客户或供应商, 客户 and 供应商. On SO-DEMO-3, Edit
+  says under Reference "The customer’s PO number, or your own." and at
+  its foot "The customer and direction cannot change — every line and
+  every shipment is recorded against them."; Duplicate says "A
+  customer’s PO number belongs to the order it was issued against.". On
+  PO-DEMO-11 the three say supplier, and receipt.
+- **MC-4502** *(R6, R7)* New order's two lists. As the demo Owner, Raise
+  an order and open Customer or supplier: every partner in use in one run
+  by name, no heading, 明德药房 between Lakeshore Packaging and Northside
+  Pharmacy by its pinyin. Choose
+  Selling and open Customer: Customers, Northside Pharmacy, Harbour Health
+  and 明德药房 among them, by name; then one last row, Other partners with
+  its count. Tap it: the rest are listed under Other partners, Cascade
+  Botanicals and Lakeshore Packaging among them, and the list stays open.
+  Close it, reach the row by the arrow keys and press Enter: the same,
+  the keyboard on the first of them, nothing chosen. Choose Buying and
+  open Supplier: Suppliers, Cascade Botanicals and Lakeshore Packaging
+  among them, Northside in Other partners. Type `cas`: Cascade Botanicals
+  under Suppliers, Cascadia Natural Grocers under Other partners, nothing
+  folded. Old Mill Herbs, retired, is never listed. With VoiceOver each
+  group is read by its heading, and the folded row as Other partners, its
+  count, collapsed. In Français: Clients, Fournisseurs, Autres
+  partenaires; in 中文: 客户, 供应商, 其他合作伙伴.
+- **MC-4503** *(R9)* The quiet line. As the demo Owner, Raise an order,
+  Selling: open Other partners and choose Prospect Health Foods: under the
+  field, grey, "Not one of your customers yet. This would be a first sale
+  to them."; choose Lakeshore Packaging: "A supplier, not one of your
+  customers yet. This would be a first sale to them.". Raise it with an
+  item and a quantity: the draft is saved. Raise another, Buying, with
+  Northside Pharmacy: "A customer, not one of your suppliers yet. This
+  would be a first purchase from them."; with Prospect: "Not one of your
+  suppliers yet. This would be a first purchase from them."; with Cascade
+  Botanicals: no line. Change the direction with Cascade chosen: the line
+  comes and goes with it. In Français: "Un fournisseur, pas encore l’un de
+  vos clients. Ce serait une première vente à ce partenaire."; in 中文:
+  "对方是供应商，但还不是您的客户。这将是首次卖给对方。".
+- **MC-4504** *(R10; #458's 31, #607)* New order says what is missing.
+  As the demo Owner, Raise an order and press Raise as draft at once: it
+  is never greyed, and nothing is saved. Under Direction, "Choose Selling
+  or Buying."; under Customer or supplier, outlined in red, "Choose a
+  customer or supplier."; under the first line's Item, "Add an item and
+  its quantity."; focus on Selling. Choose Buying: Direction's words go,
+  and the field, now Supplier, reads "Choose a supplier."; the item's
+  stay. Choose a supplier: its words go. Choose an item and press it
+  again: the words move under the first line's Quantity, outlined in red,
+  and focus goes there. Type a
+  quantity of 1,000 and press it: refused above the form, as before;
+  type 1000: the button reads Raising… while it saves, and the order
+  opens. A screen reader hears each field's words with it and the field
+  as invalid. In Français: "Choisissez un client ou un fournisseur.",
+  "Ajoutez un article et sa quantité."; in 中文: "请选择客户或供应商。",
+  "请添加物品及其数量。".
+- **MC-4505** *(R7, R10)* The return with no purchase. As the demo
+  Owner, on Inventory, Receive stock… 5 of SE-200MCG as a new lot, Which
+  delivery is this? Not on an order, Why Other, From Prospect Health
+  Foods; then that lot's Stock row's Actions › Return to supplier…:
+  Supplier reads Prospect Health Foods, "First in the list: whoever this
+  stock was received from."; opened, Prospect Health Foods first with no
+  heading, then Suppliers, Cascade Botanicals, Lakeshore Packaging and
+  Precision Encapsulation Ltd. among them, by name, then the row Other
+  partners with its count, Northside Pharmacy behind it. Clear Supplier
+  and press Raise return: under it, outlined in red, "Choose the supplier
+  the goods go back to.", focus on it, nothing raised; choose one and its
+  words go, the quantity's staying. Type a quantity: its words go. A
+  screen reader hears Supplier as invalid, its words with it. In
+  Français: Fournisseurs, Autres partenaires; in 中文: 供应商,
+  其他合作伙伴.
+- **MC-4506** *(R7)* Send a sample. As the demo Owner, on Inventory, a
+  row's Actions › Send sample…, open Given to: Customers, Northside
+  Pharmacy, Harbour Health and 明德药房 among them, by name, then the row
+  Other partners with its count, Cascade Botanicals behind it; Old Mill
+  Herbs, retired, is never listed. "Optional. Recorded so a recall can
+  find it." stays under it, and Send works with nobody chosen. In
+  Français: Clients; in 中文: 客户.
+- **MC-4507** *(R7)* Receive stock's From. As the demo Owner, on
+  Inventory, Receive stock…, choose an item with nothing ordered and open
+  From before Why: every partner in use in one run by name, no heading.
+  Choose Why Returned and open From: Customers, Northside Pharmacy and
+  Harbour Health among them, then the row Other partners with its count,
+  Cascade Botanicals behind it. Choose Opening stock, A sample or Other:
+  Suppliers first, Cascade Botanicals and Lakeshore Packaging among them,
+  Northside Pharmacy behind Other partners. A partner chosen stays chosen
+  when Why changes. "Optional. Who it came from, so the lot traces to
+  them." stays under it. In Français: Clients, Fournisseurs; in 中文: 客户,
+  供应商.
+- **MC-4508** *(R7)* Plan a run's Contract manufacturer. As the demo
+  Owner, on Production, Plan a run and open Contract manufacturer: We
+  make it ourselves first, then Suppliers, Precision Encapsulation Ltd.
+  and Cascade Botanicals among them, by name, then the row Other partners
+  with its count, Northside Pharmacy behind it. Type `pre`: Precision
+  Encapsulation Ltd. under Suppliers, We make it ourselves still first.
+  A reader without `partners.view` finds it greyed on We make it
+  ourselves, as before. In Français: Fournisseurs; in 中文: 供应商.
+- **MC-4509** *(R4)* A partner's marks. As the demo Owner, on Partners,
+  Add partner and press it at once: "Give it a name." under Name, in
+  red, focus there, no browser bubble (Donnez-lui un nom.; 请填写名称。);
+  Edit a partner, empty Name and Save: the same. Then under Tax ID, They are, with two ticks, A customer, "We
+  sell to them.", and A supplier, "We buy from them, or they make goods
+  for us.", then "Optional. A mark only puts them first in the lists;
+  anyone can still be chosen.", which a screen reader reads with They
+  are; nothing else says there is nothing to pick. Add Westside
+  Apothecary with A customer ticked: "Added “Westside Apothecary”."
+  (« Westside Apothecary » ajouté.; 已添加“Westside Apothecary”。), and
+  its page opens, Customer beside its name; Back returns to Partners, its row reading
+  Customer. Raise an order, Selling, and open Customer: Westside
+  Apothecary is among Customers at once. On its page, Edit shows A
+  customer ticked; untick it and Save: the label goes, and its History
+  says Customer, from Yes to No, below Partner created with Customer Yes
+  and Supplier No. In Français: Ce
+  partenaire est, Un client, "Nous lui vendons.", Un fournisseur; in 中文:
+  这个合作伙伴是, 客户, "我们卖给对方。", 供应商.
+- **MC-4510** *(R4, R11)* A label an order gives. As the demo Owner,
+  open Northside Pharmacy, which nobody ticked: Customer beside its name,
+  from its confirmed sales. Edit: A customer is not ticked, and under the
+  ticks "Counts as a customer already: a confirmed sale names them.",
+  read with A customer by a screen reader; tick it and the line goes;
+  Cancel. Precision Encapsulation Ltd.'s page reads Supplier, from its
+  purchases, and its Edit says "Counts as a supplier already: a confirmed
+  purchase or a run names them."; so does Okanagan Capsule Works', which
+  only the planned run OKANAGAN-WO-1 names, no order and no tick.
+  Kitsilano Wellness Studio's page reads Customer, which only its
+  confirmed sample SO-DEMO-14 gives, and its Edit says the customer line
+  with the tick off. Burnaby Herbal Exchange's reads Customer and
+  Supplier, from SO-DEMO-16 and PO-DEMO-19, and its Edit says both lines,
+  each under its tick. Prospect Health Foods' page reads neither, and nor
+  do the Coopérative des pharmacies indépendantes du Bas-Saint-Laurent's,
+  whose only order is a draft, Davie Village Pharmacy's, whose sale was
+  confirmed and then cancelled, and Abbotsford Contract Packaging's, whose
+  run was cancelled: their Edit says neither line, and Help's Partners
+  guide, in each language, says an order still a draft, or an order or a
+  run cancelled since, counts for nothing. Granville Island
+  Apothecary reads Customer and Fraser Valley Labels Supplier, each ticked
+  by hand with no order naming it: their Edit shows the tick on and says
+  neither line. In Français: "Compte déjà comme
+  client : une vente confirmée est à son nom."; in 中文:
+  "已算作客户：有已确认的销售订单卖给对方。".
+- **MC-4511** *(R12)* Partners' labels and filter. As the demo Owner, on
+  Partners, the column Counts as reads Customer for Northside
+  Pharmacy, Granville Island Apothecary and Kitsilano Wellness Studio,
+  Supplier for Lakeshore Packaging, Fraser Valley Labels and Okanagan
+  Capsule Works, both, Customer and Supplier, for Burnaby Herbal Exchange,
+  and a dash for Prospect Health Foods, Davie Village Pharmacy and
+  Abbotsford Contract Packaging. Press Customers: only the customers,
+  Granville Island Apothecary, Kitsilano Wellness Studio and Burnaby Herbal
+  Exchange among them, and Lakeshore, Davie Village Pharmacy and
+  Abbotsford Contract Packaging gone, and
+  the address ends `?kind=customer`; reload: still Customers. Press
+  Suppliers: only the suppliers, Burnaby Herbal Exchange among them as it
+  was among the customers, Customers no longer pressed; press it again:
+  everyone. With Customers pressed and `north` typed, Export: the
+  file holds the rows the list shows, Customer Yes on each. Pressed, a
+  chip "Customers ×" shows under the row, and its × takes it off. Pressed
+  with Retired too, a filter leaving nobody says "No partners match:
+  Customers and Retired." with Show all partners, which clears both and
+  lists everyone. In Français: Clients, Fournisseurs, Compte comme;
+  in 中文: 客户, 供应商, 算作.
+- **MC-4512** *(#818's second review, B)* Days left refused at its
+  field, in each browser: Chrome, Safari and Firefox, at least. As the
+  demo Owner, open Harbour Health, Edit, and type 3e in Days left needed
+  on a lot, then Save: "Type a whole number from 1 to 3650, or leave it
+  empty." under the field, outlined in red, focus there, the dialog open
+  and nothing saved. The same for 0, 3651 and 1.5. Type 30 and Save:
+  saved, the page reading 30 days; Edit, empty it and Save: none again.
+  In Français « Saisissez un nombre entier de 1 à 3650, ou laissez-le
+  vide. »; in 中文 请输入 1 到 3650 之间的整数，或留空。
+- **MC-4513** *(#818's second review, C)* A date typed in part refused at
+  Expected, in each browser: Chrome, Safari and Firefox, at least. As the
+  demo Owner, Raise an order: Buying, a supplier, an item and a quantity;
+  in Expected type the month alone and press Tab, then Raise as draft:
+  "Type the whole date, or leave it empty." under Expected, outlined in
+  red, focus there, nothing raised. Clear the date, Backspace on each
+  part (Safari keeps a part otherwise), and Raise as draft: the draft
+  opens with no Expected date; typed whole instead, it opens with it. In
+  Français « Saisissez la date en entier, ou laissez-la vide. »; in
+  中文 请填写完整的日期，或留空。
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
+  sale too, S6a)* As the demo Owner, raise a sale with one item and
+  confirm it; on the line's ⋮ menu, Edit: the notice reads "This order
+  has been confirmed. Changing the quantity or price amends what was
+  agreed with the customer.". The same on a confirmed purchase ends "with
+  the supplier.". In Français, on the sale: "… change ce qui a été
+  convenu avec le client."; in 中文: "此订单已确认。修改数量或价格将变更与客户的约定。".
+
+- **MC-R130** *(Edit could not empty a partner's code, tax ID or notes,
+  #307's 2)* As the demo Owner, on Partners, add Emptied Co with a Code,
+  a Tax ID and Notes. On its page, Edit: empty all three and Save: the
+  line under its name reads "No code or tax ID", and Notes is gone. Edit
+  again: the three are empty.
+
+- **MC-R129** *(Back after Raise as draft opened New order again, empty,
+  #458's 30)* As the demo Owner, press Raise an order on Home, choose
+  Selling, a customer, an item and a quantity, and press Raise as draft:
+  the order opens. Press Back: Home, not an empty New order. The same from
+  Orders' Raise an order: Back returns to Orders. Reorder's Buy, raised,
+  still returns to Reorder (MC-4215).
 
 - **MC-R128** *(Release offered Choose lots where the run is made, took
   the lots chosen and never used them, #777)* With a lot-tracked
@@ -6704,7 +6943,7 @@ first.
 - **MC-R92** *(A sale raised from Home saved as a purchase, #454)* As the
   demo Owner, press Raise an order on Home: Direction comes first, Selling
   and Buying as two cards, neither chosen. Choose Northside Pharmacy under
-  Partner, an item and a quantity, and press Raise as draft: nothing is
+  Customer or supplier, an item and a quantity, and press Raise as draft: nothing is
   saved, "Choose Selling or Buying." shows under Direction, and focus is
   on Selling. Choose Selling and raise it: the order opens as a sale.
   Reorder's Buy 2 items on one purchase order opens it with Buying chosen.
@@ -6772,8 +7011,8 @@ first.
 - **MC-R83** *(Plan run offering a retired partner as contract
   manufacturer, #304)* As the demo Owner, Partners with Retired pressed
   shows Old Mill Herbs. On Production, Plan a run and open Contract
-  manufacturer: We make it ourselves, then the partners in use, with no
-  Old Mill Herbs. Type `mill`: We make it ourselves alone, and still no
+  manufacturer: We make it ourselves, then Suppliers and Other partners,
+  opened, with no Old Mill Herbs. Type `mill`: We make it ourselves alone, and still no
   Old Mill Herbs.
 
 - **MC-R82** *(Plan run planning a run without its recipe when the item's
@@ -9487,3 +9726,67 @@ first.
 - 2026-12-05: ADR-098, S19a: a line that asked for Credit or Nothing and
   is answered Replace says on the return's page that its purchase does
   not expect the replacement, and how to receive it: MC-4419 added.
+- 2026-12-06: ADR-026, amended for #818 (R5, R12, D2a): partners listed
+  by the name's sort key, a Chinese name by its pinyin, in Partners and
+  the pickers; the Partners export's Customer and Supplier, by what each
+  counts as: MC-1547 and MC-1558 extended.
+- 2026-12-06: ADR-026, amended for #818 (R2, R3, R6 to R10): New order's
+  field named Customer, Supplier or Customer or supplier by the direction,
+  its customers or suppliers first, the quiet line, and the form saying
+  what is missing with Raise as draft never greyed; Edit order's and
+  Duplicate's lines in the order's word: section 45, MC-4501 to MC-4504
+  added; MC-3904, MC-4215 and MC-R92 read the field's new name.
+- 2026-12-06: #458's 30 (ADR-026, amended for #818, D4a): once raised, the
+  order takes New order's place in the history however the form was
+  opened, so Back never opens an empty form: MC-R129 added.
+- 2026-12-06: ADR-026, amended for #818 (R7, R10): the return with no
+  purchase puts its receipt's supplier, then the suppliers, first, and
+  marks a missing supplier at its field, each field's words going once it
+  changes: section 45 named for every place a partner is chosen, MC-4505
+  added.
+- 2026-12-06: ADR-026, amended for #818 (R7): Send a sample's Given to
+  puts the customers first: MC-4506 added.
+- 2026-12-06: ADR-026, amended for #818 (R7): Receive stock's From puts
+  the customers first for goods Returned and the suppliers for any other
+  Why, nobody before one is chosen: MC-4507 added.
+- 2026-12-06: ADR-026, amended for #818 (R7): Plan a run's Contract
+  manufacturer puts the suppliers first, under We make it ourselves:
+  MC-4508 added; MC-3904 and MC-R83 read the suppliers and Other
+  partners where they read the partners.
+- 2026-12-06: ADR-026, amended for #818 (R4, R11, R12): Add a partner and
+  Edit tick a partner's marks under They are, Edit saying why a label
+  shows while its tick is off; a partner's page and Partners show the
+  labels Customer and Supplier; Partners narrows to the customers or the
+  suppliers, kept in the address, and its export follows: MC-4509 to
+  MC-4511 added; MC-1547 names the two filters and New order's field.
+- 2026-12-06: #307's 2 (ADR-026, amended for #818, D3a): Edit empties a
+  partner's code, tax ID or notes, where an emptied one kept its old
+  value: MC-R130 added.
+- 2026-12-06: ADR-026, amended for #818 (its interaction table): Add a
+  partner opens the new partner's page, Back returning to Partners, where
+  the list stayed: MC-4509 walks it.
+- 2026-12-06: ADR-026, amended for #818 (S3a): History names an export of
+  Partners by its search and its filters after Only, Only Customers, Only
+  Retired, where it read Detail customer: MC-1558 extended.
+- 2026-12-06: ADR-026, amended for #818 (S6a): Edit a line's notice on a
+  confirmed sale says "agreed with the customer", where it said the
+  supplier: MC-R131 added.
+- 2026-12-06: ADR-026, amended for #818 (R13): the demo gains Granville
+  Island Apothecary and Fraser Valley Labels ticked a customer and a
+  supplier with no order, and Okanagan Capsule Works known by its planned
+  run alone; MC-4510 no longer says Precision Encapsulation Ltd. has a
+  run, which it never had, and MC-4510 and MC-4511 name the new partners.
+- 2026-12-06: ADR-026, amended for #818 (R13, review point 5): the demo
+  gains Kitsilano Wellness Studio (a confirmed sample), Davie Village
+  Pharmacy (a sale confirmed and then cancelled), Abbotsford Contract
+  Packaging (a cancelled run) and Burnaby Herbal Exchange (a confirmed
+  sale and a confirmed purchase), so each turn of the rule is seen in a
+  partner of its own; MC-1525 names SO-DEMO-15 beside SO-DEMO-4, MC-4510
+  and MC-4511 name the four, and the production search's "90ct" no longer
+  counts the CALM-90CT runs as three, which OKANAGAN-WO-1 had already made
+  untrue.
+- 2026-12-07: ADR-026, amended for #818 (R3, R14): Help's Orders,
+  Partners, Inventory, Production and Returns guides, in three languages,
+  say what New order's field is called by its direction, the first group
+  and Other partners, the quiet line, and that a mark refuses nothing;
+  MC-326 says whom From lists first.

@@ -7,10 +7,12 @@ Une commande, c’est ce que vous achetez à un fournisseur ou vendez à un clie
 ## Créer une commande {#raise}
 
 1. Appuyez sur **Créer une commande**.
-2. Choisissez **Vente** ou **Achat**, puis le partenaire. Depuis Réapprovisionner, c’est déjà **Achat**.
+2. Choisissez **Vente** ou **Achat**, puis le **Client** ou le **Fournisseur**, selon le nom que prend le champ une fois un sens choisi; avant cela, il dit **Client ou fournisseur**. Depuis Réapprovisionner, c’est déjà **Achat**.
 3. Ajoutez chaque article et sa quantité. Le prix peut attendre : laissé vide, la liste de prix du partenaire le fournit s’il en a une.
 4. Appuyez sur **Créer en brouillon**. Rien ne bouge encore, et tout reste modifiable.
 5. Une fois que le partenaire est d’accord, appuyez sur **Confirmer**.
+
+La liste s’ouvre avec les clients d’abord pour une vente et les fournisseurs d’abord pour un achat, sous leur titre, puis une dernière ligne, **Autres partenaires** avec son nombre, qui ouvre tous les autres sur place. La saisie trouve n’importe qui, dans l’un ou l’autre groupe : une marque ne fait que placer un partenaire en premier, et n’en cache ni n’en refuse aucun (le guide des [Partenaires](/partners) dit ce qui compte comme client ou comme fournisseur). Quand le partenaire choisi n’est pas encore l’un de vos clients pour une vente, ou l’un de vos fournisseurs pour un achat, une ligne discrète sous le champ le dit, par exemple « Pas encore l’un de vos clients. Ce serait une première vente à ce partenaire. », et la commande se crée quand même. Passer de **Vente** à **Achat** garde le partenaire choisi.
 
 Une vente confirmée réserve le stock dont elle a besoin, pour que personne ne promette deux fois les mêmes unités.
 
@@ -145,9 +147,12 @@ Les tuiles de l’accueil et ses boutons des retards ouvrent Commandes avec la l
 - **En retard** : confirmée, avec encore quelque chose à expédier ou à recevoir, et prévue avant aujourd’hui.
 - **Liste de prélèvement** : un papier pour la tablette, fait à partir d’une vente confirmée et numéroté à chaque impression.
 - **Note de prélèvement** : une note sur une vente pour vos propres équipes, imprimée sur sa liste de prélèvement et affichée dans Expédier.
+- **Client**, **Fournisseur** : ce qu’un partenaire compte comme, selon sa marque ou ses commandes, comme le dit le guide des [Partenaires](/partners#words). Le champ d’une nouvelle commande prend le mot de son sens, et dit **Client ou fournisseur** tant qu’aucun n’est choisi.
+- **Autres partenaires** : la dernière ligne d’une liste de partenaires, qui ouvre sur place tous ceux qui ne sont pas en tête; personne n’est exclu.
 
 ## Si quelque chose est refusé {#refused}
 
+- **Créer en brouillon** alors qu’il manque quelque chose n’envoie rien : sous chaque champ, un message dit quoi, comme « Choisissez Vente ou Achat. », « Choisissez un client. » ou « Ajoutez un article et sa quantité. », et vous êtes placé sur le premier.
 - Une vente n’est confirmée qu’une fois que chaque article a un prix. Zéro est un prix.
 - Une commande pour laquelle des marchandises ont déjà été déplacées ne peut pas être annulée. Choisissez plutôt **Clore la commande**.
 - Aucun article ne peut être ajouté à une commande confirmée. Créez une nouvelle commande pour cet article.

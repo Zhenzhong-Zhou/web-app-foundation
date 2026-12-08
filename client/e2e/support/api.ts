@@ -244,8 +244,10 @@ export function daysFromNow(days: number): string {
 }
 
 /**
- * One table for suppliers and customers (ADR-026) — there is no role to pass,
- * because what a partner is follows from the orders raised against them.
+ * One table for suppliers and customers (ADR-026). What a partner counts as
+ * follows from its orders and runs, or from its two marks, Customer and
+ * Supplier, which only put it first in a picker (amended for #818): neither
+ * unless asked for.
  *
  * `code` is left undefined unless asked for: it is the only unique column on
  * the table, and a generated one in every seeded row would make the duplicate
@@ -253,12 +255,24 @@ export function daysFromNow(days: number): string {
  */
 export async function createPartner(
   api: APIRequestContext,
-  overrides: Partial<{ name: string; code: string; taxId: string }> = {},
+  overrides: Partial<{
+    name: string;
+    code: string;
+    taxId: string;
+    isCustomer: boolean;
+    isSupplier: boolean;
+  }> = {},
 ): Promise<SeededPartner> {
   const name = overrides.name ?? unique('Partner').toUpperCase();
 
   const response = await api.post('/v1/partners', {
-    data: { name, code: overrides.code, taxId: overrides.taxId },
+    data: {
+      name,
+      code: overrides.code,
+      taxId: overrides.taxId,
+      isCustomer: overrides.isCustomer,
+      isSupplier: overrides.isSupplier,
+    },
   });
 
   if (!response.ok()) {

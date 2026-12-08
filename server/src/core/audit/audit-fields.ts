@@ -22,6 +22,7 @@ import type {
   SupplierCreditKind,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
+import type { PartnerKind } from '../../modules/partners/partner-kinds';
 import type { SystemRole } from '../authorization/permissions';
 import type { ReferenceKind } from './audit-references';
 
@@ -290,6 +291,27 @@ const CATEGORY_WORDS: Record<string, Translatable> = {
     id: 'audit.value.category.uncategorised',
     defaultMessage: 'Uncategorised',
   }),
+};
+
+/**
+ * kind and retired: Partners' export's filters, its Customers or Suppliers
+ * and its Retired, each read after Only, "Only Customers", "Only Retired"
+ * (ADR-026's amendment for #818, S3a). Retired is recorded only when on,
+ * since the export reads no other value.
+ */
+const ONLY = t({ id: 'audit.field.only', defaultMessage: 'Only' });
+const PARTNER_KIND_WORDS: Record<PartnerKind, Translatable> = {
+  customer: t({
+    id: 'audit.value.kind.customer',
+    defaultMessage: 'Customers',
+  }),
+  supplier: t({
+    id: 'audit.value.kind.supplier',
+    defaultMessage: 'Suppliers',
+  }),
+};
+const RETIRED_WORDS: Record<'true', Translatable> = {
+  true: t({ id: 'audit.value.retired.true', defaultMessage: 'Retired' }),
 };
 
 /** A system role's name, which the roles table stores in English. */
@@ -597,6 +619,18 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.isActive', defaultMessage: 'In use' }),
     read: 'boolean',
   },
+  // A partner's two marks, set or cleared (ADR-026's amendment for #818).
+  isCustomer: {
+    name: t({ id: 'audit.field.isCustomer', defaultMessage: 'Customer' }),
+    read: 'boolean',
+  },
+  isSupplier: {
+    name: t({ id: 'audit.field.isSupplier', defaultMessage: 'Supplier' }),
+    read: 'boolean',
+  },
+  // Partners' export's two filters, each after Only (S3a).
+  kind: { name: ONLY, read: { set: PARTNER_KIND_WORDS } },
+  retired: { name: ONLY, read: { set: RETIRED_WORDS } },
   // An item's type, from and to, and Items' export's filter (ADR-092).
   type: {
     name: t({ id: 'audit.field.type', defaultMessage: 'Type' }),

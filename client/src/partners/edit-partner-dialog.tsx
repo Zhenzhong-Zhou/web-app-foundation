@@ -14,7 +14,13 @@ import type { Partner } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
+import { unreadableEntry, useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
+import { PartnerMarks } from './partner-marks';
+
+const DAYS_LEFT_ID = 'edit-partner-min-days-left';
+/** The server's bound on Days left (ADR-097, 2a): ten years. */
+const MAX_DAYS_LEFT = 3650;
 
 export function EditPartnerDialog({
   partner,
@@ -33,6 +39,26 @@ export function EditPartnerDialog({
     notes: partner?.notes ?? '',
     minDaysLeft: partner?.minDaysLeft?.toString() ?? '',
     isActive: partner?.isActive ?? true,
+    isCustomer: partner?.isCustomer ?? false,
+    isSupplier: partner?.isSupplier ?? false,
+  });
+
+  // The form checks itself, no browser bubble (#310, review 55): a name
+  // emptied is said under Name, focus there, as Add item says it; and Days
+  // left, whose bounds the browser checked before noValidate, a whole
+  // number from 1 to 3650, an entry it cannot read refused, never sent as
+  // none (second review's B).
+  const fields = useFormCheck<'name' | 'minDaysLeft'>({
+    name: 'edit-partner-name',
+    minDaysLeft: DAYS_LEFT_ID,
+  });
+  const needsName = intl.formatMessage({
+    id: 'partners.needsName',
+    defaultMessage: 'Give it a name.',
+  });
+  const daysLeftWrong = intl.formatMessage({
+    id: 'partners.minDaysLeft.wrong',
+    defaultMessage: 'Type a whole number from 1 to 3650, or leave it empty.',
   });
 
   const { submitting, error, reset, submit } = useSubmit(
@@ -49,18 +75,38 @@ export function EditPartnerDialog({
   );
 
   function close() {
+    fields.reset();
     reset();
     onClose();
   }
 
   function update(field: 'name' | 'code' | 'taxId' | 'notes' | 'minDaysLeft') {
-    return (event: { target: { value: string } }) =>
+    return (event: { target: { value: string } }) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
+      if (field === 'name' || field === 'minDaysLeft') fields.clear(field);
+    };
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!partner) return;
+    const days = form.minDaysLeft.trim();
+    const daysRead = days === '' ? null : Number(days);
+    const daysWrong =
+      unreadableEntry(DAYS_LEFT_ID) ||
+      (daysRead !== null &&
+        !(
+          Number.isInteger(daysRead) &&
+          daysRead >= 1 &&
+          daysRead <= MAX_DAYS_LEFT
+        ));
+    if (
+      !fields.check({
+        name: form.name.trim() ? undefined : needsName,
+        minDaysLeft: daysWrong ? daysLeftWrong : undefined,
+      })
+    )
+      return;
 
     void submit(() =>
       api(`/partners/${partner.id}`, {
@@ -68,20 +114,20 @@ export function EditPartnerDialog({
         body: JSON.stringify({
           name: form.name,
           /**
-           * Emptying a field leaves the stored value alone rather than
-           * clearing it, since '' would store a blank the unique index still
-           * treats as a value. Null is not refused: UpdatePartnerDto's
-           * @IsOptional() lets it through, as minDaysLeft clears with it
-           * below. Whether Edit should clear a code, a tax ID or notes is
-           * #307's to decide.
+           * Emptied, each clears (#307's 2): sent as null, never '', which
+           * would store a blank the unique index still treats as a code.
+           * UpdatePartnerDto's @IsOptional() takes null for these three,
+           * nullable columns, as minDaysLeft clears with it below.
            */
-          code: form.code || undefined,
-          taxId: form.taxId || undefined,
-          notes: form.notes || undefined,
+          code: form.code.trim() || null,
+          taxId: form.taxId.trim() || null,
+          notes: form.notes.trim() || null,
           // Emptied, it clears: no minimum, as before (ADR-097, 2a).
           minDaysLeft:
             form.minDaysLeft.trim() === '' ? null : Number(form.minDaysLeft),
           isActive: form.isActive,
+          isCustomer: form.isCustomer,
+          isSupplier: form.isSupplier,
         }),
       }),
     );
@@ -98,7 +144,7 @@ export function EditPartnerDialog({
       fullWidth
       maxWidth="sm"
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <DialogTitle>
           {intl.formatMessage(
             { id: 'partners.edit.title', defaultMessage: 'Edit {name}' },
@@ -120,6 +166,8 @@ export function EditPartnerDialog({
               fullWidth
               value={form.name}
               onChange={update('name')}
+              error={!!fields.messages.name}
+              helperText={fields.messages.name}
               slotProps={{ htmlInput: { maxLength: 200 } }}
             />
 
@@ -147,6 +195,22 @@ export function EditPartnerDialog({
               slotProps={{ htmlInput: { maxLength: 64 } }}
             />
 
+            {/* What it counts as by its orders or runs alone, its mark
+                off as saved, says why its label shows (R11). */}
+            <PartnerMarks
+              value={{
+                isCustomer: form.isCustomer,
+                isSupplier: form.isSupplier,
+              }}
+              onChange={(marks) =>
+                setForm((current) => ({ ...current, ...marks }))
+              }
+              counted={{
+                customer: !!partner?.countsAsCustomer && !partner.isCustomer,
+                supplier: !!partner?.countsAsSupplier && !partner.isSupplier,
+              }}
+            />
+
             <TextField
               id="edit-partner-notes"
               label={intl.formatMessage({
@@ -162,21 +226,27 @@ export function EditPartnerDialog({
             />
 
             <TextField
-              id="edit-partner-min-days-left"
+              id={DAYS_LEFT_ID}
               label={intl.formatMessage({
                 id: 'partners.minDaysLeft',
                 defaultMessage: 'Days left needed on a lot',
               })}
-              helperText={intl.formatMessage({
-                id: 'partners.minDaysLeft.help',
-                defaultMessage:
-                  'For a customer who refuses stock near its expiry: a lot with fewer days left is not picked for its orders. Leave empty for none.',
-              })}
+              error={!!fields.messages.minDaysLeft}
+              helperText={
+                fields.messages.minDaysLeft ??
+                intl.formatMessage({
+                  id: 'partners.minDaysLeft.help',
+                  defaultMessage:
+                    'For a customer who refuses stock near its expiry: a lot with fewer days left is not picked for its orders. Leave empty for none.',
+                })
+              }
               type="number"
               fullWidth
               value={form.minDaysLeft}
               onChange={update('minDaysLeft')}
-              slotProps={{ htmlInput: { min: 1, max: 3650, step: 1 } }}
+              slotProps={{
+                htmlInput: { min: 1, max: MAX_DAYS_LEFT, step: 1 },
+              }}
             />
 
             <FormControlLabel

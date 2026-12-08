@@ -189,19 +189,6 @@ export const orderLines = pgTable(
         sql`not ${t.isClosedShort} and ${t.quantityOrdered} + ${t.quantityReturnedToReplace} > ${t.quantityFulfilled}`,
       ),
 
-    /**
-     * The same, as the release before ADR-098 reads it, with no
-     * replacement in the predicate: kept beside the one above while that
-     * release may still serve, so its holds and Coming keep their index
-     * through the deploy (ADR-081, review 80). Dropped by the next
-     * release's migration.
-     */
-    index('order_lines_open_idx')
-      .on(t.organizationId, t.variantId)
-      .where(
-        sql`not ${t.isClosedShort} and ${t.quantityOrdered} > ${t.quantityFulfilled}`,
-      ),
-
     check(
       'order_lines_quantity_ordered_positive_check',
       sql`${t.quantityOrdered} > 0`,

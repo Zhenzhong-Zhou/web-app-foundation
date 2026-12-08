@@ -12,6 +12,7 @@ import type {
   NumberingSeries,
   OrderSummary,
   OrganizationProfile,
+  PartnersControllerListV1Data,
   PriceList,
   ProductNameChoiceDto,
   ProductsControllerListV1Data,
@@ -101,6 +102,15 @@ export type OrderDirection = OrderSummary['direction'];
 export type OrganizationLogoKind = Extract<
   StoredFile['kind'],
   'logo' | 'square_logo'
+>;
+
+/**
+ * What a partner counts as (ADR-026, amended for #818): a customer or a
+ * supplier, by its mark, its orders or its runs, as the server works it
+ * out. Partners' filter, and whom a partner picker puts first.
+ */
+export type PartnerKind = NonNullable<
+  NonNullable<PartnersControllerListV1Data['query']>['kind']
 >;
 
 /** The paper every document is drawn on (ADR-071); null is automatic. */

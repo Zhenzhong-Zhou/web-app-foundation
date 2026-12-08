@@ -434,7 +434,9 @@ export function CreateRunDialog({
             </TextField>
 
             {/* We make it ourselves is a row of its own, and the field's
-                value until a manufacturer is chosen (#274). */}
+                value until a manufacturer is chosen (#274); then the
+                suppliers, a contract manufacturer being one here
+                (ADR-026, amended for #818, R7). */}
             <PartnerPicker
               id="run-partner"
               label={intl.formatMessage({
@@ -447,6 +449,7 @@ export function CreateRunDialog({
                 id: 'production.create.ourselves',
                 defaultMessage: 'We make it ourselves',
               })}
+              first="supplier"
               value={form.partnerId}
               onChange={(partnerId) =>
                 setForm((current) => ({ ...current, partnerId }))

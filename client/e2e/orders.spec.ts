@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import {
@@ -11,6 +11,8 @@ import {
   type SeededProduct,
   signInAs,
 } from './support/api';
+import { folded, inGroup, listed } from './support/partner-picker';
+import { saidOn } from './support/said';
 
 /**
  * The path the whole app was built for: an order raised against a partner,
@@ -37,7 +39,7 @@ test('raises an order, receives against it, and moves the stock', async ({
 
   // Asked first, neither chosen (#454): received against below, a purchase.
   await page.getByRole('radio', { name: /^Buying/ }).check();
-  await page.getByLabel('Partner').fill('E2E Mill');
+  await page.getByRole('combobox', { name: 'Supplier' }).fill('E2E Mill');
   await page.getByRole('option', { name: /E2E Mill Co/ }).click();
 
   await page.getByLabel('Item', { exact: true }).fill('E2E-ORD-1');
@@ -371,4 +373,405 @@ test('An order’s page, Confirmed: received in part, Partly received; the rest 
   await expect(line).toHaveCount(0);
   await expect(main.getByText('All received', { exact: true })).toHaveCount(0);
   await expect(close).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------
+// New order's field, named by the direction, with the likely first
+// (ADR-026, amended for #818; its interaction table, the rows on New order)
+// ---------------------------------------------------------------------------
+
+/**
+ * Five partners to choose among: two customers by their mark, one with a
+ * code; a supplier by its mark; and two that are neither. By name, Big
+ * Cascade Drugs comes before Cascade Pharmacy; a search for "cas" puts
+ * Cascade Pharmacy first, its name starting with it.
+ */
+async function fivePartners(api: APIRequestContext) {
+  await createPartner(api, {
+    name: 'Cascade Pharmacy',
+    code: 'CAS-1',
+    isCustomer: true,
+  });
+  await createPartner(api, { name: 'Big Cascade Drugs', isCustomer: true });
+  await createPartner(api, { name: 'Mill Packaging', isSupplier: true });
+  await createPartner(api, { name: 'Casa Verde Labs' });
+  await createPartner(api, { name: 'Dune Botanicals' });
+}
+
+/** New order's partner field, by the name the direction gives it. */
+const partnerField = (page: Page, name: string) =>
+  page.getByRole('combobox', { name, exact: true });
+
+const selling = (page: Page) => page.getByRole('radio', { name: /^Selling/ });
+const buying = (page: Page) => page.getByRole('radio', { name: /^Buying/ });
+
+/**
+ * New order opened, once its partners have come: a test presses what is
+ * below the field only after they have.
+ */
+async function newOrder(page: Page) {
+  const partners = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/v1/partners' &&
+      response.request().method() === 'GET',
+  );
+  await page.goto('/orders/new');
+  expect((await partners).ok()).toBe(true);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Raise an order' }),
+  ).toBeVisible();
+}
+
+test('New order › Choose Selling: the field reads Customer, its list the Customers, then Other partners with its count; Buying switches it', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await selling(page).check();
+  await partnerField(page, 'Customer').click();
+  await expect(listed(page)).toHaveText([
+    'Big Cascade Drugs',
+    'Cascade Pharmacy (CAS-1)',
+    'Other partners (3)',
+  ]);
+  await expect(inGroup(page, 'Customers')).toHaveText([
+    'Big Cascade Drugs',
+    'Cascade Pharmacy (CAS-1)',
+  ]);
+  await expect(folded(page, 3)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Buying: Supplier, the suppliers first, everyone else folded.
+  await buying(page).check();
+  await expect(partnerField(page, 'Customer')).toHaveCount(0);
+  await partnerField(page, 'Supplier').click();
+  await expect(listed(page)).toHaveText([
+    'Mill Packaging',
+    'Other partners (4)',
+  ]);
+  await expect(inGroup(page, 'Suppliers')).toHaveText(['Mill Packaging']);
+  await expect(folded(page, 4)).toBeVisible();
+});
+
+test('New order, no direction chosen › Open the field: it reads Customer or supplier, one run by name with no heading', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await partnerField(page, 'Customer or supplier').click();
+  await expect(listed(page)).toHaveText([
+    'Big Cascade Drugs',
+    'Casa Verde Labs',
+    'Cascade Pharmacy (CAS-1)',
+    'Dune Botanicals',
+    'Mill Packaging',
+  ]);
+  await expect(page.getByRole('listbox').getByRole('group')).toHaveCount(0);
+});
+
+test('New order › Choose a partner of the first group: the field shows its name and code, no line under it, focus on it; Clear the field', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await selling(page).check();
+  const customer = partnerField(page, 'Customer');
+  await customer.click();
+  await inGroup(page, 'Customers')
+    .filter({ hasText: 'Cascade Pharmacy' })
+    .click();
+
+  await expect(customer).toHaveValue('Cascade Pharmacy (CAS-1)');
+  await expect(customer).toBeFocused();
+  await expect(customer).toHaveAccessibleDescription('');
+
+  // Emptied, nothing is chosen, and still no line.
+  await customer.fill('');
+  await page.keyboard.press('Escape');
+  await expect(customer).toHaveValue('');
+  await expect(customer).toHaveAccessibleDescription('');
+});
+
+test('New order › Open Other partners by Enter, and choose one: the rest listed by name, then the quiet line says it would be a first; Choose another', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await selling(page).check();
+  const customer = partnerField(page, 'Customer');
+  // By the keyboard alone: open, the last row, Enter.
+  await customer.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(folded(page, 3)).toBeVisible();
+  await page.keyboard.press('End');
+  // The keyboard's row is what a screen reader is told: the field's
+  // aria-activedescendant names it.
+  await expect(customer).toHaveAttribute(
+    'aria-activedescendant',
+    (await folded(page, 3).getAttribute('id')) ?? '',
+  );
+  await page.keyboard.press('Enter');
+
+  // Opened in place, by name, the keyboard on the first of them; nothing
+  // chosen and nothing sent.
+  await expect(inGroup(page, 'Other partners')).toHaveText([
+    'Casa Verde Labs',
+    'Dune Botanicals',
+    'Mill Packaging',
+  ]);
+  await expect(customer).toHaveAttribute(
+    'aria-activedescendant',
+    (await page
+      .getByRole('option', { name: 'Casa Verde Labs', exact: true })
+      .getAttribute('id')) ?? '',
+  );
+  await expect(customer).toHaveValue('');
+  await expect(page).toHaveURL(/\/orders\/new$/);
+
+  await page.keyboard.press('Enter');
+  await expect(customer).toHaveValue('Casa Verde Labs');
+  await expect(customer).toHaveAccessibleDescription(
+    saidOn('en', 'components.notYetLine.sale'),
+  );
+
+  // Another, a supplier: the line says what it has been the other way.
+  // The partner chosen is among the others, so they are listed opened.
+  await customer.click();
+  await expect(inGroup(page, 'Other partners')).toHaveText([
+    'Casa Verde Labs',
+    'Dune Botanicals',
+    'Mill Packaging',
+  ]);
+  await expect(page.getByRole('option', { name: /collapsed/ })).toHaveCount(0);
+  await page
+    .getByRole('option', { name: 'Mill Packaging', exact: true })
+    .click();
+  await expect(customer).toHaveValue('Mill Packaging');
+  await expect(customer).toHaveAccessibleDescription(
+    saidOn('en', 'components.notYetLine.saleToSupplier'),
+  );
+});
+
+test('New order › Type “cas”: both groups searched, each under its heading, the closest first; Loading… while it waits, No matching partners for none; Delete the typing', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await selling(page).check();
+  const customer = partnerField(page, 'Customer');
+  await customer.click();
+  await expect(folded(page, 3)).toBeVisible();
+
+  // The search held, so its wait is seen.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) =>
+      url.pathname === '/api/v1/partners' && url.searchParams.has('search'),
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
+  await customer.fill('cas');
+  await expect(page.getByText('Loading…', { exact: true })).toBeVisible();
+  release();
+
+  await expect(inGroup(page, 'Customers')).toHaveText([
+    'Cascade Pharmacy (CAS-1)',
+    'Big Cascade Drugs',
+  ]);
+  await expect(inGroup(page, 'Other partners')).toHaveText(['Casa Verde Labs']);
+  await expect(page.getByRole('option', { name: /collapsed/ })).toHaveCount(0);
+
+  await customer.fill('casz');
+  await expect(
+    page.getByText(saidOn('en', 'components.partnerPicker.noMatches'), {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  // The typing deleted, the list as it opened.
+  await customer.fill('');
+  await expect(listed(page)).toHaveText([
+    'Big Cascade Drugs',
+    'Cascade Pharmacy (CAS-1)',
+    'Other partners (3)',
+  ]);
+});
+
+test('New order › Change the direction after choosing: the partner stays, the field renamed, the line worked out again; Change it back', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+
+  await selling(page).check();
+  await partnerField(page, 'Customer').click();
+  await inGroup(page, 'Customers')
+    .filter({ hasText: 'Cascade Pharmacy' })
+    .click();
+  await expect(partnerField(page, 'Customer')).toHaveAccessibleDescription('');
+
+  // Buying: kept, renamed, and a customer is not one of the suppliers.
+  await buying(page).check();
+  const supplier = partnerField(page, 'Supplier');
+  await expect(supplier).toHaveValue('Cascade Pharmacy (CAS-1)');
+  await expect(supplier).toHaveAccessibleDescription(
+    saidOn('en', 'components.notYetLine.purchaseFromCustomer'),
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await selling(page).check();
+  const customer = partnerField(page, 'Customer');
+  await expect(customer).toHaveValue('Cascade Pharmacy (CAS-1)');
+  await expect(customer).toHaveAccessibleDescription('');
+});
+
+/** The order's lines' first Item, and the Direction's question. */
+const firstItem = (page: Page) =>
+  page.getByRole('combobox', { name: 'Item', exact: true }).first();
+const directionQuestion = (page: Page) =>
+  page.getByRole('group', { name: /^Direction/ });
+
+test('New order › Press Raise as draft with nothing filled: each missing field says what it needs, nothing saved; focus on Direction', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  const posted: string[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname === '/api/v1/orders'
+    ) {
+      posted.push(request.url());
+    }
+  });
+  await newOrder(page);
+
+  await page.getByRole('button', { name: 'Raise as draft' }).click();
+
+  await expect(directionQuestion(page)).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.directionMissing'),
+  );
+  await expect(selling(page)).toBeFocused();
+  const either = partnerField(page, 'Customer or supplier');
+  await expect(either).toHaveAttribute('aria-invalid', 'true');
+  await expect(either).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.partnerMissing.either'),
+  );
+  await expect(firstItem(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(firstItem(page)).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.linesMissing'),
+  );
+  await expect(
+    page.getByRole('button', { name: 'Raise as draft' }),
+  ).toBeEnabled();
+  await expect(page).toHaveURL(/\/orders\/new$/);
+  expect(posted).toEqual([]);
+});
+
+test('New order › Fill one of the missing fields: its message goes, the others stay', async ({
+  page,
+  freshOrg,
+}) => {
+  await fivePartners(freshOrg.api);
+  await signInAs(page, freshOrg.api);
+  await newOrder(page);
+  await page.getByRole('button', { name: 'Raise as draft' }).click();
+  await expect(selling(page)).toBeFocused();
+
+  // The direction chosen: its words go; the partner's stay, in its new
+  // word, and the line's.
+  await buying(page).check();
+  await expect(directionQuestion(page)).toHaveAccessibleDescription('');
+  await expect(
+    page.getByText(saidOn('en', 'orders.create.directionMissing')),
+  ).toHaveCount(0);
+  const supplier = partnerField(page, 'Supplier');
+  await expect(supplier).toHaveAttribute('aria-invalid', 'true');
+  await expect(supplier).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.partnerMissing.purchase'),
+  );
+  await expect(firstItem(page)).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.linesMissing'),
+  );
+
+  // The supplier chosen: its words go; the line's stay.
+  await supplier.click();
+  await inGroup(page, 'Suppliers')
+    .filter({ hasText: 'Mill Packaging' })
+    .click();
+  await expect(supplier).toHaveAttribute('aria-invalid', 'false');
+  await expect(supplier).toHaveAccessibleDescription('');
+  await expect(firstItem(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(firstItem(page)).toHaveAccessibleDescription(
+    saidOn('en', 'orders.create.linesMissing'),
+  );
+});
+
+test('New order › Raise the draft, then Back: the order opens; Back goes to Orders, where New order was opened from, not to an empty form', async ({
+  page,
+  freshOrg,
+}) => {
+  await createPartner(freshOrg.api, {
+    name: 'Cascade Pharmacy',
+    code: 'CAS-1',
+    isCustomer: true,
+  });
+  await createProduct(freshOrg.api, { sku: 'E2E-ORD-818' });
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/orders');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Orders' }),
+  ).toBeVisible();
+  const partners = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/v1/partners',
+  );
+  await page.getByRole('link', { name: 'Raise an order' }).click();
+  await partners;
+
+  await selling(page).check();
+  await partnerField(page, 'Customer').click();
+  await inGroup(page, 'Customers')
+    .filter({ hasText: 'Cascade Pharmacy' })
+    .click();
+  await firstItem(page).fill('E2E-ORD-818');
+  await page.getByRole('option', { name: /E2E-ORD-818/ }).click();
+  await page.getByLabel('Quantity').fill('12');
+  await page.getByRole('button', { name: 'Raise as draft' }).click();
+
+  await expect(page.getByRole('button', { name: 'Confirm' })).toBeVisible();
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/orders(\?.*)?$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Orders' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Raise an order' }),
+  ).toHaveCount(0);
 });

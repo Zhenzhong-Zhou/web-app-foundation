@@ -38,7 +38,7 @@ Home’s **Expiring soon** opens this view, soonest first, the expired on top, a
 
 1. Press **Receive stock**.
 2. Choose the item. When it is still to come on a purchase, Inventory first asks **Which delivery is this?**, listing each order with what is still to come and when: choose its order, and press **Continue**; that order’s own **Receive** opens with what is still to come filled in. Choose **Not on an order** for stock that came without one, and carry on here.
-3. Say **Why is there no order?**: **Opening stock**, **Returned**, **A sample** or **Other**, with a note if you like; whom it came from goes under **From**. Stock found in a count is no receipt: **Found in a count** opens **Correct the count** with the item and the place.
+3. Say **Why is there no order?**: **Opening stock**, **Returned**, **A sample** or **Other**, with a note if you like; whom it came from goes under **From**, which puts the customers first for **Returned**, the suppliers first for any other reason, and the rest behind **Other partners**. Stock found in a count is no receipt: **Found in a count** opens **Correct the count** with the item and the place.
 4. Choose the location it goes **Into**. Only locations that hold stock directly are listed.
 5. Type the quantity, in the item’s unit.
 6. For an item tracked by lot, type the lot number as printed on the box; under it the field says whether it is one of the item’s lots, which this adds to, or a new lot. With no lot on the box, press **Make a code for us**: the code is made when you save, and the message names it, to write on the delivery, with **Copy code**. For a new lot, choose when it **Expires**: **On a date**, **Not known yet** or **Doesn’t expire**, starting as the item’s last lot had it, or on **Not known yet** for a code made for us. The supplier’s lot of a code made here can be given then or later, in **Edit lot details…**. For an item that does not track lots, a line under it says no lot is asked; for someone who may start tracking, the line ends with **Start tracking lots…**, which asks its question over the dialog, and once it starts the lot fields show, what you typed kept. The item’s **Actions** on **Stock**, the line under **By place and lot** on its page, and its **Variants** table offer it too: see [Start tracking lots](/items#tracking).
@@ -58,7 +58,7 @@ What each does:
 
 - **Move…**: to another location, such as from the dock to a shelf.
 - **Ship out…**: stock that leaves with no order. A customer’s goods ship from their sale on Orders.
-- **Send sample…**: a hand-out, with whom it was given to, so a recall can find it.
+- **Send sample…**: a hand-out, with whom it was given to (the customers are listed first), so a recall can find it.
 - **Correct the count…**: how many more or fewer the shelf has than recorded, why, and what happened.
 - **Count it in…**, ending an item’s opened places and lots under “Found some where it has never been?”: stock found at a place, or in a lot, the item has never had. Choose the location and, for an item tracked by lot, **One of its lots** or **A new lot**, its number as printed on the box and one the item does not have yet. What you count in waits for a cost on [Stock value](/costs) in a new lot, for an item with no cost yet, and while any of the stock it joins still waits for one.
 - **Move to another lot…**: part of a lot at one place into another lot of the same item, one it has or a new one, typed or made for us, with a note saying why. A new lot starts with the first lot’s expiry and supplier’s lot, to change where it really is another run. The movement counts in neither In nor Out, and the cost goes with the stock: a cost given later to a delivery follows any of it moved to another lot, and stock that still waits for a cost waits in the new lot too. The lot’s trace follows it, so a recall of the first lot reaches whoever received the second.
@@ -108,7 +108,7 @@ Draft purchase orders and runs show as **In draft**. They are not counted as com
 
 ## Order or make what is low {#order}
 
-- **Bought**: press **Buy** and its quantity on the row, or tick several rows and press **Buy 2 items on one purchase order** in the bar that appears. A new purchase opens with a line for each at its suggested order. Choose the supplier under **Partner**, check the quantities and prices, and press **Raise as draft**.
+- **Bought**: press **Buy** and its quantity on the row, or tick several rows and press **Buy 2 items on one purchase order** in the bar that appears. A new purchase opens with a line for each at its suggested order. Choose the **Supplier**, check the quantities and prices, and press **Raise as draft**.
 - **Made**: **Make** and its quantity on its row opens a run with its active recipe, the suggested order and what it uses.
 
 Nothing is saved until you create it, and what you create shows on the row at once. When an item falls below its point, the next hourly check tells whoever can act on it in the bell, once until it recovers: those who may raise orders for a bought item, those who may plan runs for a made one.

@@ -98,7 +98,9 @@ test('Reorder, a row, Buy 80: a purchase order filled in with this item and 80, 
 
   await expect(page).toHaveURL(/\/orders\/new$/);
   await expect(page.getByRole('radio', { name: /^Buying/ })).toBeChecked();
-  await expect(page.getByRole('combobox', { name: 'Partner' })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Supplier' })).toHaveValue(
+    '',
+  );
   await expect(quantities(page)).toHaveValue('80');
 
   await page.goBack();
@@ -284,7 +286,7 @@ test('A new purchase order from Reorder, raised as a draft: its page in the form
     .click();
   await expect(quantities(page)).toHaveValue('15');
 
-  await page.getByRole('combobox', { name: 'Partner' }).click();
+  await page.getByRole('combobox', { name: 'Supplier' }).click();
   await page
     .getByRole('option', { name: new RegExp(scene.partner.name) })
     .click();
@@ -311,7 +313,7 @@ test('A new purchase order from Reorder, raised as a draft: “Draft saved. Conf
   await row(page, 'E2E Zinc')
     .getByRole('button', { name: 'Buy 15 of E2E Zinc' })
     .click();
-  await page.getByRole('combobox', { name: 'Partner' }).click();
+  await page.getByRole('combobox', { name: 'Supplier' }).click();
   await page
     .getByRole('option', { name: new RegExp(scene.partner.name) })
     .click();

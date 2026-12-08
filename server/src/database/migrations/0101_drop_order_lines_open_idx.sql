@@ -1,0 +1,1 @@
+DROP INDEX "order_lines_open_idx";

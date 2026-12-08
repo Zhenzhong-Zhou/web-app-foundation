@@ -14,7 +14,7 @@ import { CurrencyField } from '../components/currency-field';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
-import type { OrderStatus } from '../lib/api-names';
+import type { OrderDirection, OrderStatus } from '../lib/api-names';
 import {
   formatQuantity,
   groupedNumberMessage,
@@ -26,9 +26,9 @@ import { rem } from '../theme/rem';
 /**
  * Quantity and price, and a dialog rather than inline fields.
  *
- * On a confirmed order this changes something a supplier was told, not a typo
- * — it deserves an explicit save, and it lands in the audit log either way
- * (ADR-033). Inline editing suits a SKU rename, where the old value was simply
+ * On a confirmed order this changes something a customer or a supplier was
+ * told, not a typo — it deserves an explicit save, and it lands in the audit
+ * log either way (ADR-033). Inline editing suits a SKU rename, where the old value was simply
  * wrong.
  *
  * No item picker: pointing a line at a different variant is not an edit but a
@@ -39,6 +39,7 @@ import { rem } from '../theme/rem';
 export function EditOrderLineDialog({
   open,
   orderId,
+  orderDirection,
   orderStatus,
   line,
   defaultCurrency,
@@ -47,6 +48,8 @@ export function EditOrderLineDialog({
 }: {
   open: boolean;
   orderId: string;
+  /** Whom the notice on a confirmed order names: the customer or the supplier. */
+  orderDirection: OrderDirection;
   orderStatus: OrderStatus;
   line: OrderLine | null;
   /** The order's prevailing currency, for a line that has none yet. */
@@ -134,13 +137,20 @@ export function EditOrderLineDialog({
 
             {orderStatus === 'confirmed' && (
               // On a draft this is a correction; here it changes what the
-              // supplier was told.
+              // customer or the supplier was told, by the order's
+              // direction (S6a).
               <Alert severity="info">
-                {intl.formatMessage({
-                  id: 'orders.lines.confirmedNotice',
-                  defaultMessage:
-                    'This order has been confirmed. Changing the quantity or price amends what was agreed with the supplier.',
-                })}
+                {orderDirection === 'sale'
+                  ? intl.formatMessage({
+                      id: 'orders.lines.confirmedNotice.sale',
+                      defaultMessage:
+                        'This order has been confirmed. Changing the quantity or price amends what was agreed with the customer.',
+                    })
+                  : intl.formatMessage({
+                      id: 'orders.lines.confirmedNotice',
+                      defaultMessage:
+                        'This order has been confirmed. Changing the quantity or price amends what was agreed with the supplier.',
+                    })}
               </Alert>
             )}
 

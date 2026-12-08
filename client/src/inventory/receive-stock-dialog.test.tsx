@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Delivery, Location, Partner } from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
+import { partnerRow } from '../test/factories';
 import { apiError, VARIANTS } from '../test/handlers';
 import { server } from '../test/setup';
 import { themeFor } from '../theme';
@@ -535,19 +536,10 @@ describe('ReceiveStockDialog', () => {
   });
 
   describe('why there is no order, and from whom (ADR-094, R11, R12)', () => {
-    const NORTHSIDE: Partner = {
+    const NORTHSIDE: Partner = partnerRow({
       id: 'partner-north',
-      name: 'Northside Pharmacy',
       code: 'NP',
-      taxId: null,
-      salePriceListId: null,
-      purchasePriceListId: null,
-      documentLanguage: null,
-      documentSecondLanguage: null,
-      minDaysLeft: null,
-      notes: null,
-      isActive: true,
-    };
+    });
 
     it('offers the four reasons, and sends Other’s note and whom it came from', async () => {
       const user = userEvent.setup();
@@ -604,6 +596,81 @@ describe('ReceiveStockDialog', () => {
       );
     });
 
+    /**
+     * The five places' one rule (ADR-026, amended for #818, R7): goods
+     * Returned come back from a customer, the rest from a supplier.
+     */
+    it('puts the customers first under From for goods Returned, the suppliers for any other reason, nobody before a Why', async () => {
+      const user = userEvent.setup();
+      const sender = (id: string, name: string, counts: Partial<Partner>) => ({
+        ...NORTHSIDE,
+        id,
+        name,
+        code: null,
+        ...counts,
+      });
+      server.use(
+        http.get('/api/v1/partners', () =>
+          HttpResponse.json([
+            sender('casc', 'Cascade Botanicals', { countsAsSupplier: true }),
+            sender('harbour', 'Harbour Health', { countsAsCustomer: true }),
+            sender('lake', 'Lakeshore Packaging', {
+              isSupplier: true,
+              countsAsSupplier: true,
+            }),
+            sender('north', 'Northside Pharmacy', { countsAsCustomer: true }),
+            sender('prospect', 'Prospect Health Foods', {}),
+          ]),
+        ),
+      );
+      render(
+        <ReceiveStockDialog
+          open
+          locations={LOCATIONS}
+          tree={LOCATIONS}
+          defaultLocationId="location-a"
+          canSeePartners
+          onClose={vi.fn()}
+          onReceived={vi.fn()}
+        />,
+      );
+      const from = () => screen.getByRole('combobox', { name: 'From' });
+      const listed = () =>
+        within(screen.getByRole('listbox'))
+          .getAllByRole('option')
+          .map((option) => option.textContent);
+
+      await user.click(from());
+      expect(
+        await screen.findByRole('option', { name: 'Cascade Botanicals' }),
+      ).toBeVisible();
+      expect(listed()).toHaveLength(5);
+      expect(screen.queryAllByRole('group')).toEqual([]);
+      await user.keyboard('{Escape}');
+
+      await why('Returned');
+      await user.click(from());
+      expect(screen.getByRole('group', { name: 'Customers' })).toBeVisible();
+      expect(listed()).toEqual([
+        'Harbour Health',
+        'Northside Pharmacy',
+        'Other partners (3)',
+      ]);
+      await user.keyboard('{Escape}');
+
+      await user.click(
+        screen.getByRole('combobox', { name: /^Why is there no order\?/ }),
+      );
+      await user.click(screen.getByRole('option', { name: 'Opening stock' }));
+      await user.click(from());
+      expect(screen.getByRole('group', { name: 'Suppliers' })).toBeVisible();
+      expect(listed()).toEqual([
+        'Cascade Botanicals',
+        'Lakeshore Packaging',
+        'Other partners (3)',
+      ]);
+    });
+
     it('asks no From of a reader who may not see partners', async () => {
       open();
       await choose('Item', /PLAIN-1/);
@@ -650,6 +717,35 @@ describe('ReceiveStockDialog', () => {
       (document.activeElement as HTMLElement | null)?.blur();
       rerender(dialog(false));
       expect(question).toHaveFocus();
+    });
+
+    /**
+     * With no item, Found in a count is refused at Item, and focus goes
+     * there, not back to the question whose menu just closed (review 64;
+     * #310).
+     */
+    it('says to choose the item first, focus on Item, for Found in a count with no item', async () => {
+      const onFoundInCount = vi.fn();
+      render(
+        <ReceiveStockDialog
+          open
+          locations={LOCATIONS}
+          tree={LOCATIONS}
+          defaultLocationId="location-a"
+          onClose={vi.fn()}
+          onReceived={vi.fn()}
+          onFoundInCount={onFoundInCount}
+        />,
+      );
+
+      await why('Found in a count');
+
+      const item = screen.getByRole('combobox', { name: 'Item' });
+      await waitFor(() => expect(item).toHaveFocus());
+      expect(item).toHaveAccessibleDescription(
+        'Choose the item first, then Found in a count.',
+      );
+      expect(onFoundInCount).not.toHaveBeenCalled();
     });
 
     it('offers no Found in a count to a reader who may not correct counts', async () => {

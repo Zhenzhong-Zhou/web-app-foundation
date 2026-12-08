@@ -393,7 +393,7 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [ADR-092](../adr/0092-items.md#decision--fifty-at-a-time-the-counts-from-the-server) ·
   [test](../../server/test/exports.e2e-spec.ts) "writes the items the list shows, by its own query and in its order" ·
-  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   [test](../../client/src/products/products-page.test.tsx) "exports what the list shows, its tab, search, Discontinued and sort" ·
   partly tested ·
   MC-1558
@@ -421,9 +421,10 @@ leave how it matches to this file. How this file is kept is in the
 - **Every item picker and every partner picker searches the server, as
   Items and Partners do.** The item pickers are in Receive, Add an
   item, New order, Set price, a recipe's component, Plan run and the
-  Movements filter; the partner pickers are New order's Partner, a
-  sample's Given to and Plan run's Contract manufacturer. A SKU typed whole
-  comes first, in an item picker first in its type's group.
+  Movements filter; the partner pickers are New order's Customer or
+  Supplier, the return with no purchase's Supplier, a sample's Given to,
+  Receive stock's From and Plan run's Contract manufacturer. A SKU typed
+  whole comes first, in an item picker first in its type's group.
   [ADR-056, amended](../adr/0056-search.md#decision--products-partners-and-the-item-pickers-searched-on-the-server) ·
   [test](../../server/test/whole-list-search.e2e-spec.ts) "finds an item by SKU, name, another language, pinyin or one character" ·
   [test](../../server/test/whole-list-search.e2e-spec.ts) "puts a SKU typed whole first, and a translation’s exact name" ·
@@ -498,5 +499,6 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-056](../adr/0056-search.md#decision--permissions-and-tenancy-decide-what-is-found) ·
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
   [test](../../server/test/audit-words.e2e-spec.ts) "names every field of the entries written outside @Audited" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
   partly tested ·
   MC-1558

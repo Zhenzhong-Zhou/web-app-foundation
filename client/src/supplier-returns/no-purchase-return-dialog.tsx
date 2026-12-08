@@ -22,6 +22,7 @@ import { VariantPicker } from '../components/variant-picker';
 import { useItemLots } from '../inventory/lot-input';
 import { api } from '../lib/api';
 import { toApiDecimal } from '../lib/format';
+import { useFormCheck } from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useVariants } from '../lib/use-variants';
@@ -57,7 +58,10 @@ type Field =
   | 'answer'
   | 'note';
 
-/** Each field's id, in the dialog's order: the first refused takes focus. */
+/**
+ * Each field's id, in the dialog's order: the first refused takes focus,
+ * the picker's input by the picker's id (useFormCheck).
+ */
 const FIELD_ID: Record<Field, string> = {
   supplier: 'no-purchase-supplier',
   item: 'no-purchase-item',
@@ -74,10 +78,12 @@ const FIELD_ID: Record<Field, string> = {
  * Return to supplier… with no purchase (ADR-098, 2b; the second board,
  * right): for stock that came with no order here, goods received by hand
  * beyond an order, or loaded from an older system. The supplier is chosen,
- * whoever the stock's receipt names first where there is one (ADR-094);
+ * whoever the stock's receipt names first where there is one (ADR-094),
+ * then the suppliers, the rest folded (ADR-026, amended for #818, R7);
  * the limit is what is on hand, which the server holds it to; and the
- * price for the credit expected is typed, or left empty. Drawn only while
- * it is open, by whoever opens it.
+ * price for the credit expected is typed, or left empty. It checks itself
+ * through useFormCheck, a missing supplier marked on the picker (R10).
+ * Drawn only while it is open, by whoever opens it.
  */
 export function NoPurchaseReturnDialog({
   item,
@@ -106,7 +112,8 @@ export function NoPurchaseReturnDialog({
   const [terms, setTerms] = useState<LineTerms>(FIRST_TERMS);
   const [supplierNumber, setSupplierNumber] = useState('');
   const [note, setNote] = useState('');
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const fields = useFormCheck(FIELD_ID);
+  const errors = fields.messages;
 
   const chosen = variants.find((variant) => variant.id === variantId);
   const tracksLots = item ? item.tracksLots : (chosen?.tracksLots ?? false);
@@ -114,14 +121,11 @@ export function NoPurchaseReturnDialog({
     tracksLots && !item?.lot ? variantId || null : null,
   );
 
-  // Whoever the receipt names first, the rest as the directory has them.
-  const suppliers = partners
-    .filter((partner) => partner.isActive || partner.id === suggestedPartnerId)
-    .sort(
-      (a, b) =>
-        Number(b.id === suggestedPartnerId) -
-        Number(a.id === suggestedPartnerId),
-    );
+  // Retired partners left out, but for whoever the receipt names, which
+  // the picker puts above the suppliers.
+  const suppliers = partners.filter(
+    (partner) => partner.isActive || partner.id === suggestedPartnerId,
+  );
 
   const {
     submitting,
@@ -225,14 +229,7 @@ export function NoPurchaseReturnDialog({
     }
     const noteNeeded = otherNeedsNote([terms.reason], note);
     if (noteNeeded) found.note = noteNeeded;
-    setErrors(found);
-    const first = (Object.keys(FIELD_ID) as Field[]).find(
-      (field) => found[field],
-    );
-    if (first) {
-      document.getElementById(FIELD_ID[first])?.focus();
-      return;
-    }
+    if (!fields.check(found)) return;
     void submit(async () => {
       const { supplierReturn } = await api<SupplierReturnEnvelope>(
         '/supplier-returns',
@@ -271,12 +268,15 @@ export function NoPurchaseReturnDialog({
               })}
               options={suppliers}
               loading={!answered}
+              first="supplier"
+              suggested={suggestedPartnerId ?? undefined}
               value={partnerId}
               onChange={(next) => {
                 setPartnerId(next);
-                setErrors((current) => ({ ...current, supplier: undefined }));
+                fields.clear('supplier');
               }}
               required
+              error={!!errors.supplier}
               helperText={
                 errors.supplier ??
                 (suggestedPartnerId
@@ -326,7 +326,7 @@ export function NoPurchaseReturnDialog({
                 onChange={(next) => {
                   setVariantId(next);
                   setLotId('');
-                  setErrors((current) => ({ ...current, item: undefined }));
+                  fields.clear('item');
                 }}
                 required
                 autoFocus
@@ -344,7 +344,10 @@ export function NoPurchaseReturnDialog({
                   defaultMessage: 'Lot',
                 })}
                 value={lotId}
-                onChange={(event) => setLotId(event.target.value)}
+                onChange={(event) => {
+                  setLotId(event.target.value);
+                  fields.clear('lot');
+                }}
                 error={!!errors.lot}
                 helperText={errors.lot}
               >
@@ -364,7 +367,10 @@ export function NoPurchaseReturnDialog({
               })}
               autoFocus={!!item}
               value={quantity}
-              onChange={(event) => setQuantity(event.target.value)}
+              onChange={(event) => {
+                setQuantity(event.target.value);
+                fields.clear('quantity');
+              }}
               error={!!errors.quantity}
               helperText={
                 errors.quantity ??
@@ -385,7 +391,10 @@ export function NoPurchaseReturnDialog({
                   defaultMessage: 'Unit price',
                 })}
                 value={unitPrice}
-                onChange={(event) => setUnitPrice(event.target.value)}
+                onChange={(event) => {
+                  setUnitPrice(event.target.value);
+                  fields.clear('price');
+                }}
                 error={!!errors.price}
                 helperText={
                   errors.price ??
@@ -401,7 +410,10 @@ export function NoPurchaseReturnDialog({
                 id={FIELD_ID.currency}
                 fullWidth
                 value={currency}
-                onChange={setCurrency}
+                onChange={(next) => {
+                  setCurrency(next);
+                  fields.clear('currency');
+                }}
                 error={!!errors.currency}
                 helperText={errors.currency}
               />
@@ -417,11 +429,7 @@ export function NoPurchaseReturnDialog({
               }}
               onChange={(next) => {
                 setTerms(next);
-                setErrors((current) => ({
-                  ...current,
-                  reason: undefined,
-                  answer: undefined,
-                }));
+                fields.clear('reason', 'answer');
               }}
             />
 
@@ -450,7 +458,10 @@ export function NoPurchaseReturnDialog({
               })}
               multiline
               value={note}
-              onChange={(event) => setNote(event.target.value)}
+              onChange={(event) => {
+                setNote(event.target.value);
+                fields.clear('note');
+              }}
               error={!!errors.note}
               helperText={errors.note ?? noteHelp()}
               slotProps={{ htmlInput: { maxLength: 1000 } }}

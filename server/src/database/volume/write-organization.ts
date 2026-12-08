@@ -11,6 +11,11 @@ import {
   writeCategories,
 } from './write-categories';
 import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
+import {
+  contractManufacturerFor,
+  marksFor,
+  quietPartners,
+} from './write-partner-marks';
 import { writePickLists } from './write-pick-lists';
 import { writeReorderPoints } from './write-reorder-points';
 import {
@@ -261,6 +266,8 @@ export class OrganizationWriter {
   private lotMoves = 0;
   private calls = 0;
   private skippedSales = 0;
+  /** Runs made so far, which the one in ten for a contract manufacturer counts. */
+  private runsMade = 0;
 
   constructor(
     private readonly services: Services,
@@ -458,10 +465,13 @@ export class OrganizationWriter {
   }
 
   private async setUpPartners() {
+    // A third of each side is ticked as what it is, by position
+    // (write-partner-marks.ts); the rest count from the year's orders.
     for (let i = 1; i <= this.volume.suppliers; i++) {
       const partner = await this.services.partners.create({
         name: this.partnerName(i),
         code: `S${pad(i, 4)}`,
+        ...marksFor('supplier', i),
       });
       this.suppliers.push(partner.id);
     }
@@ -479,6 +489,7 @@ export class OrganizationWriter {
       const partner = await this.services.partners.create({
         name: this.partnerName(i, languages.documentLanguage === 'zh-Hans'),
         code: `C${pad(i, 4)}`,
+        ...marksFor('customer', i),
         ...languages,
       });
 
@@ -496,7 +507,19 @@ export class OrganizationWriter {
       this.customers.push(partner.id);
     }
 
-    this.calls += this.volume.suppliers + this.volume.customers * 2;
+    // Some that no mark and no order names: made last and kept out of both
+    // lists the year draws its orders from, and named by position, so the
+    // random source runs as it always has and the rest of the year is the
+    // year it was.
+    const quiet = quietPartners(this.volume);
+    for (let i = 1; i <= quiet; i++) {
+      await this.services.partners.create({
+        name: this.quietPartnerName(i),
+        code: `Q${pad(i, 4)}`,
+      });
+    }
+
+    this.calls += this.volume.suppliers + this.volume.customers * 2 + quiet;
   }
 
   private async setUpCatalogue() {
@@ -823,10 +846,14 @@ export class OrganizationWriter {
       const batches = this.random.int(1, 3);
       const planned = recipe.outputQuantity * batches;
 
+      // Every tenth run is made by a contract manufacturer, by position
+      // (write-partner-marks.ts): no draw, so the rest of the year is what
+      // it was.
       const run = await this.services.runs.create({
         outputVariantId: recipe.output.variantId,
         bomId: recipe.bomId,
         locationId: this.blendingId,
+        partnerId: contractManufacturerFor(++this.runsMade, this.suppliers),
         quantityPlanned: String(planned),
         reference: `RUN-${this.next()}`,
       });
@@ -1344,6 +1371,13 @@ export class OrganizationWriter {
       },
       chineseName: `${nameZh}${formZh}胶囊 ${count} 粒`,
     };
+  }
+
+  /** As `partnerName` reads, by position and with no draw from the source. */
+  private quietPartnerName(index: number): string {
+    const [word] = PARTNER_WORDS[index % PARTNER_WORDS.length];
+    const [kind] = PARTNER_KINDS[index % PARTNER_KINDS.length];
+    return `${word} ${kind} Q${pad(index, 4)}`;
   }
 
   /** In Chinese for a Chinese business, as 港湾药房 0010. */

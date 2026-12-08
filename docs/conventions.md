@@ -1286,6 +1286,15 @@ Use these rather than writing the thing again on a page:
   asking nothing: a quiet read, such as the counts beside a filter or a
   picker's marks, ignores its `error` rather than writing its own effect
   (ADR-093's review, 28).
+- **`useFormCheck`** (`lib/use-form-check.ts`) for a form that checks itself
+  (`noValidate`): given its fields in screen order, each with how focus
+  reaches it, it holds each field's message, clears one when its field
+  changes, and on a check that finds something says them all and focuses
+  the first field's visible control. A field the server refuses is
+  `useFocusRefused`'s until #310 brings it here. Receive stock, the return
+  with no purchase, New order, Add a partner and Edit a partner use it; the
+  other dialogs move to it as they are next changed (the design language's
+  "Refusals at their field"; #310).
 - **`treeOf`** (`lib/tree.ts`) for a tree the server sends flat, the
   locations' and the categories': each row's children mapped once, a row
   whose parent is missing at the top, never dropped (#551's 64).

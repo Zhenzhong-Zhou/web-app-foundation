@@ -1,7 +1,15 @@
 import type { APIRequestContext } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { created, daysFromNow, signInAs } from './support/api';
+import {
+  created,
+  createLocation,
+  createPartner,
+  createProduct,
+  daysFromNow,
+  signInAs,
+} from './support/api';
+import { folded, inGroup, listed } from './support/partner-picker';
 
 /**
  * The flow with the most moving parts, driven through the browser: a
@@ -501,4 +509,68 @@ test('Plan a run lists what has a recipe first, and the Production list names th
   await page.getByRole('searchbox', { name: 'Search' }).fill('night');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(row).toBeVisible();
+});
+
+/**
+ * Plan a run's Contract manufacturer (ADR-026, amended for #818, R7; its
+ * interaction table's row): We make it ourselves, then the suppliers, then
+ * the rest folded. One supplier by its mark, and one by a run planned with
+ * it alone, no order and no mark; a customer and one that is neither
+ * folded.
+ */
+test('Plan a run › Open Contract manufacturer: We make it ourselves, then Suppliers, then Other partners; Cancel', async ({
+  page,
+  freshOrg,
+}) => {
+  await createPartner(freshOrg.api, {
+    name: 'E2E Bottle Works',
+    isSupplier: true,
+  });
+  const maker = await createPartner(freshOrg.api, {
+    name: 'E2E Capsule Makers',
+  });
+  await createPartner(freshOrg.api, {
+    name: 'E2E Corner Pharmacy',
+    isCustomer: true,
+  });
+  await createPartner(freshOrg.api, { name: 'E2E Quiet Co' });
+  const product = await createProduct(freshOrg.api, { sku: 'E2E-RUN-818' });
+  const plant = await createLocation(freshOrg.api, { name: 'E2E Plant' });
+  await created(
+    await freshOrg.api.post('/v1/production-orders', {
+      data: {
+        outputVariantId: product.variantId,
+        locationId: plant.id,
+        partnerId: maker.id,
+        quantityPlanned: '100',
+      },
+    }),
+  );
+  await signInAs(page, freshOrg.api);
+
+  await page.goto('/production');
+  await page.getByRole('button', { name: 'Plan a run' }).click();
+  const plan = page.getByRole('dialog', { name: 'Plan a run' });
+  const contract = plan.getByRole('combobox', {
+    name: 'Contract manufacturer',
+  });
+  await expect(contract).toHaveValue('We make it ourselves');
+
+  await contract.click();
+  await expect(listed(page)).toHaveText([
+    'We make it ourselves',
+    'E2E Bottle Works',
+    'E2E Capsule Makers',
+    'Other partners (2)',
+  ]);
+  await expect(inGroup(page, 'Suppliers')).toHaveText([
+    'E2E Bottle Works',
+    'E2E Capsule Makers',
+  ]);
+  await expect(folded(page, 2)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+
+  await plan.getByRole('button', { name: 'Cancel' }).click();
+  await expect(plan).toBeHidden();
 });

@@ -36,7 +36,7 @@ what to keep true when a component styles itself (ADR-055;
 - **The shared pieces first:** `ExpiryChip`, `displayQuantity`,
   `DetailLayout`, `ListTable`, `FilterRow`, `EmptyState`, `ListError`,
   `Reference`, `UndoSnackbar`, `PasswordField`, `NewPasswordField`,
-  `IconBadge`, `LotPickTable`
+  `IconBadge`, `LotPickTable`, `useFormCheck`
   ([conventions.md](../../docs/conventions.md#shared-pieces-for-screens-adr-055)).
 - **Each new screen is in SCREENS,** `client/e2e/accessibility.spec.ts`,
   its violations fixed, never excluded; a sentence's link `underline="always"`.

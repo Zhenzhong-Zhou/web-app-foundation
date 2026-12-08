@@ -3077,6 +3077,10 @@ export type Partner = {
   minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
+  isCustomer: boolean;
+  isSupplier: boolean;
+  countsAsCustomer: boolean;
+  countsAsSupplier: boolean;
 };
 
 export type Address = {
@@ -3117,6 +3121,10 @@ export type PartnerDetail = {
   minDaysLeft: number | null;
   notes: string | null;
   isActive: boolean;
+  isCustomer: boolean;
+  isSupplier: boolean;
+  countsAsCustomer: boolean;
+  countsAsSupplier: boolean;
   addresses: Array<Address>;
   contacts: Array<Contact>;
 };
@@ -3129,6 +3137,8 @@ export type CreatePartnerDto = {
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   minDaysLeft?: number | null;
+  isCustomer?: boolean;
+  isSupplier?: boolean;
 };
 
 export type PartnerEnvelope = {
@@ -3137,15 +3147,17 @@ export type PartnerEnvelope = {
 
 export type UpdatePartnerDto = {
   name?: string;
-  code?: string;
-  taxId?: string;
+  code?: string | null;
+  taxId?: string | null;
   salePriceListId?: string | null;
   purchasePriceListId?: string | null;
-  notes?: string;
+  notes?: string | null;
   isActive?: boolean;
   documentLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   documentSecondLanguage?: 'en' | 'fr-CA' | 'zh-Hans' | null;
   minDaysLeft?: number | null;
+  isCustomer?: boolean;
+  isSupplier?: boolean;
 };
 
 export type CreateAddressDto = {
@@ -8167,6 +8179,7 @@ export type PartnersControllerListV1Data = {
   path?: never;
   query?: {
     search?: string;
+    kind?: 'customer' | 'supplier';
   };
   url: '/v1/partners';
 };
@@ -8200,6 +8213,7 @@ export type PartnersControllerExportPartnersV1Data = {
   path?: never;
   query?: {
     search?: string;
+    kind?: 'customer' | 'supplier';
     retired?: string;
   };
   url: '/v1/partners/export';

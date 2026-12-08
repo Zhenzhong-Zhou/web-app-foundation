@@ -5,13 +5,18 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { trim } from '../../../common/dto/trim';
 
 /** Written out rather than PartialType — see UpdateAddressDto. */
 export class UpdateContactDto {
-  @IsOptional()
+  /**
+   * Never null: ValidateIf rather than IsOptional, which lets a null
+   * through to the NOT NULL column as a 500 (#307's 29).
+   */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @trim()
   @IsString()
   @MinLength(1)
@@ -42,11 +47,12 @@ export class UpdateContactDto {
   @MaxLength(1000)
   notes?: string;
 
-  @IsOptional()
+  /** Never null, as `name`. */
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isPrimary?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsBoolean()
   isActive?: boolean;
 }

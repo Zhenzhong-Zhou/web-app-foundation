@@ -12,28 +12,53 @@ kept is in the [README](README.md).
 
 ## Adding a partner
 
-- **A partner is anyone the organization buys from or sells to: there is
-  no customer or supplier to choose.** One list holds both, and what a
-  partner is follows from the orders raised with them.
+- **A partner is anyone the organization buys from or sells to, in one
+  list:** one firm may be both, and an order says which way the goods go.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
-  [test](../../server/test/partners.e2e-spec.ts) "creates a partner with no kind attached to it" ·
-  [test](../../client/e2e/partners.spec.ts) "adds a partner and lists it" ·
+  [test](../../client/e2e/partners.spec.ts) "Partners, Add a partner › Tick A customer, then Add partner: added with its label, among New order’s Customers at once; the partner’s page; Back, Partners" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
+- **A partner may be marked a customer, a supplier, both or neither.**
+  Add a partner and Edit ask They are, a tick for A customer and one for
+  A supplier, each with what it means, and say a mark is optional. Each
+  mark is off until set, so a partner added without them has neither;
+  another field saved leaves them as they are. Nothing is hidden and
+  nothing refused for a mark, or for its absence. A mark sent as anything
+  but on or off is refused. A mark is one way a partner counts as a
+  customer or a supplier, below.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
+  [test](../../server/test/partners.e2e-spec.ts) "creates a partner marked a customer, a supplier, both or neither" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a mark sent as null, or as anything but true or false, with a 400" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "asks They are, each mark with what it means, and says a mark is optional" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "adds a partner with the marks ticked, both, one or neither" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "starts from the marks as saved, and sends one set and one cleared" ·
+  [test](../../client/e2e/partners.spec.ts) "Partners, Add a partner › Tick A customer, then Add partner: added with its label, among New order’s Customers at once; the partner’s page; Back, Partners" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add) ·
+  MC-4509
 - **A partner needs a name, and names need not be unique:** two branches
-  of one company are two partners. A blank name is refused.
+  of one company are two partners. A blank name is refused, and so is a
+  name, or In use, sent as nothing on editing, the refusal naming the
+  field. Add a partner and Edit check it themselves, with no browser
+  bubble: "Give it a name." under Name, focus there, nothing sent.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
   [test](../../server/test/partners.e2e-spec.ts) "allows two partners to share a name" ·
   [test](../../server/test/partners.e2e-spec.ts) "rejects a blank name" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null name or in use with a 400 naming it, changing nothing" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "says Give it a name. under an empty Name, focus there, nothing sent" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says Give it a name. under an emptied Name, focus there, nothing sent" ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 - **A code is optional, and unique within the organization.** A code
   another partner already uses is refused, the refusal naming it, whether
   on adding or on editing. Any number of partners may have no code, and
-  another organization may use the same one.
+  another organization may use the same one. Add a partner sends a Code,
+  a Tax ID or Notes of spaces alone as none, as Edit does.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
   [test](../../server/test/partners.e2e-spec.ts) "rejects a duplicate code and names it" ·
   [test](../../server/test/partners.e2e-spec.ts) "refuses a code already used by another partner" ·
   [test](../../server/test/partners.e2e-spec.ts) "creates a partner with no code at all" ·
   [test](../../server/test/partners.e2e-spec.ts) "allows the same code in another organization" ·
+  [test](../../client/src/partners/create-partner-dialog.test.tsx) "sends a Code, Tax ID or Notes of spaces alone as none" ·
   [test](../../client/e2e/partners.spec.ts) "refuses a duplicate code" ·
   [Help](../../client/src/help/guides/en/partners.md#if-something-is-refused-refused)
 - **A tax ID is stored as typed:** nothing checks its form, for any
@@ -42,13 +67,67 @@ kept is in the [README](README.md).
   no test ·
   [Help](../../client/src/help/guides/en/partners.md#add-a-partner-add)
 
+## What a partner counts as
+
+- **A partner counts as a customer when marked Customer, or when a sale
+  with it is confirmed or fulfilled now, a sample among them; as a
+  supplier when marked Supplier, when a purchase with it is confirmed or
+  fulfilled now, or when a run not cancelled names it as its contract
+  manufacturer, a planned run among them.** A draft order counts for
+  nothing, and an order cancelled since stops counting; a return to or
+  from it counts for nothing either. One partner may count as both.
+  Counting sets no mark, and nothing is hidden or refused for what a
+  partner counts as. Another organization's orders never count.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a customer by its mark, or by a sale confirmed or fulfilled now, a sample among them" ·
+  [test](../../server/test/partners.e2e-spec.ts) "stops counting an order once it is cancelled" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a supplier by its mark, or by a purchase confirmed or fulfilled now" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a supplier named by a run not cancelled, a planned one among them" ·
+  [test](../../server/test/partners.e2e-spec.ts) "counts a partner both ways when it is both, and the detail says as the list does" ·
+  [test](../../server/test/partners.e2e-spec.ts) "never counts another organization’s orders" ·
+  [test](../../client/e2e/partner-detail.spec.ts) "A partner’s page, Edit › Open it for a partner that counts from its orders and is not ticked: the line under the ticks says it counts already, and why; Edit; Cancel" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run › Open Contract manufacturer: We make it ourselves, then Suppliers, then Other partners; Cancel" ·
+  partly tested
+- **What a partner counts as is told only from what its reader may see:**
+  its orders only to whoever holds See orders, and its runs only to
+  whoever holds See production. To anyone else a partner counts by its
+  marks alone, in the list, on its page, in the filter and in the
+  export, so none of them tells of an order or a run its reader may not
+  see. Of the templates, Sales and Finance see orders but not runs, so a
+  contract manufacturer known by its runs alone counts for nothing to
+  them.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/partners.e2e-spec.ts) "sends the marks alone to a reader without orders.view, and no run’s part without production.view" ·
+  partly tested
+- **A partner shows what it counts as, Customer and Supplier, as labels
+  beside its name on its page and in a column of Partners,** a dash in
+  the column for neither. A label shows for a mark or for an order or a
+  run alike, so Edit says why under the ticks while a tick is off for a
+  partner that counts all the same: "Counts as a customer already: a
+  confirmed sale names them.", or "Counts as a supplier already: a
+  confirmed purchase or a run names them."; ticking it, or a mark already
+  saved, says nothing more. Unticking a mark takes away the mark, not
+  what the orders say.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows Customer and Supplier beside the name by what it counts as" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "shows each partner’s labels, Customer and Supplier, in a column of their own" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says why a label shows while its tick is off: a sale names them, a purchase or a run" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "says nothing of orders for a partner counting by its mark alone, or not at all" ·
+  [test](../../client/e2e/partner-detail.spec.ts) "A partner’s page, Edit › Open it for a partner that counts from its orders and is not ticked: the line under the ticks says it counts already, and why; Edit; Cancel" ·
+  [Help](../../client/src/help/guides/en/partners.md#words-youll-meet-words) ·
+  MC-4510
+
 ## Changing or retiring a partner
 
-- **Edit changes a partner's name, code, tax ID and notes, but an emptied
-  Code, Tax ID or Notes is left as it was.** Once given, each can be
-  changed on the screen, not cleared.
+- **Edit changes a partner's name, code, tax ID and notes, and an
+  emptied Code, Tax ID or Notes is cleared,** one of spaces alone with
+  it; a field left as it was stays.
   [ADR-026](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-partners-table-and-direction-lives-on-the-order) ·
-  no test
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-rides-along) ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "empties a code, a tax ID or notes, each cleared sent as none" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "sends a code, a tax ID and notes left alone as they were" ·
+  [test](../../server/test/partners.e2e-spec.ts) "empties a code, a tax ID or notes sent as null" ·
+  MC-R130
 - **A partner is retired, never deleted.** Turning off In use keeps them in
   Partners, marked Retired, and readable on every record that names them;
   turning it on again brings them back. Nobody may delete a partner.
@@ -78,9 +157,14 @@ kept is in the [README](README.md).
 - **A partner may have any number of addresses, each marked for
   invoices, for deliveries, or both.** An address needs a street line and
   a two-letter country, stored in capitals ("ca" becomes CA); nothing
-  checks a postal code, a city or a region.
+  checks a postal code, a city or a region. What it is for or the default
+  sent as nothing is refused, naming the field, on adding one as on
+  editing it; left out on adding, each is no. Editing one, its street line
+  or its country sent as nothing is refused the same way.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#consequence) ·
   [test](../../server/test/partners.e2e-spec.ts) "stores the country uppercased" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null street line, country or flag with a 400 naming it, changing nothing" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a yes/no sent as null with a 400 naming it, adding nothing, and one left out takes its default" ·
   [test](../../client/e2e/partner-detail.spec.ts) "adds an address and shows it on the partner" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses)
@@ -123,9 +207,14 @@ kept is in the [README](README.md).
 
 - **A contact needs a name, and an email or a phone; the refusal says so
   in the reader's language.** An email must look like one; a phone is
-  free text.
+  free text. Main contact or In use sent as nothing is refused, naming
+  the field, on adding one as on editing it; left out on adding, the
+  contact is not the main one and is in use. Editing one, its name sent
+  as nothing is refused the same way.
   [ADR-028](../adr/0028-addresses-and-contacts-are-shared-tables-with-an-exclusive-arc.md#decision) ·
   [test](../../server/test/partners.e2e-spec.ts) "requires an email or a phone, and says so in the reader’s language" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a null name, main contact or in use with a 400 naming it, changing nothing" ·
+  [test](../../server/test/partners.e2e-spec.ts) "refuses a yes/no sent as null with a 400 naming it, adding nothing, and one left out takes its default" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#addresses-and-contacts-addresses) ·
   MC-R51
@@ -168,21 +257,90 @@ kept is in the [README](README.md).
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#partners) ·
   MC-3902 · MC-1547
+- **Partners lists by name: a Chinese name by its pinyin among the
+  others, a name without its accents, and numbers in a name as numbers,**
+  "Store 2" before "Store 10"; two of one name in the order they were
+  added. A search lists the closest first, and by name within each.
+  Every partner picker lists in the same order before anything is typed.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-rides-along) ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "lists by name without a search: a Chinese name by its pinyin among the rest, accents aside, numbers as numbers" ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "ranks exact, then at the start, then anywhere, then by name" ·
+  partly tested ·
+  MC-1547
+- **Partners can be narrowed to the customers or the suppliers,** those
+  who count as one by the rule above, a search finding among them; any
+  other kind is refused. Without it, everyone is listed, marked or not.
+  On Partners it is Customers or Suppliers, one at a time, pressed again
+  for everyone, kept in the page's address beside the search; Retired
+  then narrows what it lists. The kind on shows as a chip under the row,
+  its × taking it off; a filter that leaves nobody names the filters and
+  the search on, with Show all partners, which clears them.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
+  [test](../../server/test/partners.e2e-spec.ts) "narrows the list to the customers or the suppliers by the same rule, hiding no one without it" ·
+  [test](../../server/test/whole-list-search.e2e-spec.ts) "narrows a search to the customers or the suppliers, both holding, the closest first" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "narrows to the customers or the suppliers, asked of the server and kept in the address" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "says no partner matches for a filter that leaves nobody" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "shows Customers or Suppliers as a chip under the row, its × taking it off" ·
+  [test](../../client/e2e/exports.spec.ts) "Partners › Choose the Customers filter, then Export: the list narrows, the file holds the same rows with the two columns; the list; Clear the filter" ·
+  partly tested ·
+  [Help](../../client/src/help/guides/en/partners.md#partners) ·
+  MC-1547
 - **Every partner picker finds a partner as Partners does, from the first
-  character typed:** New order's Partner, a sample's Given to, and Plan
-  run's Contract manufacturer. Before anything is typed it lists the
-  partners the form offers, and what a search finds stays within them; it
-  says Loading… while it asks, and No matching partners only once the
-  answer comes. Plan run's We make it ourselves stays the first row.
+  character typed:** New order's Customer or Supplier, the return with no
+  purchase's Supplier, a sample's Given to, Receive stock's From and Plan
+  run's Contract manufacturer. Before anything is typed it
+  lists the partners the form offers, and what a search finds stays
+  within them; it says Loading… while it asks, and No matching partners
+  only once the answer comes, and what is found is drawn in the two
+  groups the next rule describes. Plan run's We make it ourselves stays
+  the first row.
   [ADR-056, amended](../adr/0056-search.md#decision--products-partners-and-the-item-pickers-searched-on-the-server) ·
   [test](../../client/src/components/partner-picker.test.tsx) "lists what it is given before anything is typed, and asks nothing" ·
   [test](../../client/src/components/partner-picker.test.tsx) "asks once typing stops, and lists the answer in its order, within what it was given" ·
   [test](../../client/src/components/partner-picker.test.tsx) "says it is loading while it asks, and that nothing matches only from an answer" ·
   [test](../../client/src/components/partner-picker.test.tsx) "names the empty choice in words, as the value and as the first row" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its pinyin" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "finds a partner by its name without accents" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Type “cas”: both groups searched, each under its heading, the closest first; Loading… while it waits, No matching partners for none; Delete the typing" ·
   [Help](../../client/src/help/guides/en/orders.md#raise-an-order-raise) ·
   MC-3904
+- **A picker that knows whom to expect puts them first: those who count
+  as customers, or as suppliers, under that heading in the list's order,
+  everyone else folded into one last row, Other partners with its
+  count,** which a tap or Enter opens in place while the list is open;
+  with the list closed, Enter sends the form. One other partner alone
+  is listed under its heading, not folded, and the others are listed
+  opened while the partner chosen is among them. Typing finds anyone, drawn
+  in the two groups with nothing folded; when nobody the form offers is in
+  the first group, the list is one run with no heading. Nobody is left out
+  for what they count as. New order puts the customers first selling and
+  the suppliers first buying; the return with no purchase, whoever the
+  stock's receipt names, then the suppliers; a sample's Given to, the
+  customers; Receive stock's From, the customers for goods Returned and
+  the suppliers for any other reason, nobody before Why is chosen; Plan
+  run's Contract manufacturer, the suppliers, under We make it ourselves.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-picker-lists-the-likely-first-and-folds-the-rest-q11a-p3a-d2a) ·
+  [test](../../client/src/components/partner-picker.test.tsx) "opens the others in place by a tap, under their heading, choosing nothing and staying open" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "opens the others by Enter, the keyboard on the first of them, sending nothing" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "sends the form on Enter once the list has closed, the folded row last under the pointer" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "lists one other partner under its heading rather than folding it" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "lists the others opened when the partner chosen is among them" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "lists everyone in one run with no heading when nobody it is given is in the first group" ·
+  [test](../../client/src/components/partner-picker.test.tsx) "draws what is typed in the two groups, the server’s order kept in each, nothing folded" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "lists one run before a direction, then customers first selling and suppliers first buying" ·
+  [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "puts whoever the stock was received from above the suppliers, the others folded" ·
+  [test](../../client/src/inventory/move-stock-dialog.test.tsx) "puts the customers first under Given to, the others folded" ·
+  [test](../../client/src/inventory/receive-stock-dialog.test.tsx) "puts the customers first under From for goods Returned, the suppliers for any other reason, nobody before a Why" ·
+  [test](../../client/src/production/create-run-dialog.test.tsx) "lists We make it ourselves, then the suppliers, the others folded" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Choose Selling: the field reads Customer, its list the Customers, then Other partners with its count; Buying switches it" ·
+  [test](../../client/e2e/orders.spec.ts) "New order › Open Other partners by Enter, and choose one: the rest listed by name, then the quiet line says it would be a first; Choose another" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Return to supplier, no purchase order › Open Supplier: the receipt’s supplier first, then Suppliers, then Other partners; a missing supplier said and the field marked; Cancel" ·
+  [test](../../client/e2e/inventory.spec.ts) "Send a sample › Open Given to: the customers first, the rest folded, opened by a tap; Cancel" ·
+  [test](../../client/e2e/inventory.spec.ts) "Receive stock, Not on an order › Choose Returned, then open From: the customers first; with any other reason, the suppliers first; Cancel" ·
+  [test](../../client/e2e/production.spec.ts) "Plan a run › Open Contract manufacturer: We make it ourselves, then Suppliers, then Other partners; Cancel" ·
+  partly tested ·
+  MC-4502 · MC-4505 · MC-4506 · MC-4507 · MC-4508
 
 ## A partner's price lists and document languages
 
@@ -222,34 +380,53 @@ kept is in the [README](README.md).
   MC-1409
 - **A customer may need a number of days left on each lot it is sent,**
   from 1 to 3650, set under Edit and said on its page; emptied, it is
-  none, as before. Picking for its sales then leaves out a lot with
+  none, as before. Edit checks it itself: a number outside 1 to 3650, a
+  fraction, or an entry the browser cannot read is refused under the
+  field, "Type a whole number from 1 to 3650, or leave it empty.", and
+  nothing is sent. Picking for its sales then leaves out a lot with
   fewer, as the stock rules say; another field saved leaves it as it is.
   [ADR-052, amended](../adr/0052-calendar-days-are-date-sent-as-yyyy-mm-dd.md#amendment-december-2026--a-customers-minimum-shelf-life-built-adr-097) ·
   [test](../../server/test/shipments.e2e-spec.ts) "keeps the days on a customer, clears them, and refuses none or a fraction" ·
   [test](../../client/src/partners/edit-partner-dialog.test.tsx) "starts from the customer’s days, sends another, and an emptied one as none" ·
+  [test](../../client/src/partners/edit-partner-dialog.test.tsx) "refuses Days left outside 1 to 3650, a fraction, or an entry the browser cannot read, under the field, nothing sent" ·
+  [test](../../client/e2e/unreadable-entries.spec.ts) "Edit a partner › Type 3e in Days left, then Save: refused under the field, nothing sent; type 30, Save: saved" ·
   [Help](../../client/src/help/guides/en/partners.md#prices-and-document-languages-settings) ·
-  MC-620
+  MC-620 · MC-4512
 
 ## Exporting partners
 
-- **Export writes the partners the list shows, each with one billing
-  address: the default if invoices go there, else the oldest in use where
-  invoices go.** It follows the list's search, and holds only the retired
-  partners while Retired is pressed; History records each export with its
-  Retired filter, never what was typed.
+- **Export writes the partners the list shows, in its order, each with
+  one billing address: the default if invoices go there, else the oldest
+  in use where invoices go.** It follows the list's search, its customers
+  or suppliers, and holds only the retired partners while Retired is
+  pressed; History records each export with its filters and its search,
+  as the other lists' exports do, its filters after Only: Only Customers,
+  Only Suppliers, Only Retired. Retired is recorded only while pressed.
   [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md#decision--csv-export-of-what-the-list-shows) ·
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--one-rule-in-the-five-places-q12a) ·
   [test](../../server/test/exports.e2e-spec.ts) "writes partners with their billing address on one line" ·
-  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired" ·
-  [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search and Retired" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes the partners the list shows: its search and Retired, as History names them" ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
+  [test](../../client/src/partners/partners-page.test.tsx) "exports what the list shows, its search, Customers or Suppliers and Retired" ·
+  [test](../../client/e2e/exports.spec.ts) "Partners › Choose the Customers filter, then Export: the list narrows, the file holds the same rows with the two columns; the list; Clear the filter" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "reads each of Partners’ filters after Only, in each language" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "reads a search beside Customers, in each language" ·
   partly tested ·
+  MC-1558
+- **The file says of each partner whether it counts as a customer and
+  as a supplier, Yes or No in the reader's language,** by the rule above
+  and what its reader may see.
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--what-counts-is-a-mark-an-order-or-a-run-one-rule-on-the-server-r5) ·
+  [test](../../server/test/exports.e2e-spec.ts) "writes whether each partner counts as a customer and a supplier, and follows Customers or Suppliers" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sends the marks alone to a reader without orders.view, and no run’s part without production.view" ·
   MC-1558
 
 ## Who may do what, and what History keeps
 
 - **Seeing partners takes See customers and suppliers; adding one, Add a
   customer or supplier; and everything else, Edit or retire a customer or
-  supplier,** which covers retiring, addresses, contacts, price lists and
-  document languages. The Owner and an Admin hold all three and a Viewer
+  supplier,** which covers retiring, the two marks, addresses, contacts,
+  price lists and document languages. The Owner and an Admin hold all three and a Viewer
   sees; of the templates, Sales holds all three and Finance sees; and
   anyone holds what their roles grant. Controls a person may not use are
   hidden, or greyed as Document languages is, and Price lists shows only
@@ -278,8 +455,14 @@ kept is in the [README](README.md).
   partly tested
 - **History keeps who added or changed a partner, and who added, changed
   or retired one of its addresses or contacts, and when, all on the
-  partner's own History; and each export of the list, with how many rows.
-  Never what was typed.**
+  partner's own History; and each export of the list, with how many rows,
+  its filters and its search. Never what was typed into a partner, an
+  address or a contact.** A partner's adding keeps both marks as added,
+  Customer and Supplier, Yes or No; a change of a mark says which, from
+  and to; a mark saved as it was says nothing.
   [ADR-018](../adr/0018-audit-log.md#decision--never-record-the-request-body) ·
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--two-marks-which-put-a-partner-first-and-refuse-nothing-q10a) ·
   [test](../../server/test/audit-coverage.e2e-spec.ts) "audits every write route, or says why not" ·
+  [test](../../server/test/partners.e2e-spec.ts) "sets and clears a mark, and History says which, from and to" ·
+  [test](../../server/test/partners.e2e-spec.ts) "keeps both marks as added in the created entry, Customer Yes and Supplier No" ·
   partly tested

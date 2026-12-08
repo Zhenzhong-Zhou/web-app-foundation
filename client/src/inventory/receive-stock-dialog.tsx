@@ -20,7 +20,9 @@ import { FormError } from '../components/form-error';
 import { PartnerPicker } from '../components/partner-picker';
 import { VariantPicker } from '../components/variant-picker';
 import { api } from '../lib/api';
+import type { PartnerKind } from '../lib/api-names';
 import { groupedNumberMessage, toApiDecimal } from '../lib/format';
+import { useFormCheck } from '../lib/use-form-check';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useVariants } from '../lib/use-variants';
@@ -54,18 +56,6 @@ const EMPTY = {
   partnerId: '',
   note: '',
 };
-
-/** The fields the form checks itself, in the order they are on screen (#310). */
-const CHECKED = [
-  'variantId',
-  'why',
-  'locationId',
-  'quantity',
-  'lotCode',
-  'lotExpiry',
-  'lotDay',
-] as const;
-type Checked = (typeof CHECKED)[number];
 
 /**
  * Receiving, and only receiving. Shipping, transfers, and adjustments go
@@ -138,11 +128,6 @@ export function ReceiveStockDialog({
     variantId: defaultVariantId,
   });
   /**
-   * What the form says under a field it refused: one left empty (#310), or
-   * a quantity typed with a thousands separator (ADR-054).
-   */
-  const [errors, setErrors] = useState<Partial<Record<Checked, string>>>({});
-  /**
    * Where focus goes for a field that is missing: its visible control. The
    * Into select's ref is MUI's handle, whose focus() is its box, never its
    * hidden input (#310).
@@ -155,6 +140,21 @@ export function ReceiveStockDialog({
     lotExpiry: useRef<HTMLInputElement>(null),
     lotDay: useRef<HTMLInputElement>(null),
   };
+  /**
+   * What the form says under a field it refused: one left empty (#310), or
+   * a quantity typed with a thousands separator (ADR-054). The fields in
+   * the order they are on screen; the item picker takes no ref, and its
+   * input carries the picker's id.
+   */
+  const fields = useFormCheck({
+    variantId: 'receive-variant',
+    why: controls.why,
+    locationId: controls.locationId,
+    quantity: controls.quantity,
+    lotCode: controls.lotCode,
+    lotExpiry: controls.lotExpiry,
+    lotDay: controls.lotDay,
+  });
   // Read again once lot tracking starts from the line under the item
   // (review 3), so its lot fields show, what was typed kept.
   const [started, setStarted] = useState(0);
@@ -199,6 +199,15 @@ export function ReceiveStockDialog({
     open && canSeePartners && !waiting && !question,
   );
   const senders = partners.filter((partner) => partner.isActive);
+  // Goods Returned were sent by a customer, any other receipt's goods by a
+  // supplier; nobody first until Why is chosen (ADR-026, amended for #818,
+  // R7).
+  const sendersFirst: PartnerKind | undefined =
+    form.why === ''
+      ? undefined
+      : form.why === 'returned'
+        ? 'customer'
+        : 'supplier';
 
   // Back from Count it in…: focus on the question it was chosen from.
   const wasCounting = useRef(counting);
@@ -253,7 +262,7 @@ export function ReceiveStockDialog({
     setAnswer(null);
     setOffOrder(null);
     setAnswerError(null);
-    setErrors({});
+    fields.reset();
     reset();
     onClose();
   }
@@ -263,23 +272,6 @@ export function ReceiveStockDialog({
       setForm((current) => ({ ...current, [field]: event.target.value }));
   }
 
-  // A field's message goes once it changes.
-  function clearError(...fields: Checked[]) {
-    setErrors((current) => ({
-      ...current,
-      ...Object.fromEntries(fields.map((field) => [field, undefined])),
-    }));
-  }
-
-  function focusField(field: Checked) {
-    if (field === 'variantId') {
-      // The item picker takes no ref; its input carries the picker's id.
-      document.getElementById('receive-variant')?.focus();
-      return;
-    }
-    controls[field].current?.focus();
-  }
-
   /**
    * Found in a count is no receipt (R12): Count it in… opens over this
    * dialog with the item and the place, the question left unanswered for
@@ -287,14 +279,13 @@ export function ReceiveStockDialog({
    */
   function foundInCount() {
     if (!variant || !onFoundInCount) {
-      setErrors((current) => ({
-        ...current,
-        variantId: intl.formatMessage({
-          id: 'inventory.receive.foundNeedsItem',
-          defaultMessage: 'Choose the item first, then Found in a count.',
-        }),
-      }));
-      focusField('variantId');
+      const words = intl.formatMessage({
+        id: 'inventory.receive.foundNeedsItem',
+        defaultMessage: 'Choose the item first, then Found in a count.',
+      });
+      // Once the question's menu has closed: closing, it hands focus back
+      // to the question, which would take it from Item (review 64; #310).
+      setTimeout(() => fields.refuse('variantId', words));
       return;
     }
     onFoundInCount(
@@ -349,7 +340,7 @@ export function ReceiveStockDialog({
      * language, and focus goes to the first one's visible control.
      */
     const lotFound = variant?.tracksLots ? lotErrors(form.lot, lots, intl) : {};
-    const found: Partial<Record<Checked, string>> = {
+    const passed = fields.check({
       variantId: form.variantId
         ? undefined
         : intl.formatMessage({
@@ -379,14 +370,8 @@ export function ReceiveStockDialog({
       lotCode: lotFound.code,
       lotExpiry: lotFound.expiry,
       lotDay: lotFound.day,
-    };
-    setErrors(found);
-
-    const first = CHECKED.find((field) => found[field]);
-    if (first) {
-      focusField(first);
-      return;
-    }
+    });
+    if (!passed) return;
     // Never null here: its message would have been found first.
     if (quantity === null) return;
     sent.current = {
@@ -472,12 +457,12 @@ export function ReceiveStockDialog({
               failed={variantsError}
               value={form.variantId}
               onChange={(variantId) => {
-                clearError('variantId');
+                fields.clear('variantId');
                 setAnswerError(null);
                 setForm((current) => ({ ...current, variantId }));
               }}
-              error={!!errors.variantId}
-              helperText={errors.variantId}
+              error={!!fields.messages.variantId}
+              helperText={fields.messages.variantId}
             />
 
             {question && (
@@ -506,7 +491,7 @@ export function ReceiveStockDialog({
                   fullWidth
                   value={form.why}
                   onChange={(event) => {
-                    clearError('why');
+                    fields.clear('why');
                     const why = event.target.value as Why;
                     if (why === 'found') {
                       foundInCount();
@@ -515,11 +500,11 @@ export function ReceiveStockDialog({
                     setForm((current) => ({ ...current, why }));
                   }}
                   inputRef={controls.why}
-                  error={!!errors.why}
+                  error={!!fields.messages.why}
                   // What it offers, and why Found in a count is no
                   // receipt, as v15's board says (review 36).
                   helperText={
-                    errors.why ??
+                    fields.messages.why ??
                     (onFoundInCount
                       ? intl.formatMessage({
                           id: 'inventory.receive.why.helpFound',
@@ -559,12 +544,12 @@ export function ReceiveStockDialog({
                   fullWidth
                   value={form.locationId}
                   onChange={(event) => {
-                    clearError('locationId');
+                    fields.clear('locationId');
                     update('locationId')(event);
                   }}
                   inputRef={controls.locationId}
-                  error={!!errors.locationId}
-                  helperText={errors.locationId}
+                  error={!!fields.messages.locationId}
+                  helperText={fields.messages.locationId}
                 >
                   {locations.map((location) => (
                     <MenuItem key={location.id} value={location.id}>
@@ -584,7 +569,7 @@ export function ReceiveStockDialog({
                   inputRef={controls.quantity}
                   value={form.quantity}
                   onChange={(event) => {
-                    clearError('quantity');
+                    fields.clear('quantity');
                     update('quantity')(event);
                   }}
                   /**
@@ -594,9 +579,9 @@ export function ReceiveStockDialog({
                    * inputMode gets the numeric keypad on a phone without any of it.
                    */
                   slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                  error={!!errors.quantity}
+                  error={!!fields.messages.quantity}
                   helperText={
-                    errors.quantity ??
+                    fields.messages.quantity ??
                     (variant
                       ? intl.formatMessage(
                           {
@@ -626,7 +611,7 @@ export function ReceiveStockDialog({
                     knowsLots={known}
                     value={form.lot}
                     onChange={(update) => {
-                      clearError('lotCode', 'lotExpiry', 'lotDay');
+                      fields.clear('lotCode', 'lotExpiry', 'lotDay');
                       // The refusal was of the code sent.
                       former.clear();
                       setForm((current) => ({
@@ -638,9 +623,9 @@ export function ReceiveStockDialog({
                     expiryRef={controls.lotExpiry}
                     dayRef={controls.lotDay}
                     errors={{
-                      code: former.error ?? errors.lotCode,
-                      expiry: errors.lotExpiry,
-                      day: errors.lotDay,
+                      code: former.error ?? fields.messages.lotCode,
+                      expiry: fields.messages.lotExpiry,
+                      day: fields.messages.lotDay,
                     }}
                     refusedFor={former.refusedFor}
                   />
@@ -667,6 +652,7 @@ export function ReceiveStockDialog({
                     })}
                     options={senders}
                     loading={!partnersAnswered}
+                    first={sendersFirst}
                     value={form.partnerId}
                     onChange={(partnerId) =>
                       setForm((current) => ({ ...current, partnerId }))

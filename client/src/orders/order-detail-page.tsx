@@ -1015,6 +1015,7 @@ export function OrderDetailPage() {
         key={editingLine?.id ?? 'no-line'}
         open={editingLine !== null}
         orderId={order.id}
+        orderDirection={order.direction}
         orderStatus={order.status}
         line={editingLine}
         defaultCurrency={

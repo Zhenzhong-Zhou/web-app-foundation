@@ -1,15 +1,18 @@
 # Partners
 
-A partner is a firm you buy from, sell to, or both: one list for both sides of the trade. Whether a partner is a supplier or a customer follows from the orders you raise with them, so there is nothing to choose when you add one.
+A partner is a firm you buy from, sell to, or both: one list for both sides of the trade. A partner counts as a customer when marked **A customer**, or once a sale with them is confirmed; as a supplier when marked **A supplier**, once a purchase from them is confirmed, or once a run names them as its contract manufacturer. An order still a draft, or an order or a run cancelled since, counts for nothing. Partners and the partner’s page show what each counts as with the labels **Customer** and **Supplier**.
 
-The **Search** box finds a partner by part of its name, with or without accents, its code or its tax ID; a Chinese name by its pinyin too, or by a single character.
+A mark only puts a partner first where one is chosen, customers first on a sale and suppliers first on a purchase; it hides and refuses nothing, and a forgotten mark loses nobody, since the orders count too.
+
+The **Search** box finds a partner by part of its name, with or without accents, its code or its tax ID; a Chinese name by its pinyin too, or by a single character. **Customers** and **Suppliers** narrow the list, and its export, to whoever counts as one.
 
 ## Add a partner {#add}
 
 1. Press **Add partner**.
 2. Type the name. Names need not be unique: two branches of one company are two partners.
 3. Add your own **Code** for them and their **Tax ID**, if you use them.
-4. Press **Add partner**.
+4. Under **They are**, tick **A customer**, **A supplier**, both or neither. It is optional, and **Edit** changes it later.
+5. Press **Add partner**. The partner’s page opens, ready for its addresses and contacts.
 
 > Only someone who may add partners sees **Add partner**.
 
@@ -36,6 +39,7 @@ Nothing here is deleted, since orders name it. To stop using a partner, press **
 - **Code**: your own reference for the partner, unique in your organization.
 - **Default**: the address chosen first when more than one would do.
 - **Retired**: no longer used, kept for the records that name it.
+- **Customer**, **Supplier**: what a partner counts as, by its mark or its orders. A label that shows while its tick is off comes from a confirmed order or a run, and **Edit** says so under the ticks.
 
 ## If something is refused {#refused}
 

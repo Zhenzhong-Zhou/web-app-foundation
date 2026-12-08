@@ -51,12 +51,18 @@ document follows, a label in each language and a value once, is
 - **A return with no purchase names its supplier** and is held to what is
   on hand, of an item at every place or of each lot, usable or not; its
   price is typed, with its currency, or left empty. Another
-  organization's supplier, item or lot is refused as not found.
+  organization's supplier, item or lot is refused as not found. Raised
+  with no supplier, the dialog says so under Supplier, the field marked,
+  and sends nothing; each field's words go once it changes.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--a-return-with-no-purchase-2b-12a) ·
+  [ADR-026, amended](../adr/0026-customers-and-suppliers-are-one-table.md#decision--the-form-checks-itself-through-one-shared-hook-q5a-d5a) ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "names the supplier, takes a typed price, and is held to what is on hand" ·
   [test](../../server/test/supplier-returns.e2e-spec.ts) "refuses another organization’s supplier, item or lot as a 400" ·
+  [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "marks a missing supplier on the picker, its words read with it, gone once one is chosen" ·
+  [test](../../client/src/supplier-returns/no-purchase-return-dialog.test.tsx) "takes a field’s words away once it changes, the others staying" ·
+  [test](../../client/e2e/supplier-returns.spec.ts) "Return to supplier, no purchase order › Open Supplier: the receipt’s supplier first, then Suppliers, then Other partners; a missing supplier said and the field marked; Cancel" ·
   [Help](../../client/src/help/guides/en/returns.md#return-goods-to-a-supplier-supplier) ·
-  MC-4401
+  MC-4401 · MC-4505
 - **A return goes against one source: a purchase, or a supplier named
   with no purchase, never both and never neither.** Sending both is
   refused, saying to send the purchase or the supplier; sending neither

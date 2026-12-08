@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { partnerRow } from '../test/factories';
 import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -541,6 +542,62 @@ describe('CreateRunDialog', () => {
     expect(
       screen.queryByRole('option', { name: /Old Labs/ }),
     ).not.toBeInTheDocument();
+  });
+
+  /**
+   * The five places' one rule (ADR-026, amended for #818, R7): a contract
+   * manufacturer is a supplier here, so the suppliers come next, under We
+   * make it ourselves, and the rest are folded.
+   */
+  it('lists We make it ourselves, then the suppliers, the others folded', async () => {
+    const user = userEvent.setup();
+    const partner = (
+      id: string,
+      name: string,
+      counts: { countsAsCustomer?: boolean; countsAsSupplier?: boolean },
+    ) => partnerRow({ id, name, ...counts });
+    server.use(
+      http.get('/api/v1/products/variants', () => HttpResponse.json([VARIANT])),
+      http.get('/api/v1/locations', () => HttpResponse.json([])),
+      http.get('/api/v1/partners', () =>
+        HttpResponse.json([
+          partner('casc', 'Cascade Botanicals', { countsAsSupplier: true }),
+          partner('harbour', 'Harbour Health', { countsAsCustomer: true }),
+          partner('north', 'Northside Pharmacy', { countsAsCustomer: true }),
+          partner('precision', 'Precision Encapsulation Ltd.', {
+            countsAsSupplier: true,
+          }),
+          partner('prospect', 'Prospect Health Foods', {}),
+        ]),
+      ),
+    );
+
+    renderWithAuth(
+      <CreateRunDialog
+        open
+        canSeePartners
+        onClose={() => undefined}
+        onCreated={() => undefined}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Contract manufacturer' }),
+    );
+
+    expect(
+      await screen.findByRole('group', { name: 'Suppliers' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'We make it ourselves',
+      'Cascade Botanicals',
+      'Precision Encapsulation Ltd.',
+      'Other partners (3)',
+    ]);
   });
 
   /**

@@ -1,26 +1,30 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useIntl } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
+import type { OrderDirection, PartnerKind } from '../lib/api-names';
+import { FIRST_FOR } from '../lib/partner-kinds';
+import { partnerRow } from '../test/factories';
 import { server } from '../test/setup';
+import { notYetLine } from './not-yet-line';
 import { PartnerPicker } from './partner-picker';
 
-function partner(id: string, name: string, code: string | null = null) {
-  return {
+function partner(
+  id: string,
+  name: string,
+  code: string | null = null,
+  counts: { customer?: boolean; supplier?: boolean } = {},
+) {
+  return partnerRow({
     id,
     name,
     code,
-    taxId: null,
-    salePriceListId: null,
-    purchasePriceListId: null,
-    documentLanguage: null,
-    documentSecondLanguage: null,
-    minDaysLeft: null,
-    notes: null,
-    isActive: true,
-  } satisfies Partner;
+    countsAsCustomer: counts.customer ?? false,
+    countsAsSupplier: counts.supplier ?? false,
+  });
 }
 
 const ACME = partner('partner-acme', 'Acme Supplies', 'ACME');
@@ -173,9 +177,435 @@ describe('PartnerPicker', () => {
     ).not.toHaveAttribute('translate');
   });
 
+  /**
+   * A form that checks itself (#310, #818's R10): a picker it refuses is
+   * marked invalid, the refusal's words read with it, as any field's.
+   */
+  it('is marked refused, its words read with it; its help alone marks nothing', () => {
+    const { rerender } = render(
+      <PartnerPicker
+        id="picker"
+        label="Supplier"
+        options={PARTNERS}
+        value=""
+        onChange={vi.fn()}
+        required
+        error
+        helperText="Choose a supplier."
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Supplier' });
+
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('Choose a supplier.');
+
+    rerender(
+      <PartnerPicker
+        id="picker"
+        label="Supplier"
+        options={PARTNERS}
+        value=""
+        onChange={vi.fn()}
+        required
+        helperText="First in the list: whoever this stock was received from."
+      />,
+    );
+
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(field).toHaveAccessibleDescription(
+      'First in the list: whoever this stock was received from.',
+    );
+  });
+
   it('shows the empty choice as the field’s value, never a blank', () => {
     renderPicker({ none: 'We make it ourselves' });
 
     expect(box()).toHaveValue('We make it ourselves');
+  });
+});
+
+// The directory as the server sends it: by name, each with what it counts
+// as by the server's one rule (#818's R5).
+const SUPPLIES = partner('partner-acme-s', 'Acme Supplies', 'ACME', {
+  supplier: true,
+});
+const CASC = partner('partner-casc', 'Cascade Botanicals', 'CASC', {
+  supplier: true,
+});
+const CASCADIA = partner(
+  'partner-cascadia',
+  'Cascadia Natural Grocers',
+  'CASCADIA',
+  { customer: true },
+);
+const MINGDE_SHOP = partner('partner-mingde-c', '明德药房', null, {
+  customer: true,
+});
+const PRAIRIE = partner(
+  'partner-prairie',
+  'Prairie Naturals Wholesale',
+  'PRAIRIE',
+  { customer: true, supplier: true },
+);
+const QUIET = partner('partner-quiet', 'Quiet Partner');
+const DIRECTORY = [SUPPLIES, CASC, CASCADIA, MINGDE_SHOP, PRAIRIE, QUIET];
+
+function renderFirst({
+  first,
+  options = DIRECTORY,
+  none,
+  suggested,
+  value = '',
+}: {
+  first: PartnerKind;
+  options?: Partner[];
+  none?: string;
+  suggested?: string;
+  value?: string;
+}) {
+  const onChange = vi.fn();
+  const submit = vi.fn((event: { preventDefault: () => void }) =>
+    event.preventDefault(),
+  );
+  render(
+    <form onSubmit={submit}>
+      <PartnerPicker
+        id="picker"
+        label="Partner"
+        options={options}
+        first={first}
+        none={none}
+        suggested={suggested}
+        value={value}
+        onChange={onChange}
+      />
+      <button type="submit">Send</button>
+    </form>,
+  );
+
+  return { onChange, submit };
+}
+
+/** The options under a heading, as a screen reader hears the group. */
+const inGroup = (name: string) =>
+  within(screen.getByRole('group', { name }))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+
+/**
+ * Whom it puts first (ADR-026, amended for #818, R6): the likely first
+ * under their heading, the rest folded into one last row, opened in place;
+ * typing draws both groups; a form's own first rows stay above them.
+ */
+describe('PartnerPicker, putting the likely first', () => {
+  it.each([
+    {
+      first: 'customer' as const,
+      heading: 'Customers',
+      firsts: [
+        'Cascadia Natural Grocers (CASCADIA)',
+        '明德药房',
+        'Prairie Naturals Wholesale (PRAIRIE)',
+      ],
+    },
+    {
+      first: 'supplier' as const,
+      heading: 'Suppliers',
+      firsts: [
+        'Acme Supplies (ACME)',
+        'Cascade Botanicals (CASC)',
+        'Prairie Naturals Wholesale (PRAIRIE)',
+      ],
+    },
+  ])(
+    'puts the $heading first under their heading, in the order given, the rest folded into one last row with its count',
+    async ({ first, heading, firsts }) => {
+      const user = userEvent.setup();
+      serve(async () => []);
+      renderFirst({ first });
+
+      await user.click(box());
+
+      expect(inGroup(heading)).toEqual(firsts);
+      expect(shown()).toEqual([...firsts, 'Other partners (3)']);
+      expect(
+        screen.getByRole('option', {
+          name: 'Other partners (3), collapsed',
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('group', { name: 'Other partners' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('opens the others in place by a tap, under their heading, choosing nothing and staying open', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    const { onChange } = renderFirst({ first: 'customer' });
+
+    await user.click(box());
+    await user.click(
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }),
+    );
+
+    expect(inGroup('Other partners')).toEqual([
+      'Acme Supplies (ACME)',
+      'Cascade Botanicals (CASC)',
+      'Quiet Partner',
+    ]);
+    expect(inGroup('Customers')).toHaveLength(3);
+    expect(
+      screen.queryByRole('option', { name: /collapsed/ }),
+    ).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(box()).toHaveFocus();
+  });
+
+  /**
+   * The row last highlighted is forgotten once the list closes: Enter in
+   * the closed field sends the form, as without the fold (second review's
+   * A of #818's).
+   */
+  it('sends the form on Enter once the list has closed, the folded row last under the pointer', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    const { submit } = renderFirst({ first: 'customer' });
+
+    await user.click(box());
+    await user.hover(
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }),
+    );
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('opens the others by Enter, the keyboard on the first of them, sending nothing', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    const { onChange, submit } = renderFirst({ first: 'customer' });
+
+    await user.click(box());
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+
+    expect(box()).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { name: 'Other partners (3), collapsed' }).id,
+    );
+
+    await user.keyboard('{Enter}');
+
+    expect(inGroup('Other partners')).toHaveLength(3);
+    await waitFor(() =>
+      expect(box()).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Acme Supplies (ACME)' }).id,
+      ),
+    );
+    expect(submit).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(onChange).toHaveBeenCalledWith('partner-casc');
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('lists everyone in one run with no heading when nobody it is given is in the first group', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    renderFirst({ first: 'customer', options: [SUPPLIES, CASC, QUIET] });
+
+    await user.click(box());
+
+    expect(shown()).toEqual([
+      'Acme Supplies (ACME)',
+      'Cascade Botanicals (CASC)',
+      'Quiet Partner',
+    ]);
+    expect(screen.queryAllByRole('group')).toEqual([]);
+  });
+
+  // Folding one row behind one row hides nothing.
+  it('lists one other partner under its heading rather than folding it', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    renderFirst({ first: 'supplier', options: [SUPPLIES, CASC, QUIET] });
+
+    await user.click(box());
+
+    expect(inGroup('Suppliers')).toEqual([
+      'Acme Supplies (ACME)',
+      'Cascade Botanicals (CASC)',
+    ]);
+    expect(inGroup('Other partners')).toEqual(['Quiet Partner']);
+  });
+
+  it('lists the others opened when the partner chosen is among them', async () => {
+    const user = userEvent.setup();
+    serve(async () => []);
+    renderFirst({ first: 'customer', value: QUIET.id });
+
+    await user.click(box());
+
+    expect(inGroup('Other partners')).toContain('Quiet Partner');
+    expect(
+      screen.getByRole('option', { name: 'Quiet Partner' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('draws what is typed in the two groups, the server’s order kept in each, nothing folded', async () => {
+    const user = userEvent.setup();
+    const asked = serve(async () => [CASC, MINGDE_SHOP, QUIET, CASCADIA]);
+    renderFirst({ first: 'customer' });
+
+    await user.type(box(), 'cas');
+
+    expect(
+      await screen.findByRole('group', { name: 'Customers' }),
+    ).toBeVisible();
+    expect(asked).toEqual(['cas']);
+    expect(inGroup('Customers')).toEqual([
+      '明德药房',
+      'Cascadia Natural Grocers (CASCADIA)',
+    ]);
+    expect(inGroup('Other partners')).toEqual([
+      'Cascade Botanicals (CASC)',
+      'Quiet Partner',
+    ]);
+    expect(
+      screen.queryByRole('option', { name: /collapsed/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  /**
+   * Plan run's "We make it ourselves" and the return's supplier from its
+   * receipt: above the groups, and never repeated in one, typed or not.
+   */
+  it('keeps a form’s own first rows above the groups, never repeated in one', async () => {
+    const user = userEvent.setup();
+    serve(async () => [CASCADIA, CASC]);
+    renderFirst({
+      first: 'supplier',
+      none: 'We make it ourselves',
+      suggested: CASC.id,
+    });
+
+    await user.click(box());
+
+    expect(shown()).toEqual([
+      'We make it ourselves',
+      'Cascade Botanicals (CASC)',
+      'Acme Supplies (ACME)',
+      'Prairie Naturals Wholesale (PRAIRIE)',
+      'Other partners (3)',
+    ]);
+    expect(inGroup('Suppliers')).toEqual([
+      'Acme Supplies (ACME)',
+      'Prairie Naturals Wholesale (PRAIRIE)',
+    ]);
+
+    await user.type(box(), 'cas');
+
+    expect(
+      await screen.findByRole('group', { name: 'Other partners' }),
+    ).toBeVisible();
+    expect(shown()).toEqual([
+      'We make it ourselves',
+      'Cascade Botanicals (CASC)',
+      'Cascadia Natural Grocers (CASCADIA)',
+    ]);
+    expect(
+      screen.queryByRole('group', { name: 'Suppliers' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * The quiet line (#818's R9): under the field once the partner chosen is
+ * not in the first group, read with it, in four wordings; it stops nobody.
+ */
+describe('notYetLine', () => {
+  /** The picker with the line a form would give it, in the reader's words. */
+  function Quiet({
+    direction,
+    chosen,
+  }: {
+    direction: OrderDirection;
+    chosen: Partner;
+  }) {
+    const intl = useIntl();
+    return (
+      <PartnerPicker
+        id="picker"
+        label="Partner"
+        options={DIRECTORY}
+        first={FIRST_FOR[direction]}
+        value={chosen.id}
+        onChange={vi.fn()}
+        helperText={notYetLine(intl, direction, chosen)}
+      />
+    );
+  }
+
+  it.each<{
+    direction: OrderDirection;
+    chosen: Partner;
+    words: string;
+  }>([
+    {
+      direction: 'purchase',
+      chosen: QUIET,
+      words:
+        'Not one of your suppliers yet. This would be a first purchase from them.',
+    },
+    {
+      direction: 'purchase',
+      chosen: CASCADIA,
+      words:
+        'A customer, not one of your suppliers yet. This would be a first purchase from them.',
+    },
+    {
+      direction: 'sale',
+      chosen: QUIET,
+      words:
+        'Not one of your customers yet. This would be a first sale to them.',
+    },
+    {
+      direction: 'sale',
+      chosen: CASC,
+      words:
+        'A supplier, not one of your customers yet. This would be a first sale to them.',
+    },
+  ])(
+    'says, for a $direction to $chosen.name, that it would be a first',
+    ({ direction, chosen, words }) => {
+      render(<Quiet direction={direction} chosen={chosen} />);
+
+      expect(box()).toHaveAccessibleDescription(words);
+      expect(box()).toHaveAttribute('aria-invalid', 'false');
+    },
+  );
+
+  it('says nothing of a partner in the first group, one that is both among them', () => {
+    const said: (string | undefined)[] = [];
+    function Lines() {
+      const intl = useIntl();
+      said.push(
+        notYetLine(intl, 'sale', CASCADIA),
+        notYetLine(intl, 'sale', PRAIRIE),
+        notYetLine(intl, 'purchase', PRAIRIE),
+        notYetLine(intl, 'purchase', CASC),
+      );
+      return null;
+    }
+    render(<Lines />);
+
+    expect(said).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
