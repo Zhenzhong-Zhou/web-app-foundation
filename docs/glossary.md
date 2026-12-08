@@ -469,15 +469,14 @@ how a sentence reads, never its terms: the tables above win.
     发货存放地点, beside 拣货地点 and 生产地点; 退回场所. Everywhere else
     the whole word stands: 上级存放地点, 全部存放地点, 请选择存放地点。
   - A sentence that names the place twice may say 此处 for the place on
-    the screen, or 该处 for one named earlier in the same sentence,
-    either coming first: 此处存有库存。请先将其库存移至另一个存放地点。
-    Guards keep it from turning into a second term. The place a
-    person must choose next, or move stock to, is named whole, and every
-    such sentence keeps at least one whole 存放地点. The place's own name
-    counts as that whole mention:
-    已按 {place} 重新读取：每行数量现为从该处可以发货的数量。 此处 and 该处 are
-    the only light words. Where the message carries the place's own name
-    (`{name}`, `{place}`, `{location}`), the name stays as it is. A
+    the screen, or 该处 for one named earlier, in the same sentence or
+    the one before, and no other light word. The light word may come
+    before the whole one: 此处存有库存。请先将其库存移至另一个存放地点。
+    The place a person must choose next, or move stock to, is named
+    whole, and every such sentence keeps at least one whole 存放地点.
+    Where the message carries the place's own name (`{name}`, `{place}`,
+    `{location}`), the name stays as it is and counts as that whole
+    mention: 已按 {place} 重新读取：每行数量现为从该处可以发货的数量。 A
     guide's paragraph may keep the whole word more often, since a reader
     can land in its middle from a link.
   - Beside the verb 存放, the verb is 放, so 存放 is not said twice:
