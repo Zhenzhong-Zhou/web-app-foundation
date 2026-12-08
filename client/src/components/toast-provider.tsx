@@ -1,7 +1,9 @@
-import { Alert, Button, Snackbar, Stack } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { type ReactNode, useCallback, useState } from 'react';
 
+import { ABOVE_THE_FOOT, useMessageFoot } from '../layout/foot-room';
 import { rem } from '../theme/rem';
+import { FootSnackbar } from './foot-snackbar';
 import { ReferencesWhole } from './reference';
 import {
   type ShowToast,
@@ -23,6 +25,12 @@ import {
  * stays until it is closed, as a language that would not load does
  * (ADR-081). Stacked rather than in the same place, so a confirmation
  * never covers it, nor it a confirmation.
+ *
+ * A confirmation with a button stays until the button is used or it is
+ * closed, since the button is why it is there: a lot's code copied, the
+ * order opened (ADR-090, amended December 2026; #700). A plain one goes
+ * after 4 seconds. Either waits while focus or the pointer is on it, and
+ * the two sit above whatever is pinned at the foot (`FootSnackbar`).
  */
 export function ToastProvider({
   children,
@@ -34,6 +42,9 @@ export function ToastProvider({
   const [message, setMessage] = useState<string | null>(null);
   const [actions, setActions] = useState<readonly ToastAction[]>([]);
   const [open, setOpen] = useState(false);
+  // The stack's whole height, the foot's included, is the room it takes.
+  const [stack, setStack] = useState<HTMLDivElement | null>(null);
+  useMessageFoot(stack);
 
   // Stable across renders, so every consumer of the context does not
   // re-render each time a toast opens or closes.
@@ -53,22 +64,23 @@ export function ToastProvider({
     <ToastContext.Provider value={show}>
       {children}
 
-      {/* Where MUI puts a snackbar at the bottom left, for both. */}
+      {/* Where MUI puts a snackbar at the bottom left, for both, above
+          what is pinned at the foot. */}
       <Stack
+        ref={setStack}
         spacing={1}
         sx={{
           position: 'fixed',
           zIndex: 'snackbar',
           left: { xs: 8, sm: 24 },
           right: { xs: 8, sm: 'auto' },
-          bottom: { xs: 8, sm: 24 },
+          ...ABOVE_THE_FOOT,
         }}
       >
-        <Snackbar
+        <FootSnackbar
           open={open}
-          // Longer with a button to press, held while the pointer or the
-          // keyboard is on it, as MUI's snackbar does.
-          autoHideDuration={actions.length ? 8000 : 4000}
+          // No time limit with a button to press (WCAG 2.2.1).
+          autoHideDuration={actions.length ? null : 4000}
           onClose={(_event, reason) => {
             // A click elsewhere is somebody carrying on, not dismissing.
             if (reason !== 'clickaway') setOpen(false);
@@ -110,7 +122,7 @@ export function ToastProvider({
               </Button>
             ))}
           </Alert>
-        </Snackbar>
+        </FootSnackbar>
         {foot}
       </Stack>
     </ToastContext.Provider>

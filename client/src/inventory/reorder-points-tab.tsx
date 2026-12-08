@@ -50,6 +50,11 @@ import { SPANNING_ROW } from '../components/spanning-row';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { LearnMore } from '../help/learn-more';
+import {
+  fromItsTop,
+  MESSAGE_FOOT_VAR,
+  usePinnedFoot,
+} from '../layout/foot-room';
 import { displayQuantity, itemName, NO_VALUE } from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import { openDialog } from '../lib/open-dialog';
@@ -701,6 +706,11 @@ function Legend() {
  * (ADR-085): how many, each with its suggestion, Clear, and Buy 2 items on
  * one purchase order, the row's verb (ADR-093), which opens New order filled
  * in with them.
+ *
+ * Pinned at the foot, so a message there sits above it, wherever the bar
+ * is; and the list makes room before it while one shows, where the
+ * message sits at the list's end, so its last row scrolls clear (ADR-090,
+ * amended December 2026; #545).
  */
 function ChosenBar({
   chosen,
@@ -712,9 +722,12 @@ function ChosenBar({
   onRaise: () => void;
 }) {
   const intl = useIntl();
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  usePinnedFoot(bar, fromItsTop);
 
   return (
     <Paper
+      ref={setBar}
       role="region"
       aria-label={intl.formatMessage({
         id: 'inventory.reorder.chosenBar',
@@ -724,6 +737,12 @@ function ChosenBar({
       sx={{
         position: 'sticky',
         bottom: (theme) => theme.spacing(2),
+        // The page's own 24 px above it, and a message's room while one
+        // shows; over the stack's spacing, which would win.
+        '&&': {
+          marginTop: (theme) =>
+            `calc(${theme.spacing(3)} + ${MESSAGE_FOOT_VAR})`,
+        },
         zIndex: (theme) => theme.zIndex.appBar,
         px: 2,
         py: 1.25,

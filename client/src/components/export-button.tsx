@@ -1,15 +1,18 @@
 import DownloadIcon from '@mui/icons-material/Download';
-import { Alert, Button, Snackbar } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import { ApiError, download } from '../lib/api';
+import { FootSnackbar } from './foot-snackbar';
 
 /**
  * Export (ADR-057): the list as a CSV file, with whatever filters, range,
  * search and sort the page has on now; the server writes it, so the file
  * holds every matching row, not the page on screen. A refusal (too many
- * rows) is shown as the server words it.
+ * rows) is shown as the server words it, a message at the foot as every
+ * other: no button but its Close, so gone after 4 seconds unless focus or
+ * the pointer is on it (ADR-090, amended December 2026).
  */
 export function ExportButton({ path }: { path: string }) {
   const intl = useIntl();
@@ -45,15 +48,15 @@ export function ExportButton({ path }: { path: string }) {
       >
         {intl.formatMessage({ id: 'export.button', defaultMessage: 'Export' })}
       </Button>
-      <Snackbar
+      <FootSnackbar
         open={error !== null}
-        autoHideDuration={8000}
+        autoHideDuration={4000}
         onClose={() => setError(null)}
       >
         <Alert severity="error" onClose={() => setError(null)}>
           {error}
         </Alert>
-      </Snackbar>
+      </FootSnackbar>
     </>
   );
 }

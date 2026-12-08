@@ -3212,6 +3212,29 @@ Paper is checked first because it must not change at all.
   - At 1366 × 768 in a browser, Add item's Cancel and Add item show at
     its foot without scrolling, the fields scrolling above them, as a
     tall Receive's do at 890 × 626.
+- **MC-1578** *(ADR-090, amended December 2026, R3; #700, #545)* The
+  message at the foot of the screen, on a phone, as the demo Owner:
+  - **With a button, it stays.** On PO-DEMO-4, receive 2 of a line with
+    Make a code for us: "Received … new lot L-…" with Copy code, Open the
+    lot and ×. A minute later it is still there; Copy code copies the
+    code and the message goes; × alone closes it too. Copy code, Open the
+    lot and × are each a fingertip wide and tall.
+  - **Above a dialog's buttons.** Receive again, then open the next
+    line's Receive while the message shows: the dialog fills the screen
+    and the message sits above its Cancel and Receive, never over them.
+    Cancel: the message is back at the foot.
+  - **Room at the page's foot.** With the message showing, scroll to the
+    order's end: its last line scrolls clear above the message, its
+    Receive in reach.
+  - **Above the bar.** On Inventory › Reorder, tick an item, then Make
+    1,000 of another and Plan run: "Run planned" sits above the bar of
+    chosen items, and at the list's end the last card scrolls clear of
+    both.
+  - **A plain one goes after 4 seconds,** "Run planned" among them, and
+    an export refused; in a browser, the pointer over it or focus in it
+    holds it there until both have left.
+  - **Undo's message,** Items' Set category, sits in the same place,
+    above a bar and a dialog's buttons, and keeps its own time.
 
 ## 16. Files (ADR-059)
 
@@ -9843,3 +9866,9 @@ first.
   stays a card; Invite's own Close and its stacked phone buttons go, and
   Name items in …? is a card on a phone: MC-1577 added, MC-1425
   reworded.
+- 2026-12-08: ADR-090, amended for #700 and #545 (R3): a message with a
+  button at the foot stays until the button is used or it is closed, a
+  plain one goes after 4 seconds, an export's refusal among them, each
+  held while the pointer or focus is on it; every message sits above a
+  pinned bar and a full dialog's buttons, the page making room at its
+  foot: MC-1578 added.
