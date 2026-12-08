@@ -122,6 +122,33 @@ test("退出该组织 and 退出组织 are refused everywhere, and 退出登录 
   );
 });
 
+const LOCATION_WORD =
+  "库位, for 存放地点 for a place stock sits in, at any depth; 货位 for a Bin: 库位 reads as one slot on a shelf, and named a building too (#837) (Words not to use)";
+const SITE_WORD =
+  "站点, for 场所, as Site says: 站点 reads as a stop or a website (#837) (Words not to use)";
+
+test("库位 and 站点 are refused everywhere, for 存放地点 and 场所, and 货位 and 仓库在 are not", () => {
+  for (const id of ["inventory.location", "returns#ship-back"]) {
+    assert.deepEqual(
+      problemsOf("请选择库位", id, "zh-Hans"),
+      [LOCATION_WORD],
+      id,
+    );
+    assert.deepEqual(problemsOf("退回站点", id, "zh-Hans"), [SITE_WORD], id);
+  }
+  // The two characters never stand together by chance: 仓库位于 is 仓库在.
+  assert.deepEqual(problemsOf("仓库位于此处", "locations.empty", "zh-Hans"), [
+    LOCATION_WORD,
+  ]);
+  for (const text of ["请选择货位", "仓库在此处"]) {
+    assert.deepEqual(
+      problemsOf(text, "inventory.location", "zh-Hans"),
+      [],
+      text,
+    );
+  }
+});
+
 test("Chinese: a half-width , ? : ; or ! beside Chinese is refused, each once", () => {
   assert.deepEqual(problemsOf("邮箱:请检查,然后重试,好吗?", "a.b", "zh-Hans"), [
     "half-width : , ? beside Chinese, for ： ， ？",

@@ -506,7 +506,7 @@ a second organization.
   only the rows on screen (ADR-051). The Location filter reads Everywhere
   in its box until a place is chosen, never a blank box (#274), and lists
   the places stock sits in under their warehouse; Partout in Français,
-  全部库位 in 中文. With the places' read failing (DevTools → Network,
+  全部存放地点 in 中文. With the places' read failing (DevTools → Network,
   block `locations`), Stock says it could not read them, with Try again,
   never "Add a location", and keeps `?locationId=` in the address. At
   820 px, Held and Coming leave the table, and a row opened to its places
@@ -2159,7 +2159,7 @@ folder by folder; these check what is already in place.
   says anything already there has to move to another location first,
   and adding one anyway is refused with "Move its stock to another
   location first" (Déplacez d’abord son stock vers un autre emplacement,
-  请先将其库存移至另一个库位), as Help on Locations says; never a child
+  请先将其库存移至另一个存放地点), as Help on Locations says; never a child
   location. Settings → Exchange rates → Set a rate of 0, or 1.123456789:
   "Enter a rate greater than zero, with up to 8 decimal places.", with
   no field name and nothing about strings; the same for an exchange rate
@@ -2300,6 +2300,22 @@ folder by folder; these check what is already in place.
   name and Every English name. In Français the title reads Nommer les
   articles en anglais?, in 中文 以英文命名物品？. A Viewer sees the
   section greyed, with no Save.
+- **MC-1426** *(ADR-054's amendment for #837, R2 and R4)* A Location
+  reads 存放地点 at every depth, and a Site 场所. As the demo Owner in
+  中文: the menu reads 存放地点. Inventory's Stock heads its column
+  存放地点, and its filter reads 全部存放地点 until a place is chosen.
+  Movements' filter by place reads 存放地点, and Main chosen shows as
+  the chip 存放地点：Main. SO-DEMO-2's Ship names its field 发货地点,
+  starting at Main · 整个场所. In a newly registered organization,
+  Locations' empty page reads 暂无存放地点。请先添加一个场所——一栋建筑或一个地址。,
+  and Add location's types read 场所, 区域, 通道, 货架 and 货位. Help on
+  Locations is titled 存放地点, and in Help a 此处 or 该处 has its place
+  in the same sentence or the one before, as Production's Release step
+  reads 若生产订单就在该存放地点生产. Beside 存放地点 the verb is 放, as
+  Help on Inventory opens: 库存显示您有什么、放在哪里, and Home's Getting
+  started reads 添加存放地点 over 放库存的地方：仓库、货架. None of these
+  reads 库位 or 站点, and in
+  English and Français each reads as before.
 - **MC-1405** *Skipped for now (6 October 2026), and still owed (13
   November 2026): no fluent reader yet. In its place, as ADR-054's
   November 2026 amendment decided, ChatGPT's review rounds went in, round
@@ -7108,7 +7124,7 @@ first.
   empty: Item, Why is there no order?, Into and Quantity each say what
   they need, focus in Item. A lot-tracked item with no lot number says
   Type the lot number as printed, or make a code for us. there, with
-  focus on it. In 中文, Into reads 请选择库位。
+  focus on it. In 中文, Into reads 请选择存放地点。
 
 - **MC-R72** *(codes changed by a browser's translation, m2 read as 平方米,
   #245)* As the demo Owner in English, in Chrome, give a location the code
@@ -9790,3 +9806,6 @@ first.
   say what New order's field is called by its direction, the first group
   and Other partners, the quiet line, and that a mark refuses nothing;
   MC-326 says whom From lists first.
+- 2026-12-08: ADR-054, amended for #837: in 中文 a Location reads
+  存放地点 and a Site 场所, the screens and Help alike: MC-1426 added;
+  MC-301, MC-1418 and MC-R73 quote the new words.

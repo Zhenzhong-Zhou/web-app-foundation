@@ -427,7 +427,7 @@ describe('Organization deletion (e2e)', () => {
       expect(readme).toContain('bill_to_…');
       expect(readme).toContain('在 invitations.csv 中，每一条邀请');
       // A shipment's place may be a whole site (ADR-097, S7).
-      expect(readme).toContain('在 shipments.csv 中，发货时选择的库位');
+      expect(readme).toContain('在 shipments.csv 中，发货时选择的存放地点');
       // A print's lines, those with no shelf what could not be picked.
       expect(readme).toContain('在 pick_lists.csv 中，为销售订单打印的');
       // A shipment's list, its reason and the two typed names (R15, R16),
