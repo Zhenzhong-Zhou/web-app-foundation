@@ -2309,7 +2309,9 @@ folder by folder; these check what is already in place.
   starting at Main · 整个场所. In a newly registered organization,
   Locations' empty page reads 暂无存放地点。请先添加一个场所——一栋建筑或一个地址。,
   and Add location's types read 场所, 区域, 通道, 货架 and 货位. Help on
-  Locations is titled 存放地点. None of these reads 库位 or 站点, and in
+  Locations is titled 存放地点, and in Help a 此处 or 该处 has its place
+  in the same sentence or the one before, as Production's Release step
+  reads 若生产订单就在该存放地点生产. None of these reads 库位 or 站点, and in
   English and Français each reads as before.
 - **MC-1405** *Skipped for now (6 October 2026), and still owed (13
   November 2026): no fluent reader yet. In its place, as ADR-054's
