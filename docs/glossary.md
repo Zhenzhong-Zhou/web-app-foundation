@@ -473,7 +473,9 @@ how a sentence reads, never its terms: the tables above win.
     either coming first: 此处存有库存。请先将其库存移至另一个存放地点。
     Guards keep it from turning into a second term. The place a
     person must choose next, or move stock to, is named whole, and every
-    such sentence keeps at least one whole 存放地点. 此处 and 该处 are
+    such sentence keeps at least one whole 存放地点. The place's own name
+    counts as that whole mention:
+    已按 {place} 重新读取：每行数量现为从该处可以发货的数量。 此处 and 该处 are
     the only light words. Where the message carries the place's own name
     (`{name}`, `{place}`, `{location}`), the name stays as it is. A
     guide's paragraph may keep the whole word more often, since a reader
