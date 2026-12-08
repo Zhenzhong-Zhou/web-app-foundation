@@ -1467,6 +1467,51 @@ names.
   `scripts/fix-issue/`, since `npm audit` lags behind it and named none
   of Dependabot alerts 19, 21 and 22 when they opened (2 December 2026,
   [engineering.md](engineering.md#how-code-is-delivered)).
+- **The indirect packages, by a refresh between two branches** (#770, 7
+  December 2026): the packages no `package.json` names move in a pull
+  request of their own on `main`, after a merge and before the next
+  branch starts, at most once a week; never at a branch's step, which
+  keeps its package-by-package rule above. In order:
+  1. `npm --version` is 11.10 or later, or the refresh stops: an npm that
+     does not know `min-release-age` refreshes with no gate at all.
+  2. `npm update --min-release-age=7 --prefer-dedupe` in `server/`,
+     `client/` and `scripts/fix-issue/`, the three lock files alone
+     changing. npm's own gate takes the newest version in range published
+     at least 7 × 24 hours before, to the second. `--prefer-dedupe` keeps
+     one copy where a range allows it: without it the first refresh added
+     a second `playwright-core`, 1.65.1, under `@axe-core/playwright`'s
+     peer range, beside the pinned `@playwright/test`'s 1.64.1. The ranges
+     in `package.json`, the pinned packages and the overrides stay as they
+     are. An error naming a package stops the refresh and is reported.
+  3. Nothing moved back: the gate is `--before` underneath, which can move
+     a locked version back, as the rule above says. This prints each one,
+     path by path, to put back and name in the commit:
+
+     ```bash
+     q='.packages | to_entries[] | select(.key != "") | "\(.key) \(.value.version)"'
+     for d in server client scripts/fix-issue; do
+       LC_ALL=C join <(git show origin/main:$d/package-lock.json | jq -r "$q" | LC_ALL=C sort) \
+         <(jq -r "$q" $d/package-lock.json | LC_ALL=C sort) |
+         while read -r pkg from to; do
+           [ "$from" = "$to" ] || [ "$(printf '%s\n' "$from" "$to" | sort -V | tail -1)" = "$to" ] ||
+             echo "went down in $d: $pkg $from -> $to"
+         done
+     done
+     ```
+
+     A package that moved place in the tree is not compared path by path;
+     the list by name in step 5 shows it.
+  4. `npm ci` in each folder, so each lock file installs as written, then
+     `npm audit` in each, and `scripts/verify.sh` in full, since any
+     package may move.
+  5. The pull request lists every package that moved, by name, from and
+     to, with the counts by folder, the direct packages that moved inside
+     their range among them.
+
+  A package under 7 days old is held by the gate itself; a security fix
+  younger than that is taken by name with `--min-release-age=0`, its
+  advisory named in the commit. The gate is not set in a project
+  `.npmrc`, for every install: it would change each branch's step.
 - **A new tool or package** is pinned to a release at least 14 days old.
 - **A high advisory in what ships, with no fixed release yet,** fails
   CI's audit (#268, ADR-084), and with it every deploy, a hotfix's too,

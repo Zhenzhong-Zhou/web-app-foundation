@@ -264,7 +264,10 @@ gets:
   folder, a panel's reports among them, is moved into that ADR's own:
   `--yes` removes the folder whole (ADR-091). When
   the merge changed this skill: `node scripts/pack-chat-skill.mjs` on
-  `main`, the upload, and `evals.md` walked.
+  `main`, the upload, and `evals.md` walked. Then, before the next
+  branch starts and at most once a week, the refresh of the lock files'
+  indirect packages, a pull request of its own on `main`
+  (`docs/conventions.md`, Dependencies; #770).
 
 ## 7. Every reply
 
