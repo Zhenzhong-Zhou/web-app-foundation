@@ -1500,7 +1500,9 @@ names.
      ```
 
      A package that moved place in the tree is not compared path by path;
-     the list by name in step 5 shows it.
+     the list by name in step 5 shows it. `sort -V` puts a prerelease
+     after its release, so a move from `1.0.0-rc.1` to `1.0.0` prints as
+     gone down: such a line is read by hand.
   4. `npm ci` in each folder, so each lock file installs as written, then
      `npm audit` in each, and `scripts/verify.sh` in full, since any
      package may move.

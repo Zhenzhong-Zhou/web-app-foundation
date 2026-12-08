@@ -37,6 +37,10 @@ session, as engineering.md's "The review step" says, by the rules in
 1 and 2 throughout. `/simplify` runs with no argument, which it would
 read as what to review, and its fixes are not applied, though its own
 steps would. The findings stop there, for Bob's choices in the chat.
+The fixes stop before the full verify, for the second review: that
+review, and the last prompt with the full verify, the push and the pull
+request, are not this skill's, and engineering.md's "The review step"
+says who runs each.
 
 ## 3. The summary
 

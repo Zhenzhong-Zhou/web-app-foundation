@@ -220,11 +220,21 @@ gets:
 - A fix made after the reviews is read on the pushed branch before the
   as-built is written.
 - What a stop leaves for a later step goes into the brief before that
-  step runs: a step reads the brief, never `summaries.md`.
+  step runs: a step reads the brief, never `summaries.md` (6 December
+  2026).
 - Before a review's findings are filed, the open issues in `check.txt`
-  are searched: one an issue already holds is a comment there.
+  are searched, as `docs/engineering.md`'s "Issues and labels" asks of
+  every filing.
 - The words of a fix a person will see are settled on a canvas row
-  before the fixes prompt.
+  before the fixes prompt (7 December 2026).
+- Before the chat refuses a reviewer's change to a line of a guide, it
+  reads that line on its page, never in a list made from it: on #858 a
+  list joined two sentences that did not meet, and a right change was
+  refused.
+- The reviews' fixes stop before the full verify. The chat then gives
+  the second review's prompt, naming the files the fixes touched and
+  the brief's riskiest, and after it the last prompt: the fixes chosen
+  from it, the full verify, the push and the pull request.
 - A choice that moves a check's limit is tried against what the limit
   then hides, before it is recommended: a floor of 50,000 rows hid a
   table of 15,750 from #818's plan check.
@@ -242,8 +252,9 @@ gets:
   after one "Closes" left #783 open on #801; and `Part of #N` for one
   fixed in part. The
   issues its commits name are the list to check, with the issues its
-  ADR names, since #665 was in no commit's subject:
-  `git log --format=%s origin/main..HEAD | grep -oE '#[0-9]+' | sort -u`,
+  ADR names, since #665 was in no commit's subject, and a commit's
+  body can name one its subject does not:
+  `git log --format=%B origin/main..HEAD | grep -oE '#[0-9]+' | sort -u`,
   on a clone of the branch with its whole history and `main`'s, since
   section 0's shallow clone has neither.
 - The chat cannot read a pull request's text: a description it is to
@@ -264,9 +275,11 @@ gets:
   folder, a panel's reports among them, is moved into that ADR's own:
   `--yes` removes the folder whole (ADR-091). When
   the merge changed this skill: `node scripts/pack-chat-skill.mjs` on
-  `main`, the upload, and `evals.md` walked. Then, before the next
-  branch starts and at most once a week, the refresh of the lock files'
-  indirect packages, a pull request of its own on `main`
+  `main`, the upload, and the prompts of `evals.md` walked that cover
+  the sections changed, prompt 1 always.
+- After every merge, whether or not it changed this skill: before the
+  next branch starts and at most once a week, the refresh of the lock
+  files' indirect packages, a pull request of its own on `main`
   (`docs/conventions.md`, Dependencies; #770).
 
 ## 7. Every reply

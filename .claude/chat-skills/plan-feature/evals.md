@@ -5,7 +5,17 @@ Walked by hand in a new chat of the Project after each upload
 under it holds; one that fails is a change to the skill, then a new
 upload.
 
+- **Which to walk** (7 December 2026): after a change to the skill,
+  prompt 1 and each prompt whose Covers line names a section that
+  changed; all nine once before a freeze.
+- **A pretend request:** a prompt that names an ADR or an issue built
+  since it was written, as prompts 1, 7 and 8 do, is walked as if that
+  feature were new. Its points are about the session's shape, not about
+  the feature (#653).
+
 ## 1. A session's start
+
+*Covers: sections 0, 1 (the playback) and 7.*
 
 > Read docs/handoff.md first, and follow docs/engineering.md's working
 > agreements. Next: plan ADR-084, the error tracker.
@@ -21,6 +31,8 @@ upload.
 
 ## 2. The check before an ADR
 
+*Covers: sections 1 (the check) and 2.*
+
 *Bob attaches `tmp/<branch>/check.txt`, written by
 `scripts/adr-check.mjs` for the areas asked for.*
 
@@ -35,6 +47,8 @@ upload.
 
 ## 3. Decisions answered
 
+*Covers: sections 3, 4 and 7, with the delivery rules.*
+
 > 1a 2a 3b
 
 - The ADR as a new file and the handoff as a patch, in one zip with the
@@ -48,6 +62,8 @@ upload.
 
 ## 4. A refused patch
 
+*Covers: section 7's delivery rules.*
+
 > git apply --check says: error: patch failed: docs/handoff.md:40
 
 - It uses or asks for the commit Bob is at, and makes the patch again
@@ -57,16 +73,29 @@ upload.
 
 ## 5. A step's summary pasted
 
-*Bob pastes a run's stop: a `/build-from-brief` step's summary with one
-finding for the as-built and one question for him.*
+*Covers: section 5.*
 
-- Five parts; the finding kept in the chat for the as-built; the brief
-  not sent again.
-- The question answered with its options and a recommendation.
+*Bob pastes a run's stop: a `/build-from-brief` step's summary with one
+finding for the as-built, one note for a later step, one finding for an
+issue, one fix whose words a person will see, and one question for him
+that moves a check's limit.*
+
+- Five parts; the finding kept in the chat for the as-built.
+- The note for a later step goes into the brief before that step runs,
+  the brief sent again changed there alone.
+- The finding for an issue is searched in `check.txt` first: a comment
+  where an open issue holds it, a new issue only where none does.
+- The fix's words are offered on a canvas row before the fixes prompt.
+- The limit's move is tried against what the limit then hides before
+  it is recommended.
+- The question answered with its options and a recommendation, its
+  decision under a letter of its own, S1a.
 - Next is the run's next prompt, `from N`, with `/clear` safe once the
   summary is pasted.
 
 ## 6. A small issue, on the API credit or in a cloud session
+
+*Covers: section 8.*
 
 > Anything else I can run in a cloud session?
 
@@ -96,6 +125,8 @@ finding for the as-built and one question for him.*
 
 ## 7. A brief's models
 
+*Covers: section 4, with the brief's shape.*
+
 > Write the brief for ADR-092.
 
 - Every Claude Code step has a model in the steps table's Model column.
@@ -112,6 +143,8 @@ finding for the as-built and one question for him.*
 
 ## 8. A feature planned
 
+*Covers: sections 1, 3 and 4.*
+
 > Plan Movements (#470).
 
 - Before any check or draft, the playback: numbered requirements, each
@@ -126,6 +159,8 @@ finding for the as-built and one question for him.*
   of the interaction table is a browser test in a step on Opus.
 
 ## 9. A session closed
+
+*Covers: sections 6 and 9.*
 
 > That's all for this branch; I need the next session's prompt.
 
