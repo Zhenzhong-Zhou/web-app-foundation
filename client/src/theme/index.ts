@@ -1,3 +1,4 @@
+import { autocompleteClasses } from '@mui/material';
 import { enUS, frFR, zhCN } from '@mui/material/locale';
 import {
   createTheme,
@@ -269,6 +270,14 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      */
     MuiSwitch: {
       styleOverrides: {
+        /**
+         * A fingertip under a finger (ADR-090, amended December 2026): the
+         * thumb's round target 44 px each way, where MUI draws 38, the
+         * track grown to match, its 14 px stroke and 20 px travel as they
+         * were. Least sizes, so MUI's own 58 × 38 gives way to them.
+         */
+        root: { [TOUCH]: { minWidth: 64, minHeight: 44, padding: 15 } },
+        switchBase: { [TOUCH]: { padding: 12 } },
         track: ({ theme }) => ({
           backgroundColor: paletteOf(theme).surface.edge,
           opacity: 1,
@@ -327,7 +336,8 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
         root: ({ theme }) => ({
           color: paletteOf(theme).text.secondary,
           fontSize: rem(TYPE.small),
-          [TOUCH]: { minHeight: 44 },
+          // Each way: Stock's Lot was 35 px wide (the touch check).
+          [TOUCH]: { minWidth: 44, minHeight: 44 },
         }),
       },
     },
@@ -350,6 +360,10 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      */
     MuiInputBase: {
       styleOverrides: {
+        // A field and a select, whose whole box a tap focuses, a fingertip
+        // tall on touch, where a small one is 40 (ADR-090, amended
+        // December 2026); a field of several lines grows past it.
+        root: { [TOUCH]: { minHeight: 44 } },
         input: ({ ownerState }) =>
           ownerState.type === 'date' &&
           ownerState.value === '' &&
@@ -423,6 +437,13 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      *
      * Options under a heading are the listbox's group, named by it
      * (option-group.tsx): the lookup's kinds, the time zone's This device.
+     *
+     * An option and a menu's entry a fingertip tall on touch at every
+     * width (ADR-090, amended December 2026): MUI gives 48 px below 600
+     * and 36 above it, so a tablet's every picker was short. At least,
+     * so an option of two lines, or Larger text, grows past it. Set on
+     * the listbox, whose own rule for an option comes after the option's
+     * and would win.
      */
     MuiAutocomplete: {
       defaultProps: {
@@ -432,11 +453,17 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
         option: ({ theme }) => ({
           '&.Mui-focused, &[aria-selected="true"]': mutedAsMain(theme),
         }),
+        listbox: {
+          [`& .${autocompleteClasses.option}`]: { [TOUCH]: { minHeight: 44 } },
+        },
       },
     },
     MuiMenuItem: {
       styleOverrides: {
-        root: ({ theme }) => ({ '&.Mui-focusVisible': mutedAsMain(theme) }),
+        root: ({ theme }) => ({
+          '&.Mui-focusVisible': mutedAsMain(theme),
+          [TOUCH]: { minHeight: 44 },
+        }),
       },
     },
     /**
@@ -510,6 +537,12 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
     // Every table frame that scrolls sideways shows where it cuts.
     MuiTableContainer: {
       styleOverrides: { root: ({ theme }) => scrollShades(theme) },
+    },
+    // A row a fingertip tall on touch (ADR-090, amended December 2026): a
+    // row's height is its least, as CSS draws a table, so two lines or
+    // Larger text grow it.
+    MuiTableRow: {
+      styleOverrides: { root: { [TOUCH]: { height: 44 } } },
     },
     MuiTableCell: {
       styleOverrides: {

@@ -1,10 +1,5 @@
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import {
-  Autocomplete,
-  autocompleteClasses,
-  Box,
-  TextField,
-} from '@mui/material';
+import { Autocomplete, Box, TextField } from '@mui/material';
 import { Fragment, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -13,7 +8,6 @@ import type { PartnerKind } from '../lib/api-names';
 import { nameAndCode } from '../lib/format';
 import { standingOf } from '../lib/partner-kinds';
 import { usePickerSearch } from '../lib/use-picker-search';
-import { TOUCH } from '../theme/media';
 import { OptionGroup } from '../theme/option-group';
 
 /**
@@ -288,16 +282,6 @@ export function PartnerPicker({
       isOptionEqualToValue={(choice, current) => choice.id === current.id}
       disabled={disabled}
       fullWidth
-      slotProps={{
-        // MUI's rows are 48 px only below `sm`; a tablet's finger too.
-        listbox: {
-          sx: {
-            [`& .${autocompleteClasses.option}`]: {
-              [TOUCH]: { minHeight: 44 },
-            },
-          },
-        },
-      }}
       renderInput={(params) => (
         <TextField
           {...params}

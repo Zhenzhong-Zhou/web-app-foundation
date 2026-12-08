@@ -1,4 +1,11 @@
-import { Autocomplete, Menu, MenuItem, Switch, TextField } from '@mui/material';
+import {
+  Autocomplete,
+  autocompleteClasses,
+  Menu,
+  MenuItem,
+  Switch,
+  TextField,
+} from '@mui/material';
 import {
   type CssVarsTheme,
   rgbToHex,
@@ -13,6 +20,7 @@ import { QuickFilterPill } from '../components/filter-row';
 import { drawnIn } from '../test/drawn-colour';
 import { themeFor } from '.';
 import { contrast, safeAccent } from './accent';
+import { TOUCH } from './media';
 import { DARK, LIGHT } from './tokens';
 
 /** The colour muted text takes inside an element. */
@@ -268,4 +276,74 @@ describe('a main button under the pointer', () => {
       }
     },
   );
+});
+
+/**
+ * The least heights on touch (ADR-090, amended December 2026): what a
+ * finger meets in a row, a picker, a menu, a field, a select and a
+ * switch is at least 44 px under a coarse pointer, and nothing of it
+ * moves under a mouse. The touch check measures them in a browser
+ * (client/e2e/accessibility.spec.ts); this holds where they are set.
+ */
+describe('the least heights on touch', () => {
+  const theme = themeFor('en');
+  type Style = Record<string, unknown>;
+
+  /** A part's override, resolved as MUI resolves it. */
+  const overrideOf = (component: string, slot: string): Style => {
+    const overrides = (
+      theme.components as Record<
+        string,
+        { styleOverrides?: Record<string, unknown> }
+      >
+    )[component]?.styleOverrides?.[slot];
+    return (
+      typeof overrides === 'function'
+        ? overrides({ theme, ownerState: {} })
+        : overrides
+    ) as Style;
+  };
+
+  /** Each size of a part's override, with the keys that lead to it. */
+  const sizesIn = (
+    style: Style,
+    path: string[] = [],
+  ): { path: string[]; key: string; value: unknown }[] =>
+    Object.entries(style).flatMap(([key, value]) =>
+      value && typeof value === 'object'
+        ? sizesIn(value as Style, [...path, key])
+        : /^(min)?(height|width)$/i.test(key) || key === 'padding'
+          ? [{ path, key, value }]
+          : [],
+    );
+
+  const OPTION = `& .${autocompleteClasses.option}`;
+
+  it.each([
+    ['a table’s row', 'MuiTableRow', 'root', [TOUCH], 'height'],
+    [
+      'a picker’s option',
+      'MuiAutocomplete',
+      'listbox',
+      [OPTION, TOUCH],
+      'minHeight',
+    ],
+    ['a menu’s entry', 'MuiMenuItem', 'root', [TOUCH], 'minHeight'],
+    ['a field and a select', 'MuiInputBase', 'root', [TOUCH], 'minHeight'],
+    ['a switch', 'MuiSwitch', 'root', [TOUCH], 'minHeight'],
+  ])(
+    'holds %s at 44 px, under a coarse pointer alone',
+    (_part, component, slot, path, key) => {
+      const sizes = sizesIn(overrideOf(component, slot));
+      expect(sizes).toContainEqual({ path, key, value: 44 });
+      for (const size of sizes) expect(size.path).toContain(TOUCH);
+    },
+  );
+
+  it('gives a switch’s thumb a round target of 44 px under a finger', () => {
+    // MUI's thumb is 20 px; its button's padding makes the target.
+    expect(sizesIn(overrideOf('MuiSwitch', 'switchBase'))).toEqual([
+      { path: [TOUCH], key: 'padding', value: 12 },
+    ]);
+  });
 });

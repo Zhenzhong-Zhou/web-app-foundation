@@ -2664,9 +2664,14 @@ Paper is checked first because it must not change at all.
 - **MC-1542** On a touch screen (or with touch emulation), buttons, filters,
   icon buttons (Home's Refresh among them), a chip that does something
   and its × (Orders' Late, from Home's late button), a quick filter
-  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks),
-  table actions, and a partner picker's rows on a tablet as on a phone
-  (New order's, open), are at least 44px tall; with a mouse, 36px (#170).
+  (Inventory's Expiring soon, Stock's Lot as wide as it is tall), a
+  check box and a radio (Reorder's ticks), table actions, a table's
+  row, a field and a select (Items' Search and Category, Your account's
+  Language), a switch (Add item's Track lot numbers), a menu's entry
+  (a lot row's Actions) and every picker's options on a tablet as on a
+  phone (New order's Supplier, open, a long name's option taller over
+  two lines), are at least 44px tall, set once in the theme; with a
+  mouse, 36px, each as it was (#170).
   No text a person reads to decide by is under 14 px (DevTools): the top
   bar's words, a field's hint, a status chip, a quick filter and its
   count (#566), the avatar's initials at every text size; Settings'
@@ -9809,3 +9814,7 @@ first.
 - 2026-12-08: ADR-054, amended for #837: in 中文 a Location reads
   存放地点 and a Site 场所, the screens and Help alike: MC-1426 added;
   MC-301, MC-1418 and MC-R73 quote the new words.
+- 2026-12-08: ADR-090, amended for #170 (R6): on touch a table's row, a
+  picker's option, a menu's entry, a field, a select and a switch are at
+  least 44 px, in the theme, the partner picker's own line gone, and a
+  quick filter 44 px wide: MC-1542 extended.
