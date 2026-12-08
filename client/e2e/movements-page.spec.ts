@@ -1010,7 +1010,7 @@ test('on a phone at Larger text: the Filters sheet with no blank band under the 
   await page.getByRole('button', { name: /^筛选/ }).click();
   const sheet = page.getByRole('dialog', { name: '筛选和排序' });
   const find = sheet.getByRole('combobox', { name: '查找物品、批次或订单' });
-  const place = sheet.getByRole('combobox', { name: '库位' });
+  const place = sheet.getByRole('combobox', { name: '存放地点' });
   await expect(find).toBeVisible();
   const findBox = (await find.boundingBox())!;
   const placeBox = (await place.boundingBox())!;

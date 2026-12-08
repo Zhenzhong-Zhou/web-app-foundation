@@ -222,7 +222,7 @@ describe('what you can do here', () => {
       defaultLocale: 'en',
     });
     expect(sentences(VIEWER, chinese)[0]).toEqual([
-      '库存和库位',
+      '库存和存放地点',
       '查看现有库存、库存存放的位置和每个批次（一个物品的一批货，有自己的编码）的历史记录。',
     ]);
   });
