@@ -24,6 +24,19 @@ On 7 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **The Chinese word for a Location** ([#837]), with
+  [ADR-054's amendment](adr/0054-languages.md): planned on 7 December
+  on `fix-837-location-word`, from `main` at 22b8ba2a, by its brief in
+  the ignored `tmp/fix-837-location-word/`. In 简体中文 a Location reads
+  存放地点 at every depth and a Site 场所, where they read 库位 and
+  站点: 195 and 22 lines in 18 files, the screens, the server's messages
+  and ten guides. A place named for its use is 发货地点 or 来源地点, as
+  拣货地点 and 生产地点 are; a sentence that names the place twice may
+  say 此处 the second time; and the glossary refuses the two old words
+  from then on. The maintainer reads every changed sentence before it
+  is committed. Words alone: no API change and no migration, English
+  and French as they are. **Next:** branch 2b, the shared pieces a
+  phone meets, then branch 3 of December's plan.
 - **New order's Customer or Supplier field** ([#818]), with
   [ADR-026's amendment and its as-built](adr/0026-customers-and-suppliers-are-one-table.md):
   planned on 6 December and built on 6 and 7 December on
@@ -52,11 +65,20 @@ On 7 December 2026:
   counts them). Filed: [#836], who sells an item; [#837], the Chinese
   word for a Location, 存放地点, with 场所 for a Site; [#838], adding a
   customer from inside New order; [#839], the other forms' yes/no sent
-  as nothing; and, from the reviews, [#843] to [#847]. **Left:** every
-  browser by MC-4501 to MC-4513, the pictures, the merge and what
-  follows it (Still to do, by hand). **Next:** [#837], a small pull
-  request of words alone; branch 2b, the shared pieces a phone meets;
-  then branch 3 of December's plan, out and expected back.
+  as nothing; and, from the reviews, [#843] to [#847]. Merged on 7
+  December as a merge commit (9254bde) and deployed, `main`'s CI
+  47965009030 and Deploy 47966952010 green, the live site naming
+  9254bde at API revision 8. **Left:** what follows the merge (Still to
+  do, by hand). **Next:** the branch above.
+- **After [#848]'s merge, 7 December:** `/triage` applied, [#581] and
+  [#607] closed, 21 comments, 11 label changes, and [#849] filed, a
+  building step run a model up after two failures on its own code,
+  `later`. Then [#850] ([#770]): the indirect packages of the three
+  lock files refreshed by npm's own 7-day gate, 120 moved (59 in
+  `server/`, 49 in the client, 12 in the fix runner) and none moved
+  back, squashed (22b8ba2a). The refresh is a step after each merge
+  from now on, at most weekly
+  ([conventions.md, Dependencies](conventions.md#dependencies)).
 - **Returns to a supplier, ADR-098** ([#262], [#671], [#693]), with [its
   ADR and its as-built](adr/0098-returns-to-a-supplier.md): planned on 3
   and 4 December and built on 4 to 6 December on
@@ -228,8 +250,9 @@ On 7 December 2026:
   triage.
 - **Drawn on the canvas and not built:** the row "The word for
   Location v1", one board and a note, confirmed on 6 December, waits
-  for [#837]'s pull request. The row "Orders v16", two boards and a
-  note, New order's Customer or Supplier field with the two marks, is
+  for [#837]'s branch, `fix-837-location-word`. The row "Orders v16",
+  two boards and a note, New order's Customer or Supplier field with
+  the two marks, is
   built by [#818]'s branch ([#848]); the rows "Orders v11" and "Orders
   v15" are its earlier drafts, kept as its history, "Orders v15"
   holding the one drawing of the refused save; and the rows "Orders
@@ -718,7 +741,10 @@ On 7 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 6 December, [#817] (returns to a supplier,
+- **The last merges:** on 7 December, [#848] (New order's Customer or
+  Supplier field) as a merge commit (9254bde), deployed by Deploy
+  47966952010, and then [#850] ([#770]), squashed (22b8ba2a). On 6
+  December, [#817] (returns to a supplier,
   ADR-098) as a merge commit (1a9f5fcf), deployed, and then [#835],
   squashed (8152e62). On 3 December, [#801] (expired lots and the
   pick list, ADR-097) as a merge commit (7ff630cd), deployed by Deploy
@@ -946,7 +972,9 @@ On 7 December 2026:
   its own. TypeScript 7 stays held ([#336]): on 7 December 7.0.2 is
   the latest and 7.1.1-rc is out, and typescript-eslint, `@nestjs/cli`
   and `@nestjs/swagger` each need a release of their own once 7.1 is
-  stable (ADR-019's table).
+  stable (ADR-019's table). On 7 December [#850] refreshed the three
+  lock files' indirect packages ([#770]), which a dependency step never
+  reached: 120 moved, each at least 7 days old, none moved back.
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -1042,23 +1070,24 @@ On 7 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
-- **Before and after [#848]'s merge,** owed on 7 December. Before it:
-  every browser walked by MC-4501 to MC-4513; the 11 pictures before
-  and 15 after placed each in its cell of the pull request's table;
-  CI's run of every browser started by hand and read, with the pull
-  request's checks, its code scanning alerts among them; then the
-  merge, as a merge commit. After it: `main`'s CI and Deploy
-  read green, the deploy running migrations 0100 and 0101 and the API
-  revision still 8; `npm run migrate:all` on the Mac; the prune and the
-  clean-up; Dependabot's [#840], [#841] and [#842], which ask for
-  versions the branch took, closed or rebased; the planning skill
-  packed from `main` and uploaded, with its `evals.md` walked; Project
-  knowledge re-synced; and `/triage`, with three lines of its own:
-  `scripts/check-docs.mjs` cannot cite a test written with `it.each`;
-  whether the review step gains a second review of a branch's riskiest
-  files on another model, and a build step a second step up when it
-  fails twice on its own code; and [#197]'s label, `later` today, after
-  its first real case.
+- **After [#848]'s merge,** done on 7 December: CI's run of every
+  browser by hand (47960708577) and the pull request's checks read;
+  its 26 pictures each in its cell; the merge, as a merge commit;
+  `main`'s CI and Deploy read green, the live site naming 9254bde at
+  API revision 8; `npm run migrate:all` on the Mac; the prune and the
+  clean-up, what branch 2b's brief reads kept in the ignored
+  `tmp/from-818/`; Dependabot's [#840], [#841] and [#842] closed; the
+  planning skill packed from `main` and uploaded, and again after
+  [#850], with prompt 5 of its `evals.md` walked; Project knowledge
+  re-synced; and `/triage` (Where things stand), its three lines
+  settled: the `it.each` gap a comment on [#847], a second review after
+  the fixes a step of every branch from 2b on, and [#197] kept `later`
+  with a new trigger. Still to do, none of them recorded as done:
+  MC-4501 to MC-4513 walked by hand in every browser; `main`'s CI and Deploy read for 22b8ba2a, [#850] having
+  moved 59 of the server's packages; Project knowledge re-synced after
+  [#850]; MC-3424, a tab across a deploy, which waits for the live
+  site's `org:invite`; and the other prompts of `evals.md`, all nine
+  walked once before the freeze.
 - **After [#817]'s merge,** done on 6 December: the pull request's
   checks read; the merge, as a merge commit; `main`'s CI and Deploy
   read green, the deploy running migrations 0095 to 0099 and raising
@@ -1410,7 +1439,7 @@ to three days; the days are a guess, corrected as branches finish.
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
-| 2a | New order's Customer or Supplier field, ADR-026 amended: built, [#848] (Where things stand); then the Chinese word for a Location ([#837]) | [#818], [#822] | 6 and 7 December |
+| 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), planned on 7 December | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended first: a toast's rule, a dialog on a phone, the row's height on touch set once in the theme, and four-place quantities, which may drop | [#543], [#564], [#170], [#160] | 8 and 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
@@ -1913,6 +1942,7 @@ Not repeated here; each list has one home:
 [#576]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/576
 [#577]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/577
 [#580]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/580
+[#581]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/581
 [#587]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/587
 [#588]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/588
 [#589]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/589
@@ -2114,3 +2144,5 @@ Not repeated here; each list has one home:
 [#843]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/843
 [#847]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/847
 [#848]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/848
+[#849]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/849
+[#850]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/850

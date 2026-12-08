@@ -1398,3 +1398,256 @@ its step 20.
   YYYY-MM-DD all the same.
 - **The purchase order's "2 lines have no price yet: please give them
   when you confirm."**, a request whose count is part of its sentence.
+
+## Amendment (December 2026) — the Chinese words for a Location and a Site (#837)
+
+In 简体中文 every Location read 库位, whatever its depth: the menu, the
+Locations page, the server's refusals and the guides. A site, which is
+a building or an address, was a 库位 too, and Locations' own empty page
+said so in one sentence: 暂无库位。请先添加一个站点——一栋建筑或一个地址。
+In Chinese warehouse use a 库位 is one position on a shelf, close to
+货位, which the glossary gives to a Bin, so a reader took a warehouse, a
+store or a contract manufacturer's plant for a slot on a shelf (#837).
+December's branches for stock at another party's place put goods at a
+partner's site, where the word would show more.
+
+Production systems keep the two ideas apart: Odoo's Chinese pages say
+仓库 for the building and 位置 or 库位 for a space inside it, and SAP's
+storage bin is the smallest spot a product sits in. Neither has one
+tree of places as this application has (ADR-024), so no standard
+Chinese word exists for a place at any depth, and the word here is the
+maintainer's, who reads Chinese and knows the trade. The proposal was
+drawn on the canvas's row "The word for Location v1" and confirmed
+there on 6 December 2026 (W1a, W2a, Q13a). Planned on 7 December 2026
+on `fix-837-location-word`: the maintainer confirmed the requirements
+before drafting, and chose each decision as recommended.
+
+### Requirements, as confirmed
+
+Confirmed by the maintainer on 7 December 2026, with the assumptions,
+what is not included and the questions' answers below. Each names its
+step in the brief, and the as-built marks each met, changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | The glossary: a Location is 存放地点 at every depth and a Site 场所; a Bin stays 货位; 库位 and 站点 join its Words not to use | The words check, with the two rows tried on the tree before any word changes, names every line that holds either; at the branch's end it passes with them, and its test has a case for each | 4, 6, 9 |
+| R2 | The screens: the menu, Locations, Inventory, Movements, an item's stock, an order's Ship, a return to a supplier, Production, Home's Getting started, Your access and Settings | Neither word in the client's Chinese catalogue; the Movements browser test reads the new word | 7 |
+| R3 | What the server says: the Activity log, the exports' headers and the organization export's own notes, the permissions on Roles, and the refusals | Neither word in the server's Chinese catalogue; the two server tests that quote it pass | 8 |
+| R4 | Help in Chinese, ten guides | Neither word in the guides; each bold label is still a message's text, and no section's id changes (`client/src/help/guides.test.ts`) | 7 |
+| R5 | A place named for its use, by *Decision — a place named for its use* | Each such name a row of the glossary, and the rule in its Writing conventions | 4, 6 |
+| R6 | A sentence that names the place twice, by *Decision — a second mention in one sentence* | Each such sentence marked in the list the maintainer reads | 4, 5, 6 |
+| R7 | Nothing cut by a word twice as long | The cut-text test at 390 and 320 px; pictures before and after in Chinese, on a phone and a laptop | 3, 10 |
+| R8 | English and French as they are | The branch changes no English or French catalogue or guide | 7, 8 |
+| R9 | A test or a manual check that quotes either word changes with its message | Four tests and three lines of `docs/manual-checks.md`, each in its message's commit | 7, 8 |
+| R10 | The maintainer reads every changed sentence before it is committed, and the pictures after | A list by screen, the English, before and after, each line with its id, in the branch's ignored folder; a correction comes back as an id and its words | 4, 5, 11 |
+| R11 | This amendment as the branch's first commit, with the handoff's tidy; the review step last | The pull request closes #837 | 1, 13 |
+
+- **Assumptions:**
+  - A1: every 库位 on `main` means a Location and every 站点 a Site;
+    the inventory step lists each line and stops on one that means
+    something else.
+  - A2: no API change and no migration, the revision staying 8; the
+    seeds add nothing.
+  - A3: the words check's code does not change, since it reads the
+    glossary's table.
+  - A4: the canvas's row "The word for Location v1" stands as the
+    design, with no new row.
+  - A5: an export's Chinese column header changes with the word; no
+    organization keeps a sheet built on it yet.
+  - A6: no new ADR, and the glossary wins over any later review's
+    suggestion, as the November amendment's A2 says.
+- **Not included:**
+  - N1: the words for a Zone, an Aisle, a Shelf and a Bin.
+  - N2: 生产地点, 拣货地点, 送货至 and a person's 工作地点, right
+    already.
+  - N3: the code's names, the API, a file's name and a column's id
+    such as `location_id`.
+  - N4: words for stock at another party's place, which December's
+    branches 3 and 4 bring.
+- **The questions' answers:** Q1a, a place named for its use is that use
+  and 地点; Q2a, the maintainer reads the changed sentences; E1a, a
+  second mention in one sentence may be lighter.
+
+### Checked before drafting
+
+On 7 December 2026, from `scripts/adr-check.mjs 054` on
+`fix-837-location-word`: the areas `i18n`, `locations` and `help`, and
+issue 837, 29 open issues, each `when-touched` one read whole; with
+them, the Deferred lines of ADR-024, ADR-028, ADR-030, ADR-042, ADR-054,
+ADR-056, ADR-072, ADR-076, ADR-079, ADR-090 and ADR-092, ADR-051's
+watch list and Open decisions. No other open issue in the file names
+this branch or #837 as its trigger.
+
+- **Fired, and taken here:**
+  - #837, `later` until its word was decided: decided on the canvas on
+    6 December, and built here whole.
+- **Not fired, and left:**
+  - #170 and #543, the row's height on touch and a save with no
+    message: the next branch's, the shared pieces a phone meets.
+  - #699, #711, #641, #847 and #505's comment of 14 November, trade
+    words and names in English for a reader of Chinese: other words,
+    each with its screen's next change. #830, the customers' side of
+    Returns with no word of its own, is a decision of its own.
+  - #576 and #585's 3, a guide's or a test's label read by its message
+    id: this branch changes copied labels by hand once more, in the
+    guides and in one browser test, and leaves the reading by id to
+    them.
+  - #583, #574, #573, #575, #622, #324, #486, #512, #541 and #765: no
+    file of theirs changes. #702 and #668, a place's path cut short and
+    places whose stock waits to be sorted, are layout and a feature.
+    #616, #507, #261, #154 and #263: none of their screens changes
+    here.
+  - The Deferred lines: ADR-054's Traditional Chinese and its
+    translation service, ADR-072's time zone per site and ADR-024's
+    capacity come closest, and none fired. ADR-051's watch has nothing
+    that reads the catalogues.
+  - Open decisions: "Industry vocabulary and optional modules" would
+    lay an organization's own words over the standard catalogue, its
+    trigger the first customer outside supplements; this changes the
+    standard word such a variant would lie over. "What a site is for"
+    is a label for a site's purpose, and 场所 names the level, not a
+    purpose.
+- **Found while checking:**
+  - #837 counts 64 messages and the guides. On `main` at 22b8ba2a 库位
+    is on 195 lines in 18 files and 站点 on 22 lines in 5: the client's
+    catalogue (64 and 6), the server's (42 and 8), ten guides (81 and
+    7), four tests, three lines of the manual checks and the glossary's
+    two rows. The server's 42 are the Activity log's entries, the
+    exports' headers, two permissions and the refusals.
+  - Two names are compounds, 发货库位 and 来源库位, beside 拣货地点,
+    生产地点 and a person's 工作地点, which already end in 地点.
+  - A return authorization's Send back to reads 退回站点: a Site, so
+    退回场所.
+  - 18 messages and 39 lines of the guides name the place twice.
+  - The words check finds a forbidden word by its characters anywhere,
+    so 仓库位于 would be refused for the 库位 inside it. No message
+    holds it today.
+  - The handoff still listed #848's merge as owed, and named neither
+    #850 nor the triage of 7 December: tidied in this commit.
+
+### Decision — one word at every depth, and a building's own word
+
+- **A Location is 存放地点,** whether it is a building, a room or one
+  slot on a shelf: the menu, the page, a column's heading, a field, a
+  refusal. It is plain, and true at every depth, where 库位 is true of
+  the innermost alone.
+- **A Site is 场所,** true of a warehouse, a store and a plant alike.
+  A Zone, an Aisle, a Shelf and a Bin keep 区域, 通道, 货架 and 货位.
+- **库位 and 站点 leave** the screens, the server's messages and the
+  guides. Locations' empty page now reads:
+  暂无存放地点。请先添加一个场所——一栋建筑或一个地址。
+- **English and French do not change:** Location and Emplacement name
+  any depth already.
+
+### Decision — a place named for its use
+
+- **Where a word in front already says what the place is for, the name
+  is that word and 地点:** 发货地点 for Ship from and 来源地点 for a
+  shipment's From, as 拣货地点 and 生产地点 are. A Site named for its
+  use keeps its word: 退回场所.
+- **Everywhere else the whole word stands:** 上级存放地点,
+  全部存放地点, 请选择存放地点。
+- **Each such name is a row of the glossary,** and the rule a line of
+  its Writing conventions, so a later round of translations keeps them.
+  A compound the inventory finds beyond these three is shown to the
+  maintainer in the list, by the same rule.
+
+### Decision — a second mention in one sentence
+
+存放地点 is four characters where 库位 was two, and twice in one line
+it reads heavy: 此存放地点存有库存。请先将其库存移至另一个存放地点。
+So a later mention may be 此处 or 该处, 此处 being in the two
+catalogues 27 times already: 此处存有库存。请先将其库存移至另一个存放地点。 Five
+guards keep it from turning into a second term:
+
+- the first mention in a sentence is the whole word;
+- the place a person must choose next is named whole, since it is what
+  they look for in a list;
+- 此处 and 该处 are the only light words, and the glossary's Writing
+  conventions say so;
+- where a message carries the place's own name, the name stays;
+- a guide's paragraph may keep the whole word more often, since a
+  reader can land in its middle from a link.
+
+Each such sentence is marked in the maintainer's list, and taken or
+left line by line.
+
+### Decision — the glossary refuses the old words
+
+- **Two rows in Words not to use,** each Everywhere: 库位, for
+  存放地点, and 站点, for 场所. `scripts/i18n-rules.mjs` reads the
+  table, so verify and CI fail on either word from the commit that adds
+  the rows, in both catalogues and the guides.
+- **Tried before any word changes:** the inventory step adds the two
+  rows to its own copy, runs the check, keeps what it names and puts
+  the glossary back. The list of lines to change is the check's own.
+- **A word that holds the two characters by chance is reworded:**
+  仓库位于 as 仓库在.
+
+### Decision — read by the maintainer, before it is committed
+
+- **A list before the change:** every changed message and guide line,
+  the English, today's Chinese and the proposed Chinese, by screen,
+  each with its id. The maintainer reads it, and a correction comes
+  back as an id and its words. Nothing is committed to a catalogue
+  before that.
+- **The pictures after:** five screens in Chinese, on a phone and a
+  laptop, since a word can read right in a list and wrong on its
+  screen.
+- **No meaning check on the API credit:** it stands in for a fluent
+  reader where there is none, and here there is one. Chinese stays
+  beta, and MC-1405 stays owed.
+
+### No interaction table
+
+No action, flow or state changes, so there is no interaction table and
+no wireflow board. The design is the canvas's row "The word for
+Location v1", and no screen's states differ from the design language's
+States section.
+
+### Considered and not done
+
+- **Two words by depth,** 地点 for a building and 库位 for a shelf
+  (W1b). It reads most naturally, but each of the 195 lines would be
+  judged for the depth it means, and many mean any depth.
+- **库存地点 or 仓储位置** for a Location, the canvas's other two
+  candidates. Either would do; 存放地点 says only that things are kept
+  there, which holds for a plant and a store as for a warehouse.
+- **站点 kept, or 仓库, for a Site** (W2b, W2c). 站点 reads as a stop
+  or a website, and a store or a plant is no 仓库.
+- **The whole word in every compound,** 发货存放地点 (Q1b): two words
+  for one use, beside 拣货地点.
+- **Both mentions whole in every sentence** (E1b): one rule and no
+  judging, and 18 messages that read heavy.
+- **Inside #818's branch** (Q13b): another concern for its reviews.
+- **A new canvas row** for the compounds: three names, decided here in
+  words.
+
+### Deferred — each with what brings it in
+
+- **An export's Chinese header kept as it was,** for a sheet built on
+  it. Trigger: an organization that reads an export's Chinese column
+  header by machine.
+- **A guide's and a test's labels read by their message ids** (#576,
+  #585's 3), so a changed word needs no second edit. With those issues.
+
+### Consequences
+
+- A reader of Chinese meets 存放地点 for any place stock sits in, 场所
+  for a building or an address, and 货位 for a slot, each one word.
+- A later round of translations cannot bring 库位 or 站点 back: the
+  words check refuses both, and the glossary wins over a suggestion.
+- A message or a guide written from now on avoids the two characters
+  together even by chance.
+- No API change and no migration; the API revision stays 8, and a tab
+  open across the deploy shows the new words at its next load.
+- Built in this order, each step one commit unless it says otherwise:
+  this amendment and the handoff; dependencies; the pictures before,
+  with no commit; the inventory, the check tried and the list for the
+  maintainer, with no commit; the maintainer's read; the glossary's
+  terms and rules; the client's words, the guides, their tests and
+  manual checks; the server's words, its tests and manual check; the
+  two rows in Words not to use, with the check's test; the pictures
+  after and the cut-text test; the maintainer's look; dependencies
+  again; the reviews; the as-built; after the merge, the prune, the
+  clean-up and `/triage`.
