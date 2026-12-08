@@ -2312,7 +2312,8 @@ folder by folder; these check what is already in place.
   Locations is titled 存放地点, and in Help a 此处 or 该处 has its place
   in the same sentence or the one before, as Production's Release step
   reads 若生产订单就在该存放地点生产. Beside 存放地点 the verb is 放, as
-  Help on Inventory opens: 库存显示您有什么、放在哪里. None of these
+  Help on Inventory opens: 库存显示您有什么、放在哪里, and Home's Getting
+  started reads 添加存放地点 over 放库存的地方：仓库、货架. None of these
   reads 库位 or 站点, and in
   English and Français each reads as before.
 - **MC-1405** *Skipped for now (6 October 2026), and still owed (13

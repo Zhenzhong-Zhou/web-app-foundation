@@ -557,7 +557,7 @@
   "home.start.invoice": "发货并开具发票",
   "home.start.invoice.hint": "新建订单、发货并开具发票：完整走一遍流程",
   "home.start.location": "添加存放地点",
-  "home.start.location.hint": "存放库存的地方：仓库、货架",
+  "home.start.location.hint": "放库存的地方：仓库、货架",
   "home.start.organization": "您的组织",
   "home.start.organization.action": "打开设置",
   "home.start.organization.hint": "地址、税号和币种，开票时需要",
