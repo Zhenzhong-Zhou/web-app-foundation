@@ -481,8 +481,8 @@ how a sentence reads, never its terms: the tables above win.
     can land in its middle from a link.
   - Beside the verb 存放, the verb is 放, so 存放 is not said twice:
     库存只能放在最末级存放地点, not 库存只能存放在最末级存放地点. Always
-    放 (放在, 放有), never 放置, 存 or 保管. The one rewording these
-    rules allow.
+    放 (放在, 放有), never 放置, 存 or 保管. The one rewording #837
+    made.
   - The two characters 库位 never stand together by chance, since Words
     not to use refuses them wherever they stand: 仓库位于 is written
     仓库在.
