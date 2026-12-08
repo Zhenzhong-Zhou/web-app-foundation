@@ -125,7 +125,7 @@ as the catalogues word it.
 | Ship from | Expédier depuis | 发货地点 | An order's Ship: the place a shipment leaves from; the organization's choice Ship needs a pick list says it so too. A place named for its use, as Writing conventions' How it reads says (#837, ADR-054's December 2026 amendment). |
 | From | Depuis | 来源地点 | A shipment's column on an order's Shipments tab, and a movement's source in a refusal, source location, emplacement source: 来源地点. Its pair is Destination location, 目标地点, under Stock (#837). |
 | Pick from | Prélever à | 拣货地点 | The place a pick list is printed from, on its paper and beside its print; a refusal says the place picked from the same way (#837). |
-| Deliver to | Livrer à | 送货场所 | The Site a purchase is delivered to, said in a sentence about it: where an order is delivered no longer changes once it is fulfilled or cancelled. The field's own label stays 送货至 (#837). |
+| Deliver to | Livrer à | 送货至 (the field) / 送货场所 (in a sentence) | The Site a purchase is delivered to, said in a sentence about it: where an order is delivered no longer changes once it is fulfilled or cancelled (#837). |
 
 ### Stock
 
@@ -162,7 +162,7 @@ as the catalogues word it.
 | Adjustment | Ajustement | 调整 | A movement's reason inside a sentence, as are the four below: "An adjustment needs a note saying what was found". Movements, its export and the Activity log name the reason as the Received row does (136a). |
 | Transfer | Transfert | 移库 | |
 | Destination location | Emplacement de destination | 目标地点 | Where a movement's stock goes, in a refusal: a transfer needs a source and a destination location. Its pair is From, 来源地点, under Shipping (#837). |
-| Into | Vers | 入库地点 | Where a receipt goes, said in a sentence: choose where it goes and how much came. The field's own label stays 入库至 (#837). |
+| Into | Vers | 入库至 (the field) / 入库地点 (in a sentence) | Where a receipt goes, said in a sentence: choose where it goes and how much came (#837). |
 | Consumption | Consommation | 消耗 | What a run used. |
 | Sample | Échantillon | 样品 | |
 | Unit of measure | Unité de mesure | 计量单位 | |
@@ -229,7 +229,7 @@ as the catalogues word it.
 | Planned | Planifié | 已计划 | A run before it is released. |
 | In progress | En cours | 进行中 | A released run: its status, Production's filter and Home's tile (ADR-091). |
 | Finished | Terminé | 已完成 | A closed run. |
-| Pick components from | Prélever les composants dans | 取料地点 | Where a run's components were picked from, said in a sentence: the extra is taken from the same place the rest came from, 原取料地点. The field's own label stays 物料取自 (#837). |
+| Pick components from | Prélever les composants dans | 物料取自 (the field) / 取料地点 (in a sentence) | Where a run's components were picked from, said in a sentence: the extra is taken from the same place the rest came from, 原取料地点 (#837). |
 
 ### Invoices and returns
 
@@ -263,7 +263,7 @@ as the catalogues word it.
 | Record the supplier's answer… / Save the answer / Remove the answer | Consigner la réponse du fournisseur… / Enregistrer la réponse / Retirer la réponse | 记录供应商的答复… / 保存答复 / 移除答复 | A waiting supplier return's answer, each line's and how the credit came, saved whole so the return closes; and the same recorded wrongly, taken off under More, the return waiting again (ADR-098, R5). Its message: Answer recorded. SR-000007 is closed. / Réponse consignée. SR-000007 est clos. / 答复已记录。SR-000007 已关闭。 |
 | How the credit came / Expected / Why it differs | Comment le crédit est venu / Attendu / Pourquoi le montant diffère | 退款方式 / 预计 / 差额原因 | The answer's fields for the lines that say Credit, one currency at a time: a credit note, a refund or taken off their invoice; the server's figure for it; and why less or more came, a restocking fee or freight. The dialog says Less than expected / Moins que prévu / 比预计的少, and the closed return how much: CA$5.00 less / 5,00 $ CA de moins / 少 CA$5.00 (ADR-098, R5). |
 | Open (a return) | En cours | 未结 | Returns' filter and an RMA's status; Home's tile puts its list first, saying they are customers' returns: Returns from customers · Open / Retours des clients · En cours / 客户退回 · 未结, quiet No open returns from customers / Aucun retour de client en cours / 没有未结的客户退回 (ADR-098, S13a; before it, Open returns, ADR-091). Orders' Open stays Ouvertes / 未完成. |
-| Send back to | Renvoyer à | 退回场所 | The Site a return authorization's goods come back to, said in a sentence about it: where the return comes back to, and no site to send it to where nothing is coming back. The field's own label stays 退回至. A Site named for its use, as Writing conventions' How it reads says (#837). |
+| Send back to | Renvoyer à | 退回至 (the field) / 退回场所 (in a sentence) | The Site a return authorization's goods come back to, said in a sentence about it: where the return comes back to, and no site to send it to where nothing is coming back. A Site named for its use, as Writing conventions' How it reads says (#837). |
 
 ### Money and settings
 
