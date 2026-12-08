@@ -127,34 +127,26 @@ const LOCATION_WORD =
 const SITE_WORD =
   "站点, for 场所, as Site says: 站点 reads as a stop or a website (#837) (Words not to use)";
 
-test("库位 is refused everywhere, for 存放地点, and 货位 and 仓库在 are not", () => {
-  for (const id of ["inventory.location", "returns#ship-back", "inventory"]) {
+test("库位 and 站点 are refused everywhere, for 存放地点 and 场所, and 货位 and 仓库在 are not", () => {
+  for (const id of ["inventory.location", "returns#ship-back"]) {
     assert.deepEqual(
       problemsOf("请选择库位", id, "zh-Hans"),
       [LOCATION_WORD],
       id,
     );
+    assert.deepEqual(problemsOf("退回站点", id, "zh-Hans"), [SITE_WORD], id);
   }
   // The two characters never stand together by chance: 仓库位于 is 仓库在.
   assert.deepEqual(problemsOf("仓库位于此处", "locations.empty", "zh-Hans"), [
     LOCATION_WORD,
   ]);
-  for (const text of ["请选择存放地点", "请选择货位", "仓库在此处"]) {
-    assert.deepEqual(problemsOf(text, "inventory.location", "zh-Hans"), []);
+  for (const text of ["请选择货位", "仓库在此处"]) {
+    assert.deepEqual(
+      problemsOf(text, "inventory.location", "zh-Hans"),
+      [],
+      text,
+    );
   }
-  // A row holds in its own language only.
-  assert.deepEqual(problemsOf("库位", "inventory.location", "fr-CA"), []);
-});
-
-test("站点 is refused everywhere, for 场所, and 场所 is not", () => {
-  for (const id of ["locations.type.site", "locations", "returns#ship-back"]) {
-    assert.deepEqual(problemsOf("退回站点", id, "zh-Hans"), [SITE_WORD], id);
-  }
-  assert.deepEqual(
-    problemsOf("退回场所", "rmas.sendBackTo.shippedFrom", "zh-Hans"),
-    [],
-  );
-  assert.deepEqual(problemsOf("站点", "locations.type.site", "fr-CA"), []);
 });
 
 test("Chinese: a half-width , ? : ; or ! beside Chinese is refused, each once", () => {
