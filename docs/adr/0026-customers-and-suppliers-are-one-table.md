@@ -490,3 +490,209 @@ run), and the refused save.
   the timed step; the guides, the glossary and the design language;
   dependencies again; the reviews, with the `buy` and `home` journeys;
   the as-built; after the merge, `/triage`, and then #837.
+
+## Amendment (December 2026) — as built (#848)
+
+Built on 6 and 7 December 2026 (Vancouver) on
+`fix-818-customer-or-supplier`, from `main` at 8152e62, by its brief,
+versions 1 and 2, in the ignored `tmp/fix-818-customer-or-supplier/`:
+63 commits and this as-built, pull request #848. Two migrations, 0100
+and 0101, and the API revision stays 8. Every decision above stands
+except where this amendment says otherwise; a choice made while building
+has a letter of its own, S1a to S15a with W3a and W4b, a choice made on
+a review's finding has that finding's number, and the second review's
+four findings are A to D.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met | Nothing |
+| R2 | Met | Nothing |
+| R3 | Met, and added to | With no direction chosen the leave warning says "its customer or supplier". Edit order's line on a sale says every shipment, where it said every receipt. Edit a line's notice on a confirmed sale says "agreed with the customer" (S6a). A form filled from Reorder and switched to Selling says "Choose the customer" (review 66) |
+| R4 | Met, and changed | History keeps a mark only when it changes, from and to, so a rename saved beside both marks keeps its own entry; the entry for a partner added keeps both marks, Yes or No (review 65). A mark sent as `null` is a 400. The list's column is headed "Counts as" (review 49). Add a partner opens the new partner's page (S1a) and its toast names the partner (review 63) |
+| R5 | Met | A planned run counts while a draft order does not, as written. The orders' part needs `orders.view` and the runs' part `production.view`. The answer to Add a partner counts by the marks alone |
+| R6 | Met, and changed | A fold of one is listed, not folded. The others are shown opened while the partner chosen is among them, and fold again when the list closes. "Collapsed" is said in the row's name, since ARIA 1.2 allows no `aria-expanded` on an option. While typing, a group with no match is not shown. Enter opens the folded row only while the list is open (A) |
+| R7 | Met | Receive stock with Why "A sample" puts the suppliers first. The return's suggested supplier stays first while typing, where it was first only before |
+| R8 | Met | Nothing |
+| R9 | Met | The line is New order's alone: the return with no purchase shows none |
+| R10 | Met, and changed | The hook's `refused` option, built at step 8, was taken out (review 28): no form brings a server's refusal to it until #310 does. A first line with its item and no quantity is said and focused at its Quantity (review 41). A date typed in part is refused under Expected (C). Add a partner and Edit check Name through the hook too (review 55), and Edit its Days left (B). The return clears each field's message as that field changes, as the hook does everywhere |
+| R11 | Met | The line goes by the mark as saved (*Known limits*) |
+| R12 | Met, and added to | A filter that is on shows as a chip, and a list it empties names what is on, with Show all partners (review 36). Export keeps its filters on the oldest browsers supported (review 34). The Audit log names the export's filters and its search (S3a). The filter is kept in the address; Retired stays the page's own. The file's two columns say what a partner counts as, Yes or No in the file's language |
+| R13 | Met, and changed | One volume run in ten names a contract manufacturer (S9b), and the demo holds a partner for each turn of the rule (S10a). Two reads are timed, `GET /partners` and its customers alone, each with a plan probe. Timed with Chrome open and idle (S11b); the figures are under *Checked* |
+| R14 | Met | Manual checks MC-4501 to MC-4513 and MC-R129 to MC-R131. The Returns guide gained a clause, since it names the same picker |
+| R15 | Met, none dropped | D3a reached further than planned: adding an address or a contact refuses `null` in a yes/no too (S2a); the API document says `null` clears a Code, a Tax ID or Notes (review 35); Add a partner sends one of spaces alone as none (D) |
+| R16 | Met | Sixteen browser tests, each named for its row, and New order twice in the accessibility run. The rows "Orders v17" to "Orders v20" were added |
+| R17 | Met | With this amendment. The pull request closes #818 and #822 |
+
+### Choices made while building
+
+| Choice | What was chosen |
+| --- | --- |
+| The inventory's four, at step 4 | The export's two columns say Yes or No in the file's language; the list's filter is kept in the address beside the search; the leave warning with no direction says "its customer or supplier"; Edit order's reference help follows the direction |
+| S1a | Add a partner opens the new partner's page, Back returning to Partners, as the interaction table says; the brief's first version left it out |
+| S2a | A yes/no sent as `null` when an address or a contact is added is a 400 naming it, where it was a 500 |
+| S3a, W3a, W4b | The Audit log names the Partners export's filters in its own words, "Only Customers", "Only Suppliers" and "Only Retired" ("Seulement …", "仅 …"), and keeps its search, as the other lists' exports do |
+| S4a | Receive stock's focus when Found in a count is chosen before an item: a comment on #310 at first. Review 64 mended it, small once tried in Chromium |
+| S5a | The other pickers' rows, about 36 px on touch: a comment on #170, the theme's to set once |
+| S6a | Edit a line's notice on a confirmed sale says "agreed with the customer" |
+| S7a | MC-401, untrue since ADR-033, mended as review 56 |
+| S8a | Other exports' filters read as "Detail" in the Audit log, and the Products export leaves its search out: #845 |
+| S9b | One volume run in ten names a contract manufacturer, by position and never from the random source, so the year's draws stay as they were |
+| S10a | The demo gains four partners, one for each turn of the rule: a sample alone, a sale confirmed then cancelled, a cancelled run, and a partner that is both |
+| S11b | The timed step ran with Chrome open and idle, the Mac on power and Playwright's processes stopped; each figure says so |
+| S12c | The plan check keeps its floor of 10,000 rows and allows a full read of `code_facts` for every probe, with one reason and when it is to go (review 52). S12a, a floor of 50,000 at large, was confirmed first and withdrawn: it hid `partners`, 15,750 rows, from the check |
+| S13a, review 58 | The partners' list's limit and the trigger someone sees, under *Where it differs* |
+| S14a | A Code the server refuses stays at the dialog's top, left for #310, with a comment there saying what it needs |
+| S15a | The second review's four findings fixed and, for B and C, every form this branch made `noValidate` read for each check the browser made before |
+| M1a, M2a | The reviews ran on Opus 5.5; after their fixes, one more review of the riskiest files on Fable 5.2, findings only |
+| Reviews 2, 67 | The folded row stays the list's last, as the boards draw it; Edit's line stays as built |
+
+### Where it differs from the decisions and the boards
+
+- **The partners' list reaches its budget at about 4,500 partners in
+  one organization, not at 15,000** (S13a, review 58). It is unpaged:
+  at 3,150 partners in one organization it reads 210 ms at p95 against
+  300, and its plan is 29 ms of that, so most of the time is rows built
+  and sent. The first answer is therefore fewer rows, the Partners list
+  paged and the pickers no longer reading the whole directory to open
+  (ADR-056's Deferred, "The pickers' whole catalogue"). The two answers
+  kept on the partner, which the decision above names, help only where
+  the plan is the cost. ADR-051's Watch line holds the trigger someone
+  sees: an organization on the live site past 3,000 partners, read by a
+  line of the Render runbook's checks before real customers' data, or
+  the read past 250 ms at large.
+- **Turning off the browser's check took away more than its bubble**
+  (B, C). `noValidate` on New order raised an order without its Expected
+  date when the date was typed in part. On Edit it left a Days left of
+  0, 4000 or 1.5 to the server's refusal, in the API's own words, and
+  read "3e" as empty, clearing a saved value. Both are refused at their
+  field now, and the design language's "Refusals at their field" says
+  what a form made `noValidate` owes, with `unreadableEntry` in
+  `client/src/lib/use-form-check.ts` for an entry the browser holds and
+  cannot read.
+- **Add a partner and Edit say "Give it a name." under Name,** with no
+  bubble from the browser (review 55). N4 above left #310's other
+  dialogs out; these two moved because this branch changed both.
+- **The refused save is drawn on "Orders v15",** its first board's
+  third part, not on "Orders v16", which the interaction table names.
+- **The canvas rows "Orders v17" to "Orders v20"** draw what building
+  and the reviews settled: Edit a line's notice in two sentences (S6a);
+  the Audit log's line for the Partners export, with its search (W4b);
+  the reviews' six visible fixes with their words (36, 49, 55, 63, 65
+  and 66), each following a sentence the screens already had; and the
+  second review's two refusals, B and C, as built.
+- **The Partners guide says what stops counting** (review 43): a draft,
+  or an order or a run cancelled since, counts for nothing, so the
+  demo's two such partners do not read as mistakes.
+- **Deferred's first line is #838,** adding a customer from inside New
+  order; who sells an item is #836.
+
+### Known limits, each with its home
+
+- **The partners' list is unpaged, and every picker opens with it**
+  (ADR-051's Watch). The rule reads the organization's confirmed sales
+  once and its purchases once for each list, and the purchases again
+  with a filter (review 30), however few partners a search matches: the
+  search by part of a name went from about 30 ms to 58 at large, inside
+  its budget. At 15,000 partners nothing is timed.
+- **Edit's "Counts as" line goes by the mark as saved** (review 67). A
+  partner both marked and counted by its orders shows no line until its
+  tick is taken off and saved, since the API sends one answer for each
+  side. Telling the two apart needs a fifth field; kept here.
+- **A Code already used is refused at the dialog's top,** not under
+  Code (S14a): the server's two refusals carry no error code. #310,
+  with a comment saying what it needs.
+- **The folded row is the list's last** (review 2): with nine suppliers
+  at 820 × 1180 it is half cut by the card's edge, and at large it
+  follows 600 suppliers. Typing finds anyone, and both of the panel's
+  buyers found their supplier in the first group.
+- **Nothing says who sells an item** (review 1, the panel's one major
+  on these screens): #836.
+- **Lint cannot see a built-in newer than the oldest browsers supported
+  when it is a member of an instance** (review 34,
+  `URLSearchParams.size`): #197, of which this is the first real case.
+  The client's source was searched once by hand and holds no other.
+- **The Partners list has no cards on a phone** (#159), its pills show
+  no count, and the export's Retired column still says true or false
+  beside the two new columns' Yes or No.
+- **Filed from the reviews:** a Viewer who types New order's address
+  sees the form, which the server then refuses (#843); a half-filled
+  line dropped without a word (#844); exports in the Audit log (#845);
+  Add and add another for Partners (#846); and the rest, one line each,
+  in #847. Thirteen older issues gained a comment, #458, #170, #839 and
+  #610 among them.
+- **`scripts/check-docs.mjs` cannot cite a test written with
+  `it.each`,** so the rules files cite the picker's plain tests: a line
+  for `/triage`.
+- **`.claude/rules/ui.md` holds 2,994 of its 3,000 characters,** so the
+  rule for a form made `noValidate` lives in the design language alone.
+- **No volume partner is a supplier by a run alone:** every supplier a
+  run names there has purchases too. The demo's Okanagan Capsule Works
+  is the case, and `seed:demo` does not read its new partners back.
+- **Firefox reads a whole date typed with a two-digit year as the year
+  31:** a whole date, so nothing refuses it. Receive stock refuses an
+  expiry day typed in part as missing, "Type the day the lot expires.",
+  words that do not say to finish the date: a comment on #310.
+- **Left by choice:** reviews 4, 31, 33, 50, 51, 59 to 62 and 68 to 72.
+
+### The reviews
+
+Five reviews on 7 December, with the brief's 17 points tried by hand,
+found 72: one Must fix, Export dropping its filters on the oldest
+browsers supported (34). The panel walked `home` and `buy`, six walkers,
+and found no blocker; 4 of its 48 findings were on this branch's
+screens. 31 were taken, in 30 commits.
+
+A second review followed the fixes, of the riskiest files alone, on
+another model (M2a). It found nothing Must fix and four findings the
+first had not: A and B were regressions from fixes 29 and 55, C was in
+step 10's own work, and D was older. All four were fixed, each with a
+test that failed first, and the three forms this branch made
+`noValidate` were read for B's and C's kind; only B and C were there.
+
+### Checked
+
+- **The full verify passed on 1d7d5769:** 697 server unit tests and
+  1,867 end-to-end; 2,167 client unit tests and 993 in Playwright;
+  Firefox 231 and Linux WebKit 231; the cut-text spec 66. oasdiff finds
+  no breaking change, the revision at 8, and squawk nothing in the two
+  migrations.
+- **Timed on 7 December** on a large volume seeded afresh that morning,
+  each figure the median of three rounds at p95, ten connections,
+  Chrome open and idle: `GET /partners` 210 ms at large and 28 at small;
+  its customers alone 181 and 25; the search by part of a name 58 and
+  17; beside controls of 11 ms at both sizes and 64 and 49. All 82
+  budgets pass at small.
+- **The plan check passes at large at its default floor.** With
+  `enable_seqscan` off, each of the 38 probes that read `code_facts`
+  whole plans a bitmap scan of its primary key instead, in about the
+  same time.
+- **An entry the browser cannot read,** in Chromium, both WebKits and
+  Firefox: each reports "3e" in a number field and a date typed in part
+  as unreadable, and both forms refuse them in each. WebKit needs
+  Backspace on each part of a date to clear it. MC-4512 and MC-4513
+  walk both, and `client/e2e/unreadable-entries.spec.ts` joins the
+  specs every engine runs.
+- **By hand on the large volume** (the brief's point 8): one reader's
+  `GET /partners` waited 80 ms on the server, and the picker opened in
+  55 to 80 ms with 601 rows.
+- **No sixth place chooses a partner,** and Receive stock shows no
+  bubble of the browser's: tried in Chromium at step 4. #541's comment
+  holds only for an order's Receive and for Add reorder point.
+
+### How it was built
+
+The building steps, 3 to 18 with 22, ran about 373 minutes against
+about 474 guessed, on Opus and Sonnet by the table in
+`docs/engineering.md`; the large volume seed between them, by hand,
+took 167.6 minutes against about five hours. Step 12 ran twice, the
+second time for S1a, and step 14 twice, for S9b and S10a. Step 16
+stopped twice at its first check, the Mac not quiet, before S11b. The
+reviews and their fixes ran on Opus 5.5: the findings in 22 minutes,
+the fixes in two sittings the same day, 122 and 70 minutes, with the
+second review, on Fable 5.2, between them. The prompt audit ran in a
+helper of the session, its guide kept out of it (review 70). Whether a
+branch's riskiest files get a second review each time is a line for
+`/triage`. The lessons are in `docs/engineering.md` and the planning
+skill.

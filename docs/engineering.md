@@ -84,7 +84,11 @@
   that is wrong** (6 November 2026): every smaller tidy-up from the same
   reviews goes into one issue, "Left from ADR-NNN's reviews",
   `when-touched`, each item naming its file, as #505 does. The triage of
-  6 November folded nine issues filed one by one into #505.
+  6 November folded nine issues filed one by one into #505. Before any
+  is filed, the open issues are searched, and a finding one of them
+  already holds becomes a comment there (7 December 2026): about twenty
+  proposed from #818's reviews became thirteen comments and five
+  issues.
 - **After a feature pull request merges, `/triage` reads the areas it
   touched** (6 November 2026): an issue the pull request made obsolete is
   closed `not planned`, naming it; one it did in part gets a comment
@@ -246,6 +250,10 @@ steps; this section stays the rule.
   check reads the load as well, `uptime`, and names Spotlight
   (`mds_stores`) and the Photos analysis (`mediaanalysisd`): a timed
   step looks idle to macOS, which then starts them (29 November 2026).
+  The Mac is on power, and an editor's own Playwright server is stopped
+  with the rest (7 December 2026): step 16 of #818's branch stopped
+  twice at this check, then ran with Chrome open and idle, which each
+  of its figures says.
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
@@ -441,7 +449,14 @@ steps; this section stays the rule.
   Before a run that will reach a timed step, the reply says what to
   close and gives the line that marks the Mac quiet. A fix made after
   the reviews is read by the chat on the pushed branch before the
-  as-built is written. A red "Check the registry's signatures" with a
+  as-built is written. What a stop leaves for a later step goes into
+  the brief before that step runs, since a step reads the brief and
+  never `summaries.md` (6 December 2026). The words of a fix a person
+  will see are settled on a canvas row before the fixes prompt (7
+  December 2026). A fix can break what the reviews passed: on #818's
+  branch a second review, of the riskiest files after the fixes, found
+  two regressions the fixes had made and two things the first review
+  had missed. A red "Check the registry's signatures" with a
   fetch error is the registry's, and its job is run again first.
 - **A file already in the repository changes by a patch, never sent
   whole** (29 October 2026; from 26 October, only a file of 600 lines or
@@ -563,7 +578,9 @@ twice:
       session, since a session cannot run it: the session asks for it and
       waits, since it is a step of the reviews and not a decision, and
       numbers its findings with the rest. It runs on the session's model,
-      so the ask says `/model opus` first. It changes nothing itself. The
+      so the ask says `/model opus` first, and the answer is read: on 7
+      December 2026 the short name kept another model, and the model's
+      full id was needed. It changes nothing itself. The
       session asks at the step's start, before the other reviews run,
       and the brief says the maintainer is needed then (29 November
       2026): asked last, the first pass waited 6 hours 40 minutes.

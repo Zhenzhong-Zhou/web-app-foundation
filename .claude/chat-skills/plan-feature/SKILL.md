@@ -219,6 +219,15 @@ gets:
   close and gives the line that marks the Mac quiet.
 - A fix made after the reviews is read on the pushed branch before the
   as-built is written.
+- What a stop leaves for a later step goes into the brief before that
+  step runs: a step reads the brief, never `summaries.md`.
+- Before a review's findings are filed, the open issues in `check.txt`
+  are searched: one an issue already holds is a comment there.
+- The words of a fix a person will see are settled on a canvas row
+  before the fixes prompt.
+- A choice that moves a check's limit is tried against what the limit
+  then hides, before it is recommended: a floor of 50,000 rows hid a
+  table of 15,750 from #818's plan check.
 
 ## 6. The as-built and the pull request
 

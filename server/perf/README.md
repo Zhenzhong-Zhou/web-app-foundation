@@ -77,8 +77,8 @@ Why each setting is there:
 
 `seed:volume` takes `--scale small|large`, `--organizations n` (default 5)
 and `--seed n` (default 51; the same seed writes the same data). Small took
-16.0 minutes on 7 December 2026, 18.5 on 5 December; a large one fresh,
-about 5 hours, at about
+16.0 minutes on 7 December 2026, 18.5 on 5 December; a large one fresh
+took 167.6 minutes that day, where about 5 hours had been guessed from
 29 service calls a second for each organization, since every service call
 is its own transaction. It writes `perf/volume-<scale>.json`, which `perf` and
 `perf:plans` read to sign in and find their way, by their own `--scale`

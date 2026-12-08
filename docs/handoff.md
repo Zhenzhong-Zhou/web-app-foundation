@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 6 December 2026
+# web-app-foundation — handoff, 7 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 6 December 2026:
+On 7 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -25,26 +25,38 @@ On 6 December 2026:
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
 - **New order's Customer or Supplier field** ([#818]), with
-  [ADR-026's amendment](adr/0026-customers-and-suppliers-are-one-table.md):
-  planned on 6 December on `fix-818-customer-or-supplier`, from `main`
-  at 8152e62, its requirements confirmed before drafting and its check
-  run the same day. A partner gains two marks, Customer and Supplier,
-  which put it first in the lists and refuse nothing, and it counts as
-  either from its orders too. The five forms that choose a partner
-  follow one rule, the others folded into a last row. New order names
+  [ADR-026's amendment and its as-built](adr/0026-customers-and-suppliers-are-one-table.md):
+  planned on 6 December and built on 6 and 7 December on
+  `fix-818-customer-or-supplier`, from `main` at 8152e62, by its brief,
+  versions 1 and 2, in the ignored `tmp/fix-818-customer-or-supplier/`:
+  63 commits and its as-built, pull request [#848]. A partner gains two
+  marks, Customer and Supplier, which put it first in the lists and
+  refuse nothing, and it counts as either from its confirmed orders and
+  its runs too, by one rule on the server. The five forms that choose a
+  partner follow it, the others folded into a last row. New order names
   its field by the direction and says what is missing, Raise as draft
   no longer greyed, through one shared hook moved out of Receive stock
-  ([#310], in part). Two migrations, 0100 and 0101, the second
-  dropping the old index ([#822]); the API revision stays 8. Riders:
-  partners listed by pinyin and Edit's fields that could not be
-  emptied ([#307]), Back after a draft ([#458]'s 30) and two lines of
-  the design language ([#764]). Filed while planning: [#836], who
-  sells an item, and [#837], the Chinese word for a Location, 存放地点,
-  with 场所 for a Site, a small pull request of words alone right
-  after this branch. Its brief is in the ignored
-  `tmp/fix-818-customer-or-supplier/`. **Left:** its build, from its
-  step 3. **Next:** [#837], then branch 3 of December's plan, out and
-  expected back.
+  ([#310], in part); Add a partner and Edit check themselves through it
+  too. Two migrations, 0100 and 0101, the second dropping the old index
+  ([#822]); the API revision stays 8. Riders: partners listed by pinyin
+  and Edit's fields that could not be emptied ([#307]), Back after a
+  draft ([#458]'s 30) and two lines of the design language ([#764]).
+  Five reviews found 72, one Must fix, and 31 were taken; a second
+  review of the riskiest files, on another model, found four more, two
+  of them made by the fixes, all mended, and the design language now
+  says what a form that turns off the browser's check owes. The full
+  verify passed on 1d7d5769. One limit, for the handover guide: the
+  Partners list and the pickers read every partner of an organization
+  at once, inside their budget to about 4,500 (ADR-051's Watch;
+  [`render.md`, "Before real customers' data"](runbooks/render.md#before-real-customers-data)
+  counts them). Filed: [#836], who sells an item; [#837], the Chinese
+  word for a Location, 存放地点, with 场所 for a Site; [#838], adding a
+  customer from inside New order; [#839], the other forms' yes/no sent
+  as nothing; and, from the reviews, [#843] to [#847]. **Left:** every
+  browser by MC-4501 to MC-4513, the pictures, the merge and what
+  follows it (Still to do, by hand). **Next:** [#837], a small pull
+  request of words alone; branch 2b, the shared pieces a phone meets;
+  then branch 3 of December's plan, out and expected back.
 - **Returns to a supplier, ADR-098** ([#262], [#671], [#693]), with [its
   ADR and its as-built](adr/0098-returns-to-a-supplier.md): planned on 3
   and 4 December and built on 4 to 6 December on
@@ -214,12 +226,15 @@ On 6 December 2026:
   its own on `main`, between branches; its text's Trigger line still
   says a branch's dependency step, a one-line edit for the next
   triage.
-- **Drawn on the canvas and not built:** the row "Orders v16", two
-  boards and a note, New order's Customer or Supplier field with the
-  two marks, confirmed on 6 December and waiting for [#818]'s branch;
-  the rows "Orders v11" and "Orders v15" are its earlier drafts, kept
-  as its history. The row "The word for Location v1", one board and a
-  note, confirmed the same day, waits for [#837]'s pull request. The row
+- **Drawn on the canvas and not built:** the row "The word for
+  Location v1", one board and a note, confirmed on 6 December, waits
+  for [#837]'s pull request. The row "Orders v16", two boards and a
+  note, New order's Customer or Supplier field with the two marks, is
+  built by [#818]'s branch ([#848]); the rows "Orders v11" and "Orders
+  v15" are its earlier drafts, kept as its history, "Orders v15"
+  holding the one drawing of the refused save; and the rows "Orders
+  v17" to "Orders v20" draw what its building and its two reviews
+  settled. The row
   "Orders v9", seven boards, is built by ADR-098's branch ([#817]), with
   the returns board of "Orders v1" ([#671]); the rows "Orders v10",
   "Orders v12", "Orders v13" and "Orders v14" draw what its building and
@@ -812,7 +827,7 @@ On 6 December 2026:
   amended, 26 October) and [#247] (the brand, ADR-082, 25 October).
 - **The release:** v0.7.0, tagged on 16 October 2026; both packages'
   versions are 0.7.0.
-- **Migrations** through 0099 (ADR-098's five, 0095 to 0099, in [#817]), 100 files in
+- **Migrations** through 0101 ([#818]'s two, 0100 and 0101, in [#848]), 102 files in
   `server/src/database/migrations/`.
 - **Render:** a free database (`foundation-db`, created 4 December 2026,
   the third, replacing the one of 5 November, whose rows all went with
@@ -922,7 +937,16 @@ On 6 December 2026:
   11.0.5 almost three weeks after 11.0.8 was published; Dependabot's
   version updates do not reach indirect packages for npm. A
   dependency step reads what Dependabot took before it takes
-  anything.
+  anything. `fix-818-customer-or-supplier` took, on 6 and 7 December,
+  sharp 0.35.6 in `server/` (7d1abd3c), then `@aws-sdk/client-s3`
+  3.1181.0, nodemailer 10.6.2 and Sentry 11.21.0 in `server/` and
+  Sentry 11.21.0 in the client (56b2e097), whose message lists what
+  comes of age next, day by day to 14 December.
+  `@testing-library/jest-dom` 8.0.0, a major, is held as a change of
+  its own. TypeScript 7 stays held ([#336]): on 7 December 7.0.2 is
+  the latest and 7.1.1-rc is out, and typescript-eslint, `@nestjs/cli`
+  and `@nestjs/swagger` each need a release of their own once 7.1 is
+  stable (ADR-019's table).
 - **The translation review:** done on 2 November with the API credits,
   against the glossary: the catalogues' findings in [#371] to [#397],
   one area each, and the Help guides' in [#398]. A second pass, for how
@@ -1018,6 +1042,23 @@ On 6 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
+- **Before and after [#848]'s merge,** owed on 7 December. Before it:
+  every browser walked by MC-4501 to MC-4513; the 11 pictures before
+  and 15 after placed each in its cell of the pull request's table;
+  CI's run of every browser started by hand and read, with the pull
+  request's checks, its code scanning alerts among them; then the
+  merge, as a merge commit. After it: `main`'s CI and Deploy
+  read green, the deploy running migrations 0100 and 0101 and the API
+  revision still 8; `npm run migrate:all` on the Mac; the prune and the
+  clean-up; Dependabot's [#840], [#841] and [#842], which ask for
+  versions the branch took, closed or rebased; the planning skill
+  packed from `main` and uploaded, with its `evals.md` walked; Project
+  knowledge re-synced; and `/triage`, with three lines of its own:
+  `scripts/check-docs.mjs` cannot cite a test written with `it.each`;
+  whether the review step gains a second review of a branch's riskiest
+  files on another model, and a build step a second step up when it
+  fails twice on its own code; and [#197]'s label, `later` today, after
+  its first real case.
 - **After [#817]'s merge,** done on 6 December: the pull request's
   checks read; the merge, as a merge commit; `main`'s CI and Deploy
   read green, the deploy running migrations 0095 to 0099 and raising
@@ -1031,10 +1072,9 @@ On 6 December 2026:
   to do: Dependabot alert 23 seen closed; Project knowledge re-synced;
   on the live site, which holds no organization since 4 December,
   `org:invite`, then a return to a supplier walked by MC-4401 to
-  MC-4419; the planning skill's `evals.md` walked, since it was
-  uploaded again; and a fresh large volume seed, about five hours,
-  before the timed step of [#818]'s branch, which also drops the old
-  index ([#822]).
+  MC-4419; and the planning skill's `evals.md` walked, since it was
+  uploaded again. The fresh large volume seed owed here was run on 7
+  December, 167.6 minutes, before the timed step of [#818]'s branch.
 - **After [#801]'s merge,** done on 3 December: the pull request's
   checks and the run of every browser read; the merge, as a merge
   commit; `main`'s CI and Deploy read green; `npm run migrate:all` on
@@ -1370,7 +1410,8 @@ to three days; the days are a guess, corrected as branches finish.
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
-| 2a | New order's Customer or Supplier field, ADR-026 amended: planned (Where things stand); then the Chinese word for a Location ([#837]) | [#818], [#822] | 7 to 9 December |
+| 2a | New order's Customer or Supplier field, ADR-026 amended: built, [#848] (Where things stand); then the Chinese word for a Location ([#837]) | [#818], [#822] | 6 and 7 December |
+| 2b | The shared pieces a phone meets, ADR-090 amended first: a toast's rule, a dialog on a phone, the row's height on touch set once in the theme, and four-place quantities, which may drop | [#543], [#564], [#170], [#160] | 8 and 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
@@ -1381,6 +1422,14 @@ to three days; the days are a guess, corrected as branches finish.
   3 and 4 December and built on 4 to 6, a day ahead. New order's
   Customer or Supplier field ([#818]) takes the days before branch 3,
   about two of them since it gained the two marks.
+- **Branch 2a was built on 6 and 7 December,** two days early, so
+  branch 2b, decided on 6 December, takes the days left before branch
+  3. The dialog, the toast and the theme are shared pieces no feature
+  branch touches: [#821], which listed what a phone meets in them, was
+  closed since each point had an issue, and none of those issues had a
+  branch. Its playback follows [#848]'s merge and [#837]; if it runs
+  late, [#160]'s screens drop first, and by the plan's own rule the
+  count sheet is the first branch to fall off.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -1608,6 +1657,7 @@ Not repeated here; each list has one home:
 [#155]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/155
 [#156]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/156
 [#159]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/159
+[#160]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/160
 [#162]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/162
 [#165]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/165
 [#168]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/168
@@ -1616,6 +1666,7 @@ Not repeated here; each list has one home:
 [#179]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/179
 [#183]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/183
 [#186]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/186
+[#197]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/197
 [#198]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/198
 [#212]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/212
 [#214]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/214
@@ -1848,6 +1899,7 @@ Not repeated here; each list has one home:
 [#559]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/559
 [#560]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/560
 [#561]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/561
+[#564]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/564
 [#565]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/565
 [#567]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/567
 [#568]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/568
@@ -2054,3 +2106,11 @@ Not repeated here; each list has one home:
 [#835]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/835
 [#836]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/836
 [#837]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/837
+[#838]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/838
+[#839]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/839
+[#840]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/840
+[#841]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/841
+[#842]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/842
+[#843]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/843
+[#847]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/847
+[#848]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/848
