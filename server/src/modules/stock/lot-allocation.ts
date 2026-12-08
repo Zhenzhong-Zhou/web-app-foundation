@@ -571,7 +571,12 @@ function shortRefusal(
         defaultMessage:
           'Not enough {sku} in lots at that location: {quantity} needed, {shortBy} short.',
       },
-      { sku: query.sku, quantity: query.quantity, shortBy: gap.shortBy },
+      // As the page writes them, 24 not 24.0000 (#160, #798).
+      {
+        sku: query.sku,
+        quantity: readableQuantity(query.quantity),
+        shortBy: readableQuantity(gap.shortBy),
+      },
     );
   }
 

@@ -733,7 +733,7 @@ describe('Production orders (e2e)', () => {
       expect(await byLot(s.blend, s.wip)).toEqual({});
     });
 
-    it('refuses a release the lots cannot cover, naming the component', async () => {
+    it('refuses a release the lots cannot cover, naming the component and how short as the page writes them', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await trackedScenario(alpha);
 
@@ -750,7 +750,10 @@ describe('Production orders (e2e)', () => {
         .send({ sourceLocationId: s.shelf })
         .expect(409);
 
-      expect((res.body as { message: string }).message).toContain('BLEND-T');
+      // 12000 and 4000, not 12000.0000 and 4000.0000 (#160, #798).
+      expect((res.body as { message: string }).message).toBe(
+        'Not enough BLEND-T in lots at that location: 12000 needed, 4000 short.',
+      );
       expect(await byLot(s.blend, s.wip)).toEqual({});
     });
 

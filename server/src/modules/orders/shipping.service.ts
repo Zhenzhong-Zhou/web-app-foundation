@@ -7,6 +7,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import { documentLanguages } from '../../core/organizations/document-languages';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -559,10 +560,11 @@ export class ShippingService {
                   defaultMessage:
                     'That is more {sku} than was ordered. {quantityOrdered} ordered, {quantityFulfilled} already shipped.',
                 },
+                // As the page writes them, 10 not 10.0000 (#160).
                 {
                   sku: line.sku,
-                  quantityOrdered: line.quantityOrdered,
-                  quantityFulfilled: line.quantityFulfilled,
+                  quantityOrdered: readableQuantity(line.quantityOrdered),
+                  quantityFulfilled: readableQuantity(line.quantityFulfilled),
                 },
               ),
             );

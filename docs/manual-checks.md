@@ -6698,6 +6698,13 @@ first.
   PO-DEMO-4's Close short: "… of … received.". SO-DEMO-1's Authorize a
   return, Shipped and Returned, and its invoice's Credit lines. Record
   output, Close a run, Set cost and an invoice line's "as shipped" too.
+  Two refusals the server words, each sent past the dialog's amber line,
+  write their numbers as the page does too, never with four places:
+  a confirmed sale's Ship with a line past what is outstanding, "That is
+  more … than was ordered. … ordered, … already shipped."; a run's
+  Release from a place short of a lot-tracked component, none of it
+  expired, "Not enough … in lots at that location: … needed, …
+  short.".
 
 - **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
   sale too, S6a)* As the demo Owner, raise a sale with one item and
@@ -9903,3 +9910,6 @@ first.
   the field alone keeping its four places; Move and Move to another lot
   name the place by its path, and in 中文 join it with "，": MC-R132
   added.
+- 2026-12-08: ADR-090, amended for #160 and #798 (R8): Ship's refusal of
+  more than was ordered and Release's shortage in a place's lots write
+  their quantities as the page does: MC-R132 walks both.

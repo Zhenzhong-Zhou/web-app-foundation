@@ -775,17 +775,24 @@ describe('Shipments (e2e)', () => {
       expect(await fulfilled(s.bottleLine)).toBe('4.0000');
     });
 
-    it('refuses more than was ordered', async () => {
+    it('refuses more than was ordered, saying both as the page writes them, and moves nothing', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await scenario(alpha);
-
-      await alpha.agent
-        .post(`/v1/orders/${s.order.id}/shipments`)
-        .send({
+      const ship = (quantity: string) =>
+        alpha.agent.post(`/v1/orders/${s.order.id}/shipments`).send({
           fromLocationId: s.shelf,
-          lines: [{ lineId: s.bottleLine, quantity: '11' }],
-        })
-        .expect(409);
+          lines: [{ lineId: s.bottleLine, quantity }],
+        });
+      await ship('4').expect(201);
+
+      const refused = await ship('7').expect(409);
+
+      // 10 and 4, not 10.0000 and 4.0000 (#160).
+      expect(body<{ message: string }>(refused).message).toBe(
+        'That is more SCOOP than was ordered. 10 ordered, 4 already shipped.',
+      );
+      expect(await shipmentMovements()).toHaveLength(1);
+      expect(await fulfilled(s.bottleLine)).toBe('4.0000');
     });
 
     // Refused by the DTO, before the order is even read: malformed first.
