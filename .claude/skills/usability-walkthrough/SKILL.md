@@ -129,7 +129,7 @@ given, which git ignores.
    server already running in `client/`, Vite 8.4.0 and later refuses a
    second one in the same project: the panel's then takes
    `--bypass-lock` too, `npm run dev -- --port 5473 --strictPort
-   --bypass-lock` (5 December 2026, ADR-098's review).
+   --bypass-lock`.
    Then `npm run seed:demo` in `server/` once per persona, one after
    another, keeping each account's email; or once for the panel when the
    journey's tasks only read, as `trace`'s do, each persona then signing
