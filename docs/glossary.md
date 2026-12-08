@@ -22,8 +22,8 @@ offers either language (MC-1405).
 | Code | Code | 编码 | A variant's own code, on its label, documents and every CSV; once SKU · UGS · SKU (ADR-092). The organization's export keeps its column's name, `sku`. |
 | English / French / Chinese (a name's language) | anglais / français / chinois | 英文 / 法文 / 中文 | The language a name or a text is written in, inside a sentence: has no English name, n’a pas de nom en anglais, 没有英文名称, and Edit names' 名称（英文）. Chinese says 英文 and 法文, as the exports' columns do (英文名称), never 英语 and 法语, which name the language as spoken or learned; a table beside `languageWord` holds the three, in the server's `translate.ts` and the client's `locales.ts`. Every other reader keeps Intl's names (ADR-054's November 2026 amendment). |
 | Lot | Lot | 批次 | A traced quantity with a code and an expiry. |
-| Location | Emplacement | 库位 | A shelf, bin or site stock sits in. |
-| Site / Zone / Aisle / Shelf / Bin | Site / Zone / Allée / Tablette / Casier | 站点 / 区域 / 通道 / 货架 / 货位 | A location's type by depth, outermost first. |
+| Location | Emplacement | 存放地点 | A shelf, bin or site stock sits in: 存放地点 at every depth, a building, a room or one slot on a shelf. 库位 went (#837, ADR-054's December 2026 amendment): it is true of the innermost alone and reads as one slot on a shelf, close to 货位, so a reader took a warehouse, a store or a plant for a slot. A place named for its use is that use and 地点, each a row of its own below, and the rule is under Writing conventions, How it reads. |
+| Site / Zone / Aisle / Shelf / Bin | Site / Zone / Allée / Tablette / Casier | 场所 / 区域 / 通道 / 货架 / 货位 | A location's type by depth, outermost first. 场所 is true of a warehouse, a store and a plant alike; 站点 read as a stop or a website (#837). |
 | Stock | Stock | 库存 | |
 | Movement | Mouvement | 库存变动 | |
 | Partner | Partenaire | 合作伙伴 | A customer, a supplier, or both. New order's field never reads Partner: it reads Customer selling, Supplier buying and Customer or supplier before a direction is chosen, Client / Fournisseur / Client ou fournisseur, 客户 / 供应商 / 客户或供应商 (ADR-026's amendment for #818). |
@@ -122,6 +122,10 @@ as the catalogues word it.
 | A second person checks each shipment | Une deuxième personne vérifie chaque expédition | 每次发货由第二个人复核 | The organization's second choice, under Ship needs a pick list and only while it is on, off by default: while on, Checked by is needed too, another name than Picked by (ADR-097, R16, S33a). |
 | Picking note | Note de prélèvement | 拣货说明 | A sale's note for the organization's own people, printed at the top of its pick list and shown in Ship, never on a customer's document (ADR-097). |
 | Days left needed on a lot / Customer needs 180 days left | Jours restants exigés sur un lot / Le client exige 180 jours restants | 批次所需剩余天数 / 客户要求剩余 180 天 | A customer's minimum shelf life, on its partner: the days a lot must have left on the day it ships, a lot with fewer not picked for its orders unless chosen by hand (ADR-097, 2a). Said as days left, never "shelf life", which is the item's whole life. |
+| Ship from | Expédier depuis | 发货地点 | An order's Ship: the place a shipment leaves from; the organization's choice Ship needs a pick list says it so too. A place named for its use is that use and 地点, as 拣货地点 and 生产地点 are, never 发货存放地点 (#837, ADR-054's December 2026 amendment). |
+| From | Depuis | 来源地点 | A shipment's column on an order's Shipments tab, and a movement's source in a refusal, source location, emplacement source: 来源地点. Its pair is Destination location, 目标地点, under Stock (#837). |
+| Pick from | Prélever à | 拣货地点 | The place a pick list is printed from, on its paper and beside its print; a refusal says the place picked from the same way (#837). |
+| Deliver to | Livrer à | 送货场所 | The Site a purchase is delivered to, said in a sentence about it: where an order is delivered no longer changes once it is fulfilled or cancelled. The field's own label stays 送货至 (#837). |
 
 ### Stock
 
@@ -157,6 +161,8 @@ as the catalogues word it.
 | Shipment voided | Expédition annulée | 发货已作废 | A voided shipment's goods back, the detail of a correction no one chooses, in lower case after its reason, Corrected: shipment voided, Corrigé : expédition annulée, 调整：发货已作废; Shipment's and Voided's words above (#647). |
 | Adjustment | Ajustement | 调整 | A movement's reason inside a sentence, as are the four below: "An adjustment needs a note saying what was found". Movements, its export and the Activity log name the reason as the Received row does (136a). |
 | Transfer | Transfert | 移库 | |
+| Destination location | Emplacement de destination | 目标地点 | Where a movement's stock goes, in a refusal: a transfer needs a source and a destination location. Its pair is From, 来源地点, under Shipping (#837). |
+| Into | Vers | 入库地点 | Where a receipt goes, said in a sentence: choose where it goes and how much came. The field's own label stays 入库至 (#837). |
 | Consumption | Consommation | 消耗 | What a run used. |
 | Sample | Échantillon | 样品 | |
 | Unit of measure | Unité de mesure | 计量单位 | |
@@ -223,6 +229,7 @@ as the catalogues word it.
 | Planned | Planifié | 已计划 | A run before it is released. |
 | In progress | En cours | 进行中 | A released run: its status, Production's filter and Home's tile (ADR-091). |
 | Finished | Terminé | 已完成 | A closed run. |
+| Pick components from | Prélever les composants dans | 取料地点 | Where a run's components were picked from, said in a sentence: the extra is taken from the same place the rest came from, 原取料地点. The field's own label stays 物料取自 (#837). |
 
 ### Invoices and returns
 
@@ -256,6 +263,7 @@ as the catalogues word it.
 | Record the supplier's answer… / Save the answer / Remove the answer | Consigner la réponse du fournisseur… / Enregistrer la réponse / Retirer la réponse | 记录供应商的答复… / 保存答复 / 移除答复 | A waiting supplier return's answer, each line's and how the credit came, saved whole so the return closes; and the same recorded wrongly, taken off under More, the return waiting again (ADR-098, R5). Its message: Answer recorded. SR-000007 is closed. / Réponse consignée. SR-000007 est clos. / 答复已记录。SR-000007 已关闭。 |
 | How the credit came / Expected / Why it differs | Comment le crédit est venu / Attendu / Pourquoi le montant diffère | 退款方式 / 预计 / 差额原因 | The answer's fields for the lines that say Credit, one currency at a time: a credit note, a refund or taken off their invoice; the server's figure for it; and why less or more came, a restocking fee or freight. The dialog says Less than expected / Moins que prévu / 比预计的少, and the closed return how much: CA$5.00 less / 5,00 $ CA de moins / 少 CA$5.00 (ADR-098, R5). |
 | Open (a return) | En cours | 未结 | Returns' filter and an RMA's status; Home's tile puts its list first, saying they are customers' returns: Returns from customers · Open / Retours des clients · En cours / 客户退回 · 未结, quiet No open returns from customers / Aucun retour de client en cours / 没有未结的客户退回 (ADR-098, S13a; before it, Open returns, ADR-091). Orders' Open stays Ouvertes / 未完成. |
+| Send back to | Renvoyer à | 退回场所 | The Site a return authorization's goods come back to, said in a sentence about it: where the return comes back to, and no site to send it to where nothing is coming back. The field's own label stays 退回至. A Site named for its use keeps 场所 (#837). |
 
 ### Money and settings
 
@@ -454,3 +462,21 @@ how a sentence reads, never its terms: the tables above win.
   - 您 where a sentence speaks to the person, not in every line.
   - A button, a title or a column heading is as short as its meaning
     allows, with no chain of 的.
+  - A place named for its use is that use and 地点, a Site named for its
+    use that use and 场所, each a row of the Terms: 发货地点, not
+    发货存放地点, beside 拣货地点 and 生产地点; 退回场所. Everywhere else
+    the whole word stands: 上级存放地点, 全部存放地点, 请选择存放地点。
+  - A sentence that names the place twice may say 此处 for the place on
+    the screen, or 该处 for one named earlier in the same sentence,
+    either coming first: 此处存有库存。请先将其库存移至另一个存放地点。
+    Guards keep it from turning into a second term. The place a
+    person must choose next, or move stock to, is named whole, and every
+    such sentence keeps at least one whole 存放地点. 此处 and 该处 are
+    the only light words. Where the message carries the place's own name
+    (`{name}`, `{place}`, `{location}`), the name stays as it is. A
+    guide's paragraph may keep the whole word more often, since a reader
+    can land in its middle from a link.
+  - Beside the verb 存放, the verb is 放, so 存放 is not said twice:
+    库存只能放在最末级存放地点, not 库存只能存放在最末级存放地点. Always
+    放 (放在, 放有), never 放置, 存 or 保管. The one rewording these
+    rules allow.
