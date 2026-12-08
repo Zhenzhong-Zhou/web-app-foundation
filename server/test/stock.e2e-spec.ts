@@ -512,7 +512,7 @@ describe('Stock (e2e)', () => {
             'fr-CA',
             'Cet emplacement contient du stock. Déplacez d’abord son stock vers un autre emplacement.',
           ],
-          ['zh-Hans', '此库位存有库存。请先将其库存移至另一个库位。'],
+          ['zh-Hans', '此处存有库存。请先将其库存移至另一个存放地点。'],
         ];
         for (const [language, message] of refusals) {
           const refused = await agent

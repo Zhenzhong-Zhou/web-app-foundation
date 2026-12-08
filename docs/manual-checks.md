@@ -2159,7 +2159,7 @@ folder by folder; these check what is already in place.
   says anything already there has to move to another location first,
   and adding one anyway is refused with "Move its stock to another
   location first" (Déplacez d’abord son stock vers un autre emplacement,
-  请先将其库存移至另一个库位), as Help on Locations says; never a child
+  请先将其库存移至另一个存放地点), as Help on Locations says; never a child
   location. Settings → Exchange rates → Set a rate of 0, or 1.123456789:
   "Enter a rate greater than zero, with up to 8 decimal places.", with
   no field name and nothing about strings; the same for an exchange rate
