@@ -31,7 +31,7 @@ import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
 import type { ReturnResolution } from '../lib/api-names';
 import {
-  formatQuantity,
+  displayQuantity,
   groupedNumberMessage,
   toApiDecimal,
 } from '../lib/format';
@@ -280,10 +280,10 @@ export function RaiseRmaDialog({
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
-                        {formatQuantity(line.quantityFulfilled)}
+                        {displayQuantity(line.quantityFulfilled)}
                       </TableCell>
                       <TableCell align="right">
-                        {formatQuantity(line.quantityReturned)}
+                        {displayQuantity(line.quantityReturned)}
                       </TableCell>
                       <TableCell align="right" sx={{ width: rem(140) }}>
                         <TextField

@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Location, Partner, StockPile } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
@@ -69,6 +69,64 @@ describe('MoveStockDialog, refused', () => {
         'nowrap',
       );
     }
+  });
+});
+
+/**
+ * The pile it moves from, as Move to another lot names it: the place by its
+ * path and the quantity as the page writes it, 12 not 12.0000 (#160), and
+ * in Chinese joined by a comma, not "——" (#857's 8).
+ */
+describe('MoveStockDialog, the pile it moves from', () => {
+  afterEach(() => localStorage.removeItem('language'));
+
+  const TREE: Location[] = [
+    { id: 'main', name: 'Main', parentId: null },
+    { id: 'location-a', name: 'Shelf 2', parentId: 'main' },
+  ].map((place) => ({
+    ...place,
+    type: 'bin',
+    code: null,
+    isAvailable: true,
+    isActive: true,
+    address: null,
+  }));
+
+  it.each([
+    [
+      'en',
+      { quantity: '1200.0000', lotCode: null },
+      'MAGCAP-120 at Main › Shelf 2 — 1,200 each on hand',
+    ],
+    [
+      'en',
+      { quantity: '12.5000', lotCode: 'L-7' },
+      'MAGCAP-120 · lot L-7 at Main › Shelf 2 — 12.5 each on hand',
+    ],
+    [
+      'zh-Hans',
+      { quantity: '24.0000', lotCode: 'L-7' },
+      'MAGCAP-120 · 批次 L-7 在 Main › Shelf 2，现有 24 个',
+    ],
+  ])('in %s, names %o by its path', async (language, pile, words) => {
+    localStorage.setItem('language', language);
+    renderWithAuth(
+      <MoveStockDialog
+        mode="transfer"
+        row={{ ...ROW, ...pile }}
+        locations={TREE}
+        tree={TREE}
+        canSeePartners
+        onClose={vi.fn()}
+        onMoved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText(/MAGCAP-120/).closest('p')).toHaveTextContent(
+        words,
+      ),
+    );
   });
 });
 

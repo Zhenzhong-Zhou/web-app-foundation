@@ -341,6 +341,7 @@ function Standing({
       {movingToLot && (
         <MoveToLotDialog
           row={movingToLot}
+          tree={locations}
           onClose={() => setMovingToLot(null)}
           onMoved={() => void reload()}
         />

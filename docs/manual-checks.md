@@ -6687,6 +6687,18 @@ site, after a deploy that changes the setting, the route or the relay.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R132** *(Quantities in dialogs at four places, "24.0000" beside
+  the page's "24", #160)* As the demo Owner, read each dialog's words for
+  a quantity with padding zeros: there are none, and only a field typed
+  into keeps its four places. On Inventory, a lot's Move… and Move to
+  another lot each name the place by its path, "Main › …", then "24 each
+  on hand" as the row writes it; in 中文 "，现有 24 个", no "——".
+  CALM-RUN-02's Release: what a
+  line needs, a shortfall, and "Chosen … of …" once Choose lots is open.
+  PO-DEMO-4's Close short: "… of … received.". SO-DEMO-1's Authorize a
+  return, Shipped and Returned, and its invoice's Credit lines. Record
+  output, Close a run, Set cost and an invoice line's "as shipped" too.
+
 - **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
   sale too, S6a)* As the demo Owner, raise a sale with one item and
   confirm it; on the line's ⋮ menu, Edit: the notice reads "This order
@@ -9885,3 +9897,9 @@ first.
   the language chosen; Save and Save details say what they saved beside
   their button, brought into view, each announced; Help's Your account
   says the language saves on choice: MC-1579 added.
+- 2026-12-08: ADR-090, amended for #160 (R8): a dialog's words write a
+  quantity as the page does, Release, Move, Close short, the two Link a
+  return dialogs, Authorize a return, Credit and four more among them,
+  the field alone keeping its four places; Move and Move to another lot
+  name the place by its path, and in 中文 join it with "，": MC-R132
+  added.

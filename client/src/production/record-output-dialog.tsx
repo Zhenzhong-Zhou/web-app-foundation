@@ -18,8 +18,8 @@ import { lotExpiryPart } from '../inventory/lot-expiry';
 import { useFormerCodeRefusal } from '../inventory/lot-input';
 import { api, hasCode } from '../lib/api';
 import {
+  displayQuantity,
   formatDay,
-  formatQuantity,
   groupedNumberMessage,
   toApiDecimal,
 } from '../lib/format';
@@ -230,8 +230,8 @@ export function RecordOutputDialog({
                       '{produced} recorded so far against a plan of {planned}.',
                   },
                   {
-                    produced: formatQuantity(run.quantityProduced),
-                    planned: formatQuantity(run.quantityPlanned),
+                    produced: displayQuantity(run.quantityProduced),
+                    planned: displayQuantity(run.quantityPlanned),
                   },
                 )
               }

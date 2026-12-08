@@ -44,7 +44,7 @@ import {
 } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
 import { leavesOf } from '../locations/tree';
-import { withUnit } from '../products/units';
+import { displayWithUnit } from '../products/units';
 import { RecipesFailed } from './recipes-failed';
 import { useRecipes } from './use-recipes';
 
@@ -66,8 +66,8 @@ function chosenValues(
   unit: string,
 ) {
   return {
-    chosen: formatQuantity(chosen),
-    needed: withUnit(needed, unit, intl),
+    chosen: displayQuantity(chosen),
+    needed: displayWithUnit(needed, unit, intl),
   };
 }
 
@@ -250,7 +250,7 @@ export function ReleaseRunDialog({
    * shelf, so the gap is said before production starts (S1a).
    */
   function shortfall(line: IssuePlanLine, shortBy: string): string {
-    const amount = withUnit(shortBy, line.unitOfMeasure, intl);
+    const amount = displayWithUnit(shortBy, line.unitOfMeasure, intl);
     const short = !isZero(line.expired)
       ? intl.formatMessage(
           {
@@ -260,9 +260,7 @@ export function ReleaseRunDialog({
           },
           {
             amount,
-            // Written as the amount beside it is, padded until #160's
-            // Release half.
-            expired: withUnit(line.expired, line.unitOfMeasure, intl),
+            expired: displayWithUnit(line.expired, line.unitOfMeasure, intl),
           },
         )
       : intl.formatMessage(
@@ -526,7 +524,7 @@ export function ReleaseRunDialog({
                         },
                         {
                           sku: <Reference>{line.sku}</Reference>,
-                          amount: withUnit(
+                          amount: displayWithUnit(
                             line.quantity,
                             line.unitOfMeasure,
                             intl,

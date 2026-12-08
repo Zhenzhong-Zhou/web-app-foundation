@@ -53,6 +53,25 @@ const REFUSAL =
   'ASH-06O1 was the code of lot ASH-0601 until Nov 24, 2026. A code is never given to a second lot. Type another code.';
 
 describe('RecordOutputDialog', () => {
+  it('says what is recorded so far as the page writes it, 1,200 not 1200.0000 (#160)', () => {
+    renderWithAuth(
+      <RecordOutputDialog
+        open
+        run={{
+          ...RUN,
+          quantityPlanned: '1500.0000',
+          quantityProduced: '1200.0000',
+        }}
+        onClose={() => undefined}
+        onRecorded={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText(/recorded so far/)).toHaveTextContent(
+      /^1,200 recorded so far against a plan of 1,500\.$/,
+    );
+  });
+
   // ADR-094 amended, R11, 8a: another lot's former code, refused under
   // the field with no button, since this field is not the shared one.
   it('says the server’s refusal of another lot’s former code under the batch number, focus there, with no button, what was typed kept', async () => {

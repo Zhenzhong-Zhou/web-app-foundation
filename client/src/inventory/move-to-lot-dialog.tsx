@@ -6,11 +6,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useRef, useState } from 'react';
+import { type SubmitEvent, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type {
+  Location,
   LotChanged,
   MoveToLotDto,
   MoveToNewLotDto,
@@ -43,6 +44,7 @@ import {
   useItemLots,
 } from './lot-input';
 import { useLotMessage } from './lot-received';
+import { placePaths } from './stock-places';
 
 /** The fields checked on Move to lot, in order: focus goes to the first refused (#310). */
 const CHECKED = ['quantity', 'lotCode', 'lotExpiry', 'lotDay', 'note'] as const;
@@ -59,15 +61,19 @@ type Checked = (typeof CHECKED)[number];
  */
 export function MoveToLotDialog({
   row,
+  tree,
   onClose,
   onMoved,
 }: {
   row: StockPile;
+  /** Every place, so the pile's reads as its path, as Move's does (#857). */
+  tree: Location[];
   onClose: () => void;
   /** Moved: the page reads again, both lots open at the place. */
   onMoved: (moved: { variantId: string; locationId: string }) => void;
 }) {
   const intl = useIntl();
+  const pathOf = useMemo(() => placePaths(tree), [tree]);
   const { lots, known } = useItemLots(row.variantId);
   const [form, setForm] = useState<{
     quantity: string;
@@ -291,7 +297,7 @@ export function MoveToLotDialog({
                 {
                   sku: <Reference>{row.sku}</Reference>,
                   lot: <Reference>{row.lotCode}</Reference>,
-                  location: row.locationName ?? '',
+                  location: pathOf(row.locationId) ?? row.locationName ?? '',
                   amount: displayWithUnit(
                     row.quantity,
                     row.unitOfMeasure,

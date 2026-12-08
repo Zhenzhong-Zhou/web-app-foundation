@@ -1,6 +1,7 @@
 import noBlindWait from './no-blind-wait.js';
 import noEffectInComponent from './no-effect-in-component.js';
 import noNumericCorner from './no-numeric-corner.js';
+import noPaddedQuantity from './no-padded-quantity.js';
 import noSubtitle2 from './no-subtitle2.js';
 import noWrittenFontSize from './no-written-font-size.js';
 
@@ -17,6 +18,7 @@ export default {
     'no-blind-wait': noBlindWait,
     'no-effect-in-component': noEffectInComponent,
     'no-numeric-corner': noNumericCorner,
+    'no-padded-quantity': noPaddedQuantity,
     'no-subtitle2': noSubtitle2,
     'no-written-font-size': noWrittenFontSize,
   },

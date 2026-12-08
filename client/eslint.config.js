@@ -269,6 +269,19 @@ export default defineConfig([
   },
   {
     /**
+     * A dialog's words write a quantity as the page does (ADR-090's
+     * Numbers, #160): in a file that draws MUI's Dialog, withUnit and a
+     * formatQuantity read as words are refused, a field's value keeping
+     * its four places. A test draws nothing a person sees.
+     */
+    files: ['src/**/*.tsx'],
+    ignores: ['**/*.test.tsx', 'src/test/**'],
+    rules: {
+      'foundation/no-padded-quantity': 'error',
+    },
+  },
+  {
+    /**
      * LISTS, in the app's own code. A file left out joins no list a person
      * reads, each with why; a line that does, in a file that may, says why
      * in its own eslint-disable comment.

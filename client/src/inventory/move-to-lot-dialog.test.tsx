@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Lot, StockPile } from '../api/types.gen';
+import type { Location, Lot, StockPile } from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -33,6 +33,19 @@ const PILE: StockPile = {
   emptiedOn: null,
   issuedToRun: null,
 };
+
+/** Shelf A2 in Main, so the pile reads as its path. */
+const TREE: Location[] = [
+  { id: 'loc-main', name: 'Main', parentId: null },
+  { id: 'loc-a2', name: 'Shelf A2', parentId: 'loc-main' },
+].map((place) => ({
+  ...place,
+  type: 'bin',
+  code: null,
+  isAvailable: true,
+  isActive: true,
+  address: null,
+}));
 
 const LOTS: Lot[] = [
   {
@@ -66,6 +79,7 @@ function Opened({ onMoved }: { onMoved: () => void }) {
   return open ? (
     <MoveToLotDialog
       row={PILE}
+      tree={TREE}
       onClose={() => setOpen(false)}
       onMoved={onMoved}
     />
@@ -157,7 +171,7 @@ describe('MoveToLotDialog (ADR-094, R20)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Move to another lot' });
 
     expect(dialog).toHaveTextContent(
-      'VITC-100 · lot L-2026-11-20-1 at Shelf A2 — 100 each on hand',
+      'VITC-100 · lot L-2026-11-20-1 at Main › Shelf A2 — 100 each on hand',
     );
     await user.type(
       screen.getByRole('combobox', { name: /^Lot number/ }),

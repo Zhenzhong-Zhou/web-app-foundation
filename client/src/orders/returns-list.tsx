@@ -29,12 +29,7 @@ import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { listNameParts } from '../i18n/list-names';
 import { api, ApiError } from '../lib/api';
-import {
-  displayQuantity,
-  formatDay,
-  formatQuantity,
-  SEPARATOR,
-} from '../lib/format';
+import { displayQuantity, formatDay, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { organizationDayOf } from '../lib/time-zone';
 import { useSubmit } from '../lib/use-submit';
@@ -495,14 +490,14 @@ function LinkToRmaDialog({
                         intl,
                         entry.items.map(
                           (item) =>
-                            `${item.sku} ${formatQuantity(item.quantity)}`,
+                            `${item.sku} ${displayQuantity(item.quantity)}`,
                         ),
                         { type: 'conjunction', style: 'narrow' },
                         // By place: a return's items have no id of their own,
                         // and never move.
                         (_, index) => {
                           const { sku, quantity } = entry.items[index];
-                          const amount = formatQuantity(quantity);
+                          const amount = displayQuantity(quantity);
                           return (
                             <Fragment key={index}>
                               <Reference>{sku}</Reference> {amount}

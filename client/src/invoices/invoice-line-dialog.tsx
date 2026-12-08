@@ -15,6 +15,7 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
 import {
+  displayQuantity,
   formatQuantity,
   groupedNumberMessage,
   toApiDecimal,
@@ -113,7 +114,7 @@ export function InvoiceLineDialog({
                   },
                   {
                     description: line.description,
-                    quantity: formatQuantity(line.quantity),
+                    quantity: displayQuantity(line.quantity),
                   },
                 )}
             </Typography>
