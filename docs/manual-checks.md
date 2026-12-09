@@ -3214,8 +3214,10 @@ Paper is checked first because it must not change at all.
     a card with a margin around it, and no × at its top.
   - **Held while it saves:** in Members' Invite, with the network slowed
     (Safari's Develop › Network Conditions), Send invitation: while it
-    is on its way × is grey, and neither Escape nor a tap outside closes
-    the dialog; it shows what came of the send.
+    is on its way × and Cancel are grey, and neither Escape nor a tap
+    outside closes the dialog; it shows what came of the send. Then an
+    address already invited, and its Resend instead: × and Cancel grey
+    again while it is on its way.
   - At 1366 × 768 in a browser, Add item's Cancel and Add item show at
     its foot without scrolling, the fields scrolling above them, as a
     tall Receive's do at 890 × 626.
@@ -9967,3 +9969,6 @@ first.
 - 2026-12-08: ADR-090's second review (finding 2), an item's Variants
   table's small Active switch is any switch's size on touch, its thumb
   on its track: MC-1542 extended.
+- 2026-12-08: ADR-090's second review (finding 4), Invite's Cancel is
+  held while any of its saves is on its way, Resend instead's among
+  them: MC-1577 extended.

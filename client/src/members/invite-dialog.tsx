@@ -84,8 +84,8 @@ export function InviteDialog({
 
   const [view, setView] = useState<InviteView>(start);
   // Saves on their way, in any view: while one is, no way out closes the
-  // dialog, its paper's Close, Escape or a click outside (ADR-090's
-  // review, finding 21), as Cancel is held.
+  // dialog, its paper's Close, Escape, a click outside or the form's
+  // Cancel (ADR-090's review, finding 21; its second review, finding 4).
   const [saving, setSaving] = useState(0);
   const hold = useCallback(<T,>(work: Promise<T>) => {
     setSaving((count) => count + 1);
@@ -110,6 +110,7 @@ export function InviteDialog({
           onChanged={onChanged}
           onView={setView}
           hold={hold}
+          held={saving > 0}
         />
       )}
       {view.kind === 'copied' && (
@@ -138,6 +139,7 @@ function InviteForm({
   onChanged,
   onView,
   hold,
+  held,
 }: {
   titleId: string;
   roles: Role[];
@@ -148,6 +150,8 @@ function InviteForm({
   onView: (view: InviteView) => void;
   /** Holds the dialog open while a save is on its way. */
   hold: Hold;
+  /** A save on its way, any of the form's: Cancel waits, as Close does. */
+  held: boolean;
 }) {
   const intl = useIntl();
   const toast = useToast();
@@ -553,7 +557,7 @@ function InviteForm({
       </DialogContent>
 
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
-        <Button variant="text" onClick={close} disabled={submitting}>
+        <Button variant="text" onClick={close} disabled={held}>
           {intl.formatMessage({
             id: 'common.cancel',
             defaultMessage: 'Cancel',

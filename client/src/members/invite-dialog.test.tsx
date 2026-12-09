@@ -147,6 +147,56 @@ describe('InviteDialog (ADR-077)', () => {
     expect(paperClose()).toBeEnabled();
   });
 
+  // ADR-090's second review, finding 4: Resend instead saves through a
+  // submitter of its own, so Cancel, held by the form's alone, stayed live.
+  it('holds Cancel with its Close while any of its saves is on its way', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    server.use(
+      http.post('/api/v1/invitations', () =>
+        refusal(409, {
+          message: 'That address has already been invited.',
+          code: 'already_invited',
+          details: { invitationId: 'inv-9' },
+        }),
+      ),
+      http.post(
+        '/api/v1/invitations/inv-9/resend',
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderWithAuth(
+      <ThemeProvider theme={themeFor('en')}>
+        <Members
+          invitations={[invitation({ id: 'inv-9' })]}
+          onClose={onClose}
+        />
+      </ThemeProvider>,
+    );
+    const paperClose = () =>
+      document.querySelector<HTMLButtonElement>('.paper-close button')!;
+    const cancel = () => screen.getByRole('button', { name: 'Cancel' });
+
+    await send(user, 'Send invitation');
+    await user.click(
+      await screen.findByRole('button', { name: 'Resend instead' }),
+    );
+    await waitFor(() => expect(paperClose()).toBeDisabled());
+    expect(cancel()).toBeDisabled();
+
+    answer(
+      HttpResponse.json(
+        { invitation: invitation({ id: 'inv-9' }) },
+        { status: 200 },
+      ),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
   it('keeps an invitation whose email did not go, and offers its link', async () => {
     server.use(
       http.post('/api/v1/invitations', () =>
