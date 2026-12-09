@@ -342,7 +342,6 @@ function OrganizationHome() {
   const undo = (
     <UndoSnackbar
       open={undoing}
-      autoHideDuration={8000}
       onClose={(_event, reason) => {
         // A click elsewhere is somebody carrying on, not dismissing.
         if (reason !== 'clickaway') setUndoing(false);

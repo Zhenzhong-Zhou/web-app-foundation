@@ -38,11 +38,6 @@ import { uploadProductImage, type UploadState } from './upload-image';
 
 /** ADR-062's limit, as the server holds it. */
 const MAX_IMAGES = 8;
-/**
- * How long a removal can be undone before it is sent, while neither focus
- * nor the pointer is on its Undo, which holds it (WCAG 2.2.1).
- */
-const UNDO_MS = 5000;
 
 interface Upload {
   key: string;
@@ -641,12 +636,12 @@ export function ProductGallery({
         </Menu>
       )}
 
-      {/* Its own timer, held while focus or the pointer is on it and run
-          again once both have left; one per removal. */}
+      {/* Undo's time, held while focus or the pointer is on it and run
+          again once both have left, or its Close: either sends the
+          removal. One per removal. */}
       <UndoSnackbar
         key={pending?.fileId}
         open={pending !== null}
-        autoHideDuration={UNDO_MS}
         onClose={(_event, reason) => {
           // A click elsewhere is somebody carrying on, not deciding.
           if (reason !== 'clickaway') settle();

@@ -396,8 +396,10 @@ Each with what holds it in the code today, or the issue that will.
   December 2026; #700, #545):
   - **With a button it stays** until the button is used or its × is
     pressed (WCAG 2.2.1); a plain one leaves after 4 seconds. Undo's
-    message keeps its own time, 10 s in Items' several at once, 8 s on
-    Home and 5 s in the gallery, and has no ×.
+    message is the one with a button that goes by itself, after 10
+    seconds wherever it shows (`UNDO_MS`), since the change it undoes
+    settles as it goes: the gallery sends a removal only then. Its ×
+    settles it at once, as the time would.
   - **Any message's timer waits** while the pointer or focus is on it,
     and runs again once both have left.
   - **It never covers what is pinned at the foot.** What is pinned sets

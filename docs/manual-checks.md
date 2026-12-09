@@ -3235,7 +3235,10 @@ Paper is checked first because it must not change at all.
     an export refused; in a browser, the pointer over it or focus in it
     holds it there until both have left.
   - **Undo's message,** Items' Set category, sits in the same place,
-    above a bar and a dialog's buttons, and keeps its own time.
+    above a bar and a dialog's buttons. It goes by itself after 10
+    seconds, as Home's and the gallery's do, since the change settles as
+    it goes; its ×, a fingertip each way, ends it at once. In an item's
+    gallery, Remove an image, then ×: the image is gone after a reload.
 - **MC-1579** *(ADR-090, amended December 2026, R4; #543, #486)* A save
   says so, on a phone, as the demo Owner on Your account: under Language,
   "Saves as soon as you choose."; choose 简体中文 and 语言已保存。 shows
@@ -4270,7 +4273,7 @@ The pages, in a private window unless a check says otherwise.
   opened …, its row opening it. Dismiss, under the foot: the card goes, focus moves to the greeting at the
   top of Home, and a message says What you can do here stays on Your
   account, with Undo. Tab once: Undo has focus, and the message stays
-  while it does, or while the pointer is on it, well past its eight
+  while it does, or while the pointer is on it, well past its ten
   seconds, and still once the pointer has passed over it and gone. Undo brings the card back, focus on its title (Tab moves on
   from there), and a reload keeps it. Dismiss
   again and reload: Home as usual. As an Admin of the demo team, invite
@@ -9916,3 +9919,6 @@ first.
   their quantities as the page does: MC-R132 walks both.
 - 2026-12-08: ADR-090's review (S6a), a menu's entry and a picker's
   option keep 48 px on a phone, 44 on a tablet: MC-1542 extended.
+- 2026-12-08: ADR-090's review (S5a), Undo's message gains every
+  message's × and one length, 10 seconds, on Home, in Items and in the
+  gallery: MC-1578 extended, Home's welcome check reworded.

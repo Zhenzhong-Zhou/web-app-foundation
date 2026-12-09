@@ -28,12 +28,6 @@ import { useSubmit } from '../lib/use-submit';
 import { CategorySelect } from './category-select';
 import { MAX_AT_ONCE, NOT_CHOSEN } from './item-list';
 
-/**
- * How long a change's message offers Undo (ADR-092), while neither focus
- * nor the pointer is on it, which holds it (WCAG 2.2.1).
- */
-const UNDO_MS = 10_000;
-
 /** A change just made: what its message says, and the values before. */
 interface Changed {
   key: number;
@@ -272,12 +266,11 @@ export function SeveralAtOnce({
         />
       )}
 
-      {/* Its own timer, held while focus or the pointer is on it and run
+      {/* Undo's time, held while focus or the pointer is on it and run
           again once both have left; one per change. */}
       <UndoSnackbar
         key={changed?.key}
         open={changed !== null}
-        autoHideDuration={UNDO_MS}
         onClose={(_event, reason) => {
           // A click elsewhere is somebody carrying on, not deciding.
           if (reason !== 'clickaway') setChanged(null);

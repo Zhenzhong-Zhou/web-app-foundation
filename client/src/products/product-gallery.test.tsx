@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { server } from '../test/setup';
 import { deploy, OUTDATED, outdatedRefusal } from '../test/version';
@@ -41,5 +42,42 @@ describe('ProductGallery, a photo refused as outdated', () => {
 
     await deploy({ urgent: true });
     expect(screen.getByText(OUTDATED)).toBeVisible();
+  });
+});
+
+/**
+ * A removal waits out its Undo before it is sent (ADR-062); its message's
+ * Close lets it go at once, as the time running out would (S5a).
+ */
+describe('ProductGallery, a removal', () => {
+  const IMAGE = { fileId: 'file-1', position: 0, sizes: {} };
+
+  it('is sent at once when its message is closed', async () => {
+    const removed = vi.fn();
+    server.use(
+      http.delete('/api/v1/products/product-1/images/file-1', () => {
+        removed();
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <ProductGallery
+        productId="product-1"
+        productName="Calm Blend"
+        images={[IMAGE]}
+        canEdit
+      />,
+    );
+
+    await user.click(
+      screen.getAllByRole('button', { name: /^Options for / })[0],
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove' }));
+    expect(await screen.findByText('Image removed')).toBeVisible();
+    expect(removed).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await vi.waitFor(() => expect(removed).toHaveBeenCalledTimes(1));
   });
 });
