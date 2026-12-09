@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import type { Transaction } from '../../database/database.module';
@@ -16,7 +16,8 @@ export interface DocumentLanguages {
  * The languages a document for this partner prints in (ADR-054): the
  * partner's pair when it has one, else the organization's. Never half of
  * each: a partner with no first language takes the organization's whole
- * pair.
+ * pair. No partner, as goods lent to our own people have (ADR-099, R9),
+ * takes the organization's.
  *
  * Read inside the caller's transaction at the moment the paper becomes a
  * document, a shipment at ship and an invoice at issue, and stored on it,
@@ -27,7 +28,7 @@ export interface DocumentLanguages {
 export async function documentLanguages(
   tx: Transaction,
   organizationId: string,
-  partnerId: string,
+  partnerId: string | null,
 ): Promise<DocumentLanguages> {
   const [row] = await tx
     .select({
@@ -41,7 +42,7 @@ export async function documentLanguages(
       partners,
       and(
         eq(partners.organizationId, organizations.id),
-        eq(partners.id, partnerId),
+        partnerId ? eq(partners.id, partnerId) : sql`false`,
       ),
     )
     .where(eq(organizations.id, organizationId));

@@ -8,10 +8,13 @@ import {
 } from '../src/database/database.module';
 import { auditLog, lots, productVariants } from '../src/database/schema';
 import { runInTenantContext } from '../src/database/tenant-context';
+import { lentRecordDocument } from '../src/modules/loans/lent-record-document';
+import { LentRecordPrintService } from '../src/modules/loans/lent-record-print.service';
 import { returnAuthorizationDocument } from '../src/modules/return-authorizations/return-authorization-document';
 import type { ReturnAuthorizationPrint } from '../src/modules/return-authorizations/return-authorization-print.service';
 import { supplierReturnDocument } from '../src/modules/supplier-returns/supplier-return-document';
 import { SupplierReturnPrintService } from '../src/modules/supplier-returns/supplier-return-print.service';
+import { todayFor } from './utils/code-facts';
 import { wordsOf } from './utils/document-words';
 import {
   addMember,
@@ -23,15 +26,17 @@ import {
   customRole,
   registerOrganization,
 } from './utils/fixtures';
+import { receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { shippedSale } from './utils/sales';
 
 /**
  * The three documents ADR-071 adds as PDFs: the purchase order, the pro
- * forma invoice and the return authorization; and ADR-098's supplier
- * return. What is on the page is checked by hand (MC-2509 to MC-2511,
- * MC-4405); these hold the routes to their rules: who gets which, what is
- * refused, what is recorded, and each field the paper reads.
+ * forma invoice and the return authorization; ADR-098's supplier return;
+ * and ADR-099's Goods on loan. What is on the page is checked by hand
+ * (MC-2509 to MC-2511, MC-4405, MC-4608); these hold the routes to their
+ * rules: who gets which, what is refused, what is recorded, and each
+ * field the paper reads.
  */
 describe('Documents as PDF (e2e)', () => {
   let app: INestApplication;
@@ -783,6 +788,360 @@ describe('Documents as PDF (e2e)', () => {
         code: 'item_name_missing',
         details: { productId: await productOf(syrup) },
       });
+    });
+  });
+
+  describe('Goods on loan', () => {
+    /** The day `days` after a YYYY-MM-DD day. */
+    function dayFrom(day: string, days: number): string {
+      const date = new Date(`${day}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+
+    /**
+     * Acme Retail at its address; two sites, the goods at North depot's
+     * Shelf A: Vitamin C by lot, VC-0402, and a display stand without
+     * lots. A record raised for Acme, for a show, with their reference, a
+     * contact and a note.
+     */
+    async function lentWorld(slug: string) {
+      const org = await registerOrganization(app, slug);
+      const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+      await org.agent
+        .post(`/v1/partners/${acme}/addresses`)
+        .send({
+          line1: '88 Harbour Road',
+          city: 'Richmond',
+          region: 'BC',
+          postalCode: 'V6X 1A1',
+          country: 'CA',
+        })
+        .expect(201);
+      await createLocation(org.agent, { type: 'site', name: 'Main' });
+      const north = await createLocation(org.agent, {
+        type: 'site',
+        name: 'North depot',
+      });
+      await org.agent
+        .put(`/v1/locations/${north}/address`)
+        .send({ line1: '42 Depot Road', city: 'Prince George', country: 'CA' })
+        .expect(204);
+      const shelf = await createLocation(org.agent, {
+        type: 'shelf',
+        name: 'Shelf A',
+        parentId: north,
+      });
+      const vitamin = await createVariant(org.agent, {
+        type: 'good',
+        name: 'Vitamin C',
+        variant: { sku: 'VITC-100', unitOfMeasure: 'each', tracksLots: true },
+      });
+      const stand = await createVariant(org.agent, {
+        type: 'good',
+        name: 'Display stand',
+        variant: { sku: 'STAND-01', unitOfMeasure: 'each' },
+      });
+      const today = await todayFor(db, org.organizationId);
+      const expires = dayFrom(today, 400);
+      await receive(org.agent, vitamin, shelf, '20', {
+        code: 'VC-0402',
+        expiresAt: expires,
+      });
+      await receive(org.agent, stand, shelf, '3');
+
+      const raise = async (payload: object = {}) =>
+        body<{ lentRecord: { id: string; number: string } }>(
+          await org.agent
+            .post('/v1/lent-records')
+            .send({
+              partnerId: acme,
+              purpose: 'show',
+              contact: 'Li Wei · 604-555-0142',
+              expectedBack: dayFrom(today, 10),
+              theirReference: 'REP-4471',
+              note: 'Bring back the case too',
+              lines: [
+                { variantId: vitamin, quantity: '12' },
+                { variantId: stand, quantity: '1' },
+              ],
+              ...payload,
+            })
+            .expect(201),
+        ).lentRecord;
+
+      return { org, acme, north, shelf, vitamin, stand, today, expires, raise };
+    }
+
+    /** The paper as its route reads it, in the organization's context. */
+    function printOf(org: Org, id: string) {
+      return runInTenantContext(
+        { userId: org.userId, organizationId: org.organizationId },
+        () => app.get(LentRecordPrintService).read(id),
+      );
+    }
+
+    it('draws one for whoever may see the record, and another organization’s not at all (R9, A3)', async () => {
+      const { org, raise } = await lentWorld('alpha');
+      const beta = await registerOrganization(app, 'beta');
+      const record = await raise();
+
+      // Stock seen, and nothing else: no price is on it to hide.
+      await customRole(app, org.organizationId, 'Stock viewer', ['stock.view']);
+      const viewer = await addMember(
+        app,
+        org,
+        'viewer@alpha.example.com',
+        'Stock viewer',
+      );
+      const shown = await viewer
+        .get(`/v1/lent-records/${record.id}/pdf`)
+        .responseType('blob')
+        .expect(200);
+      expect(shown.headers['content-type']).toBe('application/pdf');
+      expect(shown.headers['content-disposition']).toMatch(
+        /^inline; filename="LN-000001\.pdf"/,
+      );
+      expect(isPdf(shown)).toBe(true);
+      const saved = await pdf(
+        org,
+        `/v1/lent-records/${record.id}/pdf?download=1`,
+      );
+      expect(saved.headers['content-disposition']).toMatch(/^attachment;/);
+
+      // Without stock.view, refused; another organization's, not found.
+      await customRole(app, org.organizationId, 'Sales desk', ['orders.view']);
+      const desk = await addMember(
+        app,
+        org,
+        'desk@alpha.example.com',
+        'Sales desk',
+      );
+      await desk.get(`/v1/lent-records/${record.id}/pdf`).expect(403);
+      await beta.agent.get(`/v1/lent-records/${record.id}/pdf`).expect(404);
+    });
+
+    it('prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)', async () => {
+      const { org, north, shelf, today, expires, raise } =
+        await lentWorld('alpha');
+      const record = await raise();
+      const english = documentText('en', null, 'CA', 'UTC');
+      const words = async (id = record.id) =>
+        wordsOf(lentRecordDocument(await printOf(org, id), english));
+
+      // To hand over: the items and how many, no lot yet, from no site
+      // guessed among two.
+      const raised = await printOf(org, record.id);
+      const before = await words();
+      for (const field of [
+        'Goods on loan',
+        'LN-000001',
+        `Date ${english.dayOf(raised.createdAt)}`,
+        'Your reference REP-4471',
+        'FROM',
+        raised.seller.name,
+        'HELD BY',
+        'Acme Retail',
+        '88 Harbour Road',
+        'Richmond, BC, V6X 1A1',
+        'Li Wei · 604-555-0142',
+        'WHY',
+        'For a show',
+        'EXPECTED BACK',
+        english.day(dayFrom(today, 10)),
+        'Vitamin C',
+        'VITC-100',
+        'Display stand',
+        'STAND-01',
+        'Quantity',
+        '12 each',
+        '1 each',
+        'Note: Bring back the case too',
+        `These goods remain the property of ${raised.seller.name}. They are lent, not sold, and are to be given back by the day above.`,
+        'HANDED OVER BY',
+        'RECEIVED BY',
+        'Name in print',
+        'Signature',
+      ]) {
+        expect(before, field).toContain(field);
+      }
+      expect(
+        raised.lines.map((line) => [line.sku, line.lotCode, line.quantity]),
+      ).toEqual([
+        ['STAND-01', null, '1.0000'],
+        ['VITC-100', null, '12.0000'],
+      ]);
+      expect(before).not.toContain('VC-0402');
+      expect(before).not.toContain('Still with you');
+      expect(before).not.toContain('North depot');
+      // No price, no value, nowhere: not in the read, not on the paper.
+      expect(JSON.stringify(raised)).not.toMatch(
+        /price|currency|amount|value/i,
+      );
+      expect(before).not.toMatch(/\$|CAD/);
+
+      // Handed over: each lot with its expiry and how many left, from the
+      // site the goods left, the name typed at Hand over on its line.
+      await org.agent
+        .post(`/v1/lent-records/${record.id}/hand-over`)
+        .send({ fromLocationId: north, receivedBy: 'W. Li' })
+        .expect(204);
+      const lent = await printOf(org, record.id);
+      const after = await words();
+      for (const field of [
+        'Lent',
+        'VC-0402',
+        english.day(expires),
+        '12 each',
+        'North depot',
+        '42 Depot Road',
+        'W. Li',
+      ]) {
+        expect(after, field).toContain(field);
+      }
+      expect(after).not.toContain('Still with you');
+      expect(
+        lent.lines.map((line) => [
+          line.sku,
+          line.lotCode,
+          line.quantity,
+          line.back,
+          line.stillWithThem,
+        ]),
+      ).toEqual([
+        ['STAND-01', null, '1.0000', '0.0000', '1.0000'],
+        ['VITC-100', 'VC-0402', '12.0000', '0.0000', '12.0000'],
+      ]);
+      expect(lent.settledInPart).toBe(false);
+
+      // 8 back, and the stand handed out at the show: the holder's
+      // statement, the stand neither back nor still with them.
+      const lines = body<{
+        lentRecord: {
+          lines: { id: string; sku: string; lots: { lotId: string }[] }[];
+        };
+      }>(await org.agent.get(`/v1/lent-records/${record.id}`).expect(200))
+        .lentRecord.lines;
+      const lineOf = (sku: string) => lines.find((line) => line.sku === sku)!;
+      await org.agent
+        .post(`/v1/lent-records/${record.id}/take-back`)
+        .send({
+          piles: [
+            {
+              lineId: lineOf('VITC-100').id,
+              lotId: lineOf('VITC-100').lots[0].lotId,
+              quantity: '8',
+              condition: 'good',
+              toLocationId: shelf,
+            },
+          ],
+        })
+        .expect(204);
+      await org.agent
+        .post(`/v1/lent-records/${record.id}/close`)
+        .send({
+          piles: [
+            {
+              lineId: lineOf('STAND-01').id,
+              quantity: '1',
+              outcome: 'handed_out',
+            },
+          ],
+        })
+        .expect(204);
+      const settled = await printOf(org, record.id);
+      const statement = await words();
+      expect(statement).toContain('Back');
+      expect(statement).toContain('Still with you');
+      expect(
+        settled.lines.map((line) => [
+          line.sku,
+          line.quantity,
+          line.back,
+          line.stillWithThem,
+        ]),
+      ).toEqual([
+        ['STAND-01', '1.0000', '0.0000', '0.0000'],
+        ['VITC-100', '12.0000', '8.0000', '4.0000'],
+      ]);
+      expect(settled.settledInPart).toBe(true);
+
+      // Cancelled, it says so, and nothing is to be signed for.
+      const other = await raise();
+      await org.agent.post(`/v1/lent-records/${other.id}/cancel`).expect(204);
+      const cancelled = await words(other.id);
+      expect(cancelled).toContain('CANCELLED — nothing is lent on this record');
+      expect(cancelled).not.toContain('RECEIVED BY');
+      expect(cancelled).not.toContain('These goods remain the property');
+    });
+
+    it('prints in the holder’s two languages, its items named in each, our own people’s in the organization’s, and refuses one a required name is missing for (R9, ADR-054)', async () => {
+      const { org, acme, vitamin, raise } = await lentWorld('alpha');
+      await org.agent
+        .patch(`/v1/partners/${acme}`)
+        .send({ documentLanguage: 'zh-Hans', documentSecondLanguage: 'en' })
+        .expect(204);
+      await org.agent
+        .patch('/v1/organization')
+        .send({ documentLanguage: 'fr-CA' })
+        .expect(204);
+      const productOf = async (variantId: string) =>
+        (
+          await db
+            .select({ productId: productVariants.productId })
+            .from(productVariants)
+            .where(eq(productVariants.id, variantId))
+        )[0].productId;
+      await org.agent
+        .put(`/v1/products/${await productOf(vitamin)}/translations`)
+        .send({ translations: [{ locale: 'zh-Hans', name: '维生素C' }] })
+        .expect(204);
+      const record = await raise();
+
+      const print = await printOf(org, record.id);
+      expect([print.language, print.secondLanguage]).toEqual(['zh-Hans', 'en']);
+      expect(
+        print.lines
+          .filter((line) => line.sku === 'VITC-100')
+          .map((line) => [line.description, line.secondDescription]),
+      ).toEqual([['维生素C', 'Vitamin C']]);
+      const words = wordsOf(
+        lentRecordDocument(
+          print,
+          documentText(print.language, print.secondLanguage, 'CA', 'UTC'),
+        ),
+      );
+      expect(words).toContain('借出单 / Goods on loan');
+      // The day once, as both read it.
+      expect(words).toContain(print.expectedBack);
+      expect(words).not.toMatch(/\d{4}年/);
+
+      // Our own people hold it: the organization's languages, their words.
+      const ours = await raise({
+        partnerId: undefined,
+        whoAndWhere: 'Maria, sales car',
+        theirReference: undefined,
+      });
+      const own = await printOf(org, ours.id);
+      expect([own.language, own.secondLanguage]).toEqual(['fr-CA', null]);
+      expect(own.holderName).toBeNull();
+      expect(own.holderAddress).toBeNull();
+      expect(
+        wordsOf(
+          lentRecordDocument(own, documentText('fr-CA', null, 'CA', 'UTC')),
+        ),
+      ).toContain('Maria, sales car');
+
+      // Required in Chinese, the stand has no Chinese name: refused, as
+      // the purchase order is, with the way to the item (ADR-054).
+      await org.agent
+        .patch('/v1/organization')
+        .send({ requiredNameLanguages: ['zh-Hans'] })
+        .expect(204);
+      const refused = await org.agent
+        .get(`/v1/lent-records/${record.id}/pdf`)
+        .expect(409);
+      expect(body<{ code: string }>(refused).code).toBe('item_name_missing');
     });
   });
 });

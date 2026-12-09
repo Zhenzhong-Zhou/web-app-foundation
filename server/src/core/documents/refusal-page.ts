@@ -14,8 +14,9 @@ import { escapeHtml } from '../../shared/mail/escape-html';
  * Each document's own page in the app, the way back from its PDF's
  * refusal (ADR-071, amended for #526): the order for the order's four,
  * the purchase order, the pro forma and the packing slip; the invoice,
- * the credit note, the return authorization and the supplier return for
- * theirs. Its 404's title is the app's own where the app has one.
+ * the credit note, the return authorization, the supplier return and the
+ * lent record for theirs. Its 404's title is the app's own where the app
+ * has one.
  */
 const DOCUMENT_PAGES = {
   '/orders/:id': {
@@ -67,6 +68,16 @@ const DOCUMENT_PAGES = {
     missing: t({
       id: 'documents.refusal.supplierReturnMissing',
       defaultMessage: 'This supplier return doesn’t exist',
+    }),
+  },
+  '/lent-records/:id': {
+    back: t({
+      id: 'documents.refusal.backToLentRecord',
+      defaultMessage: 'Back to the lent record',
+    }),
+    missing: t({
+      id: 'documents.refusal.lentRecordMissing',
+      defaultMessage: 'This lent record doesn’t exist',
     }),
   },
 } satisfies Record<string, { back: Translatable; missing: Translatable }>;

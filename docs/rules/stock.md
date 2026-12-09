@@ -421,6 +421,40 @@ file is kept is in the [README](README.md).
   [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
 
+## A lent record's paper, Goods on loan
+
+- **A lent record prints a paper to travel with the goods and be
+  signed:** its number and the day it was raised, the holder's own
+  reference, From, the organization at the site the goods leave from,
+  Held by, the partner at its address or our own people in their words,
+  and the contact; why and the day expected back; the note; a line
+  that the goods remain the organization's, lent and not sold, to be
+  given back by that day; and Handed over by and Received by, each a
+  name in print, a signature and a date, the name typed at Hand over on
+  Received by's line. To hand over, it lists each item and how many,
+  From the organization's one site; once handed over, each lot that
+  left, its expiry and how many, From the site Take from is in, and no
+  warning of a lot that expires before the day expected back; once
+  anything is back or closed, Back and Still with you beside each lot,
+  a lot closed being neither. Cancelled, it prints CANCELLED, with
+  neither the line nor the signing block.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
+  [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the eight once, its dates as YYYY-MM-DD" ·
+  MC-4608
+- **It has no price, so whoever may see the record may print it,** with
+  `stock.view`; another organization's is not found. It prints in the
+  holder's document languages, a label in each and its value once, or
+  the organization's for our own people, an item missing a required name
+  refused as on a purchase order. A refused link answers with a page
+  whose way back is the record.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R9, A3)" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the holder’s two languages, its items named in each, our own people’s in the organization’s, and refuses one a required name is missing for (R9, ADR-054)" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the eight routes" ·
+  MC-4608
+
 ## Borrowed records
 
 - **Another party's goods kept here are a record outside stock.** It

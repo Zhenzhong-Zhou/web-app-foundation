@@ -1,0 +1,51 @@
+Goods on loan
+LN-000012
+Date Nov 28, 2026
+Your reference REP-4471
+FROM
+Acme Naturals
+Main
+100 Main St
+Vancouver, BC, V5K 0A1
+CA
+HELD BY
+Acme Retail
+88 Harbour Road
+Vancouver, BC, V5K 0A1
+CA
+Li Wei · 604-555-0142
+WHY
+For a show
+EXPECTED BACK
+Dec 16, 2026
+Item
+Lot
+Expires
+Lent
+Back
+Still with you
+Vitamin C 500 mg, 100 tablets
+VITC-100
+VC-0402
+Mar 1, 2027
+12 each
+8
+4
+Note: Bring back the case too
+These goods remain the property of Acme Naturals. They are lent, not sold, and are to be given back by the day above.
+HANDED OVER BY
+ 
+Name in print
+ 
+Signature
+ 
+Date
+RECEIVED BY
+W. Li
+Name in print
+ 
+Signature
+ 
+Date
+Packing slip · SO-000017
+Page 1 of 2

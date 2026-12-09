@@ -3647,8 +3647,9 @@ await fetch(`${api}/v1/files/product-image`, {
   keeps the goods: the box says nothing needs to be sent back, and there
   is no label. Close or cancel one whose goods were coming back and print
   it again: no box points to a label, and there is none.
-- **MC-2512** *(ADR-071)* Every page's foot. On each of the seven
-  documents, the supplier return's (ADR-098) among them, the foot of
+- **MC-2512** *(ADR-071)* Every page's foot. On each of the eight
+  documents, the supplier return's (ADR-098) and Goods on loan
+  (ADR-099) among them, the foot of
   every page says what it is and its number, as Purchase
   order · PO-000045, and Page 1 of 2; for a customer in two languages,
   Page / 页码 1 / 2 (#747). Add lines to an order until its
@@ -6775,6 +6776,32 @@ them: one for a partner, and one for our own people.
   without See what is on hand and where finds no borrowed record. In
   Français: Bons d’emprunt, Bon d’emprunt, Emprunté, « Rien
   d’emprunté »; in 中文: 借入单, 借入中, 没有借入的货.
+- **MC-4608** *(R9, E5)* Goods on loan, the paper that travels with lent
+  goods, opened by its address until the record's page has Print. As
+  the demo Owner, raise a record for a partner with an address, For a
+  show, with their reference, a contact and a note, an item by lot and
+  one without, and open `/api/v1/lent-records/<id>/pdf`: Goods on loan
+  and its LN- number, the day it was raised and Your reference; From,
+  the organization; Held by, the partner at its address and the
+  contact; Why, For a show; Expected back, the day; each item with its
+  code in grey under it and how many, with its unit, and no lot yet;
+  the note; the boxed line "These goods remain the property of …
+  They are lent, not sold, and are to be given back by the day above.";
+  Handed over by and Received by, each with Name in print, Signature and
+  Date; no price anywhere. Hand it over with Received by typed, and open
+  it again: From names the site the goods left from, at its address, a
+  row for each lot with its expiry and Lent, and the name typed on
+  Received by's line. Take part back, and open it again: Back and Still
+  with you beside each row. A cancelled record reads CANCELLED, with no
+  boxed line and no signing block. Set the partner's documents to 中文
+  then English: each label in both, 借出单 / Goods on loan, 持有方 /
+  Held by, 仍在贵处 / Still with you, each value once, every date like
+  2026-12-05; a record held by our own people prints their words under
+  Held by, in the organization's document language. A role with See
+  what is on hand and where alone opens it; a role without gets a page
+  saying so, with Back to the lent record; an unknown id's page reads
+  "This lent record doesn't exist". In Français: Marchandises prêtées,
+  Prêteur, Détenu par, Retour prévu, Repris, Encore chez vous.
 
 ## Regressions
 
@@ -10061,3 +10088,5 @@ first.
 - 2026-12-09: ADR-099, borrowed records in the top bar's search,
   Recently opened and Home's tile Lent and borrowed · Borrowed: MC-4607
   added.
+- 2026-12-09: ADR-099, Goods on loan, a lent record's paper: MC-4608
+  added; MC-2512 counts eight documents.

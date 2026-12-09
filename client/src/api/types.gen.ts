@@ -10463,6 +10463,25 @@ export type LentRecordsControllerCancelV1Responses = {
 export type LentRecordsControllerCancelV1Response =
   LentRecordsControllerCancelV1Responses[keyof LentRecordsControllerCancelV1Responses];
 
+export type LentRecordDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/lent-records/{id}/pdf';
+};
+
+export type LentRecordDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type LentRecordDocumentsControllerPdfV1Response =
+  LentRecordDocumentsControllerPdfV1Responses[keyof LentRecordDocumentsControllerPdfV1Responses];
+
 export type BorrowedRecordsControllerListRecordsV1Data = {
   body?: never;
   path?: never;
