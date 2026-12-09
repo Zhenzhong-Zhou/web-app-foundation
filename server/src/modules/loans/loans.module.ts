@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { StockModule } from '../stock/stock.module';
+import { CloseService } from './close.service';
 import { HandOverService } from './hand-over.service';
 import { LentRecordsController } from './lent-records.controller';
 import { LentRecordsService } from './lent-records.service';
@@ -13,10 +14,15 @@ import { TakeBackService } from './take-back.service';
  */
 @Module({
   // For PermissionsService: whether the reader may see places (ADR-080);
-  // for StockService: Hand over, Take back and their undos write movements
-  // (ADR-023).
+  // for StockService: Hand over, Take back, Close and their undos write
+  // movements (ADR-023).
   imports: [AuthorizationModule, StockModule],
   controllers: [LentRecordsController],
-  providers: [LentRecordsService, HandOverService, TakeBackService],
+  providers: [
+    LentRecordsService,
+    HandOverService,
+    TakeBackService,
+    CloseService,
+  ],
 })
 export class LoansModule {}

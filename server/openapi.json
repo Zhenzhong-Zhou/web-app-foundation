@@ -994,6 +994,8 @@
                 "lent_record.taken_back",
                 "lent_record.take_back_undone",
                 "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1202,6 +1204,8 @@
                 "lent_record.taken_back",
                 "lent_record.take_back_undone",
                 "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1791,6 +1795,8 @@
                 "lent_record.taken_back",
                 "lent_record.take_back_undone",
                 "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1999,6 +2005,8 @@
                 "lent_record.taken_back",
                 "lent_record.take_back_undone",
                 "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -11701,6 +11709,72 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UndoTakeBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/close": {
+      "post": {
+        "operationId": "LentRecordsController_close_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-close": {
+      "post": {
+        "operationId": "LentRecordsController_undoClose_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoCloseDto"
               }
             }
           }
@@ -29668,6 +29742,9 @@
           "back": {
             "type": "string"
           },
+          "closed": {
+            "type": "string"
+          },
           "stillWithThem": {
             "type": "string"
           },
@@ -29684,6 +29761,7 @@
           "expiresAt",
           "quantity",
           "back",
+          "closed",
           "stillWithThem",
           "expired",
           "expiresBeforeDue"
@@ -29725,6 +29803,9 @@
           "back": {
             "type": "string"
           },
+          "closed": {
+            "type": "string"
+          },
           "stillWithThem": {
             "type": "string"
           }
@@ -29739,6 +29820,7 @@
           "freeNow",
           "lots",
           "back",
+          "closed",
           "stillWithThem"
         ]
       },
@@ -29818,6 +29900,82 @@
           "id",
           "takenAt",
           "takenByName",
+          "piles"
+        ]
+      },
+      "LentRecordClosePile": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "lost",
+              "damaged",
+              "handed_out"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "quantity",
+          "note"
+        ]
+      },
+      "LentRecordClose": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClosePile"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "closedByName",
           "piles"
         ]
       },
@@ -29956,6 +30114,12 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordTakeBack"
             }
+          },
+          "closes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClose"
+            }
           }
         },
         "required": [
@@ -29981,7 +30145,8 @@
           "undoneByName",
           "undoReason",
           "lines",
-          "takeBacks"
+          "takeBacks",
+          "closes"
         ]
       },
       "LentRecordEnvelope": {
@@ -30428,6 +30593,73 @@
           "reason"
         ]
       },
+      "ClosePileDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "lost",
+              "damaged",
+              "handed_out"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity",
+          "outcome"
+        ]
+      },
+      "CloseDto": {
+        "type": "object",
+        "properties": {
+          "piles": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosePileDto"
+            }
+          }
+        },
+        "required": [
+          "piles"
+        ]
+      },
+      "UndoCloseDto": {
+        "type": "object",
+        "properties": {
+          "closeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "closeId",
+          "reason"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -30658,6 +30890,8 @@
           "lent_record.taken_back",
           "lent_record.take_back_undone",
           "lent_record.lots_started",
+          "lent_record.goods_closed",
+          "lent_record.close_undone",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

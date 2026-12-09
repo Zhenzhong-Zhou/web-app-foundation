@@ -15,7 +15,13 @@ type Movement = typeof stockMovements.$inferSelect;
 /** What a row in brings back, as shippedAt reads it. */
 type Returning = Pick<
   Movement,
-  'id' | 'variantId' | 'lotId' | 'quantity' | 'referenceType' | 'referenceId'
+  | 'id'
+  | 'variantId'
+  | 'lotId'
+  | 'quantity'
+  | 'referenceType'
+  | 'referenceId'
+  | 'reversesMovementId'
 >;
 
 /** A movement's id after every other: uuidv7's last. */
@@ -391,12 +397,12 @@ async function valueInbound(
     }
 
     default: {
-      // An inbound adjustment. A voided shipment's reversal, and a supplier
-      // return's ship back undone (ADR-098, R4), come back at the value
-      // they left with, late costs since included; found stock rides at its
-      // pool's average, since it was
-      // bought at the price its pool already carries, and waits for a cost
-      // while that pool does.
+      // An inbound adjustment. A voided shipment's reversal, a supplier
+      // return's ship back undone (ADR-098, R4), and a lent record's close
+      // undone (ADR-099, R5), come back at the value they left with, late
+      // costs since included; found stock rides at its pool's average,
+      // since it was bought at the price its pool already carries, and
+      // waits for a cost while that pool does.
       const reversed = comesBack(movement)
         ? await shippedAt(tx, organizationId, movement)
         : null;
@@ -495,7 +501,9 @@ export function shipmentsReversed(
  * return, and a voided shipment's or an undone ship back's adjustment.
  * One list, read by the cost a row in takes (comesBack) and the late
  * cost's walk (comesBackSql): a kind added to one alone would leave a late
- * cost in `issued` for stock back on the shelf, saying nothing.
+ * cost in `issued` for stock back on the shelf, saying nothing. Beside it,
+ * any row that names the movement it reverses (`reverses_movement_id`, a
+ * lent record's close undone: ADR-099, S13a), read by both the same way.
  */
 const COMES_BACK = {
   return: ['order_return'],
@@ -507,7 +515,9 @@ function comesBack(movement: {
   reason: string;
   referenceType: string | null;
   referenceId: string | null;
+  reversesMovementId: string | null;
 }): boolean {
+  if (movement.reversesMovementId !== null) return true;
   const named: readonly string[] | undefined =
     COMES_BACK[movement.reason as keyof typeof COMES_BACK];
   return (
@@ -520,7 +530,7 @@ function comesBack(movement: {
 
 /** comesBack in SQL, for the movement aliased `m`. */
 function comesBackSql(m: SQL): SQL {
-  return sql`(${sql.join(
+  return sql`(${m}.reverses_movement_id is not null or ${sql.join(
     Object.entries(COMES_BACK).map(
       ([reason, references]) =>
         sql`(${m}.reason = ${reason} and ${m}.reference_type in (${sql.join(
@@ -538,10 +548,12 @@ function comesBackSql(m: SQL): SQL {
  * for a supplier return's ship back undone (ADR-098, R4), the movements of
  * that return's latest ship back before it, the one it undoes: a return is
  * shipped back once at a time, and an undo makes it open again, so its ship
- * backs and undos take turns. One select of their ids, for the cost it
- * comes back at (shippedAt) and the late cost's walk (walkOf) alike, its
- * aliases its own, so the reference and the movement may name the caller's
- * row.
+ * backs and undos take turns (#825's 31). Or, by the movement itself, the
+ * one it names as reversed (`reverses_movement_id`): a lent record's close
+ * undone, each of its movements naming one the close made (ADR-099,
+ * S13a). One select of their ids, for the cost it comes back at
+ * (shippedAt) and the late cost's walk (walkOf) alike, its aliases its
+ * own, so the reference and the movement may name the caller's row.
  */
 export function movementsReversed(
   organizationId: string,
@@ -579,6 +591,12 @@ export function movementsReversed(
         order by latest.id desc
         limit 1
       )
+    union all
+    select undoing.reverses_movement_id
+    from stock_movements undoing
+    where undoing.organization_id = ${organizationId}::uuid
+      and undoing.id = ${movementId}
+      and undoing.reverses_movement_id is not null
   `;
 }
 
@@ -915,6 +933,7 @@ export async function valueAway(
         quantity: lot.quantity,
         referenceType: 'supplier_return',
         referenceId: supplierReturnId,
+        reversesMovementId: null,
       },
       false,
     );

@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import {
+  CLOSE_OUTCOMES,
+  type CloseOutcome,
   type LentPurpose,
   type LentRecordStatus,
   LOT_EXPIRIES,
@@ -29,7 +31,12 @@ export class LentRecordLot {
   quantity!: string;
   /** How many of it are back, by the take-backs still standing (R4). */
   back!: string;
-  /** Lent less back, worked out by the server (R4): what Take back offers. */
+  /** How many of it are closed, by the closes still standing (R5). */
+  closed!: string;
+  /**
+   * Lent less back less closed, worked out by the server (R4, R5): what
+   * Take back and Close offer.
+   */
   stillWithThem!: string;
   /** Expired by the organization's today (ADR-097, R1). */
   expired!: boolean;
@@ -64,9 +71,12 @@ export class LentRecordLine {
   lots!: LentRecordLot[];
   /** How many of it are back, its lots' together (R4); "0" before. */
   back!: string;
+  /** How many of it are closed, its lots' together (R5); "0" before. */
+  closed!: string;
   /**
    * How many of it are still with the holder, its lots' together: lent
-   * less back (R4). The record closes itself when every line's is none.
+   * less back less closed (R4, R5). The record closes itself when every
+   * line's is none.
    */
   stillWithThem!: string;
 }
@@ -97,6 +107,32 @@ export class LentRecordTakeBack {
   takenAt!: Date;
   takenByName!: string;
   piles!: LentRecordTakeBackPile[];
+}
+
+/** What a close took of one lot, and how it ended (R5). */
+export class LentRecordClosePile {
+  lineId!: string;
+  /** The code as the record keeps it. */
+  sku!: string;
+  /** Null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  quantity!: string;
+  @ApiProperty({ enum: CLOSE_OUTCOMES })
+  outcome!: CloseOutcome;
+  /** What happened: required for lost or damaged. */
+  note!: string | null;
+}
+
+/**
+ * A close still standing (R5): when, by whom, and what will not come back.
+ * The last first; each may be undone by its id.
+ */
+export class LentRecordClose {
+  id!: string;
+  closedAt!: Date;
+  closedByName!: string;
+  piles!: LentRecordClosePile[];
 }
 
 export class LentRecordDetail {
@@ -133,6 +169,8 @@ export class LentRecordDetail {
   lines!: LentRecordLine[];
   /** Its take-backs still standing, the last first; an undone one is not. */
   takeBacks!: LentRecordTakeBack[];
+  /** Its closes still standing, the last first; an undone one is not. */
+  closes!: LentRecordClose[];
 }
 
 export class LentRecordEnvelope {

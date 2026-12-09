@@ -634,10 +634,13 @@ export class LotTraceService {
    * Everyone who received any of these lots, and what came back.
    *
    * A shipment reaches its customer through its order; a sample through the
-   * recipient it was checked against (ADR-042); a return through its order. A
-   * shipment or sample with no recipient on record is kept, with the partner
-   * left empty: a recall has to know how much went somewhere it cannot name.
-   * A voided shipment is left out: it was recorded, but nothing left. Each
+   * recipient it was checked against (ADR-042), or, for goods lent and closed
+   * as handed out, through the lent record it names, its holder (ADR-099,
+   * R5, F54); a return through its order. A shipment or sample with no
+   * recipient on record is kept, with the partner left empty: a recall has
+   * to know how much went somewhere it cannot name. A voided shipment is
+   * left out: it was recorded, but nothing left; so is a sample whose close
+   * was undone, a movement naming it as the one it reverses (S13a). Each
    * says the day it first left for them, as a recall letter needs.
    *
    * A row is one partner, order, lot and SKU, and the code the lot had
@@ -712,10 +715,16 @@ export class LotTraceService {
         left join orders o
           on o.id = coalesce(s.order_id, r.order_id)
           and o.organization_id = ${organizationId}::uuid
+        -- Goods lent and closed as handed out: the record's holder (F54).
+        left join lent_records lr
+          on sm.reference_type = 'lent_record'
+          and lr.id = sm.reference_id
+          and lr.organization_id = ${organizationId}::uuid
         left join partners p
           on p.id = coalesce(
             o.partner_id,
-            case when sm.reference_type = 'partner' then sm.reference_id end
+            case when sm.reference_type = 'partner' then sm.reference_id end,
+            lr.partner_id
           )
           and p.organization_id = ${organizationId}::uuid
         where sm.organization_id = ${organizationId}::uuid
@@ -725,6 +734,13 @@ export class LotTraceService {
           -- receive anything. True for samples and returns, which have no
           -- shipment row to join.
           and s.voided_at is null
+          -- Nor did a sample whose close was undone (ADR-099, S13a).
+          and not exists (
+            select 1
+            from stock_movements undoing
+            where undoing.reverses_movement_id = sm.id
+              and undoing.organization_id = ${organizationId}::uuid
+          )
         group by p.id, p.name, o.id, o.number, o.reference, o.is_sample,
           l.id, l.code, l.supplier_lot, l.is_assigned, m.code_then, sm.sku
         order by p.name nulls last, o.number nulls last, l.code,

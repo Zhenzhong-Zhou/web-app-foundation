@@ -312,8 +312,8 @@ export class HandOverService {
    * its note. The record is to hand over again, its hand-over kept with
    * who undid it, when and why; what left is no longer its.
    *
-   * Refused once anything is back, and once Start tracking lots has put
-   * what left with no lot into its start lot (F62): the movements no
+   * Refused once anything is back or closed, and once Start tracking lots
+   * has put what left with no lot into its start lot (F62): the movements no
    * longer match the stock at the holder's place, so the goods are taken
    * back instead.
    */
@@ -505,14 +505,36 @@ function notLent(row: Locked) {
 }
 
 /**
- * Undo hand-over is refused once anything is back (R3, E11): the goods
- * already back are undone first, the last first, or the rest taken back.
+ * Undo hand-over is refused once anything is back or closed (R3, E11;
+ * F62): the goods already back are undone first, the last first, or the
+ * rest taken back; a close is undone first.
  */
 async function assertNothingBack(
   tx: Transaction,
   organizationId: string,
   row: Locked,
 ): Promise<void> {
+  const { rows: closed } = await tx.execute(sql`
+    select 1
+    from lent_record_closes c
+    where c.organization_id = ${organizationId}::uuid
+      and c.lent_record_id = ${row.id}::uuid
+      and c.undone_at is null
+    limit 1
+  `);
+  if (closed.length) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'loans.undoHandOver.closed',
+          defaultMessage:
+            'Goods on {number} are already closed as not coming back, so its hand-over can no longer be undone. Take the rest back, or undo the close first.',
+        },
+        { number: row.number },
+      ),
+    );
+  }
+
   const { rows } = await tx.execute(sql`
     select 1
     from lent_record_take_backs tb

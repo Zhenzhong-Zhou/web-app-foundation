@@ -6,6 +6,25 @@ how to read the diagram.
 
 ```mermaid
 erDiagram
+  lent_record_close_lots {
+    uuid id PK
+    uuid close_id FK
+    uuid lent_record_line_id FK
+    uuid lot_id FK
+    text outcome
+    text note
+    uuid movement_id FK
+    numeric(18,4) quantity
+  }
+  lent_record_closes {
+    uuid id PK
+    uuid lent_record_id FK
+    uuid closed_by FK
+    timestamptz created_at
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
+  }
   lent_record_lines {
     uuid id PK
     uuid lent_record_id FK
@@ -63,6 +82,13 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  lent_record_close_lots }o--|| lent_record_closes : "close_id"
+  lent_record_close_lots }o--|| lent_record_lines : "lent_record_line_id"
+  lent_record_close_lots }o--o| lots : "lot_id"
+  lent_record_close_lots }o--|| stock_movements : "movement_id"
+  lent_record_closes }o--|| lent_records : "lent_record_id"
+  lent_record_closes }o--|| users : "closed_by"
+  lent_record_closes }o--o| users : "undone_by"
   lent_record_lines }o--|| lent_records : "lent_record_id"
   lent_record_lines }o--|| product_variants : "variant_id"
   lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"

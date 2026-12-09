@@ -216,14 +216,16 @@ file is kept is in the [README](README.md).
   their times; the record is to hand over again, its hand-over kept with
   who undid it, when and why. It needs a reason, and is refused where
   nothing is handed over; once anything is back, saying to take the rest
-  back or undo each take-back first; and once lot tracking has started
+  back or undo each take-back first; once anything is closed, saying to
+  take the rest back or undo the close first; and once lot tracking has started
   for an item that left with no lot, saying to take the goods back.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "undoes a hand-over by the movements it wrote, each lot back on the shelf it left, the record to hand over again; refused where nothing stands to undo (E11; #825’s 31)" ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)" ·
-  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **What each holder's place holds is what its records say is still with
-  that holder,** what left less what is back, walked over every record
+  that holder,** what left less what is back less what is closed, walked over every record
   by a test and by the demo's read-back.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)" ·
@@ -274,7 +276,8 @@ file is kept is in the [README](README.md).
   [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)"
 - **An item lent with no lot whose lot tracking starts** goes into the
   start lot at the holder's place, as at every place, and each record
-  handed over names that lot for what left and what is back; one with
+  handed over names that lot for what left, what is back and what is
+  closed; one with
   some of it still with the holder gains a line in its History, Lot
   tracking started, with the code, how many are still with them and
   the lot. Take back then asks for that lot, and the last take-back
@@ -284,6 +287,71 @@ file is kept is in the [README](README.md).
 - **Taking back and undoing are stock.move.**
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "is taken back and undone with stock.move alone, and never across organizations (A3)"
+
+## A lent record, closed
+
+- **What will not come back is closed, never left open:** for each line,
+  or each lot of it, how many and how it ended. Lost or damaged is a
+  correction out of the place that stands for the holder, its detail
+  lost or damaged and what happened required; handed out is a sample out
+  of it, what happened optional. Each names the record, never the
+  partner, and leaves at its pool's average, as any stock that leaves.
+  What happened is kept on the close and the move, never in History.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes 1 of 4 lent as lost at its pool’s average, 104.50 of 110.00, and its undo brings back what left, 110.00: the undo’s movement the mirror of the close’s, naming it (R5, S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "brings back what left when 10 more came in at 7.00 between: 180.00, not the day’s average; 3 then taken back leave it there (R5)"
+- **A sample may leave a holder's place, which is not available,** the
+  one exception to "a place not available is never the source of a
+  sample": the goods already left the building on the record. No other
+  move reaches it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)"
+- **Still with them is what left less what is back less what is
+  closed;** the record closes itself when nothing is still with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **Refused at its line, nothing moved:** more of a lot, or of an item
+  without lots, than is still with them, saying how many are; a lot the
+  record did not lend of that item, or one for an item without lots; a
+  line not on the record; lost or damaged with nothing said of what
+  happened; and a record not lent, saying why. The record is locked
+  before each save, as for a take-back.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **Undo a close brings back what it took to the holder's place,** one
+  movement for each the close made, the same item, lot and quantity, the
+  places swapped, each naming the one it reverses by its id, never
+  matched by their times; so it comes back at the value that left, with
+  every late cost given since, whichever came first, the cost, the close
+  or the undo. A record the close closed is lent again, and the close is
+  kept with who undid it, when and why. It needs a reason, and names the
+  close: one undone already, or another record's, is refused. A movement
+  is reversed at most once and never by itself, held by the database,
+  two undos sent at once included.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes 1 of 4 lent as lost at its pool’s average, 104.50 of 110.00, and its undo brings back what left, 110.00: the undo’s movement the mirror of the close’s, naming it (R5, S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the cost, then the close, then its undo: the 1 leaves at 5.00 and comes back at it" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the close, then the cost, then its undo: the 1 away carries 5.00 of the 50.00 and its undo brings 5.00 back" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the close, then its undo, then the cost: the cost follows the unit the undo brought back" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes, undoes and closes again, each undo reversing its own close; the database takes a movement reversed once and never by itself (S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "undoes a close once when two undos are sent at once, refusing the other, the pool where it was (S13a, E7)"
+- **A close made before the item's lot tracking started** names the
+  start lot from the start on, as what left does, and its undo brings
+  the goods back into that lot at the holder's place.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "undoes a close made before the item’s lot tracking started back into the start lot at the holder’s place, the close naming that lot (S2a, R5)"
+- **A recall reaches the holder of goods handed out,** through the
+  record the sample names: a lot's trace lists them among whoever
+  received it, and Movements names them as the sample's recipient; a
+  close undone is no longer a recipient. Goods still lent are at the
+  holder's place, which Where it is now names.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)"
+- **Closing and its undo are stock.adjust,** the right that corrects a
+  count, never stock.move alone.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "is closed and undone with stock.adjust, never with stock.move alone, and never across organizations (A3)"
 
 ## A code's figures
 

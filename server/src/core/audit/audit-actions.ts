@@ -213,6 +213,13 @@ export const AUDIT_ACTIONS = {
    * tracking lots, one for each record it changes, in its transaction.
    */
   LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
+  /**
+   * What will not come back closed (R5): carries what, and how it ended,
+   * lost, damaged or handed out; what happened stays out.
+   */
+  LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
+  /** A close undone (R5); the reason stays out. */
+  LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

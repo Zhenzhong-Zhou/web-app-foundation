@@ -743,6 +743,13 @@
       "when": 1796843522947,
       "tag": "0105_lent_take_back",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796845744477,
+      "tag": "0106_lent_close",
+      "breakpoints": true
     }
   ]
 }

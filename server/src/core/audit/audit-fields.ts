@@ -482,6 +482,17 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.damaged', defaultMessage: 'Damaged' }),
     read: 'text',
   },
+  // What a lent record's close wrote off as lost, or handed out as a
+  // sample (ADR-099, R5), each code and how many, beside Items; damaged
+  // is the field above.
+  lost: {
+    name: t({ id: 'audit.field.lost', defaultMessage: 'Lost' }),
+    read: 'text',
+  },
+  handedOut: {
+    name: t({ id: 'audit.field.handedOut', defaultMessage: 'Handed out' }),
+    read: 'text',
+  },
   // How many of a code are still with a lent record's holder, put into
   // the start lot as the code's lot tracking starts (ADR-099, S2a).
   stillWithThem: {

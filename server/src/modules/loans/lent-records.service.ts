@@ -12,6 +12,7 @@ import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
+  type CloseOutcome,
   type LentPurpose,
   lentRecordLines,
   lentRecords,
@@ -27,6 +28,7 @@ import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import type {
+  LentRecordClose,
   LentRecordDetail,
   LentRecordLine,
   LentRecordLot,
@@ -167,6 +169,7 @@ export class LentRecordsService {
           locale,
         ),
         takeBacks: await takeBacksOf(tx, organizationId, row.id),
+        closes: await closesOf(tx, organizationId, row.id),
       };
     });
   }
@@ -607,6 +610,7 @@ async function linesOf(
     variant_name: string | null;
     quantity: string;
     back: string;
+    closed: string;
     still_with_them: string;
   }>(sql`
     select lrl.id, lrl.variant_id, product_variants.product_id, lrl.sku,
@@ -614,6 +618,7 @@ async function linesOf(
       ${names.variantName} as variant_name,
       lrl.quantity::text as quantity,
       coalesce(g.back, 0)::numeric(18, 4)::text as back,
+      coalesce(g.closed, 0)::numeric(18, 4)::text as closed,
       coalesce(g.still, 0)::numeric(18, 4)::text as still_with_them
     from lent_record_lines lrl
     join product_variants
@@ -623,7 +628,8 @@ async function linesOf(
       on products.id = product_variants.product_id
       and products.organization_id = lrl.organization_id
     left join (
-      select f.line_id, sum(f.back) as back, sum(f.still) as still
+      select f.line_id, sum(f.back) as back, sum(f.closed) as closed,
+        sum(f.still) as still
       from (${recordLots(organizationId, lentRecordId)}) f
       group by f.line_id
     ) g on g.line_id = lrl.id
@@ -647,6 +653,7 @@ async function linesOf(
     freeNow: withFree ? (free.get(row.variant_id) ?? '0.0000') : null,
     lots: lots.get(row.id) ?? [],
     back: row.back,
+    closed: row.closed,
     stillWithThem: row.still_with_them,
   }));
 }
@@ -674,6 +681,7 @@ async function lotsOf(
     expires_at: string | null;
     quantity: string;
     back: string;
+    closed: string;
     still_with_them: string;
     expired: boolean;
     expires_before_due: boolean;
@@ -682,6 +690,7 @@ async function lotsOf(
       lt.code as lot_code, lt.expires_at::text as expires_at,
       f.lent::numeric(18, 4)::text as quantity,
       f.back::numeric(18, 4)::text as back,
+      f.closed::numeric(18, 4)::text as closed,
       f.still::numeric(18, 4)::text as still_with_them,
       not ${notExpired(today)} as expired,
       ${expiresBeforeDue(today, days)} as expires_before_due
@@ -701,6 +710,7 @@ async function lotsOf(
       expiresAt: row.expires_at,
       quantity: row.quantity,
       back: row.back,
+      closed: row.closed,
       stillWithThem: row.still_with_them,
       expired: row.expired,
       expiresBeforeDue: row.expires_before_due,
@@ -783,6 +793,75 @@ async function takeBacksOf(
     });
   }
   return takeBacks;
+}
+
+/**
+ * The record's closes still standing (R5), the last first, each with who
+ * recorded it and what will not come back, lot by lot: each may be undone
+ * by its id. An undone one is in History alone.
+ */
+async function closesOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordClose[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    id: string;
+    created_at: Date;
+    closed_by_name: string;
+    line_id: string;
+    sku: string;
+    lot_id: string | null;
+    lot_code: string | null;
+    quantity: string;
+    outcome: CloseOutcome;
+    note: string | null;
+  }>(sql`
+    select c.id, c.created_at, u.name as closed_by_name,
+      cl.lent_record_line_id as line_id, l.sku, cl.lot_id,
+      lt.code as lot_code, cl.quantity::text as quantity, cl.outcome,
+      cl.note
+    from lent_record_closes c
+    join users u on u.id = c.closed_by
+    join lent_record_close_lots cl
+      on cl.close_id = c.id
+      and cl.organization_id = ${org}
+    join lent_record_lines l
+      on l.id = cl.lent_record_line_id
+      and l.organization_id = ${org}
+    left join lots lt
+      on lt.id = cl.lot_id
+      and lt.organization_id = ${org}
+    where c.organization_id = ${org}
+      and c.lent_record_id = ${lentRecordId}::uuid
+      and c.undone_at is null
+    order by c.id desc, l.id, lt.code nulls first, cl.id
+  `);
+
+  const closes: LentRecordClose[] = [];
+  for (const row of rows) {
+    let close = closes.at(-1);
+    if (close?.id !== row.id) {
+      close = {
+        id: row.id,
+        closedAt: new Date(row.created_at),
+        closedByName: row.closed_by_name,
+        piles: [],
+      };
+      closes.push(close);
+    }
+    close.piles.push({
+      lineId: row.line_id,
+      sku: row.sku,
+      lotId: row.lot_id,
+      lotCode: row.lot_code,
+      quantity: row.quantity,
+      outcome: row.outcome,
+      note: row.note,
+    });
+  }
+  return closes;
 }
 
 /** What is free now of each item on a record, by its code (Stock's Free). */

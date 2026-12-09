@@ -11,7 +11,6 @@ import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import type { Transaction } from '../../database/database.module';
 import {
-  lentRecords,
   lentRecordTakeBackLots,
   lentRecordTakeBacks,
 } from '../../database/schema';
@@ -28,18 +27,17 @@ import type {
   UndoTakeBackDto,
 } from './dto/take-back.dto';
 import { assertOwnPlaces, type Locked, lockRecord } from './hand-over.service';
-import { recordLots } from './record-lots';
-
-/** A record's line as Take back reads it. */
-interface Line {
-  id: string;
-  variantId: string;
-  sku: string;
-  tracksLots: boolean;
-}
+import {
+  linesOf,
+  lotNotLent,
+  nothingWithThem,
+  overWithThem,
+  type RecordLine,
+  setStatus,
+} from './record-piles';
 
 /** A pile sent, held to its line. */
-type Pile = TakeBackPileDto & { line: Line };
+type Pile = TakeBackPileDto & { line: RecordLine };
 
 /**
  * Take back and its undo (ADR-099, R4, E1, E7, E11): goods come back on
@@ -316,40 +314,15 @@ function notLast(row: Locked) {
   );
 }
 
-/** A record's lines, each with whether its item moves by lot. */
-async function linesOf(
-  tx: Transaction,
-  organizationId: string,
-  lentRecordId: string,
-): Promise<Line[]> {
-  const { rows } = await tx.execute<{
-    id: string;
-    variant_id: string;
-    sku: string;
-    tracks_lots: boolean;
-  }>(sql`
-    select l.id, l.variant_id, l.sku, v.tracks_lots
-    from lent_record_lines l
-    join product_variants v
-      on v.id = l.variant_id
-      and v.organization_id = l.organization_id
-    where l.organization_id = ${organizationId}::uuid
-      and l.lent_record_id = ${lentRecordId}::uuid
-    order by l.id
-  `);
-  return rows.map((row) => ({
-    id: row.id,
-    variantId: row.variant_id,
-    sku: row.sku,
-    tracksLots: row.tracks_lots,
-  }));
-}
-
 /**
  * A pile held to the record (400): a line of it, and Damaged with what is
  * wrong (E1).
  */
-function heldToLine(row: Locked, lines: Line[], pile: TakeBackPileDto): Pile {
+function heldToLine(
+  row: Locked,
+  lines: RecordLine[],
+  pile: TakeBackPileDto,
+): Pile {
   const line = lines.find((one) => one.id === pile.lineId);
   if (!line) {
     throw new BadRequestException(
@@ -388,18 +361,8 @@ async function assertLotsLent(
   row: Locked,
   piles: Pile[],
 ): Promise<void> {
-  const { rows } = await tx.execute<{ line_id: string; lot_id: string }>(sql`
-    select distinct f.line_id, f.lot_id
-    from (${recordLots(organizationId, row.id)}) f
-    where f.lot_id is not null
-  `);
-  for (const pile of piles) {
-    const lent = pile.line.tracksLots
-      ? rows.some(
-          (one) => one.line_id === pile.line.id && one.lot_id === pile.lotId,
-        )
-      : !pile.lotId;
-    if (lent) continue;
+  const pile = await lotNotLent(tx, organizationId, row.id, piles);
+  if (pile) {
     throw new BadRequestException(
       t(
         {
@@ -428,36 +391,7 @@ async function assertWithThem(
   row: Locked,
   piles: Pile[],
 ): Promise<void> {
-  const values = sql.join(
-    piles.map(
-      (pile) =>
-        sql`(${pile.line.id}::uuid, ${pile.lotId ?? null}::uuid, ${pile.quantity}::numeric)`,
-    ),
-    sql`, `,
-  );
-  const { rows } = await tx.execute<{
-    sku: string;
-    lot_code: string | null;
-    still: string;
-  }>(sql`
-    select l.sku, lt.code as lot_code,
-      coalesce(f.still, 0)::numeric(18, 4)::text as still
-    from (values ${values}) as p(line_id, lot_id, quantity)
-    join lent_record_lines l
-      on l.id = p.line_id
-      and l.organization_id = ${organizationId}::uuid
-    left join (${recordLots(organizationId, row.id)}) f
-      on f.line_id = p.line_id
-      and f.lot_id is not distinct from p.lot_id
-    left join lots lt
-      on lt.id = p.lot_id
-      and lt.organization_id = ${organizationId}::uuid
-    group by p.line_id, p.lot_id, l.sku, lt.code, f.still
-    having sum(p.quantity) > coalesce(f.still, 0)
-    order by l.sku, lt.code
-    limit 1
-  `);
-  const [over] = rows;
+  const over = await overWithThem(tx, organizationId, row.id, piles);
   if (!over) return;
   const count = readableQuantity(over.still);
   throw new ConflictException(
@@ -475,36 +409,6 @@ async function assertWithThem(
       },
     ),
   );
-}
-
-/** Whether nothing of the record is still with them (R4). */
-async function nothingWithThem(
-  tx: Transaction,
-  organizationId: string,
-  lentRecordId: string,
-): Promise<boolean> {
-  const { rows } = await tx.execute<{ none: boolean }>(sql`
-    select coalesce(sum(f.still), 0) = 0 as none
-    from (${recordLots(organizationId, lentRecordId)}) f
-  `);
-  return rows[0].none;
-}
-
-async function setStatus(
-  tx: Transaction,
-  organizationId: string,
-  lentRecordId: string,
-  status: 'lent' | 'closed',
-): Promise<void> {
-  await tx
-    .update(lentRecords)
-    .set({ status })
-    .where(
-      and(
-        eq(lentRecords.organizationId, organizationId),
-        eq(lentRecords.id, lentRecordId),
-      ),
-    );
 }
 
 /** The record's last take-back still standing, by its id; null when none. */

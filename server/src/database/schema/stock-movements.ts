@@ -1,11 +1,13 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   check,
   index,
   numeric,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -124,6 +126,20 @@ export const stockMovements = pgTable(
     referenceId: uuid('reference_id'),
 
     note: text('note'),
+
+    /**
+     * The movement this one undoes, for a lent record's close undone
+     * (ADR-099, R5; S13a): the undo names each movement it reverses, so
+     * its value comes back by that movement's (valuation.ts, shippedAt),
+     * never matched by the order of times (#825's 31). Set by the server
+     * alone, through recordWithin, from the close's own movements read in
+     * the same transaction; in no request and no response. NO ACTION, never
+     * RESTRICT: an organization's deletion removes both rows in one
+     * statement.
+     */
+    reversesMovementId: uuid('reverses_movement_id').references(
+      (): AnyPgColumn => stockMovements.id,
+    ),
 
     /**
      * Not null. The movement *is* the record; @Audited (ADR-018) sits above it
@@ -251,5 +267,17 @@ export const stockMovements = pgTable(
       'stock_movements_adjustment_note_check',
       sql`${t.reason} <> 'adjustment' or (${t.note} is not null and length(btrim(${t.note})) > 0)`,
     ),
+
+    // An undo never names itself (S13a).
+    check(
+      'stock_movements_reverses_other_check',
+      sql`${t.reversesMovementId} <> ${t.id}`,
+    ),
+
+    // A movement is reversed at most once, two undos sent at once included,
+    // by the database itself (S13a); and what reverses one is found by it.
+    uniqueIndex('stock_movements_reverses_movement_key')
+      .on(t.reversesMovementId)
+      .where(sql`${t.reversesMovementId} is not null`),
   ],
 );

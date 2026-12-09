@@ -4522,6 +4522,7 @@ export type LentRecordLot = {
   expiresAt: string | null;
   quantity: string;
   back: string;
+  closed: string;
   stillWithThem: string;
   expired: boolean;
   expiresBeforeDue: boolean;
@@ -4537,6 +4538,7 @@ export type LentRecordLine = {
   freeNow: string | null;
   lots: Array<LentRecordLot>;
   back: string;
+  closed: string;
   stillWithThem: string;
 };
 
@@ -4556,6 +4558,23 @@ export type LentRecordTakeBack = {
   takenAt: string;
   takenByName: string;
   piles: Array<LentRecordTakeBackPile>;
+};
+
+export type LentRecordClosePile = {
+  outcome: 'lost' | 'damaged' | 'handed_out';
+  lineId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  quantity: string;
+  note: string | null;
+};
+
+export type LentRecordClose = {
+  id: string;
+  closedAt: string;
+  closedByName: string;
+  piles: Array<LentRecordClosePile>;
 };
 
 export type LentRecordDetail = {
@@ -4582,6 +4601,7 @@ export type LentRecordDetail = {
   undoReason: string | null;
   lines: Array<LentRecordLine>;
   takeBacks: Array<LentRecordTakeBack>;
+  closes: Array<LentRecordClose>;
 };
 
 export type LentRecordEnvelope = {
@@ -4689,6 +4709,23 @@ export type TakeBackDto = {
 
 export type UndoTakeBackDto = {
   takeBackId: string;
+  reason: string;
+};
+
+export type ClosePileDto = {
+  lineId: string;
+  lotId?: string;
+  quantity: string;
+  outcome: 'lost' | 'damaged' | 'handed_out';
+  note?: string;
+};
+
+export type CloseDto = {
+  piles: Array<ClosePileDto>;
+};
+
+export type UndoCloseDto = {
+  closeId: string;
   reason: string;
 };
 
@@ -4886,6 +4923,8 @@ export const AuditAction = {
   LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
   LENT_RECORD_TAKE_BACK_UNDONE: 'lent_record.take_back_undone',
   LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
+  LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
+  LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5584,6 +5623,8 @@ export type AuditControllerListV1Data = {
       | 'lent_record.taken_back'
       | 'lent_record.take_back_undone'
       | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5722,6 +5763,8 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.taken_back'
       | 'lent_record.take_back_undone'
       | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6072,6 +6115,8 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.taken_back'
       | 'lent_record.take_back_undone'
       | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6210,6 +6255,8 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.taken_back'
       | 'lent_record.take_back_undone'
       | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -10045,6 +10092,38 @@ export type LentRecordsControllerUndoTakeBackV1Responses = {
 
 export type LentRecordsControllerUndoTakeBackV1Response =
   LentRecordsControllerUndoTakeBackV1Responses[keyof LentRecordsControllerUndoTakeBackV1Responses];
+
+export type LentRecordsControllerCloseV1Data = {
+  body: CloseDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/close';
+};
+
+export type LentRecordsControllerCloseV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerCloseV1Response =
+  LentRecordsControllerCloseV1Responses[keyof LentRecordsControllerCloseV1Responses];
+
+export type LentRecordsControllerUndoCloseV1Data = {
+  body: UndoCloseDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-close';
+};
+
+export type LentRecordsControllerUndoCloseV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoCloseV1Response =
+  LentRecordsControllerUndoCloseV1Responses[keyof LentRecordsControllerUndoCloseV1Responses];
 
 export type LentRecordsControllerCancelV1Data = {
   body?: never;

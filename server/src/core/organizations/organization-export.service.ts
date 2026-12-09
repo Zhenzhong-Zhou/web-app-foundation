@@ -580,6 +580,11 @@ const GLOSSARY = [
       'from_location_id, to_location_id, reason — in stock_movements.csv, where stock left, where it arrived, and why. A lot change, reason lot_change, stays at one place and moves stock from lot_id into to_lot_id, lot_id empty when lot tracking started.',
   }),
   t({
+    id: 'organization.export.glossary.reverses',
+    defaultMessage:
+      'reverses_movement_id — in stock_movements.csv, the movement this one undoes, by its id in the same file: goods a lent record closed as not coming back, brought back by its undo. Empty for every other movement.',
+  }),
+  t({
     id: 'organization.export.glossary.shipmentPlace',
     defaultMessage:
       'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',

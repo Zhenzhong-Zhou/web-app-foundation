@@ -30,7 +30,7 @@ in `server/src/cli/table-diagrams.ts`, named as the ADRs' areas are.
 | [boms](boms.md) | `bom_lines`, `boms` |
 | [costs](costs.md) | `exchange_rates` |
 | [invoices](invoices.md) | `credit_note_lines`, `credit_note_taxes`, `credit_notes`, `invoice_line_taxes`, `invoice_lines`, `invoice_taxes`, `invoices` |
-| [loans](loans.md) | `lent_record_lines`, `lent_record_lots`, `lent_record_take_back_lots`, `lent_record_take_backs`, `lent_records` |
+| [loans](loans.md) | `lent_record_close_lots`, `lent_record_closes`, `lent_record_lines`, `lent_record_lots`, `lent_record_take_back_lots`, `lent_record_take_backs`, `lent_records` |
 | [locations](locations.md) | `locations` |
 | [numbering](numbering.md) | `document_numbering`, `document_sequences` |
 | [orders](orders.md) | `order_lines`, `order_returns`, `orders`, `pick_list_lines`, `pick_lists`, `shipments` |

@@ -127,6 +127,14 @@ export interface RecordMovementInput {
    */
   byRecord?: boolean;
   /**
+   * The movement this one undoes (ADR-099, R5; S13a): a lent record's close
+   * undone names each movement the close made, so it comes back at the
+   * value that left with it (valuation.ts). Set by the record's service
+   * alone, from the close's own movements read in its transaction, never
+   * from a body, so it never names another organization's row.
+   */
+  reversesMovementId?: string | null;
+  /**
    * What a receipt against a priced purchase line paid (ADR-048). Set by the
    * order that received it, never by a client — the movement endpoint's DTO
    * does not declare it, so the whitelist refuses one sent in a body.
@@ -374,12 +382,15 @@ export class StockService {
        * Stock leaving the business may not come from a location marked
        * unavailable: a retention bin, a quarantine shelf (ADR-042). Moving
        * stock out of one is still allowed — it is still ours — so only the
-       * source of a shipment or a sample is checked.
+       * source of a shipment or a sample is checked. One exception: a lent
+       * record's own move out of its holder's place, a close as handed out,
+       * since those goods left the building on the record (ADR-099, R5).
        */
       if (
         locationId === direction.from &&
         LEAVES_THE_BUSINESS.has(input.reason) &&
-        !location.isAvailable
+        !location.isAvailable &&
+        !(input.byRecord === true && location.holder !== null)
       ) {
         throw new ConflictException(
           t(
@@ -419,6 +430,7 @@ export class StockService {
         referenceType: reference.referenceType,
         referenceId: reference.referenceId,
         note: input.note ?? null,
+        reversesMovementId: input.reversesMovementId ?? null,
         actorId,
       })
       .returning();
@@ -453,6 +465,9 @@ export class StockService {
           quantity: input.quantity,
           reason: 'lot_change',
           reasonDetail: 'from_before' satisfies LotChangeDetail,
+          // At a holder's place, a lent record's close undone (ADR-099,
+          // R5): the record's own move, as the one it follows.
+          byRecord: input.byRecord,
         },
         actorId,
       );

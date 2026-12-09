@@ -392,6 +392,14 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordLotsStarted',
     defaultMessage: 'Lot tracking started',
   }),
+  'lent_record.goods_closed': t({
+    id: 'audit.action.lentRecordGoodsClosed',
+    defaultMessage: 'Closed what will not come back',
+  }),
+  'lent_record.close_undone': t({
+    id: 'audit.action.lentRecordCloseUndone',
+    defaultMessage: 'Close undone',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',

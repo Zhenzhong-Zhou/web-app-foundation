@@ -18,6 +18,7 @@ import type { Locale } from '../../common/locales';
 import { detailOf } from '../../common/movement-reasons';
 import { notInThisList, type SortOrder } from '../../common/sorted-page';
 import {
+  lentRecords,
   locations,
   lots,
   type MovementReason,
@@ -850,10 +851,11 @@ async function documentsOf(
  * came from (ADR-094, R11), which only these two may carry, checked
  * against this organization when it was (ADR-042; `referenceFor`); or the
  * supplier a supplier return's ship back went to, and its undo came back
- * from, read through the return its movement names (ADR-098, R8). Each
- * with the end of From → to it is (`endOf`). For the page's rows alone,
- * and only for a reader with partners.view. A movement with no partner
- * recorded has none here.
+ * from, read through the return its movement names (ADR-098, R8); or, for
+ * goods lent and closed as handed out, a sample naming its lent record,
+ * the record's holder (ADR-099, R5, F54). Each with the end of From → to
+ * it is (`endOf`). For the page's rows alone, and only for a reader with
+ * partners.view. A movement with no partner recorded has none here.
  */
 async function recipientsOf(
   tx: Tx,
@@ -869,7 +871,8 @@ async function recipientsOf(
   const named = rows.filter(
     (row) =>
       (row.referenceType === 'partner' ||
-        row.referenceType === 'supplier_return') &&
+        row.referenceType === 'supplier_return' ||
+        (row.referenceType === 'lent_record' && row.reason === 'sample')) &&
       row.referenceId !== null,
   );
   if (!sight.partners || named.length === 0) return new Map();
@@ -883,6 +886,7 @@ async function recipientsOf(
   ];
   const samples = ids('partner');
   const returns = ids('supplier_return');
+  const records = ids('lent_record');
   const found = samples.length
     ? await tx
         .select({ id: partners.id, name: partners.name })
@@ -916,6 +920,28 @@ async function recipientsOf(
           ),
         )
     : [];
+  const holders = records.length
+    ? await tx
+        .select({
+          recordId: lentRecords.id,
+          id: partners.id,
+          name: partners.name,
+        })
+        .from(lentRecords)
+        .innerJoin(
+          partners,
+          and(
+            eq(partners.id, lentRecords.partnerId),
+            eq(partners.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            inArray(lentRecords.id, records),
+          ),
+        )
+    : [];
   const byReference = new Map<string, { id: string; name: string }>([
     ...found.map(
       (partner) =>
@@ -929,6 +955,13 @@ async function recipientsOf(
         [
           `supplier_return:${supplier.returnId}`,
           { id: supplier.id, name: supplier.name },
+        ] as const,
+    ),
+    ...holders.map(
+      (holder) =>
+        [
+          `lent_record:${holder.recordId}`,
+          { id: holder.id, name: holder.name },
         ] as const,
     ),
   ]);

@@ -80,6 +80,14 @@ const KEEPS_FACTS = new Map<string, string>([
     'Its goods to the holder’s place again: usable stock and expiry fall (E11)',
   ],
   [
+    'LentRecordsController.close',
+    'Each pile out of the holder’s place: on hand falls, usable unchanged (R5)',
+  ],
+  [
+    'LentRecordsController.undoClose',
+    'What the close took back at the holder’s place: on hand rises, usable unchanged (R5)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],

@@ -73,6 +73,13 @@ export const HAND_OVER_UNDONE = 'hand_over_undone';
 export const TAKE_BACK_UNDONE = 'take_back_undone';
 
 /**
+ * A lent record's close undone, an adjustment's detail (ADR-099, R5):
+ * what the close took, back at the holder's place, each movement naming
+ * the one it reverses (S13a).
+ */
+export const CLOSE_UNDONE = 'close_undone';
+
+/**
  * A detail as stored, read as the key it means: until November 2026 a
  * voided shipment's goods back were stored as the English text "shipment
  * voided" (#647), so every reader sends that row as the key.

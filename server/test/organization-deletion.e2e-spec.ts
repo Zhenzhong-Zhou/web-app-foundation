@@ -163,6 +163,46 @@ describe('Organization deletion (e2e)', () => {
       quantity: '3',
       partnerId,
     });
+    // A lent record handed over, part of it closed as lost and the close
+    // undone (ADR-099, R5; S13a): the undo's movement names the close's,
+    // and both go in the one statement that deletes the organization.
+    const record = body<{
+      lentRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId,
+          purpose: 'repair',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: vitamin, quantity: '2' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: shelf })
+      .expect(204);
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/close`)
+      .send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '1',
+            outcome: 'lost',
+            note: 'Lost in transit',
+          },
+        ],
+      })
+      .expect(204);
+    const [close] = body<{ lentRecord: { closes: { id: string }[] } }>(
+      await org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+    ).lentRecord.closes;
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/undo-close`)
+      .send({ closeId: close.id, reason: 'Found it' })
+      .expect(204);
     // A category under another, holding an item (ADR-092): the keys among
     // them refuse a delete, so closing must still take them all.
     const vitamins = body<{ category: { id: string } }>(
@@ -892,7 +932,17 @@ describe('Organization deletion (e2e)', () => {
             and l.holder = 'partner' and l.partner_id is not null
         `)
       ).rows;
-      expect(lent).toEqual({ quantity: '3.0000' });
+      expect(lent).toEqual({ quantity: '5.0000' });
+      // A close undone, its movement naming the close's (S13a).
+      const [undone] = (
+        await db.execute<{ count: string }>(sql`
+          select count(*)::text as count
+          from stock_movements
+          where organization_id = ${alpha.organizationId}::uuid
+            and reverses_movement_id is not null
+        `)
+      ).rows;
+      expect(undone).toEqual({ count: '1' });
 
       await setDay(alpha.organizationId, LONG_AGO);
       expect(await service().completeDue()).toEqual({

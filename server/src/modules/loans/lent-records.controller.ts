@@ -20,6 +20,8 @@ import { PermissionsService } from '../../core/authorization/permissions.service
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
+import { CloseService } from './close.service';
+import { CloseDto, UndoCloseDto } from './dto/close.dto';
 import {
   HandOverDetailsDto,
   HandOverDto,
@@ -39,9 +41,10 @@ import { TakeBackService } from './take-back.service';
 
 /**
  * Lent records (ADR-099): raised, read, changed and cancelled while to
- * hand over; handed over, taken back, and each undone. No permission of
- * their own (A3): seeing one is stock.view, every other route stock.move,
- * whoever moves stock.
+ * hand over; handed over, taken back, closed, and each undone. No
+ * permission of their own (A3): seeing one is stock.view; closing what
+ * will not come back, and its undo, stock.adjust, the right that corrects
+ * a count; every other route stock.move, whoever moves stock.
  *
  * Cancel is a POST to an action, as a supplier return's is: an event, not
  * a status someone edits.
@@ -52,6 +55,7 @@ export class LentRecordsController {
     private readonly records: LentRecordsService,
     private readonly handOvers: HandOverService,
     private readonly takeBacks: TakeBackService,
+    private readonly closes: CloseService,
     private readonly permissions: PermissionsService,
   ) {}
 
@@ -226,6 +230,50 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.takeBacks.undo(id, dto, user.userId);
+  }
+
+  /**
+   * Close what will not come back (R5): each pile out of the holder's
+   * place at its cost, lost or damaged, or handed out; the record closes
+   * itself at none still with them, and the page reads it again. What
+   * happened stays on the record and the movement, out of the payload
+   * (ADR-018).
+   */
+  @Post(':id/close')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_GOODS_CLOSED,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async close(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.closes.close(id, dto, user.userId);
+  }
+
+  /**
+   * Undo a close (R5; S13a): what it took back at the holder's place, at
+   * the value that left. Why stays on the close, out of the payload
+   * (ADR-018).
+   */
+  @Post(':id/undo-close')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_CLOSE_UNDONE,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async undoClose(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UndoCloseDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.closes.undo(id, dto, user.userId);
   }
 
   @Post(':id/cancel')
