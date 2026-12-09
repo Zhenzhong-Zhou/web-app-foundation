@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Partner } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
-import { VARIANTS } from '../test/handlers';
+import { HOLDER_PLACES, LOCATIONS, VARIANTS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { deploy, outdatedRefusal } from '../test/version';
@@ -125,6 +125,36 @@ describe('CreateOrderPage Deliver to', () => {
     expect(
       await screen.findByRole('combobox', { name: 'Deliver to' }),
     ).toHaveTextContent('Main Site');
+    await raise(user, 'Supplier');
+
+    expect(sent.body).toMatchObject({ deliverToId: 'location-a' });
+  });
+
+  // A place that stands for whoever holds goods lent is a site of no
+  // building of ours, so it neither stops the one site being the default
+  // nor is offered (ADR-099, S3a).
+  it('starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them', async () => {
+    const sent = serve();
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([...LOCATIONS, ...HOLDER_PLACES]),
+      ),
+    );
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('radio', { name: /^Buying/ }));
+    const deliverTo = await screen.findByRole('combobox', {
+      name: 'Deliver to',
+    });
+    await waitFor(() => expect(deliverTo).toHaveTextContent('Main Site'));
+    await user.click(deliverTo);
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Not chosen',
+      'Main Site',
+    ]);
+    await user.keyboard('{Escape}');
     await raise(user, 'Supplier');
 
     expect(sent.body).toMatchObject({ deliverToId: 'location-a' });

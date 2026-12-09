@@ -43,7 +43,7 @@ import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { withQuery } from '../lib/api';
 import { withInstants } from '../lib/date-range';
-import { formatDay, itemName, nameAndCode } from '../lib/format';
+import { formatDay, itemName } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { organizationToday } from '../lib/time-zone';
 import { useCards } from '../lib/use-cards';
@@ -65,6 +65,7 @@ import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { useVariants } from '../lib/use-variants';
+import { placeLabel } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { NO_RECEIVE } from '../products/receive-line';
 import { displayWithUnit } from '../products/units';
@@ -139,10 +140,13 @@ export function MovementsPage() {
   // Silent if it fails: the filter degrades to an empty picker, and the
   // table below is the point of the page.
   const { variants, answered: listed } = useVariants(true);
-  const { locations, answered, failure } = useLocations(seesPlaces);
+  const { locations, holderPlaces, answered, failure } =
+    useLocations(seesPlaces);
   // Stock sits only at leaves (ADR-024), retired ones keeping their
-  // history, so nothing else can be a row's place.
+  // history, so nothing else can be a row's place; or at a place that
+  // stands for whoever holds goods lent, in a group of its own (ADR-099).
   const leaves = leavesOf(locations);
+  const filterable = [...leaves, ...holderPlaces];
 
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const writeAddress = useAddressWrite();
@@ -157,10 +161,11 @@ export function MovementsPage() {
     seesPlaces &&
     (!answered ||
       failure !== null ||
-      leaves.some((location) => location.id === filters.locationId))
+      filterable.some((location) => location.id === filters.locationId))
       ? filters.locationId
       : '';
-  const place = leaves.find((location) => location.id === locationId) ?? null;
+  const place =
+    filterable.find((location) => location.id === locationId) ?? null;
   const orderId = seesOrders ? filters.orderId : '';
   const supplierReturnId = seesOrders ? filters.supplierReturnId : '';
   // A document's movements, an order's or a supplier return's, keep In
@@ -391,6 +396,7 @@ export function MovementsPage() {
       id="movements-place"
       locations={locations}
       leaves={leaves}
+      holderPlaces={holderPlaces}
       value={answered ? locationId : ''}
       onChange={(next) => setFilters({ locationId: next })}
     />
@@ -468,7 +474,7 @@ export function MovementsPage() {
   const filtersOn = [
     variant &&
       discontinuedName(itemName(variant.productName, variant.variantName)),
-    place && nameAndCode(place.name, place.code),
+    place && placeLabel(place, intl),
     lotId && lotCode,
     orderId && orderNumber,
     supplierReturnId && returnNumber,
@@ -569,7 +575,7 @@ export function MovementsPage() {
                 id: 'inventory.movements.placeChip',
                 defaultMessage: 'Location: {place}',
               },
-              { place: place ? nameAndCode(place.name, place.code) : '…' },
+              { place: place ? placeLabel(place, intl) : '…' },
             ),
             onRemove: () => setFilters({ locationId: '' }),
           },
@@ -633,7 +639,7 @@ export function MovementsPage() {
 
       <CardLines
         oneCode={oneCode}
-        place={place ? nameAndCode(place.name, place.code) : null}
+        place={place ? placeLabel(place, intl) : null}
         reason={!!reason}
         // A document keeps In and Out alone, so only a place asks for one
         // item (R24; review 30, 101a).

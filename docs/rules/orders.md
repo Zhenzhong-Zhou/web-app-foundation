@@ -170,10 +170,15 @@ authorization and its credit note are in
 
 - **A purchase says which of our sites it is delivered to:** the one
   site when there is only one, none when someone chose none, and with
-  several none until one is chosen. The purchase order prints the site's
-  address, or the registered address while there is none.
+  several none until one is chosen. A place that stands for whoever holds
+  goods lent is no site of ours, so it is never offered nor counted. The
+  purchase order prints the site's address, or the registered address
+  while there is none.
   [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/orders.e2e-spec.ts) "is the only site when there is one, and chosen among several" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them" ·
   MC-2507 ·
   MC-2509
 - **Only a purchase has one, and only a site of this organization still

@@ -26,7 +26,7 @@ import type {
 import { ToastProvider } from '../components/toast-provider';
 import { OFFER_BACK } from '../lib/offer-back';
 import { SEARCH_WAIT_MS } from '../lib/use-list-search';
-import { apiError } from '../test/handlers';
+import { apiError, HOLDER_PLACES, LOCATIONS } from '../test/handlers';
 import { heldRouter } from '../test/held-router';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -242,6 +242,63 @@ function renderRouted(address: string, permissions: string[]) {
 const CHANGES = ['Move…', 'Ship out…', 'Send sample…', 'Edit lot details…'];
 
 describe('InventoryPage', () => {
+  // The places that stand for whoever holds goods lent (ADR-099, R1): the
+  // Location filter offers them in a group of their own, a place chosen
+  // there read with its holder; Receive stock's Into, as every picker on
+  // the page, offers none, and takes none as its default.
+  it('offers the places that stand for whoever holds goods lent in the Location filter alone, under With others', async () => {
+    const asked = answer();
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([...LOCATIONS, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt('/inventory', ['stock.view', 'stock.move', 'locations.view']);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Location' }));
+    const listbox = await screen.findByRole('listbox');
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Everywhere',
+      // Each group under its heading: our site, then With others.
+      'Main Site',
+      'Main Site (MAIN)',
+      'With others',
+      'With Acme Retail',
+      'With our own people',
+    ]);
+
+    await user.click(
+      within(listbox).getByRole('option', { name: 'With Acme Retail' }),
+    );
+    await waitFor(() =>
+      expect(asked.codes.at(-1)?.get('locationId')).toBe(HOLDER_PLACES[0].id),
+    );
+    expect(
+      await screen.findByText(
+        'Showing what is with Acme Retail. Free and Held count every place, since a sale is not held on a shelf.',
+      ),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Receive stock' }));
+    const dialog = await screen.findByRole('dialog', { name: /Receive/ });
+    const into = within(dialog).getByRole('combobox', { name: /Into/ });
+    expect(into).not.toHaveTextContent(/Acme Retail/);
+    await user.click(into);
+    expect(
+      (await screen.findAllByRole('option')).map(
+        (option) => option.textContent,
+      ),
+    ).not.toContain('Acme Retail');
+    expect(
+      screen.queryByRole('option', { name: /Acme Retail|Our own people/ }),
+    ).toBeNull();
+  });
+
   // A failed read of the places says so, with Try again, and keeps the
   // place the address names; it is never "Add a location" (review 51).
   it('shows a failed read of the places, never "Add a location"', async () => {
@@ -784,6 +841,7 @@ describe('InventoryPage', () => {
               parentId: null,
               isAvailable: true,
               isActive: true,
+              holder: null,
               address: null,
             },
           ]),

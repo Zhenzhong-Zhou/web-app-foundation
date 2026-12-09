@@ -10,6 +10,8 @@ import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
+import { runInTenantContext } from '../src/database/tenant-context';
+import { SupplierReturnPrintService } from '../src/modules/supplier-returns/supplier-return-print.service';
 import {
   body,
   createE2eApp,
@@ -21,6 +23,7 @@ import {
 import { holderPlaceOf, lendToHolder } from './utils/holders';
 import { resetDatabase } from './utils/reset-db';
 import { type MessageId, said } from './utils/said';
+import { receivedPurchase } from './utils/supplier-return-world';
 
 type Org = Awaited<ReturnType<typeof registerOrganization>>;
 
@@ -729,5 +732,148 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       lent: '4.0000',
       free: '15.0000',
     });
+  });
+
+  /**
+   * A site of our own (S3a): a holder's place is a site of no building of
+   * ours, so an organization with one site keeps that site as every
+   * document's default once goods are lent, to a partner and to our own
+   * people. The Send back to's sale ships from a zone at the top of the
+   * tree, which no site is above, so the RMA takes the one site.
+   */
+  it('keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)', async () => {
+    const w = await world();
+    await lendToHolder(app, w.org, {
+      variantId: w.vitamin,
+      fromLocationId: w.main,
+      quantity: '1',
+      partnerId: null,
+    });
+
+    // New order's Deliver to, and its duplicate's.
+    const purchase = body<{ order: { id: string } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'purchase',
+          lines: [{ variantId: w.vitamin, quantityOrdered: '5' }],
+        })
+        .expect(201),
+    ).order;
+    const deliverTo = async (orderId: string) =>
+      body<{ deliverTo: { id: string; name: string } | null }>(
+        await w.org.agent.get(`/v1/orders/${orderId}`).expect(200),
+      ).deliverTo;
+    expect(await deliverTo(purchase.id)).toEqual({ id: w.main, name: 'Main' });
+    const copy = body<{ order: { id: string } }>(
+      await w.org.agent
+        .post(`/v1/orders/${purchase.id}/duplicate`)
+        .send({})
+        .expect(201),
+    ).order;
+    expect(await deliverTo(copy.id)).toEqual({ id: w.main, name: 'Main' });
+
+    // A new RMA's Send back to, for goods shipped from no site.
+    const dock = await createLocation(w.org.agent, {
+      type: 'zone',
+      name: 'Dock',
+    });
+    await w.org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: w.vitamin,
+        toLocationId: dock,
+        quantity: '10',
+        reason: 'receipt',
+      })
+      .expect(201);
+    const sale = body<{ order: { id: string; lines: { id: string }[] } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'sale',
+          lines: [
+            {
+              variantId: w.vitamin,
+              quantityOrdered: '3',
+              unitPrice: '12.5',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201),
+    ).order;
+    await w.org.agent
+      .patch(`/v1/orders/${sale.id}`)
+      .send({ status: 'confirmed' })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/orders/${sale.id}/shipments`)
+      .send({
+        fromLocationId: dock,
+        lines: [{ lineId: sale.lines[0].id, quantity: '3' }],
+      })
+      .expect(201);
+    const rma = body<{
+      returnAuthorization: { sendBackTo: { id: string; name: string } | null };
+    }>(
+      await w.org.agent
+        .post('/v1/return-authorizations')
+        .send({
+          orderId: sale.id,
+          reason: 'One bottle arrived cracked',
+          lines: [
+            { lineId: sale.lines[0].id, quantity: '1', resolution: 'credit' },
+          ],
+        })
+        .expect(201),
+    ).returnAuthorization;
+    expect(rma.sendBackTo).toEqual({ id: w.main, name: 'Main' });
+
+    // A supplier return's paper, open, before anything leaves.
+    const bought = await receivedPurchase(w.org.agent, w.acme, w.main, [
+      { variantId: w.vitamin, quantity: '6' },
+    ]);
+    const sr = body<{ supplierReturn: { id: string } }>(
+      await w.org.agent
+        .post('/v1/supplier-returns')
+        .send({
+          orderId: bought.id,
+          lines: [
+            {
+              variantId: w.vitamin,
+              quantity: '2',
+              reason: 'damaged',
+              answerWanted: 'credit',
+            },
+          ],
+        })
+        .expect(201),
+    ).supplierReturn;
+    const paper = await runInTenantContext(
+      { userId: w.org.userId, organizationId: w.org.organizationId },
+      () => app.get(SupplierReturnPrintService).read(sr.id),
+    );
+    expect(paper.shipFrom?.name).toBe('Main');
+  });
+
+  // Getting started's location step (F4): a holder's place is made by a
+  // lent record, not added by anyone setting up.
+  it('ticks Getting started’s location step for a place of our own, never for a holder’s place alone (S3a, F4)', async () => {
+    const org = await registerOrganization(app, 'alpha');
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    await holderPlaceOf(app, org, acme);
+    await holderPlaceOf(app, org, null);
+    const location = async () =>
+      body<{ gettingStarted: { steps: { location: boolean } } }>(
+        await org.agent.get('/v1/home').expect(200),
+      ).gettingStarted.steps.location;
+
+    expect(await location()).toBe(false);
+
+    await createLocation(org.agent, { type: 'site', name: 'Main' });
+    expect(await location()).toBe(true);
   });
 });

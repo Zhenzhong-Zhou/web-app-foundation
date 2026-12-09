@@ -20,6 +20,7 @@ import type {
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { movement } from '../test/factories';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { MovementsPage } from './movements-page';
@@ -1259,6 +1260,47 @@ describe('MovementsPage', () => {
         }),
       ).toBeVisible();
     });
+  });
+
+  // A place that stands for whoever holds goods lent, in a group of its
+  // own, its chip read with its holder (ADR-099, R1).
+  it('offers the places that stand for whoever holds goods lent in the Location filter, under With others', async () => {
+    const asked = answer([]);
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([MAIN, SHELF_A2, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt('/movements');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Location' }));
+    const listbox = await screen.findByRole('listbox');
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Everywhere',
+      // Each group under its heading: our warehouse, then With others.
+      'Main warehouse',
+      'Shelf A2 (A2)',
+      'With others',
+      'With Acme Retail',
+      'With our own people',
+    ]);
+
+    await user.click(
+      within(listbox).getByRole('option', { name: 'With our own people' }),
+    );
+    await waitFor(() =>
+      expect(asked.at(-1)?.get('locationId')).toBe(HOLDER_PLACES[1].id),
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: 'Remove filter: Location: With our own people',
+      }),
+    ).toBeVisible();
   });
 
   it('reads a place a reader may not see as Everywhere, never asking it', async () => {

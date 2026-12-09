@@ -19,6 +19,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
+import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
   expiredLicence,
@@ -258,7 +259,9 @@ export class HomeService {
  * Getting started (ADR-058): each step ticked by what the organization
  * holds, read in one query, never stored; only Skip (the team step) and
  * Dismiss (the card) are, on the organization. `complete` once steps 1
- * to 6 are done and the team is added or skipped.
+ * to 6 are done and the team is added or skipped. A location is one of
+ * our own: a holder's place, made by a lent record, ticks nothing
+ * (ADR-099, S3a).
  *
  * The receipt, invoice, product and partner steps read the largest tables
  * it touches. As an EXISTS, the planner may price a sequential scan that
@@ -292,7 +295,8 @@ async function organizationOf(
         and exists (select 1 from addresses a
                     where a.owner_organization_id = o.id)) as organization,
       exists (select 1 from locations l
-              where l.organization_id = o.id) as location,
+              where l.organization_id = o.id
+                and ${ofOurOwn(sql.raw('l.holder'))}) as location,
       (select p.id from products p
        where p.organization_id = o.id
        order by p.name

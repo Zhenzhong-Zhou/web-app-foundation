@@ -664,7 +664,8 @@ purchase's line is below.
   purchase and the supplier's reference for it; From, the organization
   at the site the goods leave from, the one site above every shelf its
   ship back left from, else the organization's one site, else its
-  registered address; To, the supplier at its address; a row for each
+  registered address, a place that stands for whoever holds goods lent
+  never one of them; To, the supplier at its address; a row for each
   lot, or for an item without lots, with the item's names and its code,
   the lot, the supplier's lot, the expiry, the quantity with its unit,
   the reason and the answer wanted; the carrier and tracking number once
@@ -685,6 +686,8 @@ purchase's line is below.
   [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4405
 

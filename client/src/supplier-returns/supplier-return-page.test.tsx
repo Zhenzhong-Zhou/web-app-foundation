@@ -9,6 +9,7 @@ import type {
   StockCodePlaces,
   SupplierReturnDetail,
 } from '../api/types.gen';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { SupplierReturnPage } from './supplier-return-page';
@@ -436,7 +437,7 @@ describe('SupplierReturnPage', () => {
           : HttpResponse.json({ places: [] }),
       ),
       http.get('/api/v1/locations', () =>
-        HttpResponse.json([AISLE, QUARANTINE]),
+        HttpResponse.json([AISLE, QUARANTINE, ...HOLDER_PLACES]),
       ),
       http.post('/api/v1/stock/movements', async ({ request }) => {
         moved.push(await request.json());
@@ -462,6 +463,10 @@ describe('SupplierReturnPage', () => {
       within(dialog).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('4.0000');
     await user.click(within(dialog).getByRole('combobox', { name: 'To' }));
+    // Never a place that stands for whoever holds goods lent (ADR-099, R1).
+    expect(
+      screen.queryByRole('option', { name: /Acme Retail|Our own people/ }),
+    ).toBeNull();
     await user.click(
       screen.getByRole('option', { name: 'Quarantine (not available)' }),
     );

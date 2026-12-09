@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Location } from '../api/types.gen';
 import { rmaDetail, rmaSummary } from '../test/factories';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { RmaDetailPage } from './rma-detail-page';
@@ -104,6 +105,34 @@ describe('An authorization’s page (#671’s 5)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  // Put it in offers our own places alone, by the one read of places:
+  // goods come back to a shelf of ours, never to whoever holds goods lent
+  // (ADR-099, R1).
+  it('offers Take a return… no place that stands for whoever holds goods lent', async () => {
+    const user = userEvent.setup();
+    answer();
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([BIN, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt([...READS, 'orders.receive', 'locations.view']);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Take a return…' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Take a return',
+    });
+    await user.click(
+      await within(dialog).findByRole('combobox', { name: /Put it in/ }),
+    );
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Returns (not available)',
+    ]);
   });
 
   /**

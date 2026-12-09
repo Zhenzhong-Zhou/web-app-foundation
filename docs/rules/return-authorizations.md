@@ -121,10 +121,15 @@ supplier is not an RMA: it is the supplier return, in
   a bin or a zone walking up to its site, when that site is in use;
   failing that, the organization's one site in use; with several and no
   choice, none, and the RMA prints the registered address until someone
-  chooses. The person may choose another site when raising it.
+  chooses. The person may choose another site when raising it. A place
+  that stands for whoever holds goods lent is no site of ours: never
+  offered, nor counted as a second site.
   [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/return-authorizations.e2e-spec.ts) "is the site the goods shipped from, and changes while open" ·
   [test](../../server/test/return-authorizations.e2e-spec.ts) "walks up from the bin the goods left to its site" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
+  [test](../../client/src/rmas/send-back-to-dialog.test.tsx) "offers our own sites alone, never a place that stands for whoever holds goods lent" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/returns.md#authorize-a-return-authorize) ·
   MC-2508

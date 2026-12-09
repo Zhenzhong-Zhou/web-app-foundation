@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl';
 import type { Location } from '../api/types.gen';
 import { SelectField } from '../components/select-field';
 import { nameAndCode } from '../lib/format';
+import { holderPlaceName } from '../locations/holders';
 import { rem } from '../theme/rem';
 import { byWarehouse } from './stock-places';
 
@@ -11,23 +12,45 @@ import { byWarehouse } from './stock-places';
  * Stock's and Movements' Location filter (review 28): only places stock
  * can sit in, grouped by their warehouse (20a), Everywhere for none. Its
  * page hides it from a reader without locations.view (ADR-080).
+ *
+ * The places that stand for whoever holds goods lent come last, in a group
+ * of their own, With others, each "With" its holder (ADR-099, R1): a list
+ * may show what is with them, though no picker offers them.
  */
 export function PlaceFilter({
   id,
   locations,
   leaves,
+  holderPlaces,
   value,
   onChange,
 }: {
   id: string;
-  /** The whole tree, for each place's warehouse. */
+  /** The whole tree of our own, for each place's warehouse. */
   locations: Location[];
-  /** The places stock can sit in, which it offers. */
+  /** The places of our own stock can sit in, which it offers. */
   leaves: Location[];
+  /** The places that stand for whoever holds goods lent. */
+  holderPlaces: Location[];
   value: string;
   onChange: (locationId: string) => void;
 }) {
   const intl = useIntl();
+  const withOthers = holderPlaces.length
+    ? [
+        <ListSubheader key="with-others">
+          {intl.formatMessage({
+            id: 'locations.withOthers',
+            defaultMessage: 'With others',
+          })}
+        </ListSubheader>,
+        ...holderPlaces.map((location) => (
+          <MenuItem key={location.id} value={location.id} sx={{ pl: 4 }}>
+            {holderPlaceName(location, intl)}
+          </MenuItem>
+        )),
+      ]
+    : [];
 
   return (
     <SelectField
@@ -53,6 +76,7 @@ export function PlaceFilter({
           </MenuItem>
         )),
       ])}
+      {withOthers}
     </SelectField>
   );
 }

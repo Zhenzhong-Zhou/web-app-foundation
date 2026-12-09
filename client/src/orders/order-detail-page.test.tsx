@@ -13,7 +13,7 @@ import type {
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { orderLine } from '../test/factories';
-import { apiError } from '../test/handlers';
+import { apiError, HOLDER_PLACES, LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { OrderDetailPage } from './order-detail-page';
@@ -1458,6 +1458,32 @@ describe('OrderDetailPage without prices', () => {
       screen.getByRole('combobox', { name: 'Deliver to' }),
     ).toHaveAttribute('aria-disabled', 'true');
     expect(askedForLocations).toBe(false);
+  });
+});
+
+// The page's places by the one read of them (#631): our own alone, so a
+// place that stands for whoever holds goods lent is never a site to
+// deliver to (ADR-099, R1).
+describe('OrderDetailPage places', () => {
+  it('offers Edit’s Deliver to our own sites alone, never a place that stands for whoever holds goods lent', async () => {
+    const user = userEvent.setup();
+    serve(order({ status: 'confirmed' }));
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([...LOCATIONS, ...HOLDER_PLACES]),
+      ),
+    );
+    renderPage([...ALL, 'locations.view']);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(
+      await screen.findByRole('combobox', { name: 'Deliver to' }),
+    );
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Not chosen',
+      'Main Site',
+    ]);
   });
 });
 

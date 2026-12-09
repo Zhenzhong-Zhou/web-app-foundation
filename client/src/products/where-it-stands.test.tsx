@@ -11,6 +11,7 @@ import type {
 } from '../api/types.gen';
 import { organizationToday } from '../lib/time-zone';
 import { movement } from '../test/factories';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { WhereItStands } from './where-it-stands';
@@ -461,6 +462,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       parentId: null,
       isAvailable: true,
       isActive: true,
+      holder: null,
       address: null,
     });
     server.use(
@@ -469,6 +471,7 @@ describe('Where it stands (ADR-093, R8)', () => {
         return HttpResponse.json([
           leaf('loc-1', 'Shelf A'),
           leaf('loc-2', 'Shelf B'),
+          ...HOLDER_PLACES,
         ]);
       }),
     );
@@ -551,6 +554,10 @@ describe('Where it stands (ADR-093, R8)', () => {
     expect(
       await screen.findByRole('option', { name: 'Shelf B' }),
     ).toBeInTheDocument();
+    // Never a place that stands for whoever holds goods lent (ADR-099, R1).
+    expect(
+      screen.queryByRole('option', { name: /Acme Retail|Our own people/ }),
+    ).toBeNull();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', {

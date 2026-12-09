@@ -6703,6 +6703,40 @@ site, after a deploy that changes the setting, the route or the relay.
   Français « Saisissez la date en entier, ou laissez-la vide. »; in
   中文 请填写完整的日期，或留空。
 
+## 46. Goods with another party (ADR-099)
+
+The demo's lent records hold goods at a place made for whoever holds
+them: one for a partner, and one for our own people.
+
+- **MC-4601** *(ADR-099, R1)* Locations lists the places made for goods
+  lent apart. As the demo Owner, open Locations: below the tree, a
+  heading With others, the line "A lent record makes these places the
+  first time goods go to whoever holds them. Their goods move only on
+  that record, in Lent and borrowed.", and a row for each, "With" its
+  partner's name, and With our own people. None has Edit, Address or Add
+  inside, and none is in the tree above. Edit Main and open Inside:
+  neither is offered. In Français: Chez des tiers, Chez
+  {partner}, Chez notre personnel; in 中文: 在对方处, 在 {partner} 处,
+  在本公司人员处.
+- **MC-4602** *(R1, #631)* No picker offers them; the two filters do,
+  apart. As the demo Owner, open each place picker and find neither
+  "With" place, nor the partner's name alone: Receive stock's Into, a
+  Stock row's Move… To and Count it in, an order's Receive, Ship from,
+  Take a return's Put it in (on the order and on an RMA), New order's
+  and Edit's Deliver to, Raise RMA's and an RMA's Send back to, Plan a
+  run's Made at, Release's Pick components from. Open Stock's Location
+  filter: our places under each warehouse, then With others last, with
+  both. Choose the partner's: the address keeps it, the chip reads "With
+  {partner}", and the line above the list "Showing what is with
+  {partner}. Free and Held count every place, since a sale is not held
+  on a shelf."; Receive stock then opens with Into empty. Movements'
+  Location filter has the same group, its chip "Location: With our own
+  people" once that is chosen.
+- **MC-4603** *(S3a)* A place made for goods lent is no site of our
+  own. Register a new organization, add one site, Main, and lend goods
+  from it to a partner: Raise an order, Buying, and Deliver to still
+  starts at Main, with Not chosen and Main the only choices.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -9977,3 +10011,6 @@ first.
 - 2026-12-08: ADR-090's second review (finding 5), Save's refusal on
   Your account shows just above the name, under Language: MC-1579
   extended.
+- 2026-12-09: ADR-099, goods with another party: one read of places for
+  every picker, the two Location filters' With others, Locations' With
+  others, and a site of our own: section 46, MC-4601 to MC-4603.

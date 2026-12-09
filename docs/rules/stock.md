@@ -88,6 +88,40 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "keeps such a place in Locations as its records made it: not renamed, given a code, retired or marked available" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)"
+- **No place picker offers such a place; Stock's and Movements'
+  Location filters offer it apart.** Every screen reads places by one
+  read, which leaves them out of what Receive stock, Count it in, Move,
+  an order's Receive, Ship from, Take a return, Deliver to, Send back to,
+  a run's place, Release and Edit location's Inside offer. The two
+  filters list them last, under With others, each "With" its partner or
+  "With our own people"; chosen, Stock says what is with them.
+  Locations lists them apart, under With others, with a line saying a
+  lent record makes them, and no Edit, Address or Add inside.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../client/src/lib/use-locations.test.ts) "leaves the places that stand for whoever holds goods lent out of its places, and gives them apart" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "offers the places that stand for whoever holds goods lent in the Location filter alone, under With others" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "offers the places that stand for whoever holds goods lent in the Location filter, under With others" ·
+  [test](../../client/src/locations/locations-page.test.tsx) "lists the places that stand for whoever holds goods lent apart, under With others, with nothing to change" ·
+  [test](../../client/src/orders/order-detail-page.test.tsx) "offers Edit’s Deliver to our own sites alone, never a place that stands for whoever holds goods lent" ·
+  [test](../../client/src/rmas/rma-detail-page.test.tsx) "offers Take a return… no place that stands for whoever holds goods lent" ·
+  [test](../../client/src/rmas/send-back-to-dialog.test.tsx) "offers our own sites alone, never a place that stands for whoever holds goods lent" ·
+  [test](../../client/src/production/create-run-dialog.test.tsx) "offers only active places of our own that hold stock, each as its path" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "offers only active, available places of our own that hold stock, each as its path" ·
+  MC-4601 · MC-4602
+- **Such a place is no site of our own.** "The one site" a document
+  takes when nobody chose, New order's Deliver to, a new RMA's Send back
+  to and a supplier return paper's From, counts our own sites alone, and
+  the site above a place is never a holder's; so an organization with
+  one site keeps it as the default once goods are lent. Getting
+  started's location step is ticked by a place of our own, never by a
+  holder's place alone. The one check is the place's holder empty, never
+  its partner, since a contract manufacturer's building may be a site of
+  our own.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "ticks Getting started’s location step for a place of our own, never for a holder’s place alone (S3a, F4)" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them" ·
+  MC-4603
 
 ## A code's figures
 

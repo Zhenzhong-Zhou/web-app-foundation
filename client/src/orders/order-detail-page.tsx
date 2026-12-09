@@ -15,7 +15,6 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   LineHold,
-  Location,
   OrderDetail,
   OrderLine,
   ShipFromPlaces,
@@ -35,6 +34,7 @@ import { formatDay, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { useLocations } from '../lib/use-locations';
 import { useTab } from '../lib/use-tab';
 import { leavesOf } from '../locations/tree';
 import { RaiseRmaDialog } from '../rmas/raise-rma-dialog';
@@ -103,7 +103,6 @@ export function OrderDetailPage() {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   // Remembered as recently opened, once loaded (ADR-058).
   useRecordOpened('order', id, order !== null);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [error, setError] = useState<string | null>(null);
   // The load's error itself, to tell a missing order from a refused one.
   const [failure, setFailure] = useState<unknown>(null);
@@ -173,6 +172,11 @@ export function OrderDetailPage() {
   // Asked for only by whoever may read them (ADR-080): Sales and Finance
   // may not, and Deliver to and Send back to then say so.
   const canSeeLocations = can('locations.view');
+  // Apart from the order, so a reader who may not see locations still
+  // opens it, and by the one read of places, which leaves out those that
+  // stand for whoever holds goods lent (ADR-099, R1). Silent: a failure
+  // here is one the order's own read shows.
+  const { locations } = useLocations(canSeeLocations);
   const loading = order === null && error === null;
   const showSkeleton = useDelayedFlag(loading);
 
@@ -205,24 +209,6 @@ export function OrderDetailPage() {
       ignore = true;
     };
   }, [id]);
-
-  // Apart from the order, so a reader who may not see locations still
-  // opens it. Silent: a failure here is one the order's own read shows.
-  useEffect(() => {
-    if (!canSeeLocations) return;
-
-    let ignore = false;
-
-    void api<Location[]>('/locations')
-      .then((rows) => {
-        if (!ignore) setLocations(rows);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      ignore = true;
-    };
-  }, [canSeeLocations]);
 
   // A sale's pick list (ADR-097, R6): made, its PDF opened, and the page
   // read again for its line; focus back on Pick list once it is made,
