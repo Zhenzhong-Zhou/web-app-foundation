@@ -10,15 +10,17 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import type { ReactNode } from 'react';
-import { type IntlShape, useIntl } from 'react-intl';
+import { type ReactNode, useState } from 'react';
+import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   LentRecordCounts,
   LentRecordPage,
   LentRecordSummary,
 } from '../api/types.gen';
+import { useCan } from '../auth/permissions';
 import { CardLine } from '../components/card-line';
 import { EmptyState } from '../components/empty-state';
 import { ExportButton } from '../components/export-button';
@@ -39,6 +41,7 @@ import { rangeWords } from '../inventory/when-words';
 import { NAV_LABELS } from '../layout/navigation';
 import { withQuery } from '../lib/api';
 import { formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
+import { openDialog } from '../lib/open-dialog';
 import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
@@ -52,7 +55,8 @@ import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
-import { lentPurposeWord, lentStatusWord } from './words';
+import { LendDialog } from './lend-dialog';
+import { lendWord, lentPurposeWord, lentStatusWord } from './words';
 
 const PAGE_SIZE = 25;
 
@@ -95,6 +99,19 @@ const ADDRESS_FILTERS = {
   to: day,
 };
 
+/** Where Lend… would be, to a role without stock.move (#851). */
+const NO_LEND = defineMessages({
+  ask: {
+    id: 'loans.noLendList.ask',
+    defaultMessage:
+      'Your role does not include lending goods. To do more, ask {names}.',
+  },
+  none: {
+    id: 'loans.noLendList.none',
+    defaultMessage: 'Your role does not include lending goods.',
+  },
+});
+
 /** The server's two filters for one quick filter: the day's, or a status. */
 function queryOf(filter: LentFilter) {
   if (filter === 'late' || filter === 'soon') return { due: filter };
@@ -113,6 +130,8 @@ function queryOf(filter: LentFilter) {
 export function LentTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();
   const { key: entry } = useLocation();
+  const canLend = useCan()('stock.move');
+  const [lending, setLending] = useState(false);
 
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const writeAddress = useAddressWrite();
@@ -184,8 +203,16 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
             'Goods of yours with another party for a while, to try, for a show or for repair, and when each is due back, the longest late first.',
         })}
         actions={
-          // Every row the filters keep, in the list's words (ADR-057).
-          <ExportButton path={withQuery('/lent-records/export', query)} />
+          <>
+            {/* Every row the filters keep, in the list's words (ADR-057). */}
+            <ExportButton path={withQuery('/lent-records/export', query)} />
+            {/* The main way in (ADR-099, D7a; the v2 board's left). */}
+            {canLend && (
+              <Button onClick={openDialog(() => setLending(true))}>
+                {lendWord()}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -303,8 +330,19 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
               )}
             </EmptyState>
           ) : (
-            // First use: what the page is for (ADR-099, "How it behaves").
-            <EmptyState>
+            // First use: what the page is for (ADR-099, "How it behaves"),
+            // and Lend…, or whom to ask for it.
+            <EmptyState
+              action={
+                canLend ? (
+                  <Button onClick={openDialog(() => setLending(true))}>
+                    {lendWord()}
+                  </Button>
+                ) : (
+                  <WhomToAskRead {...NO_LEND} />
+                )
+              }
+            >
               {intl.formatMessage({
                 id: 'loans.lent.empty',
                 defaultMessage:
@@ -336,6 +374,8 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
           }
         />
       )}
+
+      {lending && <LendDialog onClose={() => setLending(false)} />}
     </Stack>
   );
 }

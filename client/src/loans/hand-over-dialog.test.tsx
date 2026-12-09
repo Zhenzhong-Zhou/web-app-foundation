@@ -1,0 +1,224 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
+import type {
+  HandOverPile,
+  LentRecordDetail,
+  LentRecordHandOver,
+} from '../api/types.gen';
+import { apiError } from '../test/handlers';
+import { renderWithAuth } from '../test/render-with-auth';
+import { server } from '../test/setup';
+import { HandOverDialog } from './hand-over-dialog';
+
+const RECORD = {
+  id: 'lr-12',
+  number: 'LN-000012',
+  status: 'to_hand_over',
+  partnerId: 'acme',
+  partnerName: 'Acme Retail',
+  whoAndWhere: null,
+  expectedBack: '2099-12-19',
+  receivedBy: null,
+  fromLocationId: null,
+  lines: [
+    {
+      id: 'line-1',
+      variantId: 'variant-lotted',
+      productId: 'product-lotted',
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 ct',
+      quantity: '12.0000',
+    },
+  ],
+} as unknown as LentRecordDetail;
+
+const pile = (over: Partial<HandOverPile>): HandOverPile => ({
+  lotId: 'lot-402',
+  lotCode: 'VC-0402',
+  expiresAt: '2100-03-01',
+  expiry: 'date',
+  locationId: 'shelf-1a',
+  locationName: 'Shelf 1-A',
+  locationCode: null,
+  locationPath: ['Main Site'],
+  onHand: '40.0000',
+  take: '0',
+  expired: false,
+  expiresBeforeDue: false,
+  ...over,
+});
+
+/** VC-0402 lasts, 5 of it; VC-0301 expires before the day back, 20 of it. */
+const SHORT: LentRecordHandOver = {
+  fromLocationId: 'location-a',
+  expectedBack: '2099-12-19',
+  lines: [
+    {
+      lineId: 'line-1',
+      variantId: 'variant-lotted',
+      sku: 'VITC-100',
+      quantity: '12.0000',
+      tracksLots: true,
+      piles: [
+        pile({ onHand: '5.0000', take: '5.0000' }),
+        pile({
+          lotId: 'lot-301',
+          lotCode: 'VC-0301',
+          expiresAt: '2099-12-15',
+          onHand: '20.0000',
+          expiresBeforeDue: true,
+        }),
+      ],
+      shortBy: '7.0000',
+      lasting: '5.0000',
+      expiresBeforeDue: '20.0000',
+      expired: null,
+    },
+  ],
+};
+
+function renderDialog(plan: LentRecordHandOver, sent: unknown[]) {
+  server.use(
+    http.get('/api/v1/lent-records/lr-12/hand-over', () =>
+      HttpResponse.json({ handOver: plan }),
+    ),
+    http.post('/api/v1/lent-records/lr-12/hand-over', async ({ request }) => {
+      sent.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return renderWithAuth(
+    <MemoryRouter>
+      <HandOverDialog
+        record={RECORD}
+        onClose={() => undefined}
+        onHandedOver={() => Promise.resolve()}
+      />
+    </MemoryRouter>,
+    { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+  );
+}
+
+describe('HandOverDialog', () => {
+  it('names a lot left out as expiring before the day back, proposes the line short, and refuses Hand over at that line with nothing sent (S6a, S8a)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderDialog(SHORT, sent);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^Not proposed: /),
+    ).toHaveTextContent(
+      'Not proposed: VC-0301 expires Dec 15, 2099, before it is due back on Dec 19, 2099.',
+    );
+    expect(dialog).toHaveTextContent(
+      'Only 5 of 12 last until Dec 19, 2099. Choose the other 7 by hand.',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    const line = within(dialog).getByRole('heading', {
+      name: /VITC-100 · 12 to hand over/,
+    });
+    expect(line).toHaveFocus();
+    expect(sent).toEqual([]);
+  });
+
+  it('chooses by hand a lot that expires before the day back, with one amber line, and sends each lot and shelf (R3, E3)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderDialog(SHORT, sent);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Choose the lots by hand',
+      }),
+    );
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+      '7',
+    );
+    expect(
+      within(dialog).getByText(
+        /expires on Dec 15, 2099, before it is due back/,
+      ),
+    ).toHaveTextContent(
+      'VC-0301 expires on Dec 15, 2099, before it is due back on Dec 19, 2099. It can still go.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({
+      fromLocationId: 'location-a',
+      byHand: [
+        {
+          lineId: 'line-1',
+          lotId: 'lot-402',
+          locationId: 'shelf-1a',
+          quantity: '5.0000',
+        },
+        {
+          lineId: 'line-1',
+          lotId: 'lot-301',
+          locationId: 'shelf-1a',
+          quantity: '7',
+        },
+      ],
+    });
+  });
+
+  it('says a refusal under the line it names, nothing moved, the proposal read again (the table’s row 8)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    let reads = 0;
+    const whole: LentRecordHandOver = {
+      ...SHORT,
+      lines: [
+        {
+          ...SHORT.lines[0]!,
+          piles: [pile({ take: '12.0000' })],
+          shortBy: null,
+          lasting: '40.0000',
+          expiresBeforeDue: null,
+        },
+      ],
+    };
+    renderDialog(whole, sent);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12/hand-over', () => {
+        reads += 1;
+        return HttpResponse.json({ handOver: whole });
+      }),
+      http.post('/api/v1/lent-records/lr-12/hand-over', () =>
+        apiError(
+          409,
+          'Only 4 of VC-0402 can go: 8 are held for SO-000031. Ship that order first, or choose another lot.',
+        ),
+      ),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('table');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    const line = within(dialog).getByRole('heading', {
+      name: /VITC-100 · 12 to hand over/,
+    });
+    await expect.poll(() => line.matches(':focus')).toBe(true);
+    expect(
+      within(dialog).getByRole('alert', { name: 'Error' }),
+    ).toHaveTextContent('Only 4 of VC-0402 can go: 8 are held for SO-000031.');
+    // Said once, under its line, never again above the lines.
+    expect(
+      within(dialog).getAllByRole('alert', { name: 'Error' }),
+    ).toHaveLength(1);
+    await expect.poll(() => reads).toBeGreaterThan(0);
+  });
+});

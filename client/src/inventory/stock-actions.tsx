@@ -7,6 +7,7 @@ import { type Action, ActionsMenu } from '../components/actions-menu';
 import { isZero } from '../lib/decimal';
 import { displayQuantity, itemName } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
+import { lendWord } from '../loans/words';
 import { useMenuWords } from './menu-words';
 import type { MoveMode } from './move-stock-dialog';
 import { movementsPath } from './movements-path';
@@ -38,6 +39,7 @@ export function StockActions({
   onEditLot,
   onMoveToLot,
   onReturnToSupplier,
+  onLend,
   buttonRef,
 }: {
   row: Pile;
@@ -60,6 +62,11 @@ export function StockActions({
    * offers none.
    */
   onReturnToSupplier?: (row: Pile) => void;
+  /**
+   * Lend… (ADR-099, D7a), for whoever moves stock: a lent record with the
+   * pile's item filled in. Left out where the page offers none.
+   */
+  onLend?: (row: Pile) => void;
   /** For a row that moves focus to it: "Choose the lot". */
   buttonRef?: Ref<HTMLButtonElement>;
 }) {
@@ -118,6 +125,17 @@ export function StockActions({
           onSelect: () => onSelect('transfer', row),
           unavailable: nothing,
         },
+        // After Move, since it is a move too and the goods stay ours
+        // (v1's Lend board).
+        ...(onLend
+          ? [
+              {
+                label: lendWord(),
+                onSelect: () => onLend(row),
+                unavailable: nothing,
+              },
+            ]
+          : []),
         {
           label: words.ship,
           onSelect: () => onSelect('ship', row),

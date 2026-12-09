@@ -1,0 +1,306 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+
+import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import { renderWithAuth } from '../test/render-with-auth';
+import { server } from '../test/setup';
+import { LentRecordPage } from './lent-record-page';
+
+const TO_HAND_OVER: LentRecordDetail = {
+  id: 'lr-12',
+  number: 'LN-000012',
+  status: 'to_hand_over',
+  partnerId: 'acme',
+  partnerName: 'Acme Retail',
+  whoAndWhere: null,
+  purpose: 'show',
+  contact: 'Li Wei',
+  expectedBack: '2099-12-19',
+  daysLate: null,
+  theirReference: null,
+  note: 'Booth 12, Vancouver Health Show.',
+  raisedByName: 'Anika Sharma',
+  createdAt: '2026-11-27T18:00:00.000Z',
+  cancelledAt: null,
+  fromLocationId: null,
+  handedOverAt: null,
+  handedOverByName: null,
+  receivedBy: null,
+  undoneAt: null,
+  undoneByName: null,
+  undoReason: null,
+  lines: [
+    {
+      id: 'line-1',
+      variantId: 'variant-lotted',
+      productId: 'product-lotted',
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 ct',
+      quantity: '12.0000',
+      freeNow: '9.0000',
+      lots: [],
+      back: '0',
+      closed: '0',
+      stillWithThem: '0',
+    },
+  ],
+  takeBacks: [],
+  closes: [],
+  dayMoves: [],
+};
+
+const LENT: LentRecordDetail = {
+  ...TO_HAND_OVER,
+  status: 'lent',
+  daysLate: 3,
+  expectedBack: '2026-12-06',
+  fromLocationId: 'location-a',
+  handedOverAt: '2026-11-28T18:00:00.000Z',
+  handedOverByName: 'Daniel Okafor',
+  receivedBy: 'Li Wei',
+  lines: [
+    {
+      ...TO_HAND_OVER.lines[0]!,
+      freeNow: null,
+      lots: [
+        {
+          lotId: 'lot-398',
+          lotCode: 'VC-0398',
+          expiresAt: '2026-12-01',
+          quantity: '5.0000',
+          back: '0.0000',
+          closed: '0.0000',
+          stillWithThem: '5.0000',
+          expired: true,
+          expiresBeforeDue: false,
+        },
+        {
+          lotId: 'lot-402',
+          lotCode: 'VC-0402',
+          expiresAt: '2027-03-01',
+          quantity: '7.0000',
+          back: '3.0000',
+          closed: '0.0000',
+          stillWithThem: '4.0000',
+          expired: false,
+          expiresBeforeDue: false,
+        },
+      ],
+      back: '3.0000',
+      stillWithThem: '9.0000',
+    },
+  ],
+  takeBacks: [
+    {
+      id: 'tb-1',
+      takenAt: '2026-12-08T18:00:00.000Z',
+      takenByName: 'Daniel Okafor',
+      piles: [
+        {
+          lineId: 'line-1',
+          sku: 'VITC-100',
+          lotId: 'lot-402',
+          lotCode: 'VC-0402',
+          quantity: '3.0000',
+          condition: 'good',
+          note: null,
+          toLocationId: 'location-a',
+        },
+      ],
+    },
+  ],
+  dayMoves: [
+    {
+      fromDay: '2026-11-30',
+      toDay: '2026-12-06',
+      reason: 'The show runs two more days',
+      movedByName: 'Anika Sharma',
+      movedAt: '2026-11-29T18:00:00.000Z',
+    },
+  ],
+};
+
+function renderPage(detail: LentRecordDetail, permissions: string[]) {
+  server.use(
+    http.get('/api/v1/lent-records/lr-12', () =>
+      HttpResponse.json({ lentRecord: detail }),
+    ),
+    http.get('/api/v1/account/membership', () =>
+      HttpResponse.json({ roles: [], whomToAsk: [] }),
+    ),
+  );
+  return renderWithAuth(
+    <MemoryRouter initialEntries={['/lent-records/lr-12']}>
+      <Routes>
+        <Route path="/lent-records/:id" element={<LentRecordPage />} />
+      </Routes>
+    </MemoryRouter>,
+    { permissions },
+  );
+}
+
+describe('LentRecordPage', () => {
+  it('reads a record to hand over: its holder, why, the day back, its items with what is free now, and Hand over, Edit and Cancel for whoever moves stock (R2)', async () => {
+    renderPage(TO_HAND_OVER, ['stock.view', 'stock.move']);
+
+    expect(
+      await screen.findByRole('heading', { name: 'LN-000012' }),
+    ).toBeVisible();
+    expect(screen.getByText('To hand over')).toBeVisible();
+    expect(screen.getAllByText('Acme Retail')[0]).toBeVisible();
+    const lines = screen.getByRole('table', { name: 'What is lent' });
+    const [, row] = within(lines).getAllByRole('row');
+    expect(row).toHaveTextContent('Vitamin C 500 mg, 100 ct');
+    expect(row).toHaveTextContent('VITC-100');
+    // 12 asked, 9 free: a word, never a refusal.
+    expect(row).toHaveTextContent('More than is free now');
+    expect(screen.getByRole('button', { name: 'Hand over…' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Cancel record' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Print' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/api/v1/lent-records/lr-12/pdf'),
+    );
+  });
+
+  it('offers none of them to a role without stock.move, and says whom to ask (#851)', async () => {
+    renderPage(TO_HAND_OVER, ['stock.view']);
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      screen.queryByRole('button', { name: 'Hand over…' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /Your role does not include lending goods or handing them over\./,
+      ),
+    ).toBeVisible();
+  });
+
+  it('reads a lent record: late in its header, each lot with Lent, Back, Closed and Still with them, Received by, and History the newest first (R3, R6, R8)', async () => {
+    renderPage(LENT, ['stock.view', 'stock.move']);
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByText('Partly back')).toBeVisible();
+    expect(screen.getAllByText('3 days late')[0]).toBeVisible();
+    expect(screen.getByText('moved once')).toBeVisible();
+    const lines = screen.getByRole('table', { name: 'What is lent' });
+    expect(
+      within(lines)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Item', 'Lot', 'Lent', 'Back', 'Closed', 'Still with them']);
+    const [, first, second] = within(lines).getAllByRole('row');
+    expect(first).toHaveTextContent('VC-0398');
+    expect(second).toHaveTextContent('VC-0402');
+    expect(
+      within(second!)
+        .getAllByRole('cell')
+        .slice(2)
+        .map((cell) => cell.textContent),
+    ).toEqual(['7', '3', '0', '4']);
+    expect(screen.getByRole('button', { name: 'Change' })).toBeVisible();
+    // Step 16's: no Hand over… once lent.
+    expect(
+      screen.queryByRole('button', { name: 'Hand over…' }),
+    ).not.toBeInTheDocument();
+
+    const history = within(
+      screen.getByRole('region', { name: 'History' }),
+    ).getAllByRole('listitem');
+    expect(history.map((entry) => entry.textContent)).toEqual([
+      expect.stringContaining('Took back 3 of VC-0402, good · Daniel Okafor'),
+      expect.stringContaining(
+        'Expected back moved from Nov 30, 2026 to Dec 6, 2026: “The show runs two more days” · Anika Sharma',
+      ),
+      expect.stringContaining(
+        'Handed over, received by Li Wei · Daniel Okafor',
+      ),
+      expect.stringContaining('Raised · Anika Sharma'),
+    ]);
+  });
+
+  it('hands over with the proposal, Received by as typed, and reads the record again at its title (R3; the table’s rows 6 and 7)', async () => {
+    const user = userEvent.setup();
+    let handedOver = false;
+    const sent: unknown[] = [];
+    const plan: LentRecordHandOver = {
+      fromLocationId: 'location-a',
+      expectedBack: '2099-12-19',
+      lines: [
+        {
+          lineId: 'line-1',
+          variantId: 'variant-lotted',
+          sku: 'VITC-100',
+          quantity: '12.0000',
+          tracksLots: true,
+          piles: [
+            {
+              lotId: 'lot-402',
+              lotCode: 'VC-0402',
+              expiresAt: '2100-03-01',
+              expiry: 'date',
+              locationId: 'shelf-1a',
+              locationName: 'Shelf 1-A',
+              locationCode: null,
+              locationPath: ['Main Site'],
+              onHand: '40.0000',
+              take: '12.0000',
+              expired: false,
+              expiresBeforeDue: false,
+            },
+          ],
+          shortBy: null,
+          lasting: '40.0000',
+          expiresBeforeDue: null,
+          expired: null,
+        },
+      ],
+    };
+    renderPage(TO_HAND_OVER, ['stock.view', 'stock.move', 'locations.view']);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12', () =>
+        HttpResponse.json({ lentRecord: handedOver ? LENT : TO_HAND_OVER }),
+      ),
+      http.get('/api/v1/lent-records/lr-12/hand-over', () =>
+        HttpResponse.json({ handOver: plan }),
+      ),
+      http.post('/api/v1/lent-records/lr-12/hand-over', async ({ request }) => {
+        sent.push(await request.json());
+        handedOver = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Hand over…' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Hand over · LN-000012',
+    });
+    // The one site, Take from, where it starts.
+    expect(
+      within(dialog).getByRole('combobox', { name: /Take from/ }),
+    ).toHaveFocus();
+    const proposed = await within(dialog).findByRole('table');
+    expect(proposed).toHaveTextContent('VC-0402');
+    expect(proposed).toHaveTextContent('Main Site › Shelf 1-A');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Received by' }),
+      'Li Wei',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    expect(await screen.findByText('Partly back')).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'LN-000012' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([
+      { fromLocationId: 'location-a', receivedBy: 'Li Wei' },
+    ]);
+  });
+});

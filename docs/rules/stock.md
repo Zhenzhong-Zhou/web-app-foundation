@@ -161,6 +161,17 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "changes a record to hand over, its lines replaced whole, and moves nothing; a day kept as it was is not refused (R2)" ·
   [test](../../server/test/lent-records.e2e-spec.ts) "cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)"
+- **Lend… raises one from Lent and borrowed, a Stock row's Actions or a
+  lot's page,** the last two with the item filled in, and a role without
+  stock.move sees none of them and is told whom to ask. The dialog
+  checks itself: a holder or why missing, a day already past and an
+  item twice are refused at their fields before anything is sent, more
+  than is free is one amber line, and a retired partner is never
+  offered.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"
 - **Seeing a record is stock.view; raising, changing and cancelling
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·

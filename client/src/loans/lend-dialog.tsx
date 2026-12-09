@@ -1,0 +1,810 @@
+import CloseIcon from '@mui/icons-material/Close';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  IconButton,
+  MenuItem,
+  Radio,
+  RadioGroup,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { type FormEvent, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { useNavigate } from 'react-router-dom';
+
+import type {
+  LentRecordDetail,
+  LentRecordEnvelope,
+  StockCodePage,
+} from '../api/types.gen';
+import { DialogFooter } from '../components/dialog-footer';
+import { FormError } from '../components/form-error';
+import { PartnerPicker } from '../components/partner-picker';
+import { Reference } from '../components/reference';
+import { VariantPicker } from '../components/variant-picker';
+import { api, withQuery } from '../lib/api';
+import type { LentPurpose } from '../lib/api-names';
+import { formatQuantity, NO_VALUE } from '../lib/format';
+import { organizationToday } from '../lib/time-zone';
+import {
+  type FieldMessages,
+  unreadableEntry,
+  useFormCheck,
+} from '../lib/use-form-check';
+import { usePartners } from '../lib/use-partners';
+import { useResource } from '../lib/use-resource';
+import { useSubmit } from '../lib/use-submit';
+import { useVariants } from '../lib/use-variants';
+import { displayWithUnit } from '../products/units';
+import { isMore, readQuantity } from '../supplier-returns/raise-body';
+import { lentPurposeWord } from './words';
+
+/** The fixed four, in the board's order (ADR-099, A7). */
+const PURPOSES: LentPurpose[] = ['try_or_use', 'show', 'repair', 'other'];
+
+/** The item a way in brings: a Stock row's, or a lot's page's. */
+export interface LentItem {
+  variantId: string;
+  sku: string;
+}
+
+interface Line {
+  key: number;
+  variantId: string;
+  sku: string;
+  quantity: string;
+}
+
+type Field =
+  | 'holder'
+  | 'partner'
+  | 'whoAndWhere'
+  | 'purpose'
+  | 'expectedBack'
+  | 'lines'
+  | 'note';
+
+/** Each field's id, in the dialog's order (useFormCheck). */
+const FIELD_ID: Record<Field, string> = {
+  holder: 'lend-holder-partner',
+  partner: 'lend-partner',
+  whoAndWhere: 'lend-who-and-where',
+  purpose: 'lend-purpose',
+  expectedBack: 'lend-expected-back',
+  lines: 'lend-lines',
+  note: 'lend-note',
+};
+
+const itemId = (key: number) => `lend-item-${key}`;
+const quantityId = (key: number) => `lend-quantity-${key}`;
+
+/** Days from the organization's today to a day, by the calendar alone. */
+function daysTo(day: string, today: string): number {
+  const ms = Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
+  return Math.round(ms / 86_400_000);
+}
+
+/**
+ * Lend… (ADR-099, R2; the v2 board's middle): who holds the goods, a
+ * partner or our own people in words (Q3a); why, the day expected back, a
+ * contact, their reference and a note; and lines of an item and a
+ * quantity, with what is free of each now beside it (D7a). No lot and no
+ * shelf: Hand over chooses them. More than is free is one amber line,
+ * never a refusal, since what is on the shelf on the day of hand-over
+ * decides. Nothing moves.
+ *
+ * It checks itself (useFormCheck): a day already past, an item twice, a
+ * holder or why missing, each refused at its field with nothing sent; a
+ * retired partner is never offered. Focus on Held by as it opens, the
+ * interaction table's first two rows. With `record`, the same dialog
+ * changes one still to hand over, its fields as they stand.
+ */
+export function LendDialog({
+  item,
+  record,
+  onClose,
+  onSaved,
+}: {
+  /** The item a Stock row or a lot's page brings, filled in. */
+  item?: LentItem;
+  /** A record to change, still to hand over; none raises a new one. */
+  record?: LentRecordDetail;
+  onClose: () => void;
+  /** After a change is saved; a new record opens its page instead. */
+  onSaved?: () => void | Promise<void>;
+}) {
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const { partners, answered } = usePartners(true);
+  const { variants, answered: variantsAnswered, failed } = useVariants(true);
+
+  const [ownPeople, setOwnPeople] = useState(
+    record ? record.partnerId === null : false,
+  );
+  const [partnerId, setPartnerId] = useState(record?.partnerId ?? '');
+  const [whoAndWhere, setWhoAndWhere] = useState(record?.whoAndWhere ?? '');
+  const [purpose, setPurpose] = useState<LentPurpose | ''>(
+    record?.purpose ?? '',
+  );
+  const [expectedBack, setExpectedBack] = useState(record?.expectedBack ?? '');
+  const [contact, setContact] = useState(record?.contact ?? '');
+  const [theirReference, setTheirReference] = useState(
+    record?.theirReference ?? '',
+  );
+  const [note, setNote] = useState(record?.note ?? '');
+  const [nextKey, setNextKey] = useState(1);
+  const [lines, setLines] = useState<Line[]>(() =>
+    record
+      ? record.lines.map((line, index) => ({
+          key: 1000 + index,
+          variantId: line.variantId,
+          sku: line.sku,
+          quantity: formatQuantity(line.quantity),
+        }))
+      : [
+          {
+            key: 0,
+            variantId: item?.variantId ?? '',
+            sku: item?.sku ?? '',
+            quantity: '',
+          },
+        ],
+  );
+  // A line's own refusal, by its key: its item or its quantity.
+  const [lineErrors, setLineErrors] = useState<
+    Record<string, string | undefined>
+  >({});
+  const fields = useFormCheck(FIELD_ID);
+  const errors = fields.messages;
+  const today = organizationToday();
+
+  // Retired partners are never offered (ADR-026), but for the one a
+  // record being changed already names.
+  const holders = partners.filter(
+    (partner) => partner.isActive || partner.id === record?.partnerId,
+  );
+
+  const {
+    submitting,
+    error: refusal,
+    reset,
+    submit,
+  } = useSubmit<LentRecordDetail | null>(
+    async (raised) => {
+      onClose();
+      if (raised) {
+        void navigate(`/lent-records/${raised.id}`, {
+          state: { raised: true },
+        });
+      } else {
+        await onSaved?.();
+      }
+    },
+    {
+      success: (raised) =>
+        raised
+          ? intl.formatMessage(
+              {
+                id: 'loans.lend.raised',
+                defaultMessage: 'Raised {number}. Nothing has moved yet.',
+              },
+              { number: raised.number },
+            )
+          : intl.formatMessage({
+              id: 'loans.edit.saved',
+              defaultMessage: 'Lent record saved.',
+            }),
+    },
+  );
+
+  function close() {
+    if (submitting) return;
+    reset();
+    onClose();
+  }
+
+  function changeLine(key: number, change: Partial<Line>) {
+    setLines((current) =>
+      current.map((line) => (line.key === key ? { ...line, ...change } : line)),
+    );
+    setLineErrors((current) => ({
+      ...current,
+      ...('variantId' in change && { [itemId(key)]: undefined }),
+      ...('quantity' in change && { [quantityId(key)]: undefined }),
+    }));
+    fields.clear('lines');
+  }
+
+  function addLine() {
+    setLines((current) => [
+      ...current,
+      {
+        key: nextKey,
+        variantId: '',
+        sku: '',
+        quantity: '',
+      },
+    ]);
+    setNextKey((key) => key + 1);
+  }
+
+  function removeLine(key: number) {
+    setLines((current) => current.filter((line) => line.key !== key));
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const found: FieldMessages<Field> = {};
+    if (!ownPeople && !partnerId) {
+      found.partner = intl.formatMessage({
+        id: 'loans.lend.partnerMissing',
+        defaultMessage: 'Choose who holds the goods.',
+      });
+    }
+    if (ownPeople && !whoAndWhere.trim()) {
+      found.whoAndWhere = intl.formatMessage({
+        id: 'loans.lend.whoAndWhereMissing',
+        defaultMessage:
+          'Say who of our own people has the goods, and where, such as “Maria, sales car”.',
+      });
+    }
+    if (!purpose) {
+      found.purpose = intl.formatMessage({
+        id: 'loans.lend.purposeMissing',
+        defaultMessage: 'Choose why the goods go.',
+      });
+    }
+    if (unreadableEntry(FIELD_ID.expectedBack)) {
+      found.expectedBack = intl.formatMessage({
+        id: 'loans.lend.dayUnreadable',
+        defaultMessage: 'Type the whole date.',
+      });
+    } else if (!expectedBack) {
+      found.expectedBack = intl.formatMessage({
+        id: 'loans.lend.dayMissing',
+        defaultMessage: 'Choose the day the goods are expected back.',
+      });
+    } else if (expectedBack < today && expectedBack !== record?.expectedBack) {
+      found.expectedBack = intl.formatMessage({
+        id: 'loans.lend.dayPast',
+        defaultMessage: 'Choose today or a later day.',
+      });
+    }
+    if (purpose === 'other' && !note.trim()) {
+      found.note = intl.formatMessage({
+        id: 'loans.lend.otherNeedsNote',
+        defaultMessage: 'Why is Other, so say in the note why the goods go.',
+      });
+    }
+
+    // Each line's own: its item, once on the record (R2), and a quantity.
+    const lineFound: Record<string, string> = {};
+    const seen = new Set<string>();
+    const sent: { variantId: string; quantity: string }[] = [];
+    for (const line of lines) {
+      if (!line.variantId) {
+        lineFound[itemId(line.key)] = intl.formatMessage({
+          id: 'loans.lend.itemMissing',
+          defaultMessage: 'Choose the item.',
+        });
+      } else if (seen.has(line.variantId)) {
+        lineFound[itemId(line.key)] = intl.formatMessage(
+          {
+            id: 'loans.lend.itemTwice',
+            defaultMessage:
+              '{sku} is on this record already. Put all of it on one line.',
+          },
+          { sku: line.sku },
+        );
+      }
+      seen.add(line.variantId);
+      const read = readQuantity(line.quantity);
+      if (read.error) lineFound[quantityId(line.key)] = read.error;
+      else if (!read.value) {
+        lineFound[quantityId(line.key)] = intl.formatMessage({
+          id: 'inventory.receive.quantityMissing',
+          defaultMessage: 'Type a quantity.',
+        });
+      } else if (line.variantId) {
+        sent.push({ variantId: line.variantId, quantity: read.value });
+      }
+    }
+    setLineErrors(lineFound);
+    const firstLine = Object.keys(lineFound)[0];
+    // The form's fields first, in their order; then the first line refused.
+    if (!fields.check(found)) return;
+    if (firstLine) {
+      document.getElementById(firstLine)?.focus();
+      return;
+    }
+
+    const holder = ownPeople
+      ? { whoAndWhere: whoAndWhere.trim() }
+      : { partnerId };
+    const body = {
+      ...holder,
+      purpose,
+      expectedBack,
+      contact: contact.trim(),
+      theirReference: theirReference.trim(),
+      note: note.trim(),
+      lines: sent,
+    };
+    void submit(async () => {
+      if (record) {
+        await api(`/lent-records/${record.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ...body,
+            ...(ownPeople && { partnerId: null }),
+          }),
+        });
+        return null;
+      }
+      const { lentRecord } = await api<LentRecordEnvelope>('/lent-records', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...body,
+          // Empty text is left out of a new record.
+          ...(body.contact === '' && { contact: undefined }),
+          ...(body.theirReference === '' && { theirReference: undefined }),
+          ...(body.note === '' && { note: undefined }),
+        }),
+      });
+      return lentRecord;
+    });
+  }
+
+  const days =
+    expectedBack && expectedBack >= today ? daysTo(expectedBack, today) : null;
+
+  return (
+    <Dialog
+      open
+      onClose={submitting ? undefined : close}
+      fullWidth
+      maxWidth="md"
+    >
+      <form noValidate onSubmit={handleSubmit}>
+        <DialogTitle>
+          {record
+            ? intl.formatMessage(
+                { id: 'loans.edit.title', defaultMessage: 'Edit {number}' },
+                { number: record.number },
+              )
+            : intl.formatMessage({
+                id: 'loans.lend.title',
+                defaultMessage: 'Lend',
+              })}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2.5}>
+            <DialogContentText>
+              {intl.formatMessage({
+                id: 'loans.lend.intro',
+                defaultMessage:
+                  'Name the items and how many. Nothing moves until Hand over, where the lots and shelves are chosen.',
+              })}
+            </DialogContentText>
+
+            {refusal && <FormError message={refusal} />}
+
+            <FormControl>
+              <FormLabel id="lend-held-by">
+                {intl.formatMessage({
+                  id: 'loans.heldBy',
+                  defaultMessage: 'Held by',
+                })}
+              </FormLabel>
+              <RadioGroup
+                aria-labelledby="lend-held-by"
+                value={ownPeople ? 'own' : 'partner'}
+                onChange={(event) => {
+                  setOwnPeople(event.target.value === 'own');
+                  fields.clear('partner', 'whoAndWhere');
+                }}
+              >
+                <FormControlLabel
+                  value="partner"
+                  control={
+                    <Radio
+                      id={FIELD_ID.holder}
+                      // Where the dialog starts (ADR-099's table, rows 1, 2).
+                      autoFocus
+                    />
+                  }
+                  label={intl.formatMessage({
+                    id: 'loans.lend.aPartner',
+                    defaultMessage: 'A customer or supplier',
+                  })}
+                />
+                <FormControlLabel
+                  value="own"
+                  control={<Radio />}
+                  label={intl.formatMessage({
+                    id: 'loans.lend.ownPeopleChoice',
+                    defaultMessage: 'Our own people, at a show or on the road',
+                  })}
+                />
+              </RadioGroup>
+            </FormControl>
+
+            {ownPeople ? (
+              <TextField
+                id={FIELD_ID.whoAndWhere}
+                label={intl.formatMessage({
+                  id: 'loans.lend.whoAndWhere',
+                  defaultMessage: 'Who and where',
+                })}
+                required
+                value={whoAndWhere}
+                onChange={(event) => {
+                  setWhoAndWhere(event.target.value);
+                  fields.clear('whoAndWhere');
+                }}
+                error={!!errors.whoAndWhere}
+                helperText={
+                  errors.whoAndWhere ??
+                  intl.formatMessage({
+                    id: 'loans.lend.whoAndWhere.help',
+                    defaultMessage: 'A name and a place, in your words',
+                  })
+                }
+                slotProps={{ htmlInput: { maxLength: 200 } }}
+              />
+            ) : (
+              <PartnerPicker
+                id={FIELD_ID.partner}
+                label={intl.formatMessage({
+                  id: 'loans.lend.partner',
+                  defaultMessage: 'Customer or supplier',
+                })}
+                options={holders}
+                loading={!answered}
+                first="customer"
+                value={partnerId}
+                onChange={(next) => {
+                  setPartnerId(next);
+                  fields.clear('partner');
+                }}
+                required
+                error={!!errors.partner}
+                helperText={errors.partner}
+              />
+            )}
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                id={FIELD_ID.purpose}
+                select
+                fullWidth
+                required
+                label={intl.formatMessage({
+                  id: 'loans.why',
+                  defaultMessage: 'Why',
+                })}
+                value={purpose}
+                onChange={(event) => {
+                  setPurpose(event.target.value as LentPurpose);
+                  fields.clear('purpose', 'note');
+                }}
+                error={!!errors.purpose}
+                helperText={errors.purpose}
+              >
+                {PURPOSES.map((each) => (
+                  <MenuItem key={each} value={each}>
+                    {lentPurposeWord(each)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                id={FIELD_ID.expectedBack}
+                type="date"
+                fullWidth
+                required
+                label={intl.formatMessage({
+                  id: 'loans.expectedBack',
+                  defaultMessage: 'Expected back',
+                })}
+                value={expectedBack}
+                onChange={(event) => {
+                  setExpectedBack(event.target.value);
+                  fields.clear('expectedBack');
+                }}
+                error={!!errors.expectedBack}
+                helperText={
+                  errors.expectedBack ??
+                  (days !== null
+                    ? intl.formatMessage(
+                        {
+                          id: 'loans.lend.inDays',
+                          defaultMessage:
+                            '{days, plural, =0 {Today} one {In # day} other {In # days}}',
+                        },
+                        { days },
+                      )
+                    : undefined)
+                }
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { min: today },
+                }}
+              />
+            </Stack>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                id="lend-contact"
+                fullWidth
+                label={intl.formatMessage({
+                  id: 'loans.contact',
+                  defaultMessage: 'Contact',
+                })}
+                value={contact}
+                onChange={(event) => setContact(event.target.value)}
+                helperText={intl.formatMessage({
+                  id: 'loans.lend.contact.help',
+                  defaultMessage: 'Who to call about these goods',
+                })}
+                slotProps={{ htmlInput: { maxLength: 200 } }}
+              />
+              <TextField
+                id="lend-their-reference"
+                fullWidth
+                label={intl.formatMessage({
+                  id: 'loans.theirReference',
+                  defaultMessage: 'Their reference',
+                })}
+                value={theirReference}
+                onChange={(event) => setTheirReference(event.target.value)}
+                helperText={intl.formatMessage({
+                  id: 'loans.lend.theirReference.help',
+                  defaultMessage: 'A repair shop’s ticket, if they gave one',
+                })}
+                slotProps={{ htmlInput: { maxLength: 100 } }}
+              />
+            </Stack>
+
+            <Stack spacing={2} id={FIELD_ID.lines} tabIndex={-1}>
+              {lines.map((line) => (
+                <LineFields
+                  key={line.key}
+                  line={line}
+                  variants={variants}
+                  variantsAnswered={variantsAnswered}
+                  variantsFailed={failed}
+                  removable={lines.length > 1}
+                  itemError={lineErrors[itemId(line.key)]}
+                  quantityError={lineErrors[quantityId(line.key)]}
+                  onChange={(change) => changeLine(line.key, change)}
+                  onRemove={() => removeLine(line.key)}
+                />
+              ))}
+              <Box>
+                <Button variant="text" onClick={addLine}>
+                  {intl.formatMessage({
+                    id: 'loans.lend.addItem',
+                    defaultMessage: 'Add another item',
+                  })}
+                </Button>
+              </Box>
+            </Stack>
+
+            <TextField
+              id={FIELD_ID.note}
+              label={intl.formatMessage({
+                id: 'inventory.note',
+                defaultMessage: 'Note',
+              })}
+              multiline
+              value={note}
+              onChange={(event) => {
+                setNote(event.target.value);
+                fields.clear('note');
+              }}
+              error={!!errors.note}
+              helperText={errors.note}
+              slotProps={{ htmlInput: { maxLength: 1000 } }}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogFooter
+          submitting={submitting}
+          onCancel={close}
+          label={
+            record
+              ? intl.formatMessage({
+                  id: 'common.save',
+                  defaultMessage: 'Save',
+                })
+              : intl.formatMessage({
+                  id: 'loans.lend.raise',
+                  defaultMessage: 'Raise',
+                })
+          }
+          pendingLabel={
+            record
+              ? intl.formatMessage({
+                  id: 'common.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : intl.formatMessage({
+                  id: 'orders.create.raising',
+                  defaultMessage: 'Raising…',
+                })
+          }
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+/**
+ * One line: its item, chosen or filled in, what of it is free now, as
+ * Stock's Free reads it, and how many; more than is free one amber line
+ * under the quantity, never a refusal (R2).
+ */
+function LineFields({
+  line,
+  variants,
+  variantsAnswered,
+  variantsFailed,
+  removable,
+  itemError,
+  quantityError,
+  onChange,
+  onRemove,
+}: {
+  line: Line;
+  variants: ReturnType<typeof useVariants>['variants'];
+  variantsAnswered: boolean;
+  variantsFailed: boolean;
+  removable: boolean;
+  itemError?: string;
+  quantityError?: string;
+  onChange: (change: Partial<Line>) => void;
+  onRemove: () => void;
+}) {
+  const intl = useIntl();
+  const free = useFreeNow(
+    line.variantId,
+    variants.find((variant) => variant.id === line.variantId)?.productId ?? '',
+  );
+  const read = readQuantity(line.quantity);
+  const over = free && read.value && isMore(read.value, free.free);
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: '1fr 9rem 9rem auto' },
+        gap: 2,
+        alignItems: 'start',
+      }}
+    >
+      <VariantPicker
+        id={itemId(line.key)}
+        label={intl.formatMessage({
+          id: 'inventory.item',
+          defaultMessage: 'Item',
+        })}
+        options={variants}
+        loading={!variantsAnswered}
+        failed={variantsFailed}
+        value={line.variantId}
+        onChange={(next) => {
+          const chosen = variants.find((variant) => variant.id === next);
+          onChange({ variantId: next, sku: chosen?.sku ?? '' });
+        }}
+        required
+        error={!!itemError}
+        helperText={itemError}
+      />
+      <Stack spacing={0.5}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {intl.formatMessage({
+            id: 'loans.freeNow',
+            defaultMessage: 'Free now',
+          })}
+        </Typography>
+        <Typography>
+          {free ? displayWithUnit(free.free, free.unit, intl) : NO_VALUE}
+        </Typography>
+      </Stack>
+      <TextField
+        id={quantityId(line.key)}
+        label={intl.formatMessage({
+          id: 'inventory.quantity',
+          defaultMessage: 'Quantity',
+        })}
+        required
+        value={line.quantity}
+        onChange={(event) => onChange({ quantity: event.target.value })}
+        error={!!quantityError}
+        helperText={quantityError}
+        slotProps={{
+          htmlInput: {
+            inputMode: 'decimal',
+            maxLength: 19,
+            'aria-describedby': over
+              ? `${quantityId(line.key)}-over`
+              : undefined,
+          },
+        }}
+      />
+      <Box>
+        {removable && (
+          <IconButton
+            aria-label={intl.formatMessage(
+              {
+                id: 'loans.lend.removeItem',
+                defaultMessage: 'Remove {item}',
+              },
+              {
+                item:
+                  line.sku ||
+                  intl.formatMessage({
+                    id: 'loans.lend.thisLine',
+                    defaultMessage: 'this line',
+                  }),
+              },
+            )}
+            onClick={onRemove}
+          >
+            <CloseIcon />
+          </IconButton>
+        )}
+      </Box>
+      {over && free && (
+        <Alert
+          id={`${quantityId(line.key)}-over`}
+          severity="warning"
+          sx={{ gridColumn: '1 / -1' }}
+        >
+          {intl.formatMessage(
+            {
+              id: 'loans.lend.moreThanFree',
+              defaultMessage:
+                'Only {free} of {sku} are free now. It can still be raised: what is on the shelf at hand-over decides.',
+            },
+            {
+              free: displayWithUnit(free.free, free.unit, intl),
+              sku: <Reference>{line.sku}</Reference>,
+            },
+          )}
+        </Alert>
+      )}
+    </Box>
+  );
+}
+
+/**
+ * What of an item is free now (R2), as Stock's Free reads it: usable less
+ * what confirmed sales hold, the server's own figure (ADR-055). None of
+ * it stocked reads as none free.
+ */
+function useFreeNow(
+  variantId: string,
+  productId: string,
+): { free: string; unit: string } | null {
+  const { data } = useResource<StockCodePage>(
+    variantId && productId
+      ? withQuery('/stock/by-code', { productId, limit: '100' })
+      : null,
+  );
+  if (!data) return null;
+  const row = data.entries.find((entry) => entry.variantId === variantId);
+  return row
+    ? { free: row.free, unit: row.unitOfMeasure }
+    : { free: '0', unit: '' };
+}

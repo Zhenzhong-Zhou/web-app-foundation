@@ -69,6 +69,7 @@ import { type ListSort, useListSort, withSort } from '../lib/use-list-sort';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
+import { LendDialog } from '../loans/lend-dialog';
 import { ofOurOwn, placeLabel } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { ReceiveLineDialog } from '../orders/receive-line-dialog';
@@ -335,6 +336,8 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   const [movingToLot, setMovingToLot] = useState<Pile | null>(null);
   // Return to supplier… (ADR-098): the pile's lot, or its item.
   const [returning, setReturning] = useState<Pile | null>(null);
+  // Lend… (ADR-099, D7a): the pile's item filled in.
+  const [lending, setLending] = useState<Pile | null>(null);
   const [countingIn, setCountingIn] = useState<CountInItem | null>(null);
   // Count it in… from Receive stock's Found in a count, at its place (R12).
   const [foundAt, setFoundAt] = useState<string | null>(null);
@@ -369,6 +372,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
     onEditLot: setEditingLot,
     onMoveToLot: setMovingToLot,
     onReturnToSupplier: can('orders.update') ? setReturning : undefined,
+    onLend: can('stock.move') ? setLending : undefined,
     onReorder: setReordering,
     onReceive: (variantId) => {
       setReceivingItem(variantId);
@@ -1166,6 +1170,13 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
           }}
           canSeePrices={can('orders.view_prices')}
           onClose={() => setReturning(null)}
+        />
+      )}
+
+      {lending && (
+        <LendDialog
+          item={{ variantId: lending.variantId, sku: lending.sku }}
+          onClose={() => setLending(null)}
         />
       )}
 

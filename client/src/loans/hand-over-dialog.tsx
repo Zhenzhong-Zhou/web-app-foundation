@@ -1,0 +1,717 @@
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Skeleton,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { type FormEvent, useState } from 'react';
+import { useIntl } from 'react-intl';
+
+import type {
+  HandOverPile,
+  HandOverPlanLine,
+  LentRecordDetail,
+  LentRecordHandOverEnvelope,
+  Location,
+} from '../api/types.gen';
+import { useCan } from '../auth/permissions';
+import { DialogFooter } from '../components/dialog-footer';
+import { ExpiryChip } from '../components/expiry-chip';
+import { FormError } from '../components/form-error';
+import { LotLink } from '../components/lot-link';
+import { usePdfLinks } from '../components/pdf-links';
+import { Reference } from '../components/reference';
+import { LotPickTable } from '../inventory/lot-pick-table';
+import { placeName, placePaths } from '../inventory/stock-places';
+import { api, messageFor, withQuery } from '../lib/api';
+import { isZero } from '../lib/decimal';
+import {
+  displayQuantity,
+  formatDay,
+  formatQuantity,
+  NO_VALUE,
+  toApiDecimal,
+} from '../lib/format';
+import { useLocations } from '../lib/use-locations';
+import { useResource } from '../lib/use-resource';
+import { useSubmit } from '../lib/use-submit';
+import { rem } from '../theme/rem';
+import { holderName } from './words';
+
+const pileKey = (lineId: string, pile: HandOverPile) =>
+  `${lineId} ${pile.lotId ?? ''} ${pile.locationId}`;
+
+const lineHeadingId = (lineId: string) => `hand-over-line-${lineId}`;
+
+/**
+ * Where Hand over starts: the one site of our own, or the place it last
+ * took from where it was undone (R3), else none until chosen.
+ */
+function firstPlace(record: LentRecordDetail, places: Location[]): string {
+  if (record.fromLocationId) return record.fromLocationId;
+  const sites = places.filter(
+    (place) => place.type === 'site' && place.isActive,
+  );
+  return sites.length === 1 ? sites[0]!.id : '';
+}
+
+/**
+ * Hand over (ADR-099, R3; the v2 board's right): Take from, a site or a
+ * place inside one, our own; each line's lots and shelves as the server
+ * proposes them, earliest expiry first, never an expired lot nor one that
+ * expires before the day expected back, each left out named with why
+ * (S6a, S11a); a line the lots that last cannot cover proposed short,
+ * saying how many last (S8a), and refused until the rest is chosen by
+ * hand. Choose the lots by hand draws Ship's lot table over every pile
+ * there, an expired lot and one that expires before the day back among
+ * them, the latter one amber line once chosen (E3). Received by, the name
+ * signed on the paper (E4), and Print the paper.
+ *
+ * Once and whole: a refusal, less on a shelf or stock held for a sale or
+ * issued to a run, is said under the line it names, nothing moved, the
+ * proposal read again and focus on that line. Focus on Take from as it
+ * opens (the interaction table's sixth row).
+ */
+export function HandOverDialog({
+  record,
+  onClose,
+  onHandedOver,
+}: {
+  record: LentRecordDetail;
+  onClose: () => void;
+  onHandedOver: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const can = useCan();
+  const seesPlaces = can('locations.view');
+  const pdf = usePdfLinks()(`/lent-records/${record.id}/pdf`);
+  const { locations, answered } = useLocations(seesPlaces);
+  const ours = locations.filter((place) => place.isActive);
+  const pathOf = placePaths(locations);
+
+  const [chosenFrom, setChosenFrom] = useState<string | null>(null);
+  const fromLocationId =
+    chosenFrom ?? (answered ? firstPlace(record, ours) : '');
+  const [receivedBy, setReceivedBy] = useState(record.receivedBy ?? '');
+  /** What is typed for each pile, once Choose the lots by hand is pressed. */
+  const [byHand, setByHand] = useState<Record<string, string> | null>(null);
+  const [handErrors, setHandErrors] = useState<Record<string, string>>({});
+  // A refusal, said under the line it names, else above the lines.
+  const [lineRefusal, setLineRefusal] = useState<{
+    lineId: string | null;
+    message: string;
+  } | null>(null);
+
+  const { data, loading, error, reload } =
+    useResource<LentRecordHandOverEnvelope>(
+      fromLocationId
+        ? withQuery(`/lent-records/${record.id}/hand-over`, { fromLocationId })
+        : null,
+    );
+  const plan =
+    data?.handOver.fromLocationId === fromLocationId ? data.handOver : null;
+
+  const {
+    submitting,
+    error: refusal,
+    reset,
+    submit,
+  } = useSubmit(onHandedOver, {
+    success: intl.formatMessage(
+      {
+        id: 'loans.handOver.done',
+        defaultMessage:
+          'Handed over {number}. The goods are now with {holder}.',
+      },
+      { number: record.number, holder: holderName(record, intl) },
+    ),
+  });
+
+  function close() {
+    if (submitting) return;
+    reset();
+    onClose();
+  }
+
+  function chooseByHand() {
+    if (!plan) return;
+    setByHand(
+      Object.fromEntries(
+        plan.lines.flatMap((line) =>
+          line.piles.map((pile) => [
+            pileKey(line.lineId, pile),
+            isZero(pile.take) ? '' : formatQuantity(pile.take),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /** The line a refusal names, by its code or one of its lots'. */
+  function lineNamed(message: string): string | null {
+    const line = plan?.lines.find(
+      (each) =>
+        message.includes(each.sku) ||
+        each.piles.some(
+          (pile) => pile.lotCode && message.includes(pile.lotCode),
+        ),
+    );
+    return line?.lineId ?? null;
+  }
+
+  function focusLine(lineId: string | null) {
+    // After the line's words are drawn.
+    setTimeout(() => {
+      document
+        .getElementById(lineId ? lineHeadingId(lineId) : 'hand-over-lines')
+        ?.focus();
+    });
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!plan) return;
+    setLineRefusal(null);
+
+    // Each typed quantity read as the API takes it (ADR-025, ADR-054).
+    const picks: {
+      lineId: string;
+      lotId?: string;
+      locationId: string;
+      quantity: string;
+    }[] = [];
+    const typed: Record<string, string> = {};
+    if (byHand) {
+      for (const line of plan.lines) {
+        for (const pile of line.piles) {
+          const key = pileKey(line.lineId, pile);
+          const text = byHand[key]?.trim() ?? '';
+          if (!text) continue;
+          const value = toApiDecimal(text);
+          if (value === null) {
+            typed[key] = intl.formatMessage({
+              id: 'supplierReturns.raise.quantityInvalid',
+              defaultMessage: 'Type a quantity, such as 12.',
+            });
+            continue;
+          }
+          if (isZero(value)) continue;
+          picks.push({
+            lineId: line.lineId,
+            ...(pile.lotId && { lotId: pile.lotId }),
+            locationId: pile.locationId,
+            quantity: value,
+          });
+        }
+      }
+    }
+    setHandErrors(typed);
+    const firstTyped = Object.keys(typed)[0];
+    if (firstTyped) {
+      document.getElementById(pileFieldId(firstTyped))?.focus();
+      return;
+    }
+
+    // A line the proposal leaves short, not chosen by hand: refused here,
+    // nothing sent (S8a), at that line.
+    const short = plan.lines.find(
+      (line) =>
+        line.shortBy !== null &&
+        !picks.some((pick) => pick.lineId === line.lineId),
+    );
+    if (short) {
+      setLineRefusal({
+        lineId: short.lineId,
+        message: shortWords(short, plan.expectedBack, intl),
+      });
+      focusLine(short.lineId);
+      return;
+    }
+
+    void submit(async () => {
+      try {
+        await api(`/lent-records/${record.id}/hand-over`, {
+          method: 'POST',
+          body: JSON.stringify({
+            fromLocationId,
+            ...(receivedBy.trim() && { receivedBy: receivedBy.trim() }),
+            ...(picks.length && { byHand: picks }),
+          }),
+        });
+      } catch (caught) {
+        // Nothing moved: the shelves read again, the refusal at its line.
+        const message = messageFor(caught);
+        const lineId = lineNamed(message);
+        if (lineId) {
+          setLineRefusal({ lineId, message });
+          focusLine(lineId);
+        }
+        void reload();
+        throw caught;
+      }
+    });
+  }
+
+  const recordLines = new Map(record.lines.map((line) => [line.id, line]));
+
+  return (
+    <Dialog
+      open
+      onClose={submitting ? undefined : close}
+      fullWidth
+      maxWidth="md"
+    >
+      <form noValidate onSubmit={handleSubmit}>
+        <DialogTitle>
+          {intl.formatMessage(
+            {
+              id: 'loans.handOver.title',
+              defaultMessage: 'Hand over · {number}',
+            },
+            { number: record.number },
+          )}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2.5}>
+            {refusal && !lineRefusal?.lineId && <FormError message={refusal} />}
+            {lineRefusal && !lineRefusal.lineId && (
+              <FormError message={lineRefusal.message} />
+            )}
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              {seesPlaces ? (
+                <TextField
+                  id="hand-over-from"
+                  select
+                  fullWidth
+                  required
+                  autoFocus
+                  label={intl.formatMessage({
+                    id: 'loans.handOver.from',
+                    defaultMessage: 'Take from',
+                  })}
+                  value={fromLocationId}
+                  onChange={(event) => {
+                    setChosenFrom(event.target.value);
+                    setByHand(null);
+                    setHandErrors({});
+                    setLineRefusal(null);
+                  }}
+                  slotProps={{
+                    select: { displayEmpty: true },
+                    inputLabel: { shrink: true },
+                  }}
+                >
+                  <MenuItem value="" disabled>
+                    {intl.formatMessage({
+                      id: 'loans.handOver.chooseFrom',
+                      defaultMessage: 'Choose where the goods leave from',
+                    })}
+                  </MenuItem>
+                  {ours.map((place) => (
+                    <MenuItem key={place.id} value={place.id}>
+                      <span translate="no">
+                        {place.type === 'site'
+                          ? intl.formatMessage(
+                              {
+                                id: 'loans.handOver.wholeSite',
+                                defaultMessage: '{place} · the whole site',
+                              },
+                              { place: pathOf(place.id) ?? place.name },
+                            )
+                          : (pathOf(place.id) ?? place.name)}
+                      </span>
+                    </MenuItem>
+                  ))}
+                </TextField>
+              ) : (
+                <Alert severity="info" sx={{ flex: 1 }}>
+                  {intl.formatMessage({
+                    id: 'locations.site.unreadable',
+                    defaultMessage:
+                      'You can’t see the organization’s locations, so you can’t choose one here.',
+                  })}
+                </Alert>
+              )}
+              <TextField
+                id="hand-over-received-by"
+                fullWidth
+                label={intl.formatMessage({
+                  id: 'loans.receivedBy',
+                  defaultMessage: 'Received by',
+                })}
+                value={receivedBy}
+                onChange={(event) => setReceivedBy(event.target.value)}
+                helperText={intl.formatMessage({
+                  id: 'loans.handOver.receivedBy.help',
+                  defaultMessage: 'The name signed on the paper',
+                })}
+                slotProps={{ htmlInput: { maxLength: 100 } }}
+              />
+            </Stack>
+
+            {error && fromLocationId && (
+              <Alert
+                severity="error"
+                action={
+                  <Button color="inherit" onClick={() => void reload()}>
+                    {intl.formatMessage({
+                      id: 'common.tryAgain',
+                      defaultMessage: 'Try again',
+                    })}
+                  </Button>
+                }
+              >
+                {error}
+              </Alert>
+            )}
+
+            {loading && !plan && (
+              <Skeleton variant="rounded" height={rem(160)} />
+            )}
+
+            {plan && (
+              <Stack spacing={3} id="hand-over-lines" tabIndex={-1}>
+                {plan.lines.map((line) => {
+                  const recordLine = recordLines.get(line.lineId);
+                  return (
+                    <Stack key={line.lineId} spacing={1}>
+                      <Typography
+                        id={lineHeadingId(line.lineId)}
+                        tabIndex={-1}
+                        variant="h6"
+                        component="h3"
+                      >
+                        {intl.formatMessage(
+                          {
+                            id: 'loans.handOver.line',
+                            defaultMessage:
+                              '{item} {sku} · {quantity} to hand over',
+                          },
+                          {
+                            item: recordLine?.description ?? '',
+                            sku: <Reference>{line.sku}</Reference>,
+                            quantity: displayQuantity(line.quantity),
+                          },
+                        )}
+                      </Typography>
+                      {lineRefusal?.lineId === line.lineId && (
+                        <FormError message={lineRefusal.message} />
+                      )}
+                      {byHand ? (
+                        <LotPickTable
+                          lots={line.piles.map((pile) => ({
+                            ...pile,
+                            code: pile.lotCode,
+                          }))}
+                          keyOf={(pile) => pileKey(line.lineId, pile)}
+                          idOf={(pile) =>
+                            pileFieldId(pileKey(line.lineId, pile))
+                          }
+                          shelf={(pile) => (
+                            <span translate="no">{shelfName(pile)}</span>
+                          )}
+                          values={byHand}
+                          onChange={(key, value) => {
+                            setByHand((current) => ({
+                              ...current,
+                              [key]: value,
+                            }));
+                            setHandErrors((current) => ({
+                              ...current,
+                              [key]: '',
+                            }));
+                          }}
+                          column={intl.formatMessage({
+                            id: 'loans.handOver.take',
+                            defaultMessage: 'Take',
+                          })}
+                          fieldLabel={(pile) =>
+                            intl.formatMessage(
+                              {
+                                id: 'loans.handOver.takeFrom',
+                                defaultMessage: 'Take {what} from {shelf}',
+                              },
+                              {
+                                what: pile.lotCode ?? line.sku,
+                                shelf: shelfName(pile),
+                              },
+                            )
+                          }
+                          takesExpired
+                          errors={Object.fromEntries(
+                            Object.entries(handErrors).filter(
+                              ([, each]) => each,
+                            ),
+                          )}
+                        />
+                      ) : (
+                        <Proposed line={line} />
+                      )}
+                      <LineNotes
+                        line={line}
+                        due={plan.expectedBack}
+                        chosen={byHand}
+                      />
+                      {!byHand && line.shortBy !== null && (
+                        <Alert severity="warning">
+                          {shortWords(line, plan.expectedBack, intl)}
+                        </Alert>
+                      )}
+                    </Stack>
+                  );
+                })}
+
+                {!byHand && (
+                  <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+                    <Typography
+                      variant="body2"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {intl.formatMessage({
+                        id: 'loans.handOver.proposed',
+                        defaultMessage:
+                          'Earliest expiry first. An expired lot, or one that expires before it is due back, is never proposed.',
+                      })}
+                    </Typography>
+                    <Button variant="outlined" onClick={chooseByHand}>
+                      {intl.formatMessage({
+                        id: 'loans.handOver.byHand',
+                        defaultMessage: 'Choose the lots by hand',
+                      })}
+                    </Button>
+                  </Stack>
+                )}
+              </Stack>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogFooter
+          submitting={submitting}
+          onCancel={close}
+          disabled={!plan}
+          start={
+            <Button
+              variant="text"
+              href={pdf.print}
+              target="_blank"
+              rel="noopener"
+            >
+              {intl.formatMessage({
+                id: 'loans.handOver.print',
+                defaultMessage: 'Print the paper',
+              })}
+            </Button>
+          }
+          label={intl.formatMessage({
+            id: 'loans.handOver.action',
+            defaultMessage: 'Hand over',
+          })}
+          pendingLabel={intl.formatMessage({
+            id: 'loans.handOver.pending',
+            defaultMessage: 'Handing over…',
+          })}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+const pileFieldId = (key: string) => `hand-over-${key.replace(/\s+/g, '-')}`;
+
+/** A pile's shelf, or nothing for a reader who does not see places. */
+function shelfName(pile: HandOverPile): string {
+  return pile.locationName === null ? NO_VALUE : placeName(pile);
+}
+
+/**
+ * A line the proposal leaves short (S8a): where lots that expire before
+ * the day back are what it lacks, how many last; otherwise by how much it
+ * is short there. The server's figures, never the browser's sums.
+ */
+function shortWords(
+  line: HandOverPlanLine,
+  due: string,
+  intl: ReturnType<typeof useIntl>,
+): string {
+  if (line.expiresBeforeDue !== null && line.lasting !== null) {
+    return intl.formatMessage(
+      {
+        id: 'loans.handOver.tooFewLast',
+        defaultMessage:
+          'Only {count} of {quantity} last until {due}. Choose the other {rest} by hand.',
+      },
+      {
+        count: displayQuantity(line.lasting),
+        quantity: displayQuantity(line.quantity),
+        due: formatDay(due),
+        rest: displayQuantity(line.shortBy ?? '0'),
+      },
+    );
+  }
+  return intl.formatMessage(
+    {
+      id: 'loans.handOver.tooFewThere',
+      defaultMessage:
+        '{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.',
+    },
+    { sku: line.sku, short: displayQuantity(line.shortBy ?? '0') },
+  );
+}
+
+/** The proposal for a line: the piles it takes from, and how many. */
+function Proposed({ line }: { line: HandOverPlanLine }) {
+  const intl = useIntl();
+  const taken = line.piles.filter((pile) => !isZero(pile.take));
+  if (!taken.length) return null;
+  return (
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            {line.tracksLots && (
+              <TableCell>
+                {intl.formatMessage({
+                  id: 'inventory.lot',
+                  defaultMessage: 'Lot',
+                })}
+              </TableCell>
+            )}
+            <TableCell>
+              {intl.formatMessage({
+                id: 'orders.ship.shelf',
+                defaultMessage: 'Shelf',
+              })}
+            </TableCell>
+            <TableCell align="right">
+              {intl.formatMessage({
+                id: 'loans.handOver.onShelf',
+                defaultMessage: 'On the shelf',
+              })}
+            </TableCell>
+            <TableCell align="right">
+              {intl.formatMessage({
+                id: 'loans.handOver.take',
+                defaultMessage: 'Take',
+              })}
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {taken.map((pile) => (
+            <TableRow key={pileKey(line.lineId, pile)}>
+              {line.tracksLots && (
+                <TableCell>
+                  <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                    {pile.lotId && pile.lotCode ? (
+                      <LotLink id={pile.lotId} code={pile.lotCode} />
+                    ) : (
+                      NO_VALUE
+                    )}
+                    <ExpiryChip
+                      expiresAt={pile.expiresAt}
+                      expiry={pile.expiry}
+                    />
+                  </Stack>
+                </TableCell>
+              )}
+              <TableCell>
+                <span translate="no">{shelfName(pile)}</span>
+              </TableCell>
+              <TableCell align="right">
+                {displayQuantity(pile.onHand)}
+              </TableCell>
+              <TableCell align="right">{displayQuantity(pile.take)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
+
+/**
+ * Each lot left out and why (S6a, S11a), once each, while proposed; once
+ * chosen by hand, one amber line for each lot chosen that expires before
+ * the day back (E3), which can still go.
+ */
+function LineNotes({
+  line,
+  due,
+  chosen,
+}: {
+  line: HandOverPlanLine;
+  due: string;
+  chosen: Record<string, string> | null;
+}) {
+  const intl = useIntl();
+  const seen = new Set<string>();
+  const lots = line.piles.filter((pile) => {
+    if (!pile.lotId || seen.has(pile.lotId)) return false;
+    if (chosen) {
+      const typed = chosen[pileKey(line.lineId, pile)]?.trim();
+      if (!typed || !pile.expiresBeforeDue) return false;
+      const value = toApiDecimal(typed);
+      if (value === null || isZero(value)) return false;
+    } else if (!pile.expiresBeforeDue && !pile.expired) {
+      return false;
+    }
+    seen.add(pile.lotId);
+    return true;
+  });
+  if (!lots.length) return null;
+  return (
+    <Stack spacing={1}>
+      {lots.map((pile) => (
+        <Alert key={pile.lotId} severity={chosen ? 'warning' : 'info'}>
+          {chosen
+            ? intl.formatMessage(
+                {
+                  id: 'loans.handOver.expiresBeforeDue',
+                  defaultMessage:
+                    '{lot} expires on {date}, before it is due back on {due}. It can still go.',
+                },
+                {
+                  lot: <Reference>{pile.lotCode}</Reference>,
+                  date: formatDay(pile.expiresAt ?? ''),
+                  due: formatDay(due),
+                },
+              )
+            : pile.expired
+              ? intl.formatMessage(
+                  {
+                    id: 'loans.handOver.notProposedExpired',
+                    defaultMessage:
+                      'Not proposed: {lot} has expired. Choose it by hand to send it, for repair or to be checked.',
+                  },
+                  { lot: <Reference>{pile.lotCode}</Reference> },
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'loans.handOver.notProposed',
+                    defaultMessage:
+                      'Not proposed: {lot} expires {date}, before it is due back on {due}.',
+                  },
+                  {
+                    lot: <Reference>{pile.lotCode}</Reference>,
+                    date: formatDay(pile.expiresAt ?? ''),
+                    due: formatDay(due),
+                  },
+                )}
+        </Alert>
+      ))}
+    </Stack>
+  );
+}

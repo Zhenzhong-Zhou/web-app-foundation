@@ -1247,13 +1247,14 @@ describe('InventoryPage', () => {
       const menu = await lotActions(['stock.move', 'stock.adjust']);
 
       // In three groups: what changes it, the lot itself, its Movements
-      // (ADR-093 v3).
+      // (ADR-093 v3); Lend… after Move…, a move too (ADR-099, D7a).
       expect(
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
       ).toEqual([
         'Move…',
+        'Lend…',
         'Ship out…',
         'Send sample…',
         'Correct the count…',

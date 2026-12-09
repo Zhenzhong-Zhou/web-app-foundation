@@ -1,0 +1,241 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { LentRecordDetail } from '../api/types.gen';
+import { partnerRow } from '../test/factories';
+import { server } from '../test/setup';
+import { LendDialog, type LentItem } from './lend-dialog';
+
+/** What a POST or PATCH sent, in order. */
+let sent: unknown[] = [];
+
+beforeEach(() => {
+  sent = [];
+  server.use(
+    http.get('/api/v1/partners', () =>
+      HttpResponse.json([
+        partnerRow({ id: 'acme', name: 'Acme Retail' }),
+        partnerRow({ id: 'gone', name: 'Gone Ltd', isActive: false }),
+      ]),
+    ),
+    // Stock's Free for the plain widget: 3 each.
+    http.get('/api/v1/stock/by-code', () =>
+      HttpResponse.json({
+        entries: [
+          { variantId: 'variant-plain', free: '3', unitOfMeasure: 'each' },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.post('/api/v1/lent-records', async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json(
+        { lentRecord: { id: 'lr-1', number: 'LN-000001' } },
+        { status: 201 },
+      );
+    }),
+  );
+});
+
+function renderDialog(item?: LentItem) {
+  return render(
+    <MemoryRouter initialEntries={['/lent-records']}>
+      <Routes>
+        <Route
+          path="/lent-records"
+          element={<LendDialog item={item} onClose={() => undefined} />}
+        />
+        <Route path="/lent-records/:id" element={<p>The record</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+async function chooseWhy(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Why' }));
+  await user.click(await screen.findByRole('option', { name: 'For a show' }));
+}
+
+describe('LendDialog', () => {
+  it('opens on Held by, a Stock row’s item filled in (ADR-099, the table’s rows 1 and 2)', async () => {
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    expect(
+      screen.getByRole('radio', { name: 'A customer or supplier' }),
+    ).toHaveFocus();
+    await waitFor(
+      () =>
+        expect(screen.getByRole('combobox', { name: 'Item' })).toHaveValue(
+          'Plain Widget · PLAIN-1',
+        ),
+      { timeout: 3000 },
+    );
+  });
+
+  it('raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)', async () => {
+    const user = userEvent.setup();
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    // A retired partner is never offered (ADR-026).
+    expect(
+      screen.queryByRole('option', { name: /Gone Ltd/ }),
+    ).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByLabelText('Contact'), 'Li Wei');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only 3 each of PLAIN-1 are free now. It can still be raised',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        purpose: 'show',
+        expectedBack: '2099-12-19',
+        contact: 'Li Wei',
+        lines: [{ variantId: 'variant-plain', quantity: '5' }],
+      },
+    ]);
+  });
+
+  it('sends our own people in their words, with no partner (Q3a)', async () => {
+    const user = userEvent.setup();
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    await user.click(
+      screen.getByRole('radio', {
+        name: 'Our own people, at a show or on the road',
+      }),
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Who and where' }),
+      'Maria, sales car',
+    );
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '1');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    await screen.findByText('The record');
+    expect(sent).toEqual([
+      {
+        whoAndWhere: 'Maria, sales car',
+        purpose: 'show',
+        expectedBack: '2099-12-19',
+        lines: [{ variantId: 'variant-plain', quantity: '1' }],
+      },
+    ]);
+  });
+
+  it('refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)', async () => {
+    const user = userEvent.setup();
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2020-01-01');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '1');
+    await user.click(screen.getByRole('button', { name: 'Add another item' }));
+    const items = screen.getAllByRole('combobox', { name: 'Item' });
+    await user.click(items[1]!);
+    await user.click(await screen.findByRole('option', { name: /PLAIN-1/ }));
+    await user.type(
+      screen.getAllByRole('textbox', { name: 'Quantity' })[1]!,
+      '2',
+    );
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    const holder = screen.getByRole('combobox', {
+      name: 'Customer or supplier',
+    });
+    expect(holder).toHaveFocus();
+    expect(holder).toHaveAccessibleDescription('Choose who holds the goods.');
+    expect(screen.getByLabelText(/^Expected back/)).toHaveAccessibleDescription(
+      'Choose today or a later day.',
+    );
+    expect(
+      screen.getAllByRole('combobox', { name: 'Item' })[1],
+    ).toHaveAccessibleDescription(
+      'PLAIN-1 is on this record already. Put all of it on one line.',
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('changes a record still to hand over, its fields as they stand, by one PATCH of what it has (R2)', async () => {
+    const user = userEvent.setup();
+    let saved = false;
+    server.use(
+      http.patch('/api/v1/lent-records/lr-12', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const record = {
+      id: 'lr-12',
+      number: 'LN-000012',
+      status: 'to_hand_over',
+      partnerId: 'acme',
+      partnerName: 'Acme Retail',
+      whoAndWhere: null,
+      purpose: 'show',
+      contact: 'Li Wei',
+      expectedBack: '2099-12-19',
+      theirReference: null,
+      note: null,
+      lines: [
+        {
+          id: 'line-1',
+          variantId: 'variant-plain',
+          productId: 'product-plain',
+          sku: 'PLAIN-1',
+          description: 'Plain Widget',
+          quantity: '12.0000',
+        },
+      ],
+    } as unknown as LentRecordDetail;
+    render(
+      <MemoryRouter>
+        <LendDialog
+          record={record}
+          onClose={() => undefined}
+          onSaved={() => {
+            saved = true;
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Edit LN-000012' }),
+    ).toBeVisible();
+    const quantity = screen.getByRole('textbox', { name: 'Quantity' });
+    expect(quantity).toHaveValue('12.0000');
+    await user.clear(quantity);
+    await user.type(quantity, '9');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => saved).toBe(true);
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        purpose: 'show',
+        expectedBack: '2099-12-19',
+        contact: 'Li Wei',
+        theirReference: '',
+        note: '',
+        lines: [{ variantId: 'variant-plain', quantity: '9' }],
+      },
+    ]);
+  });
+});

@@ -6779,10 +6779,10 @@ them: one for a partner, and one for our own people.
   Français: Bons d’emprunt, Bon d’emprunt, Emprunté, « Rien
   d’emprunté »; in 中文: 借入单, 借入中, 没有借入的货.
 - **MC-4608** *(R9, E5)* Goods on loan, the paper that travels with lent
-  goods, opened by its address until the record's page has Print. As
+  goods, opened by Print on the record's page. As
   the demo Owner, raise a record for a partner with an address, For a
   show, with their reference, a contact and a note, an item by lot and
-  one without, and open `/api/v1/lent-records/<id>/pdf`: Goods on loan
+  one without, and press Print: a new tab opens Goods on loan
   and its LN- number, the day it was raised and Your reference; From,
   the organization; Held by, the partner at its address and the
   contact; Why, For a show; Expected back, the day; each item with its
@@ -6829,6 +6829,70 @@ them: one for a partner, and one for our own people.
   Prêtés, Empruntés, Détenu par, Encore chez eux, « 3 jours de
   retard »; in 中文: 借出与借入, 借出, 借入, 持有方, 仍在对方处, 逾期
   3 天, 已改期 2 次, 7 天内应取回.
+- **MC-4611** *(R2; ADR-099's table, rows 1 to 5)* Lend raises a record
+  of items and quantities, and nothing moves. As the demo Owner, open
+  Lent and borrowed and press Lend…: the dialog opens with focus on Held
+  by's first choice, A customer or supplier; Escape returns focus to
+  Lend…. Choose a customer, For a show, a day ten days ahead ("In 10
+  days" under it), a contact and an item: Free now beside it reads
+  Stock's Free for that item. Type more than that: one amber line, "Only
+  … are free now. It can still be raised: what is on the shelf at
+  hand-over decides." Press Raise: the record's page opens with focus on
+  its LN- number, the message "Raised LN-…. Nothing has moved yet.",
+  and Stock's figures for the item are unchanged. Press Lend… again and
+  press Raise with nothing chosen, a day already past and the same item
+  on two lines: "Choose who holds the goods." under the customer, with
+  focus there; "Choose today or a later day." under Expected back; "… is
+  on this record already. Put all of it on one line." under the second
+  item; nothing raised. A retired partner is not offered. Choose "Our
+  own people, at a show or on the road": Who and where, required, in
+  its place. In Stock, a code opened, a row's Actions offers Lend…
+  after Move…, and a lot's page has Lend…: each opens the dialog with
+  the item filled in, Cancel returning to the row or the button. A role
+  without Move stock sees no Lend…; the list's empty state says "Your
+  role does not include lending goods." and whom to ask. In Français:
+  Prêter…, Un client ou un fournisseur, Libre maintenant, Établir; in
+  中文: 借出…, 客户或供应商, 当前可分配, 开借出单.
+- **MC-4612** *(R2, R3, R8)* A lent record's page. To hand over: its
+  number with To hand over, the holder as a link to the partner, why and
+  who raised it when; Held by, Why, Expected back, Contact and Their
+  reference; each item with how many and Free now, "More than is free
+  now" where it is; History, "Raised · …"; History, Print, Cancel
+  record, Edit and Hand over…. Edit opens the Lend dialog with the
+  record's fields, "Edit LN-…", and saves them. Cancel record asks
+  "Cancel LN-…?", Keep the record or Cancel record; cancelled, the page
+  reads Cancelled with no Print. Handed over: Lent, and once past its
+  day "3 days late" beside the number as on the list; Handed over with
+  the day and who, Received by with Change, which corrects it; each lot
+  a row with its expiry, Lent, Back, Closed and Still with them, a lot
+  that expires before the day back with the amber chip "Expires before
+  it is due back"; History newest first, each day moved with its
+  reason, each take-back and close. A role with See what is on hand and
+  where alone sees no Edit, Cancel or Hand over…, and "Your role does
+  not include lending goods or handing them over." with whom to ask. An
+  unknown id reads "This lent record doesn't exist" with a link to Lent
+  and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
+- **MC-4613** *(R3, S6a, S8a, S11a, E3, E4; the table's rows 6 to 8)*
+  Hand over chooses the lots and shelves. On a record to hand over,
+  press Hand over…: focus on Take from, the one site chosen and read as
+  "… · the whole site"; Escape returns focus to Hand over…. Each line
+  lists the lots proposed, earliest expiry first, with their shelf, On
+  the shelf and Take; a lot that expires before the day expected back
+  reads "Not proposed: … expires …, before it is due back on ….", an
+  expired lot "Not proposed: … has expired. …". Where too few last:
+  "Only 5 of 12 last until …. Choose the other 7 by hand.", and Hand
+  over is refused at that line, focus on it, nothing moved. Press Choose
+  the lots by hand: Ship's lot table, every lot there, expired ones
+  too; type a quantity for a lot that expires before the day back: one
+  amber line, "… expires on …, before it is due back on …. It can still
+  go." Type Received by and press Hand over: the page reads Lent, focus
+  on its number, "Handed over LN-…. The goods are now with …."; Stock
+  shows the shelf lower and the holder's place higher, On hand
+  unchanged. With stock held for a confirmed sale, Hand over is refused
+  under the line it names, saying how many can go and the order in the
+  way, nothing moved. Print the paper opens Goods on loan in a new tab.
+  In 中文: 交出…, 从哪里取货, 手动选择批次, 未建议：… 有效期至 …，早于预计取回日
+  …。, 取回前过期.
 - **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
   lent and borrowed records. With a lent record late and a borrowed
   record late, open Home: the red panel reads "1 lent record late back"
@@ -10129,3 +10193,5 @@ first.
   added; MC-2512 counts eight documents.
 - 2026-12-09: ADR-099, Lent and borrowed's list and Home's late lines:
   MC-4609 and MC-4610 added; MC-4606 and MC-4607 now offer Show all.
+- 2026-12-09: ADR-099, Lend, a lent record's page and Hand over:
+  MC-4611 to MC-4613 added; MC-4608 now opens the paper by Print.

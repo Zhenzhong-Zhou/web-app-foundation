@@ -1,5 +1,6 @@
-import { defineMessages } from 'react-intl';
+import { defineMessages, type IntlShape } from 'react-intl';
 
+import type { LentRecordDetail } from '../api/types.gen';
 import { intl } from '../i18n/intl';
 import type {
   BorrowedPurpose,
@@ -7,6 +8,7 @@ import type {
   LentPurpose,
   LentRecordStatus,
 } from '../lib/api-names';
+import { SEPARATOR } from '../lib/format';
 
 /**
  * A lent record's statuses in one set of words everywhere (ADR-099, D6):
@@ -71,4 +73,31 @@ export function lentPurposeWord(purpose: LentPurpose): string {
 
 export function borrowedPurposeWord(purpose: BorrowedPurpose): string {
   return intl().formatMessage(BORROWED_PURPOSE[purpose]);
+}
+
+/**
+ * Lend…, the button that raises a lent record (ADR-099, D7a): on the
+ * list, in a Stock row's Actions and on a lot's page.
+ */
+export function lendWord(): string {
+  return intl().formatMessage({
+    id: 'loans.lend.open',
+    defaultMessage: 'Lend…',
+  });
+}
+
+/**
+ * A record's holder as the list names it: the partner, or "Our own people
+ * · Maria, sales car".
+ */
+export function holderName(
+  record: Pick<LentRecordDetail, 'partnerName' | 'whoAndWhere'>,
+  intl: IntlShape,
+): string {
+  if (record.partnerName) return record.partnerName;
+  const own = intl.formatMessage({
+    id: 'loans.ownPeople',
+    defaultMessage: 'Our own people',
+  });
+  return record.whoAndWhere ? `${own}${SEPARATOR}${record.whoAndWhere}` : own;
 }

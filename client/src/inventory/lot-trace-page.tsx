@@ -64,6 +64,8 @@ import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
+import { LendDialog } from '../loans/lend-dialog';
+import { lendWord } from '../loans/words';
 import { displayWithUnit } from '../products/units';
 import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
 import { wantsReturnToSupplier } from '../supplier-returns/to-return-to-supplier';
@@ -284,6 +286,8 @@ export function LotTracePage() {
   // Return to supplier… (ADR-098; the second board's ways in), focused
   // when an expired lot's "send it back to its supplier" led here (R9).
   const [returning, setReturning] = useState(false);
+  // Lend… (ADR-099, D7a): the lot's item filled in.
+  const [lending, setLending] = useState(false);
   const returnButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const askedForReturn = wantsReturnToSupplier(location.state);
@@ -358,6 +362,14 @@ export function LotTracePage() {
                     id: 'supplierReturns.returnToSupplier',
                     defaultMessage: 'Return to supplier…',
                   })}
+                </Button>
+              )}
+              {can('stock.move') && (
+                <Button
+                  variant="outlined"
+                  onClick={openDialog(() => setLending(true))}
+                >
+                  {lendWord()}
                 </Button>
               )}
               {can('stock.move') && (
@@ -675,6 +687,13 @@ export function LotTracePage() {
         onSaved={reload}
         onItsPage
       />
+
+      {lending && (
+        <LendDialog
+          item={{ variantId: trace.lot.variantId, sku: trace.lot.sku }}
+          onClose={() => setLending(false)}
+        />
+      )}
 
       {returning && (
         <ReturnToSupplierLauncher
