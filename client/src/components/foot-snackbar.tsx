@@ -27,9 +27,17 @@ export function FootSnackbar({
   onBlur,
   onMouseEnter,
   onMouseLeave,
+  stacked = false,
   sx,
   ...props
-}: SnackbarProps & { open: boolean }) {
+}: SnackbarProps & {
+  open: boolean;
+  /**
+   * Drawn in the provider's stack, which takes its place and says its room
+   * for it, so it sets neither (ADR-090's review, finding 8).
+   */
+  stacked?: boolean;
+}) {
   const [focused, setFocused] = useState(false);
   const [pointed, setPointed] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
@@ -44,7 +52,7 @@ export function FootSnackbar({
   }
   // On the page from its opening until it has gone.
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  useMessageFoot(element);
+  useMessageFoot(stacked ? null : element);
 
   return (
     <Snackbar
@@ -70,7 +78,10 @@ export function FootSnackbar({
         setPointed(false);
         onMouseLeave?.(event);
       }}
-      sx={[ABOVE_THE_FOOT, ...(Array.isArray(sx) ? sx : [sx])]}
+      sx={[
+        stacked ? { position: 'static' } : ABOVE_THE_FOOT,
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     />
   );
 }

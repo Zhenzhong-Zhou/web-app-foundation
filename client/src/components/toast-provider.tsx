@@ -42,7 +42,8 @@ export function ToastProvider({
   const [message, setMessage] = useState<string | null>(null);
   const [actions, setActions] = useState<readonly ToastAction[]>([]);
   const [open, setOpen] = useState(false);
-  // The stack's whole height, the foot's included, is the room it takes.
+  // The stack's whole height, the foot's included, is the room it takes,
+  // measured here alone: the confirmation in it is `stacked`.
   const [stack, setStack] = useState<HTMLDivElement | null>(null);
   useMessageFoot(stack);
 
@@ -85,7 +86,7 @@ export function ToastProvider({
             // A click elsewhere is somebody carrying on, not dismissing.
             if (reason !== 'clickaway') setOpen(false);
           }}
-          sx={{ position: 'static' }}
+          stacked
         >
           {/* role=status, so a screen reader announces it without taking
               focus from whatever the person is doing next.

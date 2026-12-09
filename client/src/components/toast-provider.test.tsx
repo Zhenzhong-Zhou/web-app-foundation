@@ -254,3 +254,35 @@ describe('ToastProvider, how long a message stays', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
+
+/**
+ * The stack is measured once (ADR-090's review, finding 8): its height,
+ * the confirmation's inside it, is the room a message takes, so the
+ * confirmation sets no room and no place of its own.
+ */
+describe('ToastProvider, the room it takes', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('watches the stack’s size alone while a confirmation shows', async () => {
+    const watched: Element[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          watched.push(element);
+        }
+        disconnect() {}
+      },
+    );
+    render(
+      <ToastProvider>
+        <Save />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const confirmation = await screen.findByRole('status');
+
+    expect(watched).toHaveLength(1);
+    expect(watched[0]).toContainElement(confirmation);
+  });
+});
