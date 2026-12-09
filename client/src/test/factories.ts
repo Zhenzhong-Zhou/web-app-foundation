@@ -1,10 +1,13 @@
 import type {
   HomeCard,
   HomeResponse,
+  InvoiceDetail,
   Movement,
   OrderDetail,
   OrderLine,
   Partner,
+  ReturnAuthorizationDetail,
+  ReturnAuthorizationSummary,
   Role,
   RoleRef,
   Welcome,
@@ -248,4 +251,124 @@ export function builtInRole(
 /** The same role beside a member or an invitation. */
 export function roleRef(name: 'Owner' | 'Admin' | 'Viewer'): RoleRef {
   return { id: `role-${name.toLowerCase()}`, name, builtIn: true };
+}
+
+/**
+ * An invoice for a client test: a draft of SO-000001 to Northside
+ * Pharmacy, in CAD, with no lines and nothing worked out yet, whatever the
+ * case is about overridden. One builder, so a field added to InvoiceDetail
+ * is added here once (ADR-090's review, finding 23).
+ */
+export function invoiceDetail(
+  over: Partial<InvoiceDetail> = {},
+): InvoiceDetail {
+  return {
+    id: 'inv-1',
+    number: null,
+    status: 'draft',
+    orderId: 'order-1',
+    orderNumber: 'SO-000001',
+    orderReference: 'PO-ACME-1',
+    shipmentId: 'ship-1',
+    partnerId: 'partner-1',
+    partnerName: 'Northside Pharmacy',
+    currency: 'CAD',
+    invoiceDate: null,
+    dueDate: null,
+    note: null,
+    subtotal: null,
+    taxTotal: null,
+    total: null,
+    sellerName: null,
+    sellerTaxNumber: null,
+    sellerLine1: null,
+    sellerLine2: null,
+    sellerCity: null,
+    sellerRegion: null,
+    sellerPostalCode: null,
+    sellerCountry: null,
+    billToName: null,
+    billToLine1: null,
+    billToLine2: null,
+    billToCity: null,
+    billToRegion: null,
+    billToPostalCode: null,
+    billToCountry: null,
+    shipToLabel: null,
+    shipToLine1: null,
+    shipToLine2: null,
+    shipToCity: null,
+    shipToRegion: null,
+    shipToPostalCode: null,
+    shipToCountry: null,
+    issuedAt: null,
+    voidedAt: null,
+    voidReason: null,
+    lines: [],
+    taxes: null,
+    preview: null,
+    creditNotes: [],
+    language: 'en',
+    secondLanguage: null,
+    ...over,
+  };
+}
+
+/** The board's RMA-000012, open: 5 expected, 2 back, 3 still to come. */
+export function rmaSummary(
+  over: Partial<ReturnAuthorizationSummary> = {},
+): ReturnAuthorizationSummary {
+  return {
+    id: 'rma-12',
+    number: 'RMA-000012',
+    status: 'open',
+    orderId: 'so-9',
+    orderNumber: 'SO-000009',
+    orderReference: null,
+    partnerId: 'harbour',
+    partnerName: 'Harbour Health',
+    reason: 'Cracked in transit',
+    expectsGoods: true,
+    quantities: {
+      unit: 'each',
+      expected: '5.0000',
+      back: '2.0000',
+      toCome: '3.0000',
+    },
+    allBack: false,
+    createdAt: '2026-11-30T18:00:00.000Z',
+    ...over,
+  };
+}
+
+/**
+ * RMA-000012 read whole: one line of FOCUS-60CT to credit, 5 of it, 2
+ * back and none credited, whatever the case is about overridden.
+ */
+export function rmaDetail(
+  over: Partial<ReturnAuthorizationDetail> = {},
+): ReturnAuthorizationDetail {
+  return {
+    ...rmaSummary(),
+    invoiceId: null,
+    invoiceNumber: null,
+    sendBackTo: null,
+    note: null,
+    closedAt: null,
+    cancelledAt: null,
+    lines: [
+      {
+        id: 'line-1',
+        orderLineId: 'ol-1',
+        variantId: 'v-focus',
+        sku: 'FOCUS-60CT',
+        description: '专注胶囊 (60粒)',
+        quantity: '5.0000',
+        resolution: 'credit',
+        quantityReceived: '2.0000',
+        quantityCredited: '0.0000',
+      },
+    ],
+    ...over,
+  };
 }
