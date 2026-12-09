@@ -143,6 +143,9 @@ describe('NumberingSection', () => {
       // ADR-098).
       lot: { prefix: 'L-{YYYY}-{MM}-{DD}-', digits: 1, reset: 'daily' },
       supplierReturn: { prefix: 'SR-', digits: 6, reset: 'never' },
+      // And lent and borrowed records (ADR-099, R2).
+      lentRecord: { prefix: 'LN-', digits: 6, reset: 'never' },
+      borrowedRecord: { prefix: 'BW-', digits: 6, reset: 'never' },
       documentsInDateOrder: false,
     });
   });
@@ -509,11 +512,16 @@ describe('NumberingSection', () => {
       'Credit notes',
       'Return authorizations',
       'Supplier returns',
+      'Lent records',
+      'Borrowed records',
       'Sale orders',
       'Purchase orders',
       'Lot codes',
     ]);
     expect(rows[4]).toHaveTextContent('SR-000009');
+    // Lent and borrowed records after them (ADR-099, R2).
+    expect(rows[5]).toHaveTextContent('LN-000001');
+    expect(rows[6]).toHaveTextContent('BW-000001');
 
     unmount();
     serve();

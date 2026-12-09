@@ -9,30 +9,49 @@ type NotUsableParts = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
 };
 
 /**
- * "12 not usable: expired, at a place not available": why some of On hand
- * is not usable, each part named once. Where it stands and Stock's phone
- * card say it in these words (#612).
+ * "37 not usable: 24 expired, 1 at a place not available, 12 lent": why
+ * some of On hand is not usable, each part with its quantity (#646), lent
+ * a part of its own (ADR-099, D3a), a part with none left out. Where it
+ * stands and Stock's phone card say it in these words (#612).
  */
 export function notUsableWhy(parts: NotUsableParts, intl: IntlShape): string {
   const reasons = [
     !isZero(parts.expired) &&
-      intl.formatMessage({
-        id: 'products.stock.reason.expired',
-        defaultMessage: 'expired',
-      }),
+      intl.formatMessage(
+        {
+          id: 'products.stock.part.expired',
+          defaultMessage: '{quantity} expired',
+        },
+        { quantity: displayQuantity(parts.expired) },
+      ),
     !isZero(parts.issued) &&
-      intl.formatMessage({
-        id: 'products.stock.reason.issued',
-        defaultMessage: 'issued to a run',
-      }),
+      intl.formatMessage(
+        {
+          id: 'products.stock.part.issued',
+          defaultMessage: '{quantity} issued to a run',
+        },
+        { quantity: displayQuantity(parts.issued) },
+      ),
     !isZero(parts.unavailable) &&
-      intl.formatMessage({
-        id: 'products.stock.reason.unavailable',
-        defaultMessage: 'at a place not available',
-      }),
+      intl.formatMessage(
+        {
+          id: 'products.stock.part.unavailable',
+          defaultMessage: '{quantity} at a place not available',
+        },
+        { quantity: displayQuantity(parts.unavailable) },
+      ),
+    !isZero(parts.lent) &&
+      intl.formatMessage(
+        {
+          id: 'products.stock.part.lent',
+          defaultMessage: '{quantity} lent',
+        },
+        { quantity: displayQuantity(parts.lent) },
+      ),
   ].filter((reason): reason is string => !!reason);
 
   return intl.formatMessage(

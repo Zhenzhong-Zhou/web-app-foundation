@@ -27,6 +27,7 @@ import {
 } from 'react-router-dom';
 
 import type {
+  LotLentOn,
   LotMatch,
   LotRecipient,
   LotSentBack,
@@ -65,6 +66,8 @@ import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
 import { LendDialog } from '../loans/lend-dialog';
+import { withHolder } from '../loans/lent-on';
+import { LentOnLine } from '../loans/lent-on-line';
 import { lendWord } from '../loans/words';
 import { displayWithUnit } from '../products/units';
 import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
@@ -492,21 +495,27 @@ export function LotTracePage() {
               }),
             ]}
             rows={trace.balances.map((row) => [
-              <>
-                {/* Its whole path, its warehouse first (#639). */}
-                {placeName(row)}
-                {!row.isAvailable && (
-                  <Chip
-                    label={intl.formatMessage({
-                      id: 'locations.notAvailable',
-                      defaultMessage: 'Not available',
-                    })}
-                    size="small"
-                    variant="outlined"
-                    sx={{ ml: 1 }}
-                  />
-                )}
-              </>,
+              row.lentOn.length > 0 ? (
+                // With a holder: who holds it, its records and whom to
+                // call, for a recall (ADR-099, R10).
+                <LentHere key={row.locationId} records={row.lentOn} />
+              ) : (
+                <>
+                  {/* Its whole path, its warehouse first (#639). */}
+                  {placeName(row)}
+                  {!row.isAvailable && (
+                    <Chip
+                      label={intl.formatMessage({
+                        id: 'locations.notAvailable',
+                        defaultMessage: 'Not available',
+                      })}
+                      size="small"
+                      variant="outlined"
+                      sx={{ ml: 1 }}
+                    />
+                  )}
+                </>
+              ),
               displayWithUnit(row.quantity, trace.lot.unitOfMeasure, intl),
             ])}
             alignRight={[1]}
@@ -717,6 +726,38 @@ export function LotTracePage() {
  * Every code the lot had before its code was corrected, newest first:
  * until when, who corrected it and why (ADR-094 amended, R8, R9, E2a).
  */
+/**
+ * A place that stands for a holder, as a recall reads it (ADR-099, R10):
+ * "With Acme Retail", each record it is lent on a link, and whom to call
+ * on each, as the record keeps it.
+ */
+function LentHere({ records }: { records: LotLentOn[] }) {
+  const intl = useIntl();
+  return (
+    <Stack sx={{ minWidth: 0 }}>
+      <span>{withHolder(records, intl)}</span>
+      <LentOnLine records={records} />
+      {records
+        .filter((on) => on.contact)
+        .map((on) => (
+          <Typography
+            key={on.lentRecordId}
+            variant="body2"
+            sx={{ color: 'text.secondary' }}
+          >
+            {intl.formatMessage(
+              {
+                id: 'loans.lentOn.contact',
+                defaultMessage: 'Contact on {record}: {contact}',
+              },
+              { record: on.number, contact: on.contact },
+            )}
+          </Typography>
+        ))}
+    </Stack>
+  );
+}
+
 function FormerCodes({ codes }: { codes: LotTrace['lot']['formerCodes'] }) {
   const intl = useIntl();
 
@@ -818,20 +859,24 @@ function MovedOnTo({
               ? [[lotLink(lot), NO_VALUE, amount('0')]]
               : lot.balances.map((row) => [
                   lotLink(lot),
-                  <>
-                    {placeName(row)}
-                    {!row.isAvailable && (
-                      <Chip
-                        label={intl.formatMessage({
-                          id: 'locations.notAvailable',
-                          defaultMessage: 'Not available',
-                        })}
-                        size="small"
-                        variant="outlined"
-                        sx={{ ml: 1 }}
-                      />
-                    )}
-                  </>,
+                  row.lentOn.length > 0 ? (
+                    <LentHere key={row.locationId} records={row.lentOn} />
+                  ) : (
+                    <>
+                      {placeName(row)}
+                      {!row.isAvailable && (
+                        <Chip
+                          label={intl.formatMessage({
+                            id: 'locations.notAvailable',
+                            defaultMessage: 'Not available',
+                          })}
+                          size="small"
+                          variant="outlined"
+                          sx={{ ml: 1 }}
+                        />
+                      )}
+                    </>
+                  ),
                   amount(row.quantity),
                 ]),
           )}

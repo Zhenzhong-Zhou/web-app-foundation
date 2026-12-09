@@ -414,6 +414,7 @@ describe('SupplierReturnPage', () => {
               quantity: '4.0000',
               emptiedOn: null,
               issuedToRun: null,
+              lentOn: [],
             },
           ],
         },

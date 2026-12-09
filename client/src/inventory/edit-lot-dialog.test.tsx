@@ -34,6 +34,7 @@ const TYPED: StockPile = {
   quantity: '100.0000',
   emptiedOn: null,
   issuedToRun: null,
+  lentOn: [],
 };
 
 /** One made here, its expiry and supplier's lot still to add. */

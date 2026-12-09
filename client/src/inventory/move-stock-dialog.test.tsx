@@ -30,6 +30,7 @@ const ROW: StockPile = {
   quantity: '12',
   emptiedOn: null,
   issuedToRun: null,
+  lentOn: [],
 };
 
 // stock.takeableSkuTakenHeld, as the server words it, with the demo's codes.

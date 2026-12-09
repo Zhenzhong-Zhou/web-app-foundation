@@ -144,7 +144,9 @@ describe('Where it stands (ADR-093, R8)', () => {
     );
 
     expect(
-      screen.getByText('12 not usable: expired and at a place not available'),
+      screen.getByText(
+        '12 not usable: 8 expired and 4 at a place not available',
+      ),
     ).toBeVisible();
     expect(screen.getByText('20 short: orders want 90')).toBeVisible();
     expect(
@@ -185,7 +187,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       ['stock.view'],
     );
     expect(
-      await screen.findByText('4 not usable: at a place not available'),
+      await screen.findByText('4 not usable: 4 at a place not available'),
     ).toBeVisible();
     expect(screen.queryByText(WAY_OUT)).not.toBeInTheDocument();
   });
@@ -256,6 +258,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       quantity: '70.0000',
       emptiedOn: null,
       issuedToRun: null,
+      lentOn: [],
     };
     renderStanding(
       [
@@ -303,6 +306,84 @@ describe('Where it stands (ADR-093, R8)', () => {
 
   // Review 3, 115: why no place is named, once a page, in the first card
   // with stock, never for a reader who may see places.
+  // ADR-099, D3a, R10, S5a; #646: lent a part of its own with each part's
+  // quantity, and a pile with a holder read as theirs, with no actions.
+  it('says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first', async () => {
+    renderStanding(
+      [
+        standing({
+          onHand: '98.0000',
+          notUsable: '28.0000',
+          expired: '8.0000',
+          unavailable: '4.0000',
+          lent: '16.0000',
+          places: [
+            {
+              locationId: 'held-acme',
+              locationName: 'Acme Retail',
+              locationCode: null,
+              locationPath: [],
+              isAvailable: false,
+              onHand: '16.0000',
+              lots: [
+                {
+                  id: 'pile-9',
+                  variantId: 'variant-1',
+                  sku: 'ELDER-250',
+                  productName: 'Elderberry syrup',
+                  variantName: '250 ml',
+                  unitOfMeasure: 'each',
+                  locationId: 'held-acme',
+                  locationName: 'Acme Retail',
+                  locationCode: null,
+                  lotId: 'lot-9',
+                  lotCode: 'EB-2409',
+                  lotExpiresAt: '2026-11-01',
+                  lotExpiry: 'date',
+                  lotIsAssigned: false,
+                  lotSupplierLot: null,
+                  lotFormerCode: null,
+                  quantity: '16.0000',
+                  emptiedOn: null,
+                  issuedToRun: null,
+                  lentOn: [
+                    {
+                      lentRecordId: 'record-12',
+                      number: 'LN-000012',
+                      partnerId: 'partner-acme',
+                      holderName: 'Acme Retail',
+                      contact: 'Li Wei',
+                      expectedBack: '2026-12-14',
+                      quantity: '16.0000',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+      ['stock.view', 'stock.move', 'locations.view'],
+    );
+
+    expect(
+      await screen.findByText(
+        '28 not usable: 8 expired, 4 at a place not available and 16 lent',
+      ),
+    ).toBeVisible();
+    const row = screen
+      .getByRole('link', { name: 'EB-2409' })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText('With Acme Retail')).toBeVisible();
+    expect(
+      within(row).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/record-12');
+    expect(within(row).getByText('Take it back first')).toBeVisible();
+    expect(
+      within(row).queryByRole('button', { name: /^Actions/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('says once why places are hidden, for a reader without locations.view', async () => {
     const lots = [
       {
@@ -394,6 +475,9 @@ describe('Where it stands (ADR-093, R8)', () => {
       usable: [],
       expired: '0.0000',
       issued: '0.0000',
+      lent: '0.0000',
+      lentFirstDueBack: null,
+      lentLate: false,
       coming: [],
       stillNeeded: [],
     };
@@ -507,6 +591,7 @@ describe('Where it stands (ADR-093, R8)', () => {
                   quantity: '70.0000',
                   emptiedOn: null,
                   issuedToRun: null,
+                  lentOn: [],
                 },
               ],
             },

@@ -66,6 +66,8 @@ import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { wholeOnFocus } from '../lib/whole-on-focus';
+import { withHolder } from '../loans/lent-on';
+import { LentOnLine, TakeItBackFirst } from '../loans/lent-on-line';
 import { leavesOf } from '../locations/tree';
 import { fillState } from '../orders/order-fill';
 import { CreateRunDialog } from '../production/create-run-dialog';
@@ -971,10 +973,6 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
     place.lots.map((pile) => ({ place, pile })),
   );
   if (rows.length === 0) return null;
-  // The place as Stock writes it, its warehouse path first (57a).
-  const where = (place: (typeof rows)[number]['place']) => (
-    <PlacePath place={place} />
-  );
   const notAvailable = (
     <Line tone="error">
       {intl.formatMessage({
@@ -983,17 +981,36 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
       })}
     </Line>
   );
-  // The lot's own Actions, as on Stock (Bob's fourth message).
-  const actions = (pile: StockPile) => (
-    <StockActions
-      row={pile}
-      canMove={lot.canMove}
-      canAdjust={lot.canAdjust}
-      onSelect={lot.onMove}
-      onEditLot={lot.onEditLot}
-      onMoveToLot={lot.onMoveToLot}
-    />
-  );
+  // The place as Stock writes it, its warehouse path first (57a), and why
+  // it is not usable; a holder's place as its records name it, each a
+  // link (ADR-099, R10).
+  const where = (place: (typeof rows)[number]['place'], pile: StockPile) =>
+    pile.lentOn.length > 0 ? (
+      <>
+        <span>{withHolder(pile.lentOn, intl)}</span>
+        <LentOnLine records={pile.lentOn} />
+      </>
+    ) : (
+      <>
+        <PlacePath place={place} />
+        {!place.isAvailable && notAvailable}
+      </>
+    );
+  // The lot's own Actions, as on Stock (Bob's fourth message); none for
+  // goods with a holder, which move on their record alone (S5a).
+  const actions = (pile: StockPile) =>
+    pile.lentOn.length > 0 ? (
+      <TakeItBackFirst />
+    ) : (
+      <StockActions
+        row={pile}
+        canMove={lot.canMove}
+        canAdjust={lot.canAdjust}
+        onSelect={lot.onMove}
+        onEditLot={lot.onEditLot}
+        onMoveToLot={lot.onMoveToLot}
+      />
+    );
 
   return (
     <Stack spacing={1}>
@@ -1028,10 +1045,7 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
               <TableBody>
                 {rows.map(({ place, pile }) => (
                   <TableRow key={pile.id}>
-                    <TableCell>
-                      {where(place)}
-                      {!place.isAvailable && notAvailable}
-                    </TableCell>
+                    <TableCell>{where(place, pile)}</TableCell>
                     <TableCell>
                       {pile.lotId && pile.lotCode ? (
                         <LotLink id={pile.lotId} code={pile.lotCode} />
@@ -1077,8 +1091,7 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
                 {/* The lot keeps room to be read; its quantity and Move go
                     under it where all three do not fit (R14). */}
                 <Stack sx={{ flex: '1 1 10rem', minWidth: 0 }}>
-                  {where(place)}
-                  {!place.isAvailable && notAvailable}
+                  {where(place, pile)}
                   {pile.lotId && pile.lotCode && (
                     <LotLink id={pile.lotId} code={pile.lotCode} />
                   )}

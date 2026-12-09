@@ -491,9 +491,11 @@ leave how it matches to this file. How this file is kept is in the
   stands on their second line, "Pacific Extracts · Waiting for the
   supplier"; lent records with See what is on hand and where, found by
   their number or the holder's own, such as a repair shop's ticket, the
-  holder on their second line, a partner or our own people's words; and
-  borrowed records with See what is on hand and where, found by their
-  number or the owner's own, the owner on their second line. A
+  holder and where it stands on their second line, "Acme Retail · Lent",
+  a partner or our own people's words; and borrowed records with See
+  what is on hand and where, found by their number or the owner's own,
+  the owner and where it stands on their second line, a status this
+  build does not know saying nothing. A
   kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
@@ -509,6 +511,7 @@ leave how it matches to this file. How this file is kept is in the
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)" ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a borrowed record by ours or the owner’s number, its owner beside it, only with stock.view and never across organizations (A3)" ·
   [test](../../client/src/search/lookup-box.test.tsx) "reads a lent record by its holder and opens its page, Show all opening Lent and borrowed (ADR-099, R8, R10)" ·
+  [test](../../client/src/loans/lent-on.test.ts) "says a record’s status in the top bar’s words, nothing for one this build does not know" ·
   partly tested ·
   MC-4411 · MC-4606
 - **Another organization's records are never found,** by the top bar, a

@@ -290,6 +290,50 @@ describe('LotTracePage', () => {
     expect(screen.getAllByText(PLACES_HIDDEN)).toHaveLength(1);
   });
 
+  // ADR-099, R10: a recall sees who holds the lent goods, on which
+  // records, and whom to call.
+  it('names a holder’s place as with the holder, each record it is lent on a link, and whom to call on each', async () => {
+    renderTraced(
+      {
+        ...TRACE,
+        balances: [
+          TRACE.balances[0]!,
+          {
+            locationId: 'held-acme',
+            locationName: 'Acme Retail',
+            locationCode: null,
+            locationPath: [],
+            isAvailable: false,
+            quantity: '4.0000',
+            lentOn: [
+              {
+                lentRecordId: 'record-12',
+                number: 'LN-000012',
+                partnerId: 'partner-acme',
+                holderName: 'Acme Retail',
+                contact: 'Li Wei · 604-555-0142',
+                expectedBack: '2026-12-14',
+                quantity: '4.0000',
+              },
+            ],
+          },
+        ],
+      },
+      ['stock.view', 'locations.view'],
+    );
+
+    const cell = (await screen.findByText('With Acme Retail')).closest(
+      'td',
+    ) as HTMLElement;
+    expect(cell).toHaveTextContent(
+      'With Acme RetailLent on LN-000012Contact on LN-000012: Li Wei · 604-555-0142',
+    );
+    expect(
+      within(cell).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/record-12');
+    expect(screen.queryByText(/at With/)).not.toBeInTheDocument();
+  });
+
   // Step 15's gap (S9): what moved on under another code is still on
   // hand there, so a recall reading this page finds it.
   it('lists the lots its stock moved on to under Where it is now, each a link with all it holds, by place or summed for a reader without places (S9)', async () => {

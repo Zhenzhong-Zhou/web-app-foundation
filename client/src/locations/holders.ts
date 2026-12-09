@@ -40,3 +40,21 @@ export function placeLabel(location: Location, intl: IntlShape): string {
     ? nameAndCode(location.name, location.code)
     : holderPlaceName(location, intl);
 }
+
+/**
+ * A place as a sentence names it, after a verb: a holder's "what is with
+ * Acme Retail", never "With Acme Retail" mid-sentence; any other by its
+ * name and its code (ADR-099, R10).
+ */
+export function placeInSentence(location: Location, intl: IntlShape): string {
+  return ofOurOwn(location)
+    ? nameAndCode(location.name, location.code)
+    : intl.formatMessage(
+        {
+          id: 'locations.holder.inSentence',
+          defaultMessage:
+            '{holder, select, own_people {what is with our own people} other {what is with {name}}}',
+        },
+        { holder: location.holder ?? 'partner', name: location.name },
+      );
+}

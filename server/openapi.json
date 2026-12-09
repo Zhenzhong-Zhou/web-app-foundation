@@ -19895,6 +19895,47 @@
           "quantityPlanned"
         ]
       },
+      "LotLentOn": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "partnerId",
+          "holderName",
+          "contact",
+          "expectedBack",
+          "quantity"
+        ]
+      },
       "StockPile": {
         "type": "object",
         "properties": {
@@ -20000,6 +20041,12 @@
                 "type": "null"
               }
             ]
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotLentOn"
+            }
           }
         },
         "required": [
@@ -20021,7 +20068,8 @@
           "lotFormerCode",
           "quantity",
           "emptiedOn",
-          "issuedToRun"
+          "issuedToRun",
+          "lentOn"
         ]
       },
       "StockPlace": {
@@ -20191,6 +20239,12 @@
               }
             ]
           },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotLentOn"
+            }
+          },
           "productId": {
             "type": "string"
           },
@@ -20244,6 +20298,7 @@
           "quantity",
           "emptiedOn",
           "issuedToRun",
+          "lentOn",
           "productId",
           "type",
           "coverFileId",
@@ -20448,40 +20503,6 @@
           "unitOfMeasure",
           "description",
           "formerCodes"
-        ]
-      },
-      "LotLentOn": {
-        "type": "object",
-        "properties": {
-          "lentRecordId": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string"
-          },
-          "holderName": {
-            "type": "string"
-          },
-          "contact": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "expectedBack": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "lentRecordId",
-          "number",
-          "holderName",
-          "contact",
-          "expectedBack",
-          "quantity"
         ]
       },
       "LotBalance": {
@@ -21363,6 +21384,18 @@
           "issued": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
+          "lentFirstDueBack": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lentLate": {
+            "type": "boolean"
+          },
           "coming": {
             "type": "array",
             "items": {
@@ -21381,6 +21414,9 @@
           "usable",
           "expired",
           "issued",
+          "lent",
+          "lentFirstDueBack",
+          "lentLate",
           "coming",
           "stillNeeded"
         ]
@@ -21881,6 +21917,12 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotLentOn"
+            }
           }
         },
         "required": [
@@ -21888,7 +21930,8 @@
           "locationName",
           "locationCode",
           "locationPath",
-          "quantity"
+          "quantity",
+          "lentOn"
         ]
       },
       "LotTrackingRun": {

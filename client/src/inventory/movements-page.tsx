@@ -17,6 +17,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
+  LentRecordEnvelope,
   LotTrace,
   Movement,
   MovementPage,
@@ -65,7 +66,7 @@ import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { useVariants } from '../lib/use-variants';
-import { placeLabel } from '../locations/holders';
+import { placeInSentence, placeLabel } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { NO_RECEIVE } from '../products/receive-line';
 import { displayWithUnit } from '../products/units';
@@ -107,6 +108,7 @@ const ADDRESS_FILTERS = {
   lotId: id,
   orderId: id,
   supplierReturnId: id,
+  lentRecordId: id,
   reason: oneOf<(typeof MOVEMENT_REASONS)[number] | ''>(
     ['', ...MOVEMENT_REASONS],
     '',
@@ -168,9 +170,11 @@ export function MovementsPage() {
     filterable.find((location) => location.id === locationId) ?? null;
   const orderId = seesOrders ? filters.orderId : '';
   const supplierReturnId = seesOrders ? filters.supplierReturnId : '';
-  // A document's movements, an order's or a supplier return's, keep In
-  // and Out alone, as the server's cardOf reads them.
-  const ofDocument = !!orderId || !!supplierReturnId;
+  // A lent record's, for whoever may see stock, as its page (ADR-099, R10).
+  const lentRecordId = filters.lentRecordId;
+  // A document's movements, an order's, a supplier return's or a lent
+  // record's, keep In and Out alone, as the server's cardOf reads them.
+  const ofDocument = !!orderId || !!supplierReturnId || !!lentRecordId;
   const range = dayRangeProps(filters, setFilters, {
     from: 'from',
     to: 'until',
@@ -198,6 +202,7 @@ export function MovementsPage() {
     lotId: lotId || undefined,
     orderId: orderId || undefined,
     supplierReturnId: supplierReturnId || undefined,
+    lentRecordId: lentRecordId || undefined,
     reason: reason || undefined,
   };
   /**
@@ -279,6 +284,18 @@ export function MovementsPage() {
         : null,
     ).data?.supplierReturn.number ?? null;
   const returnNumber = listedReturn ?? readReturn;
+  const listedRecord =
+    rows?.find(
+      (row) =>
+        row.document?.kind === 'lentRecord' && row.document.id === lentRecordId,
+    )?.document?.number ?? null;
+  const readRecord =
+    useResource<LentRecordEnvelope>(
+      lentRecordId && rows?.length === 0
+        ? `/lent-records/${lentRecordId}`
+        : null,
+    ).data?.lentRecord.number ?? null;
+  const recordNumber = listedRecord ?? readRecord;
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -335,6 +352,7 @@ export function MovementsPage() {
     !!lotId ||
     !!orderId ||
     !!supplierReturnId ||
+    !!lentRecordId ||
     !!reason ||
     !!filters.from ||
     !!filters.until;
@@ -347,6 +365,7 @@ export function MovementsPage() {
       lotId: null,
       orderId: null,
       supplierReturnId: null,
+      lentRecordId: null,
       reason: null,
       from: null,
       until: null,
@@ -478,6 +497,7 @@ export function MovementsPage() {
     lotId && lotCode,
     orderId && orderNumber,
     supplierReturnId && returnNumber,
+    lentRecordId && recordNumber,
     reason && inSentence(reasonLabel(reason, intl), intl),
     days,
   ].filter((name): name is string => !!name);
@@ -612,6 +632,17 @@ export function MovementsPage() {
             ),
             onRemove: () => setFilters({ supplierReturnId: '' }),
           },
+          lentRecordId !== '' && {
+            id: 'lentRecord',
+            label: intl.formatMessage(
+              {
+                id: 'inventory.movements.lentRecordChip',
+                defaultMessage: 'Lent record: {number}',
+              },
+              { number: recordNumber ?? '…' },
+            ),
+            onRemove: () => setFilters({ lentRecordId: '' }),
+          },
           reason !== '' && {
             id: 'reason',
             label: intl.formatMessage(
@@ -639,7 +670,9 @@ export function MovementsPage() {
 
       <CardLines
         oneCode={oneCode}
-        place={place ? placeLabel(place, intl) : null}
+        // A holder's place as a sentence names it, never "count With
+        // Acme Retail alone" (ADR-099, R10).
+        place={place ? placeInSentence(place, intl) : null}
         reason={!!reason}
         // A document keeps In and Out alone, so only a place asks for one
         // item (R24; review 30, 101a).

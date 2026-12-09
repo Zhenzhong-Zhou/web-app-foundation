@@ -201,6 +201,15 @@ export class PartnersService {
         : existing.documentSecondLanguage,
     );
 
+    // Retiring one that holds goods of ours, or whose goods are here, is
+    // refused, naming the records (ADR-099, R10; #307's 21): each is
+    // settled on its record first.
+    if (input.isActive === false && existing.isActive) {
+      await this.tenantDb.transaction((tx, organizationId) =>
+        refuseWhileGoodsOut(tx, organizationId, existing),
+      );
+    }
+
     // A named list must be this organization's, price the right side, and
     // still be in use (ADR-049). null clears, and needs no check.
     if (input.salePriceListId || input.purchasePriceListId) {
@@ -376,5 +385,60 @@ function listWhere(
 function noSuchPartner(): NotFoundException {
   return new NotFoundException(
     t({ id: 'partners.suchPartner', defaultMessage: 'No such partner' }),
+  );
+}
+
+/**
+ * Refuses to retire a partner that still holds goods lent to it, or whose
+ * goods are still here on a borrowed record (ADR-099, R10; #307's 21),
+ * naming the records: each is settled on its own record first, by Take
+ * back or Close, Give back or Lost or damaged here. A record to hand over
+ * holds nothing yet and stops nothing.
+ */
+async function refuseWhileGoodsOut(
+  tx: Parameters<Parameters<TenantDb['transaction']>[0]>[0],
+  organizationId: string,
+  partner: { id: string; name: string },
+): Promise<void> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    kind: 'lent' | 'borrowed';
+    number: string;
+  }>(sql`
+    select 'lent' as kind, r.number
+    from lent_records r
+    where r.organization_id = ${org}
+      and r.partner_id = ${partner.id}::uuid
+      and r.status = 'lent'
+    union all
+    select 'borrowed' as kind, b.number
+    from borrowed_records b
+    where b.organization_id = ${org}
+      and b.partner_id = ${partner.id}::uuid
+      and b.status = 'borrowed'
+    order by kind desc, number
+  `);
+  if (rows.length === 0) return;
+  const lent = rows
+    .filter((row) => row.kind === 'lent')
+    .map((row) => row.number);
+  const borrowed = rows
+    .filter((row) => row.kind === 'borrowed')
+    .map((row) => row.number);
+  throw new ConflictException(
+    t(
+      {
+        id: 'partners.retireGoodsOut',
+        defaultMessage:
+          '{lent, select, none {} other {{name} still holds goods lent on {lentRecords}: take them back, or close what will not come back, on each record. }}{borrowed, select, none {} other {{name}’s goods are still here on {borrowedRecords}: give them back, or record them lost or damaged here. }}Then retire {name}.',
+      },
+      {
+        name: partner.name,
+        lent: lent.length ? 'some' : 'none',
+        lentRecords: lent,
+        borrowed: borrowed.length ? 'some' : 'none',
+        borrowedRecords: borrowed,
+      },
+    ),
   );
 }

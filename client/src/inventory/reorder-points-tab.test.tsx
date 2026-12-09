@@ -106,6 +106,9 @@ const DETAIL: ReorderPointDetail = {
   ],
   expired: '6.0000',
   issued: '0.0000',
+  lent: '0.0000',
+  lentFirstDueBack: null,
+  lentLate: false,
   coming: [],
   stillNeeded: [],
 };
@@ -471,6 +474,40 @@ describe('Reorder', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(await screen.findByText('Shelf A')).toBeInTheDocument();
     expect(screen.getByText('6 left out as expired')).toBeInTheDocument();
+  });
+
+  it('names lent stock left out beside expired, with the first day it is due back, and late back since that day once it has passed (ADR-099, S4a, S7a)', async () => {
+    open(['stock.view']);
+    let late = false;
+    server.use(
+      http.get('/api/v1/stock/reorder-points/:variantId', () =>
+        HttpResponse.json({
+          ...DETAIL,
+          lent: '12.0000',
+          lentFirstDueBack: '2026-12-14',
+          lentLate: late,
+        } satisfies ReorderPointDetail),
+      ),
+    );
+    const row = await screen.findByRole('button', {
+      name: 'Who waits · no orders for D3-1000',
+    });
+
+    await userEvent.click(row);
+    expect(await screen.findByText('6 left out as expired')).toBeVisible();
+    expect(
+      screen.getByText('12 left out as lent, the first due back Dec 14, 2026'),
+    ).toBeVisible();
+
+    // Its day passes: never a past day a buyer could read as back.
+    await userEvent.click(row);
+    late = true;
+    await userEvent.click(row);
+    expect(
+      await screen.findByText(
+        '12 left out as lent, late back since Dec 14, 2026',
+      ),
+    ).toBeVisible();
   });
 
   it('gives whoever may set a point Add and a menu on each row', async () => {

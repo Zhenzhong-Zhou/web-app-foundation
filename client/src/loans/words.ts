@@ -67,6 +67,26 @@ export function borrowedStatusWord(status: BorrowedRecordStatus): string {
   return intl().formatMessage(BORROWED_STATUS[status]);
 }
 
+/**
+ * A record's status as the top bar's search says it, from the lookup's
+ * free text (ADR-099, R10): its words for a lent or a borrowed record, or
+ * null for a status this build does not know, which says nothing (S14a).
+ */
+export function recordStatusWord(
+  kind: 'lentRecord' | 'borrowedRecord',
+  status: string | null | undefined,
+): string | null {
+  if (!status) return null;
+  if (kind === 'lentRecord') {
+    return Object.hasOwn(LENT_STATUS, status) && status !== 'partlyBack'
+      ? lentStatusWord(status as LentRecordStatus)
+      : null;
+  }
+  return Object.hasOwn(BORROWED_STATUS, status)
+    ? borrowedStatusWord(status as BorrowedRecordStatus)
+    : null;
+}
+
 export function lentPurposeWord(purpose: LentPurpose): string {
   return intl().formatMessage(LENT_PURPOSE[purpose]);
 }

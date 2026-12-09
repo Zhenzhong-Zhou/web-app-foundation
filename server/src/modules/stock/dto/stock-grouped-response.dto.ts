@@ -6,6 +6,7 @@ import {
   type ProductType,
 } from '../../../database/schema';
 import type { ReorderStatus } from '../reorder-status';
+import type { LotLentOn } from './lot-trace-response.dto';
 
 /**
  * Inventory's grouped read as the API returns it (ADR-068; ADR-093): a
@@ -195,6 +196,13 @@ export class StockPile {
    * otherwise, and with no lot.
    */
   issuedToRun!: IssuedRun | null;
+  /**
+   * At a holder's place, the lent records its goods are on, each with how
+   * many are still with the holder, the day back first (ADR-099, R10;
+   * S5a): the row reads "with {holder}, lent on {record}", a link to each,
+   * in place of its actions. Empty at every other place.
+   */
+  lentOn!: LotLentOn[];
 }
 
 /** One place holding a code, and its lots there, soonest first. */

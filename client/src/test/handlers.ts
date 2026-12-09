@@ -97,6 +97,9 @@ export const NUMBERING = {
   purchaseOrder: series('PO-'),
   // A return to a supplier, SR-000001 (ADR-098).
   supplierReturn: series('SR-'),
+  // Goods lent and borrowed, LN-000001 and BW-000001 (ADR-099, R2).
+  lentRecord: series('LN-'),
+  borrowedRecord: series('BW-'),
   // A lot made for us, L-2026-10-17-1 today (ADR-094).
   lot: {
     prefix: 'L-{YYYY}-{MM}-{DD}-',

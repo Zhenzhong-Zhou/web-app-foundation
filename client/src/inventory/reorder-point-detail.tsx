@@ -11,7 +11,7 @@ import type {
 import { useCan } from '../auth/permissions';
 import { ListError } from '../components/list-error';
 import { StatusChip } from '../components/status-chip';
-import { displayQuantity } from '../lib/format';
+import { displayQuantity, formatDay } from '../lib/format';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useResource } from '../lib/use-resource';
 import { displayWithUnit } from '../products/units';
@@ -173,6 +173,23 @@ export function ReorderPointDetail({ row }: { row: ReorderPointRow }) {
           defaultMessage: '{quantity} left out as issued to a run',
         },
         { quantity: displayQuantity(data.issued) },
+      ),
+    // Lent, never counted toward reorder but named, with the first day
+    // back, or since when it is late, so a buyer never reads a day passed
+    // as goods already back (ADR-099, S4a, S7a).
+    !atOrBelowZero(data.lent) &&
+      data.lentFirstDueBack &&
+      intl.formatMessage(
+        {
+          id: 'inventory.reorder.leftOutLent',
+          defaultMessage:
+            '{late, select, true {{quantity} left out as lent, late back since {date}} other {{quantity} left out as lent, the first due back {date}}}',
+        },
+        {
+          quantity: displayQuantity(data.lent),
+          date: formatDay(data.lentFirstDueBack),
+          late: String(data.lentLate),
+        },
       ),
   ].filter((line): line is string => !!line);
 

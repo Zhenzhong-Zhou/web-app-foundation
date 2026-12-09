@@ -565,6 +565,7 @@ describe('Lent records read (e2e)', () => {
       {
         lentRecordId: record.id,
         number: record.number,
+        partnerId: w.acme,
         holderName: 'Acme Retail',
         contact: 'Li Wei · 604-555-0142',
         expectedBack: dayFrom(w.today, 10),

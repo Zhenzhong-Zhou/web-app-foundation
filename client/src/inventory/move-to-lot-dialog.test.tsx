@@ -32,6 +32,7 @@ const PILE: StockPile = {
   quantity: '100.0000',
   emptiedOn: null,
   issuedToRun: null,
+  lentOn: [],
 };
 
 /** Shelf A2 in Main, so the pile reads as its path. */

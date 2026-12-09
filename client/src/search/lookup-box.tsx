@@ -38,6 +38,7 @@ import { openDialog } from '../lib/open-dialog';
 import { isKnownRecent, RECENT_PATHS, type RecentEntry } from '../lib/recent';
 import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
+import { recordStatusWord } from '../loans/words';
 import { productTypeIcon, typeAfter } from '../products/product-types';
 import { supplierReturnStatusWord } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
@@ -392,6 +393,20 @@ function LookupField({
                             {SEPARATOR}
                             {supplierReturnStatusWord(
                               option.result.status as SupplierReturnStatus,
+                            )}
+                          </>
+                        )}
+                      {/* A lent or borrowed record's, where it stands
+                          (ADR-099, R10); a status this build does not know
+                          says nothing. */}
+                      {(option.kind === 'lentRecord' ||
+                        option.kind === 'borrowedRecord') &&
+                        recordStatusWord(option.kind, option.result.status) && (
+                          <>
+                            {SEPARATOR}
+                            {recordStatusWord(
+                              option.kind,
+                              option.result.status,
                             )}
                           </>
                         )}

@@ -123,6 +123,37 @@ file is kept is in the [README](README.md).
   [test](../../server/test/holder-places.e2e-spec.ts) "ticks Getting started’s location step for a place of our own, never for a holder’s place alone (S3a, F4)" ·
   [test](../../client/src/orders/create-order-page.test.tsx) "starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them" ·
   MC-4603
+- **Wherever stock is listed by place, goods at such a place read as
+  with the holder, on their records.** Stock's opened code, the Lot
+  view, Where it stands' By place and lot and a lot's Where it is now
+  name the place "With {partner}" or "With our own people", each lent
+  record its goods are on a link beneath, "Lent on LN-000012", in place
+  of "Not usable: a place not available"; a lot's page adds whom to call
+  on each record. Such a row has no Actions, but "Take it back first":
+  only its record moves the goods. Every message that puts a place after
+  "at" names it its own way, "4 each with Acme Retail, lent on
+  LN-000012": the lots' button on Stock, Edit lot details and Start
+  tracking lots; and Movements says what such a place counts as "what is
+  with Acme Retail". Move to another lot there, from an old tab or the
+  API, names the record the goods are on.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names the lent records on each pile at a holder’s place, with how many are still with the holder, on Stock’s opened code, the Lot view and Where it stands; every pile of ours names none (R10, S5a)" ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses Move to another lot at a holder’s place, naming the record the goods are on (S2a)" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "reads a holder’s place as with the holder, each record a link, its lots behind a button named its own way, with no actions but Take it back first" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "reads a Lot view row at a holder’s place, an expired lot among them, as with the holder on its record, with no actions but Take it back first" ·
+  [test](../../client/src/products/where-it-stands.test.tsx) "says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names a holder’s place as with the holder, each record it is lent on a link, and whom to call on each" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "says what a holder’s place counts in words a sentence takes" ·
+  [test](../../client/src/loans/lent-on.test.ts) "names a holder’s place, and what is there on its records, in each language" ·
+  MC-4621 · MC-4622
+- **A lot that expires while lent is still the organization's expired
+  stock:** Home's Expiring soon counts it among the expired, Stock's
+  Expired lists its code, and the code reads all expired when every lot
+  it holds has expired, lent or not; its row says with whom and on which
+  record, so whoever acts takes it back first.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "counts a lot that expires while lent in Home’s Expiring soon, Stock’s Expired and the row’s all expired, its pile still naming the record (S5a)" ·
+  MC-4624
 
 ## A lent record, raised
 
@@ -603,6 +634,14 @@ file is kept is in the [README](README.md).
   [test](../../server/test/code-figures.e2e-spec.ts) "walks every code of an organization: on hand is the ledger’s, held the holds’ total, and every sum holds" ·
   [Help](../../client/src/help/guides/en/items.md#where-it-stands-stands) ·
   MC-219
+- **What of on hand is not usable says each part with its quantity,**
+  lent a part of its own: "28 not usable: 8 expired, 4 at a place not
+  available and 16 lent", a part with none left out, on Where it stands
+  and on Stock's card below 600 px.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
+  [test](../../client/src/products/where-it-stands.test.tsx) "says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "says on a card why Free is less than On hand" ·
+  MC-4621
 - **Coming is what confirmed purchases still have to receive and what
   released runs still have to make,** its day the soonest a purchase is
   expected; a run has no day. **Left is usable, plus coming, less what
@@ -897,15 +936,17 @@ file is kept is in the [README](README.md).
   carries it. The item, a lot, an order and a supplier return are chosen
   in one find box, Find an item, lot or order, which reads the top bar's
   lookup, its kinds by the reader's permissions, and offers items, lots,
-  orders and supplier returns alone, a supplier return by ours or the
-  supplier's number with its supplier and where it stands, never a run
-  or a customer's return, the
+  orders, supplier returns and lent records alone, a supplier return by
+  ours or the supplier's number with its supplier and where it stands, a
+  lent record by ours or the holder's number with its holder and where
+  it stands (ADR-099, R10), never a run or a customer's return, the
   exact matches alone while any match, a lot by its code, its
   supplier's lot or a former code, the supplier's lot named on its
   option, a whole lot code, supplier's lot or former code its lot alone,
   and the close ones, a typo's, under Close matches only when none does:
   an item sets the item, a lot its item and the lot, an order the order,
-  a supplier return the return, In and Out kept as for an order, each
+  a supplier return the return, a lent record the record, "Lent record:
+  LN-000012", In and Out kept as for an order, each
   then a chip, the box emptied; what is typed alone never filters. An archived code,
   which the item list does not hold, is named on its chip from its
   movements, and kept once a
@@ -928,6 +969,7 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/movements-page.test.tsx) "offers a lot whose whole former code is typed alone, though another lot’s code starts with it" ·
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a lot by the keyboard: its item and the lot, each a chip, a stock card; › an order: its chip" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "finds a supplier return, its supplier and where it stands; chosen, its chip, In and Out kept" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "finds a lent record, its holder and where it stands; chosen, its chip, In and Out kept" ·
   [test](../../client/e2e/movements-page.spec.ts) "Movements, Find an item, lot or order › a supplier return by the supplier’s number: its chip, In and Out; the ship back to its supplier, its undo a correction, each For the return; Reason › Returned to supplier (ADR-098, R8)" ·
   [test](../../server/test/lookup.e2e-spec.ts) "says an order's direction and how much of it has come, and neither for other kinds" ·
   [test](../../client/e2e/stock.spec.ts) "Stock, a lot’s Actions › Movements, Location › its shelf, then × Lot and × Item: Movements of the shelf alone, its chip left" ·
@@ -1425,6 +1467,16 @@ file is kept is in the [README](README.md).
   [test](../../server/test/reorder-points.e2e-spec.ts) "names no place to a reader without locations.view: the row’s usable stands alone" ·
   [Help](../../client/src/help/guides/en/inventory.md#where-an-item-stands-position) ·
   MC-4204
+- **An opened row names what is lent beside what is expired or issued,
+  never counting it toward reorder:** "12 left out as lent, the first
+  due back Dec 14", the first day expected back among the records still
+  holding it; once that day has passed, "late back since Dec 14", so a
+  buyer never reads a past day as goods already back. Its usable, its
+  position and Stock's export are as they were.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names lent stock left out on Reorder’s opened row with the first day it is due back, late once that day has passed; the row’s usable and position as before (S4a, S7a)" ·
+  [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names lent stock left out beside expired, with the first day it is due back, and late back since that day once it has passed (ADR-099, S4a, S7a)" ·
+  MC-4623
 
 ## What confirmed sales hold
 
@@ -2101,9 +2153,13 @@ file is kept is in the [README](README.md).
 - **Goods lent with no lot go into the lot where they are,** at the
   place that stands for their holder, and each lent record names the lot
   from then on, with a line in its History where some are still with
-  the holder.
+  the holder. The question says so before it starts: each such place
+  "4 each with Acme Retail, lent on LN-000012", and "The goods lent on
+  LN-000012 go into it too, and each record will name the lot."
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "lists in Start tracking lots the records whose lent goods go into the lot too, at the holder’s place (S2a, F61)" ·
+  [test](../../client/src/products/product-detail-page.test.tsx) "names goods lent as with their holder, on their records, and says they go into the lot too, each record naming it (ADR-099, S2a, F61)" ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
 - **A movement of the code begun before the start finishes first,** and
   its stock goes into the lot with the rest; one begun after asks for a

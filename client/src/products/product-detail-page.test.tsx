@@ -503,6 +503,7 @@ describe('Start tracking lots', () => {
         locationCode: null,
         locationPath: ['Main warehouse'],
         quantity: '2000.0000',
+        lentOn: [],
       },
       {
         locationId: 'loc-b',
@@ -510,6 +511,7 @@ describe('Start tracking lots', () => {
         locationCode: null,
         locationPath: [],
         quantity: '1000.0000',
+        lentOn: [],
       },
     ],
     runCount: 2,
@@ -749,6 +751,67 @@ describe('Start tracking lots', () => {
     );
   });
 
+  it('names goods lent as with their holder, on their records, and says they go into the lot too, each record naming it (ADR-099, S2a, F61)', async () => {
+    const lentOn = (
+      number: string,
+      partnerId: string | null,
+      name: string,
+    ) => ({
+      lentRecordId: `record-${number}`,
+      number,
+      partnerId,
+      holderName: name,
+      contact: null,
+      expectedBack: '2026-12-20',
+      quantity: '4.0000',
+    });
+    const { user } = startable(UNTRACKED, BOTH, {
+      ...QUESTION,
+      places: [
+        ...QUESTION.places,
+        {
+          locationId: 'held-acme',
+          locationName: 'Acme Retail',
+          locationCode: null,
+          locationPath: [],
+          quantity: '4.0000',
+          lentOn: [lentOn('LN-000012', 'partner-acme', 'Acme Retail')],
+        },
+        {
+          locationId: 'held-own',
+          locationName: 'Our own people',
+          locationCode: null,
+          locationPath: [],
+          quantity: '8.0000',
+          lentOn: [lentOn('LN-000014', null, 'Maria, sales car')],
+        },
+      ],
+    });
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Start tracking lots for CALM-90…',
+      }),
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Start tracking lots for CALM-90',
+    });
+    await within(dialog).findByText(/on hand goes into one lot/);
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '2,000 each at Main warehouse › Shelf A2',
+      '1,000 each at Back room',
+      '4 each with Acme Retail, lent on LN-000012',
+      '8 each with our own people, lent on LN-000014',
+    ]);
+    expect(dialog).toHaveTextContent(
+      'The goods lent on LN-000012 and LN-000014 go into it too, and each record will name the lot.',
+    );
+  });
+
   it('starts in one write with what is known, its expiry not known yet unless changed, the message naming the lot with Open the lot, the code then reading Tracked (R15, S6)', async () => {
     const { user, sent } = startable();
     await user.click(
@@ -900,6 +963,7 @@ describe('Start tracking lots', () => {
                       quantity: onHand,
                       emptiedOn: null,
                       issuedToRun: null,
+                      lentOn: [],
                     },
                   ],
                 },

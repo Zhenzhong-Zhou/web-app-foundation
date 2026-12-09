@@ -120,6 +120,7 @@ function pile(
     quantity: '10.0000',
     emptiedOn: null,
     issuedToRun: null,
+    lentOn: [],
   };
 }
 
@@ -404,6 +405,78 @@ describe('InventoryPage', () => {
         'href',
         '/lots/lot-1',
       );
+    });
+
+    // ADR-099, R10, S5a, F61: a holder's place reads with the holder, a
+    // link to each record, and its lots offer no actions.
+    it('reads a holder’s place as with the holder, each record a link, its lots behind a button named its own way, with no actions but Take it back first', async () => {
+      const user = userEvent.setup();
+      const record = {
+        lentRecordId: 'record-12',
+        number: 'LN-000012',
+        partnerId: 'partner-acme',
+        holderName: 'Acme Retail',
+        contact: null,
+        expectedBack: '2026-12-14',
+        quantity: '4.0000',
+      };
+      answer();
+      server.use(
+        http.get('/api/v1/stock/by-code/variant-1/places', () =>
+          HttpResponse.json({
+            places: [
+              PLACES[1]!,
+              {
+                locationId: 'held-acme',
+                locationName: 'Acme Retail',
+                locationCode: null,
+                locationPath: [],
+                isAvailable: false,
+                onHand: '4.0000',
+                lots: [
+                  {
+                    ...pile('9', 'NN-2401', '2026-01-01', 'Acme Retail'),
+                    locationId: 'held-acme',
+                    quantity: '4.0000',
+                    lentOn: [record],
+                  },
+                ],
+              },
+            ] satisfies StockPlace[],
+          }),
+        ),
+      );
+      renderAt('/inventory', ['stock.view', 'stock.move', 'locations.view']);
+
+      await user.click(
+        await screen.findByRole('button', {
+          name: '2 places: show where Vitamin D (60ct) is',
+        }),
+      );
+      expect(await screen.findByText('With Acme Retail')).toBeVisible();
+      expect(screen.getByText(/^Lent on/)).toHaveTextContent(
+        'Lent on LN-000012',
+      );
+      expect(screen.getByRole('link', { name: 'LN-000012' })).toHaveAttribute(
+        'href',
+        '/lent-records/record-12',
+      );
+      // Not "not usable here", and never "at With Acme Retail".
+      expect(
+        screen.queryByText('Not usable: a place not available'),
+      ).not.toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole('button', {
+          name: '1 lot: show the lots with Acme Retail, lent on LN-000012',
+        }),
+      );
+      expect(await screen.findByText('NN-2401')).toBeVisible();
+      const row = screen.getByText('NN-2401').closest('tr') as HTMLElement;
+      expect(within(row).getByText('Take it back first')).toBeVisible();
+      expect(
+        within(row).queryByRole('button', { name: /^Actions/ }),
+      ).not.toBeInTheDocument();
     });
 
     it('opens straight to the lots for a reader without places, never naming a place', async () => {
@@ -931,6 +1004,7 @@ describe('InventoryPage', () => {
                 locationCode: null,
                 locationPath: place.locationPath,
                 quantity: place.onHand,
+                lentOn: [],
               })),
               runCount: 0,
               runs: [],
@@ -1494,6 +1568,64 @@ describe('InventoryPage', () => {
     }
   });
 
+  // ADR-099, S5a: a lot expired while lent is still listed expired, with
+  // the holder and its record, and no actions but Take it back first.
+  it('reads a Lot view row at a holder’s place, an expired lot among them, as with the holder on its record, with no actions but Take it back first', async () => {
+    answer();
+    server.use(
+      http.get('/api/v1/stock/by-lot', () =>
+        HttpResponse.json({
+          entries: [
+            {
+              ...pile('9', 'NN-2401', '2026-01-01', 'Our own people'),
+              locationId: 'held-own',
+              productId: PRODUCT,
+              type: 'good',
+              coverFileId: null,
+              locationPath: [],
+              isAvailable: false,
+              places: 1,
+              lentOn: [
+                {
+                  lentRecordId: 'record-14',
+                  number: 'LN-000014',
+                  partnerId: null,
+                  holderName: 'Maria, sales car',
+                  contact: null,
+                  expectedBack: '2026-12-20',
+                  quantity: '10.0000',
+                },
+              ],
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+    renderAt('/inventory?group=lot', [
+      'stock.view',
+      'locations.view',
+      'stock.move',
+      'stock.adjust',
+    ]);
+
+    const row = (await screen.findByText('NN-2401')).closest(
+      'tr',
+    ) as HTMLElement;
+    expect(within(row).getByText('With our own people')).toBeVisible();
+    expect(within(row).getByText(/^Lent on/)).toHaveTextContent(
+      'Lent on LN-000014 · Maria, sales car',
+    );
+    expect(
+      within(row).getByRole('link', { name: 'LN-000014' }),
+    ).toHaveAttribute('href', '/lent-records/record-14');
+    expect(within(row).getByText(/^Expired/)).toBeVisible();
+    expect(within(row).getByText('Take it back first')).toBeVisible();
+    expect(
+      within(row).queryByRole('button', { name: /^Actions/ }),
+    ).not.toBeInTheDocument();
+  });
+
   // A lot's Movements carries no days, from either view, so it reads the
   // lot's whole life, the receipt it starts from too (132b).
   it('opens a Lot view row’s Movements on the lot’s whole life, no days', async () => {
@@ -1598,12 +1730,22 @@ describe('InventoryPage', () => {
 
     // #612: a card has no Held column, so it says why Free is less than
     // On hand: what is not usable and why, and what is held.
+    // Each part with its quantity, lent its own (#646; ADR-099, D3a).
     it('says on a card why Free is less than On hand', async () => {
-      answer();
+      answer([
+        {
+          ...CODE,
+          onHand: '54.0000',
+          notUsable: '24.0000',
+          expired: '8.0000',
+          unavailable: '4.0000',
+          lent: '12.0000',
+        },
+      ]);
       renderAt('/inventory', ['stock.view']);
 
       const why = await screen.findByText(
-        '12 not usable: expired and at a place not available',
+        '24 not usable: 8 expired, 4 at a place not available and 12 lent',
       );
       expect(why).toBeVisible();
       const card = why.closest('li') as HTMLElement;

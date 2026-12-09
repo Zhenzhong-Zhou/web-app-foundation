@@ -33,6 +33,7 @@ import { api } from '../lib/api';
 import type { ExpiryKind } from '../lib/api-names';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { recordsOf, withHolderOn } from '../loans/lent-on';
 import { displayWithUnit } from './units';
 
 /**
@@ -119,6 +120,7 @@ export function StartTrackingDialog({
   }
 
   const stocked = (asked?.places.length ?? 0) > 0;
+  const lent = recordsOf(asked?.places ?? []);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -223,23 +225,54 @@ export function StartTrackingDialog({
                     <Box component="ul" sx={{ m: 0, pl: 3 }}>
                       {asked.places.map((place) => (
                         <Typography component="li" key={place.locationId}>
-                          {intl.formatMessage(
-                            {
-                              id: 'inventory.lot.atPlace',
-                              defaultMessage: '{quantity} at {place}',
-                            },
-                            {
-                              quantity: displayWithUnit(
-                                place.quantity,
-                                unitOfMeasure,
+                          {/* A holder's place its own way, never "at With
+                              …" (ADR-099, F61). */}
+                          {place.lentOn.length > 0
+                            ? withHolderOn(
+                                displayWithUnit(
+                                  place.quantity,
+                                  unitOfMeasure,
+                                  intl,
+                                ),
+                                place.lentOn,
                                 intl,
-                              ),
-                              place: placeName(place),
-                            },
-                          )}
+                              )
+                            : intl.formatMessage(
+                                {
+                                  id: 'inventory.lot.atPlace',
+                                  defaultMessage: '{quantity} at {place}',
+                                },
+                                {
+                                  quantity: displayWithUnit(
+                                    place.quantity,
+                                    unitOfMeasure,
+                                    intl,
+                                  ),
+                                  place: placeName(place),
+                                },
+                              )}
                         </Typography>
                       ))}
                     </Box>
+                    {/* The lent goods go into the lot too, each record
+                        naming it (ADR-099, S2a; v3's third board). */}
+                    {lent.length > 0 && (
+                      <Typography>
+                        {intl.formatMessage(
+                          {
+                            id: 'products.startTracking.lentToo',
+                            defaultMessage:
+                              'The goods lent on {records} go into it too, and each record will name the lot.',
+                          },
+                          {
+                            records: intl.formatList(
+                              lent.map((on) => on.number),
+                              { type: 'conjunction' },
+                            ),
+                          },
+                        )}
+                      </Typography>
+                    )}
                     {/* What happens to its cost (v16's board; review 16). */}
                     <Typography>
                       {intl.formatMessage({

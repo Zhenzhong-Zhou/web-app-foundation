@@ -885,13 +885,14 @@ async function lentOnOf(
     location_id: string;
     lent_record_id: string;
     number: string;
+    partner_id: string | null;
     holder_name: string;
     contact: string | null;
     expected_back: string;
     quantity: string;
   }>(sql`
     select x.lot_id, hp.id as location_id, r.id as lent_record_id,
-      r.number, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
+      r.number, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
       r.expected_back::text as expected_back,
       x.still::numeric(18, 4)::text as quantity
     from lent_records r
@@ -922,6 +923,7 @@ async function lentOnOf(
     on.push({
       lentRecordId: row.lent_record_id,
       number: row.number,
+      partnerId: row.partner_id,
       holderName: row.holder_name,
       contact: row.contact,
       expectedBack: row.expected_back,

@@ -34,6 +34,7 @@ const LOT = '33333333-3333-4333-8333-333333333333';
 const ORDER = '44444444-4444-4444-8444-444444444444';
 const PARTNER = '55555555-5555-4555-8555-555555555555';
 const SUPPLIER_RETURN = '66666666-6666-4666-8666-666666666666';
+const LENT_RECORD = '77777777-7777-4777-8777-777777777777';
 
 const SHELF_A2: Location = {
   id: SHELF,
@@ -1093,6 +1094,63 @@ describe('MovementsPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    // ADR-099, R10: a lent record by ours or the holder's number, with
+    // its holder and where it stands; chosen, its movements, In and Out
+    // kept.
+    it('finds a lent record, its holder and where it stands; chosen, its chip, In and Out kept', async () => {
+      const user = userEvent.setup();
+      const asked = answer([
+        movement({
+          variantId: ITEM,
+          reason: 'transfer',
+          document: {
+            kind: 'lentRecord',
+            id: LENT_RECORD,
+            number: 'LN-000012',
+          },
+        }),
+      ]);
+      found([
+        {
+          kind: 'lentRecord',
+          results: [
+            result({
+              id: LENT_RECORD,
+              title: 'LN-000012',
+              detail: 'Acme Retail',
+              status: 'lent',
+            }),
+          ],
+        },
+      ]);
+      renderAt('/movements');
+
+      await user.type(
+        await screen.findByRole('combobox', { name: FIND }),
+        'LN-000012',
+      );
+      expect(await offered()).toEqual({
+        options: ['LN-000012 · Acme Retail · Lent'],
+        headings: ['Lent records'],
+      });
+      await user.keyboard('{Enter}');
+
+      expect(
+        new URLSearchParams(addressOf().textContent ?? '').get('lentRecordId'),
+      ).toBe(LENT_RECORD);
+      expect(
+        await screen.findByRole('button', {
+          name: 'Remove filter: Lent record: LN-000012',
+        }),
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(asked.at(-1)!.get('lentRecordId')).toBe(LENT_RECORD),
+      );
+      expect(
+        screen.getByRole('columnheader', { name: 'Out' }),
+      ).toBeInTheDocument();
+    });
+
     // 126's polish: an exact match leaves the close ones out, a typo's.
     it('offers only the exact matches while any match exactly', async () => {
       const user = userEvent.setup();
@@ -1331,6 +1389,24 @@ describe('MovementsPage', () => {
       await screen.findByRole('button', {
         name: 'Remove filter: Location: With our own people',
       }),
+    ).toBeVisible();
+  });
+
+  // ADR-099, R10: a holder's place mid-sentence, never "count With Acme
+  // Retail alone".
+  it('says what a holder’s place counts in words a sentence takes', async () => {
+    answer([movement()]);
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([MAIN, SHELF_A2, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt(`/movements?variantId=${ITEM}&locationId=${HOLDER_PLACES[0].id}`);
+
+    expect(
+      await screen.findByText(
+        'In, Out and Balance count what is with Acme Retail alone.',
+      ),
     ).toBeVisible();
   });
 

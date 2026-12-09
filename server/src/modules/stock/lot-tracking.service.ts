@@ -9,6 +9,7 @@ import { recordContext } from '../../core/audit/audit-context';
 import type { ProductType } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { lentOnPlaces, pileKey } from '../loans/lent-on';
 import { lentGoodsIntoLot } from '../loans/lots-started';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import type {
@@ -75,6 +76,13 @@ export class LotTrackingService {
         places.map((place) => place.location_id),
       );
       const runs = await runsOf(tx, organizationId, variantId);
+      // The lent goods at a holder's place go into the lot too, each
+      // record naming it after (ADR-099, S2a, F61).
+      const lent = await lentOnPlaces(
+        tx,
+        organizationId,
+        places.map((place) => place.location_id),
+      );
 
       return {
         variantId,
@@ -86,6 +94,7 @@ export class LotTrackingService {
           locationCode: place.location_code,
           locationPath: paths.get(place.location_id) ?? [],
           quantity: place.quantity,
+          lentOn: lent.get(pileKey(place.location_id, variantId, null)) ?? [],
         })),
         runCount: runs.length,
         runs: sight.runs ? runs : null,

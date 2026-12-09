@@ -151,6 +151,16 @@ kept is in the [README](README.md).
   partly tested ·
   [Help](../../client/src/help/guides/en/partners.md#retire-a-partner-retire) ·
   MC-3904
+- **A partner still holding goods of ours, or whose goods are still
+  here, is not retired.** Turning off In use is refused, naming each lent
+  record whose goods are still with them and each borrowed record whose
+  goods are still here, and what settles each: take the goods back or
+  close what will not come back, give theirs back or record them lost or
+  damaged here; then it retires. A record still to hand over holds
+  nothing yet and stops nothing.
+  [ADR-099](../adr/0099-goods-with-another-party.md) ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses to retire a partner still holding goods lent, or whose goods are still here, naming each record; retires it once each is settled (R10; #307’s 21)" ·
+  MC-4627
 
 ## Addresses
 

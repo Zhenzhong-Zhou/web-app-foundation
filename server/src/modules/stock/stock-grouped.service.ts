@@ -30,6 +30,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { NO_LOT } from '../costs/open-needs-cost';
+import { lentOnPlaces, pileKey } from '../loans/lent-on';
 import { inCategoryOrBelow } from '../products/category-tree';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
@@ -61,6 +62,7 @@ import type {
   StockLotSort,
   StockPlacesDto,
 } from './dto/list-stock-grouped.dto';
+import type { LotLentOn } from './dto/lot-trace-response.dto';
 import type {
   IssuedRun,
   StockCodeCounts,
@@ -961,10 +963,15 @@ export class StockGroupedService {
             page.entries.map((row) => row.location_id),
           )
         : new Map<string, string[]>();
+      const lent = await lentOnPlaces(
+        tx,
+        organizationId,
+        page.entries.map((row) => row.location_id),
+      );
 
       return {
         entries: page.entries.map((row) => ({
-          ...pileOf(row, seesPlaces, timeZone),
+          ...pileOf(row, seesPlaces, timeZone, lent),
           productId: row.product_id,
           type: row.type,
           coverFileId: row.cover_file_id,
@@ -1276,6 +1283,11 @@ export async function placesOf(
         rows.map((row) => row.location_id),
       )
     : new Map<string, string[]>();
+  const lent = await lentOnPlaces(
+    tx,
+    organizationId,
+    rows.map((row) => row.location_id),
+  );
 
   const placed = new Map<string, StockPlace[]>();
   for (const row of rows) {
@@ -1294,7 +1306,7 @@ export async function placesOf(
       };
       places.push(place);
     }
-    place.lots.push(pileOf(row, seesPlaces, timeZone));
+    place.lots.push(pileOf(row, seesPlaces, timeZone, lent));
   }
   return placed;
 }
@@ -1373,8 +1385,16 @@ function pileColumns(organizationId: string, locale: Locale | null): SQL {
   `;
 }
 
-/** A pile as the API sends it, its place's name for a reader who may see it. */
-function pileOf(row: PileRow, seesPlaces: boolean, timeZone: string) {
+/**
+ * A pile as the API sends it, its place's name for a reader who may see
+ * it, and the lent records its goods are on at a holder's place.
+ */
+function pileOf(
+  row: PileRow,
+  seesPlaces: boolean,
+  timeZone: string,
+  lent: Map<string, LotLentOn[]>,
+) {
   return {
     id: row.id,
     variantId: row.variant_id,
@@ -1395,6 +1415,8 @@ function pileOf(row: PileRow, seesPlaces: boolean, timeZone: string) {
     quantity: row.quantity,
     emptiedOn: row.emptied_at ? dayIn(timeZone, row.emptied_at) : null,
     issuedToRun: row.issued_to_run,
+    lentOn:
+      lent.get(pileKey(row.location_id, row.variant_id, row.lot_id)) ?? [],
   };
 }
 

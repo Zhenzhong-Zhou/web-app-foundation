@@ -95,10 +95,15 @@ export class LotBalance {
   lentOn!: LotLentOn[];
 }
 
-/** Goods of a lot still with a holder, on one lent record (ADR-099, R10). */
+/**
+ * Goods of a lot, or of an item without lots, still with a holder, on one
+ * lent record (ADR-099, R10).
+ */
 export class LotLentOn {
   lentRecordId!: string;
   number!: string;
+  /** The partner holding them; null for our own people. */
+  partnerId!: string | null;
   /** The partner's name, or our own people's words. */
   holderName!: string;
   /** Whom to call about the goods, as the record has it. */

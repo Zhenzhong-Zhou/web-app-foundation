@@ -6997,6 +6997,53 @@ them: one for a partner, and one for our own people.
   status chosen. Hide them again: under the panel, "Lent and borrowed ·
   Lent is hidden; its 1 late record still shows here", and the same for
   Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
+- **MC-4621** *(R10, D3a, S5a, F61; #646)* Stock reads lent goods as
+  with the holder. As the demo Owner, with a record lent to a partner,
+  open Stock and the lent item's row: under On hand on a phone, and on
+  its Where it stands, "… not usable: …, … lent", each part with its
+  quantity. Open its places: the holder's reads "With {partner}", "Lent
+  on LN-…" beneath it as a link to the record, never "Not usable: a
+  place not available"; its lots' button reads "… show the lots with
+  {partner}, lent on LN-…", and each lot's row has no Actions but "Take
+  it back first". The Lot view and the item's By place and lot read the
+  same; our own people's place reads "With our own people" and "LN-… ·
+  {who and where}". Edit lot details on that lot, from another place's
+  row: "… with {partner}, lent on LN-…", never "at With …". In 中文: 在
+  {partner} 处, 借出单 LN-…, 先取回, 借出中.
+- **MC-4622** *(R10)* A recall finds who holds a lent lot. Open a lent
+  lot's page: Where it is now reads "With {partner}", "Lent on LN-…" as a
+  link, and "Contact on LN-…: {contact}" where the record keeps one.
+- **MC-4623** *(S4a, S7a)* Reorder names lent stock it leaves out. With
+  a reorder point on a lent item, open Inventory's Reorder and the item's
+  row: beside "… left out as expired", "… left out as lent, the first due
+  back {day}"; with that day past, "… left out as lent, late back since
+  {day}". Its Usable and Position are as before the loan's day changed.
+  In 中文: 已排除借出库存 …，最早预计 … 取回; 已排除借出库存 …，自 … 起逾期未取回.
+- **MC-4624** *(S5a)* A lot that expires while lent is still expired
+  stock. With the demo's record whose lot expires before its day back,
+  once that lot has expired: Home's Expiring soon counts it among the
+  expired, Stock's Expired lists the item, and its lot's row, With
+  {partner}, says "Take it back first" with no Actions.
+- **MC-4625** *(S2a, F61)* Start tracking lots names goods lent. On an
+  item not tracked by lot with some lent, open Start tracking lots…:
+  each place "… at {place}", the holder's "… with {partner}, lent on
+  LN-…", and "The goods lent on LN-… go into it too, and each record
+  will name the lot." Cancel. In 中文: 借出单 LN-… 上的货也放进这个批次，单上记为该批次。
+- **MC-4626** *(R10)* Movements and the top bar find a lent record. In
+  Movements' Find an item, lot or order, type a lent record's number:
+  under Lent records, "LN-… · {holder} · Lent"; choose it: the chip
+  "Lent record: LN-…", only its moves, In and Out. Choose the holder's
+  place in Location with one item chosen: "In, Out and Balance count
+  what is with {partner} alone." The top bar's search says a lent or
+  borrowed record's status after its holder. Settings, Numbering lists
+  Lent records (LN-) and Borrowed records (BW-) after Supplier returns.
+- **MC-4627** *(R10; #307's 21)* A partner holding goods is not retired.
+  On a partner with a record lent to it, Edit, turn off In use and Save:
+  "{partner} still holds goods lent on LN-…: take them back, or close
+  what will not come back, on each record. Then retire {partner}.", the
+  partner still in use; with a borrowed record from it too, the message
+  names that record as well. Take the goods back and give theirs back:
+  it retires.
 
 ## Regressions
 
@@ -10293,3 +10340,7 @@ first.
   MC-4614 to MC-4617 added.
 - 2026-12-09: ADR-099, Record borrowed goods, a borrowed record's page,
   Give back and Lost or damaged here: MC-4618 to MC-4620 added.
+- 2026-12-09: ADR-099, lent goods where stock reads them: Stock, the Lot
+  view, Where it stands, a lot's page, Reorder, Start tracking lots,
+  Movements, Numbering and retiring a partner: MC-4621 to MC-4627
+  added.

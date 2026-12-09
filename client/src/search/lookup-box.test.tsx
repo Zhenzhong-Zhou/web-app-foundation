@@ -759,7 +759,8 @@ describe('LookupBox', () => {
 
     await user.type(await openLookup(user), 'LN-000001');
     expect(await screen.findByText('Lent records')).toBeTruthy();
-    expect(screen.getByText('Acme Retail')).toBeTruthy();
+    // Its holder and where it stands (ADR-099, R10).
+    expect(screen.getByText('Acme Retail · Lent')).toBeTruthy();
     expect(screen.getByText('Show all in Lent and borrowed')).toBeTruthy();
     await user.click(screen.getByText('LN-000001'));
     expect(screen.getByTestId('where').textContent).toBe('/lent-records/lr-1');

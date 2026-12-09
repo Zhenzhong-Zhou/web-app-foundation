@@ -51,7 +51,7 @@ export class LotChangesService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // Goods with a holder change lot once back (ADR-099, S2a), said
       // before anything else is read of the place.
-      await refuseLotChangeAtHolder(tx, organizationId, dto.locationId);
+      await refuseLotChangeAtHolder(tx, organizationId, dto.locationId, lotId);
 
       // The code's lock before its row is read for share (ADR-095, 11a):
       // what is usable, expires on hand and waits follows the stock.

@@ -7,6 +7,7 @@ import {
   partners,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
+import { lentOnPlaces } from '../loans/lent-on';
 import type { Tx } from '../stock/stock.service';
 
 /**
@@ -176,16 +177,38 @@ export async function refuseHolderPlaces(
 
 /**
  * Refuses Move to another lot at a holder's place (ADR-099, S2a): the
- * goods change lot once they are back on a shelf of ours. Start tracking
- * lots is no such move: it puts them into the start lot where they are.
+ * goods change lot once they are back on a shelf of ours, so the refusal
+ * names the records the lot is lent on (v3's words). Start tracking lots
+ * is no such move: it puts them into the start lot where they are.
  */
 export async function refuseLotChangeAtHolder(
   tx: Tx,
   organizationId: string,
   locationId: string,
+  lotId: string,
 ): Promise<void> {
   const held = await holderAmong(tx, organizationId, [locationId]);
   if (!held) return;
+  const lent = await lentOnPlaces(tx, organizationId, [locationId]);
+  const numbers = [
+    ...new Set(
+      [...lent.entries()]
+        .filter(([key]) => key.endsWith(`:${lotId}`))
+        .flatMap(([, on]) => on.map((record) => record.number)),
+    ),
+  ];
+  if (numbers.length > 0) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'locations.holder.changeLotOn',
+          defaultMessage:
+            'Goods with {holder} change lot only once they are taken back on {record}.',
+        },
+        { holder: holderOf(held), record: numbers },
+      ),
+    );
+  }
   throw new ConflictException(
     t(
       {

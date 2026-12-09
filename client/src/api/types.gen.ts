@@ -2059,6 +2059,16 @@ export type IssuedRun = {
   quantityPlanned: string;
 };
 
+export type LotLentOn = {
+  lentRecordId: string;
+  number: string;
+  partnerId: string | null;
+  holderName: string;
+  contact: string | null;
+  expectedBack: string;
+  quantity: string;
+};
+
 export type StockPile = {
   lotExpiry: 'date' | 'unknown' | 'none' | null;
   id: string;
@@ -2079,6 +2089,7 @@ export type StockPile = {
   quantity: string;
   emptiedOn: string | null;
   issuedToRun: IssuedRun | null;
+  lentOn: Array<LotLentOn>;
 };
 
 export type StockPlace = {
@@ -2115,6 +2126,7 @@ export type StockLotRow = {
   quantity: string;
   emptiedOn: string | null;
   issuedToRun: IssuedRun | null;
+  lentOn: Array<LotLentOn>;
   productId: string;
   type: 'sample' | 'good' | 'material' | 'packaging' | 'supply' | 'equipment';
   coverFileId: string | null;
@@ -2168,15 +2180,6 @@ export type TracedLot = {
   unitOfMeasure: string;
   description: string;
   formerCodes: Array<LotFormerCode>;
-};
-
-export type LotLentOn = {
-  lentRecordId: string;
-  number: string;
-  holderName: string;
-  contact: string | null;
-  expectedBack: string;
-  quantity: string;
 };
 
 export type LotBalance = {
@@ -2367,6 +2370,9 @@ export type ReorderPointDetail = {
   usable: Array<UsableStock>;
   expired: string;
   issued: string;
+  lent: string;
+  lentFirstDueBack: string | null;
+  lentLate: boolean;
   coming: Array<ComingSupply>;
   stillNeeded: Array<StillNeeded>;
 };
@@ -2472,6 +2478,7 @@ export type LotTrackingPlace = {
   locationCode: string | null;
   locationPath: Array<string>;
   quantity: string;
+  lentOn: Array<LotLentOn>;
 };
 
 export type LotTrackingRun = {

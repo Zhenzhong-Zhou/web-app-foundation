@@ -55,7 +55,7 @@ test('the item’s page, arrives from a link: Where it stands first under the ti
   );
   // Its figures: 56 on hand, 6 of them expired; 30 held, 20 free.
   const section = standing(page);
-  await expect(section.getByText('6 not usable: expired')).toBeVisible();
+  await expect(section.getByText('6 not usable: 6 expired')).toBeVisible();
   await expect(section.getByText('20 left · reorder at 100')).toBeVisible();
   await expect(
     section.getByText('50 usable + 0 coming − 30 for orders'),

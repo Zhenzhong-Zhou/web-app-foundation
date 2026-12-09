@@ -191,6 +191,19 @@ export class ReorderPointDetail {
   expired!: string;
   /** Left out in all, as issued to runs. */
   issued!: string;
+  /**
+   * Left out in all, as lent: still with a holder on a lent record
+   * (ADR-099, S4a, S7a). Never counted toward reorder, but named, so a
+   * buyer sees it before ordering more.
+   */
+  lent!: string;
+  /**
+   * The first day expected back among the lent records still holding it,
+   * `YYYY-MM-DD`; null with none lent.
+   */
+  lentFirstDueBack!: string | null;
+  /** Whether that day has passed, in the organization's days (ADR-072). */
+  lentLate!: boolean;
   coming!: ComingSupply[];
   stillNeeded!: StillNeeded[];
 }

@@ -17,11 +17,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { defineMessages, useIntl } from 'react-intl';
+import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import type {
   Location,
+  LotLentOn,
   StockCodePlaces,
   StockCodeRow,
   StockPlace,
@@ -46,6 +47,8 @@ import { whereItStands } from '../lib/item-path';
 import { OFFER_BACK } from '../lib/offer-back';
 import type { SortOrder } from '../lib/use-list-sort';
 import { useOpenRows } from '../lib/use-open-rows';
+import { isLent, recordsOf, withHolder } from '../loans/lent-on';
+import { LentOnLine, TakeItBackFirst } from '../loans/lent-on-line';
 import { NameAndCode } from '../products/name-and-code';
 import { displayWithUnit } from '../products/units';
 import { WIDE_ONLY } from '../theme/media';
@@ -1196,6 +1199,8 @@ function PlaceTableRow({
   const lotsId = useId();
   const tracked = place.lots.some((lot) => lot.lotId !== null);
   const where = placeName(place);
+  // At a holder's place, the records its goods are on (ADR-099, R10).
+  const records = recordsOf(place.lots);
   const words = intl.formatMessage(
     {
       id: 'inventory.stock.lots',
@@ -1208,31 +1213,32 @@ function PlaceTableRow({
     <>
       <TableRow id={id} sx={{ bgcolor: 'action.hover' }}>
         <TableCell sx={{ pl: UNDER_THE_NAME }}>
-          <Stack sx={{ minWidth: 0 }}>
-            <PlacePath place={place} />
-            {!place.isAvailable && <NotUsableHere />}
-          </Stack>
+          <PlaceOrHolder place={place} records={records} />
         </TableCell>
         <TableCell>
           {tracked && (
             <OpeningButton
               words={words}
-              name={{
-                show: intl.formatMessage(
-                  {
-                    id: 'inventory.stock.showLots',
-                    defaultMessage: '{words}: show the lots at {place}',
-                  },
-                  { words, place: where },
-                ),
-                hide: intl.formatMessage(
-                  {
-                    id: 'inventory.stock.hideLots',
-                    defaultMessage: '{words}: hide the lots at {place}',
-                  },
-                  { words, place: where },
-                ),
-              }}
+              name={
+                records.length > 0
+                  ? lotsWithHolder(words, records, intl)
+                  : {
+                      show: intl.formatMessage(
+                        {
+                          id: 'inventory.stock.showLots',
+                          defaultMessage: '{words}: show the lots at {place}',
+                        },
+                        { words, place: where },
+                      ),
+                      hide: intl.formatMessage(
+                        {
+                          id: 'inventory.stock.hideLots',
+                          defaultMessage: '{words}: hide the lots at {place}',
+                        },
+                        { words, place: where },
+                      ),
+                    }
+              }
               open={open}
               busy={false}
               controls={lotsId}
@@ -1277,6 +1283,73 @@ function PlaceTableRow({
         ))}
     </>
   );
+}
+
+/**
+ * A place's name and why its stock is not usable; a holder's place as its
+ * records name it, "With Acme Retail", each record a link beneath
+ * (ADR-099, R10), in place of "not usable here".
+ */
+function PlaceOrHolder({
+  place,
+  records,
+}: {
+  place: StockPlace;
+  records: LotLentOn[];
+}) {
+  const intl = useIntl();
+  if (records.length > 0) {
+    return (
+      <Stack sx={{ minWidth: 0 }}>
+        <span>{withHolder(records, intl)}</span>
+        <LentOnLine records={records} />
+      </Stack>
+    );
+  }
+  return (
+    <Stack sx={{ minWidth: 0 }}>
+      <PlacePath place={place} />
+      {!place.isAvailable && <NotUsableHere />}
+    </Stack>
+  );
+}
+
+/**
+ * The lots' button at a holder's place, named its own way (F61): "2 lots:
+ * show the lots with Acme Retail, lent on LN-000012", never "at With …".
+ */
+function lotsWithHolder(
+  words: string,
+  records: LotLentOn[],
+  intl: IntlShape,
+): { show: string; hide: string } {
+  const values = {
+    words,
+    holder: records[0].partnerId ? 'partner' : 'own_people',
+    name: records[0].holderName,
+    record: intl.formatList(
+      records.map((on) => on.number),
+      { type: 'conjunction' },
+    ),
+  };
+  return {
+    show: intl.formatMessage(
+      {
+        id: 'inventory.stock.showLotsLent',
+        defaultMessage:
+          '{holder, select, own_people {{words}: show the lots with our own people, lent on {record}} other {{words}: show the lots with {name}, lent on {record}}}',
+      },
+      values,
+    ),
+    hide: intl.formatMessage(
+      {
+        id: 'inventory.stock.hideLotsLent',
+        defaultMessage:
+          '{holder, select, own_people {{words}: hide the lots with our own people, lent on {record}} other {{words}: hide the lots with {name}, lent on {record}}}',
+      },
+      values,
+    ),
+  };
 }
 
 /** "Not usable: not available", in the critical tone (ADR-093). */
@@ -1383,7 +1456,11 @@ function LotTableRow({
           supplierLot={lot.lotSupplierLot}
         />
         <EmptiedLine pile={lot} />
-        {notAvailable && <NotUsableHere />}
+        {depth === 1 && lot.lentOn.length > 0 ? (
+          <LentOnLine records={lot.lentOn} />
+        ) : (
+          notAvailable && <NotUsableHere />
+        )}
       </TableCell>
       <TableCell />
       <TableCell align="right">
@@ -1413,6 +1490,8 @@ export function PileActions({
   handlers: StockHandlers;
   buttonRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  // Goods with a holder move only on their record (ADR-099, S5a).
+  if (pile.lentOn.length > 0) return <TakeItBackFirst />;
   return (
     <StockActions
       row={pile}
@@ -1580,12 +1659,21 @@ function OpenedCard({
               spacing={1}
               sx={{ justifyContent: 'space-between' }}
             >
-              <Stack sx={{ minWidth: 0 }}>
-                <Typography component="div" sx={{ fontWeight: 600 }}>
-                  <PlacePath place={each} />
-                </Typography>
-                {!each.isAvailable && <NotUsableHere />}
-              </Stack>
+              {isLent(each.lots) ? (
+                <Stack sx={{ minWidth: 0 }}>
+                  <Typography component="div" sx={{ fontWeight: 600 }}>
+                    {withHolder(recordsOf(each.lots), intl)}
+                  </Typography>
+                  <LentOnLine records={recordsOf(each.lots)} />
+                </Stack>
+              ) : (
+                <Stack sx={{ minWidth: 0 }}>
+                  <Typography component="div" sx={{ fontWeight: 600 }}>
+                    <PlacePath place={each} />
+                  </Typography>
+                  {!each.isAvailable && <NotUsableHere />}
+                </Stack>
+              )}
               <span>
                 {displayWithUnit(each.onHand, row.unitOfMeasure, intl)}
               </span>
@@ -1619,7 +1707,12 @@ function OpenedCard({
                   expiresAt={lot.lotExpiresAt}
                   expiry={lot.lotExpiry}
                 />
-                {!showPlaces && !each.isAvailable && <NotUsableHere />}
+                {!showPlaces &&
+                  (lot.lentOn.length > 0 ? (
+                    <LentOnLine records={lot.lentOn} />
+                  ) : (
+                    !each.isAvailable && <NotUsableHere />
+                  ))}
               </Stack>
               <span>
                 {displayWithUnit(lot.quantity, row.unitOfMeasure, intl)}
