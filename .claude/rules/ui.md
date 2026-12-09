@@ -23,8 +23,7 @@ what to keep true when a component styles itself (ADR-055;
   (`client/src/theme/status.ts`), the words carrying the meaning.
 - **A corner is `RADIUS`, a size `h5`, `h6`, `body1`, `body2`, `caption`
   or `TYPE.figure`,** no capitals; a width beside text is `rem(px)`
-  (ADR-075). Lint refuses the rest: `foundation/no-numeric-corner`,
-  `foundation/no-written-font-size`, `foundation/no-subtitle2`.
+  (ADR-075). Lint refuses the rest.
 - **One filled button per group;** heights by the theme's density; no
   outline removed.
 - **Breakpoint props where a layout breaks,** CSS `display` deciding what
@@ -35,8 +34,9 @@ what to keep true when a component styles itself (ADR-055;
   width switch").
 - **The shared pieces first:** `ExpiryChip`, `displayQuantity`,
   `DetailLayout`, `ListTable`, `FilterRow`, `EmptyState`, `ListError`,
-  `Reference`, `UndoSnackbar`, `PasswordField`, `NewPasswordField`,
-  `IconBadge`, `LotPickTable`, `useFormCheck`
+  `Reference`, `FootSnackbar`, `UndoSnackbar`, `usePinnedFoot`,
+  `SavedWord`, `PasswordField`, `NewPasswordField`, `IconBadge`,
+  `LotPickTable`, `useFormCheck`
   ([conventions.md](../../docs/conventions.md#shared-pieces-for-screens-adr-055)).
 - **Each new screen is in SCREENS,** `client/e2e/accessibility.spec.ts`,
   its violations fixed, never excluded; a sentence's link `underline="always"`.
