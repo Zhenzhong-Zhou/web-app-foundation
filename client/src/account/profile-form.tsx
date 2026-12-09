@@ -51,8 +51,6 @@ export function ProfileForm() {
         })}
       </Typography>
 
-      {error && <Alert severity="error">{error}</Alert>}
-
       {/* The same picker as the account menu's (ADR-054): it saves itself
           the moment it changes, so it sits first, above the fields Save
           submits, as the board "A save says so" draws it, and says so
@@ -112,6 +110,10 @@ export function ProfileForm() {
           }
         />
       </Stack>
+
+      {/* Save's refusal, just above the name it sent, not above Language,
+          which saves itself (ADR-090's second review, finding 5). */}
+      {error && <Alert severity="error">{error}</Alert>}
 
       <TextField
         id="name"

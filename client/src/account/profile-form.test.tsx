@@ -133,4 +133,37 @@ describe('ProfileForm', () => {
     await userEvent.type(name, '!');
     expect(screen.queryByText('Your name is saved.')).not.toBeInTheDocument();
   });
+
+  // ADR-090's second review, finding 5: Save's refusal is about the name
+  // it sent, so it sits just above it, not above Language, which saves
+  // itself and was not refused.
+  it('puts Save’s refusal just above the name, below Language', async () => {
+    server.use(
+      http.patch('/api/v1/account/profile', () =>
+        HttpResponse.json(
+          {
+            statusCode: 400,
+            path: '/v1/account/profile',
+            message: 'A name can’t be only spaces.',
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderWithAuth(<ProfileForm />, { user: { locale: 'en' } });
+
+    const name = screen.getByRole('textbox', { name: 'Your name' });
+    await userEvent.type(name, ' ');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const refusal = await screen.findByRole('alert');
+    expect(refusal).toHaveTextContent('A name can’t be only spaces.');
+    const savesOnChoice = screen.getByText('Saves as soon as you choose.');
+    expect(
+      savesOnChoice.compareDocumentPosition(refusal) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Nothing between it and the name.
+    expect(refusal.nextElementSibling).toContainElement(name);
+  });
 });

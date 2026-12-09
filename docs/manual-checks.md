@@ -3256,7 +3256,9 @@ Paper is checked first because it must not change at all.
   first, above your name, and under it "Saves as soon as you choose.",
   with no Save near it; choose 简体中文 and 语言已保存。 shows
   under it, in view, until the next choice; change your name and press
-  保存: 您的姓名已保存。 beside the button; add a job title, scroll until
+  保存: 您的姓名已保存。 beside the button; offline (Safari's Develop ›
+  Network Conditions), change it and press 保存 again: why it did not
+  save shows just above your name, under Language; add a job title, scroll until
   保存信息 is at the screen's foot and press it: 您的资料已保存。同事会在“同事”页面看到。
   beside it, the page scrolling it into view; change your password: its
   words, with how many other devices were signed out, beside Change
@@ -9972,3 +9974,6 @@ first.
 - 2026-12-08: ADR-090's second review (finding 4), Invite's Cancel is
   held while any of its saves is on its way, Resend instead's among
   them: MC-1577 extended.
+- 2026-12-08: ADR-090's second review (finding 5), Save's refusal on
+  Your account shows just above the name, under Language: MC-1579
+  extended.
