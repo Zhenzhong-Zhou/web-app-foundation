@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useMessageFoot, usePinnedFoot } from './foot-room';
+import { fromItsHeight, useMessageFoot, usePinnedFoot } from './foot-room';
 
 const pinned = () =>
   document.documentElement.style.getPropertyValue('--pinned-foot');
@@ -94,3 +94,47 @@ describe('useMessageFoot', () => {
     expect(messageRoom()).toBe('');
   });
 });
+
+/**
+ * Something pinned is measured by its own size and the window's, never
+ * as the page scrolls (ADR-090's review, finding 7): Reorder's bar wrote
+ * the root's variable each frame near the list's end, restyling the page.
+ */
+describe('a pinned bar’s room', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is its height and its distance from the foot when it sticks', () => {
+    const bar = document.createElement('div');
+    bar.style.bottom = '16px';
+    bar.getBoundingClientRect = () => ({ height: 56 }) as DOMRect;
+    document.body.append(bar);
+    expect(fromItsHeight(bar)).toBe(72);
+    bar.remove();
+  });
+
+  it('is not measured again as the page scrolls', () => {
+    stubResizeObserver();
+    let reads = 0;
+    const { unmount } = render(
+      <PinnedBy
+        measure={() => {
+          reads += 1;
+          return 72;
+        }}
+      />,
+    );
+    const first = reads;
+    window.dispatchEvent(new Event('scroll'));
+    expect(reads).toBe(first);
+    observers.forEach((observer) => observer.resized());
+    expect(reads).toBe(first + 1);
+    unmount();
+  });
+});
+
+/** Something pinned, measured by `measure`. */
+function PinnedBy({ measure }: { measure: () => number }) {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  usePinnedFoot(element, measure);
+  return <div ref={setElement} />;
+}

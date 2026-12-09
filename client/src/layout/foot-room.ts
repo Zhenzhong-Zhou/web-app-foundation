@@ -54,18 +54,17 @@ function write(property: string) {
   if (root.getPropertyValue(property) === next) return;
   if (next) root.setProperty(property, next);
   else root.removeProperty(property);
-  // A message's room moves a bar down the page, which no resize says.
-  if (property === MESSAGE)
-    for (const update of rooms.get(PINNED)!.keys()) update();
 }
 
 /**
  * The room `element` takes at the foot, measured now, then again as it
- * changes size; given back when it goes. Something pinned is measured too
- * as the window changes size and as the page scrolls, which moves a bar
- * that sticks only once the list's end comes up. A message's room is its
- * own height alone, so it is read only as that changes (ADR-090's review,
- * finding 6): the provider's stack is on every page.
+ * changes size; given back when it goes. Never as the page scrolls
+ * (ADR-090's review, findings 6 and 7): a message's room is its height,
+ * and a pinned bar's its height and its distance from the foot, neither
+ * of which a scroll changes, and each write restyles the whole page.
+ * Something pinned is measured again as the window changes size too,
+ * since a dialog stands on the foot or clear of it by the window's
+ * height.
  */
 function useRoom(
   property: string,
@@ -85,16 +84,10 @@ function useRoom(
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(element);
     const followsTheWindow = property === PINNED;
-    if (followsTheWindow) {
-      window.addEventListener('resize', update);
-      window.addEventListener('scroll', update, { passive: true });
-    }
+    if (followsTheWindow) window.addEventListener('resize', update);
     return () => {
       observer?.disconnect();
-      if (followsTheWindow) {
-        window.removeEventListener('resize', update);
-        window.removeEventListener('scroll', update);
-      }
+      if (followsTheWindow) window.removeEventListener('resize', update);
       own.delete(update);
       write(property);
     };
@@ -102,11 +95,17 @@ function useRoom(
 }
 
 /**
- * How much of the screen's foot an element takes, from its top edge down:
- * a bar that sticks there, or rides above it at the list's end.
+ * How much of the screen's foot a bar that sticks there takes: its height
+ * and its distance from the foot, its CSS `bottom`. At the list's end it
+ * rides up only by its page's own padding, the message's room given back
+ * below it, so it stays under the message.
  */
-export function fromItsTop(element: HTMLElement): number {
-  return Math.max(0, window.innerHeight - element.getBoundingClientRect().top);
+export function fromItsHeight(element: HTMLElement): number {
+  const bottom = Number.parseFloat(getComputedStyle(element).bottom);
+  return (
+    element.getBoundingClientRect().height +
+    (Number.isFinite(bottom) ? bottom : 0)
+  );
 }
 
 /**

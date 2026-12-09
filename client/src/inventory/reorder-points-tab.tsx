@@ -51,7 +51,7 @@ import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { LearnMore } from '../help/learn-more';
 import {
-  fromItsTop,
+  fromItsHeight,
   MESSAGE_FOOT_VAR,
   usePinnedFoot,
 } from '../layout/foot-room';
@@ -723,7 +723,7 @@ function ChosenBar({
 }) {
   const intl = useIntl();
   const [bar, setBar] = useState<HTMLElement | null>(null);
-  usePinnedFoot(bar, fromItsTop);
+  usePinnedFoot(bar, fromItsHeight);
 
   return (
     <Paper
@@ -738,10 +738,14 @@ function ChosenBar({
         position: 'sticky',
         bottom: (theme) => theme.spacing(2),
         // The page's own 24 px above it, and a message's room while one
-        // shows; over the stack's spacing, which would win.
+        // shows; over the stack's spacing, which would win. Below it, the
+        // page's room for the message given back, so at the list's end it
+        // rides up only by the page's own padding, still under the
+        // message, which the bar's height alone places (finding 7).
         '&&': {
           marginTop: (theme) =>
             `calc(${theme.spacing(3)} + ${MESSAGE_FOOT_VAR})`,
+          marginBottom: `calc(-1 * ${MESSAGE_FOOT_VAR})`,
         },
         zIndex: (theme) => theme.zIndex.appBar,
         px: 2,
