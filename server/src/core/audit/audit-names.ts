@@ -380,6 +380,18 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordHandOverUpdated',
     defaultMessage: 'Received by changed',
   }),
+  'lent_record.taken_back': t({
+    id: 'audit.action.lentRecordTakenBack',
+    defaultMessage: 'Taken back',
+  }),
+  'lent_record.take_back_undone': t({
+    id: 'audit.action.lentRecordTakeBackUndone',
+    defaultMessage: 'Take-back undone',
+  }),
+  'lent_record.lots_started': t({
+    id: 'audit.action.lentRecordLotsStarted',
+    defaultMessage: 'Lot tracking started',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',

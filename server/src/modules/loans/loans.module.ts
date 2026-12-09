@@ -5,6 +5,7 @@ import { StockModule } from '../stock/stock.module';
 import { HandOverService } from './hand-over.service';
 import { LentRecordsController } from './lent-records.controller';
 import { LentRecordsService } from './lent-records.service';
+import { TakeBackService } from './take-back.service';
 
 /**
  * Goods with another party (ADR-099): lent records, raised and moved by
@@ -12,9 +13,10 @@ import { LentRecordsService } from './lent-records.service';
  */
 @Module({
   // For PermissionsService: whether the reader may see places (ADR-080);
-  // for StockService: Hand over and its undo write movements (ADR-023).
+  // for StockService: Hand over, Take back and their undos write movements
+  // (ADR-023).
   imports: [AuthorizationModule, StockModule],
   controllers: [LentRecordsController],
-  providers: [LentRecordsService, HandOverService],
+  providers: [LentRecordsService, HandOverService, TakeBackService],
 })
 export class LoansModule {}

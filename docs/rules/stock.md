@@ -72,8 +72,8 @@ file is kept is in the [README](README.md).
   their lent record: Move, Receive stock, Count it in, Correct the
   count, Ship out, Send a sample, an order's Receive, Ship, its preview
   and pick list, Take a return, Deliver to, Send back to, a run's place,
-  its issue plan and Release, Ship back, and a lent record's Hand over
-  and its proposal. The refusal comes before
+  its issue plan and Release, Ship back, and a lent record's Hand over,
+  its proposal and Take back's shelf. The refusal comes before
   any other rule about the place, so Ship never says to move the goods
   to an available location first. Move to another lot there is refused
   too, until the goods are taken back; Start tracking lots puts the
@@ -215,18 +215,75 @@ file is kept is in the [README](README.md).
   movements the hand-over wrote, named by their ids, never matched by
   their times; the record is to hand over again, its hand-over kept with
   who undid it, when and why. It needs a reason, and is refused where
-  nothing is handed over.
+  nothing is handed over; once anything is back, saying to take the rest
+  back or undo each take-back first; and once lot tracking has started
+  for an item that left with no lot, saying to take the goods back.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
-  [test](../../server/test/lent-hand-over.e2e-spec.ts) "undoes a hand-over by the movements it wrote, each lot back on the shelf it left, the record to hand over again; refused where nothing stands to undo (E11; #825’s 31)"
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "undoes a hand-over by the movements it wrote, each lot back on the shelf it left, the record to hand over again; refused where nothing stands to undo (E11; #825’s 31)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
 - **What each holder's place holds is what its records say is still with
-  that holder,** walked over every record by a test and by the demo's
-  read-back.
+  that holder,** what left less what is back, walked over every record
+  by a test and by the demo's read-back.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
-  [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)"
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
 - **Proposing, handing over, correcting Received by and undoing are
   stock.move.**
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "is proposed, handed over, corrected and undone with stock.move alone, and never across organizations (A3)"
+
+## A lent record, taken back
+
+- **Goods come back in parts, a take-back each time:** for each line,
+  or each lot of it, how many, Good or Damaged, and the shelf, any place
+  of our own, a place not available among them. Each lot moves from the
+  place that stands for the holder to that shelf, as a move that names
+  the record; On hand and Stock value stay to the cent, and Usable rises
+  by what is back on a shelf marked available. Damaged needs what is
+  wrong, kept on the take-back and the move, never in History.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
+- **Still with them is what left less what is back,** worked out each
+  time, by lot and by line; the record closes itself when nothing is
+  still with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
+- **Refused at its line, nothing moved:** more of a lot, or of an item
+  without lots, than is still with them, saying how many are; a lot the
+  record did not lend of that item, or one for an item without lots; a
+  line not on the record; Damaged with nothing said of what is wrong;
+  a shelf of another organization, or that stands for a holder; and a
+  record not lent, saying why.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "refuses a line not on the record, Damaged with nothing said, a lot it did not lend, a lot for an item without lots, more of a lot than is with them, another organization’s place and a record not handed over, nothing moved (R4)"
+- **The record is locked before each save,** so two take-backs sent at
+  once never take back the same unit twice: the second reads what the
+  first left.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "locks the record first, so two take-backs sent at once leave the figures right (E7)"
+- **Undo the last take-back sends its goods to the holder's place
+  again,** by the movements it wrote, named by their ids, each from the
+  shelf it reached, in the lot the record names; a record it closed is
+  lent again, and the take-back is kept with who undid it, when and
+  why. It needs a reason, and names the take-back the page showed as
+  the last: one not the last is refused, so one recorded meanwhile is
+  never undone by mistake. Refused where none stands, and where the
+  shelf no longer holds what it put there.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)"
+- **An item lent with no lot whose lot tracking starts** goes into the
+  start lot at the holder's place, as at every place, and each record
+  handed over names that lot for what left and what is back; one with
+  some of it still with the holder gains a line in its History, Lot
+  tracking started, with the code, how many are still with them and
+  the lot. Take back then asks for that lot, and the last take-back
+  before the start is undone in it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
+- **Taking back and undoing are stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "is taken back and undone with stock.move alone, and never across organizations (A3)"
 
 ## A code's figures
 
@@ -1743,6 +1800,13 @@ file is kept is in the [README](README.md).
   [test](../../server/test/lot-tracking.e2e-spec.ts) "moves the code’s whole cost history into the lot: Stock value unchanged, what waited still waits, its cost landing on the lot (R17)" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "puts a batch’s cost on the lot, its run closing after its product started (Q2a)" ·
   [test](../../server/test/lot-tracking.e2e-spec.ts) "keeps a run provisional that drew on stock still waiting, once its component started (Q2a)"
+- **Goods lent with no lot go into the lot where they are,** at the
+  place that stands for their holder, and each lent record names the lot
+  from then on, with a line in its History where some are still with
+  the holder.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
 - **A movement of the code begun before the start finishes first,** and
   its stock goes into the lot with the rest; one begun after asks for a
   lot.

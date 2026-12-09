@@ -9,6 +9,7 @@ import { recordContext } from '../../core/audit/audit-context';
 import type { ProductType } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { lentGoodsIntoLot } from '../loans/lots-started';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import type {
   LotTrackingQuestion,
@@ -98,8 +99,10 @@ export class LotTrackingService {
    * the supplier's lot and the expiry when known, by a `lots_started` lot
    * change at each place, and the code's whole cost history goes with it:
    * its pool and every value row take the lot's id, their values and dates
-   * untouched (3a). With nothing on hand, nothing else is written; stock
-   * coming back from before is put in a lot then (Q4a).
+   * untouched (3a). Goods lent with no lot go into it at the holder's
+   * place, and each lent record names the lot (ADR-099, S2a). With
+   * nothing on hand, nothing else is written; stock coming back from
+   * before is put in a lot then (Q4a).
    *
    * The code's row is locked `for update` first, and every movement reads
    * it `for share` (recordWithin), so no movement of the code is half way
@@ -188,6 +191,11 @@ export class LotTrackingService {
           actorId,
         );
       }
+
+      // Goods lent with no lot went into the lot where they are, at the
+      // holder's place, as at every place: each lent record names it now
+      // (ADR-099, S2a).
+      await lentGoodsIntoLot(tx, organizationId, variantId, lot, actorId);
 
       await keepCodeFacts(tx, organizationId, [variantId]);
 

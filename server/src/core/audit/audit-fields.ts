@@ -476,6 +476,21 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.collectedBy', defaultMessage: 'Collected by' }),
     read: 'text',
   },
+  // What came back damaged on a lent record's take-back (ADR-099, E1),
+  // each code and how many, beside Items.
+  damaged: {
+    name: t({ id: 'audit.field.damaged', defaultMessage: 'Damaged' }),
+    read: 'text',
+  },
+  // How many of a code are still with a lent record's holder, put into
+  // the start lot as the code's lot tracking starts (ADR-099, S2a).
+  stillWithThem: {
+    name: t({
+      id: 'audit.field.stillWithThem',
+      defaultMessage: 'Still with them',
+    }),
+    read: 'text',
+  },
   // Who received goods lent, the name on the signed paper (ADR-099, E4),
   // as typed, as Picked by is.
   receivedBy: {

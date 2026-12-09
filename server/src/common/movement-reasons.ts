@@ -66,6 +66,13 @@ export const SHIP_BACK_UNDONE = 'ship_back_undone';
 export const HAND_OVER_UNDONE = 'hand_over_undone';
 
 /**
+ * A lent record's take-back undone, a transfer's detail (ADR-099, R4,
+ * E11): its goods from the shelf they came back to, to the holder's place
+ * again, told from a hand-over, which moves the same way, by this key.
+ */
+export const TAKE_BACK_UNDONE = 'take_back_undone';
+
+/**
  * A detail as stored, read as the key it means: until November 2026 a
  * voided shipment's goods back were stored as the English text "shipment
  * voided" (#647), so every reader sends that row as the key.

@@ -20,6 +20,25 @@ erDiagram
     uuid movement_id FK
     numeric(18,4) quantity
   }
+  lent_record_take_back_lots {
+    uuid id PK
+    uuid take_back_id FK
+    uuid lent_record_line_id FK
+    uuid lot_id FK
+    text condition
+    text note
+    uuid movement_id FK
+    numeric(18,4) quantity
+  }
+  lent_record_take_backs {
+    uuid id PK
+    uuid lent_record_id FK
+    uuid taken_by FK
+    timestamptz created_at
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
+  }
   lent_records {
     uuid id PK
     text number
@@ -49,6 +68,13 @@ erDiagram
   lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"
   lent_record_lots }o--o| lots : "lot_id"
   lent_record_lots }o--|| stock_movements : "movement_id"
+  lent_record_take_back_lots }o--|| lent_record_take_backs : "take_back_id"
+  lent_record_take_back_lots }o--|| lent_record_lines : "lent_record_line_id"
+  lent_record_take_back_lots }o--o| lots : "lot_id"
+  lent_record_take_back_lots }o--|| stock_movements : "movement_id"
+  lent_record_take_backs }o--|| lent_records : "lent_record_id"
+  lent_record_take_backs }o--|| users : "taken_by"
+  lent_record_take_backs }o--o| users : "undone_by"
   lent_records }o--o| partners : "partner_id"
   lent_records }o--|| users : "created_by"
   lent_records }o--o| users : "cancelled_by"

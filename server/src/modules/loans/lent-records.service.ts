@@ -18,6 +18,7 @@ import {
   type LentRecordStatus,
   partners,
   productVariants,
+  type TakeBackCondition,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
@@ -29,11 +30,13 @@ import type {
   LentRecordDetail,
   LentRecordLine,
   LentRecordLot,
+  LentRecordTakeBack,
 } from './dto/lent-record-response.dto';
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
+import { recordLots } from './record-lots';
 
 /** A lent record that does not exist, or is another organization's. */
 export const NO_SUCH_RECORD = () =>
@@ -163,6 +166,7 @@ export class LentRecordsService {
           row.expected_back,
           locale,
         ),
+        takeBacks: await takeBacksOf(tx, organizationId, row.id),
       };
     });
   }
@@ -602,11 +606,15 @@ async function linesOf(
     product_name: string;
     variant_name: string | null;
     quantity: string;
+    back: string;
+    still_with_them: string;
   }>(sql`
     select lrl.id, lrl.variant_id, product_variants.product_id, lrl.sku,
       ${names.productName} as product_name,
       ${names.variantName} as variant_name,
-      lrl.quantity::text as quantity
+      lrl.quantity::text as quantity,
+      coalesce(g.back, 0)::numeric(18, 4)::text as back,
+      coalesce(g.still, 0)::numeric(18, 4)::text as still_with_them
     from lent_record_lines lrl
     join product_variants
       on product_variants.id = lrl.variant_id
@@ -614,6 +622,11 @@ async function linesOf(
     join products
       on products.id = product_variants.product_id
       and products.organization_id = lrl.organization_id
+    left join (
+      select f.line_id, sum(f.back) as back, sum(f.still) as still
+      from (${recordLots(organizationId, lentRecordId)}) f
+      group by f.line_id
+    ) g on g.line_id = lrl.id
     where lrl.organization_id = ${org}
       and lrl.lent_record_id = ${lentRecordId}::uuid
     order by lrl.id
@@ -633,14 +646,17 @@ async function linesOf(
     quantity: row.quantity,
     freeNow: withFree ? (free.get(row.variant_id) ?? '0.0000') : null,
     lots: lots.get(row.id) ?? [],
+    back: row.back,
+    stillWithThem: row.still_with_them,
   }));
 }
 
 /**
  * What left on each line at Hand over, by lot, earliest expiry first
- * (R3): each lot once, whatever shelves it left from, with whether it has
- * expired and whether it expires before the day expected back, worked
- * out now from its expiry and that day, never kept (S6a, S11a).
+ * (R3): each lot once, whatever shelves it left from, with how many of it
+ * are back and still with them (R4), whether it has expired and whether
+ * it expires before the day expected back, worked out now from its
+ * expiry and that day, never kept (S6a, S11a).
  */
 async function lotsOf(
   tx: Transaction,
@@ -657,24 +673,22 @@ async function lotsOf(
     lot_code: string | null;
     expires_at: string | null;
     quantity: string;
+    back: string;
+    still_with_them: string;
     expired: boolean;
     expires_before_due: boolean;
   }>(sql`
-    select rl.lent_record_line_id as line_id, rl.lot_id,
+    select f.line_id, f.lot_id,
       lt.code as lot_code, lt.expires_at::text as expires_at,
-      sum(rl.quantity)::numeric(18, 4)::text as quantity,
+      f.lent::numeric(18, 4)::text as quantity,
+      f.back::numeric(18, 4)::text as back,
+      f.still::numeric(18, 4)::text as still_with_them,
       not ${notExpired(today)} as expired,
       ${expiresBeforeDue(today, days)} as expires_before_due
-    from lent_record_lots rl
-    join lent_record_lines l
-      on l.id = rl.lent_record_line_id
-      and l.organization_id = ${org}
+    from (${recordLots(organizationId, lentRecordId)}) f
     left join lots lt
-      on lt.id = rl.lot_id
+      on lt.id = f.lot_id
       and lt.organization_id = ${org}
-    where rl.organization_id = ${org}
-      and l.lent_record_id = ${lentRecordId}::uuid
-    group by rl.lent_record_line_id, rl.lot_id, lt.code, lt.expires_at
     order by lt.expires_at nulls last, lt.code
   `);
 
@@ -686,12 +700,89 @@ async function lotsOf(
       lotCode: row.lot_code,
       expiresAt: row.expires_at,
       quantity: row.quantity,
+      back: row.back,
+      stillWithThem: row.still_with_them,
       expired: row.expired,
       expiresBeforeDue: row.expires_before_due,
     });
     lots.set(row.line_id, line);
   }
   return lots;
+}
+
+/**
+ * The record's take-backs still standing (R4), the last first, each with
+ * who recorded it and what is back, lot by lot onto each shelf: the first
+ * is the one Undo the last take-back undoes (E11). An undone one is in
+ * History alone.
+ */
+async function takeBacksOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordTakeBack[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    id: string;
+    created_at: Date;
+    taken_by_name: string;
+    line_id: string;
+    sku: string;
+    lot_id: string | null;
+    lot_code: string | null;
+    quantity: string;
+    condition: TakeBackCondition;
+    note: string | null;
+    to_location_id: string;
+  }>(sql`
+    select tb.id, tb.created_at, u.name as taken_by_name,
+      tl.lent_record_line_id as line_id, l.sku, tl.lot_id,
+      lt.code as lot_code, tl.quantity::text as quantity, tl.condition,
+      tl.note, sm.to_location_id
+    from lent_record_take_backs tb
+    join users u on u.id = tb.taken_by
+    join lent_record_take_back_lots tl
+      on tl.take_back_id = tb.id
+      and tl.organization_id = ${org}
+    join lent_record_lines l
+      on l.id = tl.lent_record_line_id
+      and l.organization_id = ${org}
+    join stock_movements sm
+      on sm.id = tl.movement_id
+      and sm.organization_id = ${org}
+    left join lots lt
+      on lt.id = tl.lot_id
+      and lt.organization_id = ${org}
+    where tb.organization_id = ${org}
+      and tb.lent_record_id = ${lentRecordId}::uuid
+      and tb.undone_at is null
+    order by tb.id desc, l.id, lt.code nulls first, tl.id
+  `);
+
+  const takeBacks: LentRecordTakeBack[] = [];
+  for (const row of rows) {
+    let takeBack = takeBacks.at(-1);
+    if (takeBack?.id !== row.id) {
+      takeBack = {
+        id: row.id,
+        takenAt: new Date(row.created_at),
+        takenByName: row.taken_by_name,
+        piles: [],
+      };
+      takeBacks.push(takeBack);
+    }
+    takeBack.piles.push({
+      lineId: row.line_id,
+      sku: row.sku,
+      lotId: row.lot_id,
+      lotCode: row.lot_code,
+      quantity: row.quantity,
+      condition: row.condition,
+      note: row.note,
+      toLocationId: row.to_location_id,
+    });
+  }
+  return takeBacks;
 }
 
 /** What is free now of each item on a record, by its code (Stock's Free). */

@@ -203,6 +203,16 @@ export const AUDIT_ACTIONS = {
   LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
   /** Received by, corrected (E4). */
   LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
+  /** Goods back from the holder (R4); carries what came back, and damaged. */
+  LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
+  /** The last take-back undone (E11); the reason stays out. */
+  LENT_RECORD_TAKE_BACK_UNDONE: 'lent_record.take_back_undone',
+  /**
+   * Lot tracking started for an item lent with no lot (S2a): the goods
+   * still with the holder are now in the start lot. Written by Start
+   * tracking lots, one for each record it changes, in its transaction.
+   */
+  LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

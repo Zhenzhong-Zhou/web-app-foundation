@@ -31,14 +31,17 @@ import type {
   LentRecordHandOverEnvelope,
 } from './dto/lent-record-response.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
+import { TakeBackDto, UndoTakeBackDto } from './dto/take-back.dto';
 import { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { HandOverService } from './hand-over.service';
 import { LentRecordsService } from './lent-records.service';
+import { TakeBackService } from './take-back.service';
 
 /**
  * Lent records (ADR-099): raised, read, changed and cancelled while to
- * hand over. No permission of their own (A3): seeing one is stock.view,
- * raising, changing and cancelling one stock.move, whoever moves stock.
+ * hand over; handed over, taken back, and each undone. No permission of
+ * their own (A3): seeing one is stock.view, every other route stock.move,
+ * whoever moves stock.
  *
  * Cancel is a POST to an action, as a supplier return's is: an event, not
  * a status someone edits.
@@ -48,6 +51,7 @@ export class LentRecordsController {
   constructor(
     private readonly records: LentRecordsService,
     private readonly handOvers: HandOverService,
+    private readonly takeBacks: TakeBackService,
     private readonly permissions: PermissionsService,
   ) {}
 
@@ -180,6 +184,48 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.handOvers.undo(id, dto, user.userId);
+  }
+
+  /**
+   * Take back (R4): each pile from the holder's place to its shelf, Good
+   * or Damaged; the record closes itself at none still with them, and the
+   * page reads it again. What is wrong stays on the record and the
+   * movement, out of the payload (ADR-018).
+   */
+  @Post(':id/take-back')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_TAKEN_BACK,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async takeBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TakeBackDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.takeBacks.takeBack(id, dto, user.userId);
+  }
+
+  /**
+   * Undo the last take-back (R4, E11): its goods to the holder's place
+   * again. Why stays on the take-back, out of the payload (ADR-018).
+   */
+  @Post(':id/undo-take-back')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_TAKE_BACK_UNDONE,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async undoTakeBack(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UndoTakeBackDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.takeBacks.undo(id, dto, user.userId);
   }
 
   @Post(':id/cancel')

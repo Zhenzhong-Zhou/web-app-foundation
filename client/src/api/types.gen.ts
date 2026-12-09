@@ -4521,6 +4521,8 @@ export type LentRecordLot = {
   lotCode: string | null;
   expiresAt: string | null;
   quantity: string;
+  back: string;
+  stillWithThem: string;
   expired: boolean;
   expiresBeforeDue: boolean;
 };
@@ -4534,6 +4536,26 @@ export type LentRecordLine = {
   quantity: string;
   freeNow: string | null;
   lots: Array<LentRecordLot>;
+  back: string;
+  stillWithThem: string;
+};
+
+export type LentRecordTakeBackPile = {
+  condition: 'good' | 'damaged';
+  lineId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  quantity: string;
+  note: string | null;
+  toLocationId: string;
+};
+
+export type LentRecordTakeBack = {
+  id: string;
+  takenAt: string;
+  takenByName: string;
+  piles: Array<LentRecordTakeBackPile>;
 };
 
 export type LentRecordDetail = {
@@ -4559,6 +4581,7 @@ export type LentRecordDetail = {
   undoneByName: string | null;
   undoReason: string | null;
   lines: Array<LentRecordLine>;
+  takeBacks: Array<LentRecordTakeBack>;
 };
 
 export type LentRecordEnvelope = {
@@ -4648,6 +4671,24 @@ export type HandOverDetailsDto = {
 };
 
 export type UndoHandOverDto = {
+  reason: string;
+};
+
+export type TakeBackPileDto = {
+  lineId: string;
+  lotId?: string;
+  quantity: string;
+  condition: 'good' | 'damaged';
+  note?: string;
+  toLocationId: string;
+};
+
+export type TakeBackDto = {
+  piles: Array<TakeBackPileDto>;
+};
+
+export type UndoTakeBackDto = {
+  takeBackId: string;
   reason: string;
 };
 
@@ -4842,6 +4883,9 @@ export const AuditAction = {
   LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
   LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
   LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
+  LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
+  LENT_RECORD_TAKE_BACK_UNDONE: 'lent_record.take_back_undone',
+  LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5537,6 +5581,9 @@ export type AuditControllerListV1Data = {
       | 'lent_record.handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5672,6 +5719,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6019,6 +6069,9 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6154,6 +6207,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -9957,6 +10013,38 @@ export type LentRecordsControllerUndoHandOverV1Responses = {
 
 export type LentRecordsControllerUndoHandOverV1Response =
   LentRecordsControllerUndoHandOverV1Responses[keyof LentRecordsControllerUndoHandOverV1Responses];
+
+export type LentRecordsControllerTakeBackV1Data = {
+  body: TakeBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/take-back';
+};
+
+export type LentRecordsControllerTakeBackV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerTakeBackV1Response =
+  LentRecordsControllerTakeBackV1Responses[keyof LentRecordsControllerTakeBackV1Responses];
+
+export type LentRecordsControllerUndoTakeBackV1Data = {
+  body: UndoTakeBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-take-back';
+};
+
+export type LentRecordsControllerUndoTakeBackV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoTakeBackV1Response =
+  LentRecordsControllerUndoTakeBackV1Responses[keyof LentRecordsControllerUndoTakeBackV1Responses];
 
 export type LentRecordsControllerCancelV1Data = {
   body?: never;

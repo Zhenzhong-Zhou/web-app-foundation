@@ -991,6 +991,9 @@
                 "lent_record.handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1196,6 +1199,9 @@
                 "lent_record.handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1782,6 +1788,9 @@
                 "lent_record.handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1987,6 +1996,9 @@
                 "lent_record.handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -11623,6 +11635,72 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UndoHandOverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/take-back": {
+      "post": {
+        "operationId": "LentRecordsController_takeBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-take-back": {
+      "post": {
+        "operationId": "LentRecordsController_undoTakeBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoTakeBackDto"
               }
             }
           }
@@ -29587,6 +29665,12 @@
           "quantity": {
             "type": "string"
           },
+          "back": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          },
           "expired": {
             "type": "boolean"
           },
@@ -29599,6 +29683,8 @@
           "lotCode",
           "expiresAt",
           "quantity",
+          "back",
+          "stillWithThem",
           "expired",
           "expiresBeforeDue"
         ]
@@ -29635,6 +29721,12 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLot"
             }
+          },
+          "back": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
           }
         },
         "required": [
@@ -29645,7 +29737,88 @@
           "description",
           "quantity",
           "freeNow",
-          "lots"
+          "lots",
+          "back",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordTakeBackPile": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "enum": [
+              "good",
+              "damaged"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toLocationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "quantity",
+          "note",
+          "toLocationId"
+        ]
+      },
+      "LentRecordTakeBack": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "takenByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBackPile"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "takenAt",
+          "takenByName",
+          "piles"
         ]
       },
       "LentRecordDetail": {
@@ -29777,6 +29950,12 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLine"
             }
+          },
+          "takeBacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBack"
+            }
           }
         },
         "required": [
@@ -29801,7 +29980,8 @@
           "undoneAt",
           "undoneByName",
           "undoReason",
-          "lines"
+          "lines",
+          "takeBacks"
         ]
       },
       "LentRecordEnvelope": {
@@ -30177,6 +30357,77 @@
           "reason"
         ]
       },
+      "TakeBackPileDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "good",
+              "damaged"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "toLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity",
+          "condition",
+          "toLocationId"
+        ]
+      },
+      "TakeBackDto": {
+        "type": "object",
+        "properties": {
+          "piles": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakeBackPileDto"
+            }
+          }
+        },
+        "required": [
+          "piles"
+        ]
+      },
+      "UndoTakeBackDto": {
+        "type": "object",
+        "properties": {
+          "takeBackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "takeBackId",
+          "reason"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -30404,6 +30655,9 @@
           "lent_record.handed_over",
           "lent_record.hand_over_undone",
           "lent_record.hand_over_updated",
+          "lent_record.taken_back",
+          "lent_record.take_back_undone",
+          "lent_record.lots_started",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

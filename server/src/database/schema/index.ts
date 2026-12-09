@@ -28,6 +28,7 @@ export * from './invoice-taxes';
 export * from './invoices';
 export * from './lent-record-lines';
 export * from './lent-record-lots';
+export * from './lent-record-take-backs';
 export * from './lent-records';
 export * from './locations';
 export * from './lot-former-codes';

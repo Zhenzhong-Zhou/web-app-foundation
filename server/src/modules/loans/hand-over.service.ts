@@ -45,8 +45,8 @@ import type {
 import { daysToDue } from './due-back';
 import { NO_SUCH_RECORD } from './lent-records.service';
 
-/** The record locked, as Hand over and its undo read it. */
-type Locked = typeof lentRecords.$inferSelect;
+/** The record locked, as Hand over, Take back and their undos read it. */
+export type Locked = typeof lentRecords.$inferSelect;
 
 /** A record's line as Hand over reads it. */
 interface Line {
@@ -311,6 +311,11 @@ export class HandOverService {
    * place to the shelf it left, the same lot and quantity, the reason as
    * its note. The record is to hand over again, its hand-over kept with
    * who undid it, when and why; what left is no longer its.
+   *
+   * Refused once anything is back, and once Start tracking lots has put
+   * what left with no lot into its start lot (F62): the movements no
+   * longer match the stock at the holder's place, so the goods are taken
+   * back instead.
    */
   async undo(
     lentRecordId: string,
@@ -321,10 +326,16 @@ export class HandOverService {
       async (tx, organizationId) => {
         const row = await lockRecord(tx, organizationId, lentRecordId);
         if (row.status !== 'lent') throw notLent(row);
+        await assertNothingBack(tx, organizationId, row);
 
-        const moved = await handedOver(tx, organizationId, row.id);
-        const codes = moved.map((movement) => movement.variant_id);
+        // The codes' locks before what left is read again: Start tracking
+        // lots writes its lot onto the record under the same lock (S2a).
+        const codes = (await handedOver(tx, organizationId, row.id)).map(
+          (movement) => movement.variant_id,
+        );
         await lockCodes(tx, organizationId, codes);
+        const moved = await handedOver(tx, organizationId, row.id);
+        assertLotsAsLeft(row, moved);
 
         for (const movement of inVariantOrder(moved, (one) => one.variant_id)) {
           await this.stock.recordWithin(
@@ -442,8 +453,11 @@ export class HandOverService {
   }
 }
 
-/** The record, locked: Hand over, its undo and Received by start here. */
-async function lockRecord(
+/**
+ * The record, locked (E7): Hand over, Take back, their undos and Received
+ * by start here, so two saves at once never count the same unit twice.
+ */
+export async function lockRecord(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
@@ -491,10 +505,64 @@ function notLent(row: Locked) {
 }
 
 /**
+ * Undo hand-over is refused once anything is back (R3, E11): the goods
+ * already back are undone first, the last first, or the rest taken back.
+ */
+async function assertNothingBack(
+  tx: Transaction,
+  organizationId: string,
+  row: Locked,
+): Promise<void> {
+  const { rows } = await tx.execute(sql`
+    select 1
+    from lent_record_take_backs tb
+    where tb.organization_id = ${organizationId}::uuid
+      and tb.lent_record_id = ${row.id}::uuid
+      and tb.undone_at is null
+    limit 1
+  `);
+  if (!rows.length) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'loans.undoHandOver.takenBack',
+        defaultMessage:
+          'Goods on {number} are already back, so its hand-over can no longer be undone. Take the rest back, or undo each take-back first, the last first.',
+      },
+      { number: row.number },
+    ),
+  );
+}
+
+/**
+ * Undo hand-over is refused once Start tracking lots has put what left
+ * with no lot into its start lot (S2a, F62): the record now names that
+ * lot, the movement none, and the stock at the holder's place is in the
+ * lot. The goods are taken back instead, in their lot.
+ */
+function assertLotsAsLeft(
+  row: Locked,
+  moved: { sku: string; lot_id: string | null; record_lot_id: string | null }[],
+): void {
+  const changed = moved.find((one) => one.lot_id !== one.record_lot_id);
+  if (!changed) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'loans.undoHandOver.lotsStarted',
+        defaultMessage:
+          'Lot tracking started for {sku} after {number} was handed over, so its hand-over can no longer be undone. Take the goods back instead.',
+      },
+      { sku: changed.sku, number: row.number },
+    ),
+  );
+}
+
+/**
  * Places sent, each this organization's (400), as in any body (ADR-003):
  * another organization's, or none, is not found.
  */
-async function assertOwnPlaces(
+export async function assertOwnPlaces(
   tx: Transaction,
   organizationId: string,
   placeIds: string[],
@@ -914,11 +982,13 @@ async function handedOver(
     variant_id: string;
     sku: string;
     lot_id: string | null;
+    record_lot_id: string | null;
     from_location_id: string;
     to_location_id: string;
     quantity: string;
   }>(sql`
-    select sm.id, sm.variant_id, sm.sku, sm.lot_id, sm.from_location_id,
+    select sm.id, sm.variant_id, sm.sku, sm.lot_id,
+      rl.lot_id as record_lot_id, sm.from_location_id,
       sm.to_location_id, sm.quantity::text as quantity
     from lent_record_lots rl
     join lent_record_lines l

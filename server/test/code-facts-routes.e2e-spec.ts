@@ -72,6 +72,14 @@ const KEEPS_FACTS = new Map<string, string>([
     'Each lot back on the shelf it left: usable stock and expiry rise (E11)',
   ],
   [
+    'LentRecordsController.takeBack',
+    'Each lot from the holder’s place to its shelf: usable stock and expiry rise where it is marked available (R4)',
+  ],
+  [
+    'LentRecordsController.undoTakeBack',
+    'Its goods to the holder’s place again: usable stock and expiry fall (E11)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],

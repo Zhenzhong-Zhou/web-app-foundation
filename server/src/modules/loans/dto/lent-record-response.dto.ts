@@ -5,6 +5,8 @@ import {
   type LentRecordStatus,
   LOT_EXPIRIES,
   type LotExpiry,
+  TAKE_BACK_CONDITIONS,
+  type TakeBackCondition,
 } from '../../../database/schema';
 
 /**
@@ -23,7 +25,12 @@ export class LentRecordLot {
   lotCode!: string | null;
   /** YYYY-MM-DD (ADR-052); null where the lot has no day. */
   expiresAt!: string | null;
+  /** How many of it left at Hand over: Lent. */
   quantity!: string;
+  /** How many of it are back, by the take-backs still standing (R4). */
+  back!: string;
+  /** Lent less back, worked out by the server (R4): what Take back offers. */
+  stillWithThem!: string;
   /** Expired by the organization's today (ADR-097, R1). */
   expired!: boolean;
   /**
@@ -55,6 +62,41 @@ export class LentRecordLine {
   freeNow!: string | null;
   /** What left of it, by lot, once handed over; none before. */
   lots!: LentRecordLot[];
+  /** How many of it are back, its lots' together (R4); "0" before. */
+  back!: string;
+  /**
+   * How many of it are still with the holder, its lots' together: lent
+   * less back (R4). The record closes itself when every line's is none.
+   */
+  stillWithThem!: string;
+}
+
+/** What came back of one lot onto one shelf, in one condition (R4, E1). */
+export class LentRecordTakeBackPile {
+  lineId!: string;
+  /** The code as the record keeps it. */
+  sku!: string;
+  /** Null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  quantity!: string;
+  @ApiProperty({ enum: TAKE_BACK_CONDITIONS })
+  condition!: TakeBackCondition;
+  /** What is wrong, for Damaged. */
+  note!: string | null;
+  /** The shelf it came back to. */
+  toLocationId!: string;
+}
+
+/**
+ * A take-back still standing (R4): when, by whom, and what came back. The
+ * first is the last one, the one Undo the last take-back undoes (E11).
+ */
+export class LentRecordTakeBack {
+  id!: string;
+  takenAt!: Date;
+  takenByName!: string;
+  piles!: LentRecordTakeBackPile[];
 }
 
 export class LentRecordDetail {
@@ -89,6 +131,8 @@ export class LentRecordDetail {
   undoneByName!: string | null;
   undoReason!: string | null;
   lines!: LentRecordLine[];
+  /** Its take-backs still standing, the last first; an undone one is not. */
+  takeBacks!: LentRecordTakeBack[];
 }
 
 export class LentRecordEnvelope {
