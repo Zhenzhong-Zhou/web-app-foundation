@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 8 December 2026
+# web-app-foundation — handoff, 9 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 8 December 2026:
+On 9 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,6 +24,23 @@ On 8 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **Goods with another party, ADR-099,** with
+  [its ADR](adr/0099-goods-with-another-party.md): planned on 9
+  December on `adr-099-out-and-back`, from `main` at 88597ce5,
+  December's branch 3, its requirements confirmed before drafting and
+  each decision chosen as recommended; one came from the maintainer's
+  reading of the boards, that a lent record names items and the lot is
+  chosen when the goods leave. Goods lent, at a show or out for repair
+  move to a place that stands for whoever holds them and stay the
+  organization's own, On hand and in Stock value, never usable. They
+  are taken back in parts, each posting can be undone, and what will
+  not come back is closed at the value that left. A record has a day
+  expected back and is late after it, on its list and on Home.
+  Borrowed goods are a record outside stock. With it: a paper, Goods
+  on loan; two number series; lent as a part of Not usable ([#646]);
+  and four riders. It is one ADR with branch 4, consignment, which has
+  its own playback. **Left:** the build, by its brief in the ignored
+  `tmp/adr-099-out-and-back/`. **Next:** branch 4.
 - **The shared pieces a phone meets** ([#543], [#564], [#170],
   [#160]), with
   [ADR-090's amendment](adr/0090-the-design-language.md): planned on 8
@@ -46,9 +63,10 @@ On 8 December 2026:
   found 30 and the second review 5, one a regression the fixes made;
   filed [#859] to [#862]. Building settled a phone's menu entries and
   options at 48 px, Undo's message keeping a timer of 10 s with a
-  Close, and 14 server refusals held by a guard. **Left:** the merge
-  and what follows it (Still to do, by hand). **Next:** branch 3 of
-  December's plan.
+  Close, and 14 server refusals held by a guard. Merged on 8 December
+  as a merge commit (88597ce5) and deployed, `main`'s CI 48243045060
+  and Deploy 48246220925 green. **Left:** one manual check (Still to
+  do, by hand). **Next:** the branch above.
 - **The Chinese words for a Location and a Site** ([#837]), with
   [ADR-054's amendment and its as-built](adr/0054-languages.md):
   planned on 7 December and built on 7 and 8 December on
@@ -261,6 +279,11 @@ On 8 December 2026:
   about 8.59 US dollars together. [#805] was the Help test that failed
   alone on the Mac; [#807], the API stopping when the database ended
   its connections, was found at the database's change that morning.
+- **The triage after [#863]'s merge,** 9 December, applied: 15
+  comments; [#653] closed; [#197] and [#859] to [#862]
+  `when-touched`; [#864] filed, a density choice for each person,
+  `later`; and [#865], what #863's reviews left, `when-touched`. 244
+  open: 18 `fix-now`, 149 `when-touched` and 77 `later`.
 - **The triage after [#817]'s merge,** 6 December, applied: 26
   comments, 8 label changes, [#819] and [#821] closed, and [#834]
   filed, Release keeping the lots chosen for Close, `later`. The same
@@ -277,7 +300,10 @@ On 8 December 2026:
   its own on `main`, between branches; its text's Trigger line still
   says a branch's dependency step, a one-line edit for the next
   triage.
-- **Drawn on the canvas and not built:** the row "States v2", four
+- **Drawn on the canvas and not built:** the rows "Lent and borrowed
+  v1", five boards and a note, and "Lent and borrowed v2", one board
+  that corrects v1's second, confirmed on 9 December, wait for
+  ADR-099's branch, `adr-099-out-and-back`. The row "States v2", four
   boards and a note, confirmed on 8 December, is built by branch 2b
   ([#863]); "States v1" stays as its history. The row
   "The word for
@@ -773,7 +799,11 @@ On 8 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 7 December, [#848] (New order's Customer or
+- **The last merges:** on 8 December, [#858] (the Chinese words for a
+  Location and a Site) as a merge commit (9e4dff93), deployed by
+  Deploy 48134965907, and then [#863] (the shared pieces a phone
+  meets) as a merge commit (88597ce5), deployed by Deploy 48246220925.
+  On 7 December, [#848] (New order's Customer or
   Supplier field) as a merge commit (9254bde), deployed by Deploy
   47966952010, and then [#850] ([#770]), squashed (22b8ba2a). On 6
   December, [#817] (returns to a supplier,
@@ -1071,10 +1101,19 @@ On 8 December 2026:
   about 9:30 am, the first on the new database; the one before it was
   run 46924391604, on 2 December at 09:19, that day's scheduled run,
   set for 3:07 am, not having come by then.
-- **9 December:** the API credit's month ends (Where things stand,
-  "Small fixes on the API credit"). The same day a week of scheduled
-  runs is read, with one comment on [#723]: if runs are still dropped,
-  moving the minutes was not the cure.
+- **9 December, done:** the API credit's month ended (Where things
+  stand, "Small fixes on the API credit"). A week of scheduled runs
+  was read, with a comment on [#723]: none was dropped from 3 to 8
+  December, and every run started 2 to 14 hours late, a whole day's
+  runs by nearly the same, so moving the minutes ended the dropped
+  runs and not the lateness. Two backups were 29 hours 5 minutes
+  apart, past ADR-053's 24 hours, which
+  [the restore runbook](runbooks/restore.md#what-runs-by-itself) now
+  says. Kept as it is for December; a scheduler outside GitHub waits
+  for the first real customer's data (ADR-099, Deferred). The
+  scheduled CI on `main` failed on 7 and 8 December, in its server
+  job (runs 47940472741 and 48165475102): still to read (Still to do,
+  by hand).
 - **14 December:** Dependabot offers Playwright 1.65.2, which is not
   merged ([#521]): its pull request is closed, or a one-line patch adds
   it to Dependabot's ignore list.
@@ -1086,7 +1125,14 @@ On 8 December 2026:
 - **The last days of December:** a new free database, so the
   application runs a month after the maintainer has left; the handover
   guide; and the company's own copy of the repository, a fork at a
-  tagged release, in an account the company can sign in to.
+  tagged release, in an account the company can sign in to. Decided on
+  8 December: the database is moved by a restore, about 28 December,
+  as [the restore runbook's "The host is gone"](runbooks/restore.md#the-host-is-gone)
+  has it: the API stopped, a backup by hand, the restore, row counts
+  compared, `DATABASE_URL` and `BACKUP_DATABASE_URL` changed, a
+  sign-in read, timed from the stop to the sign-in. The old database
+  is kept to 3 January as the way back, and the backup key is handed
+  to a named person, who decrypts one backup with their own copy.
 
 ## Still to do, by hand
 
@@ -1102,16 +1148,20 @@ On 8 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
-- **Before and after [#863]'s merge,** owed on 9 December: its 16
-  pairs of pictures each in its cell and its checks read; the merge, as
-  a merge commit; `main`'s CI and Deploy read green, the live site
-  naming the merge commit at API revision 8; the prune, the branch's
-  `summaries.md`, `review.md` and `brief.md` kept in the ignored
-  `tmp/from-090-phone/`, then the clean-up; the planning skill packed
-  from `main`, uploaded and its prompts walked (the as-built names
-  which); Project knowledge re-synced; and `/triage`, with the comments
-  and the issue ADR-090's as-built lists. MC-1426 is still to walk in
-  中文.
+- **After [#863]'s merge,** done on 8 and 9 December: its 16 pairs
+  of pictures each in its cell and its checks read; the merge, as a
+  merge commit (88597ce5); `main`'s CI (48243045060) and Deploy
+  (48246220925) read green, Deploy's head 88597ce5; the prune and the
+  clean-up, the branch's `summaries.md`, `review.md`, `brief.md` and
+  walkthroughs kept in the ignored `tmp/from-090-phone/`; the planning
+  skill packed from `main` and uploaded, its prompts walked in
+  ADR-099's planning as each is reached; Project knowledge re-synced;
+  a backup by hand (48247689141) and the restore drill by hand
+  (48247870308), the first restore of the database of 4 December,
+  both passed; and `/triage` (Where things stand). Still to do:
+  MC-1426 walked in 中文 on the Mac; and the failed job of the
+  scheduled CI of 7 and 8 December read, its failed test named from
+  the run's own log before anything is changed (Dates).
 - **After [#858]'s merge,** done on 8 December: its 11 pairs of
   pictures each in its cell and its checks read; the merge, as a merge
   commit (9e4dff93); `main`'s CI (48131060110) and Deploy
@@ -1174,8 +1224,7 @@ On 8 December 2026:
 - **The staff's way in, still to decide:** when the staff see the
   application (proposed: 15 minutes in person in the week of 14 to 18
   December, invitations right after); what the live demo organization
-  holds; whether the last database of December is restored from the
-  backup, so accounts and what staff entered stay; and whether the
+  holds; and whether the
   earlier inventory project's data is loaded by a one-off script
   through the application's own API, its files kept out of the
   repository. Known already: nobody is invited before a database is
@@ -1183,7 +1232,9 @@ On 8 December 2026:
   sleeps after 15 minutes, and the next visit waits about a minute;
   `seed:demo` refuses a production database, so a live demo
   organization starts empty; and the application has no scanning yet
-  ([#441]).
+  ([#441]). Decided on 8 December: the last database of December is
+  restored from the backup, so accounts and what staff entered stay
+  (Dates).
 - **After [#767]'s merge, as it stands on 2 December:** done on 1
   December: the merge, as a merge commit; `main`'s Deploy; the by-hand
   checks 2 and 3 on the live site, the start line in Render's log and a
@@ -1493,8 +1544,8 @@ to three days; the days are a guess, corrected as branches finish.
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
-| 2b | The shared pieces a phone meets, ADR-090 amended: built, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 and 9 December |
-| 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
+| 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
+| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed; planned on 9 December (Where things stand) | none filed | 9 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
@@ -1509,10 +1560,10 @@ to three days; the days are a guess, corrected as branches finish.
   3. The dialog, the toast and the theme are shared pieces no feature
   branch touches: [#821], which listed what a phone meets in them, was
   closed since each point had an issue, and none of those issues had a
-  branch. It was planned on 8 December, the day [#837] merged, so its
-  build is 9 December and its merge 10 December, the first of branch
-  3's days; if it runs later, [#160]'s screens drop first, and by the
-  plan's own rule the count sheet is the first branch to fall off.
+  branch. It was planned, built and merged on 8 December, the day
+  [#837] merged, two days ahead, so branch 3 starts on 9 December; by
+  the plan's own rule the count sheet is still the first branch to
+  fall off.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -2207,3 +2258,5 @@ Not repeated here; each list has one home:
 [#859]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/859
 [#862]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/862
 [#863]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/863
+[#864]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/864
+[#865]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/865
