@@ -19,7 +19,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
-import { lateLent } from '../loans/due-back';
+import { lateBorrowed, lateLent } from '../loans/due-back';
 import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
@@ -402,11 +402,15 @@ async function totalsOf(
       ? [supplierReturnTotals(organizationId)]
       : []),
     ...(kinds.includes('lent') ? [lentTotals(organizationId, today)] : []),
+    ...(kinds.includes('borrowed')
+      ? [borrowedTotals(organizationId, today)]
+      : []),
     ...kinds.flatMap((kind) =>
       isOrderKind(kind) ||
       isSupplierReturnKind(kind) ||
       kind === 'lowStock' ||
-      kind === 'lent'
+      kind === 'lent' ||
+      kind === 'borrowed'
         ? []
         : [totalOf(kind, organizationId, today, expiringWithin, kept)],
     ),
@@ -431,6 +435,22 @@ function lentTotals(organizationId: string, today: string): SQL {
     from lent_records r
     where r.organization_id = ${organizationId}::uuid
       and r.status = 'lent'
+  `;
+}
+
+/**
+ * The branch of totalsOf() for Borrowed (ADR-099, S16a): the borrowed
+ * records the Borrowed tab lists with Borrowed chosen, something of them
+ * still here, and the late among them by that tab's own Late
+ * (lateBorrowed), on the records' status index.
+ */
+function borrowedTotals(organizationId: string, today: string): SQL {
+  return sql`
+    select 'borrowed'::text as kind, count(*)::int as count,
+      count(*) filter (where ${lateBorrowed(today)})::int as late
+    from borrowed_records b
+    where b.organization_id = ${organizationId}::uuid
+      and b.status = 'borrowed'
   `;
 }
 
@@ -508,7 +528,10 @@ function supplierReturnTotals(organizationId: string): SQL {
  * lateness applies, under the same conditions as its list's filter.
  */
 function totalOf(
-  kind: Exclude<HomeKind, OrderKind | SupplierReturnKind | 'lowStock' | 'lent'>,
+  kind: Exclude<
+    HomeKind,
+    OrderKind | SupplierReturnKind | 'lowStock' | 'lent' | 'borrowed'
+  >,
   organizationId: string,
   today: string,
   expiringWithin: number,

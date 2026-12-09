@@ -32,6 +32,10 @@ export const KIND_LABELS: Record<LookupKind, MessageDescriptor> =
       id: 'search.kind.lentRecord',
       defaultMessage: 'Lent records',
     },
+    borrowedRecord: {
+      id: 'search.kind.borrowedRecord',
+      defaultMessage: 'Borrowed records',
+    },
   });
 
 /**
@@ -65,6 +69,10 @@ export const KIND_ONE: Record<LookupKind, MessageDescriptor> = defineMessages({
   lentRecord: {
     id: 'search.kindOne.lentRecord',
     defaultMessage: 'Lent record',
+  },
+  borrowedRecord: {
+    id: 'search.kindOne.borrowedRecord',
+    defaultMessage: 'Borrowed record',
   },
 });
 
@@ -113,6 +121,8 @@ export function pathOf(kind: LookupKind, result: LookupResult): string {
       return `/supplier-returns/${result.id}`;
     case 'lentRecord':
       return `/lent-records/${result.id}`;
+    case 'borrowedRecord':
+      return `/borrowed-records/${result.id}`;
   }
 }
 
@@ -148,6 +158,7 @@ export function listOf(kind: LookupKind, query: string): string | null {
     // Lent and borrowed's list comes with its screens (ADR-099, R8): until
     // it is drawn, no list to show all in.
     case 'lentRecord':
+    case 'borrowedRecord':
       return null;
   }
 }

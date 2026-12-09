@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { StockModule } from '../stock/stock.module';
+import { BorrowedRecordListService } from './borrowed-record-list.service';
+import { BorrowedRecordsController } from './borrowed-records.controller';
+import { BorrowedRecordsService } from './borrowed-records.service';
 import { CloseService } from './close.service';
 import { HandOverService } from './hand-over.service';
 import { LentRecordListService } from './lent-record-list.service';
@@ -19,7 +22,7 @@ import { TakeBackService } from './take-back.service';
   // for StockService: Hand over, Take back, Close and their undos write
   // movements (ADR-023).
   imports: [AuthorizationModule, StockModule],
-  controllers: [LentRecordsController],
+  controllers: [LentRecordsController, BorrowedRecordsController],
   providers: [
     LentRecordsService,
     LentRecordListService,
@@ -27,6 +30,8 @@ import { TakeBackService } from './take-back.service';
     HandOverService,
     TakeBackService,
     CloseService,
+    BorrowedRecordsService,
+    BorrowedRecordListService,
   ],
 })
 export class LoansModule {}

@@ -11,6 +11,7 @@ export * from './audit-log';
 export * from './auth-tokens';
 export * from './bom-lines';
 export * from './boms';
+export * from './borrowed-records';
 export * from './code-facts';
 export * from './contacts';
 export * from './credit-note-lines';

@@ -111,6 +111,33 @@ describe('RecentCard', () => {
     expect(within(opened).getByText('LN-000001 · Lent record')).toBeTruthy();
   });
 
+  // ADR-099, R7: a borrowed record opened reads the same way, its owner
+  // first.
+  it('holds a borrowed record opened, its owner first, its number and kind after', async () => {
+    server.use(
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'borrowedRecord',
+              id: 'bw-1',
+              title: 'BW-000001',
+              detail: 'Pacific Labs',
+              openedAt: minutesAgo(5),
+            },
+          ] satisfies RecentEntry[],
+        }),
+      ),
+    );
+    renderCard();
+
+    const opened = await screen.findByRole('link', { name: /^Pacific Labs/ });
+    expect(opened.getAttribute('href')).toBe('/borrowed-records/bw-1');
+    expect(
+      within(opened).getByText('BW-000001 · Borrowed record'),
+    ).toBeTruthy();
+  });
+
   // ADR-099, S14a: a server deployed after the tab opened may remember a
   // kind the tab has never heard of; the card threw on its missing icon.
   it('leaves out a record of a kind this build does not know', async () => {

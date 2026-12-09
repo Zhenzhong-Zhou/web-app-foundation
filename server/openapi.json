@@ -997,6 +997,9 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1208,6 +1211,9 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1800,6 +1806,9 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -2011,6 +2020,9 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -12121,6 +12133,357 @@
         ]
       }
     },
+    "/v1/borrowed-records": {
+      "get": {
+        "operationId": "BorrowedRecordsController_listRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "borrowed",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_use",
+                "repair_or_test",
+                "to_show",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      },
+      "post": {
+        "operationId": "BorrowedRecordsController_record_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBorrowedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/export": {
+      "get": {
+        "operationId": "BorrowedRecordsController_exportRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "borrowed",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_use",
+                "repair_or_test",
+                "to_show",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}": {
+      "get": {
+        "operationId": "BorrowedRecordsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/give-back": {
+      "post": {
+        "operationId": "BorrowedRecordsController_giveBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/lost-or-damaged": {
+      "post": {
+        "operationId": "BorrowedRecordsController_lostOrDamaged_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LostOrDamagedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -21729,6 +22092,7 @@
               "order",
               "supplierReturn",
               "lentRecord",
+              "borrowedRecord",
               "creditNote",
               "returnAuthorization",
               "item",
@@ -21969,6 +22333,7 @@
             "enum": [
               "lent",
               "production",
+              "borrowed",
               "expiring",
               "toShip",
               "toReceive",
@@ -22016,6 +22381,7 @@
               "enum": [
                 "lent",
                 "production",
+                "borrowed",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -22037,6 +22403,7 @@
               "enum": [
                 "lent",
                 "production",
+                "borrowed",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -22111,7 +22478,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 13,
+            "maxItems": 14,
             "items": {
               "type": "string",
               "enum": [
@@ -22126,6 +22493,7 @@
                 "toShipBack",
                 "waitingForSupplier",
                 "lent",
+                "borrowed",
                 "production",
                 "licences"
               ]
@@ -22134,7 +22502,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 13,
+            "maxItems": 14,
             "items": {
               "type": "string",
               "enum": [
@@ -22149,6 +22517,7 @@
                 "toShipBack",
                 "waitingForSupplier",
                 "lent",
+                "borrowed",
                 "production",
                 "licences"
               ]
@@ -22179,7 +22548,8 @@
               "product",
               "priceList",
               "supplierReturn",
-              "lentRecord"
+              "lentRecord",
+              "borrowedRecord"
             ]
           },
           "id": {
@@ -22239,7 +22609,8 @@
               "return",
               "priceList",
               "supplierReturn",
-              "lentRecord"
+              "lentRecord",
+              "borrowedRecord"
             ]
           },
           "id": {
@@ -31319,6 +31690,537 @@
           "reason"
         ]
       },
+      "BorrowedRecordQuantity": {
+        "type": "object",
+        "properties": {
+          "unitOfMeasure": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "stillHere": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitOfMeasure",
+          "quantity",
+          "stillHere"
+        ]
+      },
+      "BorrowedRecordSummary": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "borrowed",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordQuantity"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "recordedOn": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "purpose",
+          "id",
+          "number",
+          "partnerId",
+          "partnerName",
+          "giveBackBy",
+          "daysLate",
+          "quantities",
+          "lineCount",
+          "recordedOn",
+          "createdAt"
+        ]
+      },
+      "BorrowedRecordCounts": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "number"
+          },
+          "soon": {
+            "type": "number"
+          },
+          "borrowed": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "late",
+          "soon",
+          "borrowed",
+          "closed",
+          "all"
+        ]
+      },
+      "BorrowedRecordPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BorrowedRecordCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "BorrowedRecordLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "givenBack": {
+            "type": "string"
+          },
+          "lostOrDamaged": {
+            "type": "string"
+          },
+          "stillHere": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "variantId",
+          "productId",
+          "sku",
+          "description",
+          "lotOrSerial",
+          "locationId",
+          "quantity",
+          "givenBack",
+          "lostOrDamaged",
+          "stillHere"
+        ]
+      },
+      "BorrowedRecordSettlementLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity"
+        ]
+      },
+      "BorrowedRecordSettlement": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "given_back",
+              "lost_or_damaged"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "whatHappened": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerToldOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSettlementLine"
+            }
+          }
+        },
+        "required": [
+          "outcome",
+          "id",
+          "whatHappened",
+          "ownerToldOn",
+          "recordedAt",
+          "recordedByName",
+          "lines"
+        ]
+      },
+      "BorrowedRecordDetail": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "borrowed",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "theirReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conditionOnArrival": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordLine"
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSettlement"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "purpose",
+          "id",
+          "number",
+          "partnerId",
+          "partnerName",
+          "contact",
+          "giveBackBy",
+          "daysLate",
+          "theirReference",
+          "conditionOnArrival",
+          "note",
+          "recordedByName",
+          "createdAt",
+          "lines",
+          "settlements"
+        ]
+      },
+      "BorrowedRecordEnvelope": {
+        "type": "object",
+        "properties": {
+          "borrowedRecord": {
+            "$ref": "#/components/schemas/BorrowedRecordDetail"
+          }
+        },
+        "required": [
+          "borrowedRecord"
+        ]
+      },
+      "BorrowedRecordLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "quantity",
+          "locationId"
+        ]
+      },
+      "RecordBorrowedDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "conditionOnArrival": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordLineDto"
+            }
+          }
+        },
+        "required": [
+          "partnerId",
+          "purpose",
+          "giveBackBy",
+          "lines"
+        ]
+      },
+      "BorrowedPartDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity"
+        ]
+      },
+      "GiveBackDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedPartDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "LostOrDamagedDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedPartDto"
+            }
+          },
+          "whatHappened": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "ownerToldOn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "whatHappened",
+          "ownerToldOn"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -31552,6 +32454,9 @@
           "lent_record.goods_closed",
           "lent_record.close_undone",
           "lent_record.day_moved",
+          "borrowed_record.created",
+          "borrowed_record.given_back",
+          "borrowed_record.lost_or_damaged",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

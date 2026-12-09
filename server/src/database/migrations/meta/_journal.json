@@ -764,6 +764,13 @@
       "when": 1796849606291,
       "tag": "0108_recent_lent_records",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796850997483,
+      "tag": "0109_borrowed_records",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
+  borrowedRecords,
   creditNotes,
   DEFAULT_NUMBERING,
   documentNumbering,
@@ -442,6 +443,13 @@ async function lastNumbers(
     .orderBy(desc(lentRecords.createdAt), desc(lentRecords.id))
     .limit(1);
 
+  const borrowedRecord = await tx
+    .select({ number: borrowedRecords.number })
+    .from(borrowedRecords)
+    .where(eq(borrowedRecords.organizationId, organizationId))
+    .orderBy(desc(borrowedRecords.createdAt), desc(borrowedRecords.id))
+    .limit(1);
+
   return {
     invoice: first(invoice),
     credit_note: first(creditNote),
@@ -451,9 +459,7 @@ async function lastNumbers(
     lot: first(lot),
     supplier_return: first(supplierReturn),
     lent_record: first(lentRecord),
-    // No borrowed record is kept yet: the series is numbered ahead of
-    // its records (ADR-099).
-    borrowed_record: null,
+    borrowed_record: first(borrowedRecord),
   };
 }
 
@@ -508,6 +514,9 @@ async function assertFree(
     union all
     select 'lent_record', n.number from lent_records as n
       where n.organization_id = ${organizationId} and n.number ~ ${pattern.source}
+    union all
+    select 'borrowed_record', w.number from borrowed_records as w
+      where w.organization_id = ${organizationId} and w.number ~ ${pattern.source}
   `;
   const madeLots = sql`
     select 'lot' as kind, l.code as number from lots as l

@@ -25,6 +25,7 @@ export const RECENT_PATHS: Record<RecentKind, (id: string) => string> = {
   priceList: (id) => `/settings/price-lists/${id}`,
   supplierReturn: (id) => `/supplier-returns/${id}`,
   lentRecord: (id) => `/lent-records/${id}`,
+  borrowedRecord: (id) => `/borrowed-records/${id}`,
 };
 
 /**

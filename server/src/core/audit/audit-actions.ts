@@ -222,6 +222,15 @@ export const AUDIT_ACTIONS = {
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   /** The day expected back moved (R6, E8): from and to; the reason stays out. */
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  /** Another party's goods recorded (ADR-099, R7); carries what, as items. */
+  BORROWED_RECORD_CREATED: 'borrowed_record.created',
+  /** A part given back to its owner (R7); carries what, and closed if so. */
+  BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
+  /**
+   * A part lost or damaged here (R7, E6): carries what and the day the
+   * owner was told; what happened stays out.
+   */
+  BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

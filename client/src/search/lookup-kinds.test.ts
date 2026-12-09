@@ -37,6 +37,15 @@ describe('where a lent record opens', () => {
   });
 });
 
+describe('where a borrowed record opens', () => {
+  it('opens its own page, with no Show all until its list is drawn (ADR-099, R7, R8)', () => {
+    const result = { id: 'bw-1' } as LookupResult;
+
+    expect(pathOf('borrowedRecord', result)).toBe('/borrowed-records/bw-1');
+    expect(listOf('borrowedRecord', 'BW-000001')).toBeNull();
+  });
+});
+
 describe('a kind this build does not know', () => {
   it('is told apart from the kinds it knows (ADR-099, S14a)', () => {
     expect(isKnownKind('consignment')).toBe(false);

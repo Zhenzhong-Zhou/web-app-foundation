@@ -26,6 +26,7 @@ export const RECENT_KINDS = [
   'priceList',
   'supplierReturn',
   'lentRecord',
+  'borrowedRecord',
 ] as const;
 export type RecentKind = (typeof RECENT_KINDS)[number];
 
@@ -71,7 +72,7 @@ export const recentRecords = pgTable(
     ),
     check(
       'recent_records_kind_check',
-      sql`${t.kind} in ('order', 'invoice', 'lot', 'product', 'partner', 'run', 'return', 'priceList', 'supplierReturn', 'lentRecord')`,
+      sql`${t.kind} in ('order', 'invoice', 'lot', 'product', 'partner', 'run', 'return', 'priceList', 'supplierReturn', 'lentRecord', 'borrowedRecord')`,
     ),
   ],
 );

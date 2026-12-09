@@ -99,6 +99,7 @@ const TITLES = defineMessages<HomeKind>({
     defaultMessage: 'Waiting for the supplier',
   },
   lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
+  borrowed: { id: 'loans.status.borrowed', defaultMessage: 'Borrowed' },
   production: {
     id: 'production.status.released',
     defaultMessage: 'In progress',
@@ -146,6 +147,7 @@ const EMPTY = defineMessages<HomeKind>({
     defaultMessage: 'No returns waiting for a supplier',
   },
   lent: { id: 'home.empty.lent', defaultMessage: 'Nothing lent' },
+  borrowed: { id: 'home.empty.borrowed', defaultMessage: 'Nothing borrowed' },
   production: {
     id: 'home.empty.production',
     defaultMessage: 'No runs in progress',
@@ -403,6 +405,16 @@ export const CARDS: Record<HomeKind, CardMeta> = {
     empty: EMPTY.lent,
     icon: SwapHorizOutlined,
     list: '/lent-records?status=lent',
+  },
+  // Lent and borrowed · Borrowed (ADR-099, S16a): the Borrowed tab with
+  // Borrowed chosen, as the Lent tile opens its own. Hidden until shown.
+  // Its late line and its list come with its screens.
+  borrowed: {
+    title: TITLES.borrowed,
+    page: LENT_AND_BORROWED.page,
+    empty: EMPTY.borrowed,
+    icon: SwapHorizOutlined,
+    list: '/lent-records?tab=borrowed&status=borrowed',
   },
   production: {
     title: TITLES.production,

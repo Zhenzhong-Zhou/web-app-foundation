@@ -23,6 +23,7 @@ import {
 } from '../../common/search';
 import type { Permission } from '../../core/authorization/permissions';
 import {
+  borrowedRecords,
   creditNotes,
   documentNumbering,
   type DocumentType,
@@ -67,7 +68,8 @@ export type LookupKind =
   | 'productionRun'
   | 'returnAuthorization'
   | 'supplierReturn'
-  | 'lentRecord';
+  | 'lentRecord'
+  | 'borrowedRecord';
 
 /** One record found. The client builds its address from kind and id. */
 export interface LookupResult {
@@ -134,13 +136,13 @@ const KINDS: { kind: LookupKind; permission: Permission }[] = [
   { kind: 'supplierReturn', permission: 'orders.view' },
   // Seen with the stock, no permission of its own (ADR-099, A3).
   { kind: 'lentRecord', permission: 'stock.view' },
+  { kind: 'borrowedRecord', permission: 'stock.view' },
 ];
 
 /**
  * Which kind a series' numbers open (ADR-073): a query starting with a
  * series' prefix, as the organization set it, puts that kind first. Null
- * for a series whose records the lookup does not search yet: borrowed
- * records (ADR-099), numbered before the lookup reads them.
+ * for a series whose records the lookup does not search.
  */
 const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
   invoice: 'invoice',
@@ -151,7 +153,7 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
   lot: 'lot',
   supplier_return: 'supplierReturn',
   lent_record: 'lentRecord',
-  borrowed_record: null,
+  borrowed_record: 'borrowedRecord',
 };
 
 /** A prefix's text before its date, and the kind it names. */
@@ -831,6 +833,63 @@ export class LookupService {
                   : or(
                       codeMatches(lentRecords.number, terms),
                       codeMatches(lentRecords.theirReference, terms),
+                    ),
+              ),
+            )
+            .orderBy(byPosition)
+            .limit(limit);
+
+      // Ours or the owner's own number for the loan (ADR-099, R7), the
+      // owner on the second line.
+      case 'borrowedRecord':
+        return (exclude, close, limit) =>
+          tx
+            .select({
+              kind: tag(kind),
+              position: positionBy(
+                close
+                  ? desc(
+                      sql`greatest(${closeness(borrowedRecords.number, terms)}, ${closeness(borrowedRecords.theirReference, terms)})`,
+                    )
+                  : sql`least(${matchRank(borrowedRecords.number, terms)}, ${matchRank(borrowedRecords.theirReference, terms)})`,
+                desc(borrowedRecords.id),
+              ),
+              id: borrowedRecords.id,
+              title: borrowedRecords.number,
+              variantName: NONE.variantName,
+              detail: partners.name,
+              status: borrowedRecords.status,
+              direction: NONE.direction,
+              fulfillment: NONE.fulfillment,
+              expiresAt: NONE.expiresAt,
+              expiry: NONE.expiry,
+              supplierLot: NONE.supplierLot,
+              isAssigned: NONE.isAssigned,
+              formerCode: NONE.formerCode,
+              productId: NONE.productId,
+              coverFileId: NONE.coverFileId,
+              type: NONE.type,
+            })
+            .from(borrowedRecords)
+            .innerJoin(
+              partners,
+              and(
+                eq(partners.id, borrowedRecords.partnerId),
+                eq(partners.organizationId, organizationId),
+              ),
+            )
+            .where(
+              and(
+                eq(borrowedRecords.organizationId, organizationId),
+                excluding(borrowedRecords.id, exclude),
+                close
+                  ? or(
+                      closeMatches(borrowedRecords.number, terms),
+                      closeMatches(borrowedRecords.theirReference, terms),
+                    )
+                  : or(
+                      codeMatches(borrowedRecords.number, terms),
+                      codeMatches(borrowedRecords.theirReference, terms),
                     ),
               ),
             )

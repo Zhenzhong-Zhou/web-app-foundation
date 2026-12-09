@@ -1,4 +1,7 @@
-import { LENT_PURPOSE_WORDS } from '../../common/lent-record-words';
+import {
+  BORROWED_PURPOSE_WORDS,
+  LENT_PURPOSE_WORDS,
+} from '../../common/lent-record-words';
 import {
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
@@ -588,6 +591,20 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.expectedAt', defaultMessage: 'Expected' }),
     read: 'day',
   },
+  // A borrowed record's day to give back (ADR-099, R7).
+  giveBackBy: {
+    name: t({ id: 'audit.field.giveBackBy', defaultMessage: 'Give back by' }),
+    read: 'day',
+  },
+  // The day the owner of borrowed goods lost or damaged here was told
+  // (ADR-099, R7, E6).
+  ownerToldOn: {
+    name: t({
+      id: 'audit.field.ownerToldOn',
+      defaultMessage: 'Owner told on',
+    }),
+    read: 'day',
+  },
   // A lent record's day expected back (ADR-099, R6).
   expectedBack: {
     name: t({
@@ -596,10 +613,11 @@ export const AUDIT_FIELDS = {
     }),
     read: 'day',
   },
-  // Why goods are lent (ADR-099, R2).
+  // Why goods are lent (ADR-099, R2), or borrowed (R7): the two sets'
+  // codes apart but Other, which both say alike.
   purpose: {
     name: t({ id: 'audit.field.purpose', defaultMessage: 'Why' }),
-    read: { set: LENT_PURPOSE_WORDS },
+    read: { set: { ...LENT_PURPOSE_WORDS, ...BORROWED_PURPOSE_WORDS } },
   },
   // The holder's own number for a lent record, a repair shop's ticket.
   theirReference: {

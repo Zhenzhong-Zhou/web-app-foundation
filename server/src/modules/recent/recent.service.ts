@@ -5,6 +5,7 @@ import type { Locale } from '../../common/locales';
 import type { Permission } from '../../core/authorization/permissions';
 import type { Transaction } from '../../database/database.module';
 import {
+  borrowedRecords,
   invoices,
   lentRecords,
   lots,
@@ -40,6 +41,8 @@ export const RECENT_PERMISSION: Record<RecentKind, Permission> = {
   supplierReturn: 'orders.view',
   // A lent record is seen with the stock (ADR-099, A3).
   lentRecord: 'stock.view',
+  // A borrowed record too (ADR-099, A3).
+  borrowedRecord: 'stock.view',
 };
 
 /** The kinds someone holding these may see. */
@@ -369,6 +372,28 @@ export class RecentService {
             and(
               eq(lentRecords.organizationId, organizationId),
               inArray(lentRecords.id, ids),
+            ),
+          );
+      // The number, and the owner (ADR-099, R7).
+      case 'borrowedRecord':
+        return tx
+          .select({
+            id: borrowedRecords.id,
+            title: borrowedRecords.number,
+            detail: partners.name,
+          })
+          .from(borrowedRecords)
+          .innerJoin(
+            partners,
+            and(
+              eq(partners.id, borrowedRecords.partnerId),
+              eq(partners.organizationId, borrowedRecords.organizationId),
+            ),
+          )
+          .where(
+            and(
+              eq(borrowedRecords.organizationId, organizationId),
+              inArray(borrowedRecords.id, ids),
             ),
           );
       case 'priceList':

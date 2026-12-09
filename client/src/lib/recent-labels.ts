@@ -17,6 +17,10 @@ export const RECENT_KIND_LABELS = defineMessages<RecentKind>({
     defaultMessage: 'Supplier return',
   },
   lentRecord: { id: 'recent.kind.lentRecord', defaultMessage: 'Lent record' },
+  borrowedRecord: {
+    id: 'recent.kind.borrowedRecord',
+    defaultMessage: 'Borrowed record',
+  },
 });
 
 /** The record's name, or what it is while it has none (a draft invoice). */

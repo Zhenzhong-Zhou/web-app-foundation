@@ -421,6 +421,63 @@ file is kept is in the [README](README.md).
   [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
 
+## Borrowed records
+
+- **Another party's goods kept here are a record outside stock.** It
+  names whose they are, a partner in use, why, To use, To repair or test,
+  To show or Other with a note, the day to give them back, today or
+  later, their reference, their condition on arrival and a contact; and
+  each thing, an item of ours or a few words, how many, its lot or
+  serial as printed, and the place it is kept, a place of our own. No
+  movement, On hand, value or count changes as it is recorded, given
+  back, or lost or damaged here. It is numbered from its own series,
+  BW-.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "records another party’s goods numbered BW-, an item or words with its lot or serial and its place, and no stock row, count or value changes as it is recorded, given back in parts and lost or damaged here, closed at none still here (R7, E6, Q2a)"
+- **Recording one is refused, saving nothing,** for Other with no note,
+  a line with an item and words or neither, a day to give back already
+  past, a partner retired or of another organization, an item or a place
+  of another organization, and a holder's place to keep them at.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "refuses Other with no note, an item and words or neither, a day already past, a retired partner, another organization’s partner, item or place, and a line twice or not on the record, each saying what to do, saving nothing (R7)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)"
+- **Give back and Lost or damaged here take a part of each line,** no
+  more than is still here, each line once; Lost or damaged here says
+  what happened and the day the owner was told, today or before. Still
+  here is borrowed less both, and the record closes itself at none,
+  after which both are refused. What happened stays on the record,
+  never in the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "records another party’s goods numbered BW-, an item or words with its lot or serial and its place, and no stock row, count or value changes as it is recorded, given back in parts and lost or damaged here, closed at none still here (R7, E6, Q2a)"
+- **Late is a borrowed record past its day to give back,** as a lent
+  record is: late the day after, never on it, and only while something
+  is still here. The Borrowed tab's list puts the longest late first,
+  then the soonest due, then the closed; Late, Due to give back within 7
+  days and each status count with why, the day recorded and the search
+  kept. The search finds a record by its number or the owner's, the
+  owner, an item on it, a line's words and its lot or serial; the export
+  is a line for each unit, lines of words with none.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "lists the longest late first, then the soonest due, then the closed; Late and Due to give back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R7, R8, E2)" ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a record by its number or the owner’s, its owner, an item on it, a line’s words and its lot or serial, and exports what the filters keep as CSV, a line for each unit (R8, ADR-056, ADR-057)"
+- **Home's tile Lent and borrowed · Borrowed** counts the borrowed
+  records the tab shows with Borrowed chosen, the one filter it opens,
+  and their late by the tab's own Late. Hidden until shown.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "counts Home’s Borrowed by the one filter it opens, the Borrowed tab with Borrowed chosen, and its late by the tab’s Late; hidden until shown (S16a)"
+- **The top bar's search finds one by its number or the owner's,**
+  Recently opened remembers one, and the Activity log names one, each by
+  its owner and its number.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a borrowed record by ours or the owner’s number, its owner beside it, only with stock.view and never across organizations (A3)" ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "remembers a borrowed record opened, named by its number and its owner, for whoever may still see it; the Activity log names it the same way (A3)" ·
+  [test](../../client/src/home/recent-card.test.tsx) "holds a borrowed record opened, its owner first, its number and kind after" ·
+  MC-4607
+- **Seeing them is stock.view; recording and giving back, stock.move;
+  Lost or damaged here, stock.adjust,** as a lent record's close.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)"
+
 ## A code's figures
 
 - **Each code's figures are worked out by one read,** so Inventory,

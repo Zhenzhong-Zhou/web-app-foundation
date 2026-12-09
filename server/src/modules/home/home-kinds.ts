@@ -13,6 +13,7 @@ export type HomeKind =
   | 'toShipBack'
   | 'waitingForSupplier'
   | 'lent'
+  | 'borrowed'
   | 'production'
   | 'licences';
 
@@ -73,6 +74,14 @@ const TILES: {
   // still show in the panel of what is late.
   {
     kind: 'lent',
+    permission: 'stock.view',
+    leads: ['stock.move'],
+    hidden: true,
+  },
+  // Lent and borrowed · Borrowed (ADR-099, S16a): the same, for another
+  // party's goods kept here; its late, those late to give back.
+  {
+    kind: 'borrowed',
     permission: 'stock.view',
     leads: ['stock.move'],
     hidden: true,

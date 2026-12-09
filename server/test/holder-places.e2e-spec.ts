@@ -514,6 +514,16 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
           byHand: [{ lineId: randomUUID(), locationId: w.held, quantity: '1' }],
         }),
     },
+    'POST /v1/borrowed-records body:lines[].locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/borrowed-records').send({
+          partnerId: w.acme,
+          purpose: 'to_use',
+          giveBackBy: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1', locationId: w.held }],
+        }),
+    },
     'POST /v1/lent-records/{id}/take-back body:piles[].toLocationId': {
       words: 'locations.holder.movesByRecord',
       call: (w) =>

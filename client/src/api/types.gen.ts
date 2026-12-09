@@ -2537,6 +2537,7 @@ export type LookupGroup = {
     | 'order'
     | 'supplierReturn'
     | 'lentRecord'
+    | 'borrowedRecord'
     | 'creditNote'
     | 'returnAuthorization'
     | 'item'
@@ -2614,6 +2615,7 @@ export type HomeCard = {
   kind:
     | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2635,6 +2637,7 @@ export type HomeDefaultLayout = {
   order: Array<
     | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2650,6 +2653,7 @@ export type HomeDefaultLayout = {
   hidden: Array<
     | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2687,6 +2691,7 @@ export type HomeLayoutDto = {
     | 'toShipBack'
     | 'waitingForSupplier'
     | 'lent'
+    | 'borrowed'
     | 'production'
     | 'licences'
   >;
@@ -2702,6 +2707,7 @@ export type HomeLayoutDto = {
     | 'toShipBack'
     | 'waitingForSupplier'
     | 'lent'
+    | 'borrowed'
     | 'production'
     | 'licences'
   >;
@@ -2719,7 +2725,8 @@ export type RecentEntry = {
     | 'product'
     | 'priceList'
     | 'supplierReturn'
-    | 'lentRecord';
+    | 'lentRecord'
+    | 'borrowedRecord';
   id: string;
   title: string | null;
   detail: string | null;
@@ -2741,7 +2748,8 @@ export type RecordOpenedDto = {
     | 'return'
     | 'priceList'
     | 'supplierReturn'
-    | 'lentRecord';
+    | 'lentRecord'
+    | 'borrowedRecord';
   id: string;
 };
 
@@ -4820,6 +4828,127 @@ export type MoveDayDto = {
   reason: string;
 };
 
+export type BorrowedRecordQuantity = {
+  unitOfMeasure: string | null;
+  quantity: string;
+  stillHere: string;
+};
+
+export type BorrowedRecordSummary = {
+  status: 'borrowed' | 'closed';
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  id: string;
+  number: string;
+  partnerId: string;
+  partnerName: string;
+  giveBackBy: string;
+  daysLate: number | null;
+  quantities: Array<BorrowedRecordQuantity>;
+  lineCount: number;
+  recordedOn: string;
+  createdAt: string;
+};
+
+export type BorrowedRecordCounts = {
+  late: number;
+  soon: number;
+  borrowed: number;
+  closed: number;
+  all: number;
+};
+
+export type BorrowedRecordPage = {
+  entries: Array<BorrowedRecordSummary>;
+  nextCursor: string | null;
+  counts: BorrowedRecordCounts | null;
+};
+
+export type BorrowedRecordLine = {
+  id: string;
+  variantId: string | null;
+  productId: string | null;
+  sku: string | null;
+  description: string;
+  lotOrSerial: string | null;
+  locationId: string;
+  quantity: string;
+  givenBack: string;
+  lostOrDamaged: string;
+  stillHere: string;
+};
+
+export type BorrowedRecordSettlementLine = {
+  lineId: string;
+  quantity: string;
+};
+
+export type BorrowedRecordSettlement = {
+  outcome: 'given_back' | 'lost_or_damaged';
+  id: string;
+  whatHappened: string | null;
+  ownerToldOn: string | null;
+  recordedAt: string;
+  recordedByName: string;
+  lines: Array<BorrowedRecordSettlementLine>;
+};
+
+export type BorrowedRecordDetail = {
+  status: 'borrowed' | 'closed';
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  id: string;
+  number: string;
+  partnerId: string;
+  partnerName: string;
+  contact: string | null;
+  giveBackBy: string;
+  daysLate: number | null;
+  theirReference: string | null;
+  conditionOnArrival: string | null;
+  note: string | null;
+  recordedByName: string;
+  createdAt: string;
+  lines: Array<BorrowedRecordLine>;
+  settlements: Array<BorrowedRecordSettlement>;
+};
+
+export type BorrowedRecordEnvelope = {
+  borrowedRecord: BorrowedRecordDetail;
+};
+
+export type BorrowedRecordLineDto = {
+  variantId?: string;
+  description?: string;
+  quantity: string;
+  lotOrSerial?: string;
+  locationId: string;
+};
+
+export type RecordBorrowedDto = {
+  partnerId: string;
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  contact?: string;
+  giveBackBy: string;
+  theirReference?: string;
+  conditionOnArrival?: string;
+  note?: string;
+  lines: Array<BorrowedRecordLineDto>;
+};
+
+export type BorrowedPartDto = {
+  lineId: string;
+  quantity: string;
+};
+
+export type GiveBackDto = {
+  lines: Array<BorrowedPartDto>;
+};
+
+export type LostOrDamagedDto = {
+  lines: Array<BorrowedPartDto>;
+  whatHappened: string;
+  ownerToldOn: string;
+};
+
 export type Health = {
   status: string;
   uptime: number;
@@ -5017,6 +5146,9 @@ export const AuditAction = {
   LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  BORROWED_RECORD_CREATED: 'borrowed_record.created',
+  BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
+  BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5718,6 +5850,9 @@ export type AuditControllerListV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5859,6 +5994,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6212,6 +6350,9 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6353,6 +6494,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -10318,6 +10462,120 @@ export type LentRecordsControllerCancelV1Responses = {
 
 export type LentRecordsControllerCancelV1Response =
   LentRecordsControllerCancelV1Responses[keyof LentRecordsControllerCancelV1Responses];
+
+export type BorrowedRecordsControllerListRecordsV1Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'borrowed' | 'closed';
+    purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/borrowed-records';
+};
+
+export type BorrowedRecordsControllerListRecordsV1Responses = {
+  200: BorrowedRecordPage;
+};
+
+export type BorrowedRecordsControllerListRecordsV1Response =
+  BorrowedRecordsControllerListRecordsV1Responses[keyof BorrowedRecordsControllerListRecordsV1Responses];
+
+export type BorrowedRecordsControllerRecordV1Data = {
+  body: RecordBorrowedDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/borrowed-records';
+};
+
+export type BorrowedRecordsControllerRecordV1Responses = {
+  201: BorrowedRecordEnvelope;
+};
+
+export type BorrowedRecordsControllerRecordV1Response =
+  BorrowedRecordsControllerRecordV1Responses[keyof BorrowedRecordsControllerRecordV1Responses];
+
+export type BorrowedRecordsControllerExportRecordsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'borrowed' | 'closed';
+    purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/borrowed-records/export';
+};
+
+export type BorrowedRecordsControllerExportRecordsV1Responses = {
+  200: unknown;
+};
+
+export type BorrowedRecordsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}';
+};
+
+export type BorrowedRecordsControllerGetV1Responses = {
+  200: BorrowedRecordEnvelope;
+};
+
+export type BorrowedRecordsControllerGetV1Response =
+  BorrowedRecordsControllerGetV1Responses[keyof BorrowedRecordsControllerGetV1Responses];
+
+export type BorrowedRecordsControllerGiveBackV1Data = {
+  body: GiveBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/give-back';
+};
+
+export type BorrowedRecordsControllerGiveBackV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerGiveBackV1Response =
+  BorrowedRecordsControllerGiveBackV1Responses[keyof BorrowedRecordsControllerGiveBackV1Responses];
+
+export type BorrowedRecordsControllerLostOrDamagedV1Data = {
+  body: LostOrDamagedDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/lost-or-damaged';
+};
+
+export type BorrowedRecordsControllerLostOrDamagedV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerLostOrDamagedV1Response =
+  BorrowedRecordsControllerLostOrDamagedV1Responses[keyof BorrowedRecordsControllerLostOrDamagedV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

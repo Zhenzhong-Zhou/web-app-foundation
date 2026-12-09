@@ -203,6 +203,36 @@ describe('Organization deletion (e2e)', () => {
       .post(`/v1/lent-records/${record.id}/undo-close`)
       .send({ closeId: close.id, reason: 'Found it' })
       .expect(204);
+    // Another party's goods kept here, part given back and part lost
+    // (ADR-099, R7): its partner and its shelf both restrict their delete.
+    const borrowed = body<{
+      borrowedRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await org.agent
+        .post('/v1/borrowed-records')
+        .send({
+          partnerId,
+          purpose: 'to_use',
+          giveBackBy: '2099-12-31',
+          lines: [
+            { variantId: vitamin, quantity: '2', locationId: shelf },
+            { description: 'Analyser', quantity: '1', locationId: shelf },
+          ],
+        })
+        .expect(201),
+    ).borrowedRecord;
+    await org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/give-back`)
+      .send({ lines: [{ lineId: borrowed.lines[0].id, quantity: '1' }] })
+      .expect(204);
+    await org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/lost-or-damaged`)
+      .send({
+        lines: [{ lineId: borrowed.lines[1].id, quantity: '1' }],
+        whatHappened: 'Dropped',
+        ownerToldOn: '2020-01-01',
+      })
+      .expect(204);
     // A category under another, holding an item (ADR-092): the keys among
     // them refuse a delete, so closing must still take them all.
     const vitamins = body<{ category: { id: string } }>(

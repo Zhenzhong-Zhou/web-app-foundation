@@ -6,6 +6,7 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  borrowedRecords,
   type HomeLayout,
   lentRecords,
   memberships,
@@ -127,6 +128,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'borrowed',
       'production',
       'licences',
     ]);
@@ -160,7 +162,7 @@ describe('Home (e2e)', () => {
     expect(card(cards, 'lowStock')?.anyPoint).toBe(false);
     expect(
       cards.filter((entry) => entry.kind !== 'lowStock').map((e) => e.anyPoint),
-    ).toEqual(Array(12).fill(null));
+    ).toEqual(Array(13).fill(null));
   });
 
   it('counts confirmed purchases to receive as their list does, the overdue late', async () => {
@@ -707,6 +709,37 @@ describe('Home (e2e)', () => {
       })
       .expect(201);
 
+    // Borrowed (ADR-099, S16a): two still here, one past its day to give
+    // back; one given back whole; the Borrowed tab with Borrowed chosen,
+    // its Late the late.
+    const borrow = async () =>
+      body<{
+        borrowedRecord: { id: string; lines: { id: string }[] };
+      }>(
+        await agent
+          .post('/v1/borrowed-records')
+          .send({
+            partnerId: customer,
+            purpose: 'to_use',
+            giveBackBy: day(1),
+            lines: [
+              { description: 'Analyser', quantity: '1', locationId: shelf },
+            ],
+          })
+          .expect(201),
+      ).borrowedRecord;
+    const lateBorrowed = await borrow();
+    await db
+      .update(borrowedRecords)
+      .set({ giveBackBy: day(-2) })
+      .where(eq(borrowedRecords.id, lateBorrowed.id));
+    await borrow();
+    const givenBack = await borrow();
+    await agent
+      .post(`/v1/borrowed-records/${givenBack.id}/give-back`)
+      .send({ lines: [{ lineId: givenBack.lines[0].id, quantity: '1' }] })
+      .expect(204);
+
     /** A list's rows, all on one page. */
     async function rows<T>(path: string): Promise<T[]> {
       const answer = body<T[] | { entries: T[]; nextCursor: string | null }>(
@@ -737,6 +770,7 @@ describe('Home (e2e)', () => {
       toShipBack: '/v1/supplier-returns?status=open',
       waitingForSupplier: '/v1/supplier-returns?status=sent',
       lent: '/v1/lent-records?status=lent',
+      borrowed: '/v1/borrowed-records?status=borrowed',
       production: '/v1/production-orders?status=released',
       licences: '/v1/product-licences?expiring=true',
     };
@@ -749,6 +783,7 @@ describe('Home (e2e)', () => {
       expiring: `${opened.expiring}&expired=true`,
       licences: `${opened.licences}&expired=true`,
       lent: '/v1/lent-records?due=late',
+      borrowed: '/v1/borrowed-records?due=late',
     };
 
     const cards = await home(alpha);
@@ -780,6 +815,7 @@ describe('Home (e2e)', () => {
       toShipBack: 0,
       waitingForSupplier: 0,
       lent: 1,
+      borrowed: 1,
       production: 0,
       licences: 1,
     });
@@ -953,6 +989,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'borrowed',
     ]);
     // A card the member may not view is never counted: no statement reads
     // what only Licences expiring counts.
@@ -989,6 +1026,7 @@ describe('Home (e2e)', () => {
       'lowStock',
       'expiring',
       'lent',
+      'borrowed',
     ]);
     expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
       /\bsupplier_returns\b/,
@@ -1110,6 +1148,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'borrowed',
       'production',
       'licences',
     ]);
@@ -1337,6 +1376,7 @@ describe('Home (e2e)', () => {
         'production',
         'waitingForSupplier',
         'lent',
+        'borrowed',
         'toShipBack',
         'expiring',
         'invoicesToIssue',
@@ -1369,10 +1409,17 @@ describe('Home (e2e)', () => {
           'toShipBack',
           'waitingForSupplier',
           'lent',
+          'borrowed',
           'production',
           'licences',
         ],
-        hidden: ['drafts', 'toShipBack', 'waitingForSupplier', 'lent'],
+        hidden: [
+          'drafts',
+          'toShipBack',
+          'waitingForSupplier',
+          'lent',
+          'borrowed',
+        ],
         recent: true,
       });
     });
@@ -1419,6 +1466,7 @@ describe('Home (e2e)', () => {
         ['toShipBack', true],
         ['waitingForSupplier', true],
         ['lent', true],
+        ['borrowed', true],
         ['production', false],
         ['licences', false],
       ]);

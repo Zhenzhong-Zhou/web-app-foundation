@@ -6762,6 +6762,19 @@ them: one for a partner, and one for our own people.
   record's number, a link to its page. A role without See what is on
   hand and where finds no lent record. In Français: Bons de prêt, Bon de
   prêt; in 中文: 借出单.
+- **MC-4607** *(R7, R10, S16a)* The top bar's search, Recently opened
+  and Home know a borrowed record. With one borrowed from Pacific Labs,
+  its own number Loan 7731 kept on it: type its BW- number in the top
+  bar's search. Under Borrowed records, the number, Pacific Labs on its
+  second line, and no Show all; Loan 7731 finds it too. Open it, then
+  Home: Recently opened's first row reads Pacific Labs, "BW-… · Borrowed
+  record". Open Customise Home: Lent and
+  borrowed · Borrowed is listed after Lent and borrowed · Lent, hidden;
+  shown, it reads "Nothing borrowed" while no record is borrowed, and
+  with one its figure is the Borrowed tab's with Borrowed chosen. A role
+  without See what is on hand and where finds no borrowed record. In
+  Français: Bons d’emprunt, Bon d’emprunt, Emprunté, « Rien
+  d’emprunté »; in 中文: 借入单, 借入中, 没有借入的货.
 
 ## Regressions
 
@@ -10045,3 +10058,6 @@ first.
 - 2026-12-09: ADR-099, a lent record in the top bar's search, Recently
   opened and Movements' For: MC-4606 added; MC-4604 is now Home's tile
   Lent and borrowed · Lent; MC-3424's raise is now 8 to 9.
+- 2026-12-09: ADR-099, borrowed records in the top bar's search,
+  Recently opened and Home's tile Lent and borrowed · Borrowed: MC-4607
+  added.

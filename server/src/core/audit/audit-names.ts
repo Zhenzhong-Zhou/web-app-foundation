@@ -404,6 +404,18 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordDayMoved',
     defaultMessage: 'Day expected back moved',
   }),
+  'borrowed_record.created': t({
+    id: 'audit.action.borrowedRecordCreated',
+    defaultMessage: 'Borrowed goods recorded',
+  }),
+  'borrowed_record.given_back': t({
+    id: 'audit.action.borrowedRecordGivenBack',
+    defaultMessage: 'Given back',
+  }),
+  'borrowed_record.lost_or_damaged': t({
+    id: 'audit.action.borrowedRecordLostOrDamaged',
+    defaultMessage: 'Lost or damaged here',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',
@@ -514,6 +526,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
     id: 'audit.type.lentRecord',
     defaultMessage: 'Lent record',
   }),
+  borrowed_record: t({
+    id: 'audit.type.borrowedRecord',
+    defaultMessage: 'Borrowed record',
+  }),
   organization: t({
     id: 'audit.type.organization',
     defaultMessage: 'Organization',
@@ -556,6 +572,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   lent_records: t({
     id: 'audit.type.lentRecords',
     defaultMessage: 'Lent records',
+  }),
+  borrowed_records: t({
+    id: 'audit.type.borrowedRecords',
+    defaultMessage: 'Borrowed records',
   }),
   inventory: t({ id: 'audit.type.inventory', defaultMessage: 'Inventory' }),
   reorder_points: t({

@@ -168,7 +168,8 @@ leave how it matches to this file. How this file is kept is in the
   every kind and opens one.** It does not search the page's text, which the
   browser's Find does. The kinds come in a fixed order, Orders, Invoices,
   Credit notes, Lots, Items, Partners, Production runs, Returns, Supplier
-  returns and Lent records, at most five of each, under each kind's name.
+  returns, Lent records and Borrowed records, at most five of each, under
+  each kind's name.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
   [test](../../server/test/lookup.e2e-spec.ts) "groups what it finds by kind, the exact match first" ·
   [test](../../server/test/lookup.e2e-spec.ts) "brings five of each kind that matches more, in each kind's order" ·
@@ -486,7 +487,9 @@ leave how it matches to this file. How this file is kept is in the
   stands on their second line, "Pacific Extracts · Waiting for the
   supplier"; lent records with See what is on hand and where, found by
   their number or the holder's own, such as a repair shop's ticket, the
-  holder on their second line, a partner or our own people's words. A
+  holder on their second line, a partner or our own people's words; and
+  borrowed records with See what is on hand and where, found by their
+  number or the owner's own, the owner on their second line. A
   kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
@@ -500,6 +503,7 @@ leave how it matches to this file. How this file is kept is in the
   [test](../../client/e2e/search.spec.ts) "finds a supplier return from the top bar by the supplier’s number, with its supplier and where it stands, and opens its page (ADR-098, R8)" ·
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)" ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a borrowed record by ours or the owner’s number, its owner beside it, only with stock.view and never across organizations (A3)" ·
   [test](../../client/src/search/lookup-box.test.tsx) "reads a lent record by its holder and opens its page, with no Show all yet (ADR-099, R10)" ·
   partly tested ·
   MC-4411 · MC-4606

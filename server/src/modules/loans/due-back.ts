@@ -2,7 +2,10 @@ import { type SQL, sql } from 'drizzle-orm';
 
 import { addDays, daysBetween } from '../../common/today';
 import type { Transaction } from '../../database/database.module';
-import type { LentRecordStatus } from '../../database/schema';
+import type {
+  BorrowedRecordStatus,
+  LentRecordStatus,
+} from '../../database/schema';
 import { shortDated } from '../stock/not-expired';
 
 /**
@@ -66,4 +69,37 @@ export function daysLateOf(
 ): number | null {
   if (status !== 'lent' || expectedBack >= today) return null;
   return daysBetween(expectedBack, today);
+}
+
+/**
+ * Late to give back (ADR-099, R7, as R6): borrowed, and its day to give
+ * back before the organization's today, on the record aliased `b`; so late
+ * the day after its day, never on it. The Borrowed tab's Late, its counts
+ * and Home's Borrowed read this one condition.
+ */
+export function lateBorrowed(today: string): SQL {
+  return sql`(b.status = 'borrowed' and b.give_back_by < ${today}::date)`;
+}
+
+/**
+ * Due to give back within 7 days (ADR-099, R7, E2): borrowed, its day to
+ * give back today or in the 7 days after, on the record aliased `b`.
+ */
+export function dueSoonBorrowed(today: string): SQL {
+  return sql`(b.status = 'borrowed'
+    and b.give_back_by between ${today}::date and ${addDays(today, 7)}::date)`;
+}
+
+/**
+ * While borrowed, the days since the day to give back, as the Borrowed
+ * tab's Late reads it: null on the day itself and before it, and once
+ * closed.
+ */
+export function daysLateToGiveBack(
+  status: BorrowedRecordStatus,
+  giveBackBy: string,
+  today: string,
+): number | null {
+  if (status !== 'borrowed' || giveBackBy >= today) return null;
+  return daysBetween(giveBackBy, today);
 }

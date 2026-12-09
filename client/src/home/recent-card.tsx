@@ -42,8 +42,9 @@ const ICONS: Record<RecentKind, SvgIconComponent> = {
   priceList: SellOutlined,
   // Returns' own, where To suppliers lists it (ADR-098).
   supplierReturn: AssignmentReturnOutlined,
-  // Home's Lent tile's (ADR-099).
+  // Home's Lent and Borrowed tiles' (ADR-099).
   lentRecord: SwapHorizOutlined,
+  borrowedRecord: SwapHorizOutlined,
 };
 
 /**
@@ -62,6 +63,7 @@ const NUMBERED: Record<RecentKind, boolean> = {
   priceList: false,
   supplierReturn: true,
   lentRecord: true,
+  borrowedRecord: true,
 };
 
 /**

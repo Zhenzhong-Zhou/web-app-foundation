@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import {
   boms,
+  borrowedRecords,
   creditNotes,
   exchangeRates,
   invoices,
@@ -196,6 +197,18 @@ const RESOLVERS: Record<string, Resolver> = {
         );
       return row && `${row.partnerName ?? row.whoAndWhere} · ${row.number}`;
     }),
+
+  // The owner and the number, as a supplier return is named (ADR-099, R7).
+  borrowed_record: async (db, id) => {
+    const [row] = await db.selectJoined(
+      borrowedRecords,
+      partners,
+      eq(partners.id, borrowedRecords.partnerId),
+      { partnerName: partners.name, number: borrowedRecords.number },
+      eq(borrowedRecords.id, id),
+    );
+    return row && `${row.partnerName} · ${row.number}`;
+  },
 
   /**
    * organizations is the tenant root and has no organization_id, so
