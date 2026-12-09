@@ -135,6 +135,16 @@ const mutedAsMain = (theme: Theme) => ({
 });
 
 /**
+ * A picker's option and a menu's entry under a finger (ADR-090, amended
+ * December 2026; S6a): 44 px on a tablet, and on a phone MUI's own 48,
+ * which a least height of 44 would lower.
+ */
+const fingertip = (theme: Theme) => ({
+  minHeight: 44,
+  [theme.breakpoints.down('sm')]: { minHeight: 48 },
+});
+
+/**
  * CSS variables rather than runtime palette switching: the mode changes by
  * swapping a class on <html>, so nothing re-renders and there is no flash of
  * the wrong theme mid-toggle.
@@ -492,10 +502,11 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      *
      * An option and a menu's entry a fingertip tall on touch at every
      * width (ADR-090, amended December 2026): MUI gives 48 px below 600
-     * and 36 above it, so a tablet's every picker was short. At least,
-     * so an option of two lines, or Larger text, grows past it. Set on
-     * the listbox, whose own rule for an option comes after the option's
-     * and would win.
+     * and 36 above it, so a tablet's every picker was short. 44 on a
+     * tablet; a phone keeps MUI's 48, so the rule lowers nothing a phone
+     * had (S6a). At least, so an option of two lines, or Larger text,
+     * grows past it. Set on the listbox, whose own rule for an option
+     * comes after the option's and would win.
      */
     MuiAutocomplete: {
       defaultProps: {
@@ -505,16 +516,16 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
         option: ({ theme }) => ({
           '&.Mui-focused, &[aria-selected="true"]': mutedAsMain(theme),
         }),
-        listbox: {
-          [`& .${autocompleteClasses.option}`]: { [TOUCH]: { minHeight: 44 } },
-        },
+        listbox: ({ theme }) => ({
+          [`& .${autocompleteClasses.option}`]: { [TOUCH]: fingertip(theme) },
+        }),
       },
     },
     MuiMenuItem: {
       styleOverrides: {
         root: ({ theme }) => ({
           '&.Mui-focusVisible': mutedAsMain(theme),
-          [TOUCH]: { minHeight: 44 },
+          [TOUCH]: fingertip(theme),
         }),
       },
     },

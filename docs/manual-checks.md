@@ -2670,7 +2670,8 @@ Paper is checked first because it must not change at all.
   Language), a switch (Add item's Track lot numbers), a menu's entry
   (a lot row's Actions) and every picker's options on a tablet as on a
   phone (New order's Supplier, open, a long name's option taller over
-  two lines), are at least 44px tall, set once in the theme; with a
+  two lines), are at least 44px tall, set once in the theme, a menu's
+  entry and a picker's option 48px on a phone, as before; with a
   mouse, 36px, each as it was (#170).
   No text a person reads to decide by is under 14 px (DevTools): the top
   bar's words, a field's hint, a status chip, a quick filter and its
@@ -9913,3 +9914,5 @@ first.
 - 2026-12-08: ADR-090, amended for #160 and #798 (R8): Ship's refusal of
   more than was ordered and Release's shortage in a place's lots write
   their quantities as the page does: MC-R132 walks both.
+- 2026-12-08: ADR-090's review (S6a), a menu's entry and a picker's
+  option keep 48 px on a phone, 44 on a tablet: MC-1542 extended.

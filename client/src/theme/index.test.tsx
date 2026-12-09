@@ -340,6 +340,19 @@ describe('the least heights on touch', () => {
     },
   );
 
+  // A phone keeps MUI's own 48 px for these two, a tablet 44 (S6a): the
+  // least height lowered nothing a phone had.
+  it.each([
+    ['a picker’s option', 'MuiAutocomplete', 'listbox', [OPTION, TOUCH]],
+    ['a menu’s entry', 'MuiMenuItem', 'root', [TOUCH]],
+  ])('keeps %s at 48 px below 600 px', (_part, component, slot, path) => {
+    expect(sizesIn(overrideOf(component, slot))).toContainEqual({
+      path: [...path, theme.breakpoints.down('sm')],
+      key: 'minHeight',
+      value: 48,
+    });
+  });
+
   it('gives a switch’s thumb a round target of 44 px under a finger', () => {
     // MUI's thumb is 20 px; its button's padding makes the target.
     expect(sizesIn(overrideOf('MuiSwitch', 'switchBase'))).toEqual([

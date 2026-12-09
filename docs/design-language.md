@@ -557,8 +557,9 @@ and the places #337 names, each when its trigger comes.
     `lot-fields.tsx`, `movement-finder.tsx` and
     `new-supplier-return-dialog.tsx`; the partner picker's own line went
     with it. The component library gives an option 48 px below 600 and
-    36 px above, so on a tablet all of them were short; on a phone by
-    touch they are now 44, not 48.
+    36 px above, so on a tablet all of them were short. On a tablet they
+    are now 44; a phone keeps the 48, as a menu's entry does, so the
+    least height lowers nothing a phone had.
   - **Under a mouse nothing changes:** compact rows, targets of at least
     24 px. `pointer: coarse` reads the main pointer, so a touch laptop or
     a tablet with a mouse can get the other density; a choice per person
