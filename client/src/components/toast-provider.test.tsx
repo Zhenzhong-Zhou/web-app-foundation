@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { themeFor } from '../theme';
 import { ToastProvider } from './toast-provider';
+import { UndoSnackbar } from './undo-snackbar';
 import { useToast } from './use-toast';
 
 function Save() {
@@ -284,5 +285,36 @@ describe('ToastProvider, the room it takes', () => {
 
     expect(watched).toHaveLength(1);
     expect(watched[0]).toContainElement(confirmation);
+  });
+});
+
+/**
+ * Undo's message and a confirmation shown at once are stacked, one above
+ * the other in the provider's one place, never one over the other, and
+ * neither replaces the other (ADR-090's review, finding 9).
+ */
+describe('ToastProvider, with Undo’s message', () => {
+  it('stacks a confirmation and Undo’s message in its one place', async () => {
+    render(
+      <ToastProvider>
+        <Save />
+        <UndoSnackbar
+          open
+          onClose={() => undefined}
+          message="Image removed"
+          undoLabel="Undo"
+          onUndo={() => undefined}
+        />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const confirmation = await screen.findByText('Order raised');
+    const undone = screen.getByText('Image removed');
+    const stack = (element: HTMLElement) =>
+      element.closest<HTMLElement>('[data-foot-messages]');
+    expect(stack(confirmation)).not.toBeNull();
+    expect(stack(undone)).toBe(stack(confirmation));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
   });
 });

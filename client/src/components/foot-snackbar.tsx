@@ -1,7 +1,9 @@
 import { Snackbar, type SnackbarProps } from '@mui/material';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ABOVE_THE_FOOT, useMessageFoot } from '../layout/foot-room';
+import { FootStackContext } from './toast-context';
 
 /**
  * A message at the foot of the screen, every one drawn by this (ADR-090,
@@ -16,6 +18,10 @@ import { ABOVE_THE_FOOT, useMessageFoot } from '../layout/foot-room';
  * - Above whatever is pinned at the foot, a list's bar or an open
  *   dialog's buttons, and saying how much room it takes, so a list with a
  *   bar makes room for it (layout/foot-room.ts).
+ * - In one place with every other: under the provider, drawn in its
+ *   stack, which places them all and says their room, so Undo's message
+ *   and a confirmation shown at once stack, neither over the other nor
+ *   replacing it (ADR-090's review, finding 9).
  *
  * Its buttons are a fingertip each way on touch by the theme's own
  * buttons, as everywhere.
@@ -27,7 +33,7 @@ export function FootSnackbar({
   onBlur,
   onMouseEnter,
   onMouseLeave,
-  stacked = false,
+  stacked: inTheStack = false,
   sx,
   ...props
 }: SnackbarProps & {
@@ -51,10 +57,14 @@ export function FootSnackbar({
     }
   }
   // On the page from its opening until it has gone.
+  // Under the provider, drawn in its stack, which places it and says its
+  // room (finding 9); outside one, a unit test's, in a place of its own.
+  const place = useContext(FootStackContext);
+  const stacked = inTheStack || place !== null;
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   useMessageFoot(stacked ? null : element);
 
-  return (
+  const snackbar = (
     <Snackbar
       {...props}
       ref={setElement}
@@ -84,4 +94,5 @@ export function FootSnackbar({
       ]}
     />
   );
+  return place && !inTheStack ? createPortal(snackbar, place) : snackbar;
 }

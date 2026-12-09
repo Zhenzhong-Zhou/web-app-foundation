@@ -3239,6 +3239,10 @@ Paper is checked first because it must not change at all.
     seconds, as Home's and the gallery's do, since the change settles as
     it goes; its ×, a fingertip each way, ends it at once. In an item's
     gallery, Remove an image, then ×: the image is gone after a reload.
+  - **Two at once stack.** On an item's page with images, Remove one,
+    then at once Set a reorder point and save it, inside Undo's 10
+    seconds: the confirmation stands above Undo's message, neither over
+    the other, and Undo still undoes.
 - **MC-1579** *(ADR-090, amended December 2026, R4; #543, #486)* A save
   says so, on a phone, as the demo Owner on Your account: Language comes
   first, above your name, and under it "Saves as soon as you choose.",
@@ -9942,3 +9946,5 @@ first.
   extended.
 - 2026-12-08: ADR-090's review (finding 1), Language first on Your
   account, above the name its grey Save submits: MC-1579 extended.
+- 2026-12-08: ADR-090's review (finding 9), messages shown at once stack
+  in the provider's one place: MC-1578 extended.

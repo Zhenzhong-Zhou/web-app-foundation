@@ -1,4 +1,4 @@
-import { Alert, Button, Stack } from '@mui/material';
+import { Alert, Box, Button, Stack } from '@mui/material';
 import { type ReactNode, useCallback, useState } from 'react';
 
 import { ABOVE_THE_FOOT, useMessageFoot } from '../layout/foot-room';
@@ -6,6 +6,7 @@ import { rem } from '../theme/rem';
 import { FootSnackbar } from './foot-snackbar';
 import { ReferencesWhole } from './reference';
 import {
+  FootStackContext,
   type ShowToast,
   type ToastAction,
   ToastContext,
@@ -46,6 +47,8 @@ export function ToastProvider({
   // measured here alone: the confirmation in it is `stacked`.
   const [stack, setStack] = useState<HTMLDivElement | null>(null);
   useMessageFoot(stack);
+  // Where every other message at the foot is drawn, in the same stack.
+  const [others, setOthers] = useState<HTMLDivElement | null>(null);
 
   // Stable across renders, so every consumer of the context does not
   // re-render each time a toast opens or closes.
@@ -63,13 +66,19 @@ export function ToastProvider({
 
   return (
     <ToastContext.Provider value={show}>
-      {children}
+      <FootStackContext.Provider value={others}>
+        {children}
+      </FootStackContext.Provider>
 
       {/* Where MUI puts a snackbar at the bottom left, for both, above
           what is pinned at the foot. */}
       <Stack
         ref={setStack}
+        data-foot-messages
         spacing={1}
+        // A gap, not margins, so the place below the confirmation, which
+        // draws no box of its own, spaces what is drawn in it too.
+        useFlexGap
         sx={{
           position: 'fixed',
           zIndex: 'snackbar',
@@ -124,6 +133,10 @@ export function ToastProvider({
             ))}
           </Alert>
         </FootSnackbar>
+        {/* Undo's message, a refusal: every other message at the foot,
+            drawn here through FootStackContext. No box of its own, so an
+            empty one takes no room. */}
+        <Box ref={setOthers} sx={{ display: 'contents' }} />
         {foot}
       </Stack>
     </ToastContext.Provider>

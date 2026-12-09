@@ -406,6 +406,10 @@ Each with what holds it in the code today, or the issue that will.
     settles it at once, as the time would.
   - **Any message's timer waits** while the pointer or focus is on it,
     and runs again once both have left.
+  - **Messages shown at once stack** in one place, the toast provider's,
+    a confirmation above Undo's message or a refusal, and what stays
+    until closed below them: none covers another, and none replaces
+    another (ADR-090's review, finding 9).
   - **It never covers what is pinned at the foot.** What is pinned sets
     one offset, `--pinned-foot`, as the top bar sets `--bar-height`
     (`client/src/layout/foot-room.ts`): Reorder's bar of chosen items,
