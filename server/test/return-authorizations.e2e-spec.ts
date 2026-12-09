@@ -211,11 +211,15 @@ describe('Return authorizations (e2e)', () => {
         })
         .expect(201);
 
-      await raise(org, s, {
+      const refused = await raise(org, s, {
         lines: [
           { lineId: s.capsulesLine, quantity: '5', resolution: 'credit' },
         ],
       }).expect(409);
+      // What it holds as the page writes it (ADR-090's review, S4a).
+      expect(body<{ message: string }>(refused).message).toBe(
+        'The customer holds 4 of FOCUS-60CT — shipped less returned — so no more can be authorized to come back',
+      );
 
       await raise(org, s, {
         lines: [

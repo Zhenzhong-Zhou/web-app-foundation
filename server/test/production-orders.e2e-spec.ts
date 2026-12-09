@@ -729,7 +729,10 @@ describe('Production orders (e2e)', () => {
         })
         .expect(400);
 
-      expect((res.body as { message: string }).message).toContain('add up to');
+      // Both as the page writes them (ADR-090's review, S4a).
+      expect((res.body as { message: string }).message).toBe(
+        'The lots chosen for BLEND-T add up to 100, but 2400 is needed',
+      );
       expect(await byLot(s.blend, s.wip)).toEqual({});
     });
 

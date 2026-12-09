@@ -1006,8 +1006,9 @@ describe('Start tracking lots (e2e)', () => {
       expect(message(over)).toBe(
         said('en', 'orders.moreSkuFromBefore', {
           sku: 'BOTTLE-A60',
-          shipped: '30.0000',
-          returned: '10.0000',
+          // As the page writes them (ADR-090's review, S4a).
+          shipped: '30',
+          returned: '10',
         }),
       );
       expect(await moved(w, 'return')).toEqual(before);

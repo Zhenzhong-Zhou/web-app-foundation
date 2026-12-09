@@ -732,7 +732,12 @@ export async function assertPickedLots(
           defaultMessage:
             'The lots chosen for {sku} add up to {total}, but {expected} is needed',
         },
-        { sku, total: check.total, expected },
+        // As the page writes them, 100 not 100.0000 (ADR-090's review).
+        {
+          sku,
+          total: readableQuantity(check.total),
+          expected: readableQuantity(expected),
+        },
       ),
     );
   }
