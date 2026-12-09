@@ -392,12 +392,12 @@ file is kept is in the [README](README.md).
   already expired, and one whose day is the new day, get none.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview and the save, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads; an expired lot and a lot whose day is the new day get none (S12a)"
-- **Home's Lent and borrowed** counts the lent records the list shows
-  with Lent chosen, and their late by the list's own Late, lent and
-  borrowed apart; hidden until shown, its late still in the panel of
-  what is late.
+- **Home's tile Lent and borrowed · Lent** counts the lent records the
+  list shows with Lent chosen, the one filter it opens, and their late
+  by the list's own Late; a record to hand over is not counted, since
+  the list has a filter of its own for it. Hidden until shown.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent and borrowed by the list’s own Lent and Late, lent and borrowed apart, hidden until shown (S1a)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent by the one filter it opens, the list with Lent chosen, and its late by the list’s Late; hidden until shown (S16a)"
 - **Movements words a record's moves by what they did,** Moved: lent,
   Moved: taken back, and each undo's, and filters by the record. A lot's
   Where it is now names, at the holder's place, each record its goods
@@ -405,9 +405,21 @@ file is kept is in the [README](README.md).
   many.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)"
-- **The list is stock.view; Move the day is stock.move.**
+- **Movements names a record's move For the record,** a link to its
+  page, for every reader of Movements; the top bar's search finds a
+  record by its number or the holder's own, and Recently opened
+  remembers one, named by its holder.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "names the lent record as the document of each of its moves, and its export’s For, for a reader of Movements with stock.view alone" ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "remembers a lent record opened, named by its number and its holder, for whoever may still see it (A3)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "reads a lent record’s move For the record, a link to its page (ADR-099)" ·
+  [test](../../client/src/home/recent-card.test.tsx) "holds a lent record opened, its holder first, its number and kind after" ·
+  MC-4606
+- **The list, its search in the top bar and Recently opened are
+  stock.view; Move the day is stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
 
 ## A code's figures
 

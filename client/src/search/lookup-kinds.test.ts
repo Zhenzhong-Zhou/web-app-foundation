@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LookupResult } from '../api/types.gen';
-import { listOf, pathOf } from './lookup-kinds';
+import { isKnownKind, listOf, pathOf } from './lookup-kinds';
 
 describe('where an item opens', () => {
   it('opens its page under Items', () => {
@@ -25,5 +25,22 @@ describe('where a supplier return opens', () => {
     expect(listOf('supplierReturn', 'SR-000007')).toBe(
       '/return-authorizations?tab=suppliers&search=SR-000007',
     );
+  });
+});
+
+describe('where a lent record opens', () => {
+  it('opens its own page, with no Show all until its list is drawn (ADR-099, R8)', () => {
+    const result = { id: 'lr-1' } as LookupResult;
+
+    expect(pathOf('lentRecord', result)).toBe('/lent-records/lr-1');
+    expect(listOf('lentRecord', 'LN-000001')).toBeNull();
+  });
+});
+
+describe('a kind this build does not know', () => {
+  it('is told apart from the kinds it knows (ADR-099, S14a)', () => {
+    expect(isKnownKind('consignment')).toBe(false);
+    expect(isKnownKind('lentRecord')).toBe(true);
+    expect(isKnownKind('lot')).toBe(true);
   });
 });

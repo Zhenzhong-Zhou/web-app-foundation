@@ -31,25 +31,6 @@ export class HomeCard {
    * told apart from nothing watched (ADR-085); null on every other tile.
    */
   anyPoint!: boolean | null;
-  /**
-   * Lent and borrowed's two halves (ADR-099, S1a): lent records and
-   * borrowed records apart, since whoever acts on each differs; the
-   * tile's count and late are theirs added. Null on every other tile.
-   */
-  parts!: HomeCardParts | null;
-}
-
-/** One half of Lent and borrowed: its records open, and the late among them. */
-export class HomeCardPart {
-  count!: number;
-  late!: number;
-}
-
-export class HomeCardParts {
-  /** Lent, handed over and not closed; late back by the list's Late. */
-  lent!: HomeCardPart;
-  /** Borrowed, not given back; late to give back. */
-  borrowed!: HomeCardPart;
 }
 
 /** Which getting-started steps the organization has done. */

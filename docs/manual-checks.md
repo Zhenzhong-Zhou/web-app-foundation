@@ -4999,13 +4999,13 @@ as [`docs/runbooks/render.md`, "Deploys"](runbooks/render.md#deploys-adr-081), h
   next deploy on, coming back to the Orders tab shows New version beside
   Help (MC-3401), Inventory from the rail loads in full, and Help's foot
   names the commit `/api/health` names (MC-3405). A deploy that raises the
-  API revision, as ADR-098's supplier returns do from 7 to 8, the top
-  bar's search and Recently opened gaining a kind: leave a third tab on
-  Home with Recently opened showing before the push. Back in it once the
-  static site is out, the amber banner asks it to reload (MC-3404);
-  Reload, once: Home, its Recently opened, and the top bar's search
-  finding a supplier return by its number, and no banner, and switching
-  away and back asks nothing more.
+  API revision, as ADR-099's lent records do from 8 to 9, the top
+  bar's search, Recently opened and Movements' document gaining a kind:
+  leave a third tab on Home with Recently opened showing before the
+  push. Back in it once the static site is out, the amber banner asks
+  it to reload (MC-3404); Reload, once: Home, its Recently opened, and
+  the top bar's search finding a lent record by its number, and no
+  banner, and switching away and back asks nothing more.
 - **MC-3425** *(ADR-081)* Deploy by hand. Once merged, since GitHub offers
   Run workflow only for a workflow on the default branch: Actions → Deploy
   → Run workflow, on `main`. Its first step names the commit already live
@@ -6736,12 +6736,13 @@ them: one for a partner, and one for our own people.
   own. Register a new organization, add one site, Main, and lend goods
   from it to a partner: Raise an order, Buying, and Deliver to still
   starts at Main, with Not chosen and Main the only choices.
-- **MC-4604** *(S1a)* Home's Lent and borrowed waits hidden. As the
-  demo Owner, open Customise Home: Lent and borrowed is listed after
-  Waiting for the supplier, hidden. Show it and press Done: the tile
-  reads "Nothing lent or borrowed" while no record is lent. In
-  Français: Prêts et emprunts, « Rien de prêté ni d’emprunté »; in
-  中文: 借出与借入, 没有借出或借入的货. Hide it again.
+- **MC-4604** *(S16a)* Home's Lent and borrowed · Lent waits hidden. As
+  the demo Owner, open Customise Home: Lent and borrowed · Lent is listed
+  after Waiting for the supplier, hidden. Show it and press Done: the
+  tile reads "Nothing lent" while no record is lent; with records lent,
+  its figure is the list's with Lent chosen, a record still to hand over
+  not counted. In Français: Prêts et emprunts · Prêté, « Rien de
+  prêté »; in 中文: 借出与借入 · 借出中, 没有借出中的货. Hide it again.
 - **MC-4605** *(R10)* Movements says what a lent record's moves did.
   With a record handed over, taken back in part, and that take-back
   undone, open Movements: the hand-over reads Moved: lent, the
@@ -6749,6 +6750,18 @@ them: one for a partner, and one for our own people.
   From → to naming the holder's place; a close undone reads Corrected:
   close undone. Export: the Reason column says the same. In 中文: 借出,
   已取回, 已撤回取回, 已撤回结清.
+- **MC-4606** *(R10, S14a)* The top bar's search, Recently opened and
+  Movements know a lent record. With one lent to Acme Retail, the
+  holder's own number REP-4471 kept on it, and one lent to our own
+  people: type the first's LN- number in the top bar's search. Under
+  Lent records, the number, Acme Retail on its second line, and no Show
+  all; REP-4471 finds it too, and the second's number has the words
+  saying who of our people holds it. Open the first, then Home:
+  Recently opened's first row reads Acme Retail, "LN-… · Lent record",
+  and opens the record. On Movements, the hand-over's For is the
+  record's number, a link to its page. A role without See what is on
+  hand and where finds no lent record. In Français: Bons de prêt, Bon de
+  prêt; in 中文: 借出单.
 
 ## Regressions
 
@@ -10029,3 +10042,6 @@ first.
   others, and a site of our own: section 46, MC-4601 to MC-4603.
 - 2026-12-09: ADR-099's reads: Home's Lent and borrowed, and Movements'
   words for a lent record's moves: section 46, MC-4604 and MC-4605.
+- 2026-12-09: ADR-099, a lent record in the top bar's search, Recently
+  opened and Movements' For: MC-4606 added; MC-4604 is now Home's tile
+  Lent and borrowed · Lent; MC-3424's raise is now 8 to 9.

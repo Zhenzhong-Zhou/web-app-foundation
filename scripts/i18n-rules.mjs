@@ -333,6 +333,7 @@ const SAME_AS_ENGLISH = [
       "products.lots",
       "recent.kind.lot",
       "search.kind.lot",
+      "search.kindOne.lot",
     ],
   ],
   [

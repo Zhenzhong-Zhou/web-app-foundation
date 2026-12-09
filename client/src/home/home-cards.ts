@@ -98,10 +98,7 @@ const TITLES = defineMessages<HomeKind>({
     id: 'supplierReturns.status.sent',
     defaultMessage: 'Waiting for the supplier',
   },
-  lentAndBorrowed: {
-    id: 'home.card.lentAndBorrowed',
-    defaultMessage: 'Lent and borrowed',
-  },
+  lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
   production: {
     id: 'production.status.released',
     defaultMessage: 'In progress',
@@ -148,10 +145,7 @@ const EMPTY = defineMessages<HomeKind>({
     id: 'home.empty.waitingForSupplier',
     defaultMessage: 'No returns waiting for a supplier',
   },
-  lentAndBorrowed: {
-    id: 'home.empty.lentAndBorrowed',
-    defaultMessage: 'Nothing lent or borrowed',
-  },
+  lent: { id: 'home.empty.lent', defaultMessage: 'Nothing lent' },
   production: {
     id: 'home.empty.production',
     defaultMessage: 'No runs in progress',
@@ -176,6 +170,14 @@ const RETURNS_LISTS = defineMessages({
   suppliers: {
     id: 'supplierReturns.list.label',
     defaultMessage: 'Returns to suppliers',
+  },
+});
+
+/** Lent and borrowed, the page of lent and borrowed records (ADR-099). */
+const LENT_AND_BORROWED = defineMessages({
+  page: {
+    id: 'home.card.lentAndBorrowed',
+    defaultMessage: 'Lent and borrowed',
   },
 });
 
@@ -392,12 +394,13 @@ export const CARDS: Record<HomeKind, CardMeta> = {
     icon: PendingActionsOutlined,
     list: '/return-authorizations?tab=suppliers&status=sent',
   },
-  // Lent and borrowed (ADR-099, S1a): hidden until shown. The server
-  // counts it, lent and borrowed apart (parts), so the panel of what is
-  // late can say each; its late lines and its list come with its screens.
-  lentAndBorrowed: {
-    title: TITLES.lentAndBorrowed,
-    empty: EMPTY.lentAndBorrowed,
+  // Lent and borrowed · Lent (ADR-099, S16a): the Lent tab with Lent
+  // chosen, one filter whose rows are its count, as every tile opens.
+  // Hidden until shown. Its late line and its list come with its screens.
+  lent: {
+    title: TITLES.lent,
+    page: LENT_AND_BORROWED.page,
+    empty: EMPTY.lent,
     icon: SwapHorizOutlined,
     list: '/lent-records?status=lent',
   },

@@ -1876,7 +1876,7 @@ export type RecordedMovementEnvelope = {
 };
 
 export type MovementDocument = {
-  kind: 'run' | 'order' | 'supplierReturn';
+  kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord';
   id: string;
   number: string | null;
 };
@@ -2536,6 +2536,7 @@ export type LookupGroup = {
     | 'lot'
     | 'order'
     | 'supplierReturn'
+    | 'lentRecord'
     | 'creditNote'
     | 'returnAuthorization'
     | 'item'
@@ -2609,18 +2610,9 @@ export type Welcome = {
   items: Array<WelcomeItem>;
 };
 
-export type HomeCardPart = {
-  count: number;
-  late: number;
-};
-
-export type HomeCardParts = {
-  lent: HomeCardPart;
-  borrowed: HomeCardPart;
-};
-
 export type HomeCard = {
   kind:
+    | 'lent'
     | 'production'
     | 'expiring'
     | 'toShip'
@@ -2632,17 +2624,16 @@ export type HomeCard = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
-    | 'lentAndBorrowed'
     | 'licences';
   hidden: boolean;
   count: number;
   late: number;
   anyPoint: boolean | null;
-  parts: HomeCardParts | null;
 };
 
 export type HomeDefaultLayout = {
   order: Array<
+    | 'lent'
     | 'production'
     | 'expiring'
     | 'toShip'
@@ -2654,10 +2645,10 @@ export type HomeDefaultLayout = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
-    | 'lentAndBorrowed'
     | 'licences'
   >;
   hidden: Array<
+    | 'lent'
     | 'production'
     | 'expiring'
     | 'toShip'
@@ -2669,7 +2660,6 @@ export type HomeDefaultLayout = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
-    | 'lentAndBorrowed'
     | 'licences'
   >;
   recent: boolean;
@@ -2696,7 +2686,7 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
-    | 'lentAndBorrowed'
+    | 'lent'
     | 'production'
     | 'licences'
   >;
@@ -2711,7 +2701,7 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
-    | 'lentAndBorrowed'
+    | 'lent'
     | 'production'
     | 'licences'
   >;
@@ -2728,7 +2718,8 @@ export type RecentEntry = {
     | 'order'
     | 'product'
     | 'priceList'
-    | 'supplierReturn';
+    | 'supplierReturn'
+    | 'lentRecord';
   id: string;
   title: string | null;
   detail: string | null;
@@ -2749,7 +2740,8 @@ export type RecordOpenedDto = {
     | 'run'
     | 'return'
     | 'priceList'
-    | 'supplierReturn';
+    | 'supplierReturn'
+    | 'lentRecord';
   id: string;
 };
 

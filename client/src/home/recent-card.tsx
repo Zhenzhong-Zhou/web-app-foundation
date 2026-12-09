@@ -7,13 +7,19 @@ import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
+import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
 
 import { IconBadge } from '../components/icon-badge';
 import { api } from '../lib/api';
-import { RECENT_PATHS, type RecentEntry, type RecentKind } from '../lib/recent';
+import {
+  isKnownRecent,
+  RECENT_PATHS,
+  type RecentEntry,
+  type RecentKind,
+} from '../lib/recent';
 import {
   RECENT_KIND_LABELS,
   recentTitle,
@@ -36,15 +42,27 @@ const ICONS: Record<RecentKind, SvgIconComponent> = {
   priceList: SellOutlined,
   // Returns' own, where To suppliers lists it (ADR-098).
   supplierReturn: AssignmentReturnOutlined,
+  // Home's Lent tile's (ADR-099).
+  lentRecord: SwapHorizOutlined,
 };
 
-/** The kinds whose title is their number and whose detail is a partner. */
-const NUMBERED: ReadonlySet<RecentKind> = new Set([
-  'order',
-  'invoice',
-  'return',
-  'supplierReturn',
-]);
+/**
+ * Whether a kind's title is its number and its detail a partner, or our
+ * own people holding goods lent (ADR-099). Keyed by the kind, so a kind
+ * the server adds fails the build until it is said here (#825's 54).
+ */
+const NUMBERED: Record<RecentKind, boolean> = {
+  order: true,
+  invoice: true,
+  lot: false,
+  product: false,
+  partner: false,
+  run: false,
+  return: true,
+  priceList: false,
+  supplierReturn: true,
+  lentRecord: true,
+};
 
 /**
  * A row's two lines, the name before the code (the design language's
@@ -64,7 +82,7 @@ function linesOf(
           { code, kind },
         )
       : kind;
-  if (NUMBERED.has(entry.kind) && entry.detail) {
+  if (NUMBERED[entry.kind] && entry.detail) {
     // A draft invoice has no number yet: what it is, in its place.
     return {
       name: entry.detail,
@@ -80,7 +98,8 @@ function linesOf(
  * its name, its code and kind, and when; with Clear, which says what it
  * did and where Recently opened is turned off. Not a to-do, so not
  * counted with the tiles; and left out while empty, since an empty history
- * is not work done.
+ * is not work done. A kind this build does not know is left out
+ * (isKnownRecent).
  */
 export function RecentCard() {
   const intl = useIntl();
@@ -90,7 +109,7 @@ export function RecentCard() {
     let ignore = false;
     api<{ recent: RecentEntry[] }>(`/recent?limit=${ON_HOME}`)
       .then((response) => {
-        if (!ignore) setEntries(response.recent);
+        if (!ignore) setEntries(response.recent.filter(isKnownRecent));
       })
       .catch(() => undefined);
     return () => {

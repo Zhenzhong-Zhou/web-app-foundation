@@ -12181,7 +12181,7 @@
   "info": {
     "title": "web-app-foundation API",
     "description": "",
-    "version": "1.8",
+    "version": "1.9",
     "contact": {}
   },
   "tags": [],
@@ -18613,7 +18613,8 @@
             "enum": [
               "run",
               "order",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord"
             ]
           },
           "id": {
@@ -21727,6 +21728,7 @@
               "lot",
               "order",
               "supplierReturn",
+              "lentRecord",
               "creditNote",
               "returnAuthorization",
               "item",
@@ -21959,42 +21961,13 @@
           "items"
         ]
       },
-      "HomeCardPart": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "number"
-          },
-          "late": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "count",
-          "late"
-        ]
-      },
-      "HomeCardParts": {
-        "type": "object",
-        "properties": {
-          "lent": {
-            "$ref": "#/components/schemas/HomeCardPart"
-          },
-          "borrowed": {
-            "$ref": "#/components/schemas/HomeCardPart"
-          }
-        },
-        "required": [
-          "lent",
-          "borrowed"
-        ]
-      },
       "HomeCard": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
+              "lent",
               "production",
               "expiring",
               "toShip",
@@ -22006,7 +21979,6 @@
               "returnsOpen",
               "toShipBack",
               "waitingForSupplier",
-              "lentAndBorrowed",
               "licences"
             ]
           },
@@ -22024,16 +21996,6 @@
               "boolean",
               "null"
             ]
-          },
-          "parts": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HomeCardParts"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -22041,8 +22003,7 @@
           "hidden",
           "count",
           "late",
-          "anyPoint",
-          "parts"
+          "anyPoint"
         ]
       },
       "HomeDefaultLayout": {
@@ -22053,6 +22014,7 @@
             "items": {
               "type": "string",
               "enum": [
+                "lent",
                 "production",
                 "expiring",
                 "toShip",
@@ -22064,7 +22026,6 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
-                "lentAndBorrowed",
                 "licences"
               ]
             }
@@ -22074,6 +22035,7 @@
             "items": {
               "type": "string",
               "enum": [
+                "lent",
                 "production",
                 "expiring",
                 "toShip",
@@ -22085,7 +22047,6 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
-                "lentAndBorrowed",
                 "licences"
               ]
             }
@@ -22164,7 +22125,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
-                "lentAndBorrowed",
+                "lent",
                 "production",
                 "licences"
               ]
@@ -22187,7 +22148,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
-                "lentAndBorrowed",
+                "lent",
                 "production",
                 "licences"
               ]
@@ -22217,7 +22178,8 @@
               "order",
               "product",
               "priceList",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord"
             ]
           },
           "id": {
@@ -22276,7 +22238,8 @@
               "run",
               "return",
               "priceList",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord"
             ]
           },
           "id": {

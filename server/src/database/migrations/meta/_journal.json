@@ -757,6 +757,13 @@
       "when": 1796847556733,
       "tag": "0107_lent_day_moves",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796849606291,
+      "tag": "0108_recent_lent_records",
+      "breakpoints": true
     }
   ]
 }

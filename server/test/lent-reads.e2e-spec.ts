@@ -489,7 +489,7 @@ describe('Lent records read (e2e)', () => {
     expect(sooner.warnings).toEqual([]);
   });
 
-  it('counts Home’s Lent and borrowed by the list’s own Lent and Late, lent and borrowed apart, hidden until shown (S1a)', async () => {
+  it('counts Home’s Lent by the one filter it opens, the list with Lent chosen, and its late by the list’s Late; hidden until shown (S16a)', async () => {
     const w = await world();
     await lent(w, dayFrom(w.today, -2));
     await lent(w, dayFrom(w.today, -1));
@@ -497,34 +497,23 @@ describe('Lent records read (e2e)', () => {
     await raise(w, [{ variantId: w.stand, quantity: '1' }]);
 
     const home = body<{
-      cards: {
-        kind: string;
-        hidden: boolean;
-        count: number;
-        late: number;
-        parts: unknown;
-      }[];
+      cards: { kind: string }[];
       defaultLayout: { hidden: string[] };
     }>(await w.org.agent.get('/v1/home').expect(200));
-    const tile = home.cards.find((card) => card.kind === 'lentAndBorrowed');
-    const counts = (await list(w.org)).counts!;
+    const tile = home.cards.find((card) => card.kind === 'lent');
+    // The rows the tile opens, and those its late line opens.
+    const opened = await list(w.org, '?status=lent');
+    const late = await list(w.org, '?status=lent&due=late');
+    expect(opened.entries).toHaveLength(3);
+    expect(late.entries).toHaveLength(2);
     expect(tile).toEqual({
-      kind: 'lentAndBorrowed',
+      kind: 'lent',
       hidden: true,
-      count: counts.lent,
-      late: counts.late,
+      count: opened.entries.length,
+      late: late.entries.length,
       anyPoint: null,
-      parts: {
-        lent: { count: 3, late: 2 },
-        borrowed: { count: 0, late: 0 },
-      },
     });
-    expect(home.defaultLayout.hidden).toContain('lentAndBorrowed');
-    expect(
-      home.cards
-        .filter((card) => card.kind !== 'lentAndBorrowed')
-        .every((card) => card.parts === null),
-    ).toBe(true);
+    expect(home.defaultLayout.hidden).toContain('lent');
   });
 
   it('reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)', async () => {
@@ -632,5 +621,156 @@ describe('Lent records read (e2e)', () => {
       .from(lentRecords)
       .where(eq(lentRecords.id, record.id));
     expect(kept.expectedBack).toBe(dayFrom(w.today, 2));
+  });
+
+  describe('the lookup, Recently opened and Movements’ document (R10)', () => {
+    /** The top bar's lookup's groups, for `q`. */
+    async function lookup(agent: Org['agent'], q: string) {
+      return body<{
+        groups: {
+          kind: string;
+          results: {
+            id: string;
+            title: string;
+            detail: string | null;
+            status: string | null;
+            close: boolean;
+          }[];
+        }[];
+      }>(await agent.get(`/v1/lookup?q=${encodeURIComponent(q)}`).expect(200))
+        .groups;
+    }
+
+    it('finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)', async () => {
+      const w = await world();
+      const repair = body<{ lentRecord: { id: string; number: string } }>(
+        await w.org.agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: w.acme,
+            purpose: 'repair',
+            expectedBack: dayFrom(w.today, 10),
+            theirReference: 'REP-4471',
+            lines: [{ variantId: w.stand, quantity: '1' }],
+          })
+          .expect(201),
+      ).lentRecord;
+      const own = await raise(w, [{ variantId: w.stand, quantity: '1' }], {
+        whoAndWhere: 'Maria, sales car',
+      });
+
+      const byNumber = await lookup(w.org.agent, repair.number);
+      // Its series' prefix names its kind, so it comes first (ADR-073).
+      expect(byNumber[0].kind).toBe('lentRecord');
+      // The other record's number is a close match only, which the box
+      // shows only when nothing matches as typed (#654).
+      expect(byNumber[0].results.filter((result) => !result.close)).toEqual([
+        expect.objectContaining({
+          id: repair.id,
+          title: repair.number,
+          detail: 'Acme Retail',
+          status: 'to_hand_over',
+        }),
+      ]);
+      expect(
+        (await lookup(w.org.agent, 'REP-4471'))
+          .find((group) => group.kind === 'lentRecord')
+          ?.results.filter((result) => !result.close),
+      ).toEqual([expect.objectContaining({ id: repair.id })]);
+      expect(
+        (await lookup(w.org.agent, own.number))
+          .find((group) => group.kind === 'lentRecord')
+          ?.results.filter((result) => !result.close),
+      ).toEqual([
+        expect.objectContaining({ id: own.id, detail: 'Maria, sales car' }),
+      ]);
+
+      await customRole(app, w.org.organizationId, 'Orders only', [
+        'orders.view',
+      ]);
+      const orders = await addMember(
+        app,
+        w.org,
+        'orders@alpha.test',
+        'Orders only',
+      );
+      expect(
+        (await lookup(orders, repair.number)).some(
+          (group) => group.kind === 'lentRecord',
+        ),
+      ).toBe(false);
+      const beta = await world('beta');
+      expect(
+        (await lookup(beta.org.agent, repair.number)).some(
+          (group) => group.kind === 'lentRecord',
+        ),
+      ).toBe(false);
+    });
+
+    it('remembers a lent record opened, named by its number and its holder, for whoever may still see it (A3)', async () => {
+      const w = await world();
+      const record = await raise(w, [{ variantId: w.stand, quantity: '1' }]);
+
+      // recent_records_kind_check takes the kind (migration 0108).
+      await w.org.agent
+        .post('/v1/recent')
+        .send({ kind: 'lentRecord', id: record.id })
+        .expect(204);
+      const { recent } = body<{
+        recent: { kind: string; id: string; title: string; detail: string }[];
+      }>(await w.org.agent.get('/v1/recent').expect(200));
+      expect(recent[0]).toMatchObject({
+        kind: 'lentRecord',
+        id: record.id,
+        title: record.number,
+        detail: 'Acme Retail',
+      });
+
+      await customRole(app, w.org.organizationId, 'Orders only', [
+        'orders.view',
+      ]);
+      const orders = await addMember(
+        app,
+        w.org,
+        'orders@alpha.test',
+        'Orders only',
+      );
+      await orders
+        .post('/v1/recent')
+        .send({ kind: 'lentRecord', id: record.id })
+        .expect(403);
+    });
+
+    it('names the lent record as the document of each of its moves, and its export’s For, for a reader of Movements with stock.view alone', async () => {
+      const w = await world();
+      const record = await lent(w, dayFrom(w.today, 10));
+      await customRole(app, w.org.organizationId, 'Looker', ['stock.view']);
+      const looker = await addMember(app, w.org, 'looker@alpha.test', 'Looker');
+
+      for (const agent of [w.org.agent, looker]) {
+        const moves = body<{
+          entries: {
+            document: { kind: string; id: string; number: string } | null;
+          }[];
+        }>(
+          await agent
+            .get(`/v1/stock/movements?lentRecordId=${record.id}`)
+            .expect(200),
+        ).entries;
+        expect(moves.map((move) => move.document)).toEqual([
+          { kind: 'lentRecord', id: record.id, number: record.number },
+        ]);
+      }
+      // The export's For says the same.
+      const [header, row] = (
+        await looker
+          .get(`/v1/stock/movements/export?lentRecordId=${record.id}`)
+          .expect(200)
+      ).text
+        .trim()
+        .split('\n')
+        .map((line) => line.split(','));
+      expect(row[header.indexOf('For')]).toBe(record.number);
+    });
   });
 });

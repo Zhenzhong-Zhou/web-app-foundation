@@ -6,6 +6,7 @@ import type { Permission } from '../../core/authorization/permissions';
 import type { Transaction } from '../../database/database.module';
 import {
   invoices,
+  lentRecords,
   lots,
   orders,
   partners,
@@ -37,6 +38,8 @@ export const RECENT_PERMISSION: Record<RecentKind, Permission> = {
   priceList: 'price_lists.view',
   // A supplier return is seen with the orders (ADR-098, 8a).
   supplierReturn: 'orders.view',
+  // A lent record is seen with the stock (ADR-099, A3).
+  lentRecord: 'stock.view',
 };
 
 /** The kinds someone holding these may see. */
@@ -341,6 +344,31 @@ export class RecentService {
             and(
               eq(supplierReturns.organizationId, organizationId),
               inArray(supplierReturns.id, ids),
+            ),
+          );
+      // The number, and the holder: a partner, or our own people's words
+      // (ADR-099, Q3a).
+      case 'lentRecord':
+        return tx
+          .select({
+            id: lentRecords.id,
+            title: lentRecords.number,
+            detail: sql<
+              string | null
+            >`coalesce(${partners.name}, ${lentRecords.whoAndWhere})`,
+          })
+          .from(lentRecords)
+          .leftJoin(
+            partners,
+            and(
+              eq(partners.id, lentRecords.partnerId),
+              eq(partners.organizationId, lentRecords.organizationId),
+            ),
+          )
+          .where(
+            and(
+              eq(lentRecords.organizationId, organizationId),
+              inArray(lentRecords.id, ids),
             ),
           );
       case 'priceList':

@@ -279,8 +279,6 @@ export {
   type HealthControllerReadyResponse,
   type HealthControllerReadyResponses,
   type HomeCard,
-  type HomeCardPart,
-  type HomeCardParts,
   type HomeControllerDismissV1Data,
   type HomeControllerDismissV1Response,
   type HomeControllerDismissV1Responses,

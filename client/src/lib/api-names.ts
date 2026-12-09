@@ -9,6 +9,7 @@ import type {
   LookupResponse,
   Lot,
   LotCostEntry,
+  MovementDocument,
   NumberingSeries,
   OrderSummary,
   OrganizationProfile,
@@ -86,6 +87,9 @@ export type LicenceStatusAtRelease = NonNullable<
 
 /** Kinds of record the top bar's lookup finds (ADR-056). */
 export type LookupKind = LookupResponse['groups'][number]['kind'];
+
+/** Which page a movement's document opens (55a), on Movements. */
+export type MovementDocumentKind = MovementDocument['kind'];
 
 /**
  * Why stock moved, as Movements' Reason filter takes it (ADR-023): every

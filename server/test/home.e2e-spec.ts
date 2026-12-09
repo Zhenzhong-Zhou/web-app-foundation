@@ -54,10 +54,6 @@ interface HomeResponse {
     count: number;
     late: number;
     anyPoint: boolean | null;
-    parts: {
-      lent: { count: number; late: number };
-      borrowed: { count: number; late: number };
-    } | null;
   }[];
   recent: boolean;
   defaultLayout: { order: string[]; hidden: string[]; recent: boolean };
@@ -130,7 +126,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'toShipBack',
       'waitingForSupplier',
-      'lentAndBorrowed',
+      'lent',
       'production',
       'licences',
     ]);
@@ -158,23 +154,12 @@ describe('Home (e2e)', () => {
       'hidden',
       'kind',
       'late',
-      'parts',
     ]);
     // Nothing low is not nothing watched (ADR-085): Low stock says no
     // item has a point yet; every other tile, null.
     expect(card(cards, 'lowStock')?.anyPoint).toBe(false);
     expect(
       cards.filter((entry) => entry.kind !== 'lowStock').map((e) => e.anyPoint),
-    ).toEqual(Array(12).fill(null));
-    // Lent and borrowed's halves on it alone (ADR-099, S1a), none yet.
-    expect(card(cards, 'lentAndBorrowed')?.parts).toEqual({
-      lent: { count: 0, late: 0 },
-      borrowed: { count: 0, late: 0 },
-    });
-    expect(
-      cards
-        .filter((entry) => entry.kind !== 'lentAndBorrowed')
-        .map((e) => e.parts),
     ).toEqual(Array(12).fill(null));
   });
 
@@ -687,9 +672,8 @@ describe('Home (e2e)', () => {
     const cancelled = await raiseReturn();
     await agent.post(`/v1/supplier-returns/${cancelled.id}/cancel`).expect(204);
 
-    // Lent and borrowed (ADR-099, S1a): two lent, one past its day; one
-    // raised, which is not yet lent; Lent and borrowed with Lent chosen,
-    // its Late the late.
+    // Lent (ADR-099, S16a): two lent, one past its day; one raised, which
+    // is not yet lent; the Lent tab with Lent chosen, its Late the late.
     const lend = async (expectedBack: string) => {
       const { lentRecord } = body<{ lentRecord: { id: string } }>(
         await agent
@@ -752,7 +736,7 @@ describe('Home (e2e)', () => {
       returnsOpen: '/v1/return-authorizations?status=open',
       toShipBack: '/v1/supplier-returns?status=open',
       waitingForSupplier: '/v1/supplier-returns?status=sent',
-      lentAndBorrowed: '/v1/lent-records?status=lent',
+      lent: '/v1/lent-records?status=lent',
       production: '/v1/production-orders?status=released',
       licences: '/v1/product-licences?expiring=true',
     };
@@ -764,7 +748,7 @@ describe('Home (e2e)', () => {
       lowStock: '/v1/stock/reorder-points?status=out',
       expiring: `${opened.expiring}&expired=true`,
       licences: `${opened.licences}&expired=true`,
-      lentAndBorrowed: '/v1/lent-records?due=late',
+      lent: '/v1/lent-records?due=late',
     };
 
     const cards = await home(alpha);
@@ -795,7 +779,7 @@ describe('Home (e2e)', () => {
       returnsOpen: 0,
       toShipBack: 0,
       waitingForSupplier: 0,
-      lentAndBorrowed: 1,
+      lent: 1,
       production: 0,
       licences: 1,
     });
@@ -968,7 +952,7 @@ describe('Home (e2e)', () => {
       'expiring',
       'toShipBack',
       'waitingForSupplier',
-      'lentAndBorrowed',
+      'lent',
     ]);
     // A card the member may not view is never counted: no statement reads
     // what only Licences expiring counts.
@@ -1004,7 +988,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'lowStock',
       'expiring',
-      'lentAndBorrowed',
+      'lent',
     ]);
     expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
       /\bsupplier_returns\b/,
@@ -1125,7 +1109,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'toShipBack',
       'waitingForSupplier',
-      'lentAndBorrowed',
+      'lent',
       'production',
       'licences',
     ]);
@@ -1187,7 +1171,6 @@ describe('Home (e2e)', () => {
       count: 2,
       late: 0,
       anyPoint: null,
-      parts: null,
     });
     expect(card(cards, 'toShip')).toMatchObject({ count: 1, late: 1 });
     const { entries, nextCursor } = body<{
@@ -1353,7 +1336,7 @@ describe('Home (e2e)', () => {
         'toReceive',
         'production',
         'waitingForSupplier',
-        'lentAndBorrowed',
+        'lent',
         'toShipBack',
         'expiring',
         'invoicesToIssue',
@@ -1385,16 +1368,11 @@ describe('Home (e2e)', () => {
           'returnsOpen',
           'toShipBack',
           'waitingForSupplier',
-          'lentAndBorrowed',
+          'lent',
           'production',
           'licences',
         ],
-        hidden: [
-          'drafts',
-          'toShipBack',
-          'waitingForSupplier',
-          'lentAndBorrowed',
-        ],
+        hidden: ['drafts', 'toShipBack', 'waitingForSupplier', 'lent'],
         recent: true,
       });
     });
@@ -1440,7 +1418,7 @@ describe('Home (e2e)', () => {
         ['returnsOpen', false],
         ['toShipBack', true],
         ['waitingForSupplier', true],
-        ['lentAndBorrowed', true],
+        ['lent', true],
         ['production', false],
         ['licences', false],
       ]);

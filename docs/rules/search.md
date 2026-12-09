@@ -167,13 +167,24 @@ leave how it matches to this file. How this file is kept is in the
 - **Search everything, in the top bar of every page, finds records of
   every kind and opens one.** It does not search the page's text, which the
   browser's Find does. The kinds come in a fixed order, Orders, Invoices,
-  Credit notes, Lots, Items, Partners, Production runs, Returns and
-  Supplier returns, at most five of each, under each kind's name.
+  Credit notes, Lots, Items, Partners, Production runs, Returns, Supplier
+  returns and Lent records, at most five of each, under each kind's name.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
   [test](../../server/test/lookup.e2e-spec.ts) "groups what it finds by kind, the exact match first" ·
   [test](../../server/test/lookup.e2e-spec.ts) "brings five of each kind that matches more, in each kind's order" ·
   [test](../../client/src/search/lookup-box.test.tsx) "asks after two characters, and shows results by kind" ·
   MC-1556
+- **A page opened before a deploy leaves out a kind of record it does not
+  know,** in its results and in Recently opened, rather than fail; Home's
+  Recently opened does the same, and Movements gives a document of such
+  a kind as its number, with no link. So a kind added later needs no new
+  API revision for these three places; a lent record's did, since pages
+  already open ran the code from before.
+  [ADR-081](../adr/0081-old-tabs-after-a-deploy.md#decision--when-the-revision-rises) ·
+  [test](../../client/src/search/lookup-box.test.tsx) "leaves out a group of a kind this build does not know, and a recently opened record of one" ·
+  [test](../../client/src/home/recent-card.test.tsx) "leaves out a record of a kind this build does not know" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "says the number of a document of a kind this tab does not know, with no link" ·
+  MC-4606
 - **It asks for at least two characters, or one Chinese character,**
   spaces around them aside. One letter, digit or punctuation mark alone,
   Chinese punctuation included, says "Type at least two characters, or
@@ -473,7 +484,10 @@ leave how it matches to this file. How this file is kept is in the
   returns with See purchase and sales orders, and returns to suppliers,
   found by their number or the supplier's own, the supplier and where it
   stands on their second line, "Pacific Extracts · Waiting for the
-  supplier". A kind not held is not searched, so
+  supplier"; lent records with See what is on hand and where, found by
+  their number or the holder's own, such as a repair shop's ticket, the
+  holder on their second line, a partner or our own people's words. A
+  kind not held is not searched, so
   nothing says a record exists that its list would hide. The Owner, an
   Admin and a Viewer hold them all, and anyone holds those their roles
   grant, as the Stock look-up template finds lots and items only. A list
@@ -484,8 +498,11 @@ leave how it matches to this file. How this file is kept is in the
   [test](../../server/test/supplier-return-reads.e2e-spec.ts) "finds a return by either number with its status and supplier, only for a reader with orders.view" ·
   [test](../../client/src/search/lookup-box.test.tsx) "reads a supplier return with its supplier and where it stands, opening its page" ·
   [test](../../client/e2e/search.spec.ts) "finds a supplier return from the top bar by the supplier’s number, with its supplier and where it stands, and opens its page (ADR-098, R8)" ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)" ·
+  [test](../../client/src/search/lookup-box.test.tsx) "reads a lent record by its holder and opens its page, with no Show all yet (ADR-099, R10)" ·
   partly tested ·
-  MC-4411
+  MC-4411 · MC-4606
 - **Another organization's records are never found,** by the top bar, a
   list or a picker, whatever their names and codes.
   [ADR-056](../adr/0056-search.md#decision--permissions-and-tenancy-decide-what-is-found) ·

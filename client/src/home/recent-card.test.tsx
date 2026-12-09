@@ -86,6 +86,63 @@ describe('RecentCard', () => {
     ).toBeTruthy();
   });
 
+  // ADR-099, R10: a lent record opened reads as a supplier return does,
+  // its holder first, its number and kind after, opening its page.
+  it('holds a lent record opened, its holder first, its number and kind after', async () => {
+    server.use(
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'lentRecord',
+              id: 'lr-1',
+              title: 'LN-000001',
+              detail: 'Acme Retail',
+              openedAt: minutesAgo(5),
+            },
+          ] satisfies RecentEntry[],
+        }),
+      ),
+    );
+    renderCard();
+
+    const opened = await screen.findByRole('link', { name: /^Acme Retail/ });
+    expect(opened.getAttribute('href')).toBe('/lent-records/lr-1');
+    expect(within(opened).getByText('LN-000001 · Lent record')).toBeTruthy();
+  });
+
+  // ADR-099, S14a: a server deployed after the tab opened may remember a
+  // kind the tab has never heard of; the card threw on its missing icon.
+  it('leaves out a record of a kind this build does not know', async () => {
+    server.use(
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'consignment',
+              id: 'cs-1',
+              title: 'CS-000001',
+              detail: 'Acme Retail',
+              openedAt: minutesAgo(1),
+            },
+            ...ENTRIES,
+          ],
+        }),
+      ),
+    );
+    renderCard();
+
+    const region = await screen.findByRole('region', {
+      name: 'Recently opened',
+    });
+    expect(
+      within(region)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/orders/o1', '/invoices/i1']);
+    expect(screen.queryByText(/CS-000001/)).toBeNull();
+  });
+
   /** A kind is in sentence case, as every caption is (#223). */
   it('writes each kind in sentence case, not capitals', async () => {
     server.use(

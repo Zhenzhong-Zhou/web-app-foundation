@@ -27,6 +27,7 @@ import {
   documentNumbering,
   type DocumentType,
   invoices,
+  lentRecords,
   type LotExpiry,
   lots,
   type OrderDirection,
@@ -65,7 +66,8 @@ export type LookupKind =
   | 'partner'
   | 'productionRun'
   | 'returnAuthorization'
-  | 'supplierReturn';
+  | 'supplierReturn'
+  | 'lentRecord';
 
 /** One record found. The client builds its address from kind and id. */
 export interface LookupResult {
@@ -130,13 +132,15 @@ const KINDS: { kind: LookupKind; permission: Permission }[] = [
   { kind: 'returnAuthorization', permission: 'return_authorizations.view' },
   // Seen with the orders, no permission of its own (ADR-098, 8a).
   { kind: 'supplierReturn', permission: 'orders.view' },
+  // Seen with the stock, no permission of its own (ADR-099, A3).
+  { kind: 'lentRecord', permission: 'stock.view' },
 ];
 
 /**
  * Which kind a series' numbers open (ADR-073): a query starting with a
  * series' prefix, as the organization set it, puts that kind first. Null
- * for a series whose records the lookup does not search yet: lent and
- * borrowed records (ADR-099), numbered before the lookup reads them.
+ * for a series whose records the lookup does not search yet: borrowed
+ * records (ADR-099), numbered before the lookup reads them.
  */
 const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
   invoice: 'invoice',
@@ -146,7 +150,7 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind | null> = {
   purchase_order: 'order',
   lot: 'lot',
   supplier_return: 'supplierReturn',
-  lent_record: null,
+  lent_record: 'lentRecord',
   borrowed_record: null,
 };
 
@@ -767,6 +771,66 @@ export class LookupService {
                   : or(
                       codeMatches(supplierReturns.number, terms),
                       codeMatches(supplierReturns.supplierReturnNumber, terms),
+                    ),
+              ),
+            )
+            .orderBy(byPosition)
+            .limit(limit);
+
+      // Ours or the holder's own number for it, a repair shop's ticket
+      // (ADR-099, R2), the holder on the second line: a partner, or our
+      // own people's words (Q3a).
+      case 'lentRecord':
+        return (exclude, close, limit) =>
+          tx
+            .select({
+              kind: tag(kind),
+              position: positionBy(
+                close
+                  ? desc(
+                      sql`greatest(${closeness(lentRecords.number, terms)}, ${closeness(lentRecords.theirReference, terms)})`,
+                    )
+                  : sql`least(${matchRank(lentRecords.number, terms)}, ${matchRank(lentRecords.theirReference, terms)})`,
+                desc(lentRecords.id),
+              ),
+              id: lentRecords.id,
+              title: lentRecords.number,
+              variantName: NONE.variantName,
+              detail: sql<
+                string | null
+              >`coalesce(${partners.name}, ${lentRecords.whoAndWhere})`,
+              status: lentRecords.status,
+              direction: NONE.direction,
+              fulfillment: NONE.fulfillment,
+              expiresAt: NONE.expiresAt,
+              expiry: NONE.expiry,
+              supplierLot: NONE.supplierLot,
+              isAssigned: NONE.isAssigned,
+              formerCode: NONE.formerCode,
+              productId: NONE.productId,
+              coverFileId: NONE.coverFileId,
+              type: NONE.type,
+            })
+            .from(lentRecords)
+            .leftJoin(
+              partners,
+              and(
+                eq(partners.id, lentRecords.partnerId),
+                eq(partners.organizationId, organizationId),
+              ),
+            )
+            .where(
+              and(
+                eq(lentRecords.organizationId, organizationId),
+                excluding(lentRecords.id, exclude),
+                close
+                  ? or(
+                      closeMatches(lentRecords.number, terms),
+                      closeMatches(lentRecords.theirReference, terms),
+                    )
+                  : or(
+                      codeMatches(lentRecords.number, terms),
+                      codeMatches(lentRecords.theirReference, terms),
                     ),
               ),
             )

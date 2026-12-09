@@ -15,6 +15,7 @@ import { LotLink } from '../components/lot-link';
 import { NUMBER_COLUMN } from '../components/number-column';
 import { Reference } from '../components/reference';
 import { NameAndEmail } from '../components/who-and-when';
+import type { MovementDocumentKind } from '../lib/api-names';
 import { itemName, NO_VALUE } from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import { OFFER_BACK } from '../lib/offer-back';
@@ -626,14 +627,24 @@ export function MovementLot({
   );
 }
 
+/** Each document's page, by its kind. */
+const DOCUMENT_PATHS: Record<MovementDocumentKind, (id: string) => string> = {
+  order: (id) => `/orders/${id}`,
+  run: (id) => `/production/${id}`,
+  supplierReturn: (id) => `/supplier-returns/${id}`,
+  lentRecord: (id) => `/lent-records/${id}`,
+};
+
 /**
  * The document it was for (55a): the order received, shipped or returned
- * on, the supplier return shipped back or undone (ADR-098, R8), or the
- * run, a link to its page; else a partner at neither end, a sample's
- * recipient, a link to the partner (125); only what the reader may see
- * comes. A receipt's partner is its From end and a ship back's supplier
- * its To, as the server says, never here (ADR-094, D3; #669's 56), as
- * the export's For reads.
+ * on, the supplier return shipped back or undone (ADR-098, R8), the lent
+ * record handed over, taken back or closed on (ADR-099, R10), or the
+ * run, a link to its page; a kind this build does not know, its number
+ * as plain words, no link (ADR-099, S14a); else a partner at neither end,
+ * a sample's recipient, a link to the partner (125); only what the reader
+ * may see comes. A receipt's partner is its From end and a ship back's
+ * supplier its To, as the server says, never here (ADR-094, D3; #669's
+ * 56), as the export's For reads.
  */
 export function MovementFor({ movement }: { movement: Movement }) {
   const intl = useIntl();
@@ -655,16 +666,20 @@ export function MovementFor({ movement }: { movement: Movement }) {
     );
   }
 
+  // A server deployed after the tab opened may name a kind this build
+  // has never heard of: its number, never a link to a page it may not be.
+  if (!Object.hasOwn(DOCUMENT_PATHS, document.kind)) {
+    return document.number ? (
+      <Reference>{document.number}</Reference>
+    ) : (
+      NO_VALUE
+    );
+  }
+
   return (
     <Link
       component={RouterLink}
-      to={
-        document.kind === 'order'
-          ? `/orders/${document.id}`
-          : document.kind === 'supplierReturn'
-            ? `/supplier-returns/${document.id}`
-            : `/production/${document.id}`
-      }
+      to={DOCUMENT_PATHS[document.kind](document.id)}
       state={OFFER_BACK}
     >
       {document.number ? (

@@ -859,7 +859,7 @@
   "loans.receivedBy.notHandedOver": "{status, select, to_hand_over {{number} 还没有交出。签收人在交出时填写。} other {{number} 已取消，签收人不能再修改。}}",
   "loans.status.cancelled": "已取消",
   "loans.status.closed": "已结清",
-  "loans.status.lent": "已借出",
+  "loans.status.lent": "借出中",
   "loans.status.partlyBack": "部分取回",
   "loans.status.toHandOver": "待交出",
   "loans.suchItem": "该物品不属于本组织。请从列表中选择。",

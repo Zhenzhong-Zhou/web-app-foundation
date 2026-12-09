@@ -24,7 +24,19 @@ export const RECENT_PATHS: Record<RecentKind, (id: string) => string> = {
   return: (id) => `/return-authorizations/${id}`,
   priceList: (id) => `/settings/price-lists/${id}`,
   supplierReturn: (id) => `/supplier-returns/${id}`,
+  lentRecord: (id) => `/lent-records/${id}`,
 };
+
+/**
+ * Whether this build knows the entry's kind (ADR-099, S14a). A server
+ * deployed after the tab opened may remember a kind the tab has never
+ * heard of: Recently opened leaves that entry out rather than crash on its
+ * missing words, icon and page, as Home leaves out a tile kind it does
+ * not know (isKnownCard), so the next kind needs no new API revision.
+ */
+export function isKnownRecent(entry: RecentEntry): boolean {
+  return Object.hasOwn(RECENT_PATHS, entry.kind);
+}
 
 /**
  * A record page reports that it opened, once its record has loaded

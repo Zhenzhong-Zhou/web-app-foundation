@@ -775,8 +775,10 @@ function ofLentRecord(lentRecordId: string): SQL {
  * The document each movement was for, by the movement's id (55a), for the
  * page's alone: a purchase order received on, a sale shipped on (by its
  * shipment) or returned on (by its return), a supplier return shipped
- * back or undone (ADR-098, R8), or a run. An order or a supplier return
- * only for a reader with orders.view, a run with production.view. Every
+ * back or undone (ADR-098, R8), a lent record handed over, taken back
+ * or closed on (ADR-099, R10), or a run. An order or a supplier return
+ * only for a reader with orders.view, a run with production.view; a lent
+ * record for every reader of Movements, seen with stock.view (A3). Every
  * join names the organization (ADR-003).
  */
 async function documentsOf(
@@ -785,9 +787,7 @@ async function documentsOf(
   movementIds: string[],
   sight: MovementSight,
 ): Promise<Map<string, MovementDocument>> {
-  if (movementIds.length === 0 || (!sight.orders && !sight.runs)) {
-    return new Map();
-  }
+  if (movementIds.length === 0) return new Map();
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
     id: string;
@@ -797,6 +797,8 @@ async function documentsOf(
     run_reference: string | null;
     supplier_return_id: string | null;
     supplier_return_number: string | null;
+    lent_record_id: string | null;
+    lent_record_number: string | null;
   }>(sql`
     select m.id,
       coalesce(po.id, so.id, ro.id) as order_id,
@@ -804,7 +806,9 @@ async function documentsOf(
       run.id as run_id,
       run.reference as run_reference,
       sr.id as supplier_return_id,
-      sr.number as supplier_return_number
+      sr.number as supplier_return_number,
+      lr.id as lent_record_id,
+      lr.number as lent_record_number
     from stock_movements m
     left join orders po
       on m.reference_type = 'purchase_order'
@@ -832,6 +836,10 @@ async function documentsOf(
       on m.reference_type = 'supplier_return'
       and sr.id = m.reference_id
       and sr.organization_id = ${org}
+    left join lent_records lr
+      on m.reference_type = 'lent_record'
+      and lr.id = m.reference_id
+      and lr.organization_id = ${org}
     where m.organization_id = ${org}
       and m.id in (${sql.join(
         movementIds.map((id) => sql`${id}::uuid`),
@@ -852,6 +860,12 @@ async function documentsOf(
         kind: 'supplierReturn',
         id: row.supplier_return_id,
         number: row.supplier_return_number,
+      });
+    } else if (row.lent_record_id) {
+      documents.set(row.id, {
+        kind: 'lentRecord',
+        id: row.lent_record_id,
+        number: row.lent_record_number,
       });
     } else if (sight.runs && row.run_id) {
       documents.set(row.id, {

@@ -667,6 +667,37 @@ describe('MovementsPage', () => {
     },
   );
 
+  // ADR-099, R10: a hand-over is For its lent record, a link to its page.
+  it('reads a lent record’s move For the record, a link to its page (ADR-099)', async () => {
+    const row = await rowFor(
+      movement({
+        document: { kind: 'lentRecord', id: 'lr-1', number: 'LN-000001' },
+      }),
+    );
+
+    expect(
+      within(cellUnder(row, 'For')).getByRole('link', { name: 'LN-000001' }),
+    ).toHaveAttribute('href', '/lent-records/lr-1');
+  });
+
+  // ADR-099, S14a: a server deployed after the tab opened may name a
+  // document of a kind this tab does not know; it opened a run's page.
+  it('says the number of a document of a kind this tab does not know, with no link', async () => {
+    const row = await rowFor(
+      movement({
+        document: {
+          kind: 'consignment' as 'order',
+          id: 'cs-1',
+          number: 'CS-000001',
+        },
+      }),
+    );
+
+    const forCell = cellUnder(row, 'For');
+    expect(forCell).toHaveTextContent(/^CS-000001$/);
+    expect(within(forCell).queryByRole('link')).toBeNull();
+  });
+
   // ADR-094, D2: the lot's expiry as every screen words it, one not
   // known yet "Expiry to add", never left out as one that does not expire.
   it('says Expiry to add under a lot whose expiry is not known yet', async () => {
