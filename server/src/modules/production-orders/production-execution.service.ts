@@ -25,6 +25,7 @@ import type {
 } from './dto/transitions.dto';
 type Tx = Parameters<Parameters<TenantDb['transaction']>[0]>[0];
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { checkLicence, settleLicence } from './licence-check';
 import { assertOutputExpiry, outputExpiry } from './output-expiry';
 import type { ProductionOrderLine } from './production-orders.service';
@@ -70,6 +71,11 @@ export class ProductionExecutionService {
     actorId: string,
   ): Promise<ProductionOrderLine[]> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // Places sent in a body are checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [
+        input.sourceLocationId,
+        ...(input.overrides ?? []).map((line) => line.sourceLocationId),
+      ]);
       const { run, bom } = await loadForIssue(tx, organizationId, runId);
       // The output's coming, each stocked component's usable (ADR-095, 11a).
       const codes = await lockRunCodes(tx, organizationId, run);

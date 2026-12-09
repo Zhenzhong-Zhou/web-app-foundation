@@ -794,13 +794,13 @@ export type MoveRoleDto = {
 
 export type AuditLink = {
   kind:
+    | 'partner'
     | 'location'
     | 'role'
     | 'invoice'
     | 'lot'
     | 'order'
     | 'product'
-    | 'partner'
     | 'product_category'
     | 'tax_code'
     | 'price_list'
@@ -2022,6 +2022,7 @@ export type StockCodeRow = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
   held: string;
   free: string;
   short: string;
@@ -2428,6 +2429,7 @@ export type CodeStanding = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
   held: string;
   free: string;
   stillNeeded: string;
@@ -2519,10 +2521,10 @@ export type LookupResult = {
 
 export type LookupGroup = {
   kind:
+    | 'partner'
     | 'invoice'
     | 'lot'
     | 'order'
-    | 'partner'
     | 'supplierReturn'
     | 'creditNote'
     | 'returnAuthorization'
@@ -2693,11 +2695,11 @@ export type HomeLayoutDto = {
 export type RecentEntry = {
   kind:
     | 'run'
+    | 'partner'
     | 'invoice'
     | 'lot'
     | 'order'
     | 'product'
-    | 'partner'
     | 'return'
     | 'priceList'
     | 'supplierReturn';
@@ -2735,6 +2737,7 @@ export type SiteAddress = {
 };
 
 export type Location = {
+  holder: 'partner' | 'own_people' | null;
   id: string;
   type: string;
   name: string;

@@ -355,6 +355,7 @@ describe('SupplierReturnPage', () => {
       parentId: null,
       isAvailable: true,
       isActive: true,
+      holder: null,
       address: null,
     };
     const QUARANTINE: Location = {

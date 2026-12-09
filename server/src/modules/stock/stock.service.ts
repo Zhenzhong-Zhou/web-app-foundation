@@ -24,6 +24,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { refuseFormerCode, takeLotCode } from '../numbering/lot-codes';
 import { assertTakeable } from './availability';
 import { keepCodeFacts, lockCodes } from './code-facts';
@@ -120,6 +121,12 @@ export interface RecordMovementInput {
   recipientPartnerId?: string | null;
   note?: string | null;
   /**
+   * A lent record's own move (ADR-099, R1): the one way stock enters or
+   * leaves the place that stands for its holder. Set by the record's
+   * service alone, never by a body; every other move refuses such a place.
+   */
+  byRecord?: boolean;
+  /**
    * What a receipt against a priced purchase line paid (ADR-048). Set by the
    * order that received it, never by a client — the movement endpoint's DTO
    * does not declare it, so the whitelist refuses one sent in a body.
@@ -150,6 +157,14 @@ export class StockService {
        * (400) before anything asks whether there is enough to take (409).
        */
       this.resolveDirection(input);
+
+      // A holder's place before anything else is read of it, so its words
+      // win over a hand-out's "not usable" and "not for sending" (ADR-099,
+      // F55).
+      await refuseHolderPlaces(tx, organizationId, [
+        input.fromLocationId,
+        input.toLocationId,
+      ]);
 
       // The code's lock before its stock is read, its kept facts last
       // (ADR-095, 11a).
@@ -347,6 +362,12 @@ export class StockService {
         organizationId,
         locationId,
         input.reason === 'lot_change',
+        // Only a record moves stock in or out of a holder's place; Start
+        // tracking lots puts what is there into the start lot, where it
+        // is, as at every place (ADR-099, R1 and S2a).
+        input.byRecord === true ||
+          (input.reason === 'lot_change' &&
+            input.reasonDetail === ('lots_started' satisfies LotChangeDetail)),
       );
 
       /**
@@ -876,12 +897,17 @@ export class StockService {
    * A lot change may be at a retired place: nothing arrives there or leaves
    * it, only which lot the stock is in changes, so Start tracking lots puts
    * the stock still there into its lot too (review 74).
+   *
+   * A place that stands for a holder is refused first, before any other
+   * rule about it is read, unless the move is one it may take (ADR-099,
+   * R1 and F55).
    */
   private async assertUsableLeaf(
     tx: Tx,
     organizationId: string,
     locationId: string,
     staysInPlace = false,
+    holderMay = false,
   ): Promise<typeof locations.$inferSelect> {
     const [location] = await tx
       .select()
@@ -901,6 +927,10 @@ export class StockService {
             'That location is not in this organization. Choose one from the list.',
         }),
       );
+
+    if (location.holder && !holderMay) {
+      await refuseHolderPlaces(tx, organizationId, [location.id]);
+    }
 
     if (!location.isActive && !staysInPlace) {
       throw new ConflictException(

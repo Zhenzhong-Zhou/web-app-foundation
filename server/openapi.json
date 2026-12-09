@@ -13195,13 +13195,13 @@
           "kind": {
             "type": "string",
             "enum": [
+              "partner",
               "location",
               "role",
               "invoice",
               "lot",
               "order",
               "product",
-              "partner",
               "product_category",
               "tax_code",
               "price_list",
@@ -18545,6 +18545,9 @@
           "unavailable": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -18631,6 +18634,7 @@
           "expired",
           "issued",
           "unavailable",
+          "lent",
           "held",
           "free",
           "short",
@@ -20467,6 +20471,9 @@
           "unavailable": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -20603,6 +20610,7 @@
           "expired",
           "issued",
           "unavailable",
+          "lent",
           "held",
           "free",
           "stillNeeded",
@@ -20922,10 +20930,10 @@
           "kind": {
             "type": "string",
             "enum": [
+              "partner",
               "invoice",
               "lot",
               "order",
-              "partner",
               "supplierReturn",
               "creditNote",
               "returnAuthorization",
@@ -21364,11 +21372,11 @@
             "type": "string",
             "enum": [
               "run",
+              "partner",
               "invoice",
               "lot",
               "order",
               "product",
-              "partner",
               "return",
               "priceList",
               "supplierReturn"
@@ -21489,6 +21497,17 @@
       "Location": {
         "type": "object",
         "properties": {
+          "holder": {
+            "enum": [
+              "partner",
+              "own_people",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -21528,6 +21547,7 @@
           }
         },
         "required": [
+          "holder",
           "id",
           "type",
           "name",

@@ -46,6 +46,7 @@ const LOCATIONS: Location[] = [
     parentId: null,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   },
 ];

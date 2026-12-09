@@ -89,6 +89,7 @@ describe('MoveStockDialog, the pile it moves from', () => {
     code: null,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   }));
 
@@ -148,6 +149,7 @@ describe('MoveStockDialog, moving', () => {
       parentId: null,
       isAvailable,
       isActive: true,
+      holder: null,
       address: null,
     });
     const places = [

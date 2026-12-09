@@ -15,6 +15,7 @@ import {
   customRole,
   registerOrganization,
 } from './utils/fixtures';
+import { lendToHolder } from './utils/holders';
 import {
   item,
   order,
@@ -44,6 +45,7 @@ type Figures = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
   held: string;
   free: string;
   still_needed: string;
@@ -178,6 +180,7 @@ describe('A code’s figures (e2e)', () => {
         f.expired::numeric(18, 4)::text as expired,
         f.issued::numeric(18, 4)::text as issued,
         f.unavailable::numeric(18, 4)::text as unavailable,
+        f.lent::numeric(18, 4)::text as lent,
         f.held::numeric(18, 4)::text as held,
         f.free::numeric(18, 4)::text as free,
         f.still_needed::numeric(18, 4)::text as still_needed,
@@ -303,6 +306,7 @@ describe('A code’s figures (e2e)', () => {
       expired: '40.0000',
       issued: '100.0000',
       unavailable: '30.0000',
+      lent: '0.0000',
       held: '420.0000',
       free: '0.0000',
       still_needed: '500.0000',
@@ -612,6 +616,16 @@ describe('A code’s figures (e2e)', () => {
       .expect(201);
     const customer = await partner(agent, 'Lam Herbal');
     await order(agent, 'sale', customer, wanted, '12');
+    // One lent to a customer, at the place that stands for them: on hand,
+    // and not usable as lent, never at a place not available (ADR-099).
+    const away = await item(agent, 'AWAY');
+    await receive(agent, away, back, '6');
+    await lendToHolder(app, alpha, {
+      variantId: away,
+      fromLocationId: back,
+      quantity: '4',
+      partnerId: customer,
+    });
 
     // Another organization's stock is never in alpha's figures.
     const beta = await registerOrganization(app, 'beta');
@@ -619,7 +633,7 @@ describe('A code’s figures (e2e)', () => {
     await receive(beta.agent, theirs, await site(beta.agent, 'SHELF'), '9');
 
     const every = await figuresOf(alpha);
-    expect(every).toHaveLength(6);
+    expect(every).toHaveLength(7);
     expect(every.map((row) => row.variant_id)).not.toContain(theirs);
 
     const codes = sql`(select v.id from product_variants v
@@ -651,8 +665,9 @@ describe('A code’s figures (e2e)', () => {
       where f.on_hand <> coalesce(l.on_hand, 0)
         or f.held <> coalesce(h.held, 0)
         or f.on_hand <> f.usable + f.not_usable
-        or f.not_usable <> f.expired + f.issued + f.unavailable
+        or f.not_usable <> f.expired + f.issued + f.unavailable + f.lent
         or f.usable < 0 or f.expired < 0 or f.issued < 0 or f.unavailable < 0
+        or f.lent < 0
         or f.free <> greatest(0, f.usable - f.held)
         or f.held > f.usable
         or f.held > f.still_needed
@@ -674,6 +689,13 @@ describe('A code’s figures (e2e)', () => {
       short: '12.0000',
     });
     expect(byId.get(emptied)).toMatchObject({ on_hand: '0.0000' });
+    expect(byId.get(away)).toMatchObject({
+      on_hand: '6.0000',
+      usable: '2.0000',
+      not_usable: '4.0000',
+      unavailable: '0.0000',
+      lent: '4.0000',
+    });
   });
 
   it('stands an item’s codes the low first, each figure with the lines behind it', async () => {

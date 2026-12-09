@@ -17,6 +17,7 @@ const SITE: Location = {
   parentId: null,
   isAvailable: true,
   isActive: true,
+  holder: null,
   address: null,
 };
 

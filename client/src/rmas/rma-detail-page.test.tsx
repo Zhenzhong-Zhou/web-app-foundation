@@ -23,6 +23,7 @@ const BIN: Location = {
   parentId: null,
   isAvailable: false,
   isActive: true,
+  holder: null,
   address: null,
 };
 

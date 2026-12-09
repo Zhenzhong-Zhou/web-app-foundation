@@ -44,6 +44,7 @@ const TREE: Location[] = [
   code: null,
   isAvailable: true,
   isActive: true,
+  holder: null,
   address: null,
 }));
 

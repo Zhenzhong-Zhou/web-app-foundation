@@ -30,12 +30,17 @@ file is kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-607 · MC-309
 - **On hand is every unit at every place, usable or not;** what is not
-  usable is said beside it, by why: expired, issued to a run, or at a
-  place not available, such as quarantine. Usable and not usable add up
-  to on hand.
+  usable is said beside it, by why: expired, issued to a run, at a
+  place not available, such as quarantine, or lent, at a place that
+  stands for whoever holds it, never counted as at a place not
+  available. Usable and not usable add up to on hand, and the four
+  parts to not usable.
   [ADR-093](../adr/0093-inventory-and-movements.md#decision--one-rule-for-usable-stock-and-figures-that-add-up) ·
   [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../server/test/reservations.e2e-spec.ts) "leaves an expired lot, an issued quantity and a place not available out of Free, each said beside On hand" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "counts its stock as lent, a part of not usable of its own, never at a place not available (D3a)" ·
+  [test](../../server/test/code-figures.e2e-spec.ts) "walks every code of an organization: on hand is the ledger’s, held the holds’ total, and every sum holds" ·
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-309 · MC-312
 - **A lot whose expiry is not known yet stays usable:** it is never
@@ -50,6 +55,39 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/lot-expiry.test.ts) "says beside a code its day, Expiry to add while it is not known, and No expiry for one that does not expire" ·
   [test](../../client/src/orders/ship-order-dialog.test.tsx) "warns of a lot it will take whose expiry is still to add, naming it, and still ships" ·
   MC-332
+
+## A place that stands for whoever holds goods
+
+- **Goods lent sit at a place that stands for whoever holds them,**
+  made by the application, never typed: one for each partner, the
+  first time goods go to them, and one for the organization's own
+  people. It is a site of its own, with no code, not available, named
+  for the partner as the partner is named when goods next go there.
+  Its stock is the organization's: On hand, and never usable.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "is made once for each partner and once for our own people: a site at the top, with no code, not available, named for the partner" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "is held by the table: a site, not available, a partner’s naming the partner, one each"
+- **Only a lent record moves stock into or out of such a place.** Every
+  route that takes a place refuses it, saying the goods move only on
+  their lent record: Move, Receive stock, Count it in, Correct the
+  count, Ship out, Send a sample, an order's Receive, Ship, its preview
+  and pick list, Take a return, Deliver to, Send back to, a run's place,
+  its issue plan and Release, and Ship back. The refusal comes before
+  any other rule about the place, so Ship never says to move the goods
+  to an available location first. Move to another lot there is refused
+  too, until the goods are taken back; Start tracking lots puts the
+  goods there into the start lot, where they are, as at every place.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "says so for our own people’s place, and in the reader’s language" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)"
+- **Locations keeps such a place as its records made it:** it cannot be
+  renamed, given a code, retired, marked available, given an address,
+  or hold other places.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps such a place in Locations as its records made it: not renamed, given a code, retired or marked available" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)"
 
 ## A code's figures
 

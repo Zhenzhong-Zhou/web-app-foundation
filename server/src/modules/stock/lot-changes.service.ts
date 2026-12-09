@@ -12,6 +12,7 @@ import { recordContext } from '../../core/audit/audit-context';
 import { lots, productVariants } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseLotChangeAtHolder } from '../locations/holder-places';
 import { keepCodeFacts, lockLotCode } from './code-facts';
 import type { MoveToLotDto, MoveToNewLotDto } from './dto/move-to-lot.dto';
 import type { LotChanged, MovedLot } from './dto/stock-response.dto';
@@ -48,6 +49,10 @@ export class LotChangesService {
 
   move(lotId: string, dto: MoveToLotDto, actorId: string): Promise<LotChanged> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // Goods with a holder change lot once back (ADR-099, S2a), said
+      // before anything else is read of the place.
+      await refuseLotChangeAtHolder(tx, organizationId, dto.locationId);
+
       // The code's lock before its row is read for share (ADR-095, 11a):
       // what is usable, expires on hand and waits follows the stock.
       const codes = await lockLotCode(tx, organizationId, lotId);

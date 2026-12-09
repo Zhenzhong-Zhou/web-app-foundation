@@ -27,6 +27,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { assertSite, onlySite, siteShippedFrom } from '../locations/sites';
 import { takeNumber } from '../numbering/document-numbers';
 import { loadOrder } from '../orders/load-order';
@@ -223,6 +224,8 @@ export class ReturnAuthorizationsService {
   async create(input: CreateReturnAuthorizationDto, actorId: string) {
     const created = await this.tenantDb.transaction(
       async (tx, organizationId) => {
+        // A place sent in a body is checked first (ADR-099, R1).
+        await refuseHolderPlaces(tx, organizationId, [input.sendBackToId]);
         const order = await loadOrder(tx, organizationId, input.orderId);
 
         if (order.direction !== 'sale') {
@@ -362,6 +365,8 @@ export class ReturnAuthorizationsService {
   ): Promise<void> {
     const previous = await this.tenantDb.transaction(
       async (tx, organizationId) => {
+        // A place sent in a body is checked first (ADR-099, R1).
+        await refuseHolderPlaces(tx, organizationId, [input.sendBackToId]);
         const rma = await lockOpen(tx, organizationId, returnAuthorizationId);
 
         if (

@@ -49,6 +49,7 @@ import {
   registerOrganization,
   roleIdNamed,
 } from './utils/fixtures';
+import { lendToHolder } from './utils/holders';
 import { expectMailBrand } from './utils/mail-brand';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
@@ -125,7 +126,9 @@ describe('Organization deletion (e2e)', () => {
   /** An organization with records in many tables, and a file. */
   async function busy(slug: string): Promise<Org> {
     const org = await registerOrganization(app, slug);
-    const { shipmentId, orderId, shelf } = await shippedSale(org.agent);
+    const { shipmentId, orderId, shelf, partnerId } = await shippedSale(
+      org.agent,
+    );
     await org.agent.post('/v1/invoices').send({ shipmentId }).expect(201);
     // A pick list for what is still to ship, in its two tables (ADR-097).
     await org.agent
@@ -142,6 +145,24 @@ describe('Organization deletion (e2e)', () => {
       .post(`/v1/stock/reorder-points/${vitamin}`)
       .send({ source: 'bought', reorderPoint: '2000', rule: 'just_enough' })
       .expect(204);
+    // Goods lent to the customer, at the place that stands for them
+    // (ADR-099, F56): the first location to name a partner, which
+    // restricts the partner's delete while it stands.
+    await org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: vitamin,
+        toLocationId: shelf,
+        quantity: '10',
+        reason: 'receipt',
+      })
+      .expect(201);
+    await lendToHolder(app, org, {
+      variantId: vitamin,
+      fromLocationId: shelf,
+      quantity: '3',
+      partnerId,
+    });
     // A category under another, holding an item (ADR-092): the keys among
     // them refuse a delete, so closing must still take them all.
     const vitamins = body<{ category: { id: string } }>(
@@ -861,6 +882,17 @@ describe('Organization deletion (e2e)', () => {
       expect((await rowsOf(alpha.organizationId)).get('code_fact_fills')).toBe(
         1,
       );
+      // A partner's holder's place, holding stock (ADR-099, F56).
+      const [lent] = (
+        await db.execute<{ quantity: string }>(sql`
+          select sl.quantity::text as quantity
+          from stock_levels sl
+          join locations l on l.id = sl.location_id
+          where l.organization_id = ${alpha.organizationId}::uuid
+            and l.holder = 'partner' and l.partner_id is not null
+        `)
+      ).rows;
+      expect(lent).toEqual({ quantity: '3.0000' });
 
       await setDay(alpha.organizationId, LONG_AGO);
       expect(await service().completeDue()).toEqual({

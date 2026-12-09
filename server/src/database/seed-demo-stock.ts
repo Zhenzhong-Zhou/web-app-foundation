@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { ORDER_FULFILLMENTS } from '../modules/orders/order-fulfillment';
 import { OrdersService } from '../modules/orders/orders.service';
+import { codeFigures } from '../modules/stock/code-figures';
 import { StockGroupedService } from '../modules/stock/stock-grouped.service';
 import { StockReadsService } from '../modules/stock/stock-reads.service';
 import { WhereItStandsService } from '../modules/stock/where-it-stands.service';
@@ -96,6 +97,24 @@ export async function readBackStock(
   const comingWithNoDay = codes.entries.filter(
     (row) => Number(row.coming) > 0 && row.comingOn === null,
   );
+
+  // Every code's figures add up, by the one read Stock's rows take: usable
+  // and not usable to on hand, and not usable's four parts, lent one of
+  // its own (ADR-099, D3a), to not usable.
+  const { rows: unsummed } = await db.execute<{ sku: string }>(sql`
+    select pv.sku
+    from (${codeFigures(
+      organizationId,
+      today,
+      sql`(select v.id from product_variants v
+        where v.organization_id = ${organizationId}::uuid)`,
+    )}) f
+    join product_variants pv
+      on pv.id = f.variant_id
+      and pv.organization_id = ${organizationId}::uuid
+    where f.on_hand <> f.usable + f.not_usable
+      or f.not_usable <> f.expired + f.issued + f.unavailable + f.lent
+  `);
 
   const [{ made }] = await db
     .select({ made: sql<number>`count(*)::int` })
@@ -216,6 +235,11 @@ export async function readBackStock(
   }
 
   const missing: string[] = [];
+  if (unsummed.length > 0) {
+    missing.push(
+      `figures that add up, ${unsummed.map((row) => row.sku).join(', ')} not`,
+    );
+  }
   if (twoPlaces.length === 0) missing.push('a lot in two places');
   if (quarantined.length === 0) {
     missing.push('an expired lot in a place not usable');
@@ -270,6 +294,7 @@ export async function readBackStock(
     `Inventory read back: ${twoPlaces.length} lots in two places (${twoPlaces.slice(0, 3).join(', ')}), ` +
     `${quarantined.length} expired in a place not usable, ${short.length} short and ${holdingNotShort.length} holding without being short, ` +
     `${comingOn.length} coming with a day and ${comingWithNoDay.length} without, ${made} made items with a reorder point, VITC-100 written as VITC-90 once, ` +
+    `every one of ${codes.entries.length} codes' figures adding up, ` +
     `D3-C07 with no expiry after D3-1000-120's dated lots, MAGCAP-240 out and MAGCAP-120 low (${magnesiumStands.join(', ')}); ` +
     `Movements: SO-DEMO-5 shipped ${fromTwoLots.length} movements of ${fromTwoLots[0].quantity} from ${[...new Set(fromTwoLots.map((movement) => movement.lotCode))].join(' and ')}, ` +
     `${toQuarantine.length} moves into Quarantine, THE-0915 waiting for a cost, confirmed orders in every state of what has come or gone`

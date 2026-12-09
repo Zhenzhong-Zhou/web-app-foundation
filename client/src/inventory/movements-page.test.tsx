@@ -42,6 +42,7 @@ const SHELF_A2: Location = {
   parentId: 'site-main',
   isAvailable: true,
   isActive: true,
+  holder: null,
   address: null,
 };
 const MAIN: Location = {

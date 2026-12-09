@@ -17,6 +17,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { itemName, namesIn } from '../stock/item-name';
 import { placedLotCandidates, untrackedByPlace } from '../stock/lot-allocation';
 import { placesToPick } from '../stock/pick-places';
@@ -102,6 +103,8 @@ export class PickListsService {
     actorId: string,
   ): Promise<PickList> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a body is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.fromLocationId]);
       const order = await loadOrder(tx, organizationId, orderId);
       assertPickable(order);
       if (!(await stillToShip(tx, organizationId, orderId)))

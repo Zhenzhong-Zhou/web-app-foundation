@@ -715,6 +715,13 @@
       "when": 1796597700585,
       "tag": "0101_drop_order_lines_open_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796834878815,
+      "tag": "0102_location_holder",
+      "breakpoints": true
     }
   ]
 }

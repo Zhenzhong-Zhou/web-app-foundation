@@ -30,6 +30,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { itemMatches } from '../products/item-search';
 import { keepCodeFacts } from '../stock/code-facts';
 import { namesIn } from '../stock/item-name';
@@ -362,6 +363,8 @@ export class ProductionOrdersService {
    */
   async issuePlan(runId: string, query: IssuePlanQueryDto) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a query is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [query.sourceLocationId]);
       const { run, bom } = await loadForIssue(tx, organizationId, runId, {
         lock: false,
       });
@@ -504,6 +507,8 @@ export class ProductionOrdersService {
 
   async create(input: CreateProductionOrderDto): Promise<ProductionOrder> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a body is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.locationId]);
       await this.assertOwnRecords(tx, organizationId, input);
 
       if (input.bomId) {
@@ -537,6 +542,8 @@ export class ProductionOrdersService {
 
   async update(runId: string, input: UpdateProductionOrderDto): Promise<void> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a body is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.locationId]);
       const run = await loadWithin(tx, organizationId, runId);
 
       assertStatus(run.status, 'draft', 'edited');

@@ -16,6 +16,7 @@ import { assertOwnIds } from '../../database/own-ids';
 import { locations, orderLines, shipments } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { assertTakeable, inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import {
@@ -132,6 +133,8 @@ export class ShippingService {
     seesPlaces: boolean,
   ) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a body is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.fromLocationId]);
       // A read changes nothing, so it waits on no Ship of the order.
       await this.loadShippable(tx, organizationId, orderId, { lock: false });
       await placesToPick(tx, organizationId, input.fromLocationId);
@@ -339,6 +342,14 @@ export class ShippingService {
 
   async ship(orderId: string, input: ShipOrderDto, actorId: string) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // Places sent in a body are checked first (ADR-099, R1): Ship from
+      // and each lot's place chosen by hand.
+      await refuseHolderPlaces(tx, organizationId, [
+        input.fromLocationId,
+        ...input.lines.flatMap((line) =>
+          (line.lots ?? []).map((lot) => lot.locationId),
+        ),
+      ]);
       const order = await this.loadShippable(tx, organizationId, orderId);
 
       // Lots are allocated at the source before any movement checks it, so

@@ -16,6 +16,7 @@ import type { CreateLocationDto } from './dto/create-location.dto';
 import type { Location, SiteAddress } from './dto/location-response.dto';
 import type { SiteAddressDto } from './dto/site-address.dto';
 import type { UpdateLocationDto } from './dto/update-location.dto';
+import { refuseHolderPlaceChange } from './holder-places';
 import { assertAddressable } from './sites';
 
 /** A tree this deep is a data-entry mistake, not a warehouse. */
@@ -57,6 +58,7 @@ export class LocationsService {
    */
   async setAddress(locationId: string, input: SiteAddressDto): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      await refuseHolderPlaceChange(tx, organizationId, [locationId]);
       await assertAddressable(tx, organizationId, locationId);
 
       const fields = {
@@ -109,6 +111,7 @@ export class LocationsService {
    */
   async removeAddress(locationId: string): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      await refuseHolderPlaceChange(tx, organizationId, [locationId]);
       await assertAddressable(tx, organizationId, locationId);
       await tx
         .delete(addresses)
@@ -124,6 +127,11 @@ export class LocationsService {
 
   async create(input: CreateLocationDto): Promise<Location> {
     if (input.parentId) {
+      // A holder's place holds no other places (ADR-099, R1).
+      const { parentId } = input;
+      await this.tenantDb.transaction((tx, organizationId) =>
+        refuseHolderPlaceChange(tx, organizationId, [parentId]),
+      );
       await this.assertCanBeParent(input.parentId);
 
       // Checked on create as well as on reparent: a chain built downward can
@@ -177,6 +185,12 @@ export class LocationsService {
    */
   async update(locationId: string, input: UpdateLocationDto) {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      // A holder's place is kept by its records, and holds no other places
+      // (ADR-099, R1): neither the place edited nor its new parent.
+      await refuseHolderPlaceChange(tx, organizationId, [
+        locationId,
+        input.parentId,
+      ]);
       const here = and(
         eq(locations.organizationId, organizationId),
         eq(locations.id, locationId),
@@ -379,6 +393,7 @@ function locationOf(
     parentId: row.parentId,
     isAvailable: row.isAvailable,
     isActive: row.isActive,
+    holder: row.holder,
     address,
   };
 }

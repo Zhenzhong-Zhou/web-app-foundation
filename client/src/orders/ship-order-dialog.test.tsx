@@ -60,6 +60,7 @@ function place(
     parentId,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   };
 }

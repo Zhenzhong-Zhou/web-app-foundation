@@ -1,0 +1,733 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { INestApplication } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
+import type supertest from 'supertest';
+
+import {
+  type Database,
+  UNSAFE_GLOBAL_DB,
+} from '../src/database/database.module';
+import {
+  body,
+  createE2eApp,
+  createLocation,
+  createPartner,
+  createVariant,
+  registerOrganization,
+} from './utils/fixtures';
+import { holderPlaceOf, lendToHolder } from './utils/holders';
+import { resetDatabase } from './utils/reset-db';
+import { type MessageId, said } from './utils/said';
+
+type Org = Awaited<ReturnType<typeof registerOrganization>>;
+
+interface Location {
+  id: string;
+  type: string;
+  name: string;
+  code: string | null;
+  parentId: string | null;
+  isAvailable: boolean;
+  isActive: boolean;
+  holder: 'partner' | 'own_people' | null;
+}
+
+/** A place's fields as server/openapi.json names them (inventory, 1a). */
+const PLACE_FIELDS = new Set([
+  'fromLocationId',
+  'toLocationId',
+  'locationId',
+  'deliverToId',
+  'sendBackToId',
+  'sourceLocationId',
+  'parentId',
+]);
+
+/** A field named as a place's that is not one: a category's parent. */
+const NOT_A_PLACE = [
+  'POST /v1/products/categories body:parentId',
+  'PATCH /v1/products/categories/{id} body:parentId',
+];
+
+/**
+ * Reads that take a place as a filter, As is in the inventory's 1a: a
+ * holder's place may be chosen, and its stock read, as at any place.
+ */
+const AS_IS = [
+  'GET /v1/stock/movements query:locationId',
+  'GET /v1/stock/movements/export query:locationId',
+  'GET /v1/stock/by-code query:locationId',
+  'GET /v1/stock/by-code/counts query:locationId',
+  'GET /v1/stock/by-code/export query:locationId',
+  'GET /v1/stock/by-code/{variantId}/places query:locationId',
+  'GET /v1/stock/by-lot query:locationId',
+  'GET /v1/stock/by-lot/counts query:locationId',
+  'GET /v1/stock/by-lot/export query:locationId',
+];
+
+type Schema = {
+  $ref?: string;
+  type?: string | string[];
+  items?: Schema;
+  properties?: Record<string, Schema>;
+  allOf?: Schema[];
+  oneOf?: Schema[];
+  anyOf?: Schema[];
+};
+
+interface Operation {
+  parameters?: { name: string; in: string }[];
+  requestBody?: { content?: Record<string, { schema?: Schema }> };
+}
+
+interface Document {
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, Schema> };
+}
+
+/**
+ * Every field of a request that names a place, as `METHOD path where:field`:
+ * a query's or a path's parameter, or a body's property at any depth,
+ * `[]` for each array it is inside. A place's own path, Locations', names
+ * one by its id.
+ */
+function placeFieldsOf(document: Document): string[] {
+  const named: string[] = [];
+  const walk = (schema: Schema, at: string, seen: Set<string>): string[] => {
+    if (schema.$ref) {
+      const name = schema.$ref.split('/').at(-1)!;
+      if (seen.has(name)) return [];
+      return walk(
+        document.components.schemas[name],
+        at,
+        new Set([...seen, name]),
+      );
+    }
+    const found: string[] = [];
+    for (const each of [
+      ...(schema.allOf ?? []),
+      ...(schema.oneOf ?? []),
+      ...(schema.anyOf ?? []),
+    ]) {
+      found.push(...walk(each, at, seen));
+    }
+    if (schema.items) found.push(...walk(schema.items, `${at}[]`, seen));
+    for (const [name, property] of Object.entries(schema.properties ?? {})) {
+      const here = at ? `${at}.${name}` : name;
+      if (PLACE_FIELDS.has(name)) found.push(here);
+      found.push(...walk(property, here, seen));
+    }
+    return found;
+  };
+
+  for (const [path, operations] of Object.entries(document.paths)) {
+    for (const [method, operation] of Object.entries(operations)) {
+      const route = `${method.toUpperCase()} ${path}`;
+      for (const parameter of operation.parameters ?? []) {
+        if (
+          PLACE_FIELDS.has(parameter.name) ||
+          (parameter.in === 'path' &&
+            parameter.name === 'id' &&
+            path.startsWith('/v1/locations/{id}'))
+        ) {
+          named.push(`${route} ${parameter.in}:${parameter.name}`);
+        }
+      }
+      const schema =
+        operation.requestBody?.content?.['application/json']?.schema;
+      if (schema) {
+        for (const field of walk(schema, '', new Set())) {
+          named.push(`${route} body:${field}`);
+        }
+      }
+    }
+  }
+  return named;
+}
+
+describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () => {
+  let app: INestApplication;
+  let db: Database;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    db = app.get<Database>(UNSAFE_GLOBAL_DB);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+
+  /**
+   * Vitamin C, 20 received at Main, 4 of them lent to Acme Retail: at the
+   * place that stands for Acme, made as the goods went.
+   */
+  async function world(slug = 'alpha') {
+    const org = await registerOrganization(app, slug);
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const main = await createLocation(org.agent, {
+      type: 'site',
+      name: 'Main',
+    });
+    const vitamin = await createVariant(org.agent, {
+      type: 'good',
+      name: 'Vitamin C',
+      variant: { sku: 'VITC-100' },
+    });
+    await org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: vitamin,
+        toLocationId: main,
+        quantity: '20',
+        reason: 'receipt',
+      })
+      .expect(201);
+    const held = await lendToHolder(app, org, {
+      variantId: vitamin,
+      fromLocationId: main,
+      quantity: '4',
+      partnerId: acme,
+    });
+    return { org, acme, main, vitamin, held };
+  }
+
+  type World = Awaited<ReturnType<typeof world>>;
+
+  async function locationsOf(org: Org): Promise<Location[]> {
+    return body<Location[]>(await org.agent.get('/v1/locations').expect(200));
+  }
+
+  function message(res: { body: unknown }): string {
+    return body<{ message: string }>(res).message;
+  }
+
+  it('is made once for each partner and once for our own people: a site at the top, with no code, not available, named for the partner', async () => {
+    const w = await world();
+
+    expect(await holderPlaceOf(app, w.org, w.acme)).toBe(w.held);
+    const ours = await holderPlaceOf(app, w.org, null);
+    expect(await holderPlaceOf(app, w.org, null)).toBe(ours);
+    expect(ours).not.toBe(w.held);
+
+    // A partner renamed: its place follows the next time goods go there.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ name: 'Acme Retail Ltd' })
+      .expect(204);
+    expect(await holderPlaceOf(app, w.org, w.acme)).toBe(w.held);
+
+    const places = await locationsOf(w.org);
+    expect(
+      places
+        .map(({ name, type, code, parentId, isAvailable, holder }) => ({
+          name,
+          type,
+          code,
+          parentId,
+          isAvailable,
+          holder,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    ).toEqual([
+      {
+        name: 'Acme Retail Ltd',
+        type: 'site',
+        code: null,
+        parentId: null,
+        isAvailable: false,
+        holder: 'partner',
+      },
+      {
+        name: 'Main',
+        type: 'site',
+        code: null,
+        parentId: null,
+        isAvailable: true,
+        holder: null,
+      },
+      {
+        name: 'Our own people',
+        type: 'site',
+        code: null,
+        parentId: null,
+        isAvailable: false,
+        holder: 'own_people',
+      },
+    ]);
+  });
+
+  it('is held by the table: a site, not available, a partner’s naming the partner, one each', async () => {
+    const w = await world();
+    const org = sql`${w.org.organizationId}::uuid`;
+    const insert = (values: ReturnType<typeof sql>) =>
+      db.execute(sql`
+        insert into locations
+          (organization_id, type, name, partner_id, holder, is_available)
+        values ${values}
+      `);
+
+    await expect(
+      insert(sql`(${org}, 'shelf', 'Shelf', null, 'own_people', false)`),
+    ).rejects.toThrow();
+    await expect(
+      insert(sql`(${org}, 'site', 'Lent', null, 'own_people', true)`),
+    ).rejects.toThrow();
+    await expect(
+      insert(sql`(${org}, 'site', 'Lent', null, 'partner', false)`),
+    ).rejects.toThrow();
+    await expect(
+      insert(
+        sql`(${org}, 'site', 'Lent', ${w.acme}::uuid, 'own_people', false)`,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      insert(sql`(${org}, 'site', 'Lent', null, 'someone', false)`),
+    ).rejects.toThrow();
+    // A second place for Acme.
+    await expect(
+      insert(sql`(${org}, 'site', 'Acme', ${w.acme}::uuid, 'partner', false)`),
+    ).rejects.toThrow();
+    // A contract manufacturer's site, ADR-030's, is no holder's place.
+    await insert(sql`(${org}, 'site', 'Plant', ${w.acme}::uuid, null, true)`);
+  });
+
+  /**
+   * Each field of a route that names a place, called with the holder's
+   * place in it alone, everything else as it would be sent: the refusal
+   * its words say, before any other rule about the place or the document
+   * is read, so an id of no record does. A route added later that takes a
+   * place fails the walk below until it is here or in AS_IS (F57).
+   */
+  const REFUSE: Record<
+    string,
+    {
+      words: MessageId;
+      call: (w: World) => supertest.Test;
+    }
+  > = {
+    'POST /v1/stock/movements body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/stock/movements').send({
+          variantId: w.vitamin,
+          fromLocationId: w.held,
+          toLocationId: w.main,
+          quantity: '1',
+          reason: 'transfer',
+        }),
+    },
+    'POST /v1/stock/movements body:toLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/stock/movements').send({
+          variantId: w.vitamin,
+          fromLocationId: w.main,
+          toLocationId: w.held,
+          quantity: '1',
+          reason: 'transfer',
+        }),
+    },
+    'POST /v1/stock/lots/{id}/lot-changes body:locationId': {
+      words: 'locations.holder.changeLot',
+      call: (w) =>
+        w.org.agent.post(`/v1/stock/lots/${randomUUID()}/lot-changes`).send({
+          locationId: w.held,
+          quantity: '1',
+          toLotId: randomUUID(),
+          note: 'Labelled wrong',
+        }),
+    },
+    'POST /v1/orders/{id}/lines/{lineId}/receipts body:toLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .post(`/v1/orders/${randomUUID()}/lines/${randomUUID()}/receipts`)
+          .send({ toLocationId: w.held, quantity: '1' }),
+    },
+    'POST /v1/orders/{id}/shipments body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post(`/v1/orders/${randomUUID()}/shipments`).send({
+          fromLocationId: w.held,
+          lines: [{ lineId: randomUUID(), quantity: '1' }],
+        }),
+    },
+    'POST /v1/orders/{id}/shipments body:lines[].lots[].locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post(`/v1/orders/${randomUUID()}/shipments`).send({
+          fromLocationId: w.main,
+          lines: [
+            {
+              lineId: randomUUID(),
+              quantity: '1',
+              lots: [
+                { lotId: randomUUID(), quantity: '1', locationId: w.held },
+              ],
+            },
+          ],
+        }),
+    },
+    'POST /v1/orders/{id}/shipments/preview body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post(`/v1/orders/${randomUUID()}/shipments/preview`).send({
+          fromLocationId: w.held,
+          lines: [{ lineId: randomUUID(), quantity: '1' }],
+        }),
+    },
+    'POST /v1/orders/{id}/pick-lists body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .post(`/v1/orders/${randomUUID()}/pick-lists`)
+          .send({ fromLocationId: w.held }),
+    },
+    'POST /v1/orders/{id}/returns body:toLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post(`/v1/orders/${randomUUID()}/returns`).send({
+          toLocationId: w.held,
+          lines: [{ lineId: randomUUID(), quantity: '1' }],
+        }),
+    },
+    'POST /v1/orders body:deliverToId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/orders').send({
+          partnerId: w.acme,
+          direction: 'purchase',
+          deliverToId: w.held,
+          lines: [{ variantId: w.vitamin, quantityOrdered: '1' }],
+        }),
+    },
+    'PATCH /v1/orders/{id} body:deliverToId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .patch(`/v1/orders/${randomUUID()}`)
+          .send({ deliverToId: w.held }),
+    },
+    'POST /v1/return-authorizations body:sendBackToId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/return-authorizations').send({
+          orderId: randomUUID(),
+          reason: 'Damaged in transit',
+          sendBackToId: w.held,
+          lines: [
+            { lineId: randomUUID(), quantity: '1', resolution: 'credit' },
+          ],
+        }),
+    },
+    'PATCH /v1/return-authorizations/{id} body:sendBackToId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .patch(`/v1/return-authorizations/${randomUUID()}`)
+          .send({ sendBackToId: w.held }),
+    },
+    'POST /v1/production-orders body:locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/production-orders').send({
+          outputVariantId: w.vitamin,
+          locationId: w.held,
+          quantityPlanned: '1',
+        }),
+    },
+    'PATCH /v1/production-orders/{id} body:locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .patch(`/v1/production-orders/${randomUUID()}`)
+          .send({ locationId: w.held }),
+    },
+    'GET /v1/production-orders/{id}/issue-plan query:sourceLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .get(`/v1/production-orders/${randomUUID()}/issue-plan`)
+          .query({ sourceLocationId: w.held }),
+    },
+    'POST /v1/production-orders/{id}/release body:sourceLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .post(`/v1/production-orders/${randomUUID()}/release`)
+          .send({ sourceLocationId: w.held }),
+    },
+    'POST /v1/production-orders/{id}/release body:overrides[].sourceLocationId':
+      {
+        words: 'locations.holder.movesByRecord',
+        call: (w) =>
+          w.org.agent
+            .post(`/v1/production-orders/${randomUUID()}/release`)
+            .send({
+              sourceLocationId: w.main,
+              overrides: [
+                { componentVariantId: w.vitamin, sourceLocationId: w.held },
+              ],
+            }),
+      },
+    'POST /v1/supplier-returns/{id}/ship-back body:places[].locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .post(`/v1/supplier-returns/${randomUUID()}/ship-back`)
+          .send({
+            places: [
+              { lineId: randomUUID(), locationId: w.held, quantity: '1' },
+            ],
+          }),
+    },
+    'POST /v1/locations body:parentId': {
+      words: 'locations.holder.keptByRecords',
+      call: (w) =>
+        w.org.agent
+          .post('/v1/locations')
+          .send({ type: 'zone', name: 'Back room', parentId: w.held }),
+    },
+    'PATCH /v1/locations/{id} path:id': {
+      words: 'locations.holder.keptByRecords',
+      call: (w) =>
+        w.org.agent.patch(`/v1/locations/${w.held}`).send({ name: 'Acme' }),
+    },
+    'PATCH /v1/locations/{id} body:parentId': {
+      words: 'locations.holder.keptByRecords',
+      call: (w) =>
+        w.org.agent.patch(`/v1/locations/${w.main}`).send({ parentId: w.held }),
+    },
+    'PUT /v1/locations/{id}/address path:id': {
+      words: 'locations.holder.keptByRecords',
+      call: (w) =>
+        w.org.agent
+          .put(`/v1/locations/${w.held}/address`)
+          .send({ line1: '1 Main St', country: 'CA' }),
+    },
+    'DELETE /v1/locations/{id}/address path:id': {
+      words: 'locations.holder.keptByRecords',
+      call: (w) => w.org.agent.delete(`/v1/locations/${w.held}/address`),
+    },
+  };
+
+  it('names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)', async () => {
+    const document = JSON.parse(
+      readFileSync(join(__dirname, '..', 'openapi.json'), 'utf8'),
+    ) as Document;
+    expect(placeFieldsOf(document).sort()).toEqual(
+      [...Object.keys(REFUSE), ...AS_IS, ...NOT_A_PLACE].sort(),
+    );
+
+    const w = await world();
+    for (const [route, { words, call }] of Object.entries(REFUSE)) {
+      const res = await call(w);
+      expect(res.status, route).toBe(409);
+      expect(message(res), route).toBe(
+        said('en', words, { holder: 'Acme Retail' }),
+      );
+    }
+
+    // Nothing moved, and the place is as it was made.
+    const [place] = (await locationsOf(w.org)).filter(
+      (each) => each.id === w.held,
+    );
+    expect(place).toMatchObject({
+      name: 'Acme Retail',
+      isActive: true,
+      isAvailable: false,
+      parentId: null,
+    });
+  });
+
+  it('keeps such a place in Locations as its records made it: not renamed, given a code, retired or marked available', async () => {
+    const w = await world();
+    for (const change of [
+      { name: 'Acme' },
+      { code: 'ACME' },
+      { isActive: false },
+      { isAvailable: true },
+    ]) {
+      const res = await w.org.agent
+        .patch(`/v1/locations/${w.held}`)
+        .send(change)
+        .expect(409);
+      expect(message(res), JSON.stringify(change)).toBe(
+        said('en', 'locations.holder.keptByRecords', {
+          holder: 'Acme Retail',
+        }),
+      );
+    }
+    const [place] = (await locationsOf(w.org)).filter(
+      (each) => each.id === w.held,
+    );
+    expect(place).toMatchObject({
+      name: 'Acme Retail',
+      code: null,
+      isActive: true,
+      isAvailable: false,
+    });
+  });
+
+  it('says so for our own people’s place, and in the reader’s language', async () => {
+    const w = await world();
+    const ours = await lendToHolder(app, w.org, {
+      variantId: w.vitamin,
+      fromLocationId: w.main,
+      quantity: '2',
+      partnerId: null,
+    });
+
+    const res = await w.org.agent
+      .post('/v1/stock/movements')
+      .set('Accept-Language', 'zh-Hans')
+      .send({
+        variantId: w.vitamin,
+        fromLocationId: ours,
+        toLocationId: w.main,
+        quantity: '1',
+        reason: 'transfer',
+      })
+      .expect(409);
+    expect(message(res)).toBe(
+      said('zh-Hans', 'locations.holder.movesByRecord', {
+        holder: said('zh-Hans', 'locations.holder.ownPeople'),
+      }),
+    );
+  });
+
+  it('refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)', async () => {
+    const w = await world();
+    const order = body<{ order: { id: string; lines: { id: string }[] } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'sale',
+          lines: [
+            {
+              variantId: w.vitamin,
+              quantityOrdered: '2',
+              unitPrice: '10',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201),
+    ).order;
+    await w.org.agent
+      .patch(`/v1/orders/${order.id}`)
+      .send({ status: 'confirmed' })
+      .expect(204);
+
+    const refusals = [
+      await w.org.agent.post(`/v1/orders/${order.id}/shipments`).send({
+        fromLocationId: w.held,
+        lines: [{ lineId: order.lines[0].id, quantity: '2' }],
+      }),
+      await w.org.agent.post('/v1/stock/movements').send({
+        variantId: w.vitamin,
+        fromLocationId: w.held,
+        quantity: '1',
+        reason: 'shipment',
+      }),
+      await w.org.agent.post('/v1/stock/movements').send({
+        variantId: w.vitamin,
+        fromLocationId: w.held,
+        quantity: '1',
+        reason: 'sample',
+        recipientPartnerId: w.acme,
+      }),
+    ];
+    for (const res of refusals) {
+      expect(res.status).toBe(409);
+      expect(message(res)).toBe(
+        said('en', 'locations.holder.movesByRecord', {
+          holder: 'Acme Retail',
+        }),
+      );
+      expect(message(res)).not.toBe(
+        said('en', 'stock.nameHoldsStockSending', { name: 'Acme Retail' }),
+      );
+    }
+  });
+
+  it('lets Start tracking lots put the goods there into the start lot, where they are (S2a)', async () => {
+    const w = await world();
+    const { rows } = await db.execute<{ product_id: string }>(
+      sql`select product_id from product_variants where id = ${w.vitamin}::uuid`,
+    );
+    await w.org.agent
+      .post(
+        `/v1/products/${rows[0].product_id}/variants/${w.vitamin}/lot-tracking`,
+      )
+      .send({ expiry: 'unknown' })
+      .expect(201);
+
+    const { rows: piles } = await db.execute<{
+      location_id: string;
+      quantity: string;
+      lotted: boolean;
+    }>(sql`
+      select location_id, quantity::text, lot_id is not null as lotted
+      from stock_levels
+      where variant_id = ${w.vitamin}::uuid and quantity > 0
+      order by stock_levels.quantity
+    `);
+    expect(piles).toEqual([
+      { location_id: w.held, quantity: '4.0000', lotted: true },
+      { location_id: w.main, quantity: '16.0000', lotted: true },
+    ]);
+  });
+
+  it('counts its stock as lent, a part of not usable of its own, never at a place not available (D3a)', async () => {
+    const w = await world();
+    const quarantine = await createLocation(w.org.agent, {
+      type: 'site',
+      name: 'Quarantine',
+    });
+    await w.org.agent
+      .patch(`/v1/locations/${quarantine}`)
+      .send({ isAvailable: false })
+      .expect(204);
+    await w.org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: w.vitamin,
+        fromLocationId: w.main,
+        toLocationId: quarantine,
+        quantity: '1',
+        reason: 'transfer',
+      })
+      .expect(201);
+
+    const [row] = body<{
+      entries: {
+        variantId: string;
+        onHand: string;
+        usable: string;
+        notUsable: string;
+        unavailable: string;
+        lent: string;
+        free: string;
+      }[];
+    }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries;
+    expect(row).toMatchObject({
+      variantId: w.vitamin,
+      onHand: '20.0000',
+      usable: '15.0000',
+      notUsable: '5.0000',
+      unavailable: '1.0000',
+      lent: '4.0000',
+      free: '15.0000',
+    });
+  });
+});

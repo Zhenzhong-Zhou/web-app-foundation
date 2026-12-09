@@ -37,6 +37,7 @@ function standing(over: Partial<CodeStanding> = {}): CodeStanding {
     expired: '8.0000',
     issued: '0.0000',
     unavailable: '4.0000',
+    lent: '0.0000',
     held: '70.0000',
     free: '0.0000',
     stillNeeded: '90.0000',

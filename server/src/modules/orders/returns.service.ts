@@ -18,6 +18,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { ReturnAuthorizationReceiptsService } from '../return-authorizations/return-authorization-receipts.service';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
@@ -183,6 +184,8 @@ export class ReturnsService {
 
   async receive(orderId: string, input: ReturnOrderDto, actorId: string) {
     return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent in a body is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.toLocationId]);
       await this.loadReturnable(tx, organizationId, orderId);
 
       const ids = input.lines.map((line) => line.lineId);
