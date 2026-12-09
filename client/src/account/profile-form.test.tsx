@@ -42,6 +42,27 @@ describe('ProfileForm', () => {
     expect(screen.queryByText(/Not chosen yet/)).not.toBeInTheDocument();
   });
 
+  // As the board "A save says so" draws it (finding 1): Language first,
+  // then the fields Save saves and Save after them, so the grey Save never
+  // sits under "Saves as soon as you choose.".
+  it('puts Language first, and Save after the name and email it follows', () => {
+    renderWithAuth(<ProfileForm />, { user: { locale: 'en' } });
+    const before = (first: HTMLElement, second: HTMLElement) =>
+      Boolean(
+        first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+
+    const savesOnChoice = screen.getByText('Saves as soon as you choose.');
+    const name = screen.getByRole('textbox', { name: /Your name/ });
+    const email = screen.getByRole('textbox', { name: 'Email' });
+    const save = screen.getByRole('button', { name: 'Save' });
+
+    expect(before(savesOnChoice, name)).toBe(true);
+    expect(before(name, email)).toBe(true);
+    expect(before(email, save)).toBe(true);
+  });
+
   it('says "Language saved." in the language just chosen, in a status there before, until the next choice', async () => {
     let saves = 0;
     server.use(

@@ -386,8 +386,10 @@ Each with what holds it in the code today, or the issue that will.
     above fields that stack on a phone.
   - A field that saves itself says so twice: "Saves as soon as you
     choose." under it, and after the choice "Language saved.", in the
-    language just chosen, kept until the next choice. The grey Save
-    beside it belongs to the other fields.
+    language just chosen, kept until the next choice. It comes first,
+    above the fields a Save submits, so that Save, grey until one
+    changes, never sits under it as if it were its own (finding 1 of
+    ADR-090's review: both personas of `join` read it so).
   - Each word is a status region on the page before the save, so a
     screen reader says it when it comes (WCAG 4.1.3), and it is brought
     into view as it comes, below the top bar and 24 px above the screen's

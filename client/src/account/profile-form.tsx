@@ -53,46 +53,12 @@ export function ProfileForm() {
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      <TextField
-        id="name"
-        label={intl.formatMessage({
-          id: 'auth.register.yourName',
-          defaultMessage: 'Your name',
-        })}
-        autoComplete="name"
-        required
-        fullWidth
-        value={name}
-        onChange={(event) => {
-          setName(event.target.value);
-          setSaved(false);
-        }}
-        slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
-      />
-
-      {/* Read-only. Changing an address is a flow, not a field: the new one
-          has to be verified before it takes effect, or a typo locks the
-          account out. The endpoint rejects an email in this body. */}
-      <TextField
-        label={intl.formatMessage({
-          id: 'auth.field.email',
-          defaultMessage: 'Email',
-        })}
-        value={session?.user.email ?? ''}
-        disabled
-        fullWidth
-        helperText={intl.formatMessage({
-          id: 'account.profile.emailFixed',
-          defaultMessage: 'Changing your email address isn’t available yet.',
-        })}
-      />
-
       {/* The same picker as the account menu's (ADR-054): it saves itself
-          the moment it changes, so it sits outside what Save submits, and
-          says so twice: under it, and once saved, in the language just
-          chosen until the next choice (ADR-090, amended December 2026).
-          Here it shows the account's own choice, and says what none means
-          (#119). */}
+          the moment it changes, so it sits first, above the fields Save
+          submits, as the board "A save says so" draws it, and says so
+          twice: under it, and once saved, in the language just chosen
+          until the next choice (ADR-090, amended December 2026). Here it
+          shows the account's own choice, and says what none means (#119). */}
       <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {intl.formatMessage({
@@ -146,6 +112,40 @@ export function ProfileForm() {
           }
         />
       </Stack>
+
+      <TextField
+        id="name"
+        label={intl.formatMessage({
+          id: 'auth.register.yourName',
+          defaultMessage: 'Your name',
+        })}
+        autoComplete="name"
+        required
+        fullWidth
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value);
+          setSaved(false);
+        }}
+        slotProps={{ htmlInput: { maxLength: NAME_MAX_LENGTH } }}
+      />
+
+      {/* Read-only. Changing an address is a flow, not a field: the new one
+          has to be verified before it takes effect, or a typo locks the
+          account out. The endpoint rejects an email in this body. */}
+      <TextField
+        label={intl.formatMessage({
+          id: 'auth.field.email',
+          defaultMessage: 'Email',
+        })}
+        value={session?.user.email ?? ''}
+        disabled
+        fullWidth
+        helperText={intl.formatMessage({
+          id: 'account.profile.emailFixed',
+          defaultMessage: 'Changing your email address isn’t available yet.',
+        })}
+      />
 
       {/* What Save saved, beside it rather than above the fields
           (ADR-090, amended December 2026, R4). */}

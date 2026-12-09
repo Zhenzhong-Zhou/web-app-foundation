@@ -3240,8 +3240,9 @@ Paper is checked first because it must not change at all.
     it goes; its ×, a fingertip each way, ends it at once. In an item's
     gallery, Remove an image, then ×: the image is gone after a reload.
 - **MC-1579** *(ADR-090, amended December 2026, R4; #543, #486)* A save
-  says so, on a phone, as the demo Owner on Your account: under Language,
-  "Saves as soon as you choose."; choose 简体中文 and 语言已保存。 shows
+  says so, on a phone, as the demo Owner on Your account: Language comes
+  first, above your name, and under it "Saves as soon as you choose.",
+  with no Save near it; choose 简体中文 and 语言已保存。 shows
   under it, in view, until the next choice; change your name and press
   保存: 您的姓名已保存。 beside the button; add a job title, scroll until
   保存信息 is at the screen's foot and press it: 您的资料已保存。同事会在“同事”页面看到。
@@ -9939,3 +9940,5 @@ first.
 - 2026-12-08: ADR-090's review (S4a), four more refusals found by the
   guard's scan write their quantities as the page does: MC-R132
   extended.
+- 2026-12-08: ADR-090's review (finding 1), Language first on Your
+  account, above the name its grey Save submits: MC-1579 extended.
