@@ -86,6 +86,27 @@ export class LotBalance {
   locationPath!: string[];
   isAvailable!: boolean;
   quantity!: string;
+  /**
+   * At a holder's place, the lent records its goods of this lot are on,
+   * each with how many are still with the holder (ADR-099, R10), so a
+   * recall sees who holds them and whom to call; empty at every other
+   * place.
+   */
+  lentOn!: LotLentOn[];
+}
+
+/** Goods of a lot still with a holder, on one lent record (ADR-099, R10). */
+export class LotLentOn {
+  lentRecordId!: string;
+  number!: string;
+  /** The partner's name, or our own people's words. */
+  holderName!: string;
+  /** Whom to call about the goods, as the record has it. */
+  contact!: string | null;
+  /** YYYY-MM-DD (ADR-052). */
+  expectedBack!: string;
+  /** How many of this lot are still with them on this record. */
+  quantity!: string;
 }
 
 /**

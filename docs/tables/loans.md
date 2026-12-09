@@ -25,6 +25,15 @@ erDiagram
     uuid undone_by FK
     text undo_reason
   }
+  lent_record_day_moves {
+    uuid id PK
+    uuid lent_record_id FK
+    date from_day
+    date to_day
+    text reason
+    uuid moved_by FK
+    timestamptz created_at
+  }
   lent_record_lines {
     uuid id PK
     uuid lent_record_id FK
@@ -89,6 +98,8 @@ erDiagram
   lent_record_closes }o--|| lent_records : "lent_record_id"
   lent_record_closes }o--|| users : "closed_by"
   lent_record_closes }o--o| users : "undone_by"
+  lent_record_day_moves }o--|| lent_records : "lent_record_id"
+  lent_record_day_moves }o--|| users : "moved_by"
   lent_record_lines }o--|| lent_records : "lent_record_id"
   lent_record_lines }o--|| product_variants : "variant_id"
   lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"

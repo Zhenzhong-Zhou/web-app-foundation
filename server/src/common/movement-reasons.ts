@@ -59,6 +59,19 @@ export const SHIPMENT_VOIDED = 'shipment_voided';
 export const SHIP_BACK_UNDONE = 'ship_back_undone';
 
 /**
+ * A lent record's hand-over, a transfer's detail (ADR-099, R3): each lot
+ * from its shelf to the holder's place, Movements' "Moved: lent", told
+ * from a plain Move by this key.
+ */
+export const LENT = 'lent';
+
+/**
+ * A lent record's take-back, a transfer's detail (ADR-099, R4): goods
+ * from the holder's place to a shelf, Movements' "Moved: taken back".
+ */
+export const TAKEN_BACK = 'taken_back';
+
+/**
  * A lent record's hand-over undone, a transfer's detail (ADR-099, R3,
  * E11): each lot back from the holder's place to the shelf it left, told
  * from a take-back, which moves the same way, by this key.

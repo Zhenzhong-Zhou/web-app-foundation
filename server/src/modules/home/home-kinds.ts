@@ -12,6 +12,7 @@ export type HomeKind =
   | 'returnsOpen'
   | 'toShipBack'
   | 'waitingForSupplier'
+  | 'lentAndBorrowed'
   | 'production'
   | 'licences';
 
@@ -65,6 +66,15 @@ const TILES: {
     kind: 'waitingForSupplier',
     permission: 'orders.view',
     leads: ['orders.update'],
+    hidden: true,
+  },
+  // Lent and borrowed (ADR-099, S1a): seen with the stock, leading for
+  // whoever moves it, and hidden until shown; its late records still show
+  // in the panel of what is late, lent and borrowed apart.
+  {
+    kind: 'lentAndBorrowed',
+    permission: 'stock.view',
+    leads: ['stock.move'],
     hidden: true,
   },
   {

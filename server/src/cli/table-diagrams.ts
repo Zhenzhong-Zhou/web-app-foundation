@@ -44,6 +44,7 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
   loans: [
     'lent_record_close_lots',
     'lent_record_closes',
+    'lent_record_day_moves',
     'lent_record_lines',
     'lent_record_lots',
     'lent_record_take_back_lots',

@@ -61,6 +61,7 @@ const TRACE: LotTrace = {
       locationPath: ['Main warehouse', 'Zone A'],
       isAvailable: true,
       quantity: '48.0000',
+      lentOn: [],
     },
     {
       locationId: 'loc-2',
@@ -69,6 +70,7 @@ const TRACE: LotTrace = {
       locationPath: ['Main warehouse'],
       isAvailable: false,
       quantity: '2.0000',
+      lentOn: [],
     },
   ],
   usable: '48.0000',

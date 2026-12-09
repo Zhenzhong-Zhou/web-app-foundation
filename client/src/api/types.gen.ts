@@ -2170,6 +2170,15 @@ export type TracedLot = {
   formerCodes: Array<LotFormerCode>;
 };
 
+export type LotLentOn = {
+  lentRecordId: string;
+  number: string;
+  holderName: string;
+  contact: string | null;
+  expectedBack: string;
+  quantity: string;
+};
+
 export type LotBalance = {
   locationId: string;
   locationName: string | null;
@@ -2177,6 +2186,7 @@ export type LotBalance = {
   locationPath: Array<string>;
   isAvailable: boolean;
   quantity: string;
+  lentOn: Array<LotLentOn>;
 };
 
 export type MovedOnLot = {
@@ -2599,6 +2609,16 @@ export type Welcome = {
   items: Array<WelcomeItem>;
 };
 
+export type HomeCardPart = {
+  count: number;
+  late: number;
+};
+
+export type HomeCardParts = {
+  lent: HomeCardPart;
+  borrowed: HomeCardPart;
+};
+
 export type HomeCard = {
   kind:
     | 'production'
@@ -2612,11 +2632,13 @@ export type HomeCard = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lentAndBorrowed'
     | 'licences';
   hidden: boolean;
   count: number;
   late: number;
   anyPoint: boolean | null;
+  parts: HomeCardParts | null;
 };
 
 export type HomeDefaultLayout = {
@@ -2632,6 +2654,7 @@ export type HomeDefaultLayout = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lentAndBorrowed'
     | 'licences'
   >;
   hidden: Array<
@@ -2646,6 +2669,7 @@ export type HomeDefaultLayout = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lentAndBorrowed'
     | 'licences'
   >;
   recent: boolean;
@@ -2672,6 +2696,7 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lentAndBorrowed'
     | 'production'
     | 'licences'
   >;
@@ -2686,6 +2711,7 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lentAndBorrowed'
     | 'production'
     | 'licences'
   >;
@@ -4516,6 +4542,46 @@ export type RecordSupplierAnswerDto = {
   credits?: Array<SupplierCreditDto>;
 };
 
+export type LentRecordQuantity = {
+  unitOfMeasure: string;
+  quantity: string;
+  stillWithThem: string;
+};
+
+export type LentRecordSummary = {
+  id: string;
+  number: string;
+  status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
+  partlyBack: boolean;
+  partnerId: string | null;
+  partnerName: string | null;
+  whoAndWhere: string | null;
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  expectedBack: string;
+  daysLate: number | null;
+  dayMoves: number;
+  quantities: Array<LentRecordQuantity>;
+  lineCount: number;
+  raisedOn: string;
+  createdAt: string;
+};
+
+export type LentRecordCounts = {
+  late: number;
+  soon: number;
+  toHandOver: number;
+  lent: number;
+  closed: number;
+  cancelled: number;
+  all: number;
+};
+
+export type LentRecordPage = {
+  entries: Array<LentRecordSummary>;
+  nextCursor: string | null;
+  counts: LentRecordCounts | null;
+};
+
 export type LentRecordLot = {
   lotId: string | null;
   lotCode: string | null;
@@ -4577,16 +4643,25 @@ export type LentRecordClose = {
   piles: Array<LentRecordClosePile>;
 };
 
+export type LentRecordDayMove = {
+  fromDay: string;
+  toDay: string;
+  reason: string;
+  movedByName: string;
+  movedAt: string;
+};
+
 export type LentRecordDetail = {
   id: string;
   number: string;
-  status: 'closed' | 'cancelled' | 'to_hand_over' | 'lent';
+  status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
   partnerId: string | null;
   partnerName: string | null;
   whoAndWhere: string | null;
   purpose: 'other' | 'try_or_use' | 'show' | 'repair';
   contact: string | null;
   expectedBack: string;
+  daysLate: number | null;
   theirReference: string | null;
   note: string | null;
   raisedByName: string;
@@ -4602,6 +4677,7 @@ export type LentRecordDetail = {
   lines: Array<LentRecordLine>;
   takeBacks: Array<LentRecordTakeBack>;
   closes: Array<LentRecordClose>;
+  dayMoves: Array<LentRecordDayMove>;
 };
 
 export type LentRecordEnvelope = {
@@ -4726,6 +4802,29 @@ export type CloseDto = {
 
 export type UndoCloseDto = {
   closeId: string;
+  reason: string;
+};
+
+export type MoveDayWarning = {
+  lineId: string;
+  sku: string;
+  lotId: string;
+  lotCode: string;
+  expiresAt: string;
+  stillWithThem: string;
+};
+
+export type LentRecordMoveDay = {
+  expectedBack: string;
+  warnings: Array<MoveDayWarning>;
+};
+
+export type LentRecordMoveDayEnvelope = {
+  moveDay: LentRecordMoveDay;
+};
+
+export type MoveDayDto = {
+  expectedBack: string;
   reason: string;
 };
 
@@ -4925,6 +5024,7 @@ export const AuditAction = {
   LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
   LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
+  LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5625,6 +5725,7 @@ export type AuditControllerListV1Data = {
       | 'lent_record.lots_started'
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5765,6 +5866,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.lots_started'
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6117,6 +6219,7 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.lots_started'
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6257,6 +6360,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.lots_started'
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -7240,6 +7344,7 @@ export type StockControllerListMovementsV1Data = {
     locationId?: string;
     orderId?: string;
     supplierReturnId?: string;
+    lentRecordId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -7293,6 +7398,7 @@ export type StockControllerExportMovementsV1Data = {
     locationId?: string;
     orderId?: string;
     supplierReturnId?: string;
+    lentRecordId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -9943,6 +10049,69 @@ export type SupplierReturnDocumentsControllerPdfV1Responses = {
 export type SupplierReturnDocumentsControllerPdfV1Response =
   SupplierReturnDocumentsControllerPdfV1Responses[keyof SupplierReturnDocumentsControllerPdfV1Responses];
 
+export type LentRecordsControllerListRecordsV1Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
+    purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/lent-records';
+};
+
+export type LentRecordsControllerListRecordsV1Responses = {
+  200: LentRecordPage;
+};
+
+export type LentRecordsControllerListRecordsV1Response =
+  LentRecordsControllerListRecordsV1Responses[keyof LentRecordsControllerListRecordsV1Responses];
+
+export type LentRecordsControllerRaiseV1Data = {
+  body: RaiseLentRecordDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records';
+};
+
+export type LentRecordsControllerRaiseV1Responses = {
+  201: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerRaiseV1Response =
+  LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
+
+export type LentRecordsControllerExportRecordsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
+    purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/lent-records/export';
+};
+
+export type LentRecordsControllerExportRecordsV1Responses = {
+  200: unknown;
+};
+
 export type LentRecordsControllerGetV1Data = {
   body?: never;
   headers?: {
@@ -9977,23 +10146,6 @@ export type LentRecordsControllerUpdateV1Responses = {
 
 export type LentRecordsControllerUpdateV1Response =
   LentRecordsControllerUpdateV1Responses[keyof LentRecordsControllerUpdateV1Responses];
-
-export type LentRecordsControllerRaiseV1Data = {
-  body: RaiseLentRecordDto;
-  headers?: {
-    'accept-language'?: string;
-  };
-  path?: never;
-  query?: never;
-  url: '/v1/lent-records';
-};
-
-export type LentRecordsControllerRaiseV1Responses = {
-  201: LentRecordEnvelope;
-};
-
-export type LentRecordsControllerRaiseV1Response =
-  LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
 
 export type LentRecordsControllerHandOverPlanV1Data = {
   body?: never;
@@ -10124,6 +10276,40 @@ export type LentRecordsControllerUndoCloseV1Responses = {
 
 export type LentRecordsControllerUndoCloseV1Response =
   LentRecordsControllerUndoCloseV1Responses[keyof LentRecordsControllerUndoCloseV1Responses];
+
+export type LentRecordsControllerMoveDayPreviewV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query: {
+    expectedBack: string;
+  };
+  url: '/v1/lent-records/{id}/move-day';
+};
+
+export type LentRecordsControllerMoveDayPreviewV1Responses = {
+  200: LentRecordMoveDayEnvelope;
+};
+
+export type LentRecordsControllerMoveDayPreviewV1Response =
+  LentRecordsControllerMoveDayPreviewV1Responses[keyof LentRecordsControllerMoveDayPreviewV1Responses];
+
+export type LentRecordsControllerMoveDayV1Data = {
+  body: MoveDayDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/move-day';
+};
+
+export type LentRecordsControllerMoveDayV1Responses = {
+  200: LentRecordMoveDayEnvelope;
+};
+
+export type LentRecordsControllerMoveDayV1Response =
+  LentRecordsControllerMoveDayV1Responses[keyof LentRecordsControllerMoveDayV1Responses];
 
 export type LentRecordsControllerCancelV1Data = {
   body?: never;

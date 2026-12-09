@@ -105,7 +105,8 @@ export const RECEIPT_DETAILS = [
  * reading "Received: opening stock" (R11), a voided shipment's goods
  * back, the server's `shipment_voided`, which no one chooses (#647), and
  * a supplier return's goods back on the shelf, its ship back undone,
- * "Corrected: ship back undone" (ADR-098, R4).
+ * "Corrected: ship back undone" (ADR-098, R4), and a lent record's moves
+ * (ADR-099).
  */
 const DETAILS = defineMessages({
   miscount: { id: 'inventory.detail.miscount', defaultMessage: 'Miscount' },
@@ -124,6 +125,25 @@ const DETAILS = defineMessages({
   ship_back_undone: {
     id: 'inventory.detail.shipBackUndone',
     defaultMessage: 'Ship back undone',
+  },
+  // A lent record's moves (ADR-099, R10): "Moved: lent", "Moved: taken
+  // back", and each undo, the record named beside them.
+  lent: { id: 'inventory.detail.lent', defaultMessage: 'Lent' },
+  taken_back: {
+    id: 'inventory.detail.takenBack',
+    defaultMessage: 'Taken back',
+  },
+  hand_over_undone: {
+    id: 'inventory.detail.handOverUndone',
+    defaultMessage: 'Hand-over undone',
+  },
+  take_back_undone: {
+    id: 'inventory.detail.takeBackUndone',
+    defaultMessage: 'Take-back undone',
+  },
+  close_undone: {
+    id: 'inventory.detail.closeUndone',
+    defaultMessage: 'Close undone',
   },
 });
 

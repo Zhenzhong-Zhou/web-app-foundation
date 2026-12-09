@@ -996,6 +996,7 @@
                 "lent_record.lots_started",
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
+                "lent_record.day_moved",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1206,6 +1207,7 @@
                 "lent_record.lots_started",
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
+                "lent_record.day_moved",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1797,6 +1799,7 @@
                 "lent_record.lots_started",
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
+                "lent_record.day_moved",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -2007,6 +2010,7 @@
                 "lent_record.lots_started",
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
+                "lent_record.day_moved",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -4301,6 +4305,15 @@
             }
           },
           {
+            "name": "lentRecordId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4435,6 +4448,15 @@
           },
           {
             "name": "supplierReturnId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lentRecordId",
             "required": false,
             "in": "query",
             "schema": {
@@ -11414,6 +11436,257 @@
         ]
       }
     },
+    "/v1/lent-records": {
+      "get": {
+        "operationId": "LentRecordsController_listRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_hand_over",
+                "lent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "try_or_use",
+                "show",
+                "repair",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_raise_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseLentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/export": {
+      "get": {
+        "operationId": "LentRecordsController_exportRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_hand_over",
+                "lent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "try_or_use",
+                "show",
+                "repair",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
     "/v1/lent-records/{id}": {
       "get": {
         "operationId": "LentRecordsController_get_v1",
@@ -11476,46 +11749,6 @@
         "responses": {
           "204": {
             "description": ""
-          }
-        },
-        "tags": [
-          "LentRecords"
-        ]
-      }
-    },
-    "/v1/lent-records": {
-      "post": {
-        "operationId": "LentRecordsController_raise_v1",
-        "parameters": [
-          {
-            "name": "accept-language",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RaiseLentRecordDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LentRecordEnvelope"
-                }
-              }
-            }
           }
         },
         "tags": [
@@ -11782,6 +12015,82 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/move-day": {
+      "get": {
+        "operationId": "LentRecordsController_moveDayPreview_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedBack",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordMoveDayEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_moveDay_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordMoveDayEnvelope"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -19722,6 +20031,40 @@
           "formerCodes"
         ]
       },
+      "LotLentOn": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "holderName",
+          "contact",
+          "expectedBack",
+          "quantity"
+        ]
+      },
       "LotBalance": {
         "type": "object",
         "properties": {
@@ -19751,6 +20094,12 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotLentOn"
+            }
           }
         },
         "required": [
@@ -19759,7 +20108,8 @@
           "locationCode",
           "locationPath",
           "isAvailable",
-          "quantity"
+          "quantity",
+          "lentOn"
         ]
       },
       "MovedOnLot": {
@@ -21609,6 +21959,36 @@
           "items"
         ]
       },
+      "HomeCardPart": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "late": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "late"
+        ]
+      },
+      "HomeCardParts": {
+        "type": "object",
+        "properties": {
+          "lent": {
+            "$ref": "#/components/schemas/HomeCardPart"
+          },
+          "borrowed": {
+            "$ref": "#/components/schemas/HomeCardPart"
+          }
+        },
+        "required": [
+          "lent",
+          "borrowed"
+        ]
+      },
       "HomeCard": {
         "type": "object",
         "properties": {
@@ -21626,6 +22006,7 @@
               "returnsOpen",
               "toShipBack",
               "waitingForSupplier",
+              "lentAndBorrowed",
               "licences"
             ]
           },
@@ -21643,6 +22024,16 @@
               "boolean",
               "null"
             ]
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeCardParts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -21650,7 +22041,8 @@
           "hidden",
           "count",
           "late",
-          "anyPoint"
+          "anyPoint",
+          "parts"
         ]
       },
       "HomeDefaultLayout": {
@@ -21672,6 +22064,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lentAndBorrowed",
                 "licences"
               ]
             }
@@ -21692,6 +22085,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lentAndBorrowed",
                 "licences"
               ]
             }
@@ -21756,7 +22150,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 12,
+            "maxItems": 13,
             "items": {
               "type": "string",
               "enum": [
@@ -21770,6 +22164,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lentAndBorrowed",
                 "production",
                 "licences"
               ]
@@ -21778,7 +22173,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 12,
+            "maxItems": 13,
             "items": {
               "type": "string",
               "enum": [
@@ -21792,6 +22187,7 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lentAndBorrowed",
                 "production",
                 "licences"
               ]
@@ -29715,6 +30111,187 @@
           "lines"
         ]
       },
+      "LentRecordQuantity": {
+        "type": "object",
+        "properties": {
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitOfMeasure",
+          "quantity",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lent",
+              "closed",
+              "cancelled",
+              "to_hand_over"
+            ]
+          },
+          "partlyBack": {
+            "type": "boolean"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partnerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whoAndWhere": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "other",
+              "try_or_use",
+              "show",
+              "repair"
+            ]
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dayMoves": {
+            "type": "number"
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordQuantity"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "raisedOn": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "partlyBack",
+          "partnerId",
+          "partnerName",
+          "whoAndWhere",
+          "purpose",
+          "expectedBack",
+          "daysLate",
+          "dayMoves",
+          "quantities",
+          "lineCount",
+          "raisedOn",
+          "createdAt"
+        ]
+      },
+      "LentRecordCounts": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "number"
+          },
+          "soon": {
+            "type": "number"
+          },
+          "toHandOver": {
+            "type": "number"
+          },
+          "lent": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "late",
+          "soon",
+          "toHandOver",
+          "lent",
+          "closed",
+          "cancelled",
+          "all"
+        ]
+      },
+      "LentRecordPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
       "LentRecordLot": {
         "type": "object",
         "properties": {
@@ -29979,6 +30556,34 @@
           "piles"
         ]
       },
+      "LentRecordDayMove": {
+        "type": "object",
+        "properties": {
+          "fromDay": {
+            "type": "string"
+          },
+          "toDay": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "movedByName": {
+            "type": "string"
+          },
+          "movedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDay",
+          "toDay",
+          "reason",
+          "movedByName",
+          "movedAt"
+        ]
+      },
       "LentRecordDetail": {
         "type": "object",
         "properties": {
@@ -29991,10 +30596,10 @@
           "status": {
             "type": "string",
             "enum": [
+              "lent",
               "closed",
               "cancelled",
-              "to_hand_over",
-              "lent"
+              "to_hand_over"
             ]
           },
           "partnerId": {
@@ -30032,6 +30637,12 @@
           },
           "expectedBack": {
             "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "theirReference": {
             "type": [
@@ -30120,6 +30731,12 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordClose"
             }
+          },
+          "dayMoves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordDayMove"
+            }
           }
         },
         "required": [
@@ -30132,6 +30749,7 @@
           "purpose",
           "contact",
           "expectedBack",
+          "daysLate",
           "theirReference",
           "note",
           "raisedByName",
@@ -30146,7 +30764,8 @@
           "undoReason",
           "lines",
           "takeBacks",
-          "closes"
+          "closes",
+          "dayMoves"
         ]
       },
       "LentRecordEnvelope": {
@@ -30660,6 +31279,83 @@
           "reason"
         ]
       },
+      "MoveDayWarning": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordMoveDay": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveDayWarning"
+            }
+          }
+        },
+        "required": [
+          "expectedBack",
+          "warnings"
+        ]
+      },
+      "LentRecordMoveDayEnvelope": {
+        "type": "object",
+        "properties": {
+          "moveDay": {
+            "$ref": "#/components/schemas/LentRecordMoveDay"
+          }
+        },
+        "required": [
+          "moveDay"
+        ]
+      },
+      "MoveDayDto": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedBack",
+          "reason"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -30892,6 +31588,7 @@
           "lent_record.lots_started",
           "lent_record.goods_closed",
           "lent_record.close_undone",
+          "lent_record.day_moved",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

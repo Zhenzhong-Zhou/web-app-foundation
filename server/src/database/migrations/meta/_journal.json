@@ -750,6 +750,13 @@
       "when": 1796845744477,
       "tag": "0106_lent_close",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796847556733,
+      "tag": "0107_lent_day_moves",
+      "breakpoints": true
     }
   ]
 }

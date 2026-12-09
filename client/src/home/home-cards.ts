@@ -10,6 +10,7 @@ import OutboxOutlined from '@mui/icons-material/OutboxOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
+import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
 import {
   defineMessages,
@@ -97,6 +98,10 @@ const TITLES = defineMessages<HomeKind>({
     id: 'supplierReturns.status.sent',
     defaultMessage: 'Waiting for the supplier',
   },
+  lentAndBorrowed: {
+    id: 'home.card.lentAndBorrowed',
+    defaultMessage: 'Lent and borrowed',
+  },
   production: {
     id: 'production.status.released',
     defaultMessage: 'In progress',
@@ -142,6 +147,10 @@ const EMPTY = defineMessages<HomeKind>({
   waitingForSupplier: {
     id: 'home.empty.waitingForSupplier',
     defaultMessage: 'No returns waiting for a supplier',
+  },
+  lentAndBorrowed: {
+    id: 'home.empty.lentAndBorrowed',
+    defaultMessage: 'Nothing lent or borrowed',
   },
   production: {
     id: 'home.empty.production',
@@ -382,6 +391,15 @@ export const CARDS: Record<HomeKind, CardMeta> = {
     empty: EMPTY.waitingForSupplier,
     icon: PendingActionsOutlined,
     list: '/return-authorizations?tab=suppliers&status=sent',
+  },
+  // Lent and borrowed (ADR-099, S1a): hidden until shown. The server
+  // counts it, lent and borrowed apart (parts), so the panel of what is
+  // late can say each; its late lines and its list come with its screens.
+  lentAndBorrowed: {
+    title: TITLES.lentAndBorrowed,
+    empty: EMPTY.lentAndBorrowed,
+    icon: SwapHorizOutlined,
+    list: '/lent-records?status=lent',
   },
   production: {
     title: TITLES.production,

@@ -1,6 +1,8 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { addDays, daysBetween } from '../../common/today';
 import type { Transaction } from '../../database/database.module';
+import type { LentRecordStatus } from '../../database/schema';
 import { shortDated } from '../stock/not-expired';
 
 /**
@@ -30,4 +32,38 @@ export async function daysToDue(
  */
 export function expiresBeforeDue(today: string, days: number): SQL {
   return days > 0 ? shortDated(today, days) : sql`false`;
+}
+
+/**
+ * Late (ADR-099, R6): lent, and its day expected back before the
+ * organization's today, on the record aliased `r`; so late the day after
+ * its day, never on it. The list's Late, its counts and Home's late lent
+ * records read this one condition, so the filter a late line opens and
+ * the count beside it cannot drift.
+ */
+export function lateLent(today: string): SQL {
+  return sql`(r.status = 'lent' and r.expected_back < ${today}::date)`;
+}
+
+/**
+ * Due back within 7 days (ADR-099, E2): lent, its day expected back today
+ * or in the 7 days after, on the record aliased `r`.
+ */
+export function dueSoon(today: string): SQL {
+  return sql`(r.status = 'lent'
+    and r.expected_back between ${today}::date and ${addDays(today, 7)}::date)`;
+}
+
+/**
+ * While lent, the days since the day expected back, as the list's Late
+ * reads it: null on the day itself and before it, and for any other
+ * status. By the server's one reading of a day (today.ts).
+ */
+export function daysLateOf(
+  status: LentRecordStatus,
+  expectedBack: string,
+  today: string,
+): number | null {
+  if (status !== 'lent' || expectedBack >= today) return null;
+  return daysBetween(expectedBack, today);
 }

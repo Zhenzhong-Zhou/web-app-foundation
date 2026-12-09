@@ -220,6 +220,8 @@ export const AUDIT_ACTIONS = {
   LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
   /** A close undone (R5); the reason stays out. */
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
+  /** The day expected back moved (R6, E8): from and to; the reason stays out. */
+  LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

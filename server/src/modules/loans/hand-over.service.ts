@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
-import { HAND_OVER_UNDONE } from '../../common/movement-reasons';
+import { HAND_OVER_UNDONE, LENT } from '../../common/movement-reasons';
 import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -256,6 +256,7 @@ export class HandOverService {
             toLocationId: holder,
             quantity: take.quantity,
             reason: 'transfer',
+            reasonDetail: LENT,
             referenceType: 'lent_record',
             referenceId: row.id,
             byRecord: true,

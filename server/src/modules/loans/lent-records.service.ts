@@ -29,6 +29,7 @@ import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import type {
   LentRecordClose,
+  LentRecordDayMove,
   LentRecordDetail,
   LentRecordLine,
   LentRecordLot,
@@ -37,7 +38,7 @@ import type {
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
-import { daysToDue, expiresBeforeDue } from './due-back';
+import { daysLateOf, daysToDue, expiresBeforeDue } from './due-back';
 import { recordLots } from './record-lots';
 
 /** A lent record that does not exist, or is another organization's. */
@@ -137,6 +138,7 @@ export class LentRecordsService {
 
       const [row] = rows;
       if (!row) throw new NotFoundException(NO_SUCH_RECORD());
+      const today = await todayOf(tx, organizationId);
 
       return {
         id: row.id,
@@ -148,6 +150,7 @@ export class LentRecordsService {
         purpose: row.purpose,
         contact: row.contact,
         expectedBack: row.expected_back,
+        daysLate: daysLateOf(row.status, row.expected_back, today),
         theirReference: row.their_reference,
         note: row.note,
         raisedByName: row.raised_by_name,
@@ -170,6 +173,7 @@ export class LentRecordsService {
         ),
         takeBacks: await takeBacksOf(tx, organizationId, row.id),
         closes: await closesOf(tx, organizationId, row.id),
+        dayMoves: await dayMovesOf(tx, organizationId, row.id),
       };
     });
   }
@@ -862,6 +866,40 @@ async function closesOf(
     });
   }
   return closes;
+}
+
+/**
+ * Each Move the day… on the record, the last first (R6, E8): its History,
+ * with why, which the audit payload never carries (ADR-018).
+ */
+async function dayMovesOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordDayMove[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    from_day: string;
+    to_day: string;
+    reason: string;
+    moved_by_name: string;
+    created_at: Date;
+  }>(sql`
+    select dm.from_day::text as from_day, dm.to_day::text as to_day,
+      dm.reason, u.name as moved_by_name, dm.created_at
+    from lent_record_day_moves dm
+    join users u on u.id = dm.moved_by
+    where dm.organization_id = ${org}
+      and dm.lent_record_id = ${lentRecordId}::uuid
+    order by dm.id desc
+  `);
+  return rows.map((row) => ({
+    fromDay: row.from_day,
+    toDay: row.to_day,
+    reason: row.reason,
+    movedByName: row.moved_by_name,
+    movedAt: new Date(row.created_at),
+  }));
 }
 
 /** What is free now of each item on a record, by its code (Stock's Free). */

@@ -7,6 +7,7 @@ import {
 } from '../src/database/database.module';
 import {
   type HomeLayout,
+  lentRecords,
   memberships,
   permissions,
   rolePermissions,
@@ -53,6 +54,10 @@ interface HomeResponse {
     count: number;
     late: number;
     anyPoint: boolean | null;
+    parts: {
+      lent: { count: number; late: number };
+      borrowed: { count: number; late: number };
+    } | null;
   }[];
   recent: boolean;
   defaultLayout: { order: string[]; hidden: string[]; recent: boolean };
@@ -125,6 +130,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'toShipBack',
       'waitingForSupplier',
+      'lentAndBorrowed',
       'production',
       'licences',
     ]);
@@ -152,13 +158,24 @@ describe('Home (e2e)', () => {
       'hidden',
       'kind',
       'late',
+      'parts',
     ]);
     // Nothing low is not nothing watched (ADR-085): Low stock says no
     // item has a point yet; every other tile, null.
     expect(card(cards, 'lowStock')?.anyPoint).toBe(false);
     expect(
       cards.filter((entry) => entry.kind !== 'lowStock').map((e) => e.anyPoint),
-    ).toEqual(Array(11).fill(null));
+    ).toEqual(Array(12).fill(null));
+    // Lent and borrowed's halves on it alone (ADR-099, S1a), none yet.
+    expect(card(cards, 'lentAndBorrowed')?.parts).toEqual({
+      lent: { count: 0, late: 0 },
+      borrowed: { count: 0, late: 0 },
+    });
+    expect(
+      cards
+        .filter((entry) => entry.kind !== 'lentAndBorrowed')
+        .map((e) => e.parts),
+    ).toEqual(Array(12).fill(null));
   });
 
   it('counts confirmed purchases to receive as their list does, the overdue late', async () => {
@@ -670,6 +687,42 @@ describe('Home (e2e)', () => {
     const cancelled = await raiseReturn();
     await agent.post(`/v1/supplier-returns/${cancelled.id}/cancel`).expect(204);
 
+    // Lent and borrowed (ADR-099, S1a): two lent, one past its day; one
+    // raised, which is not yet lent; Lent and borrowed with Lent chosen,
+    // its Late the late.
+    const lend = async (expectedBack: string) => {
+      const { lentRecord } = body<{ lentRecord: { id: string } }>(
+        await agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: customer,
+            purpose: 'show',
+            expectedBack: day(1),
+            lines: [{ variantId: back, quantity: '1' }],
+          })
+          .expect(201),
+      );
+      await agent
+        .post(`/v1/lent-records/${lentRecord.id}/hand-over`)
+        .send({ fromLocationId: shelf })
+        .expect(204);
+      await db
+        .update(lentRecords)
+        .set({ expectedBack })
+        .where(eq(lentRecords.id, lentRecord.id));
+    };
+    await lend(day(-2));
+    await lend(day(5));
+    await agent
+      .post('/v1/lent-records')
+      .send({
+        partnerId: customer,
+        purpose: 'repair',
+        expectedBack: day(3),
+        lines: [{ variantId: back, quantity: '1' }],
+      })
+      .expect(201);
+
     /** A list's rows, all on one page. */
     async function rows<T>(path: string): Promise<T[]> {
       const answer = body<T[] | { entries: T[]; nextCursor: string | null }>(
@@ -699,6 +752,7 @@ describe('Home (e2e)', () => {
       returnsOpen: '/v1/return-authorizations?status=open',
       toShipBack: '/v1/supplier-returns?status=open',
       waitingForSupplier: '/v1/supplier-returns?status=sent',
+      lentAndBorrowed: '/v1/lent-records?status=lent',
       production: '/v1/production-orders?status=released',
       licences: '/v1/product-licences?expiring=true',
     };
@@ -710,6 +764,7 @@ describe('Home (e2e)', () => {
       lowStock: '/v1/stock/reorder-points?status=out',
       expiring: `${opened.expiring}&expired=true`,
       licences: `${opened.licences}&expired=true`,
+      lentAndBorrowed: '/v1/lent-records?due=late',
     };
 
     const cards = await home(alpha);
@@ -740,6 +795,7 @@ describe('Home (e2e)', () => {
       returnsOpen: 0,
       toShipBack: 0,
       waitingForSupplier: 0,
+      lentAndBorrowed: 1,
       production: 0,
       licences: 1,
     });
@@ -912,6 +968,7 @@ describe('Home (e2e)', () => {
       'expiring',
       'toShipBack',
       'waitingForSupplier',
+      'lentAndBorrowed',
     ]);
     // A card the member may not view is never counted: no statement reads
     // what only Licences expiring counts.
@@ -947,6 +1004,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'lowStock',
       'expiring',
+      'lentAndBorrowed',
     ]);
     expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
       /\bsupplier_returns\b/,
@@ -1067,6 +1125,7 @@ describe('Home (e2e)', () => {
       'returnsOpen',
       'toShipBack',
       'waitingForSupplier',
+      'lentAndBorrowed',
       'production',
       'licences',
     ]);
@@ -1128,6 +1187,7 @@ describe('Home (e2e)', () => {
       count: 2,
       late: 0,
       anyPoint: null,
+      parts: null,
     });
     expect(card(cards, 'toShip')).toMatchObject({ count: 1, late: 1 });
     const { entries, nextCursor } = body<{
@@ -1293,6 +1353,7 @@ describe('Home (e2e)', () => {
         'toReceive',
         'production',
         'waitingForSupplier',
+        'lentAndBorrowed',
         'toShipBack',
         'expiring',
         'invoicesToIssue',
@@ -1324,10 +1385,16 @@ describe('Home (e2e)', () => {
           'returnsOpen',
           'toShipBack',
           'waitingForSupplier',
+          'lentAndBorrowed',
           'production',
           'licences',
         ],
-        hidden: ['drafts', 'toShipBack', 'waitingForSupplier'],
+        hidden: [
+          'drafts',
+          'toShipBack',
+          'waitingForSupplier',
+          'lentAndBorrowed',
+        ],
         recent: true,
       });
     });
@@ -1373,6 +1440,7 @@ describe('Home (e2e)', () => {
         ['returnsOpen', false],
         ['toShipBack', true],
         ['waitingForSupplier', true],
+        ['lentAndBorrowed', true],
         ['production', false],
         ['licences', false],
       ]);

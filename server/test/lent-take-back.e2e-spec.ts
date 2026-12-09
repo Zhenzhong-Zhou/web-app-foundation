@@ -348,14 +348,22 @@ describe('Lent records taken back (e2e)', () => {
     ).toEqual([
       [
         'transfer',
-        null,
+        'taken_back',
         'lent_record',
         record.id,
         w.quarantine,
         '2.0000',
         'Two boxes crushed',
       ],
-      ['transfer', null, 'lent_record', record.id, w.shelfA, '6.0000', null],
+      [
+        'transfer',
+        'taken_back',
+        'lent_record',
+        record.id,
+        w.shelfA,
+        '6.0000',
+        null,
+      ],
     ]);
 
     const more = await takeBack(w.org, record.id, [

@@ -27,6 +27,7 @@ export * from './invoice-lines';
 export * from './invoice-taxes';
 export * from './invoices';
 export * from './lent-record-closes';
+export * from './lent-record-day-moves';
 export * from './lent-record-lines';
 export * from './lent-record-lots';
 export * from './lent-record-take-backs';

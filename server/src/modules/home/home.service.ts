@@ -19,6 +19,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
+import { lateLent } from '../loans/due-back';
 import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
@@ -33,6 +34,7 @@ import {
 import { reportFallback } from '../stock/code-facts-upkeep';
 import { lowStockTotals } from '../stock/reorder-points-reads.service';
 import { expiredLot, stockRowsOf } from '../stock/stock-reads.service';
+import type { HomeCardParts } from './dto/home-response.dto';
 import {
   arranged,
   type HomeKind,
@@ -55,6 +57,8 @@ export interface HomeCard {
   late: number;
   /** Low stock's: whether any item has a reorder point (ADR-085). */
   anyPoint: boolean | null;
+  /** Lent and borrowed's halves (ADR-099, S1a); null on every other. */
+  parts: HomeCardParts | null;
 }
 
 /** Getting started's steps, in the order they depend on each other. */
@@ -78,7 +82,7 @@ export interface GettingStarted {
 }
 
 /** A tile's count, and how many of those are late. */
-type Totals = Pick<HomeCard, 'count' | 'late' | 'anyPoint'>;
+type Totals = Pick<HomeCard, 'count' | 'late' | 'anyPoint' | 'parts'>;
 
 /**
  * The three tiles of orders: the outstanding, a direction each, and the
@@ -169,7 +173,12 @@ export class HomeService {
         kind,
         hidden,
         // A kind of order with none has no row.
-        ...(totals.get(kind) ?? { count: 0, late: 0, anyPoint: null }),
+        ...(totals.get(kind) ?? {
+          count: 0,
+          late: 0,
+          anyPoint: null,
+          parts: null,
+        }),
       }),
     );
     const byDefault = arranged(held, null);
@@ -391,7 +400,12 @@ async function totalsOf(
       kind: HomeKind;
     } & Pick<Totals, 'count' | 'late'> &
       Partial<Pick<Totals, 'anyPoint'>>)[]) {
-      totals.set(kind, { count, late, anyPoint: anyPoint ?? null });
+      totals.set(kind, {
+        count,
+        late,
+        anyPoint: anyPoint ?? null,
+        parts: null,
+      });
     }
   };
 
@@ -400,8 +414,14 @@ async function totalsOf(
     ...(kinds.some(isSupplierReturnKind)
       ? [supplierReturnTotals(organizationId)]
       : []),
+    ...(kinds.includes('lentAndBorrowed')
+      ? [lentAndBorrowedTotals(organizationId, today)]
+      : []),
     ...kinds.flatMap((kind) =>
-      isOrderKind(kind) || isSupplierReturnKind(kind) || kind === 'lowStock'
+      isOrderKind(kind) ||
+      isSupplierReturnKind(kind) ||
+      kind === 'lowStock' ||
+      kind === 'lentAndBorrowed'
         ? []
         : [totalOf(kind, organizationId, today, expiringWithin, kept)],
     ),
@@ -410,7 +430,34 @@ async function totalsOf(
   if (kinds.includes('lowStock')) {
     await counted(lowStockTotals(organizationId, today, kept));
   }
+  const lent = totals.get('lentAndBorrowed');
+  if (lent) {
+    // Borrowed records are counted beside the lent once they are kept
+    // (ADR-099, R7); none before.
+    const borrowed = { count: 0, late: 0 };
+    lent.parts = {
+      lent: { count: lent.count, late: lent.late },
+      borrowed,
+    };
+  }
   return totals;
+}
+
+/**
+ * The branch of totalsOf() for Lent and borrowed (ADR-099, S1a): the lent
+ * records Lent and borrowed lists with Lent chosen, handed over and not
+ * closed, and the late among them by the list's own Late (lateLent), on
+ * the records' status index. Its halves, lent and borrowed apart, are set
+ * from it once read.
+ */
+function lentAndBorrowedTotals(organizationId: string, today: string): SQL {
+  return sql`
+    select 'lentAndBorrowed'::text as kind, count(*)::int as count,
+      count(*) filter (where ${lateLent(today)})::int as late
+    from lent_records r
+    where r.organization_id = ${organizationId}::uuid
+      and r.status = 'lent'
+  `;
 }
 
 /**
@@ -487,7 +534,10 @@ function supplierReturnTotals(organizationId: string): SQL {
  * lateness applies, under the same conditions as its list's filter.
  */
 function totalOf(
-  kind: Exclude<HomeKind, OrderKind | SupplierReturnKind | 'lowStock'>,
+  kind: Exclude<
+    HomeKind,
+    OrderKind | SupplierReturnKind | 'lowStock' | 'lentAndBorrowed'
+  >,
   organizationId: string,
   today: string,
   expiringWithin: number,

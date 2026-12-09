@@ -135,6 +135,16 @@ export class LentRecordClose {
   piles!: LentRecordClosePile[];
 }
 
+/** One Move the day… (R6, E8): from which day to which, why, who, when. */
+export class LentRecordDayMove {
+  /** YYYY-MM-DD (ADR-052). */
+  fromDay!: string;
+  toDay!: string;
+  reason!: string;
+  movedByName!: string;
+  movedAt!: Date;
+}
+
 export class LentRecordDetail {
   id!: string;
   number!: string;
@@ -148,6 +158,12 @@ export class LentRecordDetail {
   contact!: string | null;
   /** YYYY-MM-DD (ADR-052). */
   expectedBack!: string;
+  /**
+   * While lent, the days since the day expected back, in the
+   * organization's days (ADR-072): late from the day after (R6); null
+   * when not late, as the list's Late reads it.
+   */
+  daysLate!: number | null;
   /** Their own number for it, a repair shop's ticket. */
   theirReference!: string | null;
   note!: string | null;
@@ -171,6 +187,8 @@ export class LentRecordDetail {
   takeBacks!: LentRecordTakeBack[];
   /** Its closes still standing, the last first; an undone one is not. */
   closes!: LentRecordClose[];
+  /** Each Move the day…, the last first (E8): History, with why. */
+  dayMoves!: LentRecordDayMove[];
 }
 
 export class LentRecordEnvelope {
@@ -254,4 +272,91 @@ export class LentRecordHandOver {
 
 export class LentRecordHandOverEnvelope {
   handOver!: LentRecordHandOver;
+}
+
+/**
+ * A lot still with the holder that is not expired and expires before the
+ * day expected back (ADR-099, S12a): by shortDated with the days from
+ * today to that day, the test Hand over's proposal reads. A warning, never
+ * a refusal; a lot already expired has none, its line saying Expired.
+ */
+export class MoveDayWarning {
+  lineId!: string;
+  sku!: string;
+  lotId!: string;
+  lotCode!: string;
+  /** YYYY-MM-DD (ADR-052). */
+  expiresAt!: string;
+  /** How many of it are still with the holder. */
+  stillWithThem!: string;
+}
+
+/** Move the day…'s preview and save (R6, S12a): the day, and each warning. */
+export class LentRecordMoveDay {
+  /** YYYY-MM-DD: the day the lots are held to. */
+  expectedBack!: string;
+  warnings!: MoveDayWarning[];
+}
+
+export class LentRecordMoveDayEnvelope {
+  moveDay!: LentRecordMoveDay;
+}
+
+/** What a record lends, in one unit (R8): quantities in two are not added. */
+export class LentRecordQuantity {
+  /** The unit, as the item keeps it ("each", "kg"). */
+  unitOfMeasure!: string;
+  /** How many its lines lend. */
+  quantity!: string;
+  /** How many are still with the holder: none before Hand over. */
+  stillWithThem!: string;
+}
+
+/** A row of Lent and borrowed, Lent (ADR-099, R6, R8). */
+export class LentRecordSummary {
+  id!: string;
+  number!: string;
+  status!: LentRecordStatus;
+  /** Lent with something back, worked out (ADR-099): never stored. */
+  partlyBack!: boolean;
+  /** The partner who holds the goods; null for our own people. */
+  partnerId!: string | null;
+  partnerName!: string | null;
+  /** Who of our own people holds them, and where; null for a partner. */
+  whoAndWhere!: string | null;
+  purpose!: LentPurpose;
+  /** YYYY-MM-DD (ADR-052). */
+  expectedBack!: string;
+  /** As the record's page says it: null when not late. */
+  daysLate!: number | null;
+  /** How often its day was moved (E8). */
+  dayMoves!: number;
+  /** Its lines' quantities, a unit each, the most first. */
+  quantities!: LentRecordQuantity[];
+  lineCount!: number;
+  /** YYYY-MM-DD, the day raised in the organization's days (ADR-072). */
+  raisedOn!: string;
+  createdAt!: Date;
+}
+
+/** Each quick filter's count, with the other filters kept (#609). */
+export class LentRecordCounts {
+  /** Lent, past the day expected back. */
+  late!: number;
+  /** Lent, due back within 7 days, today among them. */
+  soon!: number;
+  toHandOver!: number;
+  lent!: number;
+  closed!: number;
+  cancelled!: number;
+  all!: number;
+}
+
+/** GET /lent-records: a page of Lent and borrowed, Lent. */
+export class LentRecordPage {
+  entries!: LentRecordSummary[];
+  /** Pass as `cursor` for the next page. Null when there is no more. */
+  nextCursor!: string | null;
+  /** With the first page; null with the pages after it. */
+  counts!: LentRecordCounts | null;
 }

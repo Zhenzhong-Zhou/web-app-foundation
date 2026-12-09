@@ -1,10 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import {
   boms,
   creditNotes,
   exchangeRates,
   invoices,
+  lentRecords,
   locations,
   lots,
   orderLines,
@@ -168,6 +169,33 @@ const RESOLVERS: Record<string, Resolver> = {
     );
     return row && `${row.partnerName} · ${row.number}`;
   },
+
+  // The holder and the number, as a supplier return is named: a partner,
+  // or our own people's words (ADR-099, Q3a).
+  lent_record: async (db, id) =>
+    db.transaction(async (tx, organizationId) => {
+      const [row] = await tx
+        .select({
+          number: lentRecords.number,
+          partnerName: partners.name,
+          whoAndWhere: lentRecords.whoAndWhere,
+        })
+        .from(lentRecords)
+        .leftJoin(
+          partners,
+          and(
+            eq(partners.id, lentRecords.partnerId),
+            eq(partners.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            eq(lentRecords.id, id),
+          ),
+        );
+      return row && `${row.partnerName ?? row.whoAndWhere} · ${row.number}`;
+    }),
 
   /**
    * organizations is the tenant root and has no organization_id, so

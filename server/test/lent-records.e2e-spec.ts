@@ -522,6 +522,17 @@ describe('Lent records (e2e)', () => {
       'LN-000002 is cancelled, so it can no longer be changed. Lend… raises a new record.',
     );
 
+    // Back as it was raised, since Home's Lent and borrowed counts a lent
+    // record (ADR-099, S1a): what the refusals and the cancel left.
+    await db
+      .update(lentRecords)
+      .set({
+        status: 'to_hand_over',
+        fromLocationId: null,
+        handedOverAt: null,
+        handedOverBy: null,
+      })
+      .where(eq(lentRecords.id, lent.id));
     expect(await standing(w)).toEqual(before);
   });
 

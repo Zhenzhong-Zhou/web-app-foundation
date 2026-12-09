@@ -6736,6 +6736,19 @@ them: one for a partner, and one for our own people.
   own. Register a new organization, add one site, Main, and lend goods
   from it to a partner: Raise an order, Buying, and Deliver to still
   starts at Main, with Not chosen and Main the only choices.
+- **MC-4604** *(S1a)* Home's Lent and borrowed waits hidden. As the
+  demo Owner, open Customise Home: Lent and borrowed is listed after
+  Waiting for the supplier, hidden. Show it and press Done: the tile
+  reads "Nothing lent or borrowed" while no record is lent. In
+  Français: Prêts et emprunts, « Rien de prêté ni d’emprunté »; in
+  中文: 借出与借入, 没有借出或借入的货. Hide it again.
+- **MC-4605** *(R10)* Movements says what a lent record's moves did.
+  With a record handed over, taken back in part, and that take-back
+  undone, open Movements: the hand-over reads Moved: lent, the
+  take-back Moved: taken back, its undo Moved: take-back undone, each
+  From → to naming the holder's place; a close undone reads Corrected:
+  close undone. Export: the Reason column says the same. In 中文: 借出,
+  已取回, 已撤回取回, 已撤回结清.
 
 ## Regressions
 
@@ -10014,3 +10027,5 @@ first.
 - 2026-12-09: ADR-099, goods with another party: one read of places for
   every picker, the two Location filters' With others, Locations' With
   others, and a site of our own: section 46, MC-4601 to MC-4603.
+- 2026-12-09: ADR-099's reads: Home's Lent and borrowed, and Movements'
+  words for a lent record's moves: section 46, MC-4604 and MC-4605.

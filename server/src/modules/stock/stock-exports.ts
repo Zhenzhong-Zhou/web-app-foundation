@@ -2,11 +2,16 @@ import { asQuantity, type ExportColumn, inWords } from '../../common/export';
 import { HEADERS } from '../../common/export-headers';
 import type { Locale } from '../../common/locales';
 import {
+  CLOSE_UNDONE,
+  HAND_OVER_UNDONE,
+  LENT,
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
   type ReceiptDetail,
   SHIP_BACK_UNDONE,
   SHIPMENT_VOIDED,
+  TAKE_BACK_UNDONE,
+  TAKEN_BACK,
 } from '../../common/movement-reasons';
 import { dayIn, momentIn, todayIn, zonePlaceIn } from '../../common/today';
 import { UNIT_WORDS } from '../../common/units';
@@ -259,6 +264,25 @@ const DETAIL_WORDS: Record<string, Translatable> = {
   [SHIP_BACK_UNDONE]: t({
     id: 'stock.detail.shipBackUndone',
     defaultMessage: 'ship back undone',
+  }),
+  // A lent record's moves (ADR-099, R10), "Moved: lent", "Moved: taken
+  // back", "Corrected: close undone", each naming the record as For.
+  [LENT]: t({ id: 'stock.detail.lent', defaultMessage: 'lent' }),
+  [TAKEN_BACK]: t({
+    id: 'stock.detail.takenBack',
+    defaultMessage: 'taken back',
+  }),
+  [HAND_OVER_UNDONE]: t({
+    id: 'stock.detail.handOverUndone',
+    defaultMessage: 'hand-over undone',
+  }),
+  [TAKE_BACK_UNDONE]: t({
+    id: 'stock.detail.takeBackUndone',
+    defaultMessage: 'take-back undone',
+  }),
+  [CLOSE_UNDONE]: t({
+    id: 'stock.detail.closeUndone',
+    defaultMessage: 'close undone',
   }),
   ...RECEIPT_DETAIL_WORDS,
 };

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { TAKE_BACK_UNDONE } from '../../common/movement-reasons';
+import { TAKE_BACK_UNDONE, TAKEN_BACK } from '../../common/movement-reasons';
 import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import type { Transaction } from '../../database/database.module';
@@ -112,6 +112,7 @@ export class TakeBackService {
             toLocationId: pile.toLocationId,
             quantity: pile.quantity,
             reason: 'transfer',
+            reasonDetail: TAKEN_BACK,
             referenceType: 'lent_record',
             referenceId: row.id,
             note: pile.note || null,

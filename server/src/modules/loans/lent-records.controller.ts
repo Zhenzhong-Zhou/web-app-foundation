@@ -9,9 +9,13 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 
+import { csvFile, everyRow, exportFilters } from '../../common/export';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
+import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
@@ -31,12 +35,19 @@ import {
 import type {
   LentRecordEnvelope,
   LentRecordHandOverEnvelope,
+  LentRecordMoveDayEnvelope,
+  LentRecordPage,
 } from './dto/lent-record-response.dto';
+import { ListLentRecordsDto } from './dto/list-lent-records.dto';
+import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import { TakeBackDto, UndoTakeBackDto } from './dto/take-back.dto';
 import { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { HandOverService } from './hand-over.service';
+import { lentRecordColumns, lentRecordLines } from './lent-record-exports';
+import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordsService } from './lent-records.service';
+import { MoveDayService } from './move-day.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -53,11 +64,59 @@ import { TakeBackService } from './take-back.service';
 export class LentRecordsController {
   constructor(
     private readonly records: LentRecordsService,
+    private readonly list: LentRecordListService,
+    private readonly dayMoves: MoveDayService,
     private readonly handOvers: HandOverService,
     private readonly takeBacks: TakeBackService,
     private readonly closes: CloseService,
     private readonly permissions: PermissionsService,
   ) {}
+
+  /**
+   * Lent and borrowed, Lent (R6, R8): a page, the longest late first,
+   * with the quick filters' counts beside the first. Its query in the
+   * address, so a filtered list is a link and Back restores it.
+   */
+  @Get()
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  async listRecords(
+    @Query() query: ListLentRecordsDto,
+  ): Promise<LentRecordPage> {
+    return this.list.list(query);
+  }
+
+  /**
+   * Every record the filters keep, as CSV (ADR-057): the list's own
+   * query, every page, a line for each unit a record lends in.
+   */
+  @Get('export')
+  @RequirePermissions(PERMISSIONS.STOCK_VIEW)
+  @Audited({
+    action: AUDIT_ACTIONS.LIST_EXPORTED,
+    resourceType: 'lent_records',
+  })
+  async exportRecords(
+    @Query() query: ListLentRecordsDto,
+    @Res({ passthrough: true }) res: Response,
+    @AcceptLanguage() acceptLanguage?: string,
+  ) {
+    const rows = await everyRow(async (before, limit) => {
+      const page = await this.list.list({ ...query, cursor: before, limit });
+      return { entries: page.entries, nextCursor: page.nextCursor };
+    });
+    recordContext({
+      list: 'lent_records',
+      filters: exportFilters({ ...query, cursor: undefined }),
+      rows: rows.length,
+    });
+    return csvFile(
+      res,
+      'lent-records',
+      lentRecordColumns(),
+      lentRecordLines(rows),
+      localeOf(acceptLanguage),
+    );
+  }
 
   @Get(':id')
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
@@ -274,6 +333,43 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.closes.undo(id, dto, user.userId);
+  }
+
+  /**
+   * Move the day…'s preview (R6, S12a): each lot still with the holder
+   * that would expire before the new day. Nothing is written.
+   */
+  @Get(':id/move-day')
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async moveDayPreview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: MoveDayPreviewQueryDto,
+  ): Promise<LentRecordMoveDayEnvelope> {
+    return {
+      moveDay: await this.dayMoves.preview(id, query.expectedBack),
+    };
+  }
+
+  /**
+   * Move the day… (R6, E8): the new day, kept in History with why, which
+   * stays out of the payload (ADR-018); the preview's warnings again, as
+   * the day now stands (S12a), never a refusal.
+   */
+  @Post(':id/move-day')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_DAY_MOVED,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['expectedBack'],
+  })
+  async moveDay(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MoveDayDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<LentRecordMoveDayEnvelope> {
+    return { moveDay: await this.dayMoves.move(id, dto, user.userId) };
   }
 
   @Post(':id/cancel')

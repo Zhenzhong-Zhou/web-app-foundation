@@ -183,6 +183,7 @@ export function homeCard(over: Partial<HomeCard> = {}): HomeCard {
     count: 0,
     late: 0,
     anyPoint: null,
+    parts: null,
     ...over,
   };
 }

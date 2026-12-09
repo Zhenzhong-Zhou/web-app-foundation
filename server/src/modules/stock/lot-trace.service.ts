@@ -13,7 +13,8 @@ import type {
 import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import type { LotSourceKind } from './dto/lot-trace-response.dto';
+import { recordLots } from '../loans/record-lots';
+import type { LotLentOn, LotSourceKind } from './dto/lot-trace-response.dto';
 import { codeThen } from './former-codes';
 import { itemName, namesIn } from './item-name';
 import { formerCodeFound, lotMatches, lotRank } from './lot-search';
@@ -373,6 +374,7 @@ export class LotTraceService {
           here.map((row) => row.location_id),
         )
       : new Map<string, string[]>();
+    const lent = await lentOnOf(tx, organizationId, lotIds);
 
     return (lotId: string) => {
       const its = rows.filter((row) => row.lot_id === lotId);
@@ -386,6 +388,7 @@ export class LotTraceService {
             locationPath: pathOf.get(row.location_id) ?? [],
             isAvailable: row.is_available,
             quantity: row.quantity,
+            lentOn: lent.get(`${lotId}:${row.location_id}`) ?? [],
           })),
         // The same on each of its rows; nothing anywhere, none.
         usable: its[0]?.usable ?? '0',
@@ -855,4 +858,76 @@ export class LotTraceService {
       leftOn: row.left_at ? dayIn(timeZone, row.left_at) : null,
     }));
   }
+}
+
+/**
+ * The lent records each traced lot's goods are still with a holder on
+ * (ADR-099, R10), keyed by the lot and the holder's place, each with the
+ * holder, the contact, the day expected back and how many: still with
+ * them by the record's one figure (recordLots), the place by its holder
+ * (a partner's, or our own people's). Read for the records that lent the
+ * lot alone.
+ */
+async function lentOnOf(
+  tx: Tx,
+  organizationId: string,
+  lotIds: string[],
+): Promise<Map<string, LotLentOn[]>> {
+  const lots = new Map<string, LotLentOn[]>();
+  if (lotIds.length === 0) return lots;
+  const org = sql`${organizationId}::uuid`;
+  const ids = sql`array[${sql.join(
+    lotIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]`;
+  const { rows } = await tx.execute<{
+    lot_id: string;
+    location_id: string;
+    lent_record_id: string;
+    number: string;
+    holder_name: string;
+    contact: string | null;
+    expected_back: string;
+    quantity: string;
+  }>(sql`
+    select x.lot_id, hp.id as location_id, r.id as lent_record_id,
+      r.number, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
+      r.expected_back::text as expected_back,
+      x.still::numeric(18, 4)::text as quantity
+    from lent_records r
+    left join partners p
+      on p.id = r.partner_id and p.organization_id = ${org}
+    join locations hp
+      on hp.organization_id = ${org}
+      and (case when r.partner_id is null then hp.holder = 'own_people'
+        else hp.holder = 'partner' and hp.partner_id = r.partner_id end)
+    cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+    where r.organization_id = ${org}
+      and r.status = 'lent'
+      and r.id = any(array(
+        select l.lent_record_id from lent_record_lots rl
+        join lent_record_lines l
+          on l.id = rl.lent_record_line_id
+          and l.organization_id = ${org}
+        where rl.organization_id = ${org}
+          and rl.lot_id = any(${ids})
+      ))
+      and x.lot_id = any(${ids})
+      and x.still > 0
+    order by r.expected_back, r.number
+  `);
+  for (const row of rows) {
+    const key = `${row.lot_id}:${row.location_id}`;
+    const on = lots.get(key) ?? [];
+    on.push({
+      lentRecordId: row.lent_record_id,
+      number: row.number,
+      holderName: row.holder_name,
+      contact: row.contact,
+      expectedBack: row.expected_back,
+      quantity: row.quantity,
+    });
+    lots.set(key, on);
+  }
+  return lots;
 }

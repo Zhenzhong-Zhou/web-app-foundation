@@ -400,6 +400,10 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordCloseUndone',
     defaultMessage: 'Close undone',
   }),
+  'lent_record.day_moved': t({
+    id: 'audit.action.lentRecordDayMoved',
+    defaultMessage: 'Day expected back moved',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',
@@ -506,6 +510,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
     id: 'audit.type.supplierReturn',
     defaultMessage: 'Supplier return',
   }),
+  lent_record: t({
+    id: 'audit.type.lentRecord',
+    defaultMessage: 'Lent record',
+  }),
   organization: t({
     id: 'audit.type.organization',
     defaultMessage: 'Organization',
@@ -544,6 +552,10 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   supplier_returns: t({
     id: 'audit.type.supplierReturns',
     defaultMessage: 'Returns to suppliers',
+  }),
+  lent_records: t({
+    id: 'audit.type.lentRecords',
+    defaultMessage: 'Lent records',
   }),
   inventory: t({ id: 'audit.type.inventory', defaultMessage: 'Inventory' }),
   reorder_points: t({

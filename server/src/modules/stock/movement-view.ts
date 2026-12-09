@@ -111,9 +111,15 @@ export function cardOf(query: ListMovementsDto): MovementCard {
   const oneCode = Boolean(query.variantId || query.lotId);
   return {
     oneCode,
-    inOut: oneCode || Boolean(query.orderId || query.supplierReturnId),
+    inOut:
+      oneCode ||
+      Boolean(query.orderId || query.supplierReturnId || query.lentRecordId),
     balance:
-      oneCode && !query.reason && !query.orderId && !query.supplierReturnId,
+      oneCode &&
+      !query.reason &&
+      !query.orderId &&
+      !query.supplierReturnId &&
+      !query.lentRecordId,
   };
 }
 
@@ -265,6 +271,7 @@ export async function movementPage(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
+    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -653,6 +660,7 @@ async function periodOf(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
+    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -750,6 +758,17 @@ function ofOrder(organizationId: string, orderId: string): SQL {
 function ofSupplierReturn(supplierReturnId: string): SQL {
   return sql`(${stockMovements.referenceType} = 'supplier_return'
     and ${stockMovements.referenceId} = ${supplierReturnId}::uuid)`;
+}
+
+/**
+ * A lent record's movements (ADR-099, R10): its hand-over, take-backs,
+ * closes and each undo, every one naming the record as its reference
+ * (loans), by the movements' reference index. The organization is the
+ * list's own first condition.
+ */
+function ofLentRecord(lentRecordId: string): SQL {
+  return sql`(${stockMovements.referenceType} = 'lent_record'
+    and ${stockMovements.referenceId} = ${lentRecordId}::uuid)`;
 }
 
 /**

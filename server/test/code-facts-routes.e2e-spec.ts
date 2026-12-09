@@ -317,6 +317,10 @@ const NO_FACTS = new Map<string, string>([
     'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
   ],
   ['LentRecordsController.cancel', LENT_RECORD],
+  [
+    'LentRecordsController.moveDay',
+    'The day expected back and its History: lent stock is not usable whatever its day, so no fact reads it (ADR-099, R6)',
+  ],
   ['LentRecordsController.raise', LENT_RECORD],
   ['LentRecordsController.update', LENT_RECORD],
   [

@@ -4,8 +4,10 @@ import { AuthorizationModule } from '../../core/authorization/authorization.modu
 import { StockModule } from '../stock/stock.module';
 import { CloseService } from './close.service';
 import { HandOverService } from './hand-over.service';
+import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordsController } from './lent-records.controller';
 import { LentRecordsService } from './lent-records.service';
+import { MoveDayService } from './move-day.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -20,6 +22,8 @@ import { TakeBackService } from './take-back.service';
   controllers: [LentRecordsController],
   providers: [
     LentRecordsService,
+    LentRecordListService,
+    MoveDayService,
     HandOverService,
     TakeBackService,
     CloseService,

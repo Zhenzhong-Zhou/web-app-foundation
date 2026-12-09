@@ -12,11 +12,15 @@ import { type SQL, sql } from 'drizzle-orm';
  * standing brought back, closed what the closes still standing took, an
  * undone one left out of each; still with them is lent less back less
  * closed, worked out here and never kept. Every record of the
- * organization, or the one named. The record's page, Take back, Close,
+ * organization, or the one named, by its id or a column a query reads it
+ * from. The record's page, Take back, Close,
  * the record closing at none, and the walk over every holder's place read
  * this one figure.
  */
-export function recordLots(organizationId: string, lentRecordId?: string): SQL {
+export function recordLots(
+  organizationId: string,
+  lentRecordId?: string | SQL,
+): SQL {
   const org = sql`${organizationId}::uuid`;
   const one = lentRecordId
     ? sql`and l.lent_record_id = ${lentRecordId}::uuid`

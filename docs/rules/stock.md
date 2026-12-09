@@ -353,6 +353,62 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "is closed and undone with stock.adjust, never with stock.move alone, and never across organizations (A3)"
 
+## Lent records, listed and late
+
+- **Late is a lent record past its day expected back,** in the
+  organization's days: late the day after that day, never on it, and
+  the days late counted from it. Only a lent record is late: one to hand
+  over, closed or cancelled never is. Due back within 7 days is a lent
+  record due today or in the 7 days after.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+- **The list puts the longest late first,** then the rest lent, the
+  soonest due first, then those to hand over, by their day, then the
+  closed and cancelled, the latest raised first. Each quick filter, Late,
+  Due back within 7 days and each status, counts with why, the day
+  raised and the search kept. Partly back is a lent record with
+  something back, worked out, never kept.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+- **The search finds a record** by its number, its holder, a partner by
+  name or our own people by their words, an item on it, and a lot that
+  left on it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)"
+- **The export is the list's records,** a line for each unit its lines
+  lend in, since quantities in two units are not added.
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "exports what the filters keep as CSV, a line for each unit, its status as the list says it (R8, ADR-057)"
+- **Move the day moves a lent record's day expected back,** with why,
+  each move kept in its History with the days before and after, and the
+  list says how often it moved. A record not lent, a day before today
+  and the day it already has are refused, nothing written. Why stays on
+  the record, never in the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "moves the day with its reason, kept in History and counted, late cleared, the day before in the audit and the reason out of it; a record not lent, a day before today and the same day refused, nothing written (R6, E8)"
+- **Move the day warns, never refuses,** for each lot still with the
+  holder that is not expired and expires before the new day, by the
+  test Hand over's proposal reads, in its preview and its save. A lot
+  already expired, and one whose day is the new day, get none.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview and the save, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads; an expired lot and a lot whose day is the new day get none (S12a)"
+- **Home's Lent and borrowed** counts the lent records the list shows
+  with Lent chosen, and their late by the list's own Late, lent and
+  borrowed apart; hidden until shown, its late still in the panel of
+  what is late.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent and borrowed by the list’s own Lent and Late, lent and borrowed apart, hidden until shown (S1a)"
+- **Movements words a record's moves by what they did,** Moved: lent,
+  Moved: taken back, and each undo's, and filters by the record. A lot's
+  Where it is now names, at the holder's place, each record its goods
+  are on, with the holder, the contact, the day expected back and how
+  many.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)"
+- **The list is stock.view; Move the day is stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)"
+
 ## A code's figures
 
 - **Each code's figures are worked out by one read,** so Inventory,

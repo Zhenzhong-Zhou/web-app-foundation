@@ -540,6 +540,7 @@ describe('Lot trace (e2e)', () => {
         locationPath: [],
         isAvailable: true,
         quantity: '60.0000',
+        lentOn: [],
       },
       {
         locationId: shelfA2,
@@ -548,6 +549,7 @@ describe('Lot trace (e2e)', () => {
         locationPath: ['Main warehouse', 'Zone A'],
         isAvailable: false,
         quantity: '7.0000',
+        lentOn: [],
       },
     ]);
     expect(owners).toMatchObject({ usable: '60.0000', notUsable: '7.0000' });
@@ -1062,6 +1064,7 @@ describe('Lot trace (e2e)', () => {
         locationPath: [],
         isAvailable: true,
         quantity: '4.0000',
+        lentOn: [],
       });
 
       // From the second lot, only the lot it moved on to; from the
