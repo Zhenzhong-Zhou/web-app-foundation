@@ -303,4 +303,99 @@ describe('LentRecordPage', () => {
       { fromLocationId: 'location-a', receivedBy: 'Li Wei' },
     ]);
   });
+
+  it('offers Take back… and, under More, Move the day…, Close what will not come back…, Undo the last take-back naming it and Undo hand-over greyed once anything is back; an undo asks why first and lands at the title (R4, R5; the table’s rows 9 and 13)', async () => {
+    const user = userEvent.setup();
+    let undone = false;
+    const sent: unknown[] = [];
+    renderPage(LENT, ['stock.view', 'stock.move', 'stock.adjust']);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12', () =>
+        HttpResponse.json({
+          lentRecord: undone ? { ...LENT, takeBacks: [] } : LENT,
+        }),
+      ),
+      http.post(
+        '/api/v1/lent-records/lr-12/undo-take-back',
+        async ({ request }) => {
+          sent.push(await request.json());
+          undone = true;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByRole('button', { name: 'Take back…' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Move the day…',
+      'Close what will not come back…',
+      // Its day in the organization's days, then what it moved.
+      expect.stringMatching(
+        /^Undo the last take-backDec \d+, 2026, 3 of VC-0402$/,
+      ),
+      'Undo hand-overNot once goods are back',
+    ]);
+    expect(items[3]).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(items[2]!);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Undo the last take-back · LN-000012',
+    });
+    expect(dialog).toHaveTextContent(
+      /2026, 3 of VC-0402 go to Acme Retail again/,
+    );
+    const why = within(dialog).getByRole('textbox', { name: /Why/ });
+    expect(why).toHaveFocus();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Undo the last take-back' }),
+    );
+    expect(
+      await within(dialog).findByText('Say why it is undone.'),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await user.type(why, 'Recorded 3, it was 2');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Undo the last take-back' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'LN-000012' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([
+      { takeBackId: 'tb-1', reason: 'Recorded 3, it was 2' },
+    ]);
+  });
+
+  it('shows no Close to a role without stock.adjust, and no Take back… or More without stock.move, each saying whom to ask (A3, #851)', async () => {
+    const { unmount } = renderPage(LENT, ['stock.view', 'stock.move']);
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      await screen.findByText(
+        'Your role does not include closing goods that will not come back.',
+      ),
+    ).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(
+      (await screen.findAllByRole('menuitem')).map((item) => item.textContent),
+    ).not.toContain('Close what will not come back…');
+    unmount();
+
+    renderPage(LENT, ['stock.view']);
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      screen.queryByRole('button', { name: 'Take back…' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'More' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Your role does not include taking goods back or moving their day.',
+      ),
+    ).toBeVisible();
+  });
 });

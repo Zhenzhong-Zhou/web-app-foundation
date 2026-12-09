@@ -15,20 +15,23 @@ import {
   Typography,
 } from '@mui/material';
 import { type ReactNode, useRef, useState } from 'react';
-import { defineMessages, useIntl } from 'react-intl';
+import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
+  LentRecordClose,
   LentRecordDetail,
   LentRecordEnvelope,
   LentRecordLine,
+  LentRecordTakeBack,
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
 import { ExpiryChip } from '../components/expiry-chip';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
+import { type MoreAction, MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
@@ -45,13 +48,17 @@ import { useFocusEach, useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { isMore } from '../supplier-returns/raise-body';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
+import { CloseDialog } from './close-dialog';
 import { HandOverDialog } from './hand-over-dialog';
 import { LateChip, Moved } from './late';
 import { LendDialog } from './lend-dialog';
 import {
   CancelLentRecordDialog,
   ReceivedByDialog,
+  UndoDialog,
 } from './lent-record-dialogs';
+import { MoveDayDialog } from './move-day-dialog';
+import { TakeBackDialog } from './take-back-dialog';
 import { holderName, lentPurposeWord, lentStatusWord } from './words';
 
 /** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
@@ -68,6 +75,43 @@ const NO_LEND = defineMessages({
   },
 });
 
+/** Where Take back… and Move the day… would be, to a role without stock.move. */
+const NO_TAKE_BACK = defineMessages({
+  ask: {
+    id: 'loans.noTakeBack.ask',
+    defaultMessage:
+      'Your role does not include taking goods back or moving their day. To do more, ask {names}.',
+  },
+  none: {
+    id: 'loans.noTakeBack.none',
+    defaultMessage:
+      'Your role does not include taking goods back or moving their day.',
+  },
+});
+
+/** Where Close what will not come back… would be, without stock.adjust. */
+const NO_CLOSE = defineMessages({
+  ask: {
+    id: 'loans.noClose.ask',
+    defaultMessage:
+      'Your role does not include closing goods that will not come back. To do that, ask {names}.',
+  },
+  none: {
+    id: 'loans.noClose.none',
+    defaultMessage:
+      'Your role does not include closing goods that will not come back.',
+  },
+});
+
+/** A dialog the page opens over itself, one at a time. */
+type Acting =
+  | 'takeBack'
+  | 'close'
+  | 'moveDay'
+  | 'undoHandOver'
+  | 'undoTakeBack'
+  | 'undoClose';
+
 /**
  * One lent record (ADR-099, R2, R3, R8; the v1 record board, the v2
  * board's lots at hand-over): its status and, while lent and past its
@@ -78,7 +122,12 @@ const NO_LEND = defineMessages({
  * with Lent, Back, Closed and Still with them; and History. Print, its
  * paper, Goods on loan (R9). To hand over, whoever moves stock may Edit,
  * Cancel and Hand over…; a role without that right is told whom to ask
- * (#851). Take back, Close, Move the day and the undos are step 16's.
+ * (#851). Lent, Take back… and, under More, Move the day…, Close what
+ * will not come back…, and the undos, each asking why first: Undo
+ * hand-over, greyed with its reason once anything is back or closed;
+ * Undo the last take-back and Undo the last close, each naming what it
+ * undoes, on a closed record too (R4, R5, R6; v1's record board).
+ * Closing and its undo are stock.adjust's, the rest stock.move's.
  */
 export function LentRecordPage() {
   const intl = useIntl();
@@ -95,6 +144,7 @@ export function LentRecordPage() {
   const [cancelling, setCancelling] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
   const [correcting, setCorrecting] = useState(false);
+  const [acting, setActing] = useState<Acting | null>(null);
 
   // Just raised: focus on its title, where the page begins (ADR-099's
   // table, the third row).
@@ -128,9 +178,15 @@ export function LentRecordPage() {
   }
 
   const toHandOver = record.status === 'to_hand_over';
+  const lent = record.status === 'lent';
   const canMove = can('stock.move');
+  const canAdjust = can('stock.adjust');
   const partlyBack =
     record.status === 'lent' && record.lines.some((line) => !isZero(line.back));
+  const anyClosed = record.lines.some((line) => !isZero(line.closed));
+  const lastTakeBack = record.takeBacks[0] ?? null;
+  const lastClose = record.closes[0] ?? null;
+  const holder = holderName(record, intl);
 
   /**
    * After an action that changes the record: read again, then focus at its
@@ -141,6 +197,75 @@ export function LentRecordPage() {
     await reload();
     setLanded((count) => count + 1);
   }
+
+  /** After a dialog's save: it closes, then the page lands at its title. */
+  async function acted() {
+    setActing(null);
+    await reloadAtTitle();
+  }
+
+  const more: MoreAction[] = [
+    ...(lent && canMove
+      ? [
+          {
+            label: intl.formatMessage({
+              id: 'loans.moveDay.open',
+              defaultMessage: 'Move the day…',
+            }),
+            onSelect: () => setActing('moveDay'),
+          },
+        ]
+      : []),
+    ...(lent && canAdjust
+      ? [
+          {
+            label: intl.formatMessage({
+              id: 'loans.close.open',
+              defaultMessage: 'Close what will not come back…',
+            }),
+            onSelect: () => setActing('close'),
+          },
+        ]
+      : []),
+    ...(lastTakeBack && canMove
+      ? [
+          {
+            label: intl.formatMessage(UNDO.takeBack),
+            detail: undoneWhat(lastTakeBack, intl),
+            onSelect: () => setActing('undoTakeBack'),
+          },
+        ]
+      : []),
+    ...(lastClose && canAdjust
+      ? [
+          {
+            label: intl.formatMessage(UNDO.close),
+            detail: undoneWhat(lastClose, intl),
+            onSelect: () => setActing('undoClose'),
+          },
+        ]
+      : []),
+    ...(lent && canMove
+      ? [
+          {
+            label: intl.formatMessage(UNDO.handOver),
+            onSelect: () => setActing('undoHandOver'),
+            // Greyed with its reason, as the board draws it (R3, F62).
+            unavailable:
+              partlyBack || anyClosed
+                ? intl.formatMessage(
+                    {
+                      id: 'loans.undoHandOver.unavailable',
+                      defaultMessage:
+                        '{back, select, yes {Not once goods are back} other {Not once goods are closed}}',
+                    },
+                    { back: partlyBack ? 'yes' : 'no' },
+                  )
+                : undefined,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <Stack spacing={3}>
@@ -192,11 +317,22 @@ export function LentRecordPage() {
                 })}
               </Button>
             )}
+            <MoreMenu actions={more} />
+            {lent && canMove && (
+              <Button onClick={openDialog(() => setActing('takeBack'))}>
+                {intl.formatMessage({
+                  id: 'loans.takeBack.open',
+                  defaultMessage: 'Take back…',
+                })}
+              </Button>
+            )}
           </>
         }
       />
 
       {toHandOver && !canMove && <WhomToAskRead {...NO_LEND} />}
+      {lent && !canMove && <WhomToAskRead {...NO_TAKE_BACK} />}
+      {lent && canMove && !canAdjust && <WhomToAskRead {...NO_CLOSE} />}
 
       {toHandOver && record.undoneAt && (
         <Alert severity="info">
@@ -259,7 +395,167 @@ export function LentRecordPage() {
           onSaved={reload}
         />
       )}
+      {acting === 'takeBack' && (
+        <TakeBackDialog
+          record={record}
+          onClose={() => setActing(null)}
+          onTakenBack={acted}
+        />
+      )}
+      {acting === 'close' && (
+        <CloseDialog
+          record={record}
+          onClose={() => setActing(null)}
+          onClosed={acted}
+        />
+      )}
+      {acting === 'moveDay' && (
+        <MoveDayDialog
+          record={record}
+          onClose={() => setActing(null)}
+          onMoved={acted}
+        />
+      )}
+      {acting === 'undoHandOver' && (
+        <UndoDialog
+          title={intl.formatMessage(
+            {
+              id: 'loans.undoHandOver.title',
+              defaultMessage: 'Undo hand-over · {number}',
+            },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage(
+            {
+              id: 'loans.undoHandOver.notice',
+              defaultMessage:
+                'Each lot goes back on the shelf it left, and {number} is to hand over again.',
+            },
+            { number: record.number },
+          )}
+          label={intl.formatMessage(UNDO.handOver)}
+          path={`/lent-records/${record.id}/undo-hand-over`}
+          success={intl.formatMessage(
+            {
+              id: 'loans.undoHandOver.done',
+              defaultMessage:
+                'Hand-over undone. {number} is to hand over again.',
+            },
+            { number: record.number },
+          )}
+          onClose={() => setActing(null)}
+          onUndone={acted}
+        />
+      )}
+      {acting === 'undoTakeBack' && lastTakeBack && (
+        <UndoDialog
+          title={intl.formatMessage(
+            {
+              id: 'loans.undoTakeBack.title',
+              defaultMessage: 'Undo the last take-back · {number}',
+            },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage(
+            {
+              id: 'loans.undoTakeBack.notice',
+              defaultMessage:
+                '{what} go to {holder} again, and Still with them reads as before. Take back… then records it again.',
+            },
+            { what: undoneWhat(lastTakeBack, intl), holder },
+          )}
+          label={intl.formatMessage(UNDO.takeBack)}
+          path={`/lent-records/${record.id}/undo-take-back`}
+          body={{ takeBackId: lastTakeBack.id }}
+          success={intl.formatMessage(
+            {
+              id: 'loans.undoTakeBack.done',
+              defaultMessage:
+                'Take-back undone. The goods are with {holder} again.',
+            },
+            { holder },
+          )}
+          onClose={() => setActing(null)}
+          onUndone={acted}
+        />
+      )}
+      {acting === 'undoClose' && lastClose && (
+        <UndoDialog
+          title={intl.formatMessage(
+            {
+              id: 'loans.undoClose.title',
+              defaultMessage: 'Undo the last close · {number}',
+            },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage(
+            {
+              id: 'loans.undoClose.notice',
+              defaultMessage:
+                '{what} are with {holder} again, and stock takes back the value that left.',
+            },
+            { what: undoneWhat(lastClose, intl), holder },
+          )}
+          label={intl.formatMessage(UNDO.close)}
+          path={`/lent-records/${record.id}/undo-close`}
+          body={{ closeId: lastClose.id }}
+          success={intl.formatMessage(
+            {
+              id: 'loans.undoClose.done',
+              defaultMessage:
+                'Close undone. The goods are with {holder} again.',
+            },
+            { holder },
+          )}
+          onClose={() => setActing(null)}
+          onUndone={acted}
+        />
+      )}
     </Stack>
+  );
+}
+
+/** The three undos' names, in the menu and on their buttons (D6). */
+const UNDO = defineMessages({
+  handOver: {
+    id: 'loans.undoHandOver.action',
+    defaultMessage: 'Undo hand-over',
+  },
+  takeBack: {
+    id: 'loans.undoTakeBack.action',
+    defaultMessage: 'Undo the last take-back',
+  },
+  close: {
+    id: 'loans.undoClose.action',
+    defaultMessage: 'Undo the last close',
+  },
+});
+
+/**
+ * What a take-back or a close moved, as its undo names it: "Dec 8, 2026,
+ * 3 of VC-0402 and 1 of STAND-01".
+ */
+function undoneWhat(
+  done: LentRecordTakeBack | LentRecordClose,
+  intl: IntlShape,
+): string {
+  const at = 'takenAt' in done ? done.takenAt : done.closedAt;
+  return intl.formatMessage(
+    { id: 'loans.undo.what', defaultMessage: '{date}, {what}' },
+    {
+      date: formatDay(organizationDayOf(at)),
+      what: intl.formatList(
+        done.piles.map((pile) =>
+          intl.formatMessage(
+            { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
+            {
+              quantity: displayQuantity(pile.quantity),
+              what: pile.lotCode ?? pile.sku,
+            },
+          ),
+        ),
+      ),
+    },
   );
 }
 

@@ -270,6 +270,16 @@ file is kept is in the [README](README.md).
   record not lent, saying why.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "refuses a line not on the record, Damaged with nothing said, a lot it did not lend, a lot for an item without lots, more of a lot than is with them, another organization’s place and a record not handed over, nothing moved (R4)"
+- **Take back… checks itself before anything is sent,** a row for each
+  lot still with the holder: more than is still with them is refused at
+  its quantity, saying how many are, as are a place not chosen and
+  Damaged with nothing said of what is wrong. Damaged proposes the first
+  place not available, so it cannot be shipped by mistake; Good the place
+  the goods were taken from, or the one place available. A row left
+  empty stays with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "opens on the first quantity, a row for each lot still with them; more than is with them refused at its field, and Damaged with nothing said, nothing sent (R4; the table’s rows 10 and 12)" ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes the shelf for Good and the place not available for Damaged, and sends each row typed, the rest left with them (R4, E1; the table’s row 11)"
 - **The record is locked before each save,** so two take-backs sent at
   once never take back the same unit twice: the second reads what the
   first left.
@@ -285,6 +295,13 @@ file is kept is in the [README](README.md).
   shelf no longer holds what it put there.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)"
+- **Each undo asks why first,** refused at its field without one: Undo
+  hand-over, greyed under More with its reason once anything is back or
+  closed; Undo the last take-back and Undo the last close, each naming
+  what it moved, a closed record's too. An undo can itself be done again,
+  so none asks "are you sure".
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Take back… and, under More, Move the day…, Close what will not come back…, Undo the last take-back naming it and Undo hand-over greyed once anything is back; an undo asks why first and lands at the title (R4, R5; the table’s rows 9 and 13)"
 - **An item lent with no lot whose lot tracking starts** goes into the
   start lot at the holder's place, as at every place, and each record
   handed over names that lot for what left, what is back and what is
@@ -330,6 +347,14 @@ file is kept is in the [README](README.md).
   before each save, as for a take-back.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **Close what will not come back… checks itself before anything is
+  sent,** a row for each lot still with the holder: more than is still
+  with them, what happened not chosen, and lost or damaged with nothing
+  said, each at its field. It and its undo are shown only to a role
+  with stock.adjust; one with stock.move alone is told whom to ask.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "refuses more than is still with them, no choice of what happened and lost with nothing said, each at its field; then sends lost and handed out (R5; the table’s rows 14 and 15)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "shows no Close to a role without stock.adjust, and no Take back… or More without stock.move, each saying whom to ask (A3, #851)"
 - **Undo a close brings back what it took to the holder's place,** one
   movement for each the close made, the same item, lot and quantity, the
   places swapped, each naming the one it reverses by its id, never
@@ -403,6 +428,12 @@ file is kept is in the [README](README.md).
   already expired, and one whose day is the new day, get none.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview and the save, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads; an expired lot and a lot whose day is the new day get none (S12a)"
+- **Move the day… shows the warning as one amber line a lot** as soon
+  as the new day is chosen, and still saves; a day already past, the day
+  it has and why missing are refused at their fields, nothing sent.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "shows one amber line for each lot that expires before the new day as soon as it is chosen, and still saves with why (S12a; the table’s row 16)" ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "refuses a day already past, the day it has and no why at their fields, nothing sent (R6)"
 - **Home's tile Lent and borrowed · Lent** counts the lent records the
   list shows with Lent chosen, the one filter it opens, and their late
   by the list's own Late; a record to hand over is not counted, since

@@ -3,9 +3,10 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Stack,
   TextField,
 } from '@mui/material';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type { LentRecordDetail } from '../api/types.gen';
@@ -13,6 +14,7 @@ import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api } from '../lib/api';
+import { useFormCheck } from '../lib/use-form-check';
 import { useSubmit } from '../lib/use-submit';
 
 /**
@@ -184,6 +186,133 @@ export function ReceivedByDialog({
           pendingLabel={intl.formatMessage({
             id: 'common.saving',
             defaultMessage: 'Saving…',
+          })}
+        />
+      </form>
+    </Dialog>
+  );
+}
+
+const UNDO_FIELD = { reason: 'undo-reason' };
+
+/**
+ * An undo of a lent record (ADR-099, R3, R4, R5; E11): Undo hand-over,
+ * Undo the last take-back, Undo the last close. Each asks why first, kept
+ * on what it undoes and out of the Activity log's payload (ADR-018); the
+ * design language's "Actions that cannot be undone" does not apply, since
+ * each can be done again. Why is checked at its field (useFormCheck),
+ * nothing sent without it; a refusal from the server is said above it.
+ */
+export function UndoDialog({
+  title,
+  notice,
+  label,
+  path,
+  body = {},
+  success,
+  onClose,
+  onUndone,
+}: {
+  title: ReactNode;
+  /** What happens, in one sentence. */
+  notice: ReactNode;
+  /** The button, the menu's own words. */
+  label: string;
+  /** The route, under the record. */
+  path: string;
+  /** What else it names: the take-back or the close the page showed. */
+  body?: Record<string, string>;
+  success: string;
+  onClose: () => void;
+  onUndone: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const [reason, setReason] = useState('');
+  const fields = useFormCheck(UNDO_FIELD);
+  const { submitting, error, reset, submit } = useSubmit(onUndone, {
+    success,
+  });
+
+  function close() {
+    if (submitting) return;
+    reset();
+    fields.reset();
+    onClose();
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const found = reason.trim()
+      ? {}
+      : {
+          reason: intl.formatMessage({
+            id: 'loans.undo.reasonMissing',
+            defaultMessage: 'Say why it is undone.',
+          }),
+        };
+    if (!fields.check(found)) return;
+    void submit(() =>
+      api(path, {
+        method: 'POST',
+        body: JSON.stringify({ ...body, reason: reason.trim() }),
+      }),
+    );
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={submitting ? undefined : close}
+      fullWidth
+      maxWidth="sm"
+    >
+      <form noValidate onSubmit={handleSubmit}>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2}>
+            {error && <FormError message={error} />}
+            <DialogContentText>{notice}</DialogContentText>
+            <TextField
+              id={UNDO_FIELD.reason}
+              required
+              fullWidth
+              multiline
+              minRows={2}
+              autoFocus
+              label={intl.formatMessage({
+                id: 'inventory.why',
+                defaultMessage: 'Why',
+              })}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                fields.clear('reason');
+              }}
+              error={!!fields.messages.reason}
+              helperText={
+                fields.messages.reason ??
+                intl.formatMessage({
+                  id: 'loans.undo.why.help',
+                  defaultMessage:
+                    'Recorded by mistake, the wrong number, the wrong record.',
+                })
+              }
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogFooter
+          submitting={submitting}
+          onCancel={close}
+          label={label}
+          pendingLabel={intl.formatMessage({
+            id: 'supplierReturns.undo.pending',
+            defaultMessage: 'Undoing…',
+          })}
+          destructive
+          cancelLabel={intl.formatMessage({
+            id: 'orders.void.keep',
+            defaultMessage: 'Keep it',
           })}
         />
       </form>

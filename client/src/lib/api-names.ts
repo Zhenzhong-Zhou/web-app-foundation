@@ -2,6 +2,7 @@ import type {
   AuditLink,
   Bom,
   BorrowedRecordSummary,
+  ClosePileDto,
   CostsControllerStockValuationV1Data,
   HomeCard,
   HomeResponse,
@@ -32,6 +33,7 @@ import type {
   SupplierReturnCredit,
   SupplierReturnDetail,
   SupplierReturnLine,
+  TakeBackPileDto,
 } from '../api/types.gen';
 
 /**
@@ -198,6 +200,12 @@ export type LentRecordStatus = LentRecordSummary['status'];
 
 /** Why goods are lent: the fixed four (ADR-099, A7). */
 export type LentPurpose = LentRecordSummary['purpose'];
+
+/** How goods taken back are (ADR-099, R4, E1): good, or damaged. */
+export type TakeBackCondition = TakeBackPileDto['condition'];
+
+/** What became of goods that will not come back (ADR-099, R5). */
+export type CloseOutcome = ClosePileDto['outcome'];
 
 /** A borrowed record's two statuses (ADR-099, R7): borrowed, closed. */
 export type BorrowedRecordStatus = BorrowedRecordSummary['status'];

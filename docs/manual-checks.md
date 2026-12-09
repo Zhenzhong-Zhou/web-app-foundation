@@ -6893,6 +6893,59 @@ them: one for a partner, and one for our own people.
   way, nothing moved. Print the paper opens Goods on loan in a new tab.
   In 中文: 交出…, 从哪里取货, 手动选择批次, 未建议：… 有效期至 …，早于预计取回日
   …。, 取回前过期.
+- **MC-4614** *(R4, E1; the table's rows 10 to 12)* Take back records
+  what is back. On a lent record, press Take back…: a row for each lot
+  still with the holder, "… · lot … · 4 still with them", focus on the
+  first "How many are back"; Escape returns focus to Take back…. Type
+  more than is still with them and press Take back: "Only 4 are still
+  with them. Take back no more than that." under it, with focus there,
+  nothing moved. Type 3 and choose Damaged: Put it changes to the place
+  marked not available, "Not available, so it cannot be shipped by
+  mistake.", and What is wrong is required. Leave another row empty and
+  press Take back: the page reads Partly back with focus on its number,
+  "Taken back on LN-….", Back and Still with them changed, History
+  "Took back 3 of …, damaged"; Stock shows the 3 at that place and the
+  holder's place lower, On hand unchanged. Take back the rest: the
+  record reads Closed. In 中文: 取回…, 这次取回多少, 完好, 损坏, 放到.
+- **MC-4615** *(R3, R4, E11; the table's rows 9 and 13)* The undos,
+  under More. On a lent record partly back, press More: Move the day…,
+  Close what will not come back…, Undo the last take-back with its day
+  and what it moved beneath it, and Undo hand-over greyed, "Not once
+  goods are back", still reached by the arrow keys. Choose Undo the last
+  take-back: it asks Why first; Undo with nothing typed says "Say why it
+  is undone." under it. Type a reason and undo: the page's figures read
+  as before the take-back, focus on its number, "Take-back undone. The
+  goods are with … again." On a record lent with nothing back, Undo
+  hand-over asks Why, and the record reads To hand over with each lot on
+  its shelf again. In 中文: 更多, 撤回上次取回, 撤回交出,
+  已有货取回后不能撤回.
+- **MC-4616** *(R5; the table's rows 14 and 15)* Close what will not
+  come back. As the demo Owner, on a lent record, More, then Close what
+  will not come back…: a row for each lot still with the holder, focus
+  on the first quantity; Escape returns focus to More. Type 1 and press
+  Close: "Choose what happened to it."; choose Lost, written off: "Say
+  what happened, such as “Lost in transit”." under What happened.
+  Type it and close: the page reads Closed 1 on that lot, focus on its
+  number; Stock's On hand and Stock value fall by 1 at its cost;
+  Movements names the record. More, then Undo the last close, with a
+  reason: the 1 is with the holder again and Stock value as before.
+  Handed out, as a sample needs no note. A role with Move stock but not
+  Correct counts sees no Close and no Undo the last close, and "Your
+  role does not include closing goods that will not come back." with
+  whom to ask; one with See what is on hand alone sees neither Take
+  back… nor More, and "Your role does not include taking goods back or
+  moving their day." In 中文: 结清未取回的…, 丢失，核销, 已送出，作为样品,
+  撤回上次结清.
+- **MC-4617** *(R6, S12a; the table's row 16)* Move the day. On a lent
+  record with a lot that expires in a few weeks, More, then Move the
+  day…: focus on New day expected back, "Expected back on … until now."
+  under it. Choose a day after the lot's expiry: at once one amber line,
+  "… expires on …, before the new day back, ….", and nothing refused.
+  Press Move the day with no Why: "Say why the day moves, …" under it;
+  type one and save: the page's Expected back reads the new day, "moved
+  once" under it, the late chip read again, History "Expected back
+  moved from … to …: “…”". A day already past or the day it has is
+  refused under the day. In 中文: 改期…, 新的预计取回日, 有效期至 …，早于新的预计取回日 ….
 - **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
   lent and borrowed records. With a lent record late and a borrowed
   record late, open Home: the red panel reads "1 lent record late back"
@@ -10195,3 +10248,5 @@ first.
   MC-4609 and MC-4610 added; MC-4606 and MC-4607 now offer Show all.
 - 2026-12-09: ADR-099, Lend, a lent record's page and Hand over:
   MC-4611 to MC-4613 added; MC-4608 now opens the paper by Print.
+- 2026-12-09: ADR-099, Take back, Close, Move the day and the undos:
+  MC-4614 to MC-4617 added.
