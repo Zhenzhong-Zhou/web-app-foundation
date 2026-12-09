@@ -8,6 +8,7 @@ import { MARK, MARK_SHAPE } from './src/theme/tokens.ts';
 import viteConfig, {
   brandSettings,
   pseudoLanguageIn,
+  reactDevelopmentIn,
   sourceMapUpload,
   throwsOnPurposeIn,
   withTokens,
@@ -313,16 +314,21 @@ describe("the browser suite's build", () => {
 type BundleHook = (this: unknown, options: unknown, bundle: unknown) => void;
 
 /**
- * Why the end of a build in `mode` stops on one chunk of `code`, as each
- * plugin's generateBundle runs over it, or null when it goes on.
+ * Why the end of a build in `mode` stops on one chunk of `code`, holding
+ * `modules`, as each plugin's generateBundle runs over it, or null when it
+ * goes on.
  */
-function whyTheBuildStops(mode: string, code: string): string | null {
+function whyTheBuildStops(
+  mode: string,
+  code: string,
+  modules: Record<string, { renderedLength: number }> = {},
+): string | null {
   const bundle = {
     'assets/index.js': {
       type: 'chunk',
       fileName: 'assets/index.js',
       code,
-      modules: {},
+      modules,
     },
   };
   const context = {
@@ -433,5 +439,71 @@ describe('the page that throws on purpose', () => {
     ).toBe(
       'The build carries the pseudo-language, which is for development and the browser tests only: assets/index.js names en-XA. The build carries the page that throws on purpose, which is for development and the browser tests only: assets/index.js names /throws-on-purpose. Keep it behind __DEV_AND_TESTS__.',
     );
+  });
+});
+
+/**
+ * React's development code, which a build takes when NODE_ENV is
+ * development in the shell or the host that runs it (#722): every build,
+ * the browser suite's included, stops when a chunk holds it.
+ */
+describe("React's development code", () => {
+  const clean = {
+    fileName: 'assets/index.js',
+    code: 'createRoot(el).render(app);',
+    modules: {
+      '/app/client/node_modules/react-dom/cjs/react-dom-client.production.js': {
+        renderedLength: 500,
+      },
+    },
+  };
+  const development =
+    '/app/client/node_modules/react-dom/cjs/react-dom-client.development.js';
+
+  it('finds nothing in a build of its production code', () => {
+    expect(reactDevelopmentIn([clean])).toEqual([]);
+  });
+
+  it('names a chunk that holds it, but not one that dropped it', () => {
+    expect(
+      reactDevelopmentIn([
+        {
+          ...clean,
+          modules: {
+            [development]: { renderedLength: 900 },
+            '/app/client/node_modules/scheduler/cjs/scheduler.development.js': {
+              renderedLength: 90,
+            },
+          },
+        },
+      ]),
+    ).toEqual([
+      'assets/index.js holds react-dom-client.development.js',
+      'assets/index.js holds scheduler.development.js',
+    ]);
+    expect(
+      reactDevelopmentIn([
+        { ...clean, modules: { [development]: { renderedLength: 0 } } },
+      ]),
+    ).toEqual([]);
+  });
+
+  it.each(['production', 'e2e'])(
+    'stops a build in %s mode whose chunks hold it, naming where',
+    (mode) => {
+      expect(
+        whyTheBuildStops(mode, 'createRoot(el)', {
+          [development]: { renderedLength: 900 },
+        }),
+      ).toBe(
+        "The build carries React's development code: assets/index.js holds react-dom-client.development.js. Build with NODE_ENV unset or production.",
+      );
+    },
+  );
+
+  it('lets a build of its production code go on', () => {
+    expect(
+      whyTheBuildStops('production', clean.code, clean.modules),
+    ).toBeNull();
   });
 });
