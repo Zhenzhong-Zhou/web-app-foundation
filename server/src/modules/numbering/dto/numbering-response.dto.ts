@@ -36,6 +36,10 @@ export class Numbering {
   lot!: NumberingSeries;
   /** Goods going back to a supplier (ADR-098). */
   supplierReturn!: NumberingSeries;
+  /** Goods lent, LN-000001 (ADR-099). */
+  lentRecord!: NumberingSeries;
+  /** Goods borrowed, BW-000001 (ADR-099). */
+  borrowedRecord!: NumberingSeries;
   documentsInDateOrder!: boolean;
   /** The organization's today (ADR-072), which a preview prints. */
   today!: string;

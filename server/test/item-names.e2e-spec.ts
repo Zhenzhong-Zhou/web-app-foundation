@@ -76,6 +76,16 @@ interface Items {
   items: Line[];
 }
 
+/** The item lent to our own people for a show (ADR-099, R2). */
+function lentRecordOf(world: World) {
+  return {
+    whoAndWhere: 'Maria, sales car',
+    purpose: 'show',
+    expectedBack: '2099-12-31',
+    lines: [{ variantId: world.variantId, quantity: '1' }],
+  };
+}
+
 /** One of the item's lot back to the purchase's supplier (ADR-098). */
 function supplierReturnOf(world: World) {
   return {
@@ -402,6 +412,38 @@ const NAMED_READS: NamedRead[] = [
           `/v1/supplier-returns/${raised.id}`,
         )
       ).supplierReturn.lines[0].description;
+    },
+  },
+  {
+    // A lent record's lines (ADR-099, R2), raised and read.
+    operation: 'POST /v1/lent-records',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ lentRecord: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/lent-records')
+          .set('Accept-Language', language)
+          .send(lentRecordOf(world))
+          .expect(201),
+      ).lentRecord.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/lent-records/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ lentRecord: { id: string } }>(
+        await world.agent
+          .post('/v1/lent-records')
+          .send(lentRecordOf(world))
+          .expect(201),
+      ).lentRecord;
+      return (
+        await read<{ lentRecord: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/lent-records/${raised.id}`,
+        )
+      ).lentRecord.lines[0].description;
     },
   },
   {

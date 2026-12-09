@@ -27,6 +27,9 @@ export const DOCUMENT_TYPES = [
   'lot',
   // Goods going back to a supplier (ADR-098).
   'supplier_return',
+  // Goods lent, and goods borrowed (ADR-099).
+  'lent_record',
+  'borrowed_record',
 ] as const;
 
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
@@ -92,7 +95,7 @@ export const documentSequences = pgTable(
 
     check(
       'document_sequences_document_type_check',
-      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return')`,
+      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return', 'lent_record', 'borrowed_record')`,
     ),
 
     check('document_sequences_next_value_check', sql`${t.nextValue} >= 1`),

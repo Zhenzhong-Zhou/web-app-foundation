@@ -91,6 +91,21 @@ export class UpdateNumberingDto {
   @Type(() => NumberingSeriesDto)
   supplierReturn?: NumberingSeriesDto;
 
+  /**
+   * Lent and borrowed records (ADR-099). Optional, as lot codes are: a tab
+   * opened before they were numbered sends neither, and each series stays
+   * as it is.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NumberingSeriesDto)
+  lentRecord?: NumberingSeriesDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NumberingSeriesDto)
+  borrowedRecord?: NumberingSeriesDto;
+
   /** France's rule: no invoice or credit note dated before the latest. */
   @IsBoolean()
   documentsInDateOrder!: boolean;

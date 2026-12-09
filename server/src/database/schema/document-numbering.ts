@@ -35,6 +35,9 @@ export const DEFAULT_NUMBERING: Record<
   lot: { prefix: 'L-{YYYY}-{MM}-{DD}-', digits: 1, reset: 'daily' },
   // SR-000001, never starting again (ADR-098).
   supplier_return: { prefix: 'SR-', digits: 6, reset: 'never' },
+  // LN-000001 and BW-000001, never starting again (ADR-099).
+  lent_record: { prefix: 'LN-', digits: 6, reset: 'never' },
+  borrowed_record: { prefix: 'BW-', digits: 6, reset: 'never' },
 };
 
 /**
@@ -74,7 +77,7 @@ export const documentNumbering = pgTable(
     }),
     check(
       'document_numbering_document_type_check',
-      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return')`,
+      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return', 'lent_record', 'borrowed_record')`,
     ),
     check(
       'document_numbering_reset_check',

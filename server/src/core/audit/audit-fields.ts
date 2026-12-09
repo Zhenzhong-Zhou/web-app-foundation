@@ -1,3 +1,4 @@
+import { LENT_PURPOSE_WORDS } from '../../common/lent-record-words';
 import {
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
@@ -555,6 +556,27 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.expectedAt', defaultMessage: 'Expected' }),
     read: 'day',
   },
+  // A lent record's day expected back (ADR-099, R6).
+  expectedBack: {
+    name: t({
+      id: 'audit.field.expectedBack',
+      defaultMessage: 'Expected back',
+    }),
+    read: 'day',
+  },
+  // Why goods are lent (ADR-099, R2).
+  purpose: {
+    name: t({ id: 'audit.field.purpose', defaultMessage: 'Why' }),
+    read: { set: LENT_PURPOSE_WORDS },
+  },
+  // The holder's own number for a lent record, a repair shop's ticket.
+  theirReference: {
+    name: t({
+      id: 'audit.field.theirReference',
+      defaultMessage: 'Their reference',
+    }),
+    read: 'text',
+  },
   expiresAt: {
     name: t({ id: 'audit.field.expiresAt', defaultMessage: 'Expires' }),
     read: 'day',
@@ -1033,6 +1055,18 @@ export const AUDIT_FIELDS = {
     name: t({
       id: 'audit.field.supplierReturn',
       defaultMessage: 'Supplier returns',
+    }),
+    read: 'text',
+  },
+  // The lent and borrowed series' settings in a numbering change (ADR-099).
+  lentRecord: {
+    name: t({ id: 'audit.field.lentRecord', defaultMessage: 'Lent records' }),
+    read: 'text',
+  },
+  borrowedRecord: {
+    name: t({
+      id: 'audit.field.borrowedRecord',
+      defaultMessage: 'Borrowed records',
     }),
     read: 'text',
   },

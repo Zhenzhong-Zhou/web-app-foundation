@@ -192,6 +192,11 @@ export const AUDIT_ACTIONS = {
   SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
   /** An answer recorded wrongly, removed; the return waits again. */
   SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
+  /** Raised, nothing moved (ADR-099, R2); carries its holder and lines. */
+  LENT_RECORD_CREATED: 'lent_record.created',
+  /** Its holder, why, day, reference or lines, while to hand over (R2). */
+  LENT_RECORD_UPDATED: 'lent_record.updated',
+  LENT_RECORD_CANCELLED: 'lent_record.cancelled',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

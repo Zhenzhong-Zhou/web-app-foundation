@@ -123,6 +123,48 @@ file is kept is in the [README](README.md).
   [test](../../client/src/orders/create-order-page.test.tsx) "starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them" ·
   MC-4603
 
+## A lent record, raised
+
+- **A lent record names who holds the goods, why, and items with how
+  many, and moves nothing.** Held by a partner, or by the
+  organization's own people, named in a few words of who and where;
+  why is one of To try or use, For a show, For repair or Other, and
+  Other needs the note to say why; a contact, the day expected back,
+  their reference and a note beside. Each line is an item and a
+  quantity, no lot and no shelf, and an item is on a record once.
+  It takes the next number of its own series, LN- and six digits by
+  default, and a refused one gives its number back; a borrowed record
+  has a series of its own, BW-. It reads To hand over, and stock, its
+  value and every count stay as they were.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--two-series-for-lent-and-borrowed-records-adr-099) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)" ·
+  [test](../../server/test/numbering.e2e-spec.ts) "reads both series, and refuses a prefix another series could print the same as" ·
+  [test](../../server/test/numbering.e2e-spec.ts) "reads the last lent record, and refuses a number one carries"
+- **More than is free is lent all the same.** The record says beside
+  each line what is free of the item now, Stock's Free, usable less
+  what confirmed sales hold, while it is to hand over; what is on the
+  shelf at hand-over decides.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)"
+- **Refused, each saying what to do:** a retired partner; an item
+  twice, naming its code; a day expected back before today, in the
+  organization's days; a partner and our own people both, or our own
+  people with no words; Other with no note. Nothing is saved.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "refuses a retired partner, an item twice, a day already past, the holder both ways or neither, and Other with no note, each saying what to do, saving nothing (R2)"
+- **It is changed or cancelled only while it is to hand over.** A
+  change replaces what it sends, the lines whole, by the raise's rules;
+  a day kept as it was, already past, is not refused. Once handed over,
+  a change and a cancel are refused, saying what to do instead.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "changes a record to hand over, its lines replaced whole, and moves nothing; a day kept as it was is not refused (R2)" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)"
+- **Seeing a record is stock.view; raising, changing and cancelling
+  one, stock.move.** No permission of its own.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
+
 ## A code's figures
 
 - **Each code's figures are worked out by one read,** so Inventory,

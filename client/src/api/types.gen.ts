@@ -2799,6 +2799,8 @@ export type Numbering = {
   purchaseOrder: NumberingSeries;
   lot: NumberingSeries;
   supplierReturn: NumberingSeries;
+  lentRecord: NumberingSeries;
+  borrowedRecord: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2822,6 +2824,8 @@ export type UpdateNumberingDto = {
   purchaseOrder: NumberingSeriesDto;
   lot?: NumberingSeriesDto;
   supplierReturn?: NumberingSeriesDto;
+  lentRecord?: NumberingSeriesDto;
+  borrowedRecord?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -4512,6 +4516,65 @@ export type RecordSupplierAnswerDto = {
   credits?: Array<SupplierCreditDto>;
 };
 
+export type LentRecordLine = {
+  id: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  quantity: string;
+  freeNow: string | null;
+};
+
+export type LentRecordDetail = {
+  id: string;
+  number: string;
+  status: 'closed' | 'cancelled' | 'to_hand_over' | 'lent';
+  partnerId: string | null;
+  partnerName: string | null;
+  whoAndWhere: string | null;
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  contact: string | null;
+  expectedBack: string;
+  theirReference: string | null;
+  note: string | null;
+  raisedByName: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  lines: Array<LentRecordLine>;
+};
+
+export type LentRecordEnvelope = {
+  lentRecord: LentRecordDetail;
+};
+
+export type LentRecordLineDto = {
+  variantId: string;
+  quantity: string;
+};
+
+export type RaiseLentRecordDto = {
+  partnerId?: string;
+  whoAndWhere?: string;
+  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack: string;
+  theirReference?: string;
+  note?: string;
+  lines: Array<LentRecordLineDto>;
+};
+
+export type UpdateLentRecordDto = {
+  partnerId?: string | null;
+  whoAndWhere?: string;
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack?: string;
+  theirReference?: string;
+  note?: string;
+  lines?: Array<LentRecordLineDto>;
+};
+
 export type Health = {
   status: string;
   uptime: number;
@@ -4697,6 +4760,9 @@ export const AuditAction = {
   SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
   SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
   SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
+  LENT_RECORD_CREATED: 'lent_record.created',
+  LENT_RECORD_UPDATED: 'lent_record.updated',
+  LENT_RECORD_CANCELLED: 'lent_record.cancelled',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5386,6 +5452,9 @@ export type AuditControllerListV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5515,6 +5584,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5856,6 +5928,9 @@ export type WorkControllerActivityV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5985,6 +6060,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -9670,6 +9748,74 @@ export type SupplierReturnDocumentsControllerPdfV1Responses = {
 
 export type SupplierReturnDocumentsControllerPdfV1Response =
   SupplierReturnDocumentsControllerPdfV1Responses[keyof SupplierReturnDocumentsControllerPdfV1Responses];
+
+export type LentRecordsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}';
+};
+
+export type LentRecordsControllerGetV1Responses = {
+  200: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerGetV1Response =
+  LentRecordsControllerGetV1Responses[keyof LentRecordsControllerGetV1Responses];
+
+export type LentRecordsControllerUpdateV1Data = {
+  body: UpdateLentRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}';
+};
+
+export type LentRecordsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUpdateV1Response =
+  LentRecordsControllerUpdateV1Responses[keyof LentRecordsControllerUpdateV1Responses];
+
+export type LentRecordsControllerRaiseV1Data = {
+  body: RaiseLentRecordDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records';
+};
+
+export type LentRecordsControllerRaiseV1Responses = {
+  201: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerRaiseV1Response =
+  LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
+
+export type LentRecordsControllerCancelV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/cancel';
+};
+
+export type LentRecordsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerCancelV1Response =
+  LentRecordsControllerCancelV1Responses[keyof LentRecordsControllerCancelV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

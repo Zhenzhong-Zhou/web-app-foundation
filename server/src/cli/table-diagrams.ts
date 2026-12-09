@@ -41,6 +41,7 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
     'invoice_taxes',
     'invoices',
   ],
+  loans: ['lent_record_lines', 'lent_records'],
   locations: ['locations'],
   numbering: ['document_numbering', 'document_sequences'],
   orders: [

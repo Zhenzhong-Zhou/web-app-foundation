@@ -356,6 +356,18 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.supplierReturnCancelled',
     defaultMessage: 'Supplier return cancelled',
   }),
+  'lent_record.created': t({
+    id: 'audit.action.lentRecordCreated',
+    defaultMessage: 'Lent record raised',
+  }),
+  'lent_record.updated': t({
+    id: 'audit.action.lentRecordUpdated',
+    defaultMessage: 'Lent record changed',
+  }),
+  'lent_record.cancelled': t({
+    id: 'audit.action.lentRecordCancelled',
+    defaultMessage: 'Lent record cancelled',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',
