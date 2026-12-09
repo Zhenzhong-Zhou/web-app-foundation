@@ -382,8 +382,9 @@ Each with what holds it in the code today, or the issue that will.
   foot of the screen (#543, #486):
   - A form says what it saved, beside its button: "Your details are
     saved. Colleagues see them on People." on Your account's work
-    details, and "Your name is saved." on its name, never a bare "Saved."
-    above fields that stack on a phone.
+    details, "Your name is saved." on its name, and Change password's
+    "Password changed.", with how many other devices were signed out,
+    never a bare "Saved." above fields that stack on a phone.
   - A field that saves itself says so twice: "Saves as soon as you
     choose." under it, and after the choice "Language saved.", in the
     language just chosen, kept until the next choice. It comes first,

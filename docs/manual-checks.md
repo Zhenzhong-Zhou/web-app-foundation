@@ -3250,8 +3250,9 @@ Paper is checked first because it must not change at all.
   under it, in view, until the next choice; change your name and press
   保存: 您的姓名已保存。 beside the button; add a job title, scroll until
   保存信息 is at the screen's foot and press it: 您的资料已保存。同事会在“同事”页面看到。
-  beside it, the page scrolling it into view; with VoiceOver on, each is
-  read out as it shows.
+  beside it, the page scrolling it into view; change your password: its
+  words, with how many other devices were signed out, beside Change
+  password, in view; with VoiceOver on, each is read out as it shows.
 
 ## 16. Files (ADR-059)
 
@@ -9948,3 +9949,5 @@ first.
   account, above the name its grey Save submits: MC-1579 extended.
 - 2026-12-08: ADR-090's review (finding 9), messages shown at once stack
   in the provider's one place: MC-1578 extended.
+- 2026-12-08: ADR-090's review (finding 15), Change password says what
+  it changed beside its button: MC-1579 extended.
