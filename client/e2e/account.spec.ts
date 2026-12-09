@@ -48,7 +48,9 @@ test('saves a new display name', async ({ page, freshOrg }) => {
   await page.getByLabel('Your name').fill('Renamed Owner');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(
+    page.getByText(saidOn('en', 'account.profile.nameSaved')),
+  ).toBeVisible();
 
   // Reloaded rather than trusting the form to echo what was typed: this is the
   // only thing proving the value round-tripped.

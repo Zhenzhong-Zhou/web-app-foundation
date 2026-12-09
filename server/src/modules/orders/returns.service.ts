@@ -7,6 +7,7 @@ import {
 import { and, desc, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import { isCheckViolation } from '../../database/errors';
 import {
@@ -303,10 +304,11 @@ export class ReturnsService {
                   defaultMessage:
                     'That is more {sku} than was shipped. {quantityFulfilled} shipped, {quantityReturned} already returned.',
                 },
+                // As the page writes them, 10 not 10.0000 (S4a, #160).
                 {
                   sku: line.sku,
-                  quantityFulfilled: line.quantityFulfilled,
-                  quantityReturned: line.quantityReturned,
+                  quantityFulfilled: readableQuantity(line.quantityFulfilled),
+                  quantityReturned: readableQuantity(line.quantityReturned),
                 },
               ),
             );
@@ -512,7 +514,12 @@ export class ReturnsService {
               defaultMessage:
                 'That is more {sku} than shipped before its lot tracking started: {shipped} shipped then, {returned} already returned. Lower it to what is left.',
             },
-            { sku: line.sku, shipped: row.shipped, returned: row.returned },
+            // As the page writes them, 30 not 30.0000 (ADR-090's review).
+            {
+              sku: line.sku,
+              shipped: readableQuantity(row.shipped),
+              returned: readableQuantity(row.returned),
+            },
           ),
         );
       }
@@ -538,7 +545,12 @@ export class ReturnsService {
               defaultMessage:
                 'More of lot {code} than was shipped. {shipped} shipped, {returned} already returned.',
             },
-            { code: row.code, shipped: row.shipped, returned: row.returned },
+            // As the page writes them, 15 not 15.0000 (ADR-090's review).
+            {
+              code: row.code,
+              shipped: readableQuantity(row.shipped),
+              returned: readableQuantity(row.returned),
+            },
           ),
         );
       }

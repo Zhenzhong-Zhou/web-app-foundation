@@ -41,6 +41,10 @@ repeat; a brief holds only its decisions and its steps.
      comes of age is given in UTC, the registry's clock: "from 30
      November" was a day early on the evening of the 28th in Vancouver.
    - An inventory first for a change across many screens.
+   - A list of words made for a person to read marks with …… where a
+     page's sentences are skipped, never two sentences side by side as
+     if they met: #858's list joined two, and a reviewer was told to
+     keep a word in every sentence.
    - The seeds where a feature adds a table or a screen.
    - A timed step says what must be quiet and names two controls, reads
      the branch does not touch; `main` comes in before the first of
@@ -53,7 +57,11 @@ repeat; a brief holds only its decisions and its steps.
    - The reviews, run by `/review-step tmp/<branch>/brief.md <N>`, in two
      prompts: the findings, numbered, to `tmp/<branch>/review.md` with
      nothing fixed; then the same command with the fixes Bob chose after
-     the step's number, the full verify, the push and the pull request.
+     the step's number, which stop before the full verify; then the
+     second review, by a reviewer that did not write the fixes, of the
+     files the fixes touched and the riskiest files, which the step
+     names; then the last prompt, the chat's: the full verify, the push
+     and the pull request.
      The first prompt needs Bob in the session, for `/doctor
      prompt-audit` after `/model opus`: the brief says so, and the step
      asks for it at its start.

@@ -9,7 +9,7 @@ Votre accès dans l’organisation montre vos rôles, et explique en une ligne �
 ## Dites qui vous êtes {#profile}
 
 1. Appuyez sur **Ajouter une photo** : PNG, JPEG ou WebP, jusqu’à 5 Mo. Sans photo, vos collègues voient vos initiales.
-2. Sous **Profil**, changez votre nom ou votre langue et appuyez sur **Enregistrer**. Vos courriels arrivent dans la langue choisie.
+2. Sous **Profil**, changez votre nom et appuyez sur **Enregistrer**. Votre langue est enregistrée dès votre choix, et vos courriels arrivent aussi dans cette langue.
 3. Sous vos coordonnées dans l’organisation, ajoutez votre poste, votre service, votre lieu, votre téléphone professionnel et votre poste téléphonique, puis appuyez sur **Enregistrer les coordonnées**. Tout est facultatif, et vos collègues les voient dans Personnes.
 
 ## Connexion et sécurité {#security}

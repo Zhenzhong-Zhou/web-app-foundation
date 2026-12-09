@@ -240,7 +240,13 @@ export function NoPurchaseReturnDialog({
   }
 
   return (
-    <Dialog open onClose={close} fullWidth maxWidth="sm">
+    <Dialog
+      open
+      // Every way out held while it saves (finding 21).
+      onClose={submitting ? undefined : close}
+      fullWidth
+      maxWidth="sm"
+    >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
           {intl.formatMessage({

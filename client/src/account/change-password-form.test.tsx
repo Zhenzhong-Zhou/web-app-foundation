@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { apiError } from '../test/handlers';
 import { server } from '../test/setup';
@@ -18,6 +18,44 @@ const newPasswordField = () =>
   screen.getByLabelText(/^New password/, { selector: 'input' });
 
 describe('ChangePasswordForm', () => {
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  // As Your account's other two forms (ADR-090's review, finding 15): its
+  // own words, beside its button, in a status there before the change.
+  it('says what it changed beside its button, in a status there before', async () => {
+    server.use(
+      http.post('/api/v1/account/password', () =>
+        HttpResponse.json({ otherSessionsRevoked: 2 }),
+      ),
+    );
+    Element.prototype.scrollIntoView = () => undefined;
+    const user = userEvent.setup();
+    render(<ChangePasswordForm />);
+    const button = screen.getByRole('button', { name: 'Change password' });
+    const region = button.parentElement!.querySelector('[role="status"]');
+    expect(region).toHaveTextContent('');
+
+    await user.type(
+      screen.getByLabelText(/^Current password/, { selector: 'input' }),
+      'the-one-i-have-now',
+    );
+    await user.type(newPasswordField(), 'several unrelated words here');
+    await user.type(
+      screen.getByLabelText(/^Confirm new password/, { selector: 'input' }),
+      'several unrelated words here',
+    );
+    await user.click(button);
+
+    await waitFor(() =>
+      expect(region).toHaveTextContent(
+        'Password changed. 2 other devices were signed out.',
+      ),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('hints the least length and several unrelated words (ADR-096)', () => {
     render(<ChangePasswordForm />);
 

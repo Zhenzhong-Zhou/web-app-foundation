@@ -56,9 +56,10 @@ describe('LinkReturnDialog', () => {
     );
 
     await user.click(await screen.findByRole('combobox', { name: /Return/ }));
+    // Its quantity as the page writes it, 2 not 2.0000 (#160).
     expect(
       await screen.findByRole('option', { name: /FOCUS-60CT/ }),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(/ · FOCUS-60CT 2$/);
     expect(
       errors.mock.calls.flat().filter((arg) => String(arg).startsWith('MUI')),
     ).toEqual([]);

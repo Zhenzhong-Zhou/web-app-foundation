@@ -6,8 +6,6 @@ import {
   DialogTitle,
   Stack,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
 import { type ReactNode, type SubmitEvent, useId, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -44,8 +42,6 @@ export function ChangeRolesDialog({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
   const titleId = useId();
   const summaryId = useId();
   const noneId = useId();
@@ -100,14 +96,9 @@ export function ChangeRolesDialog({
       onClose={submitting ? undefined : close}
       fullWidth
       maxWidth="sm"
-      fullScreen={phone}
       aria-labelledby={titleId}
     >
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
-      >
+      <form onSubmit={handleSubmit}>
         <DialogTitle id={titleId}>
           {intl.formatMessage(
             {
@@ -208,7 +199,7 @@ export function ChangeRolesDialog({
             defaultMessage: 'Saving…',
           })}
         />
-      </Box>
+      </form>
     </Dialog>
   );
 }

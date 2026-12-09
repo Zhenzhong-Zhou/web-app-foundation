@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext } from '../../core/audit/audit-context';
 import type { Transaction } from '../../database/database.module';
 import { orderReturns, returnAuthorizations } from '../../database/schema';
@@ -146,7 +147,12 @@ export class ReturnAuthorizationReceiptsService {
             defaultMessage:
               '{number} has {remaining} of {sku} left to come back, less than this return brings',
           },
-          { number: rma.number, remaining: check.remaining, sku },
+          // As the page writes it, 2 not 2.0000 (ADR-090's review, #160).
+          {
+            number: rma.number,
+            remaining: readableQuantity(check.remaining),
+            sku,
+          },
         ),
       );
     }
@@ -269,7 +275,9 @@ export class ReturnAuthorizationReceiptsService {
                 },
                 {
                   rma: rma.number,
-                  remaining: refused.remaining,
+                  // As the page writes it, 2 not 2.0000 (ADR-090's review).
+                  remaining:
+                    refused.remaining && readableQuantity(refused.remaining),
                   sku: refused.sku,
                 },
               ),

@@ -211,11 +211,15 @@ describe('Return authorizations (e2e)', () => {
         })
         .expect(201);
 
-      await raise(org, s, {
+      const refused = await raise(org, s, {
         lines: [
           { lineId: s.capsulesLine, quantity: '5', resolution: 'credit' },
         ],
       }).expect(409);
+      // What it holds as the page writes it (ADR-090's review, S4a).
+      expect(body<{ message: string }>(refused).message).toBe(
+        'The customer holds 4 of FOCUS-60CT — shipped less returned — so no more can be authorized to come back',
+      );
 
       await raise(org, s, {
         lines: [
@@ -727,8 +731,12 @@ describe('Return authorizations (e2e)', () => {
       const rma = await raised(org, s);
 
       await returnCapsules(org, s, '2', rma.id).expect(201);
-      await returnCapsules(org, s, '1', rma.id).expect(409);
+      const refused = await returnCapsules(org, s, '1', rma.id).expect(409);
 
+      // What is left as the page writes it, 0 not 0.0000 (ADR-090's review).
+      expect(body<{ message: string }>(refused).message).toBe(
+        `${rma.number} has 0 of FOCUS-60CT left to come back, less than this return brings`,
+      );
       expect(await returnedOnLine(s.capsulesLine)).toBe('2.0000');
     });
 
@@ -828,7 +836,11 @@ describe('Return authorizations (e2e)', () => {
       const returnId = await unannounced(org, s, '3');
       const rma = await raised(org, s);
 
-      await link(org, rma.id, returnId).expect(409);
+      const refused = await link(org, rma.id, returnId).expect(409);
+      // What is left as the page writes it, 2 not 2.0000 (ADR-090's review).
+      expect(body<{ message: string }>(refused).message).toBe(
+        `${rma.number} has 2 of FOCUS-60CT left to come back, less than that return brought`,
+      );
 
       const [row] = await db
         .select()

@@ -1948,9 +1948,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
             exact: true,
           })
           .click();
-        // From the heading Dismiss put focus on, the next Tab is Undo.
-        await page.keyboard.press('Tab');
         const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        await expect(undo).toBeFocused();
+        // Focus put there by the page, not the keyboard: Tab away and back
+        // so the ring shows.
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
 
         await expectRingOnMessage(undo);
         expect(await violations(page)).toEqual([]);
@@ -2051,3 +2054,322 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+/**
+ * The touch check (ADR-090, amended December 2026, R7): beside axe's
+ * 24 px, every target on the screens it walks is a fingertip, 44 × 44
+ * px, under a finger, at a tablet's and a phone's size.
+ *
+ * It first proves the page counts as touched: `pointer: coarse`, the
+ * question the theme asks (TOUCH). `hasTouch` alone gives it in
+ * Chromium, WebKit and Firefox; `isMobile` is not needed, and would
+ * draw the page at a phone's 980 px wherever no viewport is declared.
+ *
+ * Exempt, as WCAG 2.5.8 is: a link inside a sentence, whose size the
+ * line of words around it sets. Each place known to be short is listed
+ * in KNOWN_SHORT with the issue that holds it, so the check passes here
+ * and fails on any new one.
+ */
+interface Target {
+  kind: string;
+  name: string;
+  width: number;
+  height: number;
+  /** Inside a table's row, or a list's card on a phone, an `li`. */
+  inRow: boolean;
+  /** A sort header's label (SortHeader). */
+  sortLabel: boolean;
+}
+
+const FINGERTIP = 44;
+
+/** A place known to be short on touch, and the issue that holds it. */
+interface KnownShort {
+  what: string;
+  issue: number;
+  is: (target: Target) => boolean;
+}
+
+const KNOWN_SHORT: KnownShort[] = [
+  {
+    what: 'a link in a row or a card, in the app’s link style',
+    issue: 606,
+    is: (target) => target.kind === 'link' && target.inRow,
+  },
+  {
+    what: 'a sort header’s label',
+    issue: 170,
+    is: (target) => target.sortLabel,
+  },
+  {
+    what: 'Your account’s See all your work, a link on its own line',
+    issue: 170,
+    is: (target) =>
+      target.kind === 'link' && target.name === 'See all your work',
+  },
+  {
+    what: 'an item’s All movements of its code, a link on its own line',
+    issue: 170,
+    is: (target) =>
+      target.kind === 'link' && target.name.startsWith('All movements of '),
+  },
+];
+
+/**
+ * Every target shown on the page, measured: a field, a select and a
+ * picker by their whole box, which a tap anywhere in focuses; a check
+ * box, a radio and a switch by the button drawn around their input.
+ * What is hidden from everyone, or from assistive technology while a
+ * menu or a dialog is open over it, is not measured.
+ */
+async function targets(page: Page): Promise<Target[]> {
+  return page.evaluate(() => {
+    const SELECTOR = [
+      'a[href]',
+      'button',
+      'input:not([type="hidden"]):not([type="file"])',
+      'select',
+      'textarea',
+      '[role="button"]',
+      '[role="link"]',
+      '[role="option"]',
+      '[role="menuitem"]',
+      '[role="menuitemradio"]',
+      '[role="menuitemcheckbox"]',
+      '[role="switch"]',
+      '[role="combobox"]',
+      '[role="checkbox"]',
+      '[role="radio"]',
+      '[role="tab"]',
+    ].join(', ');
+
+    const kindOf = (el: Element): string => {
+      const role = el.getAttribute('role');
+      if (role) return role;
+      if (el.tagName === 'A') return 'link';
+      if (el.tagName === 'BUTTON') return 'button';
+      if (el.tagName === 'SELECT') return 'select';
+      const type = el.getAttribute('type');
+      if (type === 'checkbox' || type === 'radio') return type;
+      return 'field';
+    };
+
+    // The box a finger meets: a field's outline, a check box's button.
+    const boxOf = (el: Element): Element =>
+      el.closest('.MuiInputBase-root') ??
+      (el.matches('input[type="checkbox"], input[type="radio"]')
+        ? (el.closest('.MuiButtonBase-root') ?? el)
+        : el);
+
+    // A link inside a sentence, Learn more's inline one among them: drawn
+    // inline, with words of its block outside it (WCAG 2.5.8's inline
+    // exception).
+    const inSentence = (el: Element): boolean => {
+      if (
+        !el.matches('a, .MuiLink-root') ||
+        !getComputedStyle(el).display.startsWith('inline')
+      ) {
+        return false;
+      }
+      let block = el.parentElement;
+      while (block && getComputedStyle(block).display === 'inline') {
+        block = block.parentElement;
+      }
+      if (!block) return false;
+      const around = (block.textContent ?? '').replace(
+        el.textContent ?? '',
+        '',
+      );
+      return /\p{L}{2,}/u.test(around);
+    };
+
+    const shown = (el: Element, box: DOMRect): boolean => {
+      // Hidden, or a visually hidden one only a screen reader reads.
+      if (box.width <= 1 || box.height <= 1) return false;
+      // Off the page until the keyboard reaches it, as the skip link is.
+      if (box.bottom + scrollY <= 0 || box.right + scrollX <= 0) return false;
+      if (el.closest('[aria-hidden="true"], [inert]')) return false;
+      return getComputedStyle(el).visibility !== 'hidden';
+    };
+
+    const seen = new Set<Element>();
+    const found: Target[] = [];
+    for (const el of document.querySelectorAll(SELECTOR)) {
+      const target = boxOf(el);
+      if (seen.has(target)) continue;
+      seen.add(target);
+      const box = target.getBoundingClientRect();
+      if (!shown(el, box) || inSentence(el)) continue;
+      const label =
+        el.getAttribute('aria-label') ??
+        (el.textContent ?? '').replace(/\s+/g, ' ').trim() ??
+        '';
+      found.push({
+        kind: kindOf(el),
+        name:
+          label.slice(0, 48) ||
+          (el.closest('.MuiFormControl-root')?.querySelector('label')
+            ?.textContent ??
+            ''),
+        width: Math.round(box.width * 10) / 10,
+        height: Math.round(box.height * 10) / 10,
+        inRow: Boolean(el.closest('tr, li:not([role])')),
+        sortLabel: Boolean(el.closest('.MuiTableSortLabel-root')),
+      });
+    }
+    return found;
+  });
+}
+
+/** What is short of a fingertip and not known: one line each. */
+async function shortOnTouch(page: Page): Promise<string[]> {
+  // A frame after the screen settled, as violations() waits.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  return (await targets(page))
+    .filter(
+      (target) =>
+        (target.width < FINGERTIP - 0.5 || target.height < FINGERTIP - 0.5) &&
+        !KNOWN_SHORT.some((known) => known.is(target)),
+    )
+    .map(
+      (target) =>
+        `${target.kind} “${target.name}”: ${target.width} × ${target.height}`,
+    );
+}
+
+/** A screen the touch check walks, and what it opens there. */
+interface TouchPlace {
+  name: string;
+  /** The page, or how it is found from the seed. */
+  path: string | ((seeded: Seed) => string);
+  ready: (page: Page) => Locator;
+  /** Opened after the page is measured, then measured again. */
+  open?: (page: Page) => Promise<Locator>;
+  /** What this place alone needs, beside the seed. */
+  more?: (api: APIRequestContext) => Promise<void>;
+  /** A target of two lines, which grows past the least height. */
+  taller?: (page: Page) => Locator;
+}
+
+/**
+ * Each switch shown whose thumb is off its track, one line each: its
+ * thumb's centre outside the track's box, as a small switch's was on
+ * touch while MUI's own small size beat the theme's (ADR-090's second
+ * review, finding 2).
+ */
+async function thumbsOffTrack(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('.MuiSwitch-root')].flatMap((root) => {
+      const thumb = root.querySelector('.MuiSwitch-thumb');
+      const track = root.querySelector('.MuiSwitch-track');
+      if (!thumb || !track) return [];
+      const t = thumb.getBoundingClientRect();
+      const k = track.getBoundingClientRect();
+      if (t.width <= 1) return [];
+      const [x, y] = [t.x + t.width / 2, t.y + t.height / 2];
+      return x >= k.left && x <= k.right && y >= k.top && y <= k.bottom
+        ? []
+        : [
+            `${root.querySelector('input')?.getAttribute('aria-label')}: thumb at ${Math.round(x - k.left)}, ${Math.round(y - k.top)} of a ${Math.round(k.width)} × ${Math.round(k.height)} track`,
+          ];
+    }),
+  );
+}
+
+/** A supplier's name long enough to wrap in a picker at either size. */
+const LONG_SUPPLIER =
+  'E2E Okanagan Valley Contract Encapsulation, Bottling, Labelling and Cold-Chain Packaging Cooperative';
+
+const TOUCH_PLACES: TouchPlace[] = [
+  { name: 'Items', path: '/items', ready: heading },
+  {
+    name: 'Stock by lot, a lot row’s Actions open',
+    path: '/inventory?group=lot',
+    ready: (page) => page.getByRole('link', { name: 'A11Y-LOT-1' }).first(),
+    open: async (page) => {
+      await page
+        .getByRole('button', { name: /^Actions for / })
+        .first()
+        .click();
+      // Grown to its size: measured while it grows, its entries are a
+      // share of it (MUI's Grow, whose end less motion only hastens).
+      await expect(page.locator('.MuiMenu-paper')).toHaveCSS(
+        'transform',
+        'none',
+      );
+      return page.getByRole('menu');
+    },
+  },
+  {
+    name: 'Reorder',
+    path: '/inventory?tab=reorder',
+    ready: (page) => page.getByRole('checkbox', { name: /^Choose / }).first(),
+  },
+  {
+    name: 'New order, Supplier’s list open',
+    path: '/orders/new',
+    ready: (page) =>
+      page.getByRole('combobox', { name: 'Customer or supplier', exact: true }),
+    open: async (page) => {
+      await page.getByRole('radio', { name: /^Buying/ }).check();
+      await page.getByRole('combobox', { name: 'Supplier' }).click();
+      return page.getByRole('option').first();
+    },
+    more: async (api) => {
+      await createPartner(api, { name: LONG_SUPPLIER, isSupplier: true });
+    },
+    taller: (page) => page.getByRole('option', { name: LONG_SUPPLIER }),
+  },
+  { name: 'Your account', path: '/account', ready: heading },
+  {
+    name: 'An item’s Variants table, its small Active switch',
+    path: (seeded) => `/items/${seeded.productId}`,
+    ready: (page) => page.getByRole('switch', { name: /^Active: / }),
+  },
+];
+
+test.describe('the touch check: every target 44 px under a finger', () => {
+  for (const viewport of [
+    { width: 820, height: 1180 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport, hasTouch: true });
+
+      for (const place of TOUCH_PLACES) {
+        test(place.name, async ({ page, freshOrg }) => {
+          test.setTimeout(60_000);
+          const seeded = await seed(freshOrg.api, freshOrg.email);
+          await place.more?.(freshOrg.api);
+          await signInAs(page, freshOrg.api);
+          await page.goto(
+            typeof place.path === 'string' ? place.path : place.path(seeded),
+          );
+          await expect(place.ready(page)).toBeVisible();
+
+          // The device counts as a finger, or the check measures nothing.
+          expect(
+            await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+          ).toBe(true);
+
+          const short = await shortOnTouch(page);
+          if (place.open) {
+            await expect(await place.open(page)).toBeVisible();
+            short.push(...(await shortOnTouch(page)));
+          }
+          expect(short).toEqual([]);
+          expect(await thumbsOffTrack(page)).toEqual([]);
+          if (place.taller) {
+            const box = await place.taller(page).boundingBox();
+            expect(box?.height).toBeGreaterThan(FINGERTIP);
+          }
+        });
+      }
+    });
+  }
+});

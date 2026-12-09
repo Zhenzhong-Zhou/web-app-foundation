@@ -1,19 +1,17 @@
 import {
-  Box,
   Dialog,
   DialogContent,
   DialogTitle,
   Stack,
   TextField,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
-import { type SubmitEvent, useRef, useState } from 'react';
+import { type SubmitEvent, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type {
+  Location,
   LotChanged,
   MoveToLotDto,
   MoveToNewLotDto,
@@ -46,6 +44,7 @@ import {
   useItemLots,
 } from './lot-input';
 import { useLotMessage } from './lot-received';
+import { placePaths } from './stock-places';
 
 /** The fields checked on Move to lot, in order: focus goes to the first refused (#310). */
 const CHECKED = ['quantity', 'lotCode', 'lotExpiry', 'lotDay', 'note'] as const;
@@ -62,18 +61,19 @@ type Checked = (typeof CHECKED)[number];
  */
 export function MoveToLotDialog({
   row,
+  tree,
   onClose,
   onMoved,
 }: {
   row: StockPile;
+  /** Every place, so the pile's reads as its path, as Move's does (#857). */
+  tree: Location[];
   onClose: () => void;
   /** Moved: the page reads again, both lots open at the place. */
   onMoved: (moved: { variantId: string; locationId: string }) => void;
 }) {
   const intl = useIntl();
-  // The whole screen on a phone, as #564's dialogs (review 83).
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  const pathOf = useMemo(() => placePaths(tree), [tree]);
   const { lots, known } = useItemLots(row.variantId);
   const [form, setForm] = useState<{
     quantity: string;
@@ -262,15 +262,8 @@ export function MoveToLotDialog({
       onClose={submitting ? undefined : close}
       fullWidth
       maxWidth="sm"
-      fullScreen={phone}
     >
-      {/* The body scrolls and the buttons stay in view (#564). */}
-      <Box
-        component="form"
-        noValidate
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
-      >
+      <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
           {intl.formatMessage({
             id: 'inventory.moveLot.title',
@@ -304,7 +297,7 @@ export function MoveToLotDialog({
                 {
                   sku: <Reference>{row.sku}</Reference>,
                   lot: <Reference>{row.lotCode}</Reference>,
-                  location: row.locationName ?? '',
+                  location: pathOf(row.locationId) ?? row.locationName ?? '',
                   amount: displayWithUnit(
                     row.quantity,
                     row.unitOfMeasure,
@@ -435,7 +428,7 @@ export function MoveToLotDialog({
             defaultMessage: 'Moving…',
           })}
         />
-      </Box>
+      </form>
     </Dialog>
   );
 }

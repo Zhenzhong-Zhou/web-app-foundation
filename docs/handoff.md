@@ -24,6 +24,31 @@ On 8 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **The shared pieces a phone meets** ([#543], [#564], [#170],
+  [#160]), with
+  [ADR-090's amendment](adr/0090-the-design-language.md): planned on 8
+  December on `adr-090-phone-pieces`, from `main` at 9e4dff93, after
+  [#837]'s merge, the requirements confirmed before drafting and each
+  decision chosen as recommended. A message with an action stays until
+  it is used or closed, and none covers a pinned bar or a dialog's
+  buttons; a save says what was saved beside its field or button; a
+  form dialog keeps its buttons at its foot by one rule in the theme
+  and fills a phone's screen, a Close at its top; on touch a row, a
+  picker's option, a menu's entry, a field and a switch are at least
+  44 px, held by a touch check; and [#160]'s last four-place
+  quantities, the part that drops if the branch runs late. The
+  planning found that a phone's keyboard lies over a dialog, which
+  `dvh` does not change, so the ADR's sentence is corrected. Its
+  riders: the second review after the fixes, the planning skill's
+  `evals.md`, and one home for four lessons ([#467]). No API change
+  and no migration. Built on 8 December, 33 commits with the as-built,
+  pull request [#863]; the full verify passed on 2c58b97a. The reviews
+  found 30 and the second review 5, one a regression the fixes made;
+  filed [#859] to [#862]. Building settled a phone's menu entries and
+  options at 48 px, Undo's message keeping a timer of 10 s with a
+  Close, and 14 server refusals held by a guard. **Left:** the merge
+  and what follows it (Still to do, by hand). **Next:** branch 3 of
+  December's plan.
 - **The Chinese words for a Location and a Site** ([#837]), with
   [ADR-054's amendment and its as-built](adr/0054-languages.md):
   planned on 7 December and built on 7 and 8 December on
@@ -37,10 +62,10 @@ On 8 December 2026:
   glossary refuses the two old words from now on. ChatGPT read the 213
   changed rows and the maintainer the short lists. Words alone: no API
   change and no migration, English and French as they are. The
-  reviews: 57 findings, 11 fixed; filed [#851] to [#857]. **Left:** the
-  pictures in the pull request's table, the merge and what follows it
-  (Still to do, by hand). **Next:** branch 2b, the shared pieces a
-  phone meets, then branch 3 of December's plan.
+  reviews: 57 findings, 11 fixed; filed [#851] to [#857]. Merged on 8
+  December as a merge commit (9e4dff93), and what follows the merge
+  done but one manual check (Still to do, by hand). **Next:** the
+  branch above.
 - **New order's Customer or Supplier field** ([#818]), with
   [ADR-026's amendment and its as-built](adr/0026-customers-and-suppliers-are-one-table.md):
   planned on 6 December and built on 6 and 7 December on
@@ -252,7 +277,10 @@ On 8 December 2026:
   its own on `main`, between branches; its text's Trigger line still
   says a branch's dependency step, a one-line edit for the next
   triage.
-- **Drawn on the canvas and not built:** the row "The word for
+- **Drawn on the canvas and not built:** the row "States v2", four
+  boards and a note, confirmed on 8 December, is built by branch 2b
+  ([#863]); "States v1" stays as its history. The row
+  "The word for
   Location v1", one board and a note, confirmed on 6 December, is
   built by [#837]'s branch ([#858]). The row "Orders v16",
   two boards and a note, New order's Customer or Supplier field with
@@ -1074,15 +1102,27 @@ On 8 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
-- **Before and after [#858]'s merge,** owed on 8 December. Before it:
-  the 11 pairs of pictures placed each in its cell of the pull
-  request's table, and its checks read. After it: `main`'s CI and
-  Deploy read green, the API revision still 8; the prune and the
-  clean-up, the branch's `summaries.md` kept in the ignored
+- **Before and after [#863]'s merge,** owed on 9 December: its 16
+  pairs of pictures each in its cell and its checks read; the merge, as
+  a merge commit; `main`'s CI and Deploy read green, the live site
+  naming the merge commit at API revision 8; the prune, the branch's
+  `summaries.md`, `review.md` and `brief.md` kept in the ignored
+  `tmp/from-090-phone/`, then the clean-up; the planning skill packed
+  from `main`, uploaded and its prompts walked (the as-built names
+  which); Project knowledge re-synced; and `/triage`, with the comments
+  and the issue ADR-090's as-built lists. MC-1426 is still to walk in
+  中文.
+- **After [#858]'s merge,** done on 8 December: its 11 pairs of
+  pictures each in its cell and its checks read; the merge, as a merge
+  commit (9e4dff93); `main`'s CI (48131060110) and Deploy
+  (48134965907) read green, the live site naming 9e4dff93 at API
+  revision 8; the prune and the clean-up, the branch's `summaries.md`,
+  `review.md`, `brief.md` and `words.md` kept in the ignored
   `tmp/from-837/` for the next brief's time guesses; Project knowledge
-  re-synced; `/triage`, before branch 2b's own check is written, with
-  one line of its own, the four screens the screenshots have no shot
-  of; and MC-1426 walked in 中文 on the Mac.
+  re-synced; and `/triage`, applied on `main` at 9e4dff93 before
+  branch 2b's check was written: [#851] to [#856] marked
+  `when-touched`, six areas added and one comment on [#857]. Still to
+  do: MC-1426 walked in 中文 on the Mac.
 - **After [#848]'s merge,** done on 7 December: CI's run of every
   browser by hand (47960708577) and the pull request's checks read;
   its 26 pictures each in its cell; the merge, as a merge commit;
@@ -1452,8 +1492,8 @@ to three days; the days are a guess, corrected as branches finish.
 | --- | --- | --- | --- |
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
-| 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), built, [#858] | [#818], [#822] | 6 and 7 December |
-| 2b | The shared pieces a phone meets, ADR-090 amended first: a toast's rule, a dialog on a phone, the row's height on touch set once in the theme, and four-place quantities, which may drop | [#543], [#564], [#170], [#160] | 8 and 9 December |
+| 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
+| 2b | The shared pieces a phone meets, ADR-090 amended: built, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 and 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
@@ -1469,9 +1509,10 @@ to three days; the days are a guess, corrected as branches finish.
   3. The dialog, the toast and the theme are shared pieces no feature
   branch touches: [#821], which listed what a phone meets in them, was
   closed since each point had an issue, and none of those issues had a
-  branch. Its playback follows [#848]'s merge and [#837]; if it runs
-  late, [#160]'s screens drop first, and by the plan's own rule the
-  count sheet is the first branch to fall off.
+  branch. It was planned on 8 December, the day [#837] merged, so its
+  build is 9 December and its merge 10 December, the first of branch
+  3's days; if it runs later, [#160]'s screens drop first, and by the
+  plan's own rule the count sheet is the first branch to fall off.
 - **3 and 4 are one ADR and one canvas row,** stock at another party's
   place, built as two branches in a row, on the partner-owned sites
   the application has for contract manufacturers (ADR-030).
@@ -2160,5 +2201,9 @@ Not repeated here; each list has one home:
 [#849]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/849
 [#850]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/850
 [#851]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/851
+[#856]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/856
 [#857]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/857
 [#858]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/858
+[#859]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/859
+[#862]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/862
+[#863]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/863

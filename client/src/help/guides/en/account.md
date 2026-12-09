@@ -9,7 +9,7 @@ Your access at the organization shows your roles, each with a line saying what i
 ## Say who you are {#profile}
 
 1. Press **Add a photo**: PNG, JPEG or WebP, up to 5 MB. Without one, colleagues see your initials.
-2. Under **Profile**, change your name or language and press **Save**. Emails reach you in the language you choose.
+2. Under **Profile**, change your name and press **Save**. Your language saves as soon as you choose it, and emails reach you in it too.
 3. Under your details at the organization, add your job title, department, location, work phone and extension, and press **Save details**. Each is optional, and colleagues see them on People.
 
 ## Sign-in and security {#security}

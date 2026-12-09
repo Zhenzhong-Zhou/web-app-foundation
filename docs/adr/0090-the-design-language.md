@@ -1373,3 +1373,456 @@ pattern's one user; the other lists take them when next changed (#649).
   removing it; a chip's words wrap rather than end in "…", since a tap
   removes it and a tooltip could not be reached; one line is 32 px high
   with a mouse and 46 px on touch.
+
+## Amendment (December 2026) — the shared pieces a phone meets: the message, a save's word, a form dialog and a row on touch (#543, #564, #170, #160)
+
+A dialog, the message at the foot of the screen and the theme are shared
+pieces that no feature branch touches. The walkthrough panels kept
+meeting them on a phone: a save that says nothing (#543), a dialog whose
+buttons scroll away (#564), a message that leaves before it is read or
+covers the next dialog's buttons (#700), rows of 36 px under a finger
+(#170) and quantities written "24.0000" beside "24" (#160). #821, which
+listed them, was closed on 6 December 2026 since each point had an
+issue, and none of those issues had a branch. This amendment was
+planned on 8 December 2026 on `adr-090-phone-pieces`, from `main` at
+9e4dff93, after #837's merge, the maintainer confirming the
+requirements first and choosing each decision as recommended. The
+canvas draws it in the row "状态 第二版 · States v2", four boards,
+confirmed the same day; "States v1" stays as drawn, and its dialog
+board's sentence on the keyboard is corrected here. No API change and
+no migration; new words in three languages.
+
+### Requirements, as confirmed
+
+The maintainer confirmed these on 8 December 2026, before drafting,
+with the assumptions, what is not included and the questions' answers.
+Each names its step in the brief, and the as-built marks each met,
+changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | This ADR amended as the branch's first commit, with the handoff; the design language brought in line with each decision below, its "Each piece's states" cells included | `scripts/verify.sh --docs` passes | 1, 11 |
+| R2 | The design on the canvas before the code | The row "States v2", four boards, confirmed on 8 December | — |
+| R3 | The message at the foot of the screen (Q1a, Q2a, E1; #700, #545): with an action it stays until the action is used or it is closed; a plain one leaves after 4 seconds; its timer waits under the pointer or focus; it sits above a pinned bar and above an open dialog's buttons; its action and Close are 44 px on touch; the five messages drawn outside the shared one follow the rule, or the as-built says why not | A unit test of the timer; a browser test at 390 × 844 finds a message with an action still shown after 10 seconds, and its box clear of a pinned bar and of a dialog's buttons | 7 |
+| R4 | A save says so (Q3a, E2; #543, #641's H21, #486's "Saved."): Language says it saves on choice, then "Language saved." in the language chosen; Save details and the work details say what was saved, beside their button and in view; each is announced; three languages | A browser test at 390 × 844 and 466 × 678 finds each message inside the viewport after the save, Language's in the language chosen | 8 |
+| R5 | A form dialog (Q4a, D1a, D2a, E3, E7; #564, #567 for five dialogs): its buttons pinned at its foot at every height, by one rule in the theme; below 600 px it fills the screen, by CSS in the theme, with a Close at its top; the field typed in keeps a margin when it is scrolled into view; a confirmation stays a card | A browser test: Add item at 1366 × 768 has its button in view and its body scrolling; at 390 × 844 and 466 × 678 it fills the screen with a Close at its top; Receive at 890 × 626 has its buttons in view; a test fails on a dialog that sets `fullScreen` from the window's width; a manual check on a phone with the keyboard open | 6 |
+| R6 | Rows on touch (S1a, Q5a, E4; #170): a least height of 44 px, set once in the theme under a coarse pointer, for a table's row, a picker's option, a menu's entry, a select, a field and a switch's target; the partner picker's own line goes; nothing changes under a mouse | The touch check passes; a two-line option is taller than 44 px | 5 |
+| R7 | The touch check this ADR promised (D9, E5): it first proves the test's device has a coarse pointer, then measures every target on the screens it walks, at 820 × 1180 and 390 × 844; a link inside a sentence is exempt; each known short place is listed in it with its issue | Run before the theme's change, it fails on the pickers' options, and the step's summary lists what failed; after it, it passes | 5 |
+| R8 | Quantities in a dialog's words (Q6a; #160, with #798, #796's quantities and #857's item 8): each place left writes a quantity as the page does, the field alone keeping four places; a test or a lint rule stops a new one. The part that drops if the branch runs late | A unit test of each sentence; a server test reads each refusal's words; the rule fails on a planted case | 9, 10 |
+| R9 | The riders: the second review after the fixes (S16a) in the working agreements and `/review-step`; the planning skill's `evals.md` (S17a, with #653's 71 and `%B`); #848's four lessons in one home (#467); #850's two nits; two lines from #837's build | `scripts/verify.sh --docs` passes; the skill packed and uploaded after the merge | 2 |
+| R10 | The reviews: the panel on `buy` and `join`, each persona on a phone or a tablet by touch; the second review after the fixes; pictures before and after at 390 and 820 px; the as-built | The pull request names the journeys and their personas, its table holding the pictures | 4, 12, 15, 16 |
+
+- **Assumed:** A1, the branch amends this ADR and writes no new one;
+  A2, no API change and no migration, new words in three languages;
+  A3, the component library's own pieces stay, the rules going into the
+  theme.
+- **Not included:** N1, a table with fields in a dialog on a phone
+  (#820, `later`); N2, a density choice for each person (S3a,
+  Deferred); N3, links inside rows (#606), a sort header's label, text
+  under 14 px (#566, #610) and the tonal button (#507).
+- **Answered:** S1a to S3a on 7 December; Q1a to Q6a, D1a and D2a on 8
+  December, each as recommended, with E1 to E7 folded in. Q1a, a
+  message with an action stays; Q2a, Undo's message follows the same
+  phone rule; Q3a, a save says so beside its field or button; Q4a, one
+  rule in the theme for every dialog; Q5a, 44 px on touch for rows,
+  entries, options, selects, fields and switches; Q6a, #160 built last
+  and dropped first; D1a, the keyboard lies over the dialog; D2a, the
+  buttons stay at the foot, with a Close at the top.
+
+### Checked before drafting
+
+On 8 December 2026, from `scripts/adr-check.mjs 090` on
+`adr-090-phone-pieces` at 9e4dff93, run twice: the areas `ui`, `users`
+and `docs` (108 open issues, 77 read whole), then, for #160's places,
+`stock`, `orders`, `production-orders`, `return-authorizations`,
+`supplier-returns` and `invoices` (119 open issues, 70 read whole);
+with them, this ADR's Deferred lines, ADR-055's, ADR-051's watch list
+and Open decisions.
+
+- **Fired, and taken here:**
+  - #543, with #641's H21 and #486's "Saved.", the same two files of
+    Your account (R4).
+  - #564, and #567 for the five dialogs that ask the window's width
+    themselves (R5).
+  - #170: rows, the six pickers' options, menu entries, selects and
+    fields at 40 px, switches, and the touch check (R6, R7).
+  - #700, and what #545 left since its Undo was drawn once (R3).
+  - #160, with #798's shortage refusal, #796's quantities in an order's
+    History where one formatter writes both, and #857's item 8, the
+    subtitle R8 rewrites (R8).
+  - #653's 71 and its `%B`, and #467 as the home of #848's four
+    lessons (R9).
+- **Not fired, and left:**
+  - #606, #566, #610, #507's tonal button and a sort header's label
+    (N3); #820 (N1).
+  - #295, a branch of its own with #310's dialogs; #580, the lookup's
+    Open, which keeps its name; #598, a file this branch does not
+    change.
+  - #706's three names for Short close, #833 and the rest of #828:
+    words and defaults that want choices of their own. #791, #793,
+    #541 and #852: other code.
+  - The rules files' findings (#784, #815, #816, #426, #264), #282,
+    #631 and #649: no rule and no file of theirs changes.
+  - This ADR's Deferred (a list beside its record, a hinge, real
+    people, a state machine past fifteen rows): none fired; this
+    interaction table has eleven rows. ADR-051's watch and Open
+    decisions hold nothing on these pieces.
+- **Found while checking:**
+  - **The keyboard.** This ADR said a full-screen dialog's height in
+    `dvh` keeps its buttons above a phone's keyboard. It does not:
+    Chrome on Android, since its version 108, and Safari on an iPhone
+    shrink only the visible part of the page when the keyboard opens,
+    so `dvh` stays; Chrome's `interactive-widget=resizes-content`
+    changes that on Android, and Safari has no such switch. A browser
+    test cannot open a phone's keyboard either (D1a).
+  - **Only Invite's dialog has a Close at its top,** though "States
+    v1" drew one on every phone dialog; with the keyboard open, a
+    dialog without one has no way out in view (D2a).
+  - **A quantity's field asks for the number pad** in 31 files, and an
+    iPhone's number pad has no Enter key; 29 dialog files have a field
+    of several lines, where Enter makes a new line.
+  - **Two browser tests disagree** on whether `hasTouch` alone gives a
+    coarse pointer: `client/e2e/home.spec.ts` adds `isMobile` and says
+    touch alone does not; `client/e2e/inventory.spec.ts` measures
+    44 px with `hasTouch` alone. #170's panels measured tick boxes at
+    24 px on a tablet after the theme made them 44 (E5).
+  - **Density per person is deferred already,** in ADR-055 and here,
+    by a trigger on a desktop; S3a adds a second trigger and no new
+    line.
+  - **#828 met Receive's buttons off the bottom at 890 × 626 and at
+    1180,** so pinned buttons are not a phone's need alone (E7).
+  - **R8 is the branch's one change under `server/src`,** so with it
+    the pull request's plan check runs, about 30 minutes.
+
+### Decision — the message at the foot of the screen
+
+- **The page shows what changed; the message says what happened.** A
+  message is for a change the page no longer shows where the person is
+  looking: the page moved on, or the record is elsewhere.
+- **With an action it stays** until the action is used or it is closed
+  (Q1a), as Material 3's snackbar does and WCAG 2.2.1 asks of a time
+  limit. Today it leaves after 8 seconds, before a lot's code is
+  copied (#700).
+- **A plain one leaves after 4 seconds,** as today. Any message's
+  timer waits while the pointer or focus is on it, as Undo's does (E1).
+- **It never covers what is pinned at the foot:** a pinned bar, where
+  the list gains room so its last row scrolls clear (#545, drawn for
+  Undo in "States v1" and now every message's), or an open dialog's
+  buttons, above which it sits (E1, #700).
+- **Its action and its Close are 44 px on touch** (E1, #170).
+- **The five messages drawn outside the shared one,** the export's,
+  Home's, Items' several at once, the gallery's and a language that
+  failed to load, follow the same rule; one that cannot is named in
+  the as-built with its reason.
+
+### Decision — a save says so
+
+- **Beside what was saved, not at the foot** (Q3a): while the page
+  stays, the word sits by the field or the button, is brought into
+  view, and is announced as a status (WCAG 4.1.3).
+- **A field that saves itself says so twice** (E2): a line under it
+  says it saves on choice, and after the choice, "Language saved." in
+  the language just chosen, kept until the next change. The grey Save
+  beside it belongs to the other fields.
+- **A form names what it saved** (E2, #486): "Your details are saved.
+  Colleagues see them on People.", not a bare "Saved.", beside its
+  button. On a phone today the word sits above five stacked fields,
+  103 px above the screen after the press.
+- **The message at the foot is for a page that moved away:** after Add
+  item opens the new item, it says what was added, as After saving
+  already asks.
+
+### Decision — a form dialog on a phone
+
+- **One rule in the theme** (Q4a, E3): a form between a dialog and its
+  parts is drawn as a column, so the body scrolls and the buttons stay,
+  in every dialog and with none edited by hand. Below 600 px a form
+  dialog fills the screen by CSS at the breakpoint, as
+  `docs/conventions.md`'s Responsive layout asks, and the five dialogs
+  that asked the window's width themselves stop asking (#567). A
+  dialog with no form, a confirmation, stays a card.
+- **The keyboard lies over the dialog** (D1a). The field being typed
+  in is scrolled clear of it with a margin; the buttons, pinned at the
+  foot, may sit under it until it closes. This is both phones' default
+  and replaces the sentence "so the phone's keyboard does not hide its
+  buttons".
+- **The buttons stay at the foot** (D2a), the same place as on a
+  computer and a tablet; three buttons with French's long labels wrap
+  onto more lines, as the theme already lets them.
+- **A Close at the top of a full-screen dialog** (D2a), so Cancel has
+  a twin always in view. It is drawn once, in the paper every dialog
+  shares; if it needs each dialog's title edited, the step stops for a
+  decision.
+- **With the keyboard open, both actions remain:** Close for Cancel;
+  the keyboard's own key for the main action, as Enter; after a
+  quantity on an iPhone, whose number pad has no Enter key, Done above
+  the keys and then the button.
+- **Checked by hand on a phone,** since no browser test opens a
+  keyboard: a line in `docs/manual-checks.md`, walked on an iPhone or
+  in the Mac's iOS Simulator with its software keyboard on.
+
+### Decision — rows on touch, and the check that holds them
+
+- **A least height, set once** (S1a, Q5a, E4): under a coarse pointer
+  a table's row, a picker's option, a menu's entry, a select, a field
+  and a switch's target are at least 44 px, in the theme; a row with
+  two lines, or Larger text, grows. The component library gives a
+  picker's option 48 px at phone widths only, so on a tablet all six
+  pickers showed 36 px; the partner picker's own line, which #848
+  added, goes.
+- **Nothing changes under a mouse:** compact rows, targets of at least
+  24 px.
+- **`pointer: coarse` stays the question asked.** It reads the main
+  pointer, so a touch laptop or a tablet with a mouse can get the
+  other density; the answer is the choice S3a defers.
+- **The touch check** (D9, E5) first proves that the test's device
+  counts as a finger, and fails if it does not, then measures every
+  target on the screens it walks, at a tablet's and a phone's size. It
+  exempts what WCAG 2.5.8 exempts, a link inside a sentence. Each
+  known short place is listed in it with its issue, the links in rows
+  (#606) and a sort header's label among them, so it passes on the
+  branch and fails on any new one.
+
+### Decision — quantities in a dialog's words
+
+This ADR's Numbers already says a dialog's text shows a quantity as
+the page does. R8 builds the places left: Release, Ship's refusal and
+the shortage refusal on the server, Move, Close short, the two Link a
+return dialogs, Authorize a return, Take a return, Credit, and an
+order's History where its formatter is the same. The field typed into
+keeps its four places. A test or a lint rule fails on a dialog that
+writes a quantity by `formatQuantity` or `withUnit` outside a field.
+If the branch runs late, R8 is dropped whole and #160 stays open.
+
+### Decision — what rides along
+
+- **The second review after the fixes** (S16a), standing from this
+  branch on: before the full verify, by a reviewer that did not write
+  the fixes, of the files the fixes touched and the riskiest, findings
+  only, skipped past about 70% of the week's usage. On #848 it found
+  two regressions the fixes had made and two things the first review
+  had missed.
+- **The planning skill's `evals.md`** (S17a): prompt 5's points for
+  four lines it did not reach; each prompt naming the sections it
+  covers, so a change to the skill names the prompts to walk; all nine
+  walked once before the freeze; and the two prompts that plan ADRs
+  already built (#653's 71).
+- **One home for #848's four lessons** (#467), #850's two nits, #653's
+  `%B`, and two lines from #837's build: a list of words for a person
+  marks where sentences are skipped, and the chat reads a guide's line
+  on its page before it refuses a reviewer's change.
+
+### Interaction table
+
+No screen is new. The wireflow is the canvas row "States v2": the
+message, a save's word, a form dialog on a phone with its keyboard,
+and rows on touch. The five states are the States section's. Each row
+is a browser test but row 8, which is the manual check.
+
+| # | Where | You do | What happens | You land | Back |
+| --- | --- | --- | --- | --- | --- |
+| 1 | A purchase's line, a phone | Receive | A message with the lot's code and Copy code; it stays | The order | Copy code or Close: it goes |
+| 2 | A list with a pinned bar, a phone | An action a plain message reports | The message sits above the bar, the last row scrolling clear; it leaves after 4 seconds | The same page | — |
+| 3 | A message showing | Open a form dialog | The message sits above the dialog's buttons | The dialog | Close the dialog: the message is at the foot again |
+| 4 | Your account, a phone | Choose a language | "Language saved." under the field, in that language, announced | The same page | — |
+| 5 | Your account, a phone | Save details | What was saved, beside the button and in view | The same page | — |
+| 6 | Add item, 1366 × 768 | Open it | Its buttons in view, its body scrolling | The dialog | Cancel: focus on Add item |
+| 7 | Add item, a phone | Open it | It fills the screen, a Close at its top, its buttons at its foot | The dialog | Close or Cancel: the page, focus where it was |
+| 8 | A form dialog, a phone | Type in a field | The keyboard lies over the foot; the field and the Close stay in view | The field | Close the keyboard: the buttons are in view |
+| 9 | New order, a tablet by touch | Open Supplier | Each option at least 44 px, a two-line one taller | The list | Escape |
+| 10 | A lot's row, a phone | Open Actions | Each entry 44 px | The menu | Escape |
+| 11 | Move to another location, a phone | Open it | "24 each on hand", as the page writes it | The dialog | Cancel |
+
+### Considered and not done
+
+- **The 8 seconds kept, or made longer.** Any limit loses the person
+  who was reading the line above; the action is why the message is
+  there.
+- **A message for every save.** It covers the foot of the screen and
+  was missed at three sizes; the word beside the field is where the
+  eye is.
+- **Each dialog made full screen by hand.** Five were, and 86 were
+  not; one rule holds every one, and the next.
+- **`any-pointer: coarse`.** A touch laptop worked by its mouse would
+  lose its compact rows.
+- **A fixed row height.** A two-line row and Larger text need more.
+- **48 px, as Material's.** 44 px is WCAG's 2.5.5, Apple's and what
+  the design language, this ADR and the canvas already say.
+
+### Deferred — each with what brings it in
+
+- **A full-screen dialog's buttons in its top bar** (D2b), as an
+  iPhone's sheets and Material's full-screen dialog have them, in view
+  with the keyboard open. It shortens "Add item" to "Add", drops a
+  third button to a second row and changes all 69 form dialogs' title
+  bars. Trigger: someone on a phone who cannot find a dialog's button,
+  or a phone becoming the main device for receiving.
+- **The buttons riding above the keyboard:** on Android by
+  `interactive-widget=resizes-content`, which changes every page
+  there, and on an iPhone by a script that reads the visible part.
+  Trigger: someone on a phone who cannot reach a dialog's button with
+  the keyboard open.
+- **Density per person** (S3a): ADR-055's, with a second trigger: the
+  first person on a hybrid device who reports the wrong row height, or
+  the first organization that works on touch laptops.
+- **The touch check on every screen:** unchanged, a target under 44 px
+  found on touch outside the screens it walks.
+
+### Consequences
+
+- **Docs:** the design language's After saving, Screen sizes, Text and
+  targets, Actions that cannot be undone and "Each piece's states";
+  `docs/manual-checks.md`; Help where a guide names what changed; the
+  working agreements and two skills, by R9; the handoff.
+- **The canvas:** the row "States v2".
+- **The server:** two refusals write their quantities as the page
+  does, with R8; nothing else.
+- **After the merge:** the planning skill packed from `main` and
+  uploaded, and the prompts walked that cover what changed; `/triage`
+  comments on #170 and #160 with what is left, closes what the branch
+  finished, and files S3a's issue, `later`, with its trigger.
+- **Build order:** this amendment and the handoff → the riders → the
+  dependencies → the pictures before → rows on touch with the touch
+  check → the form dialog → the message → a save's word → quantities
+  on the client, then on the server → the design language → the
+  pictures after → the dependencies again → the reviews, their fixes
+  and the second review → the as-built and the pull request, closing
+  #543, #545, #564 and #700, with #160 if R8 is built, and part of
+  #170, #567, #467 and #653.
+
+## Amendment (December 2026) — as built (#863)
+
+`adr-090-phone-pieces`, built on 8 December 2026 from its brief in
+`tmp/adr-090-phone-pieces/`, version 2: steps 3 to 14 in a row, then
+the reviews; 32 commits and this as-built, pull request #863. Where
+building settled or changed what the amendment above, "the shared
+pieces a phone meets", decided:
+
+### The requirements, each marked
+
+| R | Now |
+| --- | --- |
+| R1 | Met (e8ee72d2, 6536ee8e, df1da34c): this amendment and the handoff first; the design language in line with what was built; the conventions and `.claude/rules/ui.md` name the new shared pieces |
+| R2 | Met: the canvas row "States v2", four boards, confirmed on 8 December before the code |
+| R3 | Met, with Undo's message changed (32f8be61, ad52fc87, 3978692e, ebdff7bb, 6511c06e, 8db014f4, eeac7c0f, 7175d8a4): see The message, below |
+| R4 | Met, wider than drawn (15f03b2f, e4abb5b0, 54f22203, 2c58b97a): the name's Save and Change password say so too; see A save says so |
+| R5 | Met (7a595cc1, 9f09ac36, e6651b23): 68 form dialogs pinned by the theme, none edited for it; the Close drawn once; four dialogs that left their way out open during a save now hold it; MC-1577 walked on an iPhone on 8 December |
+| R6 | Met, changed by S6a (fbe1af92, 98b4ade3, ad2b0087): a phone keeps the library's 48 px for a menu's entry and a picker's option |
+| R7 | Met (fbe1af92, ad2b0087): before the theme's change the check failed in all three browsers on fields and selects of 40 px, menu entries of 36 and a quick filter 35 px wide |
+| R8 | Met, wider than planned (dbab86fc, aefdb9fb, ee577c11, 1d9e8d8b, 7a04cd2d, 413ef498): 12 dialogs and 14 server refusals, each held by a rule; an order's History left (#796) |
+| R9 | Met (500c93c7) |
+| R10 | Met: the panel on `buy` and `join` by touch, two reviews, 16 pairs of pictures in #863 |
+
+### Decided while building
+
+- **S4a, the server's refusals:** the four step 10 found, two from the
+  first review and four more a scan found, each written by
+  `readableQuantity`; then a guard,
+  `server/src/i18n/quantity-in-words.spec.ts`, that reads every
+  catalogue message, finds each placeholder named as a quantity, and
+  fails where a call gives it a value no helper wrote. Credit's two
+  "left to credit" messages hold money and are listed in it with that
+  reason. A refusal writes "12000", not "12,000": `readableQuantity`
+  trims and does not group, as Receive's refusal has since 98ce0263.
+- **S5a, Undo's message:** the one message with an action that still
+  leaves on its own, since the change it undoes settles when it goes (a
+  removed picture is deleted then). One length, 10 seconds, for Home,
+  Items and the gallery, which had 8, 10 and 5; held under focus or the
+  pointer; and every message's Close, which settles at once.
+- **S6a, a phone's rows:** a least height lowers nothing. At 390 × 844
+  each piece the theme sets was measured on `main` and on the branch,
+  and the larger kept: a menu's entry and a picker's option 48 px, a
+  field and a select 44 (40 on `main`), a switch 64 × 44 (58 × 38).
+- **S8a and S9a, the reviews' fixes:** 16 commits after the first
+  review and 5 after the second, each with a test that failed first.
+
+### What building settled
+
+- **The message:** `FootSnackbar`
+  (`client/src/components/foot-snackbar.tsx`) draws every message at
+  the foot, Undo's and the export's refusal among them, in the
+  provider's one stack, so two shown at once stand one above the other
+  (finding 9). What is pinned sets one offset, `--pinned-foot`, by its
+  height (`client/src/layout/foot-room.ts`): Reorder's bar, and a
+  dialog's buttons where the dialog stands on the foot. Each message
+  gives its height as `--message-foot`, the room the page gains at its
+  foot, without which an order's last Receive sat out of reach under a
+  message that now stays. Nothing is measured on a scroll (findings 6
+  to 8). The export's refusal is now a plain message: 4 seconds, held
+  under focus or the pointer.
+- **Home's Undo:** the stack moved it after the page, so Tab no longer
+  met it next (the second review's finding 1). Dismiss now puts focus
+  on it, as Items and the gallery do, by `flushSync`, since Home is held
+  at its recorded effects (#720); its Close or its time sends focus to
+  the greeting when focus was in the message or nowhere.
+- **A save's word:** `SavedWord` (`client/src/account/saved-word.tsx`),
+  a status region there before the save, brought into view below the
+  top bar and 24 px above the screen's foot. Language comes first on
+  Your account (finding 1), and a refused Save says why just above the
+  name (finding 5). The words built: "Language saved.", "Your name is
+  saved.", "Your details are saved. Colleagues see them on People." and
+  Change password's own; in Chinese People is 同事 and the sentence
+  您的资料已保存。同事会在“同事”页面看到。, as the catalogue words them, not
+  the board's 人员. A word goes at the next change to its form. A failed
+  language save still says nothing.
+- **A form dialog:** the theme makes a form that is the paper's child a
+  column; below 600 px a paper that holds a form fills the screen by
+  `:has(> form)`. The Close sits in `VersionPaper`, 44 × 44, and closes
+  as Escape does; it follows the width, so a desktop window narrower
+  than 600 px shows it too. Under a mouse a dialog taller than its
+  window scrolls its body, not itself. A guard
+  (`client/src/theme/dialog-full-screen.test.ts`) refuses `fullScreen`
+  from the window's width, and another
+  (`client/src/theme/dialog-held.test.ts`) a dialog that saves with its
+  `onClose` live. "Name items in …?" has no form, so it is a card on a
+  phone now, as a confirmation is. The fields keep a 24 px scroll
+  margin.
+- **Firefox 114 to 120** do not read `:has()`: there a phone's form
+  dialog stays a card, its buttons still pinned. Left as it falls back
+  (the first review's 28).
+- **Touch in the browser tests:** `hasTouch` alone gives a coarse
+  pointer in Chromium, WebKit and Firefox, so `client/e2e/home.spec.ts`'s
+  `isMobile` and its comment are out of date. The touch check lists its
+  known short places with their issues: the links in rows and cards
+  (#606), the sort headers' labels, Your account's "See all your work"
+  and an item's "All movements of …" (#170).
+- **Quantities in dialogs:** the lint rule `foundation/no-padded-quantity`
+  refused 27 places in 12 files on the old code, four dialogs beyond the
+  brief's among them. It does not see a quantity a function returns
+  before it is read. Move and Move to another lot share one subtitle,
+  the place by its path, and in Chinese "，现有 24 个" without "——".
+  Pages outside dialogs, a run's cost and a recipe's lines, still show
+  four places (#861).
+- **The reviews:** 30 findings, then a second review of the 43 files the
+  fixes touched and the riskiest four, in a session that had not
+  written them: 5 findings, one a regression the fixes made, all fixed.
+  Left: the first review's 10, 11, 20 and 28. Filed: #859 to #862.
+  `/code-review ultra` ran the repository's own `/code-review`, which
+  replaces Claude Code's; the cloud review is `claude ultrareview`, from
+  a terminal.
+- **A copy of the client served from a worktree** shares the main
+  folder's Vite cache unless it has its own: one served for S6a's
+  measures rewrote it, and the maintainer's dev server failed with
+  "Invalid hook call" until `npm run dev -- --force`. Written into
+  `docs/engineering.md`.
+- **Time:** steps 3 to 12 took 165 minutes of the 203 guessed, step 14
+  6; the reviews 15 minutes, their fixes 92, the second review about
+  25, and the last prompt 92 with the full verify's 32. About 6 hours
+  35 against 6 hours 30 guessed. Steps 7, 9 and 12 wrote 50 to 65
+  minutes in their summaries where the loop's clock said 30, 18 and 14.
+- **The full verify on 2c58b97a,** 32 minutes: the server's 700 unit
+  and 1,868 end-to-end tests, the client's 2,232 unit and 1,039
+  Playwright, 254 in Linux Firefox and 254 in Linux WebKit, cut-text
+  66, scripts 296; nothing flaky, skipped or retried.
+
+### After the merge
+
+`/triage` comments on #170 (what is left: the known short places
+above), #798 (its four places done, its next step and two other parts
+open), #486 ("Saved." done), #857 (item 8 done) and #796 (History's
+quantities are the server's, `server/src/core/audit/audit-words.ts`);
+files S3a's density choice, `later`, with its trigger; and adds the
+line on `home.spec.ts`'s `isMobile`. The planning skill changed in
+500c93c7, so it is packed from `main`, uploaded, and the prompts of
+`evals.md` walked whose Covers lines name sections 4, 5, 6 and 9, with
+prompt 1.

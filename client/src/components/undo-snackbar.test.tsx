@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { themeFor } from '../theme';
-import { UndoSnackbar } from './undo-snackbar';
+import { UNDO_MS, UndoSnackbar } from './undo-snackbar';
 
 /** A removal's message with its Undo, and a button elsewhere on the page. */
 function Removed({ onClose }: { onClose: (reason: string) => void }) {
@@ -17,7 +17,6 @@ function Removed({ onClose }: { onClose: (reason: string) => void }) {
       </button>
       <UndoSnackbar
         open={open}
-        autoHideDuration={5000}
         onClose={(_event, reason) => onClose(reason)}
         message="Image removed"
         undoLabel="Undo"
@@ -51,9 +50,10 @@ describe('UndoSnackbar', () => {
     await wait(20_000);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Focus leaves too: its time runs again.
+    // Focus leaves too, past its Close: its time runs again.
     await user.tab();
-    await wait(5000);
+    await user.tab();
+    await wait(UNDO_MS);
     expect(onClose).toHaveBeenCalledWith('timeout');
   });
 
@@ -70,11 +70,12 @@ describe('UndoSnackbar', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
     await user.tab();
+    await user.tab();
     await wait(20_000);
     expect(onClose).not.toHaveBeenCalled();
 
     await user.unhover(message);
-    await wait(5000);
+    await wait(UNDO_MS);
     expect(onClose).toHaveBeenCalledWith('timeout');
   });
 
@@ -90,8 +91,42 @@ describe('UndoSnackbar', () => {
     expect(screen.queryByText('Image removed')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
-    await wait(5000);
+    await wait(UNDO_MS);
     expect(onClose).toHaveBeenCalledWith('timeout');
+  });
+
+  // Its Close settles at once, as the timer would (S5a): the one way to
+  // let a removal go before its time, as every other message's ×.
+  it('has a Close that ends it at once, as its time would', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup({
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    render(<Removed onClose={onClose} />);
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalledWith('clickaway');
+  });
+
+  it('gives every caller one length, its own constant', async () => {
+    const onClose = vi.fn();
+    render(<Removed onClose={onClose} />);
+    await wait(UNDO_MS - 100);
+    expect(onClose).not.toHaveBeenCalled();
+    await wait(200);
+    expect(onClose).toHaveBeenCalledWith('timeout');
+  });
+
+  it('draws its Close a fingertip each way on touch, by the theme', () => {
+    render(
+      <ThemeProvider theme={themeFor('en')}>
+        <Removed onClose={vi.fn()} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass(
+      'MuiIconButton-root',
+    );
   });
 
   // The theme's filled default was under AA under the message's light

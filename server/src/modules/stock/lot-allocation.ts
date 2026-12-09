@@ -327,7 +327,12 @@ export async function allocateUntracked(
           defaultMessage:
             'Not enough {sku} at that location: {quantity} needed, {shortBy} short. Choose another place to take it from, or a smaller quantity.',
         },
-        { sku: query.sku, quantity: query.quantity, shortBy },
+        // As the page writes them, 2 not 2.0000 (S4a, #160).
+        {
+          sku: query.sku,
+          quantity: readableQuantity(query.quantity),
+          shortBy: readableQuantity(shortBy),
+        },
       ),
     );
   }
@@ -402,8 +407,8 @@ export async function placePickedLots(
           },
           {
             code: await lotCode(tx, query.organizationId, entry.lotId),
-            quantity: entry.quantity,
-            shortBy,
+            quantity: readableQuantity(entry.quantity),
+            shortBy: readableQuantity(shortBy),
           },
         ),
       );
@@ -541,7 +546,11 @@ function shortRefusal(
         defaultMessage:
           'Not enough {sku} was issued to this run to consume {quantity}: {shortBy} short. Move the missing units to the run’s location first.',
       },
-      { sku: query.sku, quantity: query.quantity, shortBy: gap.shortBy },
+      {
+        sku: query.sku,
+        quantity: readableQuantity(query.quantity),
+        shortBy: readableQuantity(gap.shortBy),
+      },
     );
   }
 
@@ -571,7 +580,12 @@ function shortRefusal(
         defaultMessage:
           'Not enough {sku} in lots at that location: {quantity} needed, {shortBy} short.',
       },
-      { sku: query.sku, quantity: query.quantity, shortBy: gap.shortBy },
+      // As the page writes them, 24 not 24.0000 (#160, #798).
+      {
+        sku: query.sku,
+        quantity: readableQuantity(query.quantity),
+        shortBy: readableQuantity(gap.shortBy),
+      },
     );
   }
 
@@ -718,7 +732,12 @@ export async function assertPickedLots(
           defaultMessage:
             'The lots chosen for {sku} add up to {total}, but {expected} is needed',
         },
-        { sku, total: check.total, expected },
+        // As the page writes them, 100 not 100.0000 (ADR-090's review).
+        {
+          sku,
+          total: readableQuantity(check.total),
+          expected: readableQuantity(expected),
+        },
       ),
     );
   }

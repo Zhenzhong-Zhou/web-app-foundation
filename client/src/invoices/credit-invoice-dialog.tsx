@@ -27,6 +27,7 @@ import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api, messageFor } from '../lib/api';
 import {
+  displayQuantity,
   formatMoney,
   formatQuantity,
   groupedNumberMessage,
@@ -325,13 +326,13 @@ export function CreditInvoiceDialog({
                                     },
                                     {
                                       rma: <Reference>{rma.number}</Reference>,
-                                      authorized: formatQuantity(
+                                      authorized: displayQuantity(
                                         rmaLine.quantity,
                                       ),
-                                      back: formatQuantity(
+                                      back: displayQuantity(
                                         rmaLine.quantityReceived,
                                       ),
-                                      credited: formatQuantity(
+                                      credited: displayQuantity(
                                         rmaLine.quantityCredited,
                                       ),
                                     },
@@ -344,10 +345,10 @@ export function CreditInvoiceDialog({
                                     },
                                     {
                                       rma: <Reference>{rma.number}</Reference>,
-                                      authorized: formatQuantity(
+                                      authorized: displayQuantity(
                                         rmaLine.quantity,
                                       ),
-                                      credited: formatQuantity(
+                                      credited: displayQuantity(
                                         rmaLine.quantityCredited,
                                       ),
                                     },
@@ -362,7 +363,7 @@ export function CreditInvoiceDialog({
                               defaultMessage: '{quantity} at {price}',
                             },
                             {
-                              quantity: formatQuantity(line.quantity),
+                              quantity: displayQuantity(line.quantity),
                               price: formatMoney(
                                 line.unitPrice,
                                 invoice.currency,

@@ -4,59 +4,16 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type {
-  Location,
-  ReturnAuthorizationDetail,
-  ReturnAuthorizationSummary,
-} from '../api/types.gen';
+import type { Location } from '../api/types.gen';
+import { rmaDetail, rmaSummary } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { RmaDetailPage } from './rma-detail-page';
 
 /** The board's RMA-000012: 5 expected, 2 back, 3 still to come. */
-const SUMMARY: ReturnAuthorizationSummary = {
-  id: 'rma-12',
-  number: 'RMA-000012',
-  status: 'open',
-  orderId: 'so-9',
-  orderNumber: 'SO-000009',
-  orderReference: null,
-  partnerId: 'harbour',
-  partnerName: 'Harbour Health',
-  reason: 'Cracked in transit',
-  expectsGoods: true,
-  quantities: {
-    unit: 'each',
-    expected: '5.0000',
-    back: '2.0000',
-    toCome: '3.0000',
-  },
-  allBack: false,
-  createdAt: '2026-11-30T18:00:00.000Z',
-};
+const SUMMARY = rmaSummary();
 
-const RMA: ReturnAuthorizationDetail = {
-  ...SUMMARY,
-  invoiceId: null,
-  invoiceNumber: null,
-  sendBackTo: null,
-  note: null,
-  closedAt: null,
-  cancelledAt: null,
-  lines: [
-    {
-      id: 'line-1',
-      orderLineId: 'ol-1',
-      variantId: 'v-focus',
-      sku: 'FOCUS-60CT',
-      description: '专注胶囊 (60粒)',
-      quantity: '5.0000',
-      resolution: 'credit',
-      quantityReceived: '2.0000',
-      quantityCredited: '0.0000',
-    },
-  ],
-};
+const RMA = rmaDetail();
 
 const BIN: Location = {
   id: 'loc-returns',

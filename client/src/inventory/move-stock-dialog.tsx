@@ -20,7 +20,7 @@ import { api } from '../lib/api';
 import { groupedNumberMessage, toApiDecimal } from '../lib/format';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
-import { unitLabel, withUnit } from '../products/units';
+import { displayWithUnit, unitLabel } from '../products/units';
 import { REASON_DETAILS, reasonDetailLabel } from './movement-reasons';
 import { placePaths } from './stock-places';
 
@@ -296,7 +296,11 @@ export function MoveStockDialog({
                         sku: <Reference>{row.sku}</Reference>,
                         lot: <Reference>{row.lotCode}</Reference>,
                         location: pileAt,
-                        amount: withUnit(row.quantity, row.unitOfMeasure, intl),
+                        amount: displayWithUnit(
+                          row.quantity,
+                          row.unitOfMeasure,
+                          intl,
+                        ),
                       },
                     )
                   : intl.formatMessage(
@@ -308,7 +312,11 @@ export function MoveStockDialog({
                       {
                         sku: <Reference>{row.sku}</Reference>,
                         location: pileAt,
-                        amount: withUnit(row.quantity, row.unitOfMeasure, intl),
+                        amount: displayWithUnit(
+                          row.quantity,
+                          row.unitOfMeasure,
+                          intl,
+                        ),
                       },
                     )}
               </Typography>

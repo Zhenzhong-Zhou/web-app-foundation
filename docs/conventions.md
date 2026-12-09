@@ -1251,11 +1251,27 @@ Use these rather than writing the thing again on a page:
 - **`IconBadge`** for an icon on a tinted square or circle, a tile's, a
   card's, a way in's or a row's mark: square with the control's corner, or
   round, its colours the caller's (#505's 52). Never a box drawn by hand.
-- **`UndoSnackbar`** for the message after something that can be undone: its
-  timer waits while focus or the pointer is on it, and runs again only once
-  both have left (WCAG 2.2.1). MUI's `Snackbar` runs again when either does.
-  It draws the Undo itself, text in the message's colours with its ring in
-  them, from the caller's `undoLabel`, `onUndo` and `undoRef` (#545).
+- **`FootSnackbar`** for a message at the foot of the screen (ADR-090,
+  amended December 2026; #700, #545): its timer
+  waits while focus or the pointer is on it, and runs again only once both
+  have left (WCAG 2.2.1); MUI's runs again when either does. Under the
+  toast provider it is drawn in the provider's one stack, which places
+  every message above what is pinned at the foot and says their room, so
+  two shown at once stack.
+- **`UndoSnackbar`** for the message after something that can be undone, a
+  `FootSnackbar` that goes by itself after `UNDO_MS`, since its change
+  settles then. It draws the Undo itself, text in the message's colours
+  with its ring in them, from the caller's `undoLabel`, `onUndo` and
+  `undoRef`, and the Close every message has, which settles at once
+  (#545).
+- **`usePinnedFoot`** (`layout/foot-room.ts`) for anything pinned at the
+  screen's foot, a list's bar or a dialog's buttons: it says how much of
+  the foot it takes, by its size, never on a scroll, so a message sits
+  above it; a bar measures by `fromItsHeight`.
+- **`SavedWord`** (`account/saved-word.tsx`) for what a save on a page
+  that stays says, beside the button or under the field it saved: a status
+  region there before the save, brought into view (ADR-090, amended
+  December 2026, R4).
 - **`ActionsMenu`** for a row's actions: a button reading Actions with a
   small down arrow after it, named for its row, "Actions for VITC-100", opening a menu of what the reader
   may do there, each choice run once the menu has closed; nothing to
@@ -1350,9 +1366,10 @@ Internet Explorer, and any browser's IE mode, is not supported.
   system's, and no analytics, CDN or Google service is called. A page that
   needs one would fail in mainland China; keep it that way, or make it
   optional.
-- Playwright runs every spec in Chromium, accessibility.spec,
-  document-refusals.spec, page-frame.spec and sign-in-return.spec in
-  WebKit and Firefox (`EVERY_ENGINE` in `playwright.config.ts`), and
+- Playwright runs every spec in Chromium, and those `EVERY_ENGINE` in
+  `playwright.config.ts` names in WebKit and Firefox too:
+  accessibility, document-refusals, foot-message, form-dialogs,
+  page-frame, save-says-so, sign-in-return and unreadable-entries; and
   mobile.spec on an iPhone's screen and engine. A spec that shares the owner's organization runs in Chromium
   only. Firefox runs in CI and with E2E_FIREFOX=1; Playwright's build of
   it cannot start on some macOS versions. In CI a pull request runs
@@ -1500,7 +1517,9 @@ names.
      ```
 
      A package that moved place in the tree is not compared path by path;
-     the list by name in step 5 shows it.
+     the list by name in step 5 shows it. `sort -V` puts a prerelease
+     after its release, so a move from `1.0.0-rc.1` to `1.0.0` prints as
+     gone down: such a line is read by hand.
   4. `npm ci` in each folder, so each lock file installs as written, then
      `npm audit` in each, and `scripts/verify.sh` in full, since any
      package may move.

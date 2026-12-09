@@ -1,4 +1,12 @@
-import { Autocomplete, Menu, MenuItem, Switch, TextField } from '@mui/material';
+import {
+  Autocomplete,
+  autocompleteClasses,
+  Menu,
+  MenuItem,
+  Switch,
+  switchClasses,
+  TextField,
+} from '@mui/material';
 import {
   type CssVarsTheme,
   rgbToHex,
@@ -13,6 +21,7 @@ import { QuickFilterPill } from '../components/filter-row';
 import { drawnIn } from '../test/drawn-colour';
 import { themeFor } from '.';
 import { contrast, safeAccent } from './accent';
+import { TOUCH } from './media';
 import { DARK, LIGHT } from './tokens';
 
 /** The colour muted text takes inside an element. */
@@ -268,4 +277,110 @@ describe('a main button under the pointer', () => {
       }
     },
   );
+});
+
+/**
+ * The least heights on touch (ADR-090, amended December 2026): what a
+ * finger meets in a row, a picker, a menu, a field, a select and a
+ * switch is at least 44 px under a coarse pointer, and nothing of it
+ * moves under a mouse. The touch check measures them in a browser
+ * (client/e2e/accessibility.spec.ts); this holds where they are set.
+ */
+describe('the least heights on touch', () => {
+  const theme = themeFor('en');
+  type Style = Record<string, unknown>;
+
+  /** A part's override, resolved as MUI resolves it. */
+  const overrideOf = (component: string, slot: string): Style => {
+    const overrides = (
+      theme.components as Record<
+        string,
+        { styleOverrides?: Record<string, unknown> }
+      >
+    )[component]?.styleOverrides?.[slot];
+    return (
+      typeof overrides === 'function'
+        ? overrides({ theme, ownerState: {} })
+        : overrides
+    ) as Style;
+  };
+
+  /** Each size of a part's override, with the keys that lead to it. */
+  const sizesIn = (
+    style: Style,
+    path: string[] = [],
+  ): { path: string[]; key: string; value: unknown }[] =>
+    Object.entries(style).flatMap(([key, value]) =>
+      value && typeof value === 'object'
+        ? sizesIn(value as Style, [...path, key])
+        : /^(min)?(height|width)$/i.test(key) || key === 'padding'
+          ? [{ path, key, value }]
+          : [],
+    );
+
+  const OPTION = `& .${autocompleteClasses.option}`;
+
+  it.each([
+    ['a table’s row', 'MuiTableRow', 'root', [TOUCH], 'height'],
+    [
+      'a picker’s option',
+      'MuiAutocomplete',
+      'listbox',
+      [OPTION, TOUCH],
+      'minHeight',
+    ],
+    ['a menu’s entry', 'MuiMenuItem', 'root', [TOUCH], 'minHeight'],
+    ['a field and a select', 'MuiInputBase', 'root', [TOUCH], 'minHeight'],
+    ['a switch', 'MuiSwitch', 'root', [TOUCH], 'minHeight'],
+  ])(
+    'holds %s at 44 px, under a coarse pointer alone',
+    (_part, component, slot, path, key) => {
+      const sizes = sizesIn(overrideOf(component, slot));
+      expect(sizes).toContainEqual({ path, key, value: 44 });
+      for (const size of sizes) expect(size.path).toContain(TOUCH);
+    },
+  );
+
+  // A phone keeps MUI's own 48 px for these two, a tablet 44 (S6a): the
+  // least height lowered nothing a phone had.
+  it.each([
+    ['a picker’s option', 'MuiAutocomplete', 'listbox', [OPTION, TOUCH]],
+    ['a menu’s entry', 'MuiMenuItem', 'root', [TOUCH]],
+  ])('keeps %s at 48 px below 600 px', (_part, component, slot, path) => {
+    expect(sizesIn(overrideOf(component, slot))).toContainEqual({
+      path: [...path, theme.breakpoints.down('sm')],
+      key: 'minHeight',
+      value: 48,
+    });
+  });
+
+  it('gives a switch’s thumb a round target of 44 px under a finger', () => {
+    // MUI's thumb is 20 px; its button's padding makes the target.
+    expect(sizesIn(overrideOf('MuiSwitch', 'switchBase'))).toEqual([
+      { path: [TOUCH], key: 'padding', value: 12 },
+    ]);
+  });
+
+  // MUI's small size sets its thumb and its button a part deep in its
+  // root, which the switch base's own override cannot beat: the Variants
+  // table's Active switch kept a 24 px target, its thumb off its track.
+  it('draws a small switch as any other under a finger, its thumb on its track', () => {
+    const touch = overrideOf('MuiSwitch', 'root')[TOUCH] as Style;
+    const small = touch[`&.${switchClasses.sizeSmall}`] as Style | undefined;
+    expect(small).toBeDefined();
+    const thumb = small![`& .${switchClasses.thumb}`] as Style;
+    const base = small![`& .${switchClasses.switchBase}`] as Style;
+    const padding = base.padding as number;
+    const size = thumb.height as number;
+
+    expect(thumb.width).toBe(size);
+    // The target, 44 px each way.
+    expect(padding * 2 + size).toBe(44);
+    // The thumb's centre at the track's, half the root's least height.
+    expect(padding + size / 2).toBe((touch.minHeight as number) / 2);
+    // On, it travels the track's length, as any switch's thumb does.
+    expect(base[`&.${switchClasses.checked}`]).toEqual({
+      transform: 'translateX(20px)',
+    });
+  });
 });

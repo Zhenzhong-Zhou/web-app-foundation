@@ -217,13 +217,7 @@ export function EditLotDialog({
       fullWidth
       maxWidth="sm"
     >
-      {/* The body scrolls and the buttons stay in view (#564). */}
-      <Box
-        component="form"
-        noValidate
-        onSubmit={handleSubmit}
-        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
-      >
+      <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
           {intl.formatMessage(
             { id: 'inventory.lot.title', defaultMessage: 'Lot {code}' },
@@ -428,7 +422,7 @@ export function EditLotDialog({
             defaultMessage: 'Saving…',
           })}
         />
-      </Box>
+      </form>
     </Dialog>
   );
 }

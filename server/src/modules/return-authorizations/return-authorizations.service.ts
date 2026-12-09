@@ -10,6 +10,7 @@ import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 import { instantRange } from '../../common/date-range';
 import { pageOf } from '../../common/keyset';
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { codeMatches, searchTerms } from '../../common/search';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
@@ -525,7 +526,8 @@ export class ReturnAuthorizationsService {
             defaultMessage:
               'The customer holds {held} of {sku} — shipped less returned — so no more can be authorized to come back',
           },
-          { held: short.held, sku: short.sku },
+          // As the page writes it, 4 not 4.0000 (ADR-090's review).
+          { held: readableQuantity(short.held), sku: short.sku },
         ),
       );
     }

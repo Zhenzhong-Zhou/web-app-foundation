@@ -2295,9 +2295,9 @@ folder by folder; these check what is already in place.
     many differ and that at most 500 can be chosen at once, focus on the
     field and no dialog.
 
-  On a phone (390 px) the dialog fills the screen, its two buttons pinned
-  at its foot while the list scrolls, each row a card under Every own
-  name and Every English name. In Français the title reads Nommer les
+  On a phone (390 px) the dialog is a card, as a confirmation is, its
+  two buttons pinned at its foot while the list scrolls, each row a card
+  under Every own name and Every English name. In Français the title reads Nommer les
   articles en anglais?, in 中文 以英文命名物品？. A Viewer sees the
   section greyed, with no Save.
 - **MC-1426** *(ADR-054's amendment for #837, R2 and R4)* A Location
@@ -2664,9 +2664,17 @@ Paper is checked first because it must not change at all.
 - **MC-1542** On a touch screen (or with touch emulation), buttons, filters,
   icon buttons (Home's Refresh among them), a chip that does something
   and its × (Orders' Late, from Home's late button), a quick filter
-  (Inventory's Expiring soon), a check box and a radio (Reorder's ticks),
-  table actions, and a partner picker's rows on a tablet as on a phone
-  (New order's, open), are at least 44px tall; with a mouse, 36px (#170).
+  (Inventory's Expiring soon, Stock's Lot as wide as it is tall), a
+  check box and a radio (Reorder's ticks), table actions, a table's
+  row, a field and a select (Items' Search and Category, Your account's
+  Language), a switch (Add item's Track lot numbers, and an item's
+  Variants table's Active, small with a mouse, its thumb on its track
+  each way it is set), a menu's entry
+  (a lot row's Actions) and every picker's options on a tablet as on a
+  phone (New order's Supplier, open, a long name's option taller over
+  two lines), are at least 44px tall, set once in the theme, a menu's
+  entry and a picker's option 48px on a phone, as before; with a
+  mouse, 36px, each as it was (#170).
   No text a person reads to decide by is under 14 px (DevTools): the top
   bar's words, a field's hint, a status chip, a quick filter and its
   count (#566), the avatar's initials at every text size; Settings'
@@ -3188,6 +3196,73 @@ Paper is checked first because it must not change at all.
   foot, every row above it reachable by scrolling. In Français
   « … autres plus bas · faites défiler, ou continuez à taper pour
   affiner », in 中文 “下面还有 … 条 · 滚动查看，或继续输入以缩小范围”.
+- **MC-1577** *(ADR-090, amended December 2026, R5; #564, #567)* A form
+  dialog on a phone with the keyboard open, on an iPhone, or in the Mac's
+  iOS Simulator with its software keyboard on (I/O › Keyboard › Toggle
+  Software Keyboard), as the demo Owner in Safari:
+  - **Add item,** from Items: the dialog fills the screen, no margin and
+    no rounded corners, with × before Add an item at its top and Cancel
+    and Add item at its foot. Tap Code: the keyboard lies over the foot,
+    Code and its label stay above the keyboard with room around them,
+    and × stays in view. × closes the dialog, as Cancel does, and leaves
+    Items as it was.
+  - **A purchase line's Receive,** on PO-DEMO-4: tap Quantity, the
+    number pad lies over the foot, Quantity and × stay in view; tap Done
+    above the keys, the keyboard closes and Cancel and Receive are back
+    at the foot.
+  - **A confirmation,** Delete draft on SO-DEMO-5's draft invoice: still
+    a card with a margin around it, and no × at its top.
+  - **Held while it saves:** in Members' Invite, with the network slowed
+    (Safari's Develop › Network Conditions), Send invitation: while it
+    is on its way × and Cancel are grey, and neither Escape nor a tap
+    outside closes the dialog; it shows what came of the send. Then an
+    address already invited, and its Resend instead: × and Cancel grey
+    again while it is on its way.
+  - At 1366 × 768 in a browser, Add item's Cancel and Add item show at
+    its foot without scrolling, the fields scrolling above them, as a
+    tall Receive's do at 890 × 626.
+- **MC-1578** *(ADR-090, amended December 2026, R3; #700, #545)* The
+  message at the foot of the screen, on a phone, as the demo Owner:
+  - **With a button, it stays.** On PO-DEMO-4, receive 2 of a line with
+    Make a code for us: "Received … new lot L-…" with Copy code, Open the
+    lot and ×. A minute later it is still there; Copy code copies the
+    code and the message goes; × alone closes it too. Copy code, Open the
+    lot and × are each a fingertip wide and tall.
+  - **Above a dialog's buttons.** Receive again, then open the next
+    line's Receive while the message shows: the dialog fills the screen
+    and the message sits above its Cancel and Receive, never over them.
+    Cancel: the message is back at the foot.
+  - **Room at the page's foot.** With the message showing, scroll to the
+    order's end: its last line scrolls clear above the message, its
+    Receive in reach.
+  - **Above the bar.** On Inventory › Reorder, tick an item, then Make
+    1,000 of another and Plan run: "Run planned" sits above the bar of
+    chosen items, and at the list's end the last card scrolls clear of
+    both.
+  - **A plain one goes after 4 seconds,** "Run planned" among them, and
+    an export refused; in a browser, the pointer over it or focus in it
+    holds it there until both have left.
+  - **Undo's message,** Items' Set category, sits in the same place,
+    above a bar and a dialog's buttons. It goes by itself after 10
+    seconds, as Home's and the gallery's do, since the change settles as
+    it goes; its ×, a fingertip each way, ends it at once. In an item's
+    gallery, Remove an image, then ×: the image is gone after a reload.
+  - **Two at once stack.** On an item's page with images, Remove one,
+    then at once Set a reorder point and save it, inside Undo's 10
+    seconds: the confirmation stands above Undo's message, neither over
+    the other, and Undo still undoes.
+- **MC-1579** *(ADR-090, amended December 2026, R4; #543, #486)* A save
+  says so, on a phone, as the demo Owner on Your account: Language comes
+  first, above your name, and under it "Saves as soon as you choose.",
+  with no Save near it; choose 简体中文 and 语言已保存。 shows
+  under it, in view, until the next choice; change your name and press
+  保存: 您的姓名已保存。 beside the button; offline (Safari's Develop ›
+  Network Conditions), change it and press 保存 again: why it did not
+  save shows just above your name, under Language; add a job title, scroll until
+  保存信息 is at the screen's foot and press it: 您的资料已保存。同事会在“同事”页面看到。
+  beside it, the page scrolling it into view; change your password: its
+  words, with how many other devices were signed out, beside Change
+  password, in view; with VoiceOver on, each is read out as it shows.
 
 ## 16. Files (ADR-059)
 
@@ -4211,13 +4286,14 @@ The pages, in a private window unless a check says otherwise.
   button shows pressed; pressed again, Help stays open on Home's guide;
   Esc puts focus back on it. VoiceOver reads it as one button, Help.
   Open a product and come back: Look up is ticked, grey, and reads You
-  opened …, its row opening it. Dismiss, under the foot: the card goes, focus moves to the greeting at the
-  top of Home, and a message says What you can do here stays on Your
-  account, with Undo. Tab once: Undo has focus, and the message stays
-  while it does, or while the pointer is on it, well past its eight
-  seconds, and still once the pointer has passed over it and gone. Undo brings the card back, focus on its title (Tab moves on
-  from there), and a reload keeps it. Dismiss
-  again and reload: Home as usual. As an Admin of the demo team, invite
+  opened …, its row opening it. Dismiss, under the foot: the card goes,
+  and a message says What you can do here stays on Your account, with
+  Undo and ×, focus on Undo. The message stays while focus is on Undo,
+  or while the pointer is on the message, well past its ten seconds, and
+  still once the pointer has passed over it and gone. Undo brings the
+  card back, focus on its title (Tab moves on from there), and a reload
+  keeps it. Dismiss again and press ×: the message goes, focus on the
+  greeting at the top of Home; reload: Home as usual. As an Admin of the demo team, invite
   an address with a note and leave the organization before it is
   accepted; once accepted, the card's note reads From Demo … with no
   name. (Whoever leaves is gone from this demo, as in MC-3201.)
@@ -6631,6 +6707,33 @@ site, after a deploy that changes the setting, the route or the relay.
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
+
+- **MC-R132** *(Quantities in dialogs at four places, "24.0000" beside
+  the page's "24", #160)* As the demo Owner, read each dialog's words for
+  a quantity with padding zeros: there are none, and only a field typed
+  into keeps its four places. On Inventory, a lot's Move… and Move to
+  another lot each name the place by its path, "Main › …", then "24 each
+  on hand" as the row writes it; in 中文 "，现有 24 个", no "——".
+  CALM-RUN-02's Release: what a
+  line needs, a shortfall, and "Chosen … of …" once Choose lots is open.
+  PO-DEMO-4's Close short: "… of … received.". SO-DEMO-1's Authorize a
+  return, Shipped and Returned, and its invoice's Credit lines. Record
+  output, Close a run, Set cost and an invoice line's "as shipped" too.
+  Two refusals the server words, each sent past the dialog's amber line,
+  write their numbers as the page does too, never with four places:
+  a confirmed sale's Ship with a line past what is outstanding, "That is
+  more … than was ordered. … ordered, … already shipped."; a run's
+  Release from a place short of a lot-tracked component, none of it
+  expired, "Not enough … in lots at that location: … needed, …
+  short.". So do Ship's "Not enough … at that location" and "Not enough
+  of lot …: … chosen, … short.", a return past what shipped, "… shipped,
+  … already returned.", a run's Close short of what it was issued,
+  "… to consume …: … short.", and a return past what an RMA has left,
+  "RMA-… has … of … left to come back", at Receive and at Link a return.
+  Also a lot returned past what shipped, "More of lot … than was
+  shipped.", a return past what shipped before lot tracking, an RMA past
+  what the customer holds, and Release's lots chosen by hand that do not
+  add up, "add up to …, but … is needed".
 
 - **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
   sale too, S6a)* As the demo Owner, raise a sale with one item and
@@ -9809,3 +9912,68 @@ first.
 - 2026-12-08: ADR-054, amended for #837: in 中文 a Location reads
   存放地点 and a Site 场所, the screens and Help alike: MC-1426 added;
   MC-301, MC-1418 and MC-R73 quote the new words.
+- 2026-12-08: ADR-090, amended for #170 (R6): on touch a table's row, a
+  picker's option, a menu's entry, a field, a select and a switch are at
+  least 44 px, in the theme, the partner picker's own line gone, and a
+  quick filter 44 px wide: MC-1542 extended.
+- 2026-12-08: ADR-090, amended for #564 and #567 (R5): a form dialog
+  keeps its buttons at its foot at every height, fills a phone's screen
+  by the theme's CSS with a Close before its title, and a confirmation
+  stays a card; Invite's own Close and its stacked phone buttons go, and
+  Name items in …? is a card on a phone: MC-1577 added, MC-1425
+  reworded.
+- 2026-12-08: ADR-090, amended for #700 and #545 (R3): a message with a
+  button at the foot stays until the button is used or it is closed, a
+  plain one goes after 4 seconds, an export's refusal among them, each
+  held while the pointer or focus is on it; every message sits above a
+  pinned bar and a full dialog's buttons, the page making room at its
+  foot: MC-1578 added.
+- 2026-12-08: ADR-090, amended for #543 and #486 (R4): Your account's
+  Language says it saves as soon as you choose, then "Language saved." in
+  the language chosen; Save and Save details say what they saved beside
+  their button, brought into view, each announced; Help's Your account
+  says the language saves on choice: MC-1579 added.
+- 2026-12-08: ADR-090, amended for #160 (R8): a dialog's words write a
+  quantity as the page does, Release, Move, Close short, the two Link a
+  return dialogs, Authorize a return, Credit and four more among them,
+  the field alone keeping its four places; Move and Move to another lot
+  name the place by its path, and in 中文 join it with "，": MC-R132
+  added.
+- 2026-12-08: ADR-090, amended for #160 and #798 (R8): Ship's refusal of
+  more than was ordered and Release's shortage in a place's lots write
+  their quantities as the page does: MC-R132 walks both.
+- 2026-12-08: ADR-090's review (S6a), a menu's entry and a picker's
+  option keep 48 px on a phone, 44 on a tablet: MC-1542 extended.
+- 2026-12-08: ADR-090's review (S5a), Undo's message gains every
+  message's × and one length, 10 seconds, on Home, in Items and in the
+  gallery: MC-1578 extended, Home's welcome check reworded.
+- 2026-12-08: ADR-090's review (S4a), four more refusals write their
+  quantities as the page does: Ship's two shortages at a place, a
+  return past what shipped and a run's close short: MC-R132 extended.
+- 2026-12-08: ADR-090's review (finding 14), an RMA's two refusals of a
+  return past what it has left write it as the page does: MC-R132
+  extended.
+- 2026-12-08: ADR-090's review (S4a), four more refusals found by the
+  guard's scan write their quantities as the page does: MC-R132
+  extended.
+- 2026-12-08: ADR-090's review (finding 1), Language first on Your
+  account, above the name its grey Save submits: MC-1579 extended.
+- 2026-12-08: ADR-090's review (finding 9), messages shown at once stack
+  in the provider's one place: MC-1578 extended.
+- 2026-12-08: ADR-090's review (finding 15), Change password says what
+  it changed beside its button: MC-1579 extended.
+- 2026-12-08: ADR-090's review (finding 21), a dialog that saves holds
+  its ×, Escape and a click outside while the save is on its way:
+  MC-1577 extended.
+- 2026-12-08: ADR-090's second review (finding 1), Dismiss on Home's
+  welcome puts focus on Undo, and Undo's × or its time sends it to the
+  greeting: MC-3207 reworded.
+- 2026-12-08: ADR-090's second review (finding 2), an item's Variants
+  table's small Active switch is any switch's size on touch, its thumb
+  on its track: MC-1542 extended.
+- 2026-12-08: ADR-090's second review (finding 4), Invite's Cancel is
+  held while any of its saves is on its way, Resend instead's among
+  them: MC-1577 extended.
+- 2026-12-08: ADR-090's second review (finding 5), Save's refusal on
+  Your account shows just above the name, under Language: MC-1579
+  extended.

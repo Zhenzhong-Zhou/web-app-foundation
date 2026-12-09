@@ -1094,6 +1094,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
         <MoveToLotDialog
           key={movingToLot.id}
           row={movingToLot}
+          tree={locations}
           onClose={() => setMovingToLot(null)}
           onMoved={(moved) => {
             openReceived(moved);

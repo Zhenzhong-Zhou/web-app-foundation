@@ -20,6 +20,7 @@ import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api } from '../lib/api';
 import {
+  displayQuantity,
   formatMoney,
   formatQuantity,
   groupedNumberMessage,
@@ -179,10 +180,10 @@ export function SetCostDialog({
                       {
                         sku: <Reference>{entry.sku}</Reference>,
                         lot: <Reference>{entry.lotCode}</Reference>,
-                        quantity: formatQuantity(entry.quantity),
+                        quantity: displayQuantity(entry.quantity),
                       },
                     )
-                  : [entry.sku, formatQuantity(entry.quantity)].join(' — ')}
+                  : [entry.sku, displayQuantity(entry.quantity)].join(' — ')}
               </Typography>
             )}
 

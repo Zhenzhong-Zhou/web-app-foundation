@@ -729,11 +729,14 @@ describe('Production orders (e2e)', () => {
         })
         .expect(400);
 
-      expect((res.body as { message: string }).message).toContain('add up to');
+      // Both as the page writes them (ADR-090's review, S4a).
+      expect((res.body as { message: string }).message).toBe(
+        'The lots chosen for BLEND-T add up to 100, but 2400 is needed',
+      );
       expect(await byLot(s.blend, s.wip)).toEqual({});
     });
 
-    it('refuses a release the lots cannot cover, naming the component', async () => {
+    it('refuses a release the lots cannot cover, naming the component and how short as the page writes them', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await trackedScenario(alpha);
 
@@ -750,7 +753,10 @@ describe('Production orders (e2e)', () => {
         .send({ sourceLocationId: s.shelf })
         .expect(409);
 
-      expect((res.body as { message: string }).message).toContain('BLEND-T');
+      // 12000 and 4000, not 12000.0000 and 4000.0000 (#160, #798).
+      expect((res.body as { message: string }).message).toBe(
+        'Not enough BLEND-T in lots at that location: 12000 needed, 4000 short.',
+      );
       expect(await byLot(s.blend, s.wip)).toEqual({});
     });
 
@@ -1134,6 +1140,38 @@ describe('Production orders (e2e)', () => {
         LATE: '600.0000',
         NEVER: '4900.0000',
       });
+    });
+
+    // ADR-090's review (S4a): its quantities as the page writes them.
+    it('refuses a close short of what the run was issued, saying both as the page writes them', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      // 500 of what release issued taken back to the shelf.
+      await alpha.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: s.blend,
+          lotId: await lotIdOf('EARLY'),
+          fromLocationId: s.wip,
+          toLocationId: s.shelf,
+          quantity: '500',
+          reason: 'transfer',
+        })
+        .expect(201);
+
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/close`)
+        .send({})
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        'Not enough BLEND-T was issued to this run to consume 2400: 500 short. Move the missing units to the run’s location first.',
+      );
     });
 
     it('still consumes at close a lot the run was issued and that has expired since (A2)', async () => {

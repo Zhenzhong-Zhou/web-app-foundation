@@ -111,4 +111,31 @@ describe('LanguageSelect', () => {
     // Read back, so the picker shows what the account now holds.
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
+
+  it('tells its caller whether the account holds the choice, true once saved and false when the save fails', async () => {
+    let fail = false;
+    server.use(
+      http.patch('/api/v1/account/profile', () =>
+        fail
+          ? HttpResponse.json({ message: 'No.' }, { status: 500 })
+          : new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const onSave = vi.fn<(saved: Promise<boolean>) => void>();
+
+    renderWithAuth(<LanguageSelect onSave={onSave} />);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Language' }));
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Français (Canada) — bêta' }),
+    );
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await expect(onSave.mock.calls[0][0]).resolves.toBe(true);
+
+    fail = true;
+    await userEvent.click(screen.getByRole('combobox', { name: 'Langue' }));
+    await userEvent.click(screen.getByRole('option', { name: 'English' }));
+    expect(onSave).toHaveBeenCalledTimes(2);
+    await expect(onSave.mock.calls[1][0]).resolves.toBe(false);
+  });
 });

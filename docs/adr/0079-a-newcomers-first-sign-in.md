@@ -430,9 +430,12 @@ review on the canvas, its reviews and its two walkthroughs settled:
 - **The card on Home.** While Getting started shows, it follows the
   welcome card directly, before the quick actions, which are then
   outlined, leaving its first open step the page's one primary button.
-  Dismiss moves focus to Home's greeting, as Getting started's Dismiss now
-  does; Undo comes next in the tab order and stays while focus or the
-  pointer is on it (WCAG 2.2.1), as the product gallery's now does. The
+  Dismiss moves focus to Undo, in the message at the foot of the screen,
+  as Items' and the product gallery's do; it stays while focus or the
+  pointer is on it (WCAG 2.2.1), and its Close, or its time once both
+  have left, sends focus to Home's greeting, where Getting started's
+  Dismiss puts it (ADR-090's review, December 2026: drawn in the foot's
+  stack, Undo was no longer next after the greeting in the tab order). The
   confirm banner is hidden on Home while the card lists that item.
   Progress bars have a grey track, since the pale one read as full at 0.
 - **What you can do here.** One map keyed by the generated `Permission`

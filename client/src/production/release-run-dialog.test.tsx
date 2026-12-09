@@ -598,6 +598,30 @@ describe('ReleaseRunDialog lots', () => {
     ]);
   });
 
+  it('writes what a line needs and what is chosen as the page does, the fields keeping their four places (#160)', async () => {
+    serveLots(LINE);
+    const user = userEvent.setup();
+    open();
+    await pickFrom(user, 'SHELF');
+
+    expect(await screen.findByText(/needs/)).toHaveTextContent(
+      /^BLEND-T — needs 30 kg$/,
+    );
+    await user.click(screen.getByRole('button', { name: 'Choose lots' }));
+
+    const field = screen.getByLabelText('Use from lot BLEND-2609');
+    expect(field).toHaveValue('30.0000');
+    expect(screen.getByText(/^Chosen/)).toHaveTextContent(
+      /^Chosen 30 of 30 kg$/,
+    );
+
+    await user.clear(field);
+    await user.type(field, '1234.5');
+    expect(screen.getByText(/^Chosen/)).toHaveTextContent(
+      /^Chosen 1,234\.5 of 30 kg — the amounts must add up exactly$/,
+    );
+  });
+
   it('offers no Choose lots where the run is made, saying close takes the lots then, and sends none (S1a, #777)', async () => {
     const sent = serveLots(LINE);
     const user = userEvent.setup();
@@ -638,13 +662,14 @@ describe('ReleaseRunDialog lots', () => {
     open();
 
     await pickFrom(user, 'BLENDING');
-    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
-      'This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired. The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
+    // As the page writes them, not 24.0000 (#160).
+    expect(await screen.findByText(/24 kg short/)).toHaveTextContent(
+      'This location is 24 kg short across its lots still in date: 6 kg here have expired. The run is made here, so Release moves nothing, and close takes the components from here: receive more before production starts.',
     );
 
     await pickFrom(user, 'SHELF');
-    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
-      /^This location is 24.0000 kg short across its lots still in date: 6.0000 kg here have expired\.$/,
+    expect(await screen.findByText(/24 kg short/)).toHaveTextContent(
+      /^This location is 24 kg short across its lots still in date: 6 kg here have expired\.$/,
     );
   });
 
@@ -660,8 +685,8 @@ describe('ReleaseRunDialog lots', () => {
     open();
 
     await pickFrom(user, 'SHELF');
-    expect(await screen.findByText(/24.0000 kg short/)).toHaveTextContent(
-      /^This location is 24.0000 kg short across all its lots\.$/,
+    expect(await screen.findByText(/24 kg short/)).toHaveTextContent(
+      /^This location is 24 kg short across all its lots\.$/,
     );
   });
 });

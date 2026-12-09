@@ -62,6 +62,18 @@ const field = (name: string) => screen.getByRole('textbox', { name });
 const maybeField = (name: string) => screen.queryByRole('textbox', { name });
 
 describe('SetCostDialog', () => {
+  it.each([
+    [{ lotCode: null }, /^EXTRACT — 1,200$/],
+    [{ lotCode: 'LOT-A' }, /^EXTRACT · lot LOT-A — 1,200$/],
+  ])(
+    'names what waits for a cost, its quantity as the page writes it (#160): %o',
+    (lot, words) => {
+      open({ ...RECEIPT, ...lot, quantity: '1200.0000' });
+
+      expect(screen.getByText(/EXTRACT/).closest('p')).toHaveTextContent(words);
+    },
+  );
+
   it('asks for a rate only when the price is not in the base currency', async () => {
     const user = userEvent.setup();
     open();

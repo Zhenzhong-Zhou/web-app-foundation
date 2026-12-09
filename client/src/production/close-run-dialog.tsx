@@ -30,7 +30,7 @@ import {
   toApiDecimal,
 } from '../lib/format';
 import { useSubmit } from '../lib/use-submit';
-import { withUnit } from '../products/units';
+import { displayWithUnit } from '../products/units';
 
 /** What close reports back: lines off plan, and the yield if it was too. */
 export interface CloseResult {
@@ -204,7 +204,7 @@ export function CloseRunDialog({
                         <Reference>{line.sku}</Reference>
                       </TableCell>
                       <TableCell align="right">
-                        {withUnit(
+                        {displayWithUnit(
                           line.quantityPlanned,
                           line.unitOfMeasure,
                           intl,

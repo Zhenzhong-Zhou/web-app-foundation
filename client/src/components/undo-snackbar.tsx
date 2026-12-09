@@ -1,85 +1,75 @@
-import { Button, Snackbar, type SnackbarProps } from '@mui/material';
-import { type Ref, useState } from 'react';
+import Close from '@mui/icons-material/Close';
+import { Button, IconButton, type SnackbarProps } from '@mui/material';
+import type { Ref } from 'react';
+import { useIntl } from 'react-intl';
+
+import { FootSnackbar } from './foot-snackbar';
 
 /**
- * The message after something that can be undone, gone after
- * `autoHideDuration` unless someone is using it (WCAG 2.2.1): its timer
- * waits while focus or the pointer is on it, and runs again only once both
- * have left. MUI's own runs again as soon as either leaves, so a pointer
- * passing over it while focus sat on Undo let the message go, and focus
- * with it.
+ * How long every Undo is offered while neither focus nor the pointer is on
+ * its message, which holds it (WCAG 2.2.1): one length for Home, Items'
+ * several at once and the gallery (ADR-090's review, S5a).
+ */
+export const UNDO_MS = 10_000;
+
+/**
+ * The message after something that can be undone, a message at the foot
+ * as every other (`FootSnackbar`): gone after `UNDO_MS` unless someone is
+ * using it, and above whatever is pinned there. Unlike a message with any
+ * other button it goes by itself, since the change it undoes settles as it
+ * goes: the gallery sends a removal only then.
  *
  * Its Undo is drawn here, the same in every message (#545): the caller
  * gives its word, what it does and, for a caller that moves focus to it, a
- * ref.
+ * ref. Its Close is every message's, a fingertip each way on touch by the
+ * theme's own icon button: it settles the change at once, through
+ * `onClose`, as the time running out would.
  */
 export function UndoSnackbar({
-  open,
-  autoHideDuration,
-  onFocus,
-  onBlur,
-  onMouseEnter,
-  onMouseLeave,
   undoLabel,
   onUndo,
   undoRef,
   ...props
-}: Omit<SnackbarProps, 'action'> & {
+}: Omit<SnackbarProps, 'action' | 'autoHideDuration'> & {
   open: boolean;
   /** Undo's word, from the caller's catalogue. */
   undoLabel: string;
   onUndo: () => void;
   undoRef?: Ref<HTMLButtonElement>;
 }) {
-  const [focused, setFocused] = useState(false);
-  const [pointed, setPointed] = useState(false);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    // Shown again: whatever held it last time went with it, unannounced,
-    // as a pressed Undo does.
-    if (open) {
-      setFocused(false);
-      setPointed(false);
-    }
-  }
+  const intl = useIntl();
+  // Text, not the theme's filled default, whose grey under the message's
+  // light words was under AA; its ring in those words too, as the accent's
+  // is under 3 : 1 on the dark message.
+  const ring = { '&.Mui-focusVisible': { outlineColor: 'currentColor' } };
 
   return (
-    <Snackbar
+    <FootSnackbar
       {...props}
-      open={open}
-      // No timer while held, so MUI's resume when one of the two leaves
-      // starts nothing; given back once both have, it starts again.
-      autoHideDuration={focused || pointed ? null : autoHideDuration}
-      onFocus={(event) => {
-        setFocused(true);
-        onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setFocused(false);
-        onBlur?.(event);
-      }}
-      onMouseEnter={(event) => {
-        setPointed(true);
-        onMouseEnter?.(event);
-      }}
-      onMouseLeave={(event) => {
-        setPointed(false);
-        onMouseLeave?.(event);
-      }}
+      autoHideDuration={UNDO_MS}
       action={
-        // Text, not the theme's filled default, whose grey under the
-        // message's light words was under AA; its ring in those words too,
-        // as the accent's is under 3 : 1 on the dark message.
-        <Button
-          ref={undoRef}
-          variant="text"
-          color="inherit"
-          onClick={onUndo}
-          sx={{ '&.Mui-focusVisible': { outlineColor: 'currentColor' } }}
-        >
-          {undoLabel}
-        </Button>
+        <>
+          <Button
+            ref={undoRef}
+            variant="text"
+            color="inherit"
+            onClick={onUndo}
+            sx={ring}
+          >
+            {undoLabel}
+          </Button>
+          <IconButton
+            color="inherit"
+            onClick={(event) => props.onClose?.(event, 'escapeKeyDown')}
+            aria-label={intl.formatMessage({
+              id: 'common.close',
+              defaultMessage: 'Close',
+            })}
+            sx={ring}
+          >
+            <Close fontSize="small" />
+          </IconButton>
+        </>
       }
     />
   );

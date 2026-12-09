@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Lot, StockPile } from '../api/types.gen';
+import type { Location, Lot, StockPile } from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -33,6 +33,19 @@ const PILE: StockPile = {
   emptiedOn: null,
   issuedToRun: null,
 };
+
+/** Shelf A2 in Main, so the pile reads as its path. */
+const TREE: Location[] = [
+  { id: 'loc-main', name: 'Main', parentId: null },
+  { id: 'loc-a2', name: 'Shelf A2', parentId: 'loc-main' },
+].map((place) => ({
+  ...place,
+  type: 'bin',
+  code: null,
+  isAvailable: true,
+  isActive: true,
+  address: null,
+}));
 
 const LOTS: Lot[] = [
   {
@@ -66,6 +79,7 @@ function Opened({ onMoved }: { onMoved: () => void }) {
   return open ? (
     <MoveToLotDialog
       row={PILE}
+      tree={TREE}
       onClose={() => setOpen(false)}
       onMoved={onMoved}
     />
@@ -157,7 +171,7 @@ describe('MoveToLotDialog (ADR-094, R20)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Move to another lot' });
 
     expect(dialog).toHaveTextContent(
-      'VITC-100 · lot L-2026-11-20-1 at Shelf A2 — 100 each on hand',
+      'VITC-100 · lot L-2026-11-20-1 at Main › Shelf A2 — 100 each on hand',
     );
     await user.type(
       screen.getByRole('combobox', { name: /^Lot number/ }),
@@ -169,20 +183,15 @@ describe('MoveToLotDialog (ADR-094, R20)', () => {
     );
   });
 
-  // Review 83: the whole screen on a phone, as #564's dialogs.
-  it('fills the screen on a phone', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: /max-width/.test(query),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
+  // Review 83: the whole screen on a phone, as every form dialog, by the
+  // theme's CSS on a form that is the paper's child (ADR-090, amended
+  // December 2026); the browser measures it (form-dialogs.spec.ts).
+  it('holds its form as the paper’s child, which a phone’s screen fills', () => {
     open();
 
-    expect(
-      screen.getByRole('dialog', { name: 'Move to another lot' }),
-    ).toHaveClass('MuiDialog-paperFullScreen');
-    vi.unstubAllGlobals();
+    const dialog = screen.getByRole('dialog', { name: 'Move to another lot' });
+    expect(dialog.querySelector(':scope > form')).not.toBeNull();
+    expect(dialog).not.toHaveClass('MuiDialog-paperFullScreen');
   });
 
   // Review 6 and 27: what it is for, and that Expires is this lot's.

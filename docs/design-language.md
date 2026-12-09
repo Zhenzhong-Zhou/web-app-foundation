@@ -194,6 +194,19 @@ Each with what holds it in the code today, or the issue that will.
 - One format, the page's (`displayQuantity`): "48", not "48.0000", a
   dialog's text included (#160). Only a field keeps the exact places it
   takes.
+  - A dialog's sentence reads a quantity by `displayQuantity` or
+    `displayWithUnit`; `foundation/no-padded-quantity` fails, in a file
+    that imports MUI's `Dialog`, on `withUnit` and on a `formatQuantity`
+    whose text is read, as a message's value, a list, a template or a
+    words prop, and lets a field's value, a state's start and a setter
+    pass (`client/src/quantity-lint.test.ts`).
+  - On the server, every message that holds a quantity writes it
+    through `readableQuantity`, or a document's `formatQuantity` (ADR-090,
+    amended December 2026; #160, #798): "10 ordered, 4 already
+    shipped.", with no thousands separator, which the screens add. A
+    test reads each message whose placeholder names a quantity, and the
+    value each call gives it, and fails on one passed on as SQL gave it
+    (`server/src/i18n/quantity-in-words.spec.ts`).
 - Numbers are right-aligned in tabular figures, and nothing covers them:
   a pinned column never sits over a cell.
 - The figure beside a status is the figure it judges, or links to where
@@ -315,13 +328,18 @@ Each with what holds it in the code today, or the issue that will.
   that says what happens: "Close SO-000003? It can't be reopened."
 - An action that can be undone runs at once and offers Undo
   (`UndoSnackbar`).
-- On a phone the message with Undo sits above any pinned bar, and the
-  list gains room at its foot while it shows, so the last row can scroll
-  clear of it (#545).
+- Undo's message sits where every message sits, at every width
+  ([After saving](#after-saving)): above any pinned bar and an open
+  dialog's buttons, the page gaining room at its foot while it shows, so
+  the last row can scroll clear of it (#545, #700; `UndoSnackbar` is
+  `FootSnackbar` and its Undo button).
 - Focus goes to Undo only when the control that started the action is
   gone, as after Move in Items.
 - Its timer waits while focus or the pointer is on it, and runs again
-  once both have left (`UndoSnackbar`).
+  once both have left (`FootSnackbar`, every message's). Undo's message
+  is the one with an action that still leaves on its own, after 10 s,
+  since the change it undoes settles when it goes; its Close, every
+  message's, settles at once.
 
 ### Unsaved work
 
@@ -358,6 +376,59 @@ Each with what holds it in the code today, or the issue that will.
 - It saves, says what was added with Open ("Added “Vitamin C 500 mg”."),
   and clears the form, keeping what repeats: the type, the category and
   the unit, so nothing is typed twice (WCAG 3.3.7).
+- The page shows what changed; the message says what happened. A message
+  is for a change the page no longer shows where the person is looking:
+  the page moved on, or the record is elsewhere (ADR-090, amended
+  December 2026).
+- While the page stays, the word is beside what was saved, not at the
+  foot of the screen (#543, #486):
+  - A form says what it saved, beside its button: "Your details are
+    saved. Colleagues see them on People." on Your account's work
+    details, "Your name is saved." on its name, and Change password's
+    "Password changed.", with how many other devices were signed out,
+    never a bare "Saved." above fields that stack on a phone.
+  - A field that saves itself says so twice: "Saves as soon as you
+    choose." under it, and after the choice "Language saved.", in the
+    language just chosen, kept until the next choice. It comes first,
+    above the fields a Save submits, so that Save, grey until one
+    changes, never sits under it as if it were its own (finding 1 of
+    ADR-090's review: both personas of `join` read it so).
+  - Each word is a status region on the page before the save, so a
+    screen reader says it when it comes (WCAG 4.1.3), and it is brought
+    into view as it comes, below the top bar and 24 px above the screen's
+    foot (`SavedWord`, `client/src/account/saved-word.tsx`). A form's goes
+    at the next change to it, so it never vouches for an unsaved value.
+- The message at the foot is one piece, `FootSnackbar`, which draws the
+  toast, Undo's message and the export's refusal (ADR-090, amended
+  December 2026; #700, #545):
+  - **With a button it stays** until the button is used or its × is
+    pressed (WCAG 2.2.1); a plain one leaves after 4 seconds. Undo's
+    message is the one with a button that goes by itself, after 10
+    seconds wherever it shows (`UNDO_MS`), since the change it undoes
+    settles as it goes: the gallery sends a removal only then. Its ×
+    settles it at once, as the time would.
+  - **Any message's timer waits** while the pointer or focus is on it,
+    and runs again once both have left.
+  - **Messages shown at once stack** in one place, the toast provider's,
+    a confirmation above Undo's message or a refusal, and what stays
+    until closed below them: none covers another, and none replaces
+    another (ADR-090's review, finding 9).
+  - **It never covers what is pinned at the foot.** What is pinned sets
+    one offset, `--pinned-foot`, as the top bar sets `--bar-height`
+    (`client/src/layout/foot-room.ts`): Reorder's bar of chosen items,
+    and an open dialog's buttons where the dialog stands on the foot, a
+    form dialog on a phone or one as tall as its 32 px margin allows. The
+    message sits above the largest offset; a short card, a confirmation,
+    stands clear of the foot and the message stays below it.
+  - **The page makes room for it:** each message publishes its height as
+    `--message-foot` while it shows, the page's `main` gains that at its
+    foot and Reorder's bar rides above it, so a list's last row scrolls
+    clear.
+  - **Its button and its × are 44 × 44 on touch,** by the theme's
+    buttons ([Text and targets](#text-and-targets)).
+  - Home's, Items' several at once and the gallery's messages follow
+    through `UndoSnackbar`, the export's through `FootSnackbar`, and a
+    language that failed to load through the toast's stack.
 
 ### Headings and their actions
 
@@ -410,9 +481,10 @@ Each with what holds it in the code today, or the issue that will.
     Done row, Help beside the page and a link's landing (`useArrival`).
   - A stuck header sets `--stuck-header`, its own height, while it
     sticks, and 0 otherwise.
-  - A dialog's buttons and the message with Undo sit at the foot, not
-    under the bar, each with its own room
-    ([Height counts](#screen-sizes),
+  - A dialog's buttons and a message at the foot (Undo's among them) sit
+    at the foot, not under the bar, the message above the buttons and
+    any pinned bar ([Height counts](#screen-sizes),
+    [After saving](#after-saving),
     [Actions that cannot be undone](#actions-that-cannot-be-undone)).
 - A control that takes focus inside a table's scrolling box is brought
   wholly into view, never left half past the box's edge. `ListTable`
@@ -479,14 +551,58 @@ and the places #337 names, each when its trigger comes.
   (`wcag22aa`).
 - On touch a row keeps ADR-055's touch density: the row at least 44 px
   tall, and each control in it a 44 × 44 target by its padding, not a
-  bigger glyph; with a mouse, compact rows (Items' rows; #170 for the
-  rest).
-- The 44 px is the theme's touch density, held once
-  ([conventions.md, The look](conventions.md#the-look-adr-055)): a
-  select, a field, a toggle, a switch, a check box, a radio and a menu
-  entry gain it, an inline link by its padding (#170).
-- A touch check in the accessibility suite measures every target on the
-  screens it walks, beside axe's 24 px (#170).
+  bigger glyph; with a mouse, compact rows (Items' rows).
+- The 44 px is the theme's touch density, held once, each rule under
+  `TOUCH`, `@media (pointer: coarse)`, in `client/src/theme/index.ts`
+  ([conventions.md, The look](conventions.md#the-look-adr-055); ADR-090,
+  amended December 2026; #170):
+  - **A least height, never a fixed one,** so a row of two lines, or
+    Larger text, grows past it: a table's row (`MuiTableRow`), a
+    picker's option (`MuiAutocomplete`, set on its listbox, whose own
+    rule for an option would win), a menu's entry (`MuiMenuItem`), a
+    field and a select (`MuiInputBase`), and a switch's target
+    (`MuiSwitch`, its 14 px track and 20 px travel as they were; a
+    small one, as the Variants table's Active, drawn as any other, small
+    for a mouse alone, by a selector as deep as the library's own for
+    that size). A
+    button, an icon button, a chip and its ×, a check box and a radio
+    were a fingertip before, and a quick filter's width now joins its
+    height.
+  - **Six pickers** get it from the theme alone, none with a height of
+    its own: the lookup, `VariantPicker`, the time zone picker,
+    `lot-fields.tsx`, `movement-finder.tsx` and
+    `new-supplier-return-dialog.tsx`; the partner picker's own line went
+    with it. The component library gives an option 48 px below 600 and
+    36 px above, so on a tablet all of them were short. On a tablet they
+    are now 44; a phone keeps the 48, as a menu's entry does, so the
+    least height lowers nothing a phone had.
+  - **Under a mouse nothing changes:** compact rows, targets of at least
+    24 px. `pointer: coarse` reads the main pointer, so a touch laptop or
+    a tablet with a mouse can get the other density; a choice per person
+    is ADR-055's, deferred.
+  - `theme/index.test.tsx` holds each least height, and that none is set
+    outside `TOUCH`.
+- **The touch check** (`client/e2e/accessibility.spec.ts`, beside axe's
+  24 px) first proves the test's device counts as a finger,
+  `matchMedia('(pointer: coarse)')`, which `hasTouch` alone gives in
+  Chromium, WebKit and Firefox. It then measures every link, button,
+  field, select, switch, option, menu entry, check box, radio and tab, 44
+  px each way, at 820 × 1180 and 390 × 844, on Items, Stock by lot with a
+  lot row's Actions open, Reorder, New order with Supplier's list open,
+  Your account and an item's page with its Variants table (#170); and
+  that each switch's thumb sits on its track.
+  - A link inside a sentence is exempt, as WCAG 2.5.8 exempts it.
+  - Each place known to be short is one entry in the spec's
+    `KNOWN_SHORT`, with its issue, so the check passes on the branch and
+    fails on a new one:
+    - a link in a row or a card: a lot's code, "64 left · reorder at
+      100", a stock figure (#606);
+    - a sort header's label, 24 px tall (#170);
+    - Your account's See all your work, a link on its own line (#170);
+    - an item's All movements of its code, a link on its own line, 24 px
+      tall (#170).
+  - A target short on a screen the check does not walk is not found:
+    ADR-090's Deferred holds that.
 
 ## States
 
@@ -546,13 +662,13 @@ refused.
 | A field | ✓ | ✓ | ✓ | — | — | ✓ | — | ✓ | — | #566: its floated label at 14 px |
 | A select, or a picker | ✓ | ✓ | ✓ | — | ✓ | ✓ | ✓ | ✓ | — | #566: its floated label at 14 px |
 | A check box and a radio | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | — | — |
-| A switch (`MuiSwitch`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | #170: 44 px on touch |
+| A switch (`MuiSwitch`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — |
 | A chip: a status, a filter's with its ×, a quick filter | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — |
 | A tab | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — |
-| A row | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | #170: touch density, each control in it 44 px |
+| A row | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | #606: a link in a row, short on touch |
 | A tile | ✓ | ✓ | ✓ | ✓ | — | — | — | — | ✓ | — |
-| A dialog | ✓ | — | ✓ | — | — | — | ✓ | ✓ | — | #564: its buttons pinned, full screen on a phone |
-| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | #545: on a phone, above any pinned bar, with room at the list's foot |
+| A dialog | ✓ | — | ✓ | — | — | — | ✓ | ✓ | — | — |
+| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | Load more (`LoadMoreButton`) | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | — | — | #544: each list but Items, Stock, Reorder and Movements passes its failed page |
 | The opening row, a row's places or a place's lots (`aria-expanded`) | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
 | A row's Actions (`ActionsMenu`), selected while open, a choice greyed with its reason | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — |
@@ -638,15 +754,45 @@ breakpoints:
     with the page.
   - A dialog's buttons stay pinned at its foot at every height, only its
     body scrolling, since a form taller than the dialog hides them at any
-    height (#564).
-  - Below 600 px a form dialog fills the screen, its height the visible
-    screen's (`dvh`), so the phone's keyboard does not hide its buttons
-    (#564).
-  - Today only Members' Invite and Change roles do both, their form a
-    flex column inside the dialog (`invite-dialog.tsx`,
-    `change-roles-dialog.tsx`); every other form dialog puts a `<form>`
-    between the dialog and its parts, so its buttons scroll away with the
-    form.
+    height: Add item at 1366 × 768 and Receive at 890 × 626 had theirs
+    below the fold (#564, #828).
+    - It is one rule in the theme (`MuiDialog`), for every dialog and
+      none edited by hand: the `<form>` between the paper and its parts
+      is a column, so the body scrolls and the buttons stay. A dialog
+      with no form already has them in the paper itself.
+  - Below 600 px a form dialog fills the screen, by CSS at the
+    breakpoint: `100dvh`, no margin, no corners. A dialog with no form, a
+    confirmation, stays a card (ADR-090, amended December 2026; #564,
+    #567).
+    - No dialog asks the window's width itself, so its first paint is
+      right: `theme/dialog-full-screen.test.ts` fails on a
+      `fullScreen={…}` in any file. A dialog always the whole screen, the
+      lookup, Help on a phone and the image viewer, says a bare
+      `fullScreen` and draws its own paper and its own way out.
+    - A Close sits at its top, before the title (`VersionPaper`, drawn
+      once for every dialog): 44 × 44, named "Close", outside the part
+      that scrolls, so Cancel has a twin always in view. It closes as
+      Escape does, through the dialog's own `onClose`, and is off while a
+      save holds the dialog; it is shown wherever the dialog fills the
+      screen, so a desktop window narrower than 600 px has it too.
+    - A dialog that saves holds every way out while the save is on its
+      way, its Close, Escape and a click outside, by withholding its
+      `onClose` (`submitting ? undefined : close`), as Cancel is held:
+      `theme/dialog-held.test.ts` fails on one that does not (ADR-090's
+      review, finding 21).
+  - The phone's keyboard lies over the dialog, not under it: Chrome on
+    Android and Safari on an iPhone shrink only the visible part of the
+    page when it opens, so `dvh` stays and the buttons may sit beneath the
+    keys until it closes.
+    - The field typed in keeps a 24 px margin above and below it when it
+      scrolls into view, so it is never left at the keys' edge or under
+      the title.
+    - Both actions remain: the Close for Cancel, and for the main action
+      the keyboard's own key as Enter; after a quantity on an iPhone,
+      whose number pad has no Enter key, Done above the keys, then the
+      button.
+    - No browser test opens a keyboard, so it is checked by hand on a
+      phone, MC-1577.
 - **Both sides of a breakpoint:** a layout is checked just below and
   just above each one, since a slightly different scale or Split View
   tips a device over; the Duo open sits about 10 px below 900.

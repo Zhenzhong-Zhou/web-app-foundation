@@ -28,3 +28,12 @@ export type ShowToast = (
  * the hook each live apart.
  */
 export const ToastContext = createContext<ShowToast>(() => undefined);
+
+/**
+ * Where every other message at the foot is drawn: a place in the
+ * provider's stack, below its confirmation and above what stays until
+ * closed, so Undo's message, a refusal and a confirmation shown at once
+ * stack, never one over another (ADR-090's review, finding 9). None
+ * outside the provider, where a message keeps its own place.
+ */
+export const FootStackContext = createContext<HTMLElement | null>(null);

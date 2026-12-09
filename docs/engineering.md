@@ -288,7 +288,12 @@ steps; this section stays the rule.
   verify at once there: the end-to-end and browser runs share one lock
   across the folders (`scripts/one-at-a-time.mjs`, in Postgres's own
   `postgres` database, which every folder reaches), so the second waits
-  at those parts and goes on when the first is done.
+  at those parts and goes on when the first is done. A folder that
+  serves the client, a worktree of `main` for a measure included, gives
+  Vite a cache of its own (its own `cacheDir`, and `--force`): one that
+  shared the main folder's rewrote it, and the maintainer's dev server
+  failed with "Invalid hook call" until `npm run dev -- --force` (8
+  December 2026).
 - **Never switch branches in a folder a Claude Code session is working
   in** (6 November 2026): a `git switch main` there, while a session
   committed, put its commit on the local `main`. A job on `main` waits for
@@ -449,14 +454,13 @@ steps; this section stays the rule.
   Before a run that will reach a timed step, the reply says what to
   close and gives the line that marks the Mac quiet. A fix made after
   the reviews is read by the chat on the pushed branch before the
-  as-built is written. What a stop leaves for a later step goes into
-  the brief before that step runs, since a step reads the brief and
-  never `summaries.md` (6 December 2026). The words of a fix a person
-  will see are settled on a canvas row before the fixes prompt (7
-  December 2026). A fix can break what the reviews passed: on #818's
-  branch a second review, of the riskiest files after the fixes, found
-  two regressions the fixes had made and two things the first review
-  had missed. A red "Check the registry's signatures" with a
+  as-built is written. Two more of the chat's rules while a brief
+  builds, what a stop leaves for a later step and the words of a fix a
+  person will see, have their one home in the planning skill's "While
+  building" (8 December 2026, #467). A fix can break what the reviews
+  passed, so the fixes are reviewed once more
+  ([The review step](#the-review-step)). A red "Check the registry's
+  signatures" with a
   fetch error is the registry's, and its job is run again first.
 - **A file already in the repository changes by a patch, never sent
   whole** (29 October 2026; from 26 October, only a file of 600 lines or
@@ -559,7 +563,7 @@ session, on Opus at high effort, by `/review-step tmp/<branch>/brief.md
 the main session, never in a `brief-step`, because it stops for Bob's
 choices, `/doctor prompt-audit` is typed in the session, and the reviews'
 own skills start helpers of their own. Two prompts, the same command
-twice:
+twice, then a second review and a last prompt:
 
 1. **The findings.** The reviews, in this order:
    1. the walkthrough panel, `/usability-walkthrough panel <journey>`, on
@@ -596,7 +600,23 @@ twice:
    number, by their numbers. Each fix is its own commit, verified with
    `--docs` or `--quick` by what it touches ([Commits](#commits)); a
    finding left is filed as an issue ([Issues and
-   labels](#issues-and-labels)) or said in the PR. Then
+   labels](#issues-and-labels)) or said in the PR. The fixes stop
+   there, before the full verify.
+3. **The second review** (7 December 2026, standing from 8 December).
+   After the fixes and before the full verify, a reviewer that did not
+   write the fixes, another model or a fresh session, runs
+   `/code-review` on the files the fixes touched and on the branch's
+   riskiest files, which the brief names. Findings only, each marked
+   new or already found, pasted into the chat; nothing is fixed. It is
+   skipped when `/usage` is past about 70% of the week, and the pull
+   request says so. A fix can break what the reviews passed: on #818's
+   branch this review found two regressions the fixes had made and two
+   things the first review had missed, and on #863's one. The
+   repository's own `/code-review` replaces Claude Code's, so
+   `/code-review ultra` runs it and not the cloud review; that is
+   `claude ultrareview`, from a terminal, a free run while any are left.
+4. **The last prompt,** a plain prompt the chat writes: each fix Bob
+   chose from the second review, its own commit. Then
    `scripts/verify.sh` in full, the push and the PR, whose description
    names the journeys walked and their personas. The pull request opens
    before the as-built is written, since an as-built names it; and when

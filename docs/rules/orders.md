@@ -546,10 +546,12 @@ follows is what the order itself allows.
   MC-608
 - **A sale ships in parts:** a line may ship less than was ordered and a
   later shipment continues it. More than was ordered, counting what has
-  shipped, is refused, saying both figures.
+  shipped, is refused, saying both figures as the page writes them, 10
+  and not 10.0000, and nothing moves.
   [ADR-041](../adr/0041-shipping.md#decision--partial-by-default) ·
+  [ADR-090](../adr/0090-the-design-language.md#decision--quantities-in-a-dialogs-words) ·
   [test](../../server/test/shipments.e2e-spec.ts) "ships a line in parts, and a second shipment continues it" ·
-  [test](../../server/test/shipments.e2e-spec.ts) "refuses more than was ordered" ·
+  [test](../../server/test/shipments.e2e-spec.ts) "refuses more than was ordered, saying both as the page writes them, and moves nothing" ·
   [test](../../client/e2e/shipping.spec.ts) "ships a sale in two parts, by lot, and closes the order" ·
   MC-608
 - **A line closed short ships nothing more, saying so.**

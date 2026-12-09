@@ -1,15 +1,21 @@
+import {
+  autocompleteClasses,
+  dialogTitleClasses,
+  inputBaseClasses,
+  switchClasses,
+} from '@mui/material';
 import { enUS, frFR, zhCN } from '@mui/material/locale';
 import {
   createTheme,
   type Theme,
   type ThemeOptions,
 } from '@mui/material/styles';
-import { createElement } from 'react';
+import { createElement, type MouseEvent } from 'react';
 
 import { BAR_HEIGHT_VAR, STUCK_HEADER_VAR } from '../layout/use-bar-height';
 import type { Locale } from '../lib/locales';
 import { returnFocus } from '../lib/open-dialog';
-import { VersionPaper } from '../version/version-paper';
+import { PAPER_CLOSE, VersionPaper } from '../version/version-paper';
 import { type Brand, DEFAULT_BRAND } from './brand-store';
 import { scrollShades } from './cut-edge';
 import { TOUCH } from './media';
@@ -127,6 +133,16 @@ const TONE_OF_COLOR: Record<string, ToneName> = {
  */
 const mutedAsMain = (theme: Theme) => ({
   '--mui-palette-text-secondary': paletteOf(theme).text.primary,
+});
+
+/**
+ * A picker's option and a menu's entry under a finger (ADR-090, amended
+ * December 2026; S6a): 44 px on a tablet, and on a phone MUI's own 48,
+ * which a least height of 44 would lower.
+ */
+const fingertip = (theme: Theme) => ({
+  minHeight: 44,
+  [theme.breakpoints.down('sm')]: { minHeight: 48 },
 });
 
 /**
@@ -269,6 +285,36 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      */
     MuiSwitch: {
       styleOverrides: {
+        /**
+         * A fingertip under a finger (ADR-090, amended December 2026): the
+         * thumb's round target 44 px each way, where MUI draws 38, the
+         * track grown to match, its 14 px stroke and 20 px travel as they
+         * were. Least sizes, so MUI's own 58 × 38 gives way to them.
+         *
+         * A small switch is drawn as any other under a finger, small for a
+         * mouse alone. MUI sets the small size's thumb and travel a part
+         * deep in the root, which the switch base's own override cannot
+         * beat, so they are set back here as deep (ADR-090's second
+         * review, finding 2): the Variants table's Active switch kept a
+         * 24 px target, its thumb off its track.
+         */
+        root: {
+          [TOUCH]: {
+            minWidth: 64,
+            minHeight: 44,
+            padding: 15,
+            [`&.${switchClasses.sizeSmall}`]: {
+              [`& .${switchClasses.thumb}`]: { width: 20, height: 20 },
+              [`& .${switchClasses.switchBase}`]: {
+                padding: 12,
+                [`&.${switchClasses.checked}`]: {
+                  transform: 'translateX(20px)',
+                },
+              },
+            },
+          },
+        },
+        switchBase: { [TOUCH]: { padding: 12 } },
         track: ({ theme }) => ({
           backgroundColor: paletteOf(theme).surface.edge,
           opacity: 1,
@@ -327,7 +373,8 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
         root: ({ theme }) => ({
           color: paletteOf(theme).text.secondary,
           fontSize: rem(TYPE.small),
-          [TOUCH]: { minHeight: 44 },
+          // Each way: Stock's Lot was 35 px wide (the touch check).
+          [TOUCH]: { minWidth: 44, minHeight: 44 },
         }),
       },
     },
@@ -350,6 +397,10 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      */
     MuiInputBase: {
       styleOverrides: {
+        // A field and a select, whose whole box a tap focuses, a fingertip
+        // tall on touch, where a small one is 40 (ADR-090, amended
+        // December 2026); a field of several lines grows past it.
+        root: { [TOUCH]: { minHeight: 44 } },
         input: ({ ownerState }) =>
           ownerState.type === 'date' &&
           ownerState.value === '' &&
@@ -393,16 +444,64 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      * transition onExited would replace this one; none does.
      *
      * Every dialog's paper is drawn as VersionPaper, which puts the amber
-     * line at its top once this tab's saves would be refused (ADR-081).
+     * line at its top once this tab's saves would be refused (ADR-081),
+     * and holds the Close a form dialog shows on a phone, given the
+     * dialog's own onClose as Escape would call it. A dialog always the
+     * whole screen, the lookup, Help and the image viewer, draws its own
+     * paper and its own way out, so is given none.
+     *
+     * A form dialog (ADR-090, amended December 2026; #564, #567), one
+     * rule for every one, with none edited by hand:
+     *
+     * - The `<form>` between the paper and its parts is a column, as the
+     *   paper is, so its body scrolls and its buttons stay at its foot at
+     *   every height.
+     * - Below 600 px it fills the screen, by CSS, so its first paint is
+     *   right: the visible screen's height, no margin and no corners,
+     *   with the paper's Close before its title. A dialog with no form, a
+     *   confirmation, stays a card.
+     * - A field brought into view keeps room above and below it, so the
+     *   one typed in is not left at the keyboard's edge or under the
+     *   title.
      */
     MuiDialog: {
       defaultProps: {
         slotProps: {
           transition: returnFocus,
-          paper: { component: VersionPaper },
+          paper: ({ fullScreen, onClose }) => ({
+            component: VersionPaper,
+            ...(!fullScreen &&
+              onClose && {
+                onClose: (event: MouseEvent) => onClose(event, 'escapeKeyDown'),
+              }),
+          }),
         },
       },
-      styleOverrides: { paper: { borderRadius: RADIUS.dialog } },
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          borderRadius: RADIUS.dialog,
+          '& > form': {
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            flex: '1 1 auto',
+          },
+          [`& .${inputBaseClasses.input}`]: { scrollMarginBlock: 24 },
+          [theme.breakpoints.down('sm')]: {
+            '&:has(> form)': {
+              margin: 0,
+              width: '100%',
+              maxWidth: '100%',
+              height: '100dvh',
+              maxHeight: 'none',
+              borderRadius: 0,
+              [`& > .${PAPER_CLOSE}`]: { display: 'block' },
+              // The Close's 44 px from 8 px in, and 8 px between.
+              [`& .${dialogTitleClasses.root}`]: { paddingLeft: 60 },
+            },
+          },
+        }),
+      },
     },
     MuiDrawer: {
       defaultProps: { slotProps: { transition: returnFocus } },
@@ -423,6 +522,14 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
      *
      * Options under a heading are the listbox's group, named by it
      * (option-group.tsx): the lookup's kinds, the time zone's This device.
+     *
+     * An option and a menu's entry a fingertip tall on touch at every
+     * width (ADR-090, amended December 2026): MUI gives 48 px below 600
+     * and 36 above it, so a tablet's every picker was short. 44 on a
+     * tablet; a phone keeps MUI's 48, so the rule lowers nothing a phone
+     * had (S6a). At least, so an option of two lines, or Larger text,
+     * grows past it. Set on the listbox, whose own rule for an option
+     * comes after the option's and would win.
      */
     MuiAutocomplete: {
       defaultProps: {
@@ -432,11 +539,17 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
         option: ({ theme }) => ({
           '&.Mui-focused, &[aria-selected="true"]': mutedAsMain(theme),
         }),
+        listbox: ({ theme }) => ({
+          [`& .${autocompleteClasses.option}`]: { [TOUCH]: fingertip(theme) },
+        }),
       },
     },
     MuiMenuItem: {
       styleOverrides: {
-        root: ({ theme }) => ({ '&.Mui-focusVisible': mutedAsMain(theme) }),
+        root: ({ theme }) => ({
+          '&.Mui-focusVisible': mutedAsMain(theme),
+          [TOUCH]: fingertip(theme),
+        }),
       },
     },
     /**
@@ -510,6 +623,12 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
     // Every table frame that scrolls sideways shows where it cuts.
     MuiTableContainer: {
       styleOverrides: { root: ({ theme }) => scrollShades(theme) },
+    },
+    // A row a fingertip tall on touch (ADR-090, amended December 2026): a
+    // row's height is its least, as CSS draws a table, so two lines or
+    // Larger text grow it.
+    MuiTableRow: {
+      styleOverrides: { root: { [TOUCH]: { height: 44 } } },
     },
     MuiTableCell: {
       styleOverrides: {

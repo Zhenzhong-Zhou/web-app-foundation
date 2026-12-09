@@ -1,4 +1,4 @@
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -9,6 +9,7 @@ import { PasswordField } from '../components/password-field';
 import { api, hasCode } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
 import { PASSWORD_MAX_LENGTH } from '../lib/validation';
+import { SavedWord } from './saved-word';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -25,9 +26,13 @@ export function ChangePasswordForm() {
     setForm(EMPTY),
   );
 
+  // Its word goes at the next change, as a form's does: it never vouches
+  // for what is typed since.
   function update(field: keyof typeof form) {
-    return (event: { target: { value: string } }) =>
+    return (event: { target: { value: string } }) => {
       setForm((current) => ({ ...current, [field]: event.target.value }));
+      setResult(null);
+    };
   }
 
   const mismatch =
@@ -89,7 +94,6 @@ export function ChangePasswordForm() {
           {wrongPassword && <ForgottenPasswordHint />}
         </FormError>
       )}
-      {result && <Alert severity="success">{result}</Alert>}
 
       {/* Required even though the caller is signed in: without it a stolen
           session converts into a permanent takeover. The session proves
@@ -155,18 +159,26 @@ export function ChangePasswordForm() {
         slotProps={{ htmlInput: { maxLength: PASSWORD_MAX_LENGTH } }}
       />
 
-      <Button
-        type="submit"
-        disabled={submitting || mismatch || form.confirmPassword.length === 0}
-        sx={{ alignSelf: 'flex-start' }}
+      {/* What it changed, beside its button rather than above four
+          fields that stack on a phone, as Your account's other two forms
+          say theirs (ADR-090's review, finding 15). */}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
       >
-        {submitting
-          ? intl.formatMessage({
-              id: 'account.password.changing',
-              defaultMessage: 'Changing…',
-            })
-          : changePassword}
-      </Button>
+        <Button
+          type="submit"
+          disabled={submitting || mismatch || form.confirmPassword.length === 0}
+        >
+          {submitting
+            ? intl.formatMessage({
+                id: 'account.password.changing',
+                defaultMessage: 'Changing…',
+              })
+            : changePassword}
+        </Button>
+        <SavedWord said={result} />
+      </Stack>
     </Stack>
   );
 }

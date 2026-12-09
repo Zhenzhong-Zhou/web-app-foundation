@@ -12,6 +12,7 @@ import { useIntl } from 'react-intl';
 import type { WorkDetails as Details } from '../api/types.gen';
 import { useAuth } from '../auth/use-auth';
 import { api, messageFor } from '../lib/api';
+import { SavedWord } from './saved-word';
 
 const FIELDS = [
   'jobTitle',
@@ -127,14 +128,6 @@ export function WorkDetailsForm() {
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
-      {saved && (
-        <Alert severity="success">
-          {intl.formatMessage({
-            id: 'account.profile.saved',
-            defaultMessage: 'Saved.',
-          })}
-        </Alert>
-      )}
 
       <Box
         sx={{
@@ -154,11 +147,12 @@ export function WorkDetailsForm() {
             label={labels[field]}
             value={values?.[field] ?? ''}
             disabled={!values}
-            onChange={(event) =>
+            onChange={(event) => {
               setValues((current) =>
                 current ? { ...current, [field]: event.target.value } : current,
-              )
-            }
+              );
+              setSaved(false);
+            }}
             slotProps={{
               htmlInput: {
                 maxLength:
@@ -172,7 +166,13 @@ export function WorkDetailsForm() {
         ))}
       </Box>
 
-      <Box>
+      {/* What it saved and where it shows, beside the button rather than
+          above five fields that stack on a phone (ADR-090, amended
+          December 2026, R4; #543, #486). */}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}
+      >
         <Button
           type="submit"
           variant="contained"
@@ -183,7 +183,18 @@ export function WorkDetailsForm() {
             defaultMessage: 'Save details',
           })}
         </Button>
-      </Box>
+        <SavedWord
+          said={
+            saved
+              ? intl.formatMessage({
+                  id: 'account.details.saved',
+                  defaultMessage:
+                    'Your details are saved. Colleagues see them on People.',
+                })
+              : null
+          }
+        />
+      </Stack>
     </Stack>
   );
 }

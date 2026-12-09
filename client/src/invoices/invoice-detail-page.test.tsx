@@ -6,59 +6,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { InvoiceDetail } from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
+import { invoiceDetail } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { InvoiceDetailPage } from './invoice-detail-page';
 
-const DRAFT: InvoiceDetail = {
-  id: 'inv-1',
-  number: null,
-  status: 'draft',
-  orderId: 'order-1',
-  orderNumber: 'SO-000001',
-  orderReference: 'PO-ACME-1',
-  shipmentId: 'ship-1',
-  partnerId: 'partner-1',
-  partnerName: 'Northside Pharmacy',
-  currency: 'CAD',
-  invoiceDate: null,
-  dueDate: null,
-  note: null,
-  subtotal: null,
-  taxTotal: null,
-  total: null,
-  sellerName: null,
-  sellerTaxNumber: null,
-  sellerLine1: null,
-  sellerLine2: null,
-  sellerCity: null,
-  sellerRegion: null,
-  sellerPostalCode: null,
-  sellerCountry: null,
-  billToName: null,
-  billToLine1: null,
-  billToLine2: null,
-  billToCity: null,
-  billToRegion: null,
-  billToPostalCode: null,
-  billToCountry: null,
-  shipToLabel: null,
-  shipToLine1: null,
-  shipToLine2: null,
-  shipToCity: null,
-  shipToRegion: null,
-  shipToPostalCode: null,
-  shipToCountry: null,
-  issuedAt: null,
-  voidedAt: null,
-  voidReason: null,
-  lines: [],
-  taxes: null,
-  preview: null,
-  creditNotes: [],
-  language: 'en',
-  secondLanguage: null,
-};
+const DRAFT = invoiceDetail();
 
 const ISSUED: InvoiceDetail = {
   ...DRAFT,

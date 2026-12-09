@@ -56,6 +56,7 @@ import { VersionAnnouncement } from '../version/version-announcement';
 import { useNewVersion } from '../version/version-check';
 import { BAR, BAR_SX } from './bar';
 import { BarButton } from './bar-button';
+import { MESSAGE_FOOT_VAR } from './foot-room';
 import { frameWidth } from './frame';
 import { IdleGuard } from './idle-guard';
 import { LoadingBar } from './loading-bar';
@@ -736,7 +737,14 @@ function Frame() {
             maxWidth={false}
             sx={{
               maxWidth: frameWidth(location.pathname),
-              py: { xs: 2, sm: 4 },
+              pt: { xs: 2, sm: 4 },
+              // Room at the page's foot while a message shows there, so
+              // the last row scrolls clear of it (ADR-090, amended
+              // December 2026; #545).
+              pb: {
+                xs: `calc(16px + ${MESSAGE_FOOT_VAR})`,
+                sm: `calc(32px + ${MESSAGE_FOOT_VAR})`,
+              },
               '&:focus': { outline: 'none' },
             }}
           >

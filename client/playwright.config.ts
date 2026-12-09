@@ -51,7 +51,7 @@ const DEV_SERVER = Boolean(process.env.E2E_DEV_SERVER);
 
 /** The specs WebKit and Firefox run besides Chromium (projects, below). */
 const EVERY_ENGINE =
-  /(?:accessibility|document-refusals|page-frame|sign-in-return|unreadable-entries)\.spec\.ts/;
+  /(?:accessibility|document-refusals|foot-message|form-dialogs|page-frame|save-says-so|sign-in-return|unreadable-entries)\.spec\.ts/;
 
 /**
  * What the client is given, built or on the dev server: vite.config.ts
@@ -148,8 +148,11 @@ export default defineConfig({
    * two navigations at once land in each engine's order; and the page
    * frame's spec, a list's header that stays under the top bar and a table
    * too wide for its box, since sticking, scroll margins and focus's
-   * scrolling differ between engines (ADR-090, amended November 2026). On
-   * an iPhone's screen and engine, mobile.spec.
+   * scrolling differ between engines (ADR-090, amended November 2026); and
+   * the message at the foot, above a sticking bar and a dialog's buttons,
+   * and a save's word on Your account, brought into view below the bar,
+   * for the same reason (amended December 2026). On an iPhone's screen and
+   * engine, mobile.spec.
    *
    * Only specs that make their own organization, or change nothing, run in
    * more than one project: the rest share the owner's organization and fixed

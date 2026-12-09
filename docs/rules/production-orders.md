@@ -213,11 +213,13 @@ file is kept is in the [README](README.md).
   MC-R128
 - **A place short of a component cannot release the run, and nothing
   moves.** For a lot-tracked component the refusal names it and how
-  short it is, or, where expired lots there are part of the gap, how
-  many can go into the run and how many there have expired.
+  short it is, as the page writes it, 4000 and not 4000.0000, or, where
+  expired lots there are part of the gap, how many can go into the run
+  and how many there have expired.
   [ADR-039](../adr/0039-component-lots.md#decision--the-default-is-earliest-expiry-first-fefo) ·
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--picking-never-takes-an-expired-lot-by-the-one-test-of-usable-stock-r1-r2) ·
-  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release the lots cannot cover, naming the component" ·
+  [ADR-090](../adr/0090-the-design-language.md#decision--quantities-in-a-dialogs-words) ·
+  [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release the lots cannot cover, naming the component and how short as the page writes them" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses a release too little can cover, saying how many there have expired" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#if-something-is-refused-refused)

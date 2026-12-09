@@ -26,6 +26,10 @@ import type { PreferenceControl } from './preference-control';
  * anywhere until it does, after Try again in the toast that says so
  * (ADR-081).
  *
+ * `onSave` hears each choice, with whether the account then holds it, so
+ * the Account page can say "Language saved." in the language just chosen
+ * (ADR-090, amended December 2026, R4; #543).
+ *
  * `account` shows the account's own choice instead of this device's (#119).
  * An account with none chosen gets its emails in English when a colleague's
  * action sends them, while its screens follow the device; showing the
@@ -43,12 +47,18 @@ export function LanguageSelect({
   account = false,
   describedBy,
   control,
+  onSave,
 }: {
   account?: boolean;
-  /** The id of a line that says more about the choice. */
+  /** The ids of the lines that say more about the choice. */
   describedBy?: string;
   /** Opened by its row, in the account menu (#151). */
   control?: PreferenceControl;
+  /**
+   * Told at each choice: true once the account holds it, false if the
+   * language would not load or the save failed.
+   */
+  onSave?: (saved: Promise<boolean>) => void;
 }) {
   const intl = useIntl();
   const { shown, setLocale } = useLanguage();
@@ -80,15 +90,20 @@ export function LanguageSelect({
         const next = event.target.value;
         if (!isScreenLocale(next) || next === chosen) return;
 
-        void setLocale(next).then((switched) => {
-          if (!switched || !session) return;
-          void api('/account/profile', {
-            method: 'PATCH',
-            body: JSON.stringify({ locale: serverLocale(next) }),
-          })
-            .then(refresh)
-            .catch(() => undefined);
-        });
+        const saved = setLocale(next).then((switched) =>
+          switched && session
+            ? api('/account/profile', {
+                method: 'PATCH',
+                body: JSON.stringify({ locale: serverLocale(next) }),
+              })
+                .then(refresh)
+                .then(
+                  () => true,
+                  () => false,
+                )
+            : false,
+        );
+        onSave?.(saved);
       }}
     >
       {SCREEN_LOCALES.map((tag) => (
