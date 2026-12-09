@@ -529,6 +529,31 @@ file is kept is in the [README](README.md).
   never in the Activity log.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "records another party’s goods numbered BW-, an item or words with its lot or serial and its place, and no stock row, count or value changes as it is recorded, given back in parts and lost or damaged here, closed at none still here (R7, E6, Q2a)"
+- **Record borrowed goods… checks itself before anything is sent:** no
+  owner, no why, no day to give back or one already past, Other with no
+  note, and a line with nothing said of what it is, no quantity or no
+  place it is kept, each refused at its field. A line is a few words or
+  an item of ours; Kept at offers our own places, the one place chosen
+  where there is one; a retired partner is never offered. After Record,
+  the record's page opens at its number. It is on the Borrowed tab, in
+  its header and its empty state, for whoever moves stock; a role
+  without that right is told whom to ask.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "opens on From, and refuses no owner, no why, no day to give back, a line with nothing said and no quantity, each at its field, nothing sent (R7; ADR-099’s table)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "records a thing in words and an item of yours, each with how many, its lot or serial and the one place, and opens the record (R7, A6, E6; the table’s Record row)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "says whom to ask in its place, while nothing is borrowed, to a role without stock.move (#851)"
+- **Give back… and Lost or damaged here… check themselves,** a row for
+  each line still here: more than is still here is refused at its
+  quantity, saying how many are, and a row left empty stays here; Lost
+  or damaged here also needs what happened and the day the owner was
+  told, today or before. Give back… is for whoever moves stock, Lost or
+  damaged here…, under More, for whoever corrects counts; a role without
+  either is told whom to ask. After each, the page reads the record again
+  at its number.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "gives back part of a line, more than is still here refused at its quantity and nothing sent, then reads the record again at its title (R7; the table’s Give back row)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "records goods lost or damaged here under More, asking what happened and the day the owner was told, each refused at its field first (R7, E6; the table’s Lost or damaged row)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "offers no Give back… without stock.move and no Lost or damaged here without stock.adjust, each saying whom to ask (A3, #851)"
 - **Late is a borrowed record past its day to give back,** as a lent
   record is: late the day after, never on it, and only while something
   is still here. The Borrowed tab's list puts the longest late first,

@@ -120,7 +120,7 @@ function Address() {
   return <output data-testid="address">{search}</output>;
 }
 
-function renderAt(address: string) {
+function renderAt(address: string, permissions = ['stock.view']) {
   return renderWithAuth(
     <MemoryRouter initialEntries={[address]}>
       <Routes>
@@ -135,7 +135,7 @@ function renderAt(address: string) {
         />
       </Routes>
     </MemoryRouter>,
-    { permissions: ['stock.view'] },
+    { permissions },
   );
 }
 
@@ -273,6 +273,59 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
     expect(query.get('status')).toBeNull();
     expect(query.get('from')).toBeNull();
     expect(screen.getByTestId('address').textContent).toBe('?tab=borrowed');
+  });
+
+  it('offers Record borrowed goods… on the Borrowed tab to whoever moves stock, the dialog opening on From and closing on Escape (R7; ADR-099’s table)', async () => {
+    const user = userEvent.setup();
+    answer();
+    server.use(http.get('/api/v1/partners', () => HttpResponse.json([])));
+    renderAt('/lent-records?tab=borrowed', ['stock.view', 'stock.move']);
+
+    await screen.findByRole('link', { name: 'BW-000003' });
+    const open = screen.getByRole('button', {
+      name: 'Record borrowed goods…',
+    });
+    await user.click(open);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record borrowed goods',
+    });
+    expect(
+      within(dialog).getByRole('combobox', { name: 'From' }),
+    ).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    // Focus back on the button is the browser test's (step 19): jsdom runs
+    // no transition for openDialog's returnFocus.
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('says whom to ask in its place, while nothing is borrowed, to a role without stock.move (#851)', async () => {
+    answer();
+    server.use(
+      http.get('/api/v1/borrowed-records', () =>
+        HttpResponse.json({
+          entries: [],
+          nextCursor: null,
+          counts: { late: 0, soon: 0, borrowed: 0, closed: 0, all: 0 },
+        }),
+      ),
+      http.get('/api/v1/account/membership', () =>
+        HttpResponse.json({ roles: [], whomToAsk: [] }),
+      ),
+    );
+    renderAt('/lent-records?tab=borrowed');
+
+    expect(await screen.findByText(/Nothing is borrowed yet\./)).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Your role does not include recording borrowed goods.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Record borrowed goods…' }),
+    ).not.toBeInTheDocument();
   });
 });
 

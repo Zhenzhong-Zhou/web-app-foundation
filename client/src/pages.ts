@@ -201,6 +201,11 @@ export const LentRecordPage = lazyNamed(
   'LentRecordPage',
 );
 
+export const BorrowedRecordPage = lazyNamed(
+  () => import('./loans/borrowed-record-page'),
+  'BorrowedRecordPage',
+);
+
 export const RmaDetailPage = lazyNamed(
   () => import('./rmas/rma-detail-page'),
   'RmaDetailPage',

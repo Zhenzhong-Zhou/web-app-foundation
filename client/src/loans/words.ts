@@ -87,6 +87,17 @@ export function lendWord(): string {
 }
 
 /**
+ * Record borrowed goods…, the button that records another party's goods
+ * kept here (ADR-099, R7; v1's fifth board): on the Borrowed tab.
+ */
+export function recordBorrowedWord(): string {
+  return intl().formatMessage({
+    id: 'loans.recordBorrowed.open',
+    defaultMessage: 'Record borrowed goods…',
+  });
+}
+
+/**
  * A record's holder as the list names it: the partner, or "Our own people
  * · Maria, sales car".
  */

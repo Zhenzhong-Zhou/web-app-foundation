@@ -102,7 +102,12 @@ export const GUIDES = {
   inventory: {
     // Lent and borrowed's list is stock's, in Inventory's guide until a
     // guide of its own (ADR-099, R11).
-    routes: ['/inventory', '/lent-records', '/lent-records/:id'],
+    routes: [
+      '/inventory',
+      '/lent-records',
+      '/lent-records/:id',
+      '/borrowed-records/:id',
+    ],
     label: NAV_LABELS.inventory,
     sections: ['receive', 'reorder-points', 'position'],
   },

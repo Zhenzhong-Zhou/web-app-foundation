@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import {
   AccountPage,
   AuditPage,
+  BorrowedRecordPage,
   CategoriesPage,
   CreateOrderPage,
   CreditNoteDetailPage,
@@ -106,6 +107,7 @@ export const SIGNED_IN_ROUTES: SignedInRoute[] = [
   { path: '/supplier-returns/:id', page: SupplierReturnPage },
   { path: '/lent-records', page: LentAndBorrowedPage },
   { path: '/lent-records/:id', page: LentRecordPage },
+  { path: '/borrowed-records/:id', page: BorrowedRecordPage },
   { path: '/production', page: ProductionOrdersPage },
   { path: '/production/:id', page: ProductionOrderDetailPage },
 ];

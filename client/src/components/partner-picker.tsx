@@ -92,6 +92,7 @@ export function PartnerPicker({
   disabled = false,
   helperText,
   error = false,
+  autoFocus = false,
 }: {
   id: string;
   label: string;
@@ -112,6 +113,8 @@ export function PartnerPicker({
   helperText?: string;
   /** A refusal of what was chosen, said in `helperText` (WCAG 3.3.1). */
   error?: boolean;
+  /** The dialog's first field, where typing starts once it opens (#313). */
+  autoFocus?: boolean;
 }) {
   const intl = useIntl();
   const { shown, searching, waiting, autocomplete } = usePickerSearch<
@@ -289,6 +292,7 @@ export function PartnerPicker({
           required={required}
           helperText={helperText}
           error={error}
+          autoFocus={autoFocus}
         />
       )}
     />

@@ -10,15 +10,17 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import type { ReactNode } from 'react';
-import { type IntlShape, useIntl } from 'react-intl';
+import { type ReactNode, useState } from 'react';
+import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
+import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   BorrowedRecordCounts,
   BorrowedRecordPage,
   BorrowedRecordSummary,
 } from '../api/types.gen';
+import { useCan } from '../auth/permissions';
 import { CardLine } from '../components/card-line';
 import { EmptyState } from '../components/empty-state';
 import { ExportButton } from '../components/export-button';
@@ -39,6 +41,7 @@ import { rangeWords } from '../inventory/when-words';
 import { NAV_LABELS } from '../layout/navigation';
 import { withQuery } from '../lib/api';
 import { displayQuantity, formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
+import { openDialog } from '../lib/open-dialog';
 import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
@@ -52,9 +55,27 @@ import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import { LateChip } from './late';
-import { borrowedPurposeWord, borrowedStatusWord } from './words';
+import { RecordBorrowedDialog } from './record-borrowed-dialog';
+import {
+  borrowedPurposeWord,
+  borrowedStatusWord,
+  recordBorrowedWord,
+} from './words';
 
 const PAGE_SIZE = 25;
+
+/** Where Record borrowed goods… would be, to a role without stock.move (#851). */
+const NO_RECORD = defineMessages({
+  ask: {
+    id: 'loans.noRecordBorrowed.ask',
+    defaultMessage:
+      'Your role does not include recording borrowed goods. To do more, ask {names}.',
+  },
+  none: {
+    id: 'loans.noRecordBorrowed.none',
+    defaultMessage: 'Your role does not include recording borrowed goods.',
+  },
+});
 
 /**
  * The quick filters (ADR-099, R7, R8), as Lent's: All the default; Late
@@ -86,11 +107,15 @@ function queryOf(filter: BorrowedFilter) {
  * server sorts them. Its quick filters each with the records it counts, a
  * search over the number, the owner, an item, a line's words and its lot
  * or serial, the days recorded, Export, and how many it shows. Cards
- * below 600 px, the filters behind one button there (#481).
+ * below 600 px, the filters behind one button there (#481). Record
+ * borrowed goods… in its header and its empty state, for whoever moves
+ * stock; whom to ask in its place for a role without that right.
  */
 export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();
   const { key: entry } = useLocation();
+  const canRecord = useCan()('stock.move');
+  const [recording, setRecording] = useState(false);
 
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const writeAddress = useAddressWrite();
@@ -162,7 +187,15 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
             'Another party’s goods kept here, never in your stock, and when each is to be given back, the longest late first.',
         })}
         actions={
-          <ExportButton path={withQuery('/borrowed-records/export', query)} />
+          <>
+            <ExportButton path={withQuery('/borrowed-records/export', query)} />
+            {/* Its one way in (ADR-099's table; v1's fifth board). */}
+            {canRecord && (
+              <Button onClick={openDialog(() => setRecording(true))}>
+                {recordBorrowedWord()}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -280,7 +313,19 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
               )}
             </EmptyState>
           ) : (
-            <EmptyState>
+            // First use: what the tab is for, and Record borrowed goods…,
+            // or whom to ask for it.
+            <EmptyState
+              action={
+                canRecord ? (
+                  <Button onClick={openDialog(() => setRecording(true))}>
+                    {recordBorrowedWord()}
+                  </Button>
+                ) : (
+                  <WhomToAskRead {...NO_RECORD} />
+                )
+              }
+            >
               {intl.formatMessage({
                 id: 'loans.borrowed.empty',
                 defaultMessage:
@@ -309,6 +354,10 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
             )
           }
         />
+      )}
+
+      {recording && (
+        <RecordBorrowedDialog onClose={() => setRecording(false)} />
       )}
     </Stack>
   );

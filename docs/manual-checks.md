@@ -6946,6 +6946,47 @@ them: one for a partner, and one for our own people.
   once" under it, the late chip read again, History "Expected back
   moved from … to …: “…”". A day already past or the day it has is
   refused under the day. In 中文: 改期…, 新的预计取回日, 有效期至 …，早于新的预计取回日 ….
+- **MC-4618** *(R7, A6, E6; the table's rows 21 and 22)* Record
+  borrowed goods. On Lent and borrowed's Borrowed tab, press Record
+  borrowed goods…: focus on From; Escape returns focus to the button.
+  Press Record with nothing typed: "Choose whose goods they are.", "Choose
+  why the goods are here." and "Choose the day to give the goods back."
+  each under its field, focus on From, nothing saved. A retired partner
+  is not offered. Choose a supplier, To use, a day next month; type
+  "Moisture analyser, model MA-50" under What, 1, and "SN 48-2231" under
+  Lot or serial; Kept at offers our own places, none made for goods lent.
+  Add another line, choose An item of yours and an item, and 2. Record:
+  the record's page opens at its BW- number, "Recorded BW-…. Nothing has
+  entered stock."; Stock's On hand and Stock value for that item are as
+  before. The browser's Back returns to the list. A role with See what is
+  on hand alone sees no Record borrowed goods…, and, while nothing is
+  borrowed, "Your role does not include recording borrowed goods." with
+  whom to ask. In 中文: 登记借入…, 出借方, 存放位置, 批次或序列号, 到货时的状况.
+- **MC-4619** *(R7; the table's row 23)* A borrowed record's page and
+  Give back. Open the record from MC-4618: its number, Borrowed, the
+  owner as a link, why and who recorded it; Give back by, Condition on
+  arrival, Their reference and Contact; the table "What, Borrowed, Given
+  back, Lost or damaged, Still here", "SN 48-2231 · kept at Main › …"
+  under the analyser, and "Not yours: not in Stock, On hand or Stock
+  value." Press Give back…: a row for each line still here, focus on the
+  first "How many go back". Type 3 on the item's row and press Give back:
+  "Only 2 are still here. Choose no more than that." under it, nothing
+  saved. Type 1: the page reads Given back 1, focus on its number,
+  History "Gave back 1 of …". Give back the rest: the record reads
+  Closed, and Give back… is gone. A record past its day reads "… days
+  late" in its header. In 中文: 归还…, 这次归还多少, 已归还, 仍在我方.
+- **MC-4620** *(R7, E6, A3; the table's row 24)* Lost or damaged here.
+  As the demo Owner, on a borrowed record, More, then Lost or damaged
+  here…: a row for each line still here, focus on the first How many.
+  Type 1 and press Save: "Say what happened, …" under What happened and
+  "Choose the day … was told." under Owner told on, nothing saved; a day
+  after today is refused too. Type what happened and today: the page
+  reads Lost or damaged 1, History "Lost or damaged here, 1 of …: “…”;
+  owner told …". A role with Move stock but not Correct counts sees no
+  More, and "Your role does not include recording borrowed goods lost or
+  damaged here." with whom to ask; one with See what is on hand alone
+  sees no Give back… either, and "Your role does not include giving
+  borrowed goods back." In 中文: 在我方丢失或损坏…, 发生了什么, 告知物主的日期.
 - **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
   lent and borrowed records. With a lent record late and a borrowed
   record late, open Home: the red panel reads "1 lent record late back"
@@ -10250,3 +10291,5 @@ first.
   MC-4611 to MC-4613 added; MC-4608 now opens the paper by Print.
 - 2026-12-09: ADR-099, Take back, Close, Move the day and the undos:
   MC-4614 to MC-4617 added.
+- 2026-12-09: ADR-099, Record borrowed goods, a borrowed record's page,
+  Give back and Lost or damaged here: MC-4618 to MC-4620 added.
