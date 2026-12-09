@@ -60,9 +60,12 @@ function write(property: string) {
 }
 
 /**
- * The room `element` takes at the foot, measured now, then again as it or
- * the window changes size and as the page scrolls, which moves a bar that
- * sticks only once the list's end comes up; given back when it goes.
+ * The room `element` takes at the foot, measured now, then again as it
+ * changes size; given back when it goes. Something pinned is measured too
+ * as the window changes size and as the page scrolls, which moves a bar
+ * that sticks only once the list's end comes up. A message's room is its
+ * own height alone, so it is read only as that changes (ADR-090's review,
+ * finding 6): the provider's stack is on every page.
  */
 function useRoom(
   property: string,
@@ -81,12 +84,17 @@ function useRoom(
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(element);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, { passive: true });
+    const followsTheWindow = property === PINNED;
+    if (followsTheWindow) {
+      window.addEventListener('resize', update);
+      window.addEventListener('scroll', update, { passive: true });
+    }
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update);
+      if (followsTheWindow) {
+        window.removeEventListener('resize', update);
+        window.removeEventListener('scroll', update);
+      }
       own.delete(update);
       write(property);
     };
