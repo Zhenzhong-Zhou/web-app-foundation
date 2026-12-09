@@ -1689,3 +1689,140 @@ is a browser test but row 8, which is the manual check.
   and the second review → the as-built and the pull request, closing
   #543, #545, #564 and #700, with #160 if R8 is built, and part of
   #170, #567, #467 and #653.
+
+## Amendment (December 2026) — as built (#863)
+
+`adr-090-phone-pieces`, built on 8 December 2026 from its brief in
+`tmp/adr-090-phone-pieces/`, version 2: steps 3 to 14 in a row, then
+the reviews; 32 commits and this as-built, pull request #863. Where
+building settled or changed what the amendment above, "the shared
+pieces a phone meets", decided:
+
+### The requirements, each marked
+
+| R | Now |
+| --- | --- |
+| R1 | Met (e8ee72d2, 6536ee8e, df1da34c): this amendment and the handoff first; the design language in line with what was built; the conventions and `.claude/rules/ui.md` name the new shared pieces |
+| R2 | Met: the canvas row "States v2", four boards, confirmed on 8 December before the code |
+| R3 | Met, with Undo's message changed (32f8be61, ad52fc87, 3978692e, ebdff7bb, 6511c06e, 8db014f4, eeac7c0f, 7175d8a4): see The message, below |
+| R4 | Met, wider than drawn (15f03b2f, e4abb5b0, 54f22203, 2c58b97a): the name's Save and Change password say so too; see A save says so |
+| R5 | Met (7a595cc1, 9f09ac36, e6651b23): 68 form dialogs pinned by the theme, none edited for it; the Close drawn once; four dialogs that left their way out open during a save now hold it; MC-1577 walked on an iPhone on 8 December |
+| R6 | Met, changed by S6a (fbe1af92, 98b4ade3, ad2b0087): a phone keeps the library's 48 px for a menu's entry and a picker's option |
+| R7 | Met (fbe1af92, ad2b0087): before the theme's change the check failed in all three browsers on fields and selects of 40 px, menu entries of 36 and a quick filter 35 px wide |
+| R8 | Met, wider than planned (dbab86fc, aefdb9fb, ee577c11, 1d9e8d8b, 7a04cd2d, 413ef498): 12 dialogs and 14 server refusals, each held by a rule; an order's History left (#796) |
+| R9 | Met (500c93c7) |
+| R10 | Met: the panel on `buy` and `join` by touch, two reviews, 16 pairs of pictures in #863 |
+
+### Decided while building
+
+- **S4a, the server's refusals:** the four step 10 found, two from the
+  first review and four more a scan found, each written by
+  `readableQuantity`; then a guard,
+  `server/src/i18n/quantity-in-words.spec.ts`, that reads every
+  catalogue message, finds each placeholder named as a quantity, and
+  fails where a call gives it a value no helper wrote. Credit's two
+  "left to credit" messages hold money and are listed in it with that
+  reason. A refusal writes "12000", not "12,000": `readableQuantity`
+  trims and does not group, as Receive's refusal has since 98ce0263.
+- **S5a, Undo's message:** the one message with an action that still
+  leaves on its own, since the change it undoes settles when it goes (a
+  removed picture is deleted then). One length, 10 seconds, for Home,
+  Items and the gallery, which had 8, 10 and 5; held under focus or the
+  pointer; and every message's Close, which settles at once.
+- **S6a, a phone's rows:** a least height lowers nothing. At 390 × 844
+  each piece the theme sets was measured on `main` and on the branch,
+  and the larger kept: a menu's entry and a picker's option 48 px, a
+  field and a select 44 (40 on `main`), a switch 64 × 44 (58 × 38).
+- **S8a and S9a, the reviews' fixes:** 16 commits after the first
+  review and 5 after the second, each with a test that failed first.
+
+### What building settled
+
+- **The message:** `FootSnackbar`
+  (`client/src/components/foot-snackbar.tsx`) draws every message at
+  the foot, Undo's and the export's refusal among them, in the
+  provider's one stack, so two shown at once stand one above the other
+  (finding 9). What is pinned sets one offset, `--pinned-foot`, by its
+  height (`client/src/layout/foot-room.ts`): Reorder's bar, and a
+  dialog's buttons where the dialog stands on the foot. Each message
+  gives its height as `--message-foot`, the room the page gains at its
+  foot, without which an order's last Receive sat out of reach under a
+  message that now stays. Nothing is measured on a scroll (findings 6
+  to 8). The export's refusal is now a plain message: 4 seconds, held
+  under focus or the pointer.
+- **Home's Undo:** the stack moved it after the page, so Tab no longer
+  met it next (the second review's finding 1). Dismiss now puts focus
+  on it, as Items and the gallery do, by `flushSync`, since Home is held
+  at its recorded effects (#720); its Close or its time sends focus to
+  the greeting when focus was in the message or nowhere.
+- **A save's word:** `SavedWord` (`client/src/account/saved-word.tsx`),
+  a status region there before the save, brought into view below the
+  top bar and 24 px above the screen's foot. Language comes first on
+  Your account (finding 1), and a refused Save says why just above the
+  name (finding 5). The words built: "Language saved.", "Your name is
+  saved.", "Your details are saved. Colleagues see them on People." and
+  Change password's own; in Chinese People is 同事 and the sentence
+  您的资料已保存。同事会在“同事”页面看到。, as the catalogue words them, not
+  the board's 人员. A word goes at the next change to its form. A failed
+  language save still says nothing.
+- **A form dialog:** the theme makes a form that is the paper's child a
+  column; below 600 px a paper that holds a form fills the screen by
+  `:has(> form)`. The Close sits in `VersionPaper`, 44 × 44, and closes
+  as Escape does; it follows the width, so a desktop window narrower
+  than 600 px shows it too. Under a mouse a dialog taller than its
+  window scrolls its body, not itself. A guard
+  (`client/src/theme/dialog-full-screen.test.ts`) refuses `fullScreen`
+  from the window's width, and another
+  (`client/src/theme/dialog-held.test.ts`) a dialog that saves with its
+  `onClose` live. "Name items in …?" has no form, so it is a card on a
+  phone now, as a confirmation is. The fields keep a 24 px scroll
+  margin.
+- **Firefox 114 to 120** do not read `:has()`: there a phone's form
+  dialog stays a card, its buttons still pinned. Left as it falls back
+  (the first review's 28).
+- **Touch in the browser tests:** `hasTouch` alone gives a coarse
+  pointer in Chromium, WebKit and Firefox, so `client/e2e/home.spec.ts`'s
+  `isMobile` and its comment are out of date. The touch check lists its
+  known short places with their issues: the links in rows and cards
+  (#606), the sort headers' labels, Your account's "See all your work"
+  and an item's "All movements of …" (#170).
+- **Quantities in dialogs:** the lint rule `foundation/no-padded-quantity`
+  refused 27 places in 12 files on the old code, four dialogs beyond the
+  brief's among them. It does not see a quantity a function returns
+  before it is read. Move and Move to another lot share one subtitle,
+  the place by its path, and in Chinese "，现有 24 个" without "——".
+  Pages outside dialogs, a run's cost and a recipe's lines, still show
+  four places (#861).
+- **The reviews:** 30 findings, then a second review of the 43 files the
+  fixes touched and the riskiest four, in a session that had not
+  written them: 5 findings, one a regression the fixes made, all fixed.
+  Left: the first review's 10, 11, 20 and 28. Filed: #859 to #862.
+  `/code-review ultra` ran the repository's own `/code-review`, which
+  replaces Claude Code's; the cloud review is `claude ultrareview`, from
+  a terminal.
+- **A copy of the client served from a worktree** shares the main
+  folder's Vite cache unless it has its own: one served for S6a's
+  measures rewrote it, and the maintainer's dev server failed with
+  "Invalid hook call" until `npm run dev -- --force`. Written into
+  `docs/engineering.md`.
+- **Time:** steps 3 to 12 took 165 minutes of the 203 guessed, step 14
+  6; the reviews 15 minutes, their fixes 92, the second review about
+  25, and the last prompt 92 with the full verify's 32. About 6 hours
+  35 against 6 hours 30 guessed. Steps 7, 9 and 12 wrote 50 to 65
+  minutes in their summaries where the loop's clock said 30, 18 and 14.
+- **The full verify on 2c58b97a,** 32 minutes: the server's 700 unit
+  and 1,868 end-to-end tests, the client's 2,232 unit and 1,039
+  Playwright, 254 in Linux Firefox and 254 in Linux WebKit, cut-text
+  66, scripts 296; nothing flaky, skipped or retried.
+
+### After the merge
+
+`/triage` comments on #170 (what is left: the known short places
+above), #798 (its four places done, its next step and two other parts
+open), #486 ("Saved." done), #857 (item 8 done) and #796 (History's
+quantities are the server's, `server/src/core/audit/audit-words.ts`);
+files S3a's density choice, `later`, with its trigger; and adds the
+line on `home.spec.ts`'s `isMobile`. The planning skill changed in
+500c93c7, so it is packed from `main`, uploaded, and the prompts of
+`evals.md` walked whose Covers lines name sections 4, 5, 6 and 9, with
+prompt 1.

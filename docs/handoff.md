@@ -41,8 +41,13 @@ On 8 December 2026:
   `dvh` does not change, so the ADR's sentence is corrected. Its
   riders: the second review after the fixes, the planning skill's
   `evals.md`, and one home for four lessons ([#467]). No API change
-  and no migration. **Left:** its build, from step 2 of
-  `tmp/adr-090-phone-pieces/brief.md`. **Next:** branch 3 of
+  and no migration. Built on 8 December, 33 commits with the as-built,
+  pull request [#863]; the full verify passed on 2c58b97a. The reviews
+  found 30 and the second review 5, one a regression the fixes made;
+  filed [#859] to [#862]. Building settled a phone's menu entries and
+  options at 48 px, Undo's message keeping a timer of 10 s with a
+  Close, and 14 server refusals held by a guard. **Left:** the merge
+  and what follows it (Still to do, by hand). **Next:** branch 3 of
   December's plan.
 - **The Chinese words for a Location and a Site** ([#837]), with
   [ADR-054's amendment and its as-built](adr/0054-languages.md):
@@ -273,8 +278,8 @@ On 8 December 2026:
   says a branch's dependency step, a one-line edit for the next
   triage.
 - **Drawn on the canvas and not built:** the row "States v2", four
-  boards and a note, confirmed on 8 December, waits for branch 2b,
-  `adr-090-phone-pieces`; "States v1" stays as its history. The row
+  boards and a note, confirmed on 8 December, is built by branch 2b
+  ([#863]); "States v1" stays as its history. The row
   "The word for
   Location v1", one board and a note, confirmed on 6 December, is
   built by [#837]'s branch ([#858]). The row "Orders v16",
@@ -1097,6 +1102,16 @@ On 8 December 2026:
   maintainer's own organization invited again, the other
   organizations' people when they ask, and the test uploads emptied
   from the files bucket, the backups' bucket left alone.
+- **Before and after [#863]'s merge,** owed on 9 December: its 16
+  pairs of pictures each in its cell and its checks read; the merge, as
+  a merge commit; `main`'s CI and Deploy read green, the live site
+  naming the merge commit at API revision 8; the prune, the branch's
+  `summaries.md`, `review.md` and `brief.md` kept in the ignored
+  `tmp/from-090-phone/`, then the clean-up; the planning skill packed
+  from `main`, uploaded and its prompts walked (the as-built names
+  which); Project knowledge re-synced; and `/triage`, with the comments
+  and the issue ADR-090's as-built lists. MC-1426 is still to walk in
+  中文.
 - **After [#858]'s merge,** done on 8 December: its 11 pairs of
   pictures each in its cell and its checks read; the merge, as a merge
   commit (9e4dff93); `main`'s CI (48131060110) and Deploy
@@ -1478,7 +1493,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 1 | Expired lots with the pick list, ADR-097: built, [#801] (Where things stand) | [#333], [#670], [#156] | 2 and 3 December |
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
-| 2b | The shared pieces a phone meets, ADR-090 amended, planned on 8 December (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities, which may drop | [#543], [#564], [#170], [#160] | 8 to 10 December |
+| 2b | The shared pieces a phone meets, ADR-090 amended: built, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 and 9 December |
 | 3 | Out and expected back: lent, at a show, out for repair, and goods borrowed | none filed | 10 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
@@ -2189,3 +2204,6 @@ Not repeated here; each list has one home:
 [#856]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/856
 [#857]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/857
 [#858]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/858
+[#859]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/859
+[#862]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/862
+[#863]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/863

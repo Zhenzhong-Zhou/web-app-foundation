@@ -288,7 +288,12 @@ steps; this section stays the rule.
   verify at once there: the end-to-end and browser runs share one lock
   across the folders (`scripts/one-at-a-time.mjs`, in Postgres's own
   `postgres` database, which every folder reaches), so the second waits
-  at those parts and goes on when the first is done.
+  at those parts and goes on when the first is done. A folder that
+  serves the client, a worktree of `main` for a measure included, gives
+  Vite a cache of its own (its own `cacheDir`, and `--force`): one that
+  shared the main folder's rewrote it, and the maintainer's dev server
+  failed with "Invalid hook call" until `npm run dev -- --force` (8
+  December 2026).
 - **Never switch branches in a folder a Claude Code session is working
   in** (6 November 2026): a `git switch main` there, while a session
   committed, put its commit on the local `main`. A job on `main` waits for
@@ -606,7 +611,10 @@ twice, then a second review and a last prompt:
    skipped when `/usage` is past about 70% of the week, and the pull
    request says so. A fix can break what the reviews passed: on #818's
    branch this review found two regressions the fixes had made and two
-   things the first review had missed.
+   things the first review had missed, and on #863's one. The
+   repository's own `/code-review` replaces Claude Code's, so
+   `/code-review ultra` runs it and not the cloud review; that is
+   `claude ultrareview`, from a terminal, a free run while any are left.
 4. **The last prompt,** a plain prompt the chat writes: each fix Bob
    chose from the second review, its own commit. Then
    `scripts/verify.sh` in full, the push and the PR, whose description

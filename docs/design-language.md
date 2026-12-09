@@ -337,7 +337,9 @@ Each with what holds it in the code today, or the issue that will.
   gone, as after Move in Items.
 - Its timer waits while focus or the pointer is on it, and runs again
   once both have left (`FootSnackbar`, every message's). Undo's message
-  keeps the time its caller gives it.
+  is the one with an action that still leaves on its own, after 10 s,
+  since the change it undoes settles when it goes; its Close, every
+  message's, settles at once.
 
 ### Unsaved work
 
@@ -666,7 +668,7 @@ refused.
 | A row | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | #606: a link in a row, short on touch |
 | A tile | ✓ | ✓ | ✓ | ✓ | — | — | — | — | ✓ | — |
 | A dialog | ✓ | — | ✓ | — | — | — | ✓ | ✓ | — | — |
-| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | No issue yet: it keeps its caller's time and has no ×, where a toast with a button stays until used or closed |
+| The message with Undo (`UndoSnackbar`) | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | — |
 | Load more (`LoadMoreButton`) | ✓ | ✓ | ✓ | ✓ | — | — | ✓ | — | — | #544: each list but Items, Stock, Reorder and Movements passes its failed page |
 | The opening row, a row's places or a place's lots (`aria-expanded`) | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
 | A row's Actions (`ActionsMenu`), selected while open, a choice greyed with its reason | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — |
