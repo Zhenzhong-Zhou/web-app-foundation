@@ -137,6 +137,7 @@ test('Reorder with the tick bar showing: the message after a run planned sits ab
   freshOrg,
 }) => {
   await reorderScene(freshOrg.api);
+  await page.clock.install();
   await signInAs(page, freshOrg.api);
   await page.goto('/inventory?tab=reorder');
 
@@ -150,24 +151,37 @@ test('Reorder with the tick bar showing: the message after a run planned sits ab
     .getByRole('option', { name: 'E2E Shelf A2', exact: true })
     .and(page.locator('[data-value]'))
     .click();
-  await dialog.getByRole('button', { name: 'Plan run' }).click();
-  await expect(dialog).toBeHidden();
-
   const message = page.getByRole('status').filter({ hasText: 'Run planned' });
-  await expect(message).toBeVisible();
-  // Held while focus is on it, so its 4 seconds wait for the measures.
-  await message.getByRole('button', { name: 'Close' }).focus();
+  // The clock held, a moment on, so the message's 4 seconds run only as
+  // the test moves them, however slow the machine: six at once, they ran
+  // out before the measures under the focus that was to hold them.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2_000);
+  await dialog.getByRole('button', { name: 'Plan run' }).click();
+  // Moved on in steps until the dialog has gone and the message shows:
+  // a step past it at most, well short of the 4 seconds.
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(100);
+      return (await dialog.isHidden()) && (await message.isVisible());
+    })
+    .toBe(true);
   await expect(bar(page)).toBeVisible();
   await expect.poll(() => above(message, bar(page))).toBe(true);
 
   // At the list's end, its last card clear of the message above the bar.
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight),
-  );
+  // Scrolled there at each look: the list read again after the run was
+  // planned can land after a first scroll and grow the page under it.
   const last = page
     .getByRole('listitem')
     .filter({ has: page.getByRole('link', { name: /^E2E / }) })
     .last();
-  await expect.poll(() => above(last, message)).toBe(true);
+  await expect
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight),
+      );
+      return above(last, message);
+    })
+    .toBe(true);
   await expect.poll(() => above(message, bar(page))).toBe(true);
 });
