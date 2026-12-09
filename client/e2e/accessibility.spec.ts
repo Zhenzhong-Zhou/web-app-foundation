@@ -2107,6 +2107,12 @@ const KNOWN_SHORT: KnownShort[] = [
     is: (target) =>
       target.kind === 'link' && target.name === 'See all your work',
   },
+  {
+    what: 'an item’s All movements of its code, a link on its own line',
+    issue: 170,
+    is: (target) =>
+      target.kind === 'link' && target.name.startsWith('All movements of '),
+  },
 ];
 
 /**
@@ -2239,7 +2245,8 @@ async function shortOnTouch(page: Page): Promise<string[]> {
 /** A screen the touch check walks, and what it opens there. */
 interface TouchPlace {
   name: string;
-  path: string;
+  /** The page, or how it is found from the seed. */
+  path: string | ((seeded: Seed) => string);
   ready: (page: Page) => Locator;
   /** Opened after the page is measured, then measured again. */
   open?: (page: Page) => Promise<Locator>;
@@ -2247,6 +2254,31 @@ interface TouchPlace {
   more?: (api: APIRequestContext) => Promise<void>;
   /** A target of two lines, which grows past the least height. */
   taller?: (page: Page) => Locator;
+}
+
+/**
+ * Each switch shown whose thumb is off its track, one line each: its
+ * thumb's centre outside the track's box, as a small switch's was on
+ * touch while MUI's own small size beat the theme's (ADR-090's second
+ * review, finding 2).
+ */
+async function thumbsOffTrack(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('.MuiSwitch-root')].flatMap((root) => {
+      const thumb = root.querySelector('.MuiSwitch-thumb');
+      const track = root.querySelector('.MuiSwitch-track');
+      if (!thumb || !track) return [];
+      const t = thumb.getBoundingClientRect();
+      const k = track.getBoundingClientRect();
+      if (t.width <= 1) return [];
+      const [x, y] = [t.x + t.width / 2, t.y + t.height / 2];
+      return x >= k.left && x <= k.right && y >= k.top && y <= k.bottom
+        ? []
+        : [
+            `${root.querySelector('input')?.getAttribute('aria-label')}: thumb at ${Math.round(x - k.left)}, ${Math.round(y - k.top)} of a ${Math.round(k.width)} × ${Math.round(k.height)} track`,
+          ];
+    }),
+  );
 }
 
 /** A supplier's name long enough to wrap in a picker at either size. */
@@ -2294,6 +2326,11 @@ const TOUCH_PLACES: TouchPlace[] = [
     taller: (page) => page.getByRole('option', { name: LONG_SUPPLIER }),
   },
   { name: 'Your account', path: '/account', ready: heading },
+  {
+    name: 'An item’s Variants table, its small Active switch',
+    path: (seeded) => `/items/${seeded.productId}`,
+    ready: (page) => page.getByRole('switch', { name: /^Active: / }),
+  },
 ];
 
 test.describe('the touch check: every target 44 px under a finger', () => {
@@ -2307,10 +2344,12 @@ test.describe('the touch check: every target 44 px under a finger', () => {
       for (const place of TOUCH_PLACES) {
         test(place.name, async ({ page, freshOrg }) => {
           test.setTimeout(60_000);
-          await seed(freshOrg.api, freshOrg.email);
+          const seeded = await seed(freshOrg.api, freshOrg.email);
           await place.more?.(freshOrg.api);
           await signInAs(page, freshOrg.api);
-          await page.goto(place.path);
+          await page.goto(
+            typeof place.path === 'string' ? place.path : place.path(seeded),
+          );
           await expect(place.ready(page)).toBeVisible();
 
           // The device counts as a finger, or the check measures nothing.
@@ -2324,6 +2363,7 @@ test.describe('the touch check: every target 44 px under a finger', () => {
             short.push(...(await shortOnTouch(page)));
           }
           expect(short).toEqual([]);
+          expect(await thumbsOffTrack(page)).toEqual([]);
           if (place.taller) {
             const box = await place.taller(page).boundingBox();
             expect(box?.height).toBeGreaterThan(FINGERTIP);

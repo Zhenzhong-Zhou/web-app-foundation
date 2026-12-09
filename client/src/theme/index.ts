@@ -2,6 +2,7 @@ import {
   autocompleteClasses,
   dialogTitleClasses,
   inputBaseClasses,
+  switchClasses,
 } from '@mui/material';
 import { enUS, frFR, zhCN } from '@mui/material/locale';
 import {
@@ -289,8 +290,30 @@ const optionsFor = (brand: Brand, locale: Locale): ThemeOptions => ({
          * thumb's round target 44 px each way, where MUI draws 38, the
          * track grown to match, its 14 px stroke and 20 px travel as they
          * were. Least sizes, so MUI's own 58 × 38 gives way to them.
+         *
+         * A small switch is drawn as any other under a finger, small for a
+         * mouse alone. MUI sets the small size's thumb and travel a part
+         * deep in the root, which the switch base's own override cannot
+         * beat, so they are set back here as deep (ADR-090's second
+         * review, finding 2): the Variants table's Active switch kept a
+         * 24 px target, its thumb off its track.
          */
-        root: { [TOUCH]: { minWidth: 64, minHeight: 44, padding: 15 } },
+        root: {
+          [TOUCH]: {
+            minWidth: 64,
+            minHeight: 44,
+            padding: 15,
+            [`&.${switchClasses.sizeSmall}`]: {
+              [`& .${switchClasses.thumb}`]: { width: 20, height: 20 },
+              [`& .${switchClasses.switchBase}`]: {
+                padding: 12,
+                [`&.${switchClasses.checked}`]: {
+                  transform: 'translateX(20px)',
+                },
+              },
+            },
+          },
+        },
         switchBase: { [TOUCH]: { padding: 12 } },
         track: ({ theme }) => ({
           backgroundColor: paletteOf(theme).surface.edge,

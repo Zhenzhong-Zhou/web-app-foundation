@@ -2667,7 +2667,9 @@ Paper is checked first because it must not change at all.
   (Inventory's Expiring soon, Stock's Lot as wide as it is tall), a
   check box and a radio (Reorder's ticks), table actions, a table's
   row, a field and a select (Items' Search and Category, Your account's
-  Language), a switch (Add item's Track lot numbers), a menu's entry
+  Language), a switch (Add item's Track lot numbers, and an item's
+  Variants table's Active, small with a mouse, its thumb on its track
+  each way it is set), a menu's entry
   (a lot row's Actions) and every picker's options on a tablet as on a
   phone (New order's Supplier, open, a long name's option taller over
   two lines), are at least 44px tall, set once in the theme, a menu's
@@ -9962,3 +9964,6 @@ first.
 - 2026-12-08: ADR-090's second review (finding 1), Dismiss on Home's
   welcome puts focus on Undo, and Undo's × or its time sends it to the
   greeting: MC-3207 reworded.
+- 2026-12-08: ADR-090's second review (finding 2), an item's Variants
+  table's small Active switch is any switch's size on touch, its thumb
+  on its track: MC-1542 extended.

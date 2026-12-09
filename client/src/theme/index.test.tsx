@@ -4,6 +4,7 @@ import {
   Menu,
   MenuItem,
   Switch,
+  switchClasses,
   TextField,
 } from '@mui/material';
 import {
@@ -358,5 +359,28 @@ describe('the least heights on touch', () => {
     expect(sizesIn(overrideOf('MuiSwitch', 'switchBase'))).toEqual([
       { path: [TOUCH], key: 'padding', value: 12 },
     ]);
+  });
+
+  // MUI's small size sets its thumb and its button a part deep in its
+  // root, which the switch base's own override cannot beat: the Variants
+  // table's Active switch kept a 24 px target, its thumb off its track.
+  it('draws a small switch as any other under a finger, its thumb on its track', () => {
+    const touch = overrideOf('MuiSwitch', 'root')[TOUCH] as Style;
+    const small = touch[`&.${switchClasses.sizeSmall}`] as Style | undefined;
+    expect(small).toBeDefined();
+    const thumb = small![`& .${switchClasses.thumb}`] as Style;
+    const base = small![`& .${switchClasses.switchBase}`] as Style;
+    const padding = base.padding as number;
+    const size = thumb.height as number;
+
+    expect(thumb.width).toBe(size);
+    // The target, 44 px each way.
+    expect(padding * 2 + size).toBe(44);
+    // The thumb's centre at the track's, half the root's least height.
+    expect(padding + size / 2).toBe((touch.minHeight as number) / 2);
+    // On, it travels the track's length, as any switch's thumb does.
+    expect(base[`&.${switchClasses.checked}`]).toEqual({
+      transform: 'translateX(20px)',
+    });
   });
 });

@@ -559,7 +559,10 @@ and the places #337 names, each when its trigger comes.
     picker's option (`MuiAutocomplete`, set on its listbox, whose own
     rule for an option would win), a menu's entry (`MuiMenuItem`), a
     field and a select (`MuiInputBase`), and a switch's target
-    (`MuiSwitch`, its 14 px track and 20 px travel as they were). A
+    (`MuiSwitch`, its 14 px track and 20 px travel as they were; a
+    small one, as the Variants table's Active, drawn as any other, small
+    for a mouse alone, by a selector as deep as the library's own for
+    that size). A
     button, an icon button, a chip and its ×, a check box and a radio
     were a fingertip before, and a quick filter's width now joins its
     height.
@@ -583,8 +586,9 @@ and the places #337 names, each when its trigger comes.
   Chromium, WebKit and Firefox. It then measures every link, button,
   field, select, switch, option, menu entry, check box, radio and tab, 44
   px each way, at 820 × 1180 and 390 × 844, on Items, Stock by lot with a
-  lot row's Actions open, Reorder, New order with Supplier's list open
-  and Your account (#170).
+  lot row's Actions open, Reorder, New order with Supplier's list open,
+  Your account and an item's page with its Variants table (#170); and
+  that each switch's thumb sits on its track.
   - A link inside a sentence is exempt, as WCAG 2.5.8 exempts it.
   - Each place known to be short is one entry in the spec's
     `KNOWN_SHORT`, with its issue, so the check passes on the branch and
@@ -592,7 +596,9 @@ and the places #337 names, each when its trigger comes.
     - a link in a row or a card: a lot's code, "64 left · reorder at
       100", a stock figure (#606);
     - a sort header's label, 24 px tall (#170);
-    - Your account's See all your work, a link on its own line (#170).
+    - Your account's See all your work, a link on its own line (#170);
+    - an item's All movements of its code, a link on its own line, 24 px
+      tall (#170).
   - A target short on a screen the check does not walk is not found:
     ADR-090's Deferred holds that.
 
