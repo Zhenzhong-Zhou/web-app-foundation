@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { SHIP_BACK_UNDONE } from '../../common/movement-reasons';
@@ -19,12 +19,17 @@ import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { refuseHolderPlaces } from '../locations/holder-places';
 import { loadOrder, lockOrderCodes } from '../orders/load-order';
-import { holdsSql, inVariantOrder } from '../stock/availability';
+import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
+import {
+  heldInTheWay,
+  issuedInTheWay,
+  placeNamed,
+  shelfShort,
+} from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
-import { issuedByPlace, usableByItem } from '../stock/usable-stock';
 import { movementsReversed } from '../stock/valuation';
 import type {
   ShipBackDetailsDto,
@@ -763,65 +768,13 @@ async function named(
   }));
 }
 
-/** The codes the picks take, each once, as a parenthesised list. */
-function variantsOf(picks: Pick[]): SQL {
-  return sql`(${sql.join(
-    [...new Set(picks.map((pick) => pick.variantId))].map(uuid),
-    sql`, `,
-  )})`;
-}
-
-/** The picks as a VALUES list, every table aliased by the caller. */
-function picksSql(picks: Pick[]): SQL {
-  return sql.join(
-    picks.map(
-      (pick) =>
-        sql`(${pick.variantId}::uuid, ${pick.sku}, ${pick.lotId}::uuid, ${pick.lotCode}::text, ${pick.locationId}::uuid, ${pick.quantity}::numeric)`,
-    ),
-    sql`, `,
-  );
-}
-
-/** A place as a refusal names it: its path (design language, "Numbers"). */
-async function placeNamed(
-  tx: Transaction,
-  organizationId: string,
-  locationId: string,
-): Promise<string> {
-  const seen = await placesSeen(tx, organizationId, [locationId], true);
-  const { locationName, locationPath } = seen(locationId);
-  return [...locationPath, locationName ?? ''].join(' › ');
-}
-
 /** Refused where a shelf holds less than it is asked for (R3). */
 async function assertShelves(
   tx: Transaction,
   organizationId: string,
   picks: Pick[],
 ): Promise<void> {
-  if (!picks.length) return;
-  const org = uuid(organizationId);
-  const { rows } = await tx.execute<{
-    sku: string;
-    lot_code: string | null;
-    location_id: string;
-    on_hand: string;
-    quantity: string;
-  }>(sql`
-    select p.sku, p.lot_code, p.location_id,
-      coalesce(sl.quantity, 0)::numeric(18, 4)::text as on_hand,
-      p.quantity::numeric(18, 4)::text as quantity
-    from (values ${picksSql(picks)})
-      as p(variant_id, sku, lot_id, lot_code, location_id, quantity)
-    left join stock_levels sl
-      on sl.organization_id = ${org}
-      and sl.variant_id = p.variant_id
-      and sl.location_id = p.location_id
-      and sl.lot_id is not distinct from p.lot_id
-    where coalesce(sl.quantity, 0) < p.quantity
-    limit 1
-  `);
-  const [short] = rows;
+  const short = await shelfShort(tx, organizationId, picks);
   if (!short) return;
   throw new ConflictException(
     t(
@@ -842,9 +795,7 @@ async function assertShelves(
 
 /**
  * Refused where it would take stock a released run was issued at that
- * place (R3), at any place, marked available or not: what is left there
- * not expired must still cover what the runs there were issued and have
- * not consumed (issuedByPlace, the usable rule's own figure).
+ * place (R3), by the one read a hand-over reads too (issuedInTheWay).
  */
 async function assertNotIssued(
   tx: Transaction,
@@ -852,72 +803,7 @@ async function assertNotIssued(
   picks: Pick[],
   today: string,
 ): Promise<void> {
-  if (!picks.length) return;
-  const org = uuid(organizationId);
-  const variants = variantsOf(picks);
-  const { rows } = await tx.execute<{
-    sku: string;
-    location_id: string;
-    issued: string;
-    takeable: string;
-    run: string;
-  }>(sql`
-    with taken as (
-      select p.variant_id, p.sku, p.location_id,
-        sum(p.quantity) filter (where ${notExpired(today)}) as unexpired
-      from (values ${picksSql(picks)})
-        as p(variant_id, sku, lot_id, lot_code, location_id, quantity)
-      left join lots lt
-        on lt.id = p.lot_id
-        and lt.organization_id = ${org}
-      group by p.variant_id, p.sku, p.location_id
-    ),
-    there as (
-      select sl.variant_id, sl.location_id,
-        coalesce(sum(sl.quantity) filter (where ${notExpired(today)}), 0)
-          as unexpired
-      from stock_levels sl
-      left join lots lt
-        on lt.id = sl.lot_id
-        and lt.organization_id = ${org}
-      where sl.organization_id = ${org}
-        and sl.variant_id in ${variants}
-      group by sl.variant_id, sl.location_id
-    )
-    select k.sku, k.location_id,
-      i.quantity::numeric(18, 4)::text as issued,
-      greatest(h.unexpired - i.quantity, 0)::numeric(18, 4)::text
-        as takeable,
-      (
-        -- A run is named by its reference, or by what it makes where it
-        -- has none.
-        select coalesce(po.reference, out.sku)
-        from production_orders po
-        join product_variants out
-          on out.id = po.output_variant_id
-          and out.organization_id = ${org}
-        join production_order_lines pol
-          on pol.production_order_id = po.id
-          and pol.organization_id = ${org}
-        where po.organization_id = ${org}
-          and po.status = 'released'
-          and po.location_id = k.location_id
-          and pol.component_variant_id = k.variant_id
-          and pol.supply_type = 'stocked'
-        order by po.reference
-        limit 1
-      ) as run
-    from taken k
-    join there h
-      on h.variant_id = k.variant_id and h.location_id = k.location_id
-    join (${issuedByPlace(organizationId, variants)}) i
-      on i.variant_id = k.variant_id and i.location_id = k.location_id
-    where k.unexpired > 0
-      and i.quantity > 0
-      and h.unexpired - k.unexpired < i.quantity
-    limit 1
-  `);
-  const [issued] = rows;
+  const issued = await issuedInTheWay(tx, organizationId, picks, today);
   if (!issued) return;
   throw new ConflictException(
     t(
@@ -939,11 +825,8 @@ async function assertNotIssued(
 
 /**
  * Refused where it would take usable stock a confirmed sale holds (R3),
- * by the figures Ship out reads (assertTakeable's): the usable part of
- * what leaves, at places marked available and not expired, may be no more
- * than the usable stock nobody holds. Expired stock and stock at a place
- * not available hold nothing, so they always go. Names the orders that
- * would go short, the latest confirmed first, as the holds share out.
+ * by the figures Ship out reads (heldInTheWay), naming the orders that
+ * would go short.
  */
 async function assertNotHeld(
   tx: Transaction,
@@ -951,75 +834,8 @@ async function assertNotHeld(
   picks: Pick[],
   today: string,
 ): Promise<void> {
-  if (!picks.length) return;
-  const org = uuid(organizationId);
-  const variants = variantsOf(picks);
-  const { rows } = await tx.execute<{
-    variant_id: string;
-    sku: string;
-    lots: string[];
-    takeable: string;
-    held: string;
-    gap: string;
-  }>(sql`
-    with taken as (
-      select p.variant_id, p.sku,
-        sum(p.quantity) as usable,
-        array_remove(array_agg(distinct p.lot_code), null) as lots
-      from (values ${picksSql(picks)})
-        as p(variant_id, sku, lot_id, lot_code, location_id, quantity)
-      join locations loc
-        on loc.id = p.location_id
-        and loc.organization_id = ${org}
-        and loc.is_available
-      left join lots lt
-        on lt.id = p.lot_id
-        and lt.organization_id = ${org}
-      where ${notExpired(today)}
-      group by p.variant_id, p.sku
-    ),
-    holds as (
-      select h.variant_id, sum(h.held) as held
-      from (${holdsSql(organizationId, today, variants)}) h
-      group by h.variant_id
-    )
-    select k.variant_id, k.sku, k.lots,
-      greatest(coalesce(s.usable, 0) - h.held, 0)::numeric(18, 4)::text
-        as takeable,
-      h.held::numeric(18, 4)::text as held,
-      (k.usable - greatest(coalesce(s.usable, 0) - h.held, 0))::text as gap
-    from taken k
-    join holds h on h.variant_id = k.variant_id
-    left join (${usableByItem(organizationId, today, variants)}) s
-      on s.variant_id = k.variant_id
-    where h.held > 0
-      and k.usable > coalesce(s.usable, 0) - h.held
-    order by k.sku
-    limit 1
-  `);
-  const [held] = rows;
+  const held = await heldInTheWay(tx, organizationId, picks, today);
   if (!held) return;
-
-  // The lines that go short first: the latest confirmed, as the holds
-  // share out earliest first (holdsSql), until the gap is covered.
-  const { rows: orders } = await tx.execute<{ number: string }>(sql`
-    select s.number
-    from (
-      select o.number, o.confirmed_at,
-        coalesce(sum(h.held) over (
-          order by o.confirmed_at desc, h.order_id desc, h.line_id desc
-          rows between unbounded preceding and 1 preceding
-        ), 0) as after
-      from (${holdsSql(organizationId, today, sql`(${uuid(held.variant_id)})`)}) h
-      join orders o on o.id = h.order_id and o.organization_id = ${org}
-      where h.held > 0
-    ) s
-    where s.after < ${held.gap}::numeric
-    group by s.number, s.confirmed_at
-    order by s.confirmed_at desc
-    limit 3
-  `);
-
   throw new ConflictException(
     t(
       {
@@ -1033,8 +849,8 @@ async function assertNotHeld(
         tracked: held.lots.length ? 'yes' : 'no',
         takeable: readableQuantity(held.takeable),
         held: readableQuantity(held.held),
-        orders: orders.map((order) => order.number),
-        count: orders.length === 1 ? 'one' : 'other',
+        orders: held.orders,
+        count: held.orders.length === 1 ? 'one' : 'other',
       },
     ),
   );

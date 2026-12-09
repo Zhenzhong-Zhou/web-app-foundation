@@ -988,6 +988,9 @@
                 "lent_record.created",
                 "lent_record.updated",
                 "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1190,6 +1193,9 @@
                 "lent_record.created",
                 "lent_record.updated",
                 "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1773,6 +1779,9 @@
                 "lent_record.created",
                 "lent_record.updated",
                 "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1975,6 +1984,9 @@
                 "lent_record.created",
                 "lent_record.updated",
                 "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -11484,6 +11496,140 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/hand-over": {
+      "get": {
+        "operationId": "LentRecordsController_handOverPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromLocationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordHandOverEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_handOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "patch": {
+        "operationId": "LentRecordsController_updateHandOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-hand-over": {
+      "post": {
+        "operationId": "LentRecordsController_undoHandOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoHandOverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [
@@ -21519,9 +21665,9 @@
               "partner",
               "invoice",
               "lot",
+              "return",
               "order",
               "product",
-              "return",
               "priceList",
               "supplierReturn"
             ]
@@ -29417,6 +29563,46 @@
           "lines"
         ]
       },
+      "LentRecordLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiresBeforeDue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "quantity",
+          "expired",
+          "expiresBeforeDue"
+        ]
+      },
       "LentRecordLine": {
         "type": "object",
         "properties": {
@@ -29443,6 +29629,12 @@
               "string",
               "null"
             ]
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLot"
+            }
           }
         },
         "required": [
@@ -29452,7 +29644,8 @@
           "sku",
           "description",
           "quantity",
-          "freeNow"
+          "freeNow",
+          "lots"
         ]
       },
       "LentRecordDetail": {
@@ -29535,6 +29728,50 @@
               "null"
             ]
           },
+          "fromLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receivedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -29557,6 +29794,13 @@
           "raisedByName",
           "createdAt",
           "cancelledAt",
+          "fromLocationId",
+          "handedOverAt",
+          "handedOverByName",
+          "receivedBy",
+          "undoneAt",
+          "undoneByName",
+          "undoReason",
           "lines"
         ]
       },
@@ -29684,6 +29928,254 @@
             }
           }
         }
+      },
+      "HandOverPile": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "take": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiresBeforeDue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiry",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "onHand",
+          "take",
+          "expired",
+          "expiresBeforeDue"
+        ]
+      },
+      "HandOverPlanLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPile"
+            }
+          },
+          "shortBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lasting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresBeforeDue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "variantId",
+          "sku",
+          "quantity",
+          "tracksLots",
+          "piles",
+          "shortBy",
+          "lasting",
+          "expiresBeforeDue",
+          "expired"
+        ]
+      },
+      "LentRecordHandOver": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string"
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlanLine"
+            }
+          }
+        },
+        "required": [
+          "fromLocationId",
+          "expectedBack",
+          "lines"
+        ]
+      },
+      "LentRecordHandOverEnvelope": {
+        "type": "object",
+        "properties": {
+          "handOver": {
+            "$ref": "#/components/schemas/LentRecordHandOver"
+          }
+        },
+        "required": [
+          "handOver"
+        ]
+      },
+      "HandOverPickDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "locationId",
+          "quantity"
+        ]
+      },
+      "HandOverDto": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byHand": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPickDto"
+            }
+          },
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "fromLocationId"
+        ]
+      },
+      "HandOverDetailsDto": {
+        "type": "object",
+        "properties": {
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "UndoHandOverDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "Health": {
         "type": "object",
@@ -29909,6 +30401,9 @@
           "lent_record.created",
           "lent_record.updated",
           "lent_record.cancelled",
+          "lent_record.handed_over",
+          "lent_record.hand_over_undone",
+          "lent_record.hand_over_updated",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

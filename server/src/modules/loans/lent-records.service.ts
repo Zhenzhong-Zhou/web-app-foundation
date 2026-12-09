@@ -24,16 +24,19 @@ import { t } from '../../i18n/translate';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
+import { notExpired } from '../stock/not-expired';
 import type {
   LentRecordDetail,
   LentRecordLine,
+  LentRecordLot,
 } from './dto/lent-record-response.dto';
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
+import { daysToDue, expiresBeforeDue } from './due-back';
 
 /** A lent record that does not exist, or is another organization's. */
-const NO_SUCH_RECORD = () =>
+export const NO_SUCH_RECORD = () =>
   t({ id: 'loans.suchLentRecord', defaultMessage: 'No such lent record' });
 
 const PARTNER_OR_OWN_PEOPLE = () =>
@@ -102,15 +105,27 @@ export class LentRecordsService {
         raised_by_name: string;
         created_at: Date;
         cancelled_at: Date | null;
+        from_location_id: string | null;
+        handed_over_at: Date | null;
+        handed_over_by_name: string | null;
+        received_by: string | null;
+        undone_at: Date | null;
+        undone_by_name: string | null;
+        undo_reason: string | null;
       }>(sql`
         select r.id, r.number, r.status, r.partner_id,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
-          u.name as raised_by_name, r.created_at, r.cancelled_at
+          u.name as raised_by_name, r.created_at, r.cancelled_at,
+          r.from_location_id, r.handed_over_at,
+          hu.name as handed_over_by_name, r.received_by, r.undone_at,
+          uu.name as undone_by_name, r.undo_reason
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
         join users u on u.id = r.created_by
+        left join users hu on hu.id = r.handed_over_by
+        left join users uu on uu.id = r.undone_by
         where r.organization_id = ${org}
           and r.id = ${lentRecordId}::uuid
       `);
@@ -133,11 +148,19 @@ export class LentRecordsService {
         raisedByName: row.raised_by_name,
         createdAt: new Date(row.created_at),
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
+        fromLocationId: row.from_location_id,
+        handedOverAt: row.handed_over_at && new Date(row.handed_over_at),
+        handedOverByName: row.handed_over_by_name,
+        receivedBy: row.received_by,
+        undoneAt: row.undone_at && new Date(row.undone_at),
+        undoneByName: row.undone_by_name,
+        undoReason: row.undo_reason,
         lines: await linesOf(
           tx,
           organizationId,
           row.id,
           row.status === 'to_hand_over',
+          row.expected_back,
           locale,
         ),
       };
@@ -566,6 +589,7 @@ async function linesOf(
   organizationId: string,
   lentRecordId: string,
   withFree: boolean,
+  expectedBack: string,
   locale: Locale,
 ): Promise<LentRecordLine[]> {
   const org = sql`${organizationId}::uuid`;
@@ -598,6 +622,7 @@ async function linesOf(
   const free = withFree
     ? await freeNowOf(tx, organizationId, lentRecordId)
     : new Map<string, string>();
+  const lots = await lotsOf(tx, organizationId, lentRecordId, expectedBack);
 
   return rows.map((row) => ({
     id: row.id,
@@ -607,7 +632,66 @@ async function linesOf(
     description: itemName(row.product_name, row.variant_name),
     quantity: row.quantity,
     freeNow: withFree ? (free.get(row.variant_id) ?? '0.0000') : null,
+    lots: lots.get(row.id) ?? [],
   }));
+}
+
+/**
+ * What left on each line at Hand over, by lot, earliest expiry first
+ * (R3): each lot once, whatever shelves it left from, with whether it has
+ * expired and whether it expires before the day expected back, worked
+ * out now from its expiry and that day, never kept (S6a, S11a).
+ */
+async function lotsOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+  expectedBack: string,
+): Promise<Map<string, LentRecordLot[]>> {
+  const org = sql`${organizationId}::uuid`;
+  const today = await todayOf(tx, organizationId);
+  const days = await daysToDue(tx, today, expectedBack);
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string | null;
+    lot_code: string | null;
+    expires_at: string | null;
+    quantity: string;
+    expired: boolean;
+    expires_before_due: boolean;
+  }>(sql`
+    select rl.lent_record_line_id as line_id, rl.lot_id,
+      lt.code as lot_code, lt.expires_at::text as expires_at,
+      sum(rl.quantity)::numeric(18, 4)::text as quantity,
+      not ${notExpired(today)} as expired,
+      ${expiresBeforeDue(today, days)} as expires_before_due
+    from lent_record_lots rl
+    join lent_record_lines l
+      on l.id = rl.lent_record_line_id
+      and l.organization_id = ${org}
+    left join lots lt
+      on lt.id = rl.lot_id
+      and lt.organization_id = ${org}
+    where rl.organization_id = ${org}
+      and l.lent_record_id = ${lentRecordId}::uuid
+    group by rl.lent_record_line_id, rl.lot_id, lt.code, lt.expires_at
+    order by lt.expires_at nulls last, lt.code
+  `);
+
+  const lots = new Map<string, LentRecordLot[]>();
+  for (const row of rows) {
+    const line = lots.get(row.line_id) ?? [];
+    line.push({
+      lotId: row.lot_id,
+      lotCode: row.lot_code,
+      expiresAt: row.expires_at,
+      quantity: row.quantity,
+      expired: row.expired,
+      expiresBeforeDue: row.expires_before_due,
+    });
+    lots.set(row.line_id, line);
+  }
+  return lots;
 }
 
 /** What is free now of each item on a record, by its code (Stock's Free). */

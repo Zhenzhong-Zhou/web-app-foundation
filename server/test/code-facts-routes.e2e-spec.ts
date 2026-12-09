@@ -64,6 +64,14 @@ const KEEPS_FACTS = new Map<string, string>([
     'Each lot back on the shelf it left: usable stock, expiry and listed rise (R4)',
   ],
   [
+    'LentRecordsController.handOver',
+    'Each lot to the holder’s place: usable stock and expiry fall, held for no one; every code locked before its holds are read (ADR-099, R3)',
+  ],
+  [
+    'LentRecordsController.undoHandOver',
+    'Each lot back on the shelf it left: usable stock and expiry rise (E11)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],
@@ -295,6 +303,10 @@ const NO_FACTS = new Map<string, string>([
   ['LentRecordsController.cancel', LENT_RECORD],
   ['LentRecordsController.raise', LENT_RECORD],
   ['LentRecordsController.update', LENT_RECORD],
+  [
+    'LentRecordsController.updateHandOver',
+    'Received by: text no fact reads (ADR-099, E4)',
+  ],
   ['SupplierReturnsController.cancel', SUPPLIER_RETURN],
   ['SupplierReturnsController.previewCredit', READS_ONLY],
   ['SupplierReturnsController.raise', SUPPLIER_RETURN],

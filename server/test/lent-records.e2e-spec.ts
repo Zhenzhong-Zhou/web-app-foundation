@@ -474,10 +474,16 @@ describe('Lent records (e2e)', () => {
     const cancelled = await raise(w);
     const before = await standing(w);
 
-    // As Hand over leaves it.
+    // As Hand over leaves it, its stock aside: what moves is its own test's
+    // (lent-hand-over.e2e-spec.ts).
     await db
       .update(lentRecords)
-      .set({ status: 'lent' })
+      .set({
+        status: 'lent',
+        fromLocationId: w.main,
+        handedOverAt: new Date(),
+        handedOverBy: w.org.userId,
+      })
       .where(eq(lentRecords.id, lent.id));
     const change = await w.org.agent
       .patch(`/v1/lent-records/${lent.id}`)

@@ -476,6 +476,12 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.collectedBy', defaultMessage: 'Collected by' }),
     read: 'text',
   },
+  // Who received goods lent, the name on the signed paper (ADR-099, E4),
+  // as typed, as Picked by is.
+  receivedBy: {
+    name: t({ id: 'audit.field.receivedBy', defaultMessage: 'Received by' }),
+    read: 'text',
+  },
   taxRegistrationNumber: {
     name: t({
       id: 'audit.field.taxRegistrationNumber',

@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { primaryKey, timestamps, trigramIndex } from './columns';
+import { locations } from './locations';
 import { organizations } from './organizations';
 import { partners } from './partners';
 import { users } from './users';
@@ -98,6 +99,35 @@ export const lentRecords = pgTable(
       onDelete: 'restrict',
     }),
 
+    /**
+     * Its hand-over (R3): the place chosen to take from, as Take from
+     * names it, when and by whom. Set at Hand over, and kept when it is
+     * undone, so the record says, with who undid it, when and why, what
+     * was handed over, as a supplier return's ship back is kept. A second
+     * hand-over after an undo writes them again, the undo cleared. What
+     * left, by lot and shelf, is in lent_record_lots.
+     */
+    fromLocationId: uuid('from_location_id').references(() => locations.id, {
+      onDelete: 'restrict',
+    }),
+    handedOverAt: timestamp('handed_over_at', { withTimezone: true }),
+    handedOverBy: uuid('handed_over_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+
+    /**
+     * The name signed on the paper (E4), typed at Hand over and corrected
+     * after, as Picked by is (ADR-097, R16).
+     */
+    receivedBy: text('received_by'),
+
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneBy: uuid('undone_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    /** Why it was undone: free text, kept here, never in the audit payload. */
+    undoReason: text('undo_reason'),
+
     // Its status and fields change, so it needs updated_at, and the
     // trigger with it.
     ...timestamps,
@@ -129,6 +159,26 @@ export const lentRecords = pgTable(
       'lent_records_cancelled_shape_check',
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)
           and (${t.cancelledAt} is null) = (${t.cancelledBy} is null)`,
+    ),
+
+    check(
+      'lent_records_received_by_not_blank_check',
+      sql`${t.receivedBy} is null or length(btrim(${t.receivedBy})) > 0`,
+    ),
+
+    // Lent and closed have handed over, and their hand-over stands; one to
+    // hand over or cancelled has none, or one undone.
+    check(
+      'lent_records_handed_over_shape_check',
+      sql`(${t.handedOverAt} is null) = (${t.handedOverBy} is null)
+          and (${t.handedOverAt} is null) = (${t.fromLocationId} is null)
+          and (${t.undoneAt} is null) = (${t.undoneBy} is null)
+          and (${t.undoneAt} is null) = (${t.undoReason} is null)
+          and (${t.undoneAt} is null or ${t.handedOverAt} is not null)
+          and (${t.status} not in ('lent', 'closed')
+               or (${t.handedOverAt} is not null and ${t.undoneAt} is null))
+          and (${t.status} not in ('to_hand_over', 'cancelled')
+               or ${t.handedOverAt} is null or ${t.undoneAt} is not null)`,
     ),
 
     uniqueIndex('lent_records_org_number_key').on(t.organizationId, t.number),

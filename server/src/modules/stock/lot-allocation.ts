@@ -294,14 +294,15 @@ export async function allocateFefo(
 /**
  * Stock with no lot, taken place by place in path order (ADR-097, A5):
  * from each place the pick draws on, what it holds, until the quantity is
- * met. For an exact place, the place alone. `shortBy` is what they lack
+ * met. For an exact place, the place alone. Each take with what its place
+ * holds, for a dialog that shows the shelf. `shortBy` is what they lack
  * together, null when they cover it. Read without a lock: a preview's.
  */
 export async function untrackedByPlace(
   tx: Tx,
   query: PickFrom & { variantId: string; quantity: string },
 ): Promise<{
-  takes: { locationId: string; quantity: string }[];
+  takes: { locationId: string; onHand: string; quantity: string }[];
   shortBy: string | null;
 }> {
   return byPlace(tx, query, sql`sl.lot_id is null`, query.quantity);
@@ -462,7 +463,7 @@ async function byPlace(
   lot: SQL,
   quantity: string,
 ): Promise<{
-  takes: { locationId: string; quantity: string }[];
+  takes: { locationId: string; onHand: string; quantity: string }[];
   shortBy: string | null;
 }> {
   const piles = sql`
@@ -475,7 +476,11 @@ async function byPlace(
       and sl.quantity > 0
   `;
 
-  const { rows } = await tx.execute<{ location_id: string; take: string }>(sql`
+  const { rows } = await tx.execute<{
+    location_id: string;
+    on_hand: string;
+    take: string;
+  }>(sql`
     with piles as (${piles}),
     ordered as (
       select
@@ -489,7 +494,8 @@ async function byPlace(
         ) as before
       from piles
     )
-    select location_id, least(quantity, ${quantity}::numeric - before)::text as take
+    select location_id, quantity::text as on_hand,
+      least(quantity, ${quantity}::numeric - before)::text as take
     from ordered
     where ${quantity}::numeric - before > 0
     order by place_order
@@ -508,6 +514,7 @@ async function byPlace(
   return {
     takes: rows.map((row) => ({
       locationId: row.location_id,
+      onHand: row.on_hand,
       quantity: row.take,
     })),
     shortBy: gap.short ? gap.short_by : null,

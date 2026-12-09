@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
@@ -15,12 +16,23 @@ import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
+import { PermissionsService } from '../../core/authorization/permissions.service';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
-import type { LentRecordEnvelope } from './dto/lent-record-response.dto';
+import {
+  HandOverDetailsDto,
+  HandOverDto,
+  HandOverPlanQueryDto,
+  UndoHandOverDto,
+} from './dto/hand-over.dto';
+import type {
+  LentRecordEnvelope,
+  LentRecordHandOverEnvelope,
+} from './dto/lent-record-response.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import { UpdateLentRecordDto } from './dto/update-lent-record.dto';
+import { HandOverService } from './hand-over.service';
 import { LentRecordsService } from './lent-records.service';
 
 /**
@@ -33,7 +45,11 @@ import { LentRecordsService } from './lent-records.service';
  */
 @Controller({ path: 'lent-records', version: '1' })
 export class LentRecordsController {
-  constructor(private readonly records: LentRecordsService) {}
+  constructor(
+    private readonly records: LentRecordsService,
+    private readonly handOvers: HandOverService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   @Get(':id')
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
@@ -83,6 +99,87 @@ export class LentRecordsController {
     @Body() dto: UpdateLentRecordDto,
   ): Promise<void> {
     await this.records.update(id, dto);
+  }
+
+  /**
+   * Hand over's proposal (R3): each line's lots and shelves from the place
+   * chosen, a shelf's name for a reader with locations.view (ADR-093, 96a).
+   */
+  @Get(':id/hand-over')
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async handOverPlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: HandOverPlanQueryDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<LentRecordHandOverEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return {
+      handOver: await this.handOvers.plan(
+        id,
+        query.fromLocationId,
+        held.has(PERMISSIONS.LOCATIONS_VIEW),
+      ),
+    };
+  }
+
+  /**
+   * Hand over (R3): each lot to the holder's place, once and whole; the
+   * page reads the record again. Received by is the name signed on the
+   * paper, kept in the payload as Picked by is (ADR-097, R16).
+   */
+  @Post(':id/hand-over')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_HANDED_OVER,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['receivedBy'],
+  })
+  async handOver(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: HandOverDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.handOvers.handOver(id, dto, user.userId);
+  }
+
+  /** Received by corrected, once handed over (E4). */
+  @Patch(':id/hand-over')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_HAND_OVER_UPDATED,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['receivedBy'],
+  })
+  async updateHandOver(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: HandOverDetailsDto,
+  ): Promise<void> {
+    await this.handOvers.updateDetails(id, dto);
+  }
+
+  /**
+   * Undo hand-over (R3, E11): each lot back on the shelf it left, the
+   * record to hand over again. Why stays on the record, out of the payload
+   * (ADR-018).
+   */
+  @Post(':id/undo-hand-over')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_HAND_OVER_UNDONE,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+  })
+  async undoHandOver(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UndoHandOverDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<void> {
+    await this.handOvers.undo(id, dto, user.userId);
   }
 
   @Post(':id/cancel')

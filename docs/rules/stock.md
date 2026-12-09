@@ -72,7 +72,8 @@ file is kept is in the [README](README.md).
   their lent record: Move, Receive stock, Count it in, Correct the
   count, Ship out, Send a sample, an order's Receive, Ship, its preview
   and pick list, Take a return, Deliver to, Send back to, a run's place,
-  its issue plan and Release, and Ship back. The refusal comes before
+  its issue plan and Release, Ship back, and a lent record's Hand over
+  and its proposal. The refusal comes before
   any other rule about the place, so Ship never says to move the goods
   to an available location first. Move to another lot there is refused
   too, until the goods are taken back; Start tracking lots puts the
@@ -164,6 +165,68 @@ file is kept is in the [README](README.md).
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
+
+## A lent record, handed over
+
+- **Hand over proposes each line's lots and shelves from the place
+  chosen,** and the places inside it marked available, earliest expiry
+  first, as an order's Ship proposes them. It never proposes an expired
+  lot, nor a lot that expires before the day expected back: the test a
+  customer's minimum shelf life uses, with the days from the
+  organization's today to that day, so a lot whose printed day is the day
+  expected back is proposed. Each lot left out is named with why. Once
+  the day expected back has passed, only the expired are left out.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes each line’s lots from a site, earliest expiry first, naming the expired lot and the one that expires before the day expected back, the lot whose day is that day proposed (R3, S6a, S11a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)"
+- **Where too few lots last until the day expected back, the line is
+  proposed short** and says how many last; Hand over is refused, "only
+  {count} of {quantity} last until {due}", until the rest is chosen by
+  hand. The application never chooses a lot that expires while lent.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes a line short where too few lots last, says how many do, and refuses Hand over until the rest is chosen by hand, that lot then warned of on the record’s line (S8a)"
+- **By hand, any lot and any place may go,** an expired lot or a place
+  not available among them, such as a broken unit out for repair. A lot
+  that expires before the day expected back is a warning, never a
+  refusal: the proposal says so of each lot, and once handed over the
+  record's line says so, worked out from the lot's expiry and the day
+  expected back each time it is read, never kept, so a new day changes
+  it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)"
+- **Hand over is once and whole.** Each lot moves from its shelf to the
+  place that stands for the holder, made the first time goods go to
+  them, as a move that names the record; On hand and Stock value stay to
+  the cent, and Usable and Free fall by what left. The record reads Lent,
+  with Received by, the name signed on the paper, which can be corrected
+  after.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "hands over once and whole: the shelf falls and the holder’s place rises, On hand and Stock value stay to the cent, Usable and Free fall by what left, each lot a transfer naming the record; Received by kept and corrected (R3, E4)"
+- **Refused before anything moves,** each saying how much can go and
+  what is in the way: less at the place chosen than the record lends,
+  saying to edit the record first; a shelf holding less than chosen;
+  stock held for a confirmed sale, naming the orders, or issued to a run
+  at that place, by the figures a ship back reads; lots chosen by hand
+  that are not the item's, or that do not add up to the line.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses at the line, nothing moved: stock held for a confirmed sale, naming it and how many can go; less than the record lends; a shelf holding less; lots chosen by hand that are not the item’s or do not add up (R3)"
+- **Undo hand-over puts each lot back on the shelf it left,** by the
+  movements the hand-over wrote, named by their ids, never matched by
+  their times; the record is to hand over again, its hand-over kept with
+  who undid it, when and why. It needs a reason, and is refused where
+  nothing is handed over.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "undoes a hand-over by the movements it wrote, each lot back on the shelf it left, the record to hand over again; refused where nothing stands to undo (E11; #825’s 31)"
+- **What each holder's place holds is what its records say is still with
+  that holder,** walked over every record by a test and by the demo's
+  read-back.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)"
+- **Proposing, handing over, correcting Received by and undoing are
+  stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "is proposed, handed over, corrected and undone with stock.move alone, and never across organizations (A3)"
 
 ## A code's figures
 

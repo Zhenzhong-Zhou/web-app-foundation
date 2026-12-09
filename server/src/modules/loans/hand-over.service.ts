@@ -1,0 +1,935 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+
+import { HAND_OVER_UNDONE } from '../../common/movement-reasons';
+import { readableQuantity } from '../../common/readable-quantity';
+import { recordContext, recordPrevious } from '../../core/audit/audit-context';
+import { todayOf } from '../../core/organizations/time-zone';
+import type { Transaction } from '../../database/database.module';
+import {
+  lentRecordLines,
+  lentRecordLots,
+  lentRecords,
+} from '../../database/schema';
+import { TenantDb } from '../../database/tenant-db.service';
+import { calendarDay, t } from '../../i18n/translate';
+import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
+import { inVariantOrder } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
+import { placedLotCandidates, untrackedByPlace } from '../stock/lot-allocation';
+import { placesSeen } from '../stock/place-paths';
+import {
+  heldInTheWay,
+  issuedInTheWay,
+  placeNamed,
+  shelfShort,
+  type ShelfTake,
+} from '../stock/shelves-taken';
+import { StockService } from '../stock/stock.service';
+import type {
+  HandOverDetailsDto,
+  HandOverDto,
+  HandOverPickDto,
+  UndoHandOverDto,
+} from './dto/hand-over.dto';
+import type {
+  HandOverPile,
+  LentRecordHandOver,
+} from './dto/lent-record-response.dto';
+import { daysToDue } from './due-back';
+import { NO_SUCH_RECORD } from './lent-records.service';
+
+/** The record locked, as Hand over and its undo read it. */
+type Locked = typeof lentRecords.$inferSelect;
+
+/** A record's line as Hand over reads it. */
+interface Line {
+  id: string;
+  variantId: string;
+  sku: string;
+  quantity: string;
+  tracksLots: boolean;
+}
+
+/** What a hand-over takes from one shelf, for one of the record's lines. */
+type Take = ShelfTake & { lineId: string };
+
+/** One line's proposal: its piles, which it takes, and what it lacks. */
+interface Proposed {
+  line: Line;
+  piles: (Omit<
+    HandOverPile,
+    'locationName' | 'locationCode' | 'locationPath'
+  > & { taken: boolean })[];
+  shortBy: string | null;
+  lasting: string | null;
+  expiresBeforeDue: string | null;
+  expired: string | null;
+}
+
+/**
+ * A line's goods, or a lot's, as a refusal names them: the lot where the
+ * line is tracked, the item's code where it is not.
+ */
+function what(sku: string, lotCode: string | null) {
+  return { sku, lot: lotCode ?? '', tracked: lotCode ? 'yes' : 'no' };
+}
+
+/**
+ * Hand over, its undo and Received by (ADR-099, R3, E4, E11): each lot
+ * leaves its shelf for the place that stands for the holder, as a transfer
+ * that names the record, once and whole; and comes back to the shelf it
+ * left if recorded by mistake, by the movements the hand-over wrote, named
+ * by their ids (#825's 31). Moves between places, so no value changes.
+ * `stock.move`, whoever moves stock.
+ */
+@Injectable()
+export class HandOverService {
+  private readonly logger = new Logger(HandOverService.name);
+
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly stock: StockService,
+  ) {}
+
+  /**
+   * Hand over's proposal (R3; S6a, S8a, S11a): each line's lots and
+   * shelves from the place chosen and the places inside it marked
+   * available, earliest expiry first, by the pick Ship uses
+   * (lot-allocation.ts); never an expired lot, and never one that expires
+   * before the day expected back, by the days from today to that day as a
+   * customer's minimum shelf life. Each lot left out is named with why;
+   * where the lots that last are too few, the line is proposed short and
+   * says how many last. Advice: Hand over works it out again.
+   */
+  plan(
+    lentRecordId: string,
+    fromLocationId: string,
+    seesPlaces: boolean,
+  ): Promise<LentRecordHandOver> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [fromLocationId]);
+      const [record] = await tx
+        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .from(lentRecords)
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            eq(lentRecords.id, lentRecordId),
+          ),
+        );
+      if (!record) throw new NotFoundException(NO_SUCH_RECORD());
+      await assertOwnPlaces(tx, organizationId, [fromLocationId]);
+
+      const proposed = await proposalOf(
+        tx,
+        organizationId,
+        await linesOf(tx, organizationId, record.id),
+        fromLocationId,
+        record.expectedBack,
+      );
+      const seen = await placesSeen(
+        tx,
+        organizationId,
+        proposed.flatMap(({ piles }) => piles.map((pile) => pile.locationId)),
+        seesPlaces,
+      );
+      return {
+        fromLocationId,
+        expectedBack: record.expectedBack,
+        lines: proposed.map(({ line, piles, ...figures }) => ({
+          lineId: line.id,
+          variantId: line.variantId,
+          sku: line.sku,
+          quantity: line.quantity,
+          tracksLots: line.tracksLots,
+          piles: piles.map(({ taken: _taken, ...pile }) => ({
+            ...pile,
+            ...seen(pile.locationId),
+          })),
+          ...figures,
+        })),
+      };
+    });
+  }
+
+  /**
+   * Hand over (R3): once and whole. Each line's lots leave by the
+   * proposal from the place chosen, or as chosen by hand, any lot and any
+   * place, an expired lot or a place not available among them; each to
+   * the holder's place, made the first time goods go to that holder, as a
+   * transfer that names the record, kept in lent_record_lots with the
+   * movement that carried it. The record reads Lent, with Received by.
+   *
+   * Refused before anything moves, each naming the item, how many can go
+   * and what is in the way: a record not to hand over; lots chosen by hand
+   * that are not the line's item's, or that do not add up to the line
+   * (400); a line the proposal cannot cover, in S8a's words where lots
+   * that expire before the day back are what it lacks; a shelf holding
+   * less than asked; stock issued to a run there, or held for a confirmed
+   * sale, by the figures a ship back reads (shelves-taken.ts).
+   */
+  async handOver(
+    lentRecordId: string,
+    input: HandOverDto,
+    actorId: string,
+  ): Promise<void> {
+    const byHand = input.byHand ?? [];
+    const done = await this.tenantDb.transaction(async (tx, organizationId) => {
+      // Places sent in a body are checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [
+        input.fromLocationId,
+        ...byHand.map((pick) => pick.locationId),
+      ]);
+      const row = await lockRecord(tx, organizationId, lentRecordId);
+      if (row.status !== 'to_hand_over') throw notToHandOver(row);
+      await assertOwnPlaces(tx, organizationId, [
+        input.fromLocationId,
+        ...byHand.map((pick) => pick.locationId),
+      ]);
+
+      const lines = await linesOf(tx, organizationId, row.id);
+      // The codes' locks before their stock is read, their kept facts
+      // last (ADR-095, 11a).
+      const codes = lines.map((line) => line.variantId);
+      await lockCodes(tx, organizationId, codes);
+
+      const named = await namedTakes(tx, organizationId, row, lines, byHand);
+      const chosen = new Set(byHand.map((pick) => pick.lineId));
+      const proposed = await proposalOf(
+        tx,
+        organizationId,
+        lines.filter((line) => !chosen.has(line.id)),
+        input.fromLocationId,
+        row.expectedBack,
+      );
+      for (const each of proposed) {
+        if (each.shortBy !== null) {
+          throw await proposalShort(
+            tx,
+            organizationId,
+            each,
+            row.expectedBack,
+            input.fromLocationId,
+          );
+        }
+      }
+
+      const takes: Take[] = [
+        ...named,
+        ...proposed.flatMap(({ line, piles }) =>
+          piles
+            .filter((pile) => pile.taken)
+            .map((pile) => ({
+              lineId: line.id,
+              variantId: line.variantId,
+              sku: line.sku,
+              lotId: pile.lotId,
+              lotCode: pile.lotCode,
+              locationId: pile.locationId,
+              quantity: pile.take,
+            })),
+        ),
+      ];
+
+      const today = await todayOf(tx, organizationId);
+      await assertShelves(tx, organizationId, takes);
+      await assertNotIssued(tx, organizationId, takes, today);
+      await assertNotHeld(tx, organizationId, takes, today);
+
+      const holder = await holderPlace(tx, organizationId, row.partnerId);
+      for (const take of inVariantOrder(takes, (one) => one.variantId)) {
+        const movement = await this.stock.recordWithin(
+          tx,
+          organizationId,
+          {
+            variantId: take.variantId,
+            lotId: take.lotId,
+            fromLocationId: take.locationId,
+            toLocationId: holder,
+            quantity: take.quantity,
+            reason: 'transfer',
+            referenceType: 'lent_record',
+            referenceId: row.id,
+            byRecord: true,
+          },
+          actorId,
+        );
+        await tx.insert(lentRecordLots).values({
+          organizationId,
+          lentRecordLineId: take.lineId,
+          lotId: take.lotId,
+          movementId: movement.id,
+          quantity: take.quantity,
+        });
+      }
+
+      await tx
+        .update(lentRecords)
+        .set({
+          status: 'lent',
+          fromLocationId: input.fromLocationId,
+          handedOverAt: new Date(),
+          handedOverBy: actorId,
+          receivedBy: input.receivedBy || null,
+          undoneAt: null,
+          undoneBy: null,
+          undoReason: null,
+        })
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            eq(lentRecords.id, row.id),
+          ),
+        );
+
+      await keepCodeFacts(tx, organizationId, codes);
+      return { row, takes };
+    });
+
+    // What left, for History, as a list its reader's language joins; the
+    // place chosen by reference (ADR-076). Each shelf stays on Movements.
+    recordContext({
+      items: done.takes.map((take) => `${take.sku} ${take.quantity}`),
+      locationId: input.fromLocationId,
+    });
+    this.logger.log(`Lent record ${done.row.number} handed over`);
+  }
+
+  /**
+   * Undo hand-over (R3, E11): a hand-over recorded by mistake, while
+   * nothing is back or closed. For each movement the hand-over wrote, read
+   * by its id from lent_record_lots, never matched by the order of times
+   * (#825's 31), a transfer that names the record back from the holder's
+   * place to the shelf it left, the same lot and quantity, the reason as
+   * its note. The record is to hand over again, its hand-over kept with
+   * who undid it, when and why; what left is no longer its.
+   */
+  async undo(
+    lentRecordId: string,
+    input: UndoHandOverDto,
+    actorId: string,
+  ): Promise<void> {
+    const undone = await this.tenantDb.transaction(
+      async (tx, organizationId) => {
+        const row = await lockRecord(tx, organizationId, lentRecordId);
+        if (row.status !== 'lent') throw notLent(row);
+
+        const moved = await handedOver(tx, organizationId, row.id);
+        const codes = moved.map((movement) => movement.variant_id);
+        await lockCodes(tx, organizationId, codes);
+
+        for (const movement of inVariantOrder(moved, (one) => one.variant_id)) {
+          await this.stock.recordWithin(
+            tx,
+            organizationId,
+            {
+              variantId: movement.variant_id,
+              lotId: movement.lot_id,
+              fromLocationId: movement.to_location_id,
+              toLocationId: movement.from_location_id,
+              quantity: movement.quantity,
+              reason: 'transfer',
+              reasonDetail: HAND_OVER_UNDONE,
+              referenceType: 'lent_record',
+              referenceId: row.id,
+              note: input.reason,
+              byRecord: true,
+            },
+            actorId,
+          );
+        }
+
+        const lineIds = (
+          await tx
+            .select({ id: lentRecordLines.id })
+            .from(lentRecordLines)
+            .where(
+              and(
+                eq(lentRecordLines.organizationId, organizationId),
+                eq(lentRecordLines.lentRecordId, row.id),
+              ),
+            )
+        ).map((line) => line.id);
+        if (lineIds.length) {
+          await tx
+            .delete(lentRecordLots)
+            .where(
+              and(
+                eq(lentRecordLots.organizationId, organizationId),
+                inArray(lentRecordLots.lentRecordLineId, lineIds),
+              ),
+            );
+        }
+
+        await tx
+          .update(lentRecords)
+          .set({
+            status: 'to_hand_over',
+            undoneAt: new Date(),
+            undoneBy: actorId,
+            undoReason: input.reason,
+          })
+          .where(
+            and(
+              eq(lentRecords.organizationId, organizationId),
+              eq(lentRecords.id, row.id),
+            ),
+          );
+
+        await keepCodeFacts(tx, organizationId, codes);
+        return { row, moved };
+      },
+    );
+
+    // What was put back, for History; the reason stays on the record,
+    // never in the audit payload (ADR-018).
+    recordContext({
+      items: undone.moved.map(
+        (movement) => `${movement.sku} ${movement.quantity}`,
+      ),
+    });
+    this.logger.log(`Lent record ${undone.row.number} hand-over undone`);
+  }
+
+  /**
+   * Received by corrected (E4), as Picked by is (ADR-097, R16): while the
+   * goods are handed over, lent or closed. Sent, it is kept, an empty one
+   * clearing it; not sent, it stays.
+   */
+  async updateDetails(
+    lentRecordId: string,
+    input: HandOverDetailsDto,
+  ): Promise<void> {
+    const before = await this.tenantDb.transaction(
+      async (tx, organizationId) => {
+        const row = await lockRecord(tx, organizationId, lentRecordId);
+        if (row.status !== 'lent' && row.status !== 'closed') {
+          throw new ConflictException(
+            t(
+              {
+                id: 'loans.receivedBy.notHandedOver',
+                defaultMessage:
+                  '{status, select, to_hand_over {{number} has not been handed over yet. Received by is given at Hand over.} other {{number} is cancelled, so its Received by can no longer be changed.}}',
+              },
+              { number: row.number, status: row.status },
+            ),
+          );
+        }
+        if (input.receivedBy !== undefined) {
+          await tx
+            .update(lentRecords)
+            .set({ receivedBy: input.receivedBy || null })
+            .where(
+              and(
+                eq(lentRecords.organizationId, organizationId),
+                eq(lentRecords.id, row.id),
+              ),
+            );
+        }
+        return row;
+      },
+    );
+
+    recordPrevious({ receivedBy: before.receivedBy });
+  }
+}
+
+/** The record, locked: Hand over, its undo and Received by start here. */
+async function lockRecord(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<Locked> {
+  const [row] = await tx
+    .select()
+    .from(lentRecords)
+    .where(
+      and(
+        eq(lentRecords.organizationId, organizationId),
+        eq(lentRecords.id, lentRecordId),
+      ),
+    )
+    .for('update');
+  if (!row) throw new NotFoundException(NO_SUCH_RECORD());
+  return row;
+}
+
+/** Why a record in this status cannot be handed over, saying what it is. */
+function notToHandOver(row: Locked) {
+  return new ConflictException(
+    t(
+      {
+        id: 'loans.handOver.notToHandOver',
+        defaultMessage:
+          '{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}',
+      },
+      { number: row.number, status: row.status },
+    ),
+  );
+}
+
+/** Why a record in this status has no hand-over to undo. */
+function notLent(row: Locked) {
+  return new ConflictException(
+    t(
+      {
+        id: 'loans.undoHandOver.notLent',
+        defaultMessage:
+          '{status, select, to_hand_over {{number} has not been handed over, so there is no hand-over to undo.} closed {{number} is closed, so its hand-over can no longer be undone.} other {{number} is cancelled, so there is no hand-over to undo.}}',
+      },
+      { number: row.number, status: row.status },
+    ),
+  );
+}
+
+/**
+ * Places sent, each this organization's (400), as in any body (ADR-003):
+ * another organization's, or none, is not found.
+ */
+async function assertOwnPlaces(
+  tx: Transaction,
+  organizationId: string,
+  placeIds: string[],
+): Promise<void> {
+  const ids = [...new Set(placeIds)];
+  const { rows } = await tx.execute<{ id: string }>(sql`
+    select l.id from locations l
+    where l.organization_id = ${organizationId}::uuid
+      and l.id in (${sql.join(
+        ids.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      )})
+  `);
+  if (rows.length !== ids.length) {
+    throw new BadRequestException(
+      t({ id: 'locations.suchLocation', defaultMessage: 'No such location' }),
+    );
+  }
+}
+
+/** A record's lines, each with whether its item moves by lot. */
+async function linesOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<Line[]> {
+  const { rows } = await tx.execute<{
+    id: string;
+    variant_id: string;
+    sku: string;
+    quantity: string;
+    tracks_lots: boolean;
+  }>(sql`
+    select l.id, l.variant_id, l.sku, l.quantity::text as quantity,
+      v.tracks_lots
+    from lent_record_lines l
+    join product_variants v
+      on v.id = l.variant_id
+      and v.organization_id = l.organization_id
+    where l.organization_id = ${organizationId}::uuid
+      and l.lent_record_id = ${lentRecordId}::uuid
+    order by l.id
+  `);
+  return rows.map((row) => ({
+    id: row.id,
+    variantId: row.variant_id,
+    sku: row.sku,
+    quantity: row.quantity,
+    tracksLots: row.tracks_lots,
+  }));
+}
+
+/**
+ * Each line's proposal from the place chosen (S6a, S8a, S11a): a tracked
+ * line's lots by placedLotCandidates, earliest expiry first, the expired
+ * and those that expire before the day expected back named and left out,
+ * that day's days as a customer's minimum shelf life; an untracked line's
+ * shelves in path order. Both walk the places inside marked available.
+ */
+async function proposalOf(
+  tx: Transaction,
+  organizationId: string,
+  lines: Line[],
+  fromLocationId: string,
+  expectedBack: string,
+): Promise<Proposed[]> {
+  const today = await todayOf(tx, organizationId);
+  const days = await daysToDue(tx, today, expectedBack);
+  const proposed: Proposed[] = [];
+
+  for (const line of lines) {
+    const from = {
+      organizationId,
+      variantId: line.variantId,
+      locationId: fromLocationId,
+      walk: true,
+      quantity: line.quantity,
+    };
+    if (line.tracksLots) {
+      const picked = await placedLotCandidates(tx, {
+        ...from,
+        // None once the day has passed: every lot not expired lasts.
+        minDaysLeft: days > 0 ? days : null,
+      });
+      proposed.push({
+        line,
+        piles: picked.candidates.map((candidate) => ({
+          lotId: candidate.lotId,
+          lotCode: candidate.code,
+          expiresAt: candidate.expiresAt,
+          expiry: candidate.expiry,
+          locationId: candidate.locationId,
+          onHand: candidate.onHand,
+          take: candidate.take,
+          taken: candidate.taken,
+          expired: candidate.expired,
+          expiresBeforeDue: candidate.shortDated,
+        })),
+        shortBy: picked.shortBy,
+        lasting: picked.usable,
+        expiresBeforeDue: picked.shortDated,
+        expired: picked.expired,
+      });
+    } else {
+      const { takes, shortBy } = await untrackedByPlace(tx, from);
+      proposed.push({
+        line,
+        piles: takes.map((take) => ({
+          lotId: null,
+          lotCode: null,
+          expiresAt: null,
+          expiry: null,
+          locationId: take.locationId,
+          onHand: take.onHand,
+          take: take.quantity,
+          taken: true,
+          expired: false,
+          expiresBeforeDue: false,
+        })),
+        shortBy,
+        lasting: null,
+        expiresBeforeDue: null,
+        expired: null,
+      });
+    }
+  }
+  return proposed;
+}
+
+/**
+ * Why a line's proposal cannot cover it (S8a): in the board's words where
+ * what it lacks expires before the day expected back, so the rest is
+ * chosen by hand; otherwise how many can go from the place chosen, so the
+ * record is edited first. Hand over stays once and whole.
+ */
+async function proposalShort(
+  tx: Transaction,
+  organizationId: string,
+  proposed: Proposed,
+  expectedBack: string,
+  fromLocationId: string,
+): Promise<ConflictException> {
+  const { line } = proposed;
+  const [figures] = (
+    await tx.execute<{ count: string }>(sql`
+      select greatest(
+        ${line.quantity}::numeric - ${proposed.shortBy}::numeric, 0
+      )::numeric(18, 4)::text as count
+    `)
+  ).rows;
+  const count = readableQuantity(figures.count);
+
+  if (proposed.expiresBeforeDue !== null) {
+    return new ConflictException(
+      t(
+        {
+          id: 'loans.handOver.tooFewLast',
+          defaultMessage:
+            '{sku}: only {count} of {quantity} last until {due}. Choose the other {rest} by hand.',
+        },
+        {
+          sku: line.sku,
+          count,
+          quantity: readableQuantity(line.quantity),
+          due: calendarDay(expectedBack),
+          rest: readableQuantity(proposed.shortBy ?? '0'),
+        },
+      ),
+    );
+  }
+  return new ConflictException(
+    t(
+      {
+        id: 'loans.handOver.tooFewThere',
+        defaultMessage:
+          'Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.',
+      },
+      {
+        sku: line.sku,
+        count,
+        place: await placeNamed(tx, organizationId, fromLocationId),
+      },
+    ),
+  );
+}
+
+/**
+ * The lots and shelves chosen by hand, held to the record (400): each a
+ * line of it; a tracked line's with one of its item's lots, an untracked
+ * line's with none; each line named covered exactly, since a hand-over is
+ * once and whole. The same lot at the same shelf twice is one take.
+ */
+async function namedTakes(
+  tx: Transaction,
+  organizationId: string,
+  row: Locked,
+  lines: Line[],
+  picks: HandOverPickDto[],
+): Promise<Take[]> {
+  if (!picks.length) return [];
+  const org = sql`${organizationId}::uuid`;
+  const values = sql.join(
+    picks.map(
+      (pick) =>
+        sql`(${pick.lineId}::uuid, ${pick.lotId ?? null}::uuid, ${pick.locationId}::uuid, ${pick.quantity}::numeric)`,
+    ),
+    sql`, `,
+  );
+
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string | null;
+    lot_code: string | null;
+    location_id: string;
+    quantity: string;
+  }>(sql`
+    select p.line_id, p.lot_id, lt.code as lot_code, p.location_id,
+      sum(p.quantity)::numeric(18, 4)::text as quantity
+    from (values ${values}) as p(line_id, lot_id, location_id, quantity)
+    left join lent_record_lines l
+      on l.id = p.line_id
+      and l.organization_id = ${org}
+    left join lots lt
+      on lt.id = p.lot_id
+      and lt.organization_id = ${org}
+      and lt.variant_id = l.variant_id
+    group by p.line_id, p.lot_id, lt.code, p.location_id
+    order by p.line_id, lt.code, p.location_id
+  `);
+
+  const takes: Take[] = [];
+  for (const pick of rows) {
+    const line = lines.find((one) => one.id === pick.line_id);
+    if (!line) {
+      throw new BadRequestException(
+        t(
+          {
+            id: 'loans.handOver.notOnRecord',
+            defaultMessage:
+              'A lot chosen names a line that is not on {number}. Choose the lots again.',
+          },
+          { number: row.number },
+        ),
+      );
+    }
+    const lotRight = line.tracksLots
+      ? pick.lot_id !== null && pick.lot_code !== null
+      : pick.lot_id === null;
+    if (!lotRight) {
+      throw new BadRequestException(
+        t(
+          {
+            id: 'loans.handOver.lotOfItem',
+            defaultMessage:
+              '{tracked, select, yes {Choose one of the lots of {sku} for each shelf it leaves.} other {{sku} has no lots, so choose its shelves without one.}}',
+          },
+          { sku: line.sku, tracked: line.tracksLots ? 'yes' : 'no' },
+        ),
+      );
+    }
+    takes.push({
+      lineId: line.id,
+      variantId: line.variantId,
+      sku: line.sku,
+      lotId: pick.lot_id,
+      lotCode: pick.lot_code,
+      locationId: pick.location_id,
+      quantity: pick.quantity,
+    });
+  }
+
+  // Each line named, covered exactly, compared in SQL (ADR-025).
+  const named = lines.filter((line) =>
+    picks.some((pick) => pick.lineId === line.id),
+  );
+  const { rows: off } = await tx.execute<{
+    sku: string;
+    picked: string;
+    quantity: string;
+  }>(sql`
+    select l.sku, coalesce(sum(p.quantity), 0)::numeric(18, 4)::text as picked,
+      l.quantity::text as quantity
+    from lent_record_lines l
+    left join (values ${values}) as p(line_id, lot_id, location_id, quantity)
+      on p.line_id = l.id
+    where l.organization_id = ${org}
+      and l.id in (${sql.join(
+        named.map((line) => sql`${line.id}::uuid`),
+        sql`, `,
+      )})
+    group by l.id, l.sku, l.quantity
+    having coalesce(sum(p.quantity), 0) <> l.quantity
+    limit 1
+  `);
+  const [notCovered] = off;
+  if (notCovered) {
+    throw new BadRequestException(
+      t(
+        {
+          id: 'loans.handOver.notCovered',
+          defaultMessage:
+            'The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.',
+        },
+        {
+          sku: notCovered.sku,
+          picked: readableQuantity(notCovered.picked),
+          quantity: readableQuantity(notCovered.quantity),
+          number: row.number,
+        },
+      ),
+    );
+  }
+  return takes;
+}
+
+/** Refused where a shelf holds less than it is asked for (R3). */
+async function assertShelves(
+  tx: Transaction,
+  organizationId: string,
+  takes: Take[],
+): Promise<void> {
+  const short = await shelfShort(tx, organizationId, takes);
+  if (!short) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'loans.handOver.shelfShort',
+        defaultMessage:
+          '{place} holds {onHand} of {tracked, select, yes {lot {lot}} other {{sku}}}, not {quantity}. Choose the lots again; nothing moved.',
+      },
+      {
+        ...what(short.sku, short.lot_code),
+        place: await placeNamed(tx, organizationId, short.location_id),
+        onHand: readableQuantity(short.on_hand),
+        quantity: readableQuantity(short.quantity),
+      },
+    ),
+  );
+}
+
+/**
+ * Refused where it would take stock a released run was issued at that
+ * place (R3), by the figure a ship back reads (issuedInTheWay).
+ */
+async function assertNotIssued(
+  tx: Transaction,
+  organizationId: string,
+  takes: Take[],
+  today: string,
+): Promise<void> {
+  const issued = await issuedInTheWay(tx, organizationId, takes, today);
+  if (!issued) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'loans.handOver.issued',
+        defaultMessage:
+          'Only {takeable} of {sku} can go from {place}: {issued} {issued, select, 1 {is} other {are}} issued to run {run}. Choose another shelf, or close the run first.',
+      },
+      {
+        sku: issued.sku,
+        place: await placeNamed(tx, organizationId, issued.location_id),
+        issued: readableQuantity(issued.issued),
+        takeable: readableQuantity(issued.takeable),
+        run: issued.run,
+      },
+    ),
+  );
+}
+
+/**
+ * Refused where it would take usable stock a confirmed sale holds (R3),
+ * by the figures a hand-out and a ship back read (heldInTheWay): a plain
+ * Move into quarantine leaves the orders after it short, and a hand-over
+ * must not. Names the orders that would go short.
+ */
+async function assertNotHeld(
+  tx: Transaction,
+  organizationId: string,
+  takes: Take[],
+  today: string,
+): Promise<void> {
+  const held = await heldInTheWay(tx, organizationId, takes, today);
+  if (!held) return;
+  throw new ConflictException(
+    t(
+      {
+        id: 'loans.handOver.held',
+        defaultMessage:
+          'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the record to what can go.}}',
+      },
+      {
+        sku: held.sku,
+        lots: held.lots,
+        tracked: held.lots.length ? 'yes' : 'no',
+        takeable: readableQuantity(held.takeable),
+        held: readableQuantity(held.held),
+        orders: held.orders,
+        count: held.orders.length === 1 ? 'one' : 'other',
+      },
+    ),
+  );
+}
+
+/**
+ * The movements of the record's hand-over standing now, read by their ids
+ * from what left (lent_record_lots): the ones its undo reverses.
+ */
+async function handedOver(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+) {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    id: string;
+    variant_id: string;
+    sku: string;
+    lot_id: string | null;
+    from_location_id: string;
+    to_location_id: string;
+    quantity: string;
+  }>(sql`
+    select sm.id, sm.variant_id, sm.sku, sm.lot_id, sm.from_location_id,
+      sm.to_location_id, sm.quantity::text as quantity
+    from lent_record_lots rl
+    join lent_record_lines l
+      on l.id = rl.lent_record_line_id
+      and l.organization_id = ${org}
+    join stock_movements sm
+      on sm.id = rl.movement_id
+      and sm.organization_id = ${org}
+    where rl.organization_id = ${org}
+      and l.lent_record_id = ${lentRecordId}::uuid
+    order by sm.variant_id, sm.id
+  `);
+  return rows;
+}

@@ -13,6 +13,13 @@ erDiagram
     text sku
     numeric(18,4) quantity
   }
+  lent_record_lots {
+    uuid id PK
+    uuid lent_record_line_id FK
+    uuid lot_id FK
+    uuid movement_id FK
+    numeric(18,4) quantity
+  }
   lent_records {
     uuid id PK
     text number
@@ -27,18 +34,33 @@ erDiagram
     uuid created_by FK
     timestamptz cancelled_at
     uuid cancelled_by FK
+    uuid from_location_id FK
+    timestamptz handed_over_at
+    uuid handed_over_by FK
+    text received_by
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
     timestamptz created_at
     timestamptz updated_at
   }
   lent_record_lines }o--|| lent_records : "lent_record_id"
   lent_record_lines }o--|| product_variants : "variant_id"
+  lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"
+  lent_record_lots }o--o| lots : "lot_id"
+  lent_record_lots }o--|| stock_movements : "movement_id"
   lent_records }o--o| partners : "partner_id"
   lent_records }o--|| users : "created_by"
   lent_records }o--o| users : "cancelled_by"
+  lent_records }o--o| locations : "from_location_id"
+  lent_records }o--o| users : "handed_over_by"
+  lent_records }o--o| users : "undone_by"
 ```
 
 From other areas, drawn bare:
 
+- [locations](locations.md): `locations`
 - [partners](partners.md): `partners`
 - [products](products.md): `product_variants`
+- [stock](stock.md): `lots`, `stock_movements`
 - [users](users.md): `users`

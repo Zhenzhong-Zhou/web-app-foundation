@@ -2698,9 +2698,9 @@ export type RecentEntry = {
     | 'partner'
     | 'invoice'
     | 'lot'
+    | 'return'
     | 'order'
     | 'product'
-    | 'return'
     | 'priceList'
     | 'supplierReturn';
   id: string;
@@ -4516,6 +4516,15 @@ export type RecordSupplierAnswerDto = {
   credits?: Array<SupplierCreditDto>;
 };
 
+export type LentRecordLot = {
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  quantity: string;
+  expired: boolean;
+  expiresBeforeDue: boolean;
+};
+
 export type LentRecordLine = {
   id: string;
   variantId: string;
@@ -4524,6 +4533,7 @@ export type LentRecordLine = {
   description: string;
   quantity: string;
   freeNow: string | null;
+  lots: Array<LentRecordLot>;
 };
 
 export type LentRecordDetail = {
@@ -4541,6 +4551,13 @@ export type LentRecordDetail = {
   raisedByName: string;
   createdAt: string;
   cancelledAt: string | null;
+  fromLocationId: string | null;
+  handedOverAt: string | null;
+  handedOverByName: string | null;
+  receivedBy: string | null;
+  undoneAt: string | null;
+  undoneByName: string | null;
+  undoReason: string | null;
   lines: Array<LentRecordLine>;
 };
 
@@ -4573,6 +4590,65 @@ export type UpdateLentRecordDto = {
   theirReference?: string;
   note?: string;
   lines?: Array<LentRecordLineDto>;
+};
+
+export type HandOverPile = {
+  expiry: 'date' | 'unknown' | 'none' | null;
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  onHand: string;
+  take: string;
+  expired: boolean;
+  expiresBeforeDue: boolean;
+};
+
+export type HandOverPlanLine = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  quantity: string;
+  tracksLots: boolean;
+  piles: Array<HandOverPile>;
+  shortBy: string | null;
+  lasting: string | null;
+  expiresBeforeDue: string | null;
+  expired: string | null;
+};
+
+export type LentRecordHandOver = {
+  fromLocationId: string;
+  expectedBack: string;
+  lines: Array<HandOverPlanLine>;
+};
+
+export type LentRecordHandOverEnvelope = {
+  handOver: LentRecordHandOver;
+};
+
+export type HandOverPickDto = {
+  lineId: string;
+  lotId?: string;
+  locationId: string;
+  quantity: string;
+};
+
+export type HandOverDto = {
+  fromLocationId: string;
+  byHand?: Array<HandOverPickDto>;
+  receivedBy?: string;
+};
+
+export type HandOverDetailsDto = {
+  receivedBy?: string;
+};
+
+export type UndoHandOverDto = {
+  reason: string;
 };
 
 export type Health = {
@@ -4763,6 +4839,9 @@ export const AuditAction = {
   LENT_RECORD_CREATED: 'lent_record.created',
   LENT_RECORD_UPDATED: 'lent_record.updated',
   LENT_RECORD_CANCELLED: 'lent_record.cancelled',
+  LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
+  LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
+  LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5455,6 +5534,9 @@ export type AuditControllerListV1Data = {
       | 'lent_record.created'
       | 'lent_record.updated'
       | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5587,6 +5669,9 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.created'
       | 'lent_record.updated'
       | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5931,6 +6016,9 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.created'
       | 'lent_record.updated'
       | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6063,6 +6151,9 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.created'
       | 'lent_record.updated'
       | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -9800,6 +9891,72 @@ export type LentRecordsControllerRaiseV1Responses = {
 
 export type LentRecordsControllerRaiseV1Response =
   LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
+
+export type LentRecordsControllerHandOverPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query: {
+    fromLocationId: string;
+  };
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerHandOverPlanV1Responses = {
+  200: LentRecordHandOverEnvelope;
+};
+
+export type LentRecordsControllerHandOverPlanV1Response =
+  LentRecordsControllerHandOverPlanV1Responses[keyof LentRecordsControllerHandOverPlanV1Responses];
+
+export type LentRecordsControllerUpdateHandOverV1Data = {
+  body: HandOverDetailsDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerUpdateHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUpdateHandOverV1Response =
+  LentRecordsControllerUpdateHandOverV1Responses[keyof LentRecordsControllerUpdateHandOverV1Responses];
+
+export type LentRecordsControllerHandOverV1Data = {
+  body: HandOverDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerHandOverV1Response =
+  LentRecordsControllerHandOverV1Responses[keyof LentRecordsControllerHandOverV1Responses];
+
+export type LentRecordsControllerUndoHandOverV1Data = {
+  body: UndoHandOverDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-hand-over';
+};
+
+export type LentRecordsControllerUndoHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoHandOverV1Response =
+  LentRecordsControllerUndoHandOverV1Responses[keyof LentRecordsControllerUndoHandOverV1Responses];
 
 export type LentRecordsControllerCancelV1Data = {
   body?: never;

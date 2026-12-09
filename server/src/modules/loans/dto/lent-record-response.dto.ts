@@ -1,10 +1,40 @@
-import type { LentPurpose, LentRecordStatus } from '../../../database/schema';
+import { ApiProperty } from '@nestjs/swagger';
+
+import {
+  type LentPurpose,
+  type LentRecordStatus,
+  LOT_EXPIRIES,
+  type LotExpiry,
+} from '../../../database/schema';
 
 /**
  * Lent records as the API returns them (ADR-068, ADR-099), described for
  * the OpenAPI document by the CLI plugin: not the organization, or who
  * cancelled one.
  */
+
+/**
+ * A lot that left on a line at Hand over, and how many (R3): each lot once,
+ * whatever shelves it left from; an item without lots, one with no lot.
+ */
+export class LentRecordLot {
+  /** Null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  /** YYYY-MM-DD (ADR-052); null where the lot has no day. */
+  expiresAt!: string | null;
+  quantity!: string;
+  /** Expired by the organization's today (ADR-097, R1). */
+  expired!: boolean;
+  /**
+   * Not expired, and expires before the day expected back (S6a, S11a), by
+   * the one test a customer's minimum shelf life uses (shortDated), with
+   * the days from today to that day: worked out each read, never kept, so
+   * Move the day changes it. A lot whose day is the day expected back
+   * does not; the paper never prints it.
+   */
+  expiresBeforeDue!: boolean;
+}
 
 /** One item lent, and what is free of it now. */
 export class LentRecordLine {
@@ -23,6 +53,8 @@ export class LentRecordLine {
    * once handed over or cancelled.
    */
   freeNow!: string | null;
+  /** What left of it, by lot, once handed over; none before. */
+  lots!: LentRecordLot[];
 }
 
 export class LentRecordDetail {
@@ -45,9 +77,99 @@ export class LentRecordDetail {
   raisedByName!: string;
   createdAt!: Date;
   cancelledAt!: Date | null;
+  /** The place its goods were taken from, as Take from named it (R3). */
+  fromLocationId!: string | null;
+  /** When it was handed over, and by whom; kept once undone (E11). */
+  handedOverAt!: Date | null;
+  handedOverByName!: string | null;
+  /** The name signed on the paper (E4), as typed or corrected. */
+  receivedBy!: string | null;
+  /** When its hand-over was undone, by whom and why; null while it stands. */
+  undoneAt!: Date | null;
+  undoneByName!: string | null;
+  undoReason!: string | null;
   lines!: LentRecordLine[];
 }
 
 export class LentRecordEnvelope {
   lentRecord!: LentRecordDetail;
+}
+
+/**
+ * A pile Hand over may take from (R3): a lot on a shelf, or an item
+ * without lots on one, and what the proposal takes from it.
+ */
+export class HandOverPile {
+  /** Null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  expiresAt!: string | null;
+  /** Which expiry the lot has; null for an item without lots. */
+  @ApiProperty({ enum: LOT_EXPIRIES, nullable: true })
+  expiry!: LotExpiry | null;
+  /** The shelf: Take from itself, or a place inside it marked available. */
+  locationId!: string;
+  /** Null for a reader without `locations.view` (ADR-093, 96a). */
+  locationName!: string | null;
+  locationCode!: string | null;
+  /** The places above it, its site first, by name; empty without the right. */
+  locationPath!: string[];
+  /** On hand on its shelf. */
+  onHand!: string;
+  /** What the proposal takes from it, earliest expiry first; "0" when none. */
+  take!: string;
+  /** Expired by today: named, never proposed (ADR-097, R1). */
+  expired!: boolean;
+  /**
+   * Not expired, and expires before the day expected back (S6a, S11a):
+   * named, never proposed, and allowed when chosen by hand, with the
+   * warning. By shortDated, the test a customer's minimum shelf life uses.
+   */
+  expiresBeforeDue!: boolean;
+}
+
+/** One line's proposal: its piles, and what it lacks. */
+export class HandOverPlanLine {
+  lineId!: string;
+  variantId!: string;
+  sku!: string;
+  /** How many the record lends. */
+  quantity!: string;
+  tracksLots!: boolean;
+  /**
+   * A tracked line's lots at Take from's shelves, those proposed first,
+   * then those that expire before the day expected back, then the
+   * expired; an untracked line's shelves the proposal takes from.
+   */
+  piles!: HandOverPile[];
+  /** What the proposal lacks of the line; null when it covers it. */
+  shortBy!: string | null;
+  /**
+   * A tracked line's lots that last until the day expected back, as one
+   * quantity: where it is short of the line and some expire before that
+   * day, the line says "Only {lasting} of {quantity} last until {due}"
+   * (S8a). Null for an item without lots.
+   */
+  lasting!: string | null;
+  /** How much is left out as expiring before the day expected back. */
+  expiresBeforeDue!: string | null;
+  /** How much is left out as expired. */
+  expired!: string | null;
+}
+
+/**
+ * Hand over's proposal (R3): each line's lots and shelves from the place
+ * chosen, earliest expiry first, never an expired lot, never one that
+ * expires before the day expected back. Advice, not a hold: Hand over
+ * works it out again as the shelf then stands.
+ */
+export class LentRecordHandOver {
+  fromLocationId!: string;
+  /** YYYY-MM-DD: the day the lots are held to. */
+  expectedBack!: string;
+  lines!: HandOverPlanLine[];
+}
+
+export class LentRecordHandOverEnvelope {
+  handOver!: LentRecordHandOver;
 }
