@@ -3210,6 +3210,10 @@ Paper is checked first because it must not change at all.
     at the foot.
   - **A confirmation,** Delete draft on SO-DEMO-5's draft invoice: still
     a card with a margin around it, and no × at its top.
+  - **Held while it saves:** in Members' Invite, with the network slowed
+    (Safari's Develop › Network Conditions), Send invitation: while it
+    is on its way × is grey, and neither Escape nor a tap outside closes
+    the dialog; it shows what came of the send.
   - At 1366 × 768 in a browser, Add item's Cancel and Add item show at
     its foot without scrolling, the fields scrolling above them, as a
     tall Receive's do at 890 × 626.
@@ -9951,3 +9955,6 @@ first.
   in the provider's one place: MC-1578 extended.
 - 2026-12-08: ADR-090's review (finding 15), Change password says what
   it changed beside its button: MC-1579 extended.
+- 2026-12-08: ADR-090's review (finding 21), a dialog that saves holds
+  its ×, Escape and a click outside while the save is on its way:
+  MC-1577 extended.

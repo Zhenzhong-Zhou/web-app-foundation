@@ -13,7 +13,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type SubmitEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
 
 import type {
@@ -44,6 +51,9 @@ import { type InviteView, NOTE_MAX_LENGTH } from './invite-view';
 import { RoleChoices } from './role-choices';
 import { articleOf, isOwnerRole, mayGiveAll, roleList } from './role-names';
 
+/** Holds the dialog open while `work`, a save, is on its way. */
+type Hold = <T>(work: Promise<T>) => Promise<T>;
+
 /**
  * Invite someone (ADR-077): an address, a role described by what it lets a
  * person do, the language to write to them in and an optional note; then
@@ -73,11 +83,19 @@ export function InviteDialog({
   const titleId = useId();
 
   const [view, setView] = useState<InviteView>(start);
+  // Saves on their way, in any view: while one is, no way out closes the
+  // dialog, its paper's Close, Escape or a click outside (ADR-090's
+  // review, finding 21), as Cancel is held.
+  const [saving, setSaving] = useState(0);
+  const hold = useCallback(<T,>(work: Promise<T>) => {
+    setSaving((count) => count + 1);
+    return work.finally(() => setSaving((count) => count - 1));
+  }, []);
 
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={saving > 0 ? undefined : onClose}
       fullWidth
       maxWidth="sm"
       aria-labelledby={titleId}
@@ -91,6 +109,7 @@ export function InviteDialog({
           onClose={onClose}
           onChanged={onChanged}
           onView={setView}
+          hold={hold}
         />
       )}
       {view.kind === 'copied' && (
@@ -103,6 +122,7 @@ export function InviteDialog({
           onClose={onClose}
           onChanged={onChanged}
           onView={setView}
+          hold={hold}
         />
       )}
     </Dialog>
@@ -117,6 +137,7 @@ function InviteForm({
   onClose,
   onChanged,
   onView,
+  hold,
 }: {
   titleId: string;
   roles: Role[];
@@ -125,6 +146,8 @@ function InviteForm({
   onClose: () => void;
   onChanged: () => Promise<void>;
   onView: (view: InviteView) => void;
+  /** Holds the dialog open while a save is on its way. */
+  hold: Hold;
 }) {
   const intl = useIntl();
   const toast = useToast();
@@ -190,25 +213,27 @@ function InviteForm({
       setUnchosen(true);
       return;
     }
-    void submit(async () => {
-      const result = await api<CreatedInvitation>('/invitations', {
-        method: 'POST',
-        body: JSON.stringify({
-          email,
-          roleIds,
-          locale,
-          note: note.trim() || null,
-          delivery,
-        }),
-      });
-      // Onto the clipboard at once, before the lists are read again: a
-      // browser lets a page write to it only so long after the click.
-      sent.current = {
-        result,
-        copied: result.link ? await copyToClipboard(result.link) : false,
-      };
-      return result;
-    });
+    void hold(
+      submit(async () => {
+        const result = await api<CreatedInvitation>('/invitations', {
+          method: 'POST',
+          body: JSON.stringify({
+            email,
+            roleIds,
+            locale,
+            note: note.trim() || null,
+            delivery,
+          }),
+        });
+        // Onto the clipboard at once, before the lists are read again: a
+        // browser lets a page write to it only so long after the click.
+        sent.current = {
+          result,
+          copied: result.link ? await copyToClipboard(result.link) : false,
+        };
+        return result;
+      }),
+    );
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -329,8 +354,10 @@ function InviteForm({
                   size="small"
                   disabled={confirmation.submitting}
                   onClick={() =>
-                    void confirmation.submit(() =>
-                      api('/auth/verify-email/resend', { method: 'POST' }),
+                    void hold(
+                      confirmation.submit(() =>
+                        api('/auth/verify-email/resend', { method: 'POST' }),
+                      ),
                     )
                   }
                   sx={{ whiteSpace: 'nowrap' }}
@@ -385,13 +412,15 @@ function InviteForm({
                 sx={{ alignSelf: 'flex-start' }}
                 disabled={resend.submitting}
                 onClick={() =>
-                  void resend.submit(async () => {
-                    const { invitation } = await api<InvitationEnvelope>(
-                      `/invitations/${invited.id}/resend`,
-                      { method: 'POST' },
-                    );
-                    resent.current = invitation;
-                  })
+                  void hold(
+                    resend.submit(async () => {
+                      const { invitation } = await api<InvitationEnvelope>(
+                        `/invitations/${invited.id}/resend`,
+                        { method: 'POST' },
+                      );
+                      resent.current = invitation;
+                    }),
+                  )
                 }
               >
                 {intl.formatMessage({
@@ -700,12 +729,15 @@ function NotSent({
   onClose,
   onChanged,
   onView,
+  hold,
 }: {
   titleId: string;
   invitation: Invitation;
   onClose: () => void;
   onChanged: () => Promise<void>;
   onView: (view: InviteView) => void;
+  /** Holds the dialog open while a save is on its way. */
+  hold: Hold;
 }) {
   const intl = useIntl();
   const toast = useToast();
@@ -804,13 +836,15 @@ function NotSent({
           variant="outlined"
           disabled={submitting}
           onClick={() =>
-            void submit(async () => {
-              const { invitation: next } = await api<InvitationEnvelope>(
-                `/invitations/${invitation.id}/resend`,
-                { method: 'POST' },
-              );
-              outcome.current = { kind: 'resent', invitation: next };
-            })
+            void hold(
+              submit(async () => {
+                const { invitation: next } = await api<InvitationEnvelope>(
+                  `/invitations/${invitation.id}/resend`,
+                  { method: 'POST' },
+                );
+                outcome.current = { kind: 'resent', invitation: next };
+              }),
+            )
           }
         >
           {intl.formatMessage({
@@ -823,18 +857,20 @@ function NotSent({
           startIcon={<LinkIcon />}
           disabled={submitting}
           onClick={() =>
-            void submit(async () => {
-              const link = await api<CopiedInvitationLink>(
-                `/invitations/${invitation.id}/link`,
-                { method: 'POST' },
-              );
-              // Onto the clipboard at once, as Invite's own Copy link does.
-              outcome.current = {
-                kind: 'copied',
-                link,
-                copied: await copyToClipboard(link.link),
-              };
-            })
+            void hold(
+              submit(async () => {
+                const link = await api<CopiedInvitationLink>(
+                  `/invitations/${invitation.id}/link`,
+                  { method: 'POST' },
+                );
+                // Onto the clipboard at once, as Invite's own Copy link does.
+                outcome.current = {
+                  kind: 'copied',
+                  link,
+                  copied: await copyToClipboard(link.link),
+                };
+              }),
+            )
           }
         >
           {intl.formatMessage({

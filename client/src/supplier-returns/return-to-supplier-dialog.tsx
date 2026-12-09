@@ -200,7 +200,13 @@ export function ReturnToSupplierDialog({
     : lines.filter((line) => !isZero(line.canStillGo)).map(firstFieldOf)[0];
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="md">
+    <Dialog
+      open={open}
+      // Every way out held while it saves (finding 21).
+      onClose={submitting ? undefined : close}
+      fullWidth
+      maxWidth="md"
+    >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
           {intl.formatMessage(

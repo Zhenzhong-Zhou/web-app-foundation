@@ -767,6 +767,11 @@ breakpoints:
       Escape does, through the dialog's own `onClose`, and is off while a
       save holds the dialog; it is shown wherever the dialog fills the
       screen, so a desktop window narrower than 600 px has it too.
+    - A dialog that saves holds every way out while the save is on its
+      way, its Close, Escape and a click outside, by withholding its
+      `onClose` (`submitting ? undefined : close`), as Cancel is held:
+      `theme/dialog-held.test.ts` fails on one that does not (ADR-090's
+      review, finding 21).
   - The phone's keyboard lies over the dialog, not under it: Chrome on
     Android and Safari on an iPhone shrink only the visible part of the
     page when it opens, so `dvh` stays and the buttons may sit beneath the

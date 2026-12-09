@@ -1,3 +1,4 @@
+import { ThemeProvider } from '@mui/material';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -8,6 +9,7 @@ import type { Invitation, Role } from '../api/types.gen';
 import { builtInRole, roleRef } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
+import { themeFor } from '../theme';
 import { InviteDialog } from './invite-dialog';
 import type { InviteView } from './invite-view';
 
@@ -64,12 +66,14 @@ function Members({
   invitations = [],
   next = invitations,
   onChanged = () => undefined,
+  onClose = () => undefined,
 }: {
   start?: InviteView;
   roles?: Role[];
   invitations?: Invitation[];
   next?: Invitation[];
   onChanged?: () => void;
+  onClose?: () => void;
 }) {
   const [shown, setShown] = useState(invitations);
   return (
@@ -79,7 +83,7 @@ function Members({
       roles={roles}
       members={[]}
       invitations={shown}
-      onClose={() => undefined}
+      onClose={onClose}
       onChanged={() => {
         onChanged();
         setShown(next);
@@ -98,6 +102,51 @@ async function send(user: ReturnType<typeof userEvent.setup>, how: string) {
 }
 
 describe('InviteDialog (ADR-077)', () => {
+  // ADR-090's review, finding 21: a send on its way is not left behind.
+  it('holds every way out while a send is on its way: its Close, Escape and a click outside', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    server.use(
+      http.post(
+        '/api/v1/invitations',
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    // The theme gives every dialog its paper, and the paper its Close.
+    renderWithAuth(
+      <ThemeProvider theme={themeFor('en')}>
+        <Members onClose={onClose} />
+      </ThemeProvider>,
+    );
+    const paperClose = () =>
+      document.querySelector<HTMLButtonElement>('.paper-close button')!;
+    expect(paperClose()).toBeEnabled();
+
+    await send(user, 'Send invitation');
+    await waitFor(() => expect(paperClose()).toBeDisabled());
+    await user.keyboard('{Escape}');
+    await user.click(document.querySelector('.MuiBackdrop-root')!);
+    expect(onClose).not.toHaveBeenCalled();
+
+    answer(
+      HttpResponse.json(
+        {
+          invitation: invitation({
+            link: { status: 'notSent', lastDay: null },
+          }),
+          link: null,
+        },
+        { status: 201 },
+      ),
+    );
+    await screen.findByRole('dialog', { name: 'Couldn’t send the email' });
+    expect(paperClose()).toBeEnabled();
+  });
+
   it('keeps an invitation whose email did not go, and offers its link', async () => {
     server.use(
       http.post('/api/v1/invitations', () =>
