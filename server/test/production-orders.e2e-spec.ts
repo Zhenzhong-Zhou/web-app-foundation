@@ -1139,6 +1139,38 @@ describe('Production orders (e2e)', () => {
       });
     });
 
+    // ADR-090's review (S4a): its quantities as the page writes them.
+    it('refuses a close short of what the run was issued, saying both as the page writes them', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const s = await trackedScenario(alpha);
+
+      await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/release`)
+        .send({ sourceLocationId: s.shelf })
+        .expect(200);
+      // 500 of what release issued taken back to the shelf.
+      await alpha.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: s.blend,
+          lotId: await lotIdOf('EARLY'),
+          fromLocationId: s.wip,
+          toLocationId: s.shelf,
+          quantity: '500',
+          reason: 'transfer',
+        })
+        .expect(201);
+
+      const refused = await alpha.agent
+        .post(`/v1/production-orders/${s.run.id}/close`)
+        .send({})
+        .expect(409);
+
+      expect(body<{ message: string }>(refused).message).toBe(
+        'Not enough BLEND-T was issued to this run to consume 2400: 500 short. Move the missing units to the run’s location first.',
+      );
+    });
+
     it('still consumes at close a lot the run was issued and that has expired since (A2)', async () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await trackedScenario(alpha);

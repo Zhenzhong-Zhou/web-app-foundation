@@ -6708,7 +6708,10 @@ first.
   more … than was ordered. … ordered, … already shipped."; a run's
   Release from a place short of a lot-tracked component, none of it
   expired, "Not enough … in lots at that location: … needed, …
-  short.".
+  short.". So do Ship's "Not enough … at that location" and "Not enough
+  of lot …: … chosen, … short.", a return past what shipped, "… shipped,
+  … already returned.", and a run's Close short of what it was issued,
+  "… to consume …: … short.".
 
 - **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
   sale too, S6a)* As the demo Owner, raise a sale with one item and
@@ -9922,3 +9925,6 @@ first.
 - 2026-12-08: ADR-090's review (S5a), Undo's message gains every
   message's × and one length, 10 seconds, on Home, in Items and in the
   gallery: MC-1578 extended, Home's welcome check reworded.
+- 2026-12-08: ADR-090's review (S4a), four more refusals write their
+  quantities as the page does: Ship's two shortages at a place, a
+  return past what shipped and a run's close short: MC-R132 extended.

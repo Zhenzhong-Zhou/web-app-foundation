@@ -1920,7 +1920,7 @@ describe('Shipments (e2e)', () => {
         lines: [{ lineId: w.scoopLine, quantity: '3' }],
       }).expect(409);
       expect(messageOf(refused)).toBe(
-        'Not enough SCOOP at that location: 3 needed, 2.0000 short. Choose another place to take it from, or a smaller quantity.',
+        'Not enough SCOOP at that location: 3 needed, 2 short. Choose another place to take it from, or a smaller quantity.',
       );
     });
 
@@ -2030,7 +2030,7 @@ describe('Shipments (e2e)', () => {
         ],
       }).expect(409);
       expect(messageOf(tooMuch)).toBe(
-        'Not enough of lot EARLY at that location: 8 chosen, 1.0000 short. Choose its lots again.',
+        'Not enough of lot EARLY at that location: 8 chosen, 1 short. Choose its lots again.',
       );
       expect(await shippedFrom(w)).toHaveLength(3);
     });

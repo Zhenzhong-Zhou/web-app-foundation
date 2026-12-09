@@ -427,7 +427,7 @@ describe('Returns (e2e)', () => {
       const alpha = await registerOrganization(app, 'alpha');
       const s = await shipped(alpha);
 
-      await alpha.agent
+      const refused = await alpha.agent
         .post(`/v1/orders/${s.order.id}/returns`)
         .send({
           toLocationId: s.bin,
@@ -435,6 +435,10 @@ describe('Returns (e2e)', () => {
         })
         .expect(409);
 
+      // Its quantities as the page writes them (ADR-090's review, S4a).
+      expect(body<{ message: string }>(refused).message).toBe(
+        'That is more SCOOP than was shipped. 10 shipped, 0 already returned.',
+      );
       expect((await line(s.scoopLine)).quantityReturned).toBe('0.0000');
     });
 
