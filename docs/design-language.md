@@ -200,11 +200,13 @@ Each with what holds it in the code today, or the issue that will.
     whose text is read, as a message's value, a list, a template or a
     words prop, and lets a field's value, a state's start and a setter
     pass (`client/src/quantity-lint.test.ts`).
-  - On the server, Receive's and Ship's refusals of more than was
-    ordered and the lots' shortage at a place write theirs through
-    `readableQuantity` (ADR-090, amended December 2026; #160, #798): "10
-    ordered, 4 already shipped.", with no thousands separator, which the
-    screens add.
+  - On the server, every message that holds a quantity writes it
+    through `readableQuantity`, or a document's `formatQuantity` (ADR-090,
+    amended December 2026; #160, #798): "10 ordered, 4 already
+    shipped.", with no thousands separator, which the screens add. A
+    test reads each message whose placeholder names a quantity, and the
+    value each call gives it, and fails on one passed on as SQL gave it
+    (`server/src/i18n/quantity-in-words.spec.ts`).
 - Numbers are right-aligned in tabular figures, and nothing covers them:
   a pinned column never sits over a cell.
 - The figure beside a status is the figure it judges, or links to where
