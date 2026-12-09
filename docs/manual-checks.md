@@ -4280,13 +4280,14 @@ The pages, in a private window unless a check says otherwise.
   button shows pressed; pressed again, Help stays open on Home's guide;
   Esc puts focus back on it. VoiceOver reads it as one button, Help.
   Open a product and come back: Look up is ticked, grey, and reads You
-  opened …, its row opening it. Dismiss, under the foot: the card goes, focus moves to the greeting at the
-  top of Home, and a message says What you can do here stays on Your
-  account, with Undo. Tab once: Undo has focus, and the message stays
-  while it does, or while the pointer is on it, well past its ten
-  seconds, and still once the pointer has passed over it and gone. Undo brings the card back, focus on its title (Tab moves on
-  from there), and a reload keeps it. Dismiss
-  again and reload: Home as usual. As an Admin of the demo team, invite
+  opened …, its row opening it. Dismiss, under the foot: the card goes,
+  and a message says What you can do here stays on Your account, with
+  Undo and ×, focus on Undo. The message stays while focus is on Undo,
+  or while the pointer is on the message, well past its ten seconds, and
+  still once the pointer has passed over it and gone. Undo brings the
+  card back, focus on its title (Tab moves on from there), and a reload
+  keeps it. Dismiss again and press ×: the message goes, focus on the
+  greeting at the top of Home; reload: Home as usual. As an Admin of the demo team, invite
   an address with a note and leave the organization before it is
   accepted; once accepted, the card's note reads From Demo … with no
   name. (Whoever leaves is gone from this demo, as in MC-3201.)
@@ -9958,3 +9959,6 @@ first.
 - 2026-12-08: ADR-090's review (finding 21), a dialog that saves holds
   its ×, Escape and a click outside while the save is on its way:
   MC-1577 extended.
+- 2026-12-08: ADR-090's second review (finding 1), Dismiss on Home's
+  welcome puts focus on Undo, and Undo's × or its time sends it to the
+  greeting: MC-3207 reworded.

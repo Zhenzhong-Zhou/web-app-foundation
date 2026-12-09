@@ -30,6 +30,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { defineMessages, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 
@@ -138,12 +139,15 @@ function OrganizationHome() {
   // The welcome just dismissed, a moment to undo it (ADR-079).
   const [undoing, setUndoing] = useState(false);
   const dismissing = useRef<Promise<unknown> | null>(null);
+  // A dismissed card takes its Dismiss with it: focus goes to Undo, the
+  // one thing left to do about it, as Items' and the gallery's do.
+  const undoButton = useRef<HTMLButtonElement>(null);
   // Undo's button goes with its message, so focus goes to the card it
   // brought back, once it is there.
   const welcomeHeading = useRef<HTMLHeadingElement>(null);
   const undone = useRef(false);
-  // A dismissed card takes its Dismiss with it: focus goes to the page's
-  // heading, where the page begins, rather than to nowhere.
+  // Undo's message gone by its Close or its time, with focus in it or
+  // nowhere: focus goes to the page's heading, where the page begins.
   const heading = useRef<HTMLHeadingElement>(null);
   const zone = organizationTimeZone();
   // Customise Home (ADR-091, amended November 2026): the arrangement on
@@ -192,9 +196,12 @@ function OrganizationHome() {
 
   /** Gone at once, with Undo; a failed write brings it back. */
   function dismissWelcome() {
-    heading.current?.focus();
-    setHome((current) => current && { ...current, welcome: null });
-    setUndoing(true);
+    // Drawn at once, so focus can go to its Undo.
+    flushSync(() => {
+      setHome((current) => current && { ...current, welcome: null });
+      setUndoing(true);
+    });
+    undoButton.current?.focus();
     dismissing.current = api('/home/welcome/dismiss', { method: 'POST' }).catch(
       load,
     );
@@ -214,6 +221,21 @@ function OrganizationHome() {
     undone.current = false;
     welcomeHeading.current?.focus();
   }, [welcome]);
+
+  /**
+   * Undo's message gone by its Close or its time: focus that was in it,
+   * or nowhere, goes to the page's heading; somewhere else on the page,
+   * it stays.
+   */
+  function undoGone() {
+    const focused = document.activeElement;
+    const inMessage = undoButton.current?.parentElement?.contains(focused);
+    if (inMessage || !focused || focused === document.body) {
+      heading.current?.focus();
+    }
+    setUndoing(false);
+  }
+
   // The banner asking the same is not shown here while the card lists it,
   // nor while Home is still loading the card that may (ADR-079). Someone
   // confirmed has no banner to cover, and the frame no change to render.
@@ -344,7 +366,7 @@ function OrganizationHome() {
       open={undoing}
       onClose={(_event, reason) => {
         // A click elsewhere is somebody carrying on, not dismissing.
-        if (reason !== 'clickaway') setUndoing(false);
+        if (reason !== 'clickaway') undoGone();
       }}
       message={intl.formatMessage({
         id: 'home.welcome.dismissed',
@@ -356,6 +378,7 @@ function OrganizationHome() {
         defaultMessage: 'Undo',
       })}
       onUndo={() => void undoWelcome()}
+      undoRef={undoButton}
       slotProps={{ content: { role: 'status' } }}
     />
   );
@@ -388,9 +411,8 @@ function OrganizationHome() {
               >
                 <HomeGreeting name={session?.user.name ?? ''} zone={zone} />
               </Typography>
-              {/* Next after the heading, where Dismiss puts focus, so the
-                next Tab reaches Undo; shown at the foot of the screen all
-                the same. */}
+              {/* Drawn in the foot's stack, where Dismiss puts focus on
+                its Undo. */}
               {!customising && undo}
               {/* Beside the greeting, an icon with its name in a tooltip
                 (ADR-091). */}

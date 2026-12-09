@@ -1948,9 +1948,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
             exact: true,
           })
           .click();
-        // From the heading Dismiss put focus on, the next Tab is Undo.
-        await page.keyboard.press('Tab');
         const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        await expect(undo).toBeFocused();
+        // Focus put there by the page, not the keyboard: Tab away and back
+        // so the ring shows.
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
 
         await expectRingOnMessage(undo);
         expect(await violations(page)).toEqual([]);

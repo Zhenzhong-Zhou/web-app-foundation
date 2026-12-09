@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useRef } from 'react';
@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Welcome } from '../api/types.gen';
 import { PageHeader } from '../components/page-header';
+import { ToastProvider } from '../components/toast-provider';
+import { UNDO_MS } from '../components/undo-snackbar';
 import { HelpButton } from '../help/help-button';
 import { HelpFrame } from '../help/help-panel';
 import { HelpProvider } from '../help/help-provider';
@@ -62,9 +64,11 @@ function renderHome(
   user: { name?: string; emailVerified?: boolean } = {},
 ) {
   return renderWithAuth(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    </ToastProvider>,
     {
       permissions,
       user: { name: 'Wang Fang', email: 'wang.fang@alpha.example', ...user },
@@ -197,15 +201,17 @@ describe('the welcome card', () => {
   it('opens Look up with Back to Home', async () => {
     serve(welcome());
     renderWithAuth(
-      <MemoryRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route
-            path="*"
-            element={<PageHeader crumbs={[]} title="A top-level page" />}
-          />
-        </Routes>
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route
+              path="*"
+              element={<PageHeader crumbs={[]} title="A top-level page" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
       {
         permissions: VIEWER,
         user: { name: 'Wang Fang', email: 'wang.fang@alpha.example' },
@@ -223,9 +229,11 @@ describe('the welcome card', () => {
     serve(welcome());
     const user = userEvent.setup();
     renderWithAuth(
-      <MemoryRouter>
-        <HomeWithHelp />
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter>
+          <HomeWithHelp />
+        </MemoryRouter>
+      </ToastProvider>,
       {
         permissions: VIEWER,
         user: { name: 'Wang Fang', email: 'wang.fang@alpha.example' },
@@ -618,18 +626,17 @@ describe('the welcome card', () => {
     expect(
       screen.queryByRole('region', { name: 'Welcome to Alpha Co, Wang Fang' }),
     ).toBeNull();
-    // Dismiss went with the card: focus is on the page's heading.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(
       await screen.findByText(
         'Welcome card hidden. What you can do here stays on Your account.',
       ),
     ).toBeVisible();
 
-    // The next Tab from the heading is Undo, which holds its message while
-    // it has focus.
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    // Dismiss went with the card: focus is on Undo, the one thing left to
+    // do about it, which holds its message while it has focus.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus(),
+    );
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await card()).toBeVisible();
     expect(writes).toEqual(['dismiss', 'undo']);
@@ -641,6 +648,60 @@ describe('the welcome card', () => {
         }),
       ).toHaveFocus(),
     );
+  });
+
+  describe('once Undo’s message goes', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      serve(welcome());
+      server.use(
+        http.post(
+          '/api/v1/home/welcome/dismiss',
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      );
+    });
+    afterEach(() => vi.useRealTimers());
+
+    async function dismissed() {
+      const user = userEvent.setup({
+        advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+      });
+      renderHome();
+      await user.click(
+        within(await card()).getByRole('button', {
+          name: 'Dismiss the welcome card',
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus(),
+      );
+      return user;
+    }
+
+    it('sends focus to the page’s heading at its Close', async () => {
+      const user = await dismissed();
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(),
+      );
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    });
+
+    it('sends focus to the page’s heading when its time runs out with focus gone from the page', async () => {
+      const user = await dismissed();
+
+      // Past its Close and out of the page: its time runs again.
+      await user.tab();
+      await user.tab();
+      expect(document.body).toHaveFocus();
+      await act(() => vi.advanceTimersByTime(UNDO_MS));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(),
+      );
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    });
   });
 
   describe('on a phone', () => {
