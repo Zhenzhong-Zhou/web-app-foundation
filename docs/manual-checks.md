@@ -6710,8 +6710,9 @@ first.
   expired, "Not enough … in lots at that location: … needed, …
   short.". So do Ship's "Not enough … at that location" and "Not enough
   of lot …: … chosen, … short.", a return past what shipped, "… shipped,
-  … already returned.", and a run's Close short of what it was issued,
-  "… to consume …: … short.".
+  … already returned.", a run's Close short of what it was issued,
+  "… to consume …: … short.", and a return past what an RMA has left,
+  "RMA-… has … of … left to come back", at Receive and at Link a return.
 
 - **MC-R131** *(Edit a line's notice said "agreed with the supplier" on a
   sale too, S6a)* As the demo Owner, raise a sale with one item and
@@ -9928,3 +9929,6 @@ first.
 - 2026-12-08: ADR-090's review (S4a), four more refusals write their
   quantities as the page does: Ship's two shortages at a place, a
   return past what shipped and a run's close short: MC-R132 extended.
+- 2026-12-08: ADR-090's review (finding 14), an RMA's two refusals of a
+  return past what it has left write it as the page does: MC-R132
+  extended.
