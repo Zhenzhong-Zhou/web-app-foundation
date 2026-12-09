@@ -286,9 +286,13 @@ leave how it matches to this file. How this file is kept is in the
   MC-1556
 - **Each kind ends with Show all in its list, which opens that list with
   the same search:** Orders, Invoices, Credit notes, Inventory for lots,
-  Items for items, Partners, Production and Returns. Close matches offer
-  none, since the list finds only what matches as typed.
+  Items for items, Partners, Production and Returns, and Lent and
+  borrowed for a lent record, on its Borrowed tab for a borrowed one.
+  Close matches offer none, since the list finds only what matches as
+  typed.
   [ADR-056](../adr/0056-search.md#decision--order-of-results) ·
+  [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Lent, with the search (ADR-099, R8)" ·
+  [test](../../client/src/search/lookup-kinds.test.ts) "opens its own page, and Show all in Lent and borrowed, Borrowed, with the search (ADR-099, R7, R8)" ·
   [test](../../client/src/products/products-page.test.tsx) "follows the address while open, and writes what is typed there without adding to the history" ·
   [test](../../client/src/products/products-page.test.tsx) "asks with the address’s search, and lists the answer in its order" ·
   partly tested ·
@@ -504,7 +508,7 @@ leave how it matches to this file. How this file is kept is in the
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)" ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a borrowed record by ours or the owner’s number, its owner beside it, only with stock.view and never across organizations (A3)" ·
-  [test](../../client/src/search/lookup-box.test.tsx) "reads a lent record by its holder and opens its page, with no Show all yet (ADR-099, R10)" ·
+  [test](../../client/src/search/lookup-box.test.tsx) "reads a lent record by its holder and opens its page, Show all opening Lent and borrowed (ADR-099, R8, R10)" ·
   partly tested ·
   MC-4411 · MC-4606
 - **Another organization's records are never found,** by the top bar, a

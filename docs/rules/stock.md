@@ -395,9 +395,13 @@ file is kept is in the [README](README.md).
 - **Home's tile Lent and borrowed · Lent** counts the lent records the
   list shows with Lent chosen, the one filter it opens, and their late
   by the list's own Late; a record to hand over is not counted, since
-  the list has a filter of its own for it. Hidden until shown.
+  the list has a filter of its own for it. Hidden until shown; its late
+  records still a line in Home's panel, which opens the list with Late
+  chosen, as the Borrowed tile's do its tab.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent by the one filter it opens, the list with Lent chosen, and its late by the list’s Late; hidden until shown (S16a)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent by the one filter it opens, the list with Lent chosen, and its late by the list’s Late; hidden until shown (S16a)" ·
+  [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
+  MC-4610
 - **Movements words a record's moves by what they did,** Moved: lent,
   Moved: taken back, and each undo's, and filters by the record. A lot's
   Where it is now names, at the holder's place, each record its goods

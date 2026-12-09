@@ -96,6 +96,8 @@ export const LIST_LABELS: Record<LookupKind, MessageDescriptor> = {
   ...KIND_LABELS,
   lot: NAV_LABELS.inventory,
   productionRun: NAV_LABELS.production,
+  lentRecord: NAV_LABELS.lentAndBorrowed,
+  borrowedRecord: NAV_LABELS.lentAndBorrowed,
 };
 
 /** Where a result opens. */
@@ -155,10 +157,10 @@ export function listOf(kind: LookupKind, query: string): string | null {
     // Returns, To suppliers (ADR-098, R8).
     case 'supplierReturn':
       return `/return-authorizations?tab=suppliers&${search}`;
-    // Lent and borrowed's list comes with its screens (ADR-099, R8): until
-    // it is drawn, no list to show all in.
+    // Lent and borrowed, each on its own tab (ADR-099, R8).
     case 'lentRecord':
+      return `/lent-records?${search}`;
     case 'borrowedRecord':
-      return null;
+      return `/lent-records?tab=borrowed&${search}`;
   }
 }

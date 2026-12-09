@@ -6755,8 +6755,9 @@ them: one for a partner, and one for our own people.
   Movements know a lent record. With one lent to Acme Retail, the
   holder's own number REP-4471 kept on it, and one lent to our own
   people: type the first's LN- number in the top bar's search. Under
-  Lent records, the number, Acme Retail on its second line, and no Show
-  all; REP-4471 finds it too, and the second's number has the words
+  Lent records, the number, Acme Retail on its second line, and Show all
+  in Lent and borrowed, which opens the list with the number searched;
+  REP-4471 finds it too, and the second's number has the words
   saying who of our people holds it. Open the first, then Home:
   Recently opened's first row reads Acme Retail, "LN-… · Lent record",
   and opens the record. On Movements, the hand-over's For is the
@@ -6767,7 +6768,8 @@ them: one for a partner, and one for our own people.
   and Home know a borrowed record. With one borrowed from Pacific Labs,
   its own number Loan 7731 kept on it: type its BW- number in the top
   bar's search. Under Borrowed records, the number, Pacific Labs on its
-  second line, and no Show all; Loan 7731 finds it too. Open it, then
+  second line, and Show all in Lent and borrowed, which opens its
+  Borrowed tab with the number searched; Loan 7731 finds it too. Open it, then
   Home: Recently opened's first row reads Pacific Labs, "BW-… · Borrowed
   record". Open Customise Home: Lent and
   borrowed · Borrowed is listed after Lent and borrowed · Lent, hidden;
@@ -6802,6 +6804,41 @@ them: one for a partner, and one for our own people.
   saying so, with Back to the lent record; an unknown id's page reads
   "This lent record doesn't exist". In Français: Marchandises prêtées,
   Prêteur, Détenu par, Retour prévu, Repris, Encore chez vous.
+- **MC-4609** *(R6, R8)* Lent and borrowed lists the records, the
+  longest late first. As the demo Owner, the side menu's Lent and
+  borrowed sits after Returns; a role without See what is on hand and
+  where has none. It opens on Lent: Number, Held by, Why, Still with
+  them, Expected back and Status, a late record's day with "3 days late"
+  in red and, once its day moved, "moved twice" under it; a record part
+  back reads Partly back; one with our own people, "Our own people ·"
+  and their words; one to hand over, "8 each to hand over"; units never
+  added, "5 each, 2 items". The quick filters All, Late, Due back within
+  7 days, To hand over, Lent, Closed and Cancelled each say how many
+  records; press Late: the late ones alone, the address `?status=late`,
+  kept after opening a row and pressing Back, the row in view. Search an
+  item's code, a lot or the holder; choose Raised's days: a chip
+  "Raised: …", its × clears it. Export downloads what the filters keep.
+  Under the list, "2 records", or "Showing 25 of 40 records" with Show
+  25 more. Choose Borrowed: the filters are left behind; From, Why,
+  Still here, Give back by and Status, its quick filters Late and Due to
+  give back within 7 days. With nothing lent: "Nothing is lent yet.
+  When goods go to a customer, a show or a repair shop, record them
+  here, and you will see what is late."; a filter with none, "No lent
+  records match: Late." and Clear filters. At 390 px each record is a
+  card, the filters behind Filters. In Français: Prêts et emprunts,
+  Prêtés, Empruntés, Détenu par, Encore chez eux, « 3 jours de
+  retard »; in 中文: 借出与借入, 借出, 借入, 持有方, 仍在对方处, 逾期
+  3 天, 已改期 2 次, 7 天内应取回.
+- **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
+  lent and borrowed records. With a lent record late and a borrowed
+  record late, open Home: the red panel reads "1 lent record late back"
+  and "1 borrowed record late to give back", each its own line; the
+  first opens Lent and borrowed with Late chosen, the second its
+  Borrowed tab with Late chosen, and Back returns Home. Show both tiles
+  in Customise Home: each reads "1 · 1 late" and opens its tab with its
+  status chosen. Hide them again: under the panel, "Lent and borrowed ·
+  Lent is hidden; its 1 late record still shows here", and the same for
+  Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
 
 ## Regressions
 
@@ -10090,3 +10127,5 @@ first.
   added.
 - 2026-12-09: ADR-099, Goods on loan, a lent record's paper: MC-4608
   added; MC-2512 counts eight documents.
+- 2026-12-09: ADR-099, Lent and borrowed's list and Home's late lines:
+  MC-4609 and MC-4610 added; MC-4606 and MC-4607 now offer Show all.

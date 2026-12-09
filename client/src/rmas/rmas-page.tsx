@@ -17,29 +17,22 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import type { ReturnAuthorizationSummary } from '../api/types.gen';
 import { CardLine } from '../components/card-line';
 import { EmptyState } from '../components/empty-state';
-import { FilterChips } from '../components/filter-chips';
-import {
-  FilterRow,
-  type QuickFilter,
-  QuickFilterPill,
-} from '../components/filter-row';
-import { FiltersButton } from '../components/filters-button';
+import type { QuickFilter } from '../components/filter-row';
 import { ListError } from '../components/list-error';
 import { ListTable } from '../components/list-table';
 import { LoadMoreButton } from '../components/load-more-button';
 import { NAME_COLUMN } from '../components/name-column';
 import { PageHeader } from '../components/page-header';
 import { PlaceholderRows } from '../components/placeholder-rows';
+import { QuickAndDaysFilters } from '../components/quick-and-days-filters';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
-import { WhenMenu } from '../inventory/when-menu';
 import { rangeWords } from '../inventory/when-words';
 import type { ReturnAuthorizationStatus } from '../lib/api-names';
 import { withInstants } from '../lib/date-range';
 import { formatDay, SEPARATOR } from '../lib/format';
 import { organizationDayOf } from '../lib/time-zone';
-import { useCards } from '../lib/use-cards';
 import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
@@ -100,7 +93,6 @@ function query(filter: Filter): string {
  */
 export function CustomerReturnsTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();
-  const phone = useCards();
   const { key: entry } = useLocation();
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const writeAddress = useAddressWrite();
@@ -141,9 +133,6 @@ export function CustomerReturnsTab({ tabs }: { tabs: ReactNode }) {
     pressed: filter === option.value,
     onToggle: () => setFilters({ status: option.value }),
   }));
-  const whenFilter = (
-    <WhenMenu id="rmas-raised" label={raised} inline={phone} {...range} />
-  );
   // What no result names: each filter on (ADR-093's states).
   const filtersOn = [
     filter !== 'open' && statusLabel(filter),
@@ -198,59 +187,33 @@ export function CustomerReturnsTab({ tabs }: { tabs: ReactNode }) {
 
       {/* The one filter row (ADR-055), as on Orders and Invoices; on a
           phone, the quick filters and the days behind one Filters button
-          (#481). To suppliers draws the same row and chips, kept as two
-          on purpose: why is said there (supplier-returns-tab.tsx). */}
-      <FilterRow
-        search={{
-          label: intl.formatMessage({
-            id: 'inventory.search',
-            defaultMessage: 'Search',
-          }),
-          value: text,
-          onChange: setText,
-        }}
-        quick={phone ? [] : quick}
-      >
-        {phone ? (
-          <FiltersButton
-            on={[filter !== 'open', !!days].filter(Boolean).length}
-            shown={null}
-            onClear={() => writeAddress({ status: null, from: null, to: null })}
-          >
-            {whenFilter}
-            {quick.map((option) => (
-              <QuickFilterPill
-                key={option.id}
-                filter={option}
-                sx={{ alignSelf: 'flex-start' }}
-              />
-            ))}
-          </FiltersButton>
-        ) : (
-          whenFilter
-        )}
-      </FilterRow>
-
-      <FilterChips
-        chips={[
-          phone &&
-            filter !== 'open' && {
-              id: 'status',
-              label: statusLabel(filter),
-              onRemove: () => setFilters({ status: 'open' }),
-            },
-          days !== null && {
-            id: 'raised',
-            label: intl.formatMessage(
+          (#481). */}
+      <QuickAndDaysFilters
+        search={{ value: text, onChange: setText }}
+        quick={quick}
+        chosen={
+          filter === 'open'
+            ? null
+            : {
+                label: statusLabel(filter),
+                onRemove: () => setFilters({ status: 'open' }),
+              }
+        }
+        days={{
+          id: 'rmas-raised',
+          label: raised,
+          ...range,
+          chip:
+            days &&
+            intl.formatMessage(
               {
                 id: 'rmas.raisedChip',
                 defaultMessage: 'Raised: {days}',
               },
               { days },
             ),
-            onRemove: () => setFilters({ from: undefined, to: undefined }),
-          },
-        ]}
+        }}
+        onClear={() => writeAddress({ status: null, from: null, to: null })}
       />
 
       {list.failed && <ListError error={list.error} onRetry={list.reload} />}

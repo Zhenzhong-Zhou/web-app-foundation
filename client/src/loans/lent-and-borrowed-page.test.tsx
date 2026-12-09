@@ -1,0 +1,309 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type {
+  BorrowedRecordCounts,
+  BorrowedRecordSummary,
+  LentRecordCounts,
+  LentRecordSummary,
+} from '../api/types.gen';
+import { setOrganizationTimeZone } from '../lib/time-zone';
+import { renderWithAuth } from '../test/render-with-auth';
+import { server } from '../test/setup';
+import { LentAndBorrowedPage } from './lent-and-borrowed-page';
+
+/** v1's fourth board's second row: 3 days late, moved twice, part back. */
+const LATE: LentRecordSummary = {
+  id: 'ln-12',
+  number: 'LN-000012',
+  status: 'lent',
+  partlyBack: true,
+  partnerId: 'acme',
+  partnerName: 'Acme Retail',
+  whoAndWhere: null,
+  purpose: 'show',
+  expectedBack: '2026-12-06',
+  daysLate: 3,
+  dayMoves: 2,
+  quantities: [
+    { unitOfMeasure: 'each', quantity: '13.0000', stillWithThem: '5.0000' },
+  ],
+  lineCount: 2,
+  raisedOn: '2026-11-28',
+  createdAt: '2026-11-28T18:00:00.000Z',
+};
+
+/** With our own people, still to hand over. */
+const TO_HAND_OVER: LentRecordSummary = {
+  ...LATE,
+  id: 'ln-14',
+  number: 'LN-000014',
+  status: 'to_hand_over',
+  partlyBack: false,
+  partnerId: null,
+  partnerName: null,
+  whoAndWhere: 'Maria, sales car',
+  purpose: 'try_or_use',
+  expectedBack: '2026-12-19',
+  daysLate: null,
+  dayMoves: 0,
+  quantities: [
+    { unitOfMeasure: 'each', quantity: '8.0000', stillWithThem: '0.0000' },
+  ],
+  lineCount: 1,
+};
+
+const COUNTS: LentRecordCounts = {
+  late: 1,
+  soon: 0,
+  toHandOver: 1,
+  lent: 1,
+  closed: 0,
+  cancelled: 0,
+  all: 2,
+};
+
+const BORROWED: BorrowedRecordSummary = {
+  id: 'bw-3',
+  number: 'BW-000003',
+  status: 'borrowed',
+  purpose: 'repair_or_test',
+  partnerId: 'pacific',
+  partnerName: 'Pacific Labs',
+  giveBackBy: '2026-12-01',
+  daysLate: 8,
+  quantities: [
+    { unitOfMeasure: null, quantity: '1.0000', stillHere: '1.0000' },
+  ],
+  lineCount: 1,
+  recordedOn: '2026-11-20',
+  createdAt: '2026-11-20T18:00:00.000Z',
+};
+
+const BORROWED_COUNTS: BorrowedRecordCounts = {
+  late: 1,
+  soon: 0,
+  borrowed: 1,
+  closed: 0,
+  all: 1,
+};
+
+/** Both lists answered, each request kept to read its filters. */
+function answer(
+  lent: LentRecordSummary[] = [LATE, TO_HAND_OVER],
+  counts: LentRecordCounts = COUNTS,
+) {
+  const asked: URL[] = [];
+  server.use(
+    http.get('/api/v1/lent-records', ({ request }) => {
+      asked.push(new URL(request.url));
+      return HttpResponse.json({ entries: lent, nextCursor: null, counts });
+    }),
+    http.get('/api/v1/borrowed-records', ({ request }) => {
+      asked.push(new URL(request.url));
+      return HttpResponse.json({
+        entries: [BORROWED],
+        nextCursor: null,
+        counts: BORROWED_COUNTS,
+      });
+    }),
+  );
+  return asked;
+}
+
+/** The address as the page last wrote it. */
+function Address() {
+  const { search } = useLocation();
+  return <output data-testid="address">{search}</output>;
+}
+
+function renderAt(address: string) {
+  return renderWithAuth(
+    <MemoryRouter initialEntries={[address]}>
+      <Routes>
+        <Route
+          path="/lent-records"
+          element={
+            <>
+              <LentAndBorrowedPage />
+              <Address />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+    { permissions: ['stock.view'] },
+  );
+}
+
+describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
+  beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
+
+  it('lists each record with who holds it, why, how many are still with them, the day back, how late and how often moved, and its status', async () => {
+    const asked = answer();
+    renderAt('/lent-records');
+
+    const late = (
+      await screen.findByRole('link', { name: 'LN-000012' })
+    ).closest('tr')!;
+    expect(within(late).getByText('Acme Retail')).toBeVisible();
+    expect(within(late).getByText('For a show')).toBeVisible();
+    expect(within(late).getByText('5 each, 2 items')).toBeVisible();
+    expect(within(late).getByText('3 days late')).toBeVisible();
+    expect(within(late).getByText('moved twice')).toBeVisible();
+    expect(within(late).getByText('Partly back')).toBeVisible();
+    expect(
+      within(late).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/ln-12');
+
+    const toGo = screen.getByRole('link', { name: 'LN-000014' }).closest('tr')!;
+    expect(
+      within(toGo).getByText('Our own people · Maria, sales car'),
+    ).toBeVisible();
+    expect(within(toGo).getByText('8 each to hand over')).toBeVisible();
+    expect(within(toGo).getByText('To hand over')).toBeVisible();
+
+    // Each quick filter says the records it counts (108a); All the default.
+    expect(
+      screen.getByRole('button', { name: 'Late · 1 record' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Due back within 7 days · 0 records',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'All · 2 records' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('2 records')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeVisible();
+    // The server's own order, the longest late first: no sort asked.
+    expect(asked[0].searchParams.get('sort')).toBeNull();
+  });
+
+  it('asks for the late ones by the day, a status by its own, and keeps each in the address', async () => {
+    const user = userEvent.setup();
+    const asked = answer();
+    renderAt('/lent-records?status=late');
+
+    await screen.findByRole('link', { name: 'LN-000012' });
+    expect(asked.at(-1)!.searchParams.get('due')).toBe('late');
+    expect(asked.at(-1)!.searchParams.get('status')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Late · 1 record' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Lent · 1 record' }));
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('status')).toBe('lent'),
+    );
+    expect(asked.at(-1)!.searchParams.get('due')).toBeNull();
+    expect(screen.getByTestId('address').textContent).toBe('?status=lent');
+  });
+
+  it('says what the page is for while nothing is lent', async () => {
+    answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });
+    renderAt('/lent-records');
+
+    expect(
+      await screen.findByText(
+        'Nothing is lent yet. When goods go to a customer, a show or a repair shop, record them here, and you will see what is late.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('names the filters that emptied it, and Clear filters clears them', async () => {
+    const user = userEvent.setup();
+    const asked = answer([], { ...COUNTS, soon: 0 });
+    renderAt('/lent-records?status=soon');
+
+    expect(
+      await screen.findByText('No lent records match: Due back within 7 days.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('due')).toBeNull(),
+    );
+  });
+});
+
+describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
+  beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
+
+  it('opens by its tab with Late chosen, as Home’s late line does, and lists whose goods they are and how late to give back', async () => {
+    const asked = answer();
+    renderAt('/lent-records?tab=borrowed&status=late');
+
+    const row = (
+      await screen.findByRole('link', { name: 'BW-000003' })
+    ).closest('tr')!;
+    expect(screen.getByRole('tab', { name: 'Borrowed' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const query = asked.at(-1)!;
+    expect(query.pathname).toBe('/api/v1/borrowed-records');
+    expect(query.searchParams.get('due')).toBe('late');
+    expect(within(row).getByText('Pacific Labs')).toBeVisible();
+    expect(within(row).getByText('To repair or test')).toBeVisible();
+    expect(within(row).getByText('8 days late')).toBeVisible();
+    expect(within(row).getByText('Borrowed')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Due to give back within 7 days · 0 records',
+      }),
+    ).toBeVisible();
+  });
+
+  it('leaves Lent’s filters behind when its tab is chosen', async () => {
+    const user = userEvent.setup();
+    const asked = answer();
+    renderAt('/lent-records?status=lent&from=2026-11-01');
+
+    await screen.findByRole('link', { name: 'LN-000012' });
+    await user.click(screen.getByRole('tab', { name: 'Borrowed' }));
+
+    expect(
+      await screen.findByRole('link', { name: 'BW-000003' }),
+    ).toBeVisible();
+    const query = asked.at(-1)!.searchParams;
+    expect(query.get('status')).toBeNull();
+    expect(query.get('from')).toBeNull();
+    expect(screen.getByTestId('address').textContent).toBe('?tab=borrowed');
+  });
+});
+
+describe('Lent and borrowed on a phone (ADR-099, R8)', () => {
+  beforeEach(() => {
+    setOrganizationTimeZone('America/Vancouver');
+    vi.stubGlobal('matchMedia', (query: string) => {
+      const min = /min-width:\s*([\d.]+)px/.exec(query);
+      const max = /max-width:\s*([\d.]+)px/.exec(query);
+      return {
+        matches:
+          (!min || 390 >= Number(min[1])) && (!max || 390 <= Number(max[1])),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      };
+    });
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('draws each record as a card, its filters behind one Filters button', async () => {
+    answer();
+    renderAt('/lent-records');
+
+    const card = (
+      await screen.findByRole('link', { name: 'LN-000012' })
+    ).closest('li')!;
+    expect(card).toHaveTextContent('Acme Retail');
+    expect(within(card).getByText('3 days late')).toBeVisible();
+    expect(within(card).getByText('5 each, 2 items')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeVisible();
+  });
+});

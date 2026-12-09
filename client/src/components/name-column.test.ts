@@ -63,7 +63,7 @@ describe('a list’s name column (ADR-090, amended November 2026; 81a)', () => {
     expect(Object.keys(NO_NAME).filter((file) => !files.has(file))).toEqual([]);
   });
 
-  it('is found on the 24 tables of 23 lists', () => {
-    expect(TABLES).toHaveLength(24);
+  it('is found on the 26 tables of 25 lists', () => {
+    expect(TABLES).toHaveLength(26);
   });
 });

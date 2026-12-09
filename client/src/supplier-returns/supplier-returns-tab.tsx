@@ -23,13 +23,7 @@ import { useCan } from '../auth/permissions';
 import { CardLine } from '../components/card-line';
 import { EmptyState } from '../components/empty-state';
 import { ExportButton } from '../components/export-button';
-import { FilterChips } from '../components/filter-chips';
-import {
-  FilterRow,
-  type QuickFilter,
-  QuickFilterPill,
-} from '../components/filter-row';
-import { FiltersButton } from '../components/filters-button';
+import type { QuickFilter } from '../components/filter-row';
 import { ListError } from '../components/list-error';
 import { ListTable } from '../components/list-table';
 import { LoadMoreButton } from '../components/load-more-button';
@@ -37,15 +31,14 @@ import { NAME_COLUMN } from '../components/name-column';
 import { NUMBER_COLUMN } from '../components/number-column';
 import { PageHeader } from '../components/page-header';
 import { PlaceholderRows } from '../components/placeholder-rows';
+import { QuickAndDaysFilters } from '../components/quick-and-days-filters';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
-import { WhenMenu } from '../inventory/when-menu';
 import { rangeWords } from '../inventory/when-words';
 import { withQuery } from '../lib/api';
 import { NO_VALUE, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
-import { useCards } from '../lib/use-cards';
 import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
@@ -93,7 +86,6 @@ const ADDRESS_FILTERS = {
 export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();
   const can = useCan();
-  const phone = useCards();
   const { key: entry } = useLocation();
   const canRaise = can('orders.update');
   const seesPrices = can('orders.view_prices');
@@ -153,17 +145,6 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
       pressed: status === value,
       onToggle: () => setFilters({ status: value }),
     }),
-  );
-
-  // One menu, its days in the field and on a chip, as Movements' When
-  // (the design language's Sorting and filters).
-  const whenFilter = (
-    <WhenMenu
-      id="supplier-returns-raised"
-      label={raised}
-      inline={phone}
-      {...range}
-    />
   );
 
   // What no result names: each filter on (ADR-093's states).
@@ -252,67 +233,35 @@ export function SupplierReturnsTab({ tabs }: { tabs: ReactNode }) {
         />
       )}
 
-      {/* The one filter row (ADR-055); on a phone, the quick filters and
-          the days behind one Filters button (#481). From customers draws
-          the same row and its chips (rmas-page.tsx), about seventy lines
-          alike, kept as two on purpose (conventions.md, Duplication): each
-          tab filters by its own statuses, opens on its own (Open there,
-          All here) and reads its days from its own list, so a shared
-          piece would take each of those as a parameter. A third list in
-          this shape extracts it. */}
-      <FilterRow
-        search={{
-          label: intl.formatMessage({
-            id: 'inventory.search',
-            defaultMessage: 'Search',
-          }),
-          value: text,
-          onChange: setText,
-        }}
-        quick={phone ? [] : quick}
-      >
-        {phone ? (
-          <FiltersButton
-            on={[status !== 'all', !!days].filter(Boolean).length}
-            shown={null}
-            onClear={() => writeAddress({ status: null, from: null, to: null })}
-          >
-            {whenFilter}
-            {quick.map((filter) => (
-              <QuickFilterPill
-                key={filter.id}
-                filter={filter}
-                sx={{ alignSelf: 'flex-start' }}
-              />
-            ))}
-          </FiltersButton>
-        ) : (
-          whenFilter
-        )}
-      </FilterRow>
-
-      {/* Each filter set, removable by its ×, on a phone too, where the
-          sheet hides its field. */}
-      <FilterChips
-        chips={[
-          phone &&
-            status !== 'all' && {
-              id: 'status',
-              label: statusLabel(status),
-              onRemove: () => setFilters({ status: 'all' }),
-            },
-          days !== null && {
-            id: 'raised',
-            label: intl.formatMessage(
+      {/* The one filter row (ADR-055), the quick filters and the days
+          behind one Filters button on a phone (#481), as every list
+          filtered this way draws it. */}
+      <QuickAndDaysFilters
+        search={{ value: text, onChange: setText }}
+        quick={quick}
+        chosen={
+          status === 'all'
+            ? null
+            : {
+                label: statusLabel(status),
+                onRemove: () => setFilters({ status: 'all' }),
+              }
+        }
+        days={{
+          id: 'supplier-returns-raised',
+          label: raised,
+          ...range,
+          chip:
+            days &&
+            intl.formatMessage(
               {
                 id: 'supplierReturns.list.raisedChip',
                 defaultMessage: 'Raised: {days}',
               },
               { days },
             ),
-            onRemove: () => setFilters({ from: undefined, to: undefined }),
-          },
-        ]}
+        }}
+        onClear={() => writeAddress({ status: null, from: null, to: null })}
       />
 
       {/* The list's part alone says it could not be read, with Try

@@ -1,5 +1,6 @@
 import type { SvgIconComponent } from '@mui/icons-material';
 import AssignmentReturnOutlined from '@mui/icons-material/AssignmentReturnOutlined';
+import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import HourglassBottomOutlined from '@mui/icons-material/HourglassBottomOutlined';
@@ -10,7 +11,6 @@ import OutboxOutlined from '@mui/icons-material/OutboxOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
-import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
 import {
   defineMessages,
@@ -175,14 +175,6 @@ const RETURNS_LISTS = defineMessages({
   },
 });
 
-/** Lent and borrowed, the page of lent and borrowed records (ADR-099). */
-const LENT_AND_BORROWED = defineMessages({
-  page: {
-    id: 'home.card.lentAndBorrowed',
-    defaultMessage: 'Lent and borrowed',
-  },
-});
-
 const LOW_STOCK_UNSET = defineMessages({
   empty: {
     id: 'home.empty.lowStockUnset',
@@ -245,6 +237,16 @@ const BUTTONS = defineMessages({
     defaultMessage:
       '{count, plural, one {<b>#</b> expired lot} other {<b>#</b> expired lots}}',
   },
+  lent: {
+    id: 'home.late.lent',
+    defaultMessage:
+      '{count, plural, one {<b>#</b> lent record late back} other {<b>#</b> lent records late back}}',
+  },
+  borrowed: {
+    id: 'home.late.borrowed',
+    defaultMessage:
+      '{count, plural, one {<b>#</b> borrowed record late to give back} other {<b>#</b> borrowed records late to give back}}',
+  },
   licences: {
     id: 'home.late.licences',
     defaultMessage:
@@ -271,6 +273,11 @@ const HIDDEN_LATE = defineMessages({
     id: 'home.late.hidden.expiredLots',
     defaultMessage:
       '{count, plural, one {{name} is hidden; its # expired lot still shows here} other {{name} is hidden; its # expired lots still show here}}',
+  },
+  records: {
+    id: 'home.late.hidden.records',
+    defaultMessage:
+      '{count, plural, one {{name} is hidden; its # late record still shows here} other {{name} is hidden; its # late records still show here}}',
   },
   expiredLicences: {
     id: 'home.late.hidden.expiredLicences',
@@ -396,25 +403,38 @@ export const CARDS: Record<HomeKind, CardMeta> = {
     icon: PendingActionsOutlined,
     list: '/return-authorizations?tab=suppliers&status=sent',
   },
-  // Lent and borrowed · Lent (ADR-099, S16a): the Lent tab with Lent
-  // chosen, one filter whose rows are its count, as every tile opens.
-  // Hidden until shown. Its late line and its list come with its screens.
+  // Lent and borrowed · Lent (ADR-099, S16a; the v4 board): the Lent
+  // tab with Lent chosen, one filter whose rows are its count, as every
+  // tile opens; late, that tab with Late chosen. Hidden until shown, its
+  // late records still in the panel, theirs to bring back.
   lent: {
     title: TITLES.lent,
-    page: LENT_AND_BORROWED.page,
+    page: NAV_LABELS.lentAndBorrowed,
     empty: EMPTY.lent,
-    icon: SwapHorizOutlined,
+    icon: CompareArrowsOutlined,
     list: '/lent-records?status=lent',
+    late: {
+      pill: PILLS.late,
+      button: BUTTONS.lent,
+      list: '/lent-records?status=late',
+      hidden: HIDDEN_LATE.records,
+    },
   },
   // Lent and borrowed · Borrowed (ADR-099, S16a): the Borrowed tab with
-  // Borrowed chosen, as the Lent tile opens its own. Hidden until shown.
-  // Its late line and its list come with its screens.
+  // Borrowed chosen, and with Late chosen for what is ours to give back,
+  // a line apart from Lent's since someone else acts. Hidden until shown.
   borrowed: {
     title: TITLES.borrowed,
-    page: LENT_AND_BORROWED.page,
+    page: NAV_LABELS.lentAndBorrowed,
     empty: EMPTY.borrowed,
-    icon: SwapHorizOutlined,
+    icon: CompareArrowsOutlined,
     list: '/lent-records?tab=borrowed&status=borrowed',
+    late: {
+      pill: PILLS.late,
+      button: BUTTONS.borrowed,
+      list: '/lent-records?tab=borrowed&status=late',
+      hidden: HIDDEN_LATE.records,
+    },
   },
   production: {
     title: TITLES.production,

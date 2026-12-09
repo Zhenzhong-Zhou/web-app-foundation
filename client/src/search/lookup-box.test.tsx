@@ -734,7 +734,7 @@ describe('LookupBox', () => {
     expect(screen.queryByText('CS-000001')).toBeNull();
   });
 
-  it('reads a lent record by its holder and opens its page, with no Show all yet (ADR-099, R10)', async () => {
+  it('reads a lent record by its holder and opens its page, Show all opening Lent and borrowed (ADR-099, R8, R10)', async () => {
     server.use(
       http.get('/api/v1/lookup', () =>
         HttpResponse.json({
@@ -760,7 +760,7 @@ describe('LookupBox', () => {
     await user.type(await openLookup(user), 'LN-000001');
     expect(await screen.findByText('Lent records')).toBeTruthy();
     expect(screen.getByText('Acme Retail')).toBeTruthy();
-    expect(screen.queryByText(/^Show all/)).toBeNull();
+    expect(screen.getByText('Show all in Lent and borrowed')).toBeTruthy();
     await user.click(screen.getByText('LN-000001'));
     expect(screen.getByTestId('where').textContent).toBe('/lent-records/lr-1');
   });

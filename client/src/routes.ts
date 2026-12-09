@@ -13,6 +13,7 @@ import {
   InventoryPage,
   InvoiceDetailPage,
   InvoicesPage,
+  LentAndBorrowedPage,
   LicencesPage,
   LocationsPage,
   LotSearchPage,
@@ -102,6 +103,7 @@ export const SIGNED_IN_ROUTES: SignedInRoute[] = [
   { path: '/return-authorizations', page: ReturnsPage },
   { path: '/return-authorizations/:id', page: RmaDetailPage },
   { path: '/supplier-returns/:id', page: SupplierReturnPage },
+  { path: '/lent-records', page: LentAndBorrowedPage },
   { path: '/production', page: ProductionOrdersPage },
   { path: '/production/:id', page: ProductionOrderDetailPage },
 ];

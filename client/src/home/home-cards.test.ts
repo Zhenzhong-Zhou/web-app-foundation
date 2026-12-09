@@ -161,3 +161,75 @@ describe("a hidden tile's late line", () => {
     );
   });
 });
+
+// ADR-099, S16a (the v4 board): two tiles, each the list's one filter,
+// its late line opening that tab with Late chosen, in each language.
+describe("Lent and borrowed's two tiles", () => {
+  const words = (
+    locale: string,
+    messages: Record<string, string>,
+    kind: 'lent' | 'borrowed',
+    late: number,
+  ) => {
+    const lang = intlFor(locale, messages);
+    const card = homeCard({ kind, count: late ? 3 : 0, late });
+    const { title, summary } = tileWords(lang, card, 30);
+    const meta = CARDS[kind].late!;
+    return {
+      title,
+      summary,
+      button: lang.formatMessage(meta.button, {
+        count: late,
+        b: (chunks: string[]) => chunks.join(''),
+      }),
+      hidden: lang.formatMessage(meta.hidden, { name: title, count: late }),
+    };
+  };
+
+  it('opens each tab with its status chosen, and its late line with Late chosen', () => {
+    expect(CARDS.lent.list).toBe('/lent-records?status=lent');
+    expect(CARDS.lent.late?.list).toBe('/lent-records?status=late');
+    expect(CARDS.borrowed.list).toBe(
+      '/lent-records?tab=borrowed&status=borrowed',
+    );
+    expect(CARDS.borrowed.late?.list).toBe(
+      '/lent-records?tab=borrowed&status=late',
+    );
+  });
+
+  it("names each by the menu's page and the status, says its late, and its hidden line, in each language", () => {
+    expect(words('en', en, 'lent', 2)).toEqual({
+      title: 'Lent and borrowed · Lent',
+      summary: '3 · 2 late',
+      button: '2 lent records late back',
+      hidden:
+        'Lent and borrowed · Lent is hidden; its 2 late records still show here',
+    });
+    expect(words('en', en, 'borrowed', 1)).toEqual({
+      title: 'Lent and borrowed · Borrowed',
+      summary: '3 · 1 late',
+      button: '1 borrowed record late to give back',
+      hidden:
+        'Lent and borrowed · Borrowed is hidden; its 1 late record still shows here',
+    });
+    expect(words('en', en, 'lent', 0).summary).toBe('Nothing lent');
+    expect(words('en', en, 'borrowed', 0).summary).toBe('Nothing borrowed');
+    expect(words('zh-Hans', zh, 'lent', 2)).toEqual({
+      title: '借出与借入 · 借出中',
+      summary: '3 · 2 项逾期',
+      button: '2 张逾期未取回的借出单',
+      hidden: '“借出与借入 · 借出中”已隐藏，但其 2 张逾期的单据仍会显示在这里',
+    });
+    expect(words('zh-Hans', zh, 'borrowed', 1).button).toBe(
+      '1 张逾期未归还的借入单',
+    );
+    expect(words('zh-Hans', zh, 'borrowed', 0).summary).toBe('没有借入的货');
+    expect(words('fr-CA', fr, 'lent', 1)).toEqual({
+      title: 'Prêts et emprunts · Prêté',
+      summary: '3 · 1 en retard',
+      button: '1 bon de prêt en retard de retour',
+      hidden:
+        'La tuile Prêts et emprunts · Prêté est masquée; 1 bon en retard reste ici',
+    });
+  });
+});

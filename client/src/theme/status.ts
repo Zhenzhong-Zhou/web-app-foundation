@@ -2,8 +2,10 @@ import type { ChipProps } from '@mui/material';
 
 import type {
   BomStatus,
+  BorrowedRecordStatus,
   InvitationLinkStatus,
   InvoiceStatus,
+  LentRecordStatus,
   OrderFulfillment,
   OrderStatus,
   ReorderStatus,
@@ -29,6 +31,8 @@ export const STATUS_TONES: {
   invoice: Record<InvoiceStatus, ToneName>;
   returnAuthorization: Record<ReturnAuthorizationStatus, ToneName>;
   supplierReturn: Record<SupplierReturnStatus, ToneName>;
+  lentRecord: Record<LentRecordStatus, ToneName>;
+  borrowedRecord: Record<BorrowedRecordStatus, ToneName>;
   run: Record<RunStatus, ToneName>;
   recipe: Record<BomStatus, ToneName>;
   invitation: Record<InvitationLinkStatus, ToneName>;
@@ -58,6 +62,16 @@ export const STATUS_TONES: {
     closed: 'neutral',
     cancelled: 'neutral',
   },
+  // A lent or borrowed record (ADR-099): to hand over, lent and borrowed
+  // under way, as a supplier return to ship back is; closed and cancelled
+  // quiet. Late is its own chip beside the day, in red.
+  lentRecord: {
+    to_hand_over: 'info',
+    lent: 'info',
+    closed: 'neutral',
+    cancelled: 'neutral',
+  },
+  borrowedRecord: { borrowed: 'info', closed: 'neutral' },
   run: {
     draft: 'neutral',
     released: 'info',

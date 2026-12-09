@@ -1,0 +1,74 @@
+import { defineMessages } from 'react-intl';
+
+import { intl } from '../i18n/intl';
+import type {
+  BorrowedPurpose,
+  BorrowedRecordStatus,
+  LentPurpose,
+  LentRecordStatus,
+} from '../lib/api-names';
+
+/**
+ * A lent record's statuses in one set of words everywhere (ADR-099, D6):
+ * the list's chips and quick filters, Home's tile, and the record's page;
+ * the server's export says the same under the same ids. Partly back is
+ * Lent with something back (the list's `partlyBack`).
+ */
+const LENT_STATUS = defineMessages({
+  to_hand_over: {
+    id: 'loans.status.toHandOver',
+    defaultMessage: 'To hand over',
+  },
+  lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
+  partlyBack: { id: 'loans.status.partlyBack', defaultMessage: 'Partly back' },
+  closed: { id: 'loans.status.closed', defaultMessage: 'Closed' },
+  cancelled: { id: 'loans.status.cancelled', defaultMessage: 'Cancelled' },
+});
+
+const BORROWED_STATUS = defineMessages({
+  borrowed: { id: 'loans.status.borrowed', defaultMessage: 'Borrowed' },
+  closed: { id: 'loans.status.closed', defaultMessage: 'Closed' },
+});
+
+/** Why goods are lent, the fixed four (ADR-099, A7), as the server words them. */
+const LENT_PURPOSE = defineMessages({
+  try_or_use: { id: 'loans.purpose.tryOrUse', defaultMessage: 'To try or use' },
+  show: { id: 'loans.purpose.show', defaultMessage: 'For a show' },
+  repair: { id: 'loans.purpose.repair', defaultMessage: 'For repair' },
+  other: { id: 'loans.purpose.other', defaultMessage: 'Other' },
+});
+
+/** Why another party's goods are here, the fixed four (ADR-099, E12). */
+const BORROWED_PURPOSE = defineMessages({
+  to_use: { id: 'loans.borrowedPurpose.toUse', defaultMessage: 'To use' },
+  repair_or_test: {
+    id: 'loans.borrowedPurpose.repairOrTest',
+    defaultMessage: 'To repair or test',
+  },
+  to_show: { id: 'loans.borrowedPurpose.toShow', defaultMessage: 'To show' },
+  other: { id: 'loans.purpose.other', defaultMessage: 'Other' },
+});
+
+/** A lent record's status as its chip says it, Lent with something back as Partly back. */
+export function lentStatusWord(
+  status: LentRecordStatus,
+  partlyBack = false,
+): string {
+  return intl().formatMessage(
+    status === 'lent' && partlyBack
+      ? LENT_STATUS.partlyBack
+      : LENT_STATUS[status],
+  );
+}
+
+export function borrowedStatusWord(status: BorrowedRecordStatus): string {
+  return intl().formatMessage(BORROWED_STATUS[status]);
+}
+
+export function lentPurposeWord(purpose: LentPurpose): string {
+  return intl().formatMessage(LENT_PURPOSE[purpose]);
+}
+
+export function borrowedPurposeWord(purpose: BorrowedPurpose): string {
+  return intl().formatMessage(BORROWED_PURPOSE[purpose]);
+}

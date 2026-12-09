@@ -1,11 +1,13 @@
 import type {
   AuditLink,
   Bom,
+  BorrowedRecordSummary,
   CostsControllerStockValuationV1Data,
   HomeCard,
   HomeResponse,
   Invitation,
   InvoiceSummary,
+  LentRecordSummary,
   LookupResponse,
   Lot,
   LotCostEntry,
@@ -187,6 +189,21 @@ export type RunStatus = RunDetail['status'];
 
 /** A supplier return's four statuses (ADR-098): open, sent, closed, cancelled. */
 export type SupplierReturnStatus = SupplierReturnDetail['status'];
+
+/**
+ * A lent record's four statuses (ADR-099, R2): to hand over, lent, closed,
+ * cancelled; Partly back is Lent with something back, worked out.
+ */
+export type LentRecordStatus = LentRecordSummary['status'];
+
+/** Why goods are lent: the fixed four (ADR-099, A7). */
+export type LentPurpose = LentRecordSummary['purpose'];
+
+/** A borrowed record's two statuses (ADR-099, R7): borrowed, closed. */
+export type BorrowedRecordStatus = BorrowedRecordSummary['status'];
+
+/** Why another party's goods are here: the fixed four (ADR-099, E12). */
+export type BorrowedPurpose = BorrowedRecordSummary['purpose'];
 
 /** Why a supplier return's line goes back: the fixed six (ADR-098, A4). */
 export type SupplierReturnReason = SupplierReturnLine['reason'];

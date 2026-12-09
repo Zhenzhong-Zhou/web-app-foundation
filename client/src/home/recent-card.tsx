@@ -2,12 +2,12 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import AssignmentReturnOutlined from '@mui/icons-material/AssignmentReturnOutlined';
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
+import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
-import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
@@ -43,8 +43,8 @@ const ICONS: Record<RecentKind, SvgIconComponent> = {
   // Returns' own, where To suppliers lists it (ADR-098).
   supplierReturn: AssignmentReturnOutlined,
   // Home's Lent and Borrowed tiles' (ADR-099).
-  lentRecord: SwapHorizOutlined,
-  borrowedRecord: SwapHorizOutlined,
+  lentRecord: CompareArrowsOutlined,
+  borrowedRecord: CompareArrowsOutlined,
 };
 
 /**

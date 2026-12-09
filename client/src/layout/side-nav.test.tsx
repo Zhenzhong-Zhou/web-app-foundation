@@ -80,6 +80,33 @@ describe('the menu', () => {
     ).not.toBeInTheDocument();
   });
 
+  // After Returns, for whoever sees stock (ADR-099, R8).
+  it('offers Lent and borrowed after Returns to whoever may see stock, and leaves it out otherwise', () => {
+    const { unmount } = renderWithAuth(
+      <MemoryRouter>
+        <SideNav />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'orders.view'] },
+    );
+    const main = screen.getByRole('navigation', { name: 'Main' });
+    const links = [...main.querySelectorAll('a')].map(
+      (link) => link.textContent,
+    );
+    expect(links.slice(links.indexOf('Returns'))).toEqual([
+      'Returns',
+      'Lent and borrowed',
+    ]);
+    expect(
+      screen.getByRole('link', { name: 'Lent and borrowed' }),
+    ).toHaveAttribute('href', '/lent-records');
+    unmount();
+
+    renderNav(['orders.view']);
+    expect(
+      screen.queryByRole('link', { name: 'Lent and borrowed' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('leaves Members and Roles out with no organization, which grants nothing (#169)', () => {
     renderNav([]);
 

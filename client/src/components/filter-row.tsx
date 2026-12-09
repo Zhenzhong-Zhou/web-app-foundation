@@ -22,9 +22,10 @@ export interface QuickFilter {
    * What the count counts, said beside it (108a): codes on Stock by item
    * and Reorder, lots on the Lot view, items on Items, the glossary's
    * words, as the list's own line under it says them; returns on Returns,
-   * To suppliers (ADR-098). Without it, the number alone.
+   * To suppliers (ADR-098); records on Lent and borrowed (ADR-099).
+   * Without it, the number alone.
    */
-  of?: 'code' | 'lot' | 'item' | 'return';
+  of?: 'code' | 'lot' | 'item' | 'return' | 'record';
   pressed: boolean;
   onToggle: () => void;
 }
@@ -114,7 +115,7 @@ export function QuickFilterPill({
           {
             id: 'filters.quick.counted',
             defaultMessage:
-              '{label} <muted>· {of, select, lot {{count, plural, one {# lot} other {# lots}}} item {{count, plural, one {# item} other {# items}}} return {{count, plural, one {# return} other {# returns}}} other {{count, plural, one {# code} other {# codes}}}}</muted>',
+              '{label} <muted>· {of, select, lot {{count, plural, one {# lot} other {# lots}}} item {{count, plural, one {# item} other {# items}}} return {{count, plural, one {# return} other {# returns}}} record {{count, plural, one {# record} other {# records}}} other {{count, plural, one {# code} other {# codes}}}}</muted>',
           },
           {
             label: filter.label,

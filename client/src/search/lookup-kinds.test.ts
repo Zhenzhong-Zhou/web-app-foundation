@@ -29,20 +29,24 @@ describe('where a supplier return opens', () => {
 });
 
 describe('where a lent record opens', () => {
-  it('opens its own page, with no Show all until its list is drawn (ADR-099, R8)', () => {
+  it('opens its own page, and Show all in Lent and borrowed, Lent, with the search (ADR-099, R8)', () => {
     const result = { id: 'lr-1' } as LookupResult;
 
     expect(pathOf('lentRecord', result)).toBe('/lent-records/lr-1');
-    expect(listOf('lentRecord', 'LN-000001')).toBeNull();
+    expect(listOf('lentRecord', 'LN-000001')).toBe(
+      '/lent-records?search=LN-000001',
+    );
   });
 });
 
 describe('where a borrowed record opens', () => {
-  it('opens its own page, with no Show all until its list is drawn (ADR-099, R7, R8)', () => {
+  it('opens its own page, and Show all in Lent and borrowed, Borrowed, with the search (ADR-099, R7, R8)', () => {
     const result = { id: 'bw-1' } as LookupResult;
 
     expect(pathOf('borrowedRecord', result)).toBe('/borrowed-records/bw-1');
-    expect(listOf('borrowedRecord', 'BW-000001')).toBeNull();
+    expect(listOf('borrowedRecord', 'BW-000001')).toBe(
+      '/lent-records?tab=borrowed&search=BW-000001',
+    );
   });
 });
 
