@@ -25,6 +25,11 @@ import { TenantDb } from '../src/database/tenant-db.service';
 import { CostsService } from '../src/modules/costs/costs.service';
 import { HomeService } from '../src/modules/home/home.service';
 import { InvoicesService } from '../src/modules/invoices/invoices.service';
+import { BorrowedRecordListService } from '../src/modules/loans/borrowed-record-list.service';
+import { BorrowedRecordsService } from '../src/modules/loans/borrowed-records.service';
+import { HandOverService } from '../src/modules/loans/hand-over.service';
+import { LentRecordListService } from '../src/modules/loans/lent-record-list.service';
+import { LentRecordsService } from '../src/modules/loans/lent-records.service';
 import { OrderReceiptsService } from '../src/modules/orders/order-receipts.service';
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
 import { PickListsService } from '../src/modules/orders/pick-lists.service';
@@ -434,6 +439,11 @@ async function buildProbes(
   const supplierReturns = app.get(SupplierReturnsService);
   const supplierReturnList = app.get(SupplierReturnListService);
   const shipBacks = app.get(ShipBackService);
+  const lentList = app.get(LentRecordListService);
+  const lentRecords = app.get(LentRecordsService);
+  const handOvers = app.get(HandOverService);
+  const borrowedList = app.get(BorrowedRecordListService);
+  const borrowedRecords = app.get(BorrowedRecordsService);
 
   const firstOrders = await orders.list({ status: 'all' });
   const deepOrders = await cursorAfter(
@@ -1106,6 +1116,7 @@ async function buildProbes(
   } = await app.get<Pool>(PG_POOL).query<{ id: string }>(
     `select id from locations
        where organization_id = $1 and type = 'site' and parent_id is null
+         and holder is null
        order by id limit 1`,
     [org.organizationId],
   );
@@ -1309,6 +1320,90 @@ async function buildProbes(
     run: () =>
       stock.listMovements({ reason: 'supplier_return' }, 'en', EVERY_PART),
   });
+
+  // Goods with another party (ADR-099, R11): the Lent tab's first page with
+  // its counts, its quick filter of the day, a status, a find by a lot's
+  // code, the next page; a record's page, the one partly back with six
+  // lines and the one to hand over with eight; Hand over's proposal from
+  // the whole site; Movements for one record; the lookup by a record's
+  // number and by a repairer's ticket; and the Borrowed tab's reads. As a
+  // reader who may see places reads them.
+  const { toHandOverId, lentId, borrowedId, siteId } = org.loans ?? {};
+  if (!toHandOverId || !lentId || !borrowedId) {
+    throw new Error('No lent or borrowed record named: seed again.');
+  }
+  const firstLent = await lentList.list({});
+  if (!firstLent.nextCursor) {
+    throw new Error('One page of lent records: seed again.');
+  }
+  const lentNext = firstLent.nextCursor;
+  probes.push(
+    {
+      name: 'lent records: the first page, with its counts',
+      run: () => lentList.list({}),
+    },
+    {
+      name: 'lent records: late',
+      run: () => lentList.list({ due: 'late' }),
+    },
+    {
+      name: 'lent records: due back within 7 days',
+      run: () => lentList.list({ due: 'soon' }),
+    },
+    {
+      name: 'lent records: lent',
+      run: () => lentList.list({ status: 'lent' }),
+    },
+    {
+      name: 'lent records: a find by a lot’s code',
+      run: () => lentList.list({ search: valuationLot }),
+    },
+    {
+      name: 'lent records: a next page',
+      run: () => lentList.list({ cursor: lentNext }),
+    },
+    {
+      name: 'lent record: one partly back, six lines',
+      run: () => lentRecords.findById(lentId, 'en'),
+    },
+    {
+      name: 'lent record: one to hand over, eight lines',
+      run: () => lentRecords.findById(toHandOverId, 'en'),
+    },
+    {
+      name: 'lent record: Hand over’s proposal, eight lines',
+      run: () => handOvers.plan(toHandOverId, siteId, true),
+    },
+    {
+      name: 'movements: one lent record',
+      run: () =>
+        stock.listMovements({ lentRecordId: lentId }, 'en', EVERY_PART),
+    },
+    {
+      name: 'lookup: a lent record’s number',
+      run: () => lookups.lookup('LN-000012', EVERY_PERMISSION, 'en'),
+    },
+    {
+      name: 'lookup: a lent record’s ticket',
+      run: () => lookups.lookup('REP-4004', EVERY_PERMISSION, 'en'),
+    },
+    {
+      name: 'borrowed records: the first page, with its counts',
+      run: () => borrowedList.list({}),
+    },
+    {
+      name: 'borrowed records: late',
+      run: () => borrowedList.list({ due: 'late' }),
+    },
+    {
+      name: 'borrowed records: a find by a word of a line',
+      run: () => borrowedList.list({ search: 'analyser' }),
+    },
+    {
+      name: 'borrowed record: one partly given back',
+      run: () => borrowedRecords.findById(borrowedId, 'en'),
+    },
+  );
 
   // A pool that has had many late costs (ADR-098, R4; #693): what brings
   // stock back at the value that left works the share of every later late
