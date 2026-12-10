@@ -7206,6 +7206,41 @@ them: one for each of five partners, and one for our own people.
   the chip reads "From: Pacific Extracts" the same way. In Français:
   « Détenu par : Northside Pharmacy », « Prêteur : … »; in 中文:
   持有方：…, 出借方：….
+- **MC-4636** *(ADR-099, R14)* Borrowed goods, the paper that goes back
+  with borrowed goods, opened by Print on the record's page. As the demo
+  Owner, open Lent and borrowed, Borrowed, then BW-000001 from Pacific
+  Extracts, and press Print: a new tab opens Borrowed goods and
+  BW-000001, the day it was recorded and Your reference Loan 7731; From,
+  Pacific Extracts at its address and the contact, Sam Okafor; Held by,
+  the organization at the Blending room's site; Why, To use; Give back
+  by, the day; Condition on arrival, as typed; a row for the moisture
+  analyser with SN 48-2231 under Lot or serial and one for the
+  calibration weights, each with Borrowed 1 and no unit; the boxed line
+  "These goods remain the property of Pacific Extracts. They are lent to
+  …, not sold, and are to be given back by the day above."; Given back
+  by and Received by, each with Name in print, Signature and Date; no
+  price anywhere. Download PDF saves BW-000001.pdf. Open BW-000002 from
+  Burnaby Herbal Exchange and print it: Given back and Still with us
+  beside each row, the labels 4 borrowed, 2 given back, 1 still with us,
+  the lost roll neither, and nothing of what happened to it. BW-000003,
+  cancelled, offers no Print, and its address /api/v1/borrowed-records/…
+  /pdf reads CANCELLED, with no boxed line and no signing block. Set
+  Pacific Extracts' documents to 中文 then English: each label in both,
+  借入单 / Borrowed goods, 借出方 / From, 仍在我方 / Still with us, 归还人
+  / Given back by, each value once, every date like 2026-12-05. A role
+  with See what is on hand and where alone opens it; a role without gets
+  a page saying so, with Back to the borrowed record.
+- **MC-4637** *(ADR-099, R14; S16a)* Home's Help for the two tiles of
+  Lent and borrowed. As the demo Owner, on Home press Help: Where each
+  tile leads lists Lent and borrowed · Lent, the Lent tab, and Lent and
+  borrowed · Borrowed, the Borrowed tab, both hidden until shown in
+  Customise Home, and its link opens Lent and borrowed. Show both in
+  Customise Home and press each: the tab and status the guide names.
+  What is late names Late on each tab, with the two buttons as Home
+  writes them, "1 lent record late back" and "1 borrowed record late to
+  give back". In Français: Prêts et emprunts · Prêté and · Emprunté, a
+  no-break space before each colon; in 中文: 借出与借入 · 借出中 and ·
+  借入中, and 逾期 on each tab.
 
 ## Regressions
 
@@ -10524,3 +10559,6 @@ first.
 - 2026-12-10: ADR-099, a partner's page listing its lent and borrowed
   records, and Lent and borrowed kept to one partner by See all (R14;
   S22a): MC-4634 and MC-4635 added.
+- 2026-12-10: ADR-099, Borrowed goods, a borrowed record's paper, and
+  Home's Help for the two tiles of Lent and borrowed (R14): MC-4636 and
+  MC-4637 added.

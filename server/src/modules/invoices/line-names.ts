@@ -43,6 +43,10 @@ const LINES_OF = {
     lines: sql.raw('lent_record_lines'),
     parent: sql.raw('lent_record_id'),
   },
+  borrowed_record: {
+    lines: sql.raw('borrowed_record_lines'),
+    parent: sql.raw('borrowed_record_id'),
+  },
 };
 
 /**
@@ -75,10 +79,17 @@ export async function namedLines(
   /**
    * Whose lines: an invoice's, an order's, which the pro forma, the
    * purchase order and the RMA print (ADR-071), a supplier return's,
-   * which its own paper prints (ADR-098, R7), or a lent record's, which
-   * Goods on loan prints (ADR-099, R9). By the id given each way.
+   * which its own paper prints (ADR-098, R7), a lent record's, which
+   * Goods on loan prints (ADR-099, R9), or a borrowed record's, which
+   * Borrowed goods prints, its lines in words left out, having no item
+   * (ADR-099, R14). By the id given each way.
    */
-  of: 'invoice' | 'order' | 'supplier_return' | 'lent_record' = 'invoice',
+  of:
+    | 'invoice'
+    | 'order'
+    | 'supplier_return'
+    | 'lent_record'
+    | 'borrowed_record' = 'invoice',
   /**
    * Only these of its lines, when the document prints only some: an RMA
    * names the order lines it returns, and a missing name on any other is

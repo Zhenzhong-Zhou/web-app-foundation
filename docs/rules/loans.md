@@ -6,8 +6,8 @@ cancelled, handed over, taken back in parts, closed where what will not
 come back is written off, its day expected back moved, its late and
 Lent and borrowed's list with its filters, count and export, the paper
 that travels with the goods, a borrowed record kept outside stock with
-its give-backs and its corrections, and a partner's page listing its
-records, as ADR-099's branch built them.
+its give-backs, its corrections and its own paper, and a partner's page
+listing its records, as ADR-099's branch built them.
 The place that stands for whoever holds the goods, and how Stock,
 Movements and a lot's trace read goods lent, stay in
 [Stock's file](stock.md#a-place-that-stands-for-whoever-holds-goods).
@@ -444,7 +444,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the eight once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
   [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over) ·
   MC-4608
 - **It has no price, so whoever may see the record may print it,** with
@@ -456,7 +456,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
   [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R9, A3)" ·
   [test](../../server/test/documents.e2e-spec.ts) "prints in the holder’s two languages, its items named in each, our own people’s in the organization’s, and refuses one a required name is missing for (R9, ADR-054)" ·
-  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the eight routes" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
   MC-4608
 
 ## Borrowed records
@@ -610,6 +610,43 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)" ·
   [test](../../server/test/borrowed-corrections.e2e-spec.ts) "is changed, moved, cancelled and a give-back undone with stock.move; lost or damaged undone with stock.adjust; never across organizations (A3)"
+
+## A borrowed record's paper, Borrowed goods
+
+- **A borrowed record prints a paper to go back with the goods and be
+  signed:** its number and the day it was recorded, the owner's own
+  reference, From, the owner at its address, and the contact; Held by,
+  the organization at the site its goods are kept at, the one site above
+  every line's place, else the organization's one site, else the
+  registered address; why and the day to give back; the condition on
+  arrival, as typed; each line, an item by its names and code or a line
+  in words as typed, its lot or serial and how many were borrowed, with
+  no unit for words; the note; a line that the goods remain the owner's,
+  lent to the organization and not sold, to be given back by that day;
+  and Given back by and Received by, each a name in print, a signature
+  and a date, both written by hand. Once anything is given back, or lost
+  or damaged here, Given back and Still with us stand beside each line,
+  what is lost or damaged being neither, and what happened is never on
+  it. Cancelled, it prints CANCELLED, with neither the line nor the
+  signing block, and its page offers no Print.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, Given back and Still with us once anything is given back or lost, and a cancelled one as cancelled (R14)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed) ·
+  MC-4636
+- **It has no price, so whoever may see the record may print it,** with
+  `stock.view`; another organization's is not found. It prints in the
+  owner's document languages, a label in each and its value once, an
+  item missing a required name refused as on a purchase order, a line in
+  words never. A refused link answers with a page whose way back is the
+  record.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R14, A3)" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the owner’s two languages, its items named in each and a line in words as typed, and refuses one a required name is missing for (R14, ADR-054)" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "reads a borrowed record: late in its header, whose and why, its condition on arrival, each line with Borrowed, Given back, Lost or damaged and Still here, where it is kept, none of it ours, History, and its paper to print with stock.view alone (R7, E6, R14; v1’s fifth board)" ·
+  MC-4636
 
 ## A partner's page
 

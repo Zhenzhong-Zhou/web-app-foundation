@@ -107,7 +107,7 @@ function renderPage(read: () => BorrowedRecordDetail, permissions: string[]) {
 }
 
 describe('BorrowedRecordPage', () => {
-  it('reads a borrowed record: late in its header, whose and why, its condition on arrival, each line with Borrowed, Given back, Lost or damaged and Still here, where it is kept, none of it ours, and History (R7, E6; v1’s fifth board)', async () => {
+  it('reads a borrowed record: late in its header, whose and why, its condition on arrival, each line with Borrowed, Given back, Lost or damaged and Still here, where it is kept, none of it ours, History, and its paper to print with stock.view alone (R7, E6, R14; v1’s fifth board)', async () => {
     renderPage(() => BORROWED, ['stock.view', 'locations.view']);
 
     expect(
@@ -159,6 +159,16 @@ describe('BorrowedRecordPage', () => {
       ),
       expect.stringContaining('Recorded · Anika Sharma'),
     ]);
+
+    // Borrowed goods, the paper that goes back with them: no price on it.
+    expect(screen.getByRole('link', { name: 'Print' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/api/v1/borrowed-records/bw-3/pdf'),
+    );
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/api/v1/borrowed-records/bw-3/pdf?download=1'),
+    );
   });
 
   it('gives back part of a line, more than is still here refused at its quantity and nothing sent, then reads the record again at its title (R7; the table’s Give back row)', async () => {
@@ -589,6 +599,10 @@ describe('BorrowedRecordPage', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'More' }),
+    ).not.toBeInTheDocument();
+    // Nothing is borrowed on it: no paper to send with goods.
+    expect(
+      screen.queryByRole('link', { name: 'Print' }),
     ).not.toBeInTheDocument();
   });
 

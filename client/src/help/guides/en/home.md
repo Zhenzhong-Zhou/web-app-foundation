@@ -38,6 +38,8 @@ A tile opens its list with just what it counts, the most urgent first:
 - **Returns from customers · Open**: Returns, From customers, the open ones.
 - **Returns to suppliers · To ship back**: Returns, To suppliers, the returns raised and not yet shipped back, the oldest first.
 - **Returns to suppliers · Waiting for the supplier**: Returns, To suppliers, the goods shipped back with no answer yet, the longest waiting first. Both tiles of returns to suppliers are hidden until you show them in Customise Home.
+- **Lent and borrowed · Lent**: [Lent and borrowed](/lent-records), the Lent tab, the records whose goods are still with someone else, the longest late first.
+- **Lent and borrowed · Borrowed**: Lent and borrowed, the Borrowed tab, the records whose goods are still here, the longest late first. Both tiles of Lent and borrowed are hidden until you show them in Customise Home.
 - **Production · In progress**: Production, the runs released and not yet closed.
 - **Licences expiring**: Licences, the soonest to expire first.
 
@@ -45,7 +47,7 @@ The list keeps that choice while you work there: Back from a record returns to i
 
 ## What is late {#late}
 
-When anything is late, expired or out, Home says how many things need you now, with a button for each kind, such as **2 late orders to ship**. Each opens its list with just the late ones: **Late** chosen on Orders, **Out** on Reorder, **Expired** on Inventory and on Licences.
+When anything is late, expired or out, Home says how many things need you now, with a button for each kind, such as **2 late orders to ship**. Each opens its list with just the late ones: **Late** chosen on Orders, **Out** on Reorder, **Expired** on Inventory and on Licences, and **Late** on each tab of Lent and borrowed, such as **1 lent record late back** and **1 borrowed record late to give back**.
 
 With nothing late, one line says **Nothing is late today**; with nothing at all to do, **Nothing needs you today**.
 

@@ -10831,6 +10831,25 @@ export type BorrowedRecordsControllerUndoLostOrDamagedV1Responses = {
 export type BorrowedRecordsControllerUndoLostOrDamagedV1Response =
   BorrowedRecordsControllerUndoLostOrDamagedV1Responses[keyof BorrowedRecordsControllerUndoLostOrDamagedV1Responses];
 
+export type BorrowedRecordDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/borrowed-records/{id}/pdf';
+};
+
+export type BorrowedRecordDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type BorrowedRecordDocumentsControllerPdfV1Response =
+  BorrowedRecordDocumentsControllerPdfV1Responses[keyof BorrowedRecordDocumentsControllerPdfV1Responses];
+
 export type HealthControllerCheckData = {
   body?: never;
   path?: never;

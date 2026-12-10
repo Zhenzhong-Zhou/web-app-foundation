@@ -4,7 +4,9 @@ import { AuthorizationModule } from '../../core/authorization/authorization.modu
 import { DocumentsModule } from '../../core/documents/documents.module';
 import { StockModule } from '../stock/stock.module';
 import { BorrowedCorrectionsService } from './borrowed-corrections.service';
+import { BorrowedRecordDocumentsController } from './borrowed-record-documents.controller';
 import { BorrowedRecordListService } from './borrowed-record-list.service';
+import { BorrowedRecordPrintService } from './borrowed-record-print.service';
 import { BorrowedRecordsController } from './borrowed-records.controller';
 import { BorrowedRecordsService } from './borrowed-records.service';
 import { CloseService } from './close.service';
@@ -24,12 +26,14 @@ import { TakeBackService } from './take-back.service';
 @Module({
   // For PermissionsService: whether the reader may see places (ADR-080);
   // for StockService: Hand over, Take back, Close and their undos write
-  // movements (ADR-023); for DocumentsService: Goods on loan (R9).
+  // movements (ADR-023); for DocumentsService: Goods on loan (R9) and
+  // Borrowed goods (R14).
   imports: [AuthorizationModule, StockModule, DocumentsModule],
   controllers: [
     LentRecordsController,
     LentRecordDocumentsController,
     BorrowedRecordsController,
+    BorrowedRecordDocumentsController,
   ],
   providers: [
     LentRecordsService,
@@ -42,6 +46,7 @@ import { TakeBackService } from './take-back.service';
     BorrowedRecordsService,
     BorrowedRecordListService,
     BorrowedCorrectionsService,
+    BorrowedRecordPrintService,
   ],
 })
 export class LoansModule {}

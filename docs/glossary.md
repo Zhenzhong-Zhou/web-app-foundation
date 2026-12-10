@@ -275,7 +275,7 @@ something else.
 | English | Français (Canada) | 简体中文 | Notes |
 | --- | --- | --- | --- |
 | Lent and borrowed | Prêts et emprunts | 借出与借入 | The side menu's page, after Returns, with two tabs: Lent, Prêtés, 借出, and Borrowed, Empruntés, 借入. Home's two tiles read Lent and borrowed · Lent and Lent and borrowed · Borrowed (ADR-099, S16a). |
-| Lent record / Borrowed record | Bon de prêt / Bon d’emprunt | 借出单 / 借入单 | The record of goods of ours with another party, numbered LN-, and of another party’s goods kept here, numbered BW-. A lent record's paper is Goods on loan, Marchandises prêtées, 借出单. |
+| Lent record / Borrowed record | Bon de prêt / Bon d’emprunt | 借出单 / 借入单 | The record of goods of ours with another party, numbered LN-, and of another party’s goods kept here, numbered BW-. A lent record's paper is Goods on loan, Marchandises prêtées, 借出单; a borrowed record's, which goes back with the goods, is Borrowed goods, Marchandises empruntées, 借入单. |
 | Lend… / Raise | Prêter… / Établir | 借出… / 开借出单 | Lend… opens the dialog, Raise saves the record: nothing moves until Hand over (ADR-099, R2). |
 | Held by | Détenu par | 持有方 | Who has the goods lent: a partner, or our own people, Our own people, Notre personnel, 本公司人员, said in a few words of who and where, Who and where, Qui et où, 谁、在哪里. |
 | Expected back / Give back by | Retour prévu / À rendre le | 预计取回日 / 应归还日 | The day lent goods are due, and the day borrowed goods are. Late is the day after it, in the organization's days; En retard, 逾期. Chinese never says 到期 for either day: 到期 is a lot's expiry, which the catalogue words 有效期至 and 过期 (ADR-099). |

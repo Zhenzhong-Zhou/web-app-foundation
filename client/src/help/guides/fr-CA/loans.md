@@ -77,6 +77,8 @@ Appuyez sur **Rendre…** et tapez **Combien sont rendus** sur chaque ligne; on 
 
 Le menu **Plus** offre aussi **Modifier…**, **Déplacer la date…** et **Annuler le bon…**, et les annulations **Annuler le dernier retour** et **Annuler la perte ou le dommage**. L’annulation d’un bon est refusée dès que quelque chose est rendu ou perdu, et Modifier ne change alors que la personne-ressource, leur référence et la note. Aucune ne touche au stock.
 
+Appuyez sur **Imprimer** pour Marchandises empruntées, le bon qui accompagne les marchandises rendues et que signe la personne qui les reçoit, dans les langues de documents du propriétaire et sans prix. Il dit que les marchandises sont au propriétaire, et leur état à l’arrivée; dès que quelque chose est rendu ou perdu, il dit aussi ce qui est rendu et ce qui est encore chez vous.
+
 > Seule une personne qui peut déplacer du stock enregistre, rend et modifie les marchandises empruntées; **Perdu ou endommagé ici…** et son annulation exigent le droit de corriger les comptes.
 
 ## Lire la liste {#list}

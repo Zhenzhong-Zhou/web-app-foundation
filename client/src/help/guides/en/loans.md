@@ -77,6 +77,8 @@ Press **Give back…** and type **How many go back** on each line; you can give 
 
 The **More** menu also has **Edit…**, **Move the day…** and **Cancel record…**, and the undos **Undo the last give-back** and **Undo lost or damaged**. Cancelling is refused once anything is given back or lost, and Edit then changes only the contact, their reference and the note. None of them touches stock.
 
+Press **Print** for Borrowed goods, the paper that goes back with the goods and is signed by whoever receives them, in the owner’s document languages and with no prices. It says the goods are the owner’s, and their condition on arrival; once anything is given back or lost, it also says what is given back and what is still with you.
+
 > Only someone who may move stock records, gives back and changes borrowed goods; **Lost or damaged here…** and its undo need the right to correct counts.
 
 ## Read the list {#list}

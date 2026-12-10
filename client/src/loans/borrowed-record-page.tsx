@@ -29,6 +29,7 @@ import { useCan } from '../auth/permissions';
 import { LabelledValue } from '../components/labelled-value';
 import { type MoreAction, MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
+import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
 import { LoadFailure } from '../errors/load-failure';
 import { placePaths } from '../inventory/stock-places';
@@ -252,6 +253,10 @@ export function BorrowedRecordPage() {
         actions={
           <>
             <HistoryButton resourceId={record.id} />
+            {/* Its paper, no prices, for whoever may see it (R14). */}
+            {record.status !== 'cancelled' && (
+              <PdfActions path={`/borrowed-records/${record.id}/pdf`} />
+            )}
             <MoreMenu actions={more} />
             {borrowed && canMove && (
               <Button onClick={openDialog(() => setSettling('giveBack'))}>

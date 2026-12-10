@@ -38,6 +38,8 @@ Une tuile ouvre sa liste avec seulement ce qu’elle compte, le plus urgent d’
 - **Retours des clients · En cours** : Retours, Des clients, ceux qui sont en cours.
 - **Retours aux fournisseurs · À renvoyer** : Retours, Aux fournisseurs, les retours ouverts et pas encore renvoyés, les plus anciens d’abord.
 - **Retours aux fournisseurs · En attente du fournisseur** : Retours, Aux fournisseurs, les marchandises renvoyées sans réponse encore, celles qui attendent depuis le plus longtemps d’abord. Les deux tuiles des retours aux fournisseurs restent masquées tant que vous ne les affichez pas dans Personnaliser l’accueil.
+- **Prêts et emprunts · Prêté** : [Prêts et emprunts](/lent-records), l’onglet Prêtés, les bons dont les marchandises sont encore chez quelqu’un d’autre, le plus grand retard d’abord.
+- **Prêts et emprunts · Emprunté** : Prêts et emprunts, l’onglet Empruntés, les bons dont les marchandises sont encore ici, le plus grand retard d’abord. Les deux tuiles de Prêts et emprunts restent masquées tant que vous ne les affichez pas dans Personnaliser l’accueil.
 - **Production · En cours** : Production, les ordres de fabrication lancés, mais pas encore clos.
 - **Licences qui expirent** : Licences, celles qui expirent le plus tôt d’abord.
 
@@ -45,7 +47,7 @@ La liste garde ce choix pendant que vous y travaillez : en revenant d’une fic
 
 ## Ce qui est en retard {#late}
 
-Quand quelque chose est en retard, périmé ou épuisé, l’accueil dit combien d’éléments sont à traiter maintenant, avec un bouton par sorte, comme **2 commandes en retard à expédier**. Chacun ouvre sa liste avec seulement ce qui est en retard : **En retard** choisi dans Commandes, **Épuisé** dans Réapprovisionner, **Périmés** dans Inventaire et **Expirées** dans Licences.
+Quand quelque chose est en retard, périmé ou épuisé, l’accueil dit combien d’éléments sont à traiter maintenant, avec un bouton par sorte, comme **2 commandes en retard à expédier**. Chacun ouvre sa liste avec seulement ce qui est en retard : **En retard** choisi dans Commandes, **Épuisé** dans Réapprovisionner, **Périmés** dans Inventaire et **Expirées** dans Licences, et **En retard** dans chaque onglet de Prêts et emprunts, comme **1 bon de prêt en retard de retour** et **1 bon d’emprunt en retard à rendre**.
 
 Sans rien en retard, une ligne dit **Rien n’est en retard aujourd’hui**; sans rien du tout à faire, **Rien ne vous attend aujourd’hui**.
 
