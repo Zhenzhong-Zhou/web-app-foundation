@@ -150,10 +150,13 @@ jobs:
       # version. Run nightly too, so an advisory published against main
       # fails the next morning's run with no change of code. In CI only, not
       # in scripts/verify.sh: it judges the registry's advisories that day,
-      # not the change, and would fail every verify offline.
+      # not the change, and would fail every verify offline. Through
+      # registry-retry.sh, as the signatures are, and the server's two:
+      # tried again on a passing registry error alone (#866).
       - name: Audit what ships
-        run: npm audit --omit=dev --audit-level=high
+        run: ../scripts/registry-retry.sh npm audit --omit=dev --audit-level=high
         working-directory: client
+        timeout-minutes: 5
 
       # Every finding, the tools' included, printed for whoever reads the
       # run and never failing it: Dependabot raises them as pull requests.
@@ -165,8 +168,9 @@ jobs:
       # package npm ci installed: one altered after the registry signed it
       # fails here.
       - name: Check the registry's signatures
-        run: npm audit signatures
+        run: ../scripts/registry-retry.sh npm audit signatures
         working-directory: client
+        timeout-minutes: 5
 
   server:
     name: Server — lint, build, integration
@@ -378,16 +382,18 @@ jobs:
 
       # The client job's three audit steps, for what the API runs.
       - name: Audit what ships
-        run: npm audit --omit=dev --audit-level=high
+        run: ../scripts/registry-retry.sh npm audit --omit=dev --audit-level=high
         working-directory: server
+        timeout-minutes: 5
 
       - name: Audit everything, printed
         run: npm audit || true
         working-directory: server
 
       - name: Check the registry's signatures
-        run: npm audit signatures
+        run: ../scripts/registry-retry.sh npm audit signatures
         working-directory: server
+        timeout-minutes: 5
 
   # Two checks of a pull request against main (ADR-081), in scripts that
   # scripts/verify.sh runs too: a breaking API change must raise

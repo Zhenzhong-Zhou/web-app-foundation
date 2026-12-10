@@ -510,6 +510,44 @@ function withoutDevAndTests(): Plugin {
   };
 }
 
+/**
+ * React's development code, a module of react's, react-dom's or
+ * scheduler's own `cjs/*.development.js`, which a build takes in place of
+ * the production code when NODE_ENV is development in the shell or the
+ * host that runs it (#722): larger and slower, and nothing failed.
+ */
+const REACT_DEVELOPMENT_MODULE =
+  /\/node_modules\/(?:react|react-dom|scheduler)\/cjs\/([^/]+\.development\.js)$/;
+
+/** Where a build's chunks hold React's development code, each a line. */
+export const reactDevelopmentIn = (chunks: BuiltChunk[]): string[] =>
+  chunks.flatMap(({ fileName, modules }) =>
+    Object.entries(modules).flatMap(([id, { renderedLength }]) => {
+      const found = renderedLength > 0 && REACT_DEVELOPMENT_MODULE.exec(id);
+      return found ? [`${fileName} holds ${found[1]}`] : [];
+    }),
+  );
+
+/**
+ * Stops every build, the browser suite's included, whose chunks hold
+ * React's development code, naming where.
+ */
+function withReactProduction(): Plugin {
+  return {
+    name: 'with-react-production',
+    generateBundle(_options, bundle) {
+      const where = reactDevelopmentIn(
+        Object.values(bundle).filter((output) => output.type === 'chunk'),
+      );
+      if (where.length > 0) {
+        this.error(
+          `The build carries React's development code: ${where.join('; ')}. Build with NODE_ENV unset or production.`,
+        );
+      }
+    },
+  };
+}
+
 /** The commit checked out, or nothing outside a git checkout. */
 function gitCommit(): string | undefined {
   try {
@@ -604,6 +642,7 @@ export default defineConfig(({ command, mode }) => {
       loadingScript(),
       versionFile(build),
       !devAndTests && withoutDevAndTests(),
+      command === 'build' && withReactProduction(),
       upload && sentryVitePlugin(upload),
     ],
     define: {
