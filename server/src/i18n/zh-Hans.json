@@ -47,6 +47,7 @@
   "audit.action.lentRecordHandOverUpdated": "签收人已修改",
   "audit.action.lentRecordHandedOver": "借出单已交出",
   "audit.action.lentRecordLotsStarted": "已开始按批次跟踪",
+  "audit.action.lentRecordRaisedAndHandedOver": "借出单已开并交出",
   "audit.action.lentRecordTakeBackUndone": "已撤回取回",
   "audit.action.lentRecordTakenBack": "已取回",
   "audit.action.lentRecordUpdated": "借出单已修改",

@@ -47,6 +47,7 @@
   "audit.action.lentRecordHandOverUpdated": "« Reçu par » modifié",
   "audit.action.lentRecordHandedOver": "Bon de prêt remis",
   "audit.action.lentRecordLotsStarted": "Suivi par lot commencé",
+  "audit.action.lentRecordRaisedAndHandedOver": "Bon de prêt établi et remis",
   "audit.action.lentRecordTakeBackUndone": "Reprise annulée",
   "audit.action.lentRecordTakenBack": "Marchandises reprises",
   "audit.action.lentRecordUpdated": "Bon de prêt modifié",

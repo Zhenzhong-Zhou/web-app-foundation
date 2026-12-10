@@ -134,6 +134,10 @@ const NOT_AUDITED = new Map<string, string>([
     'Computes the credit expected of a return not yet raised and stores nothing, its number untaken: a POST only because it carries a body (ADR-098, S3b)',
   ],
   [
+    'LentRecordsController.handOverNowPlan',
+    'Proposes the lots of a lent record not yet raised and stores nothing, its number untaken: a POST only because it carries the lines (ADR-099, Q4b)',
+  ],
+  [
     'ErrorsController.report',
     'Relays a browser’s error report to the tracker and stores nothing; public, so a fault before sign-in reaches it (ADR-084)',
   ],

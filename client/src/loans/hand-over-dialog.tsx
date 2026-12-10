@@ -23,6 +23,7 @@ import type {
   HandOverPile,
   HandOverPlanLine,
   LentRecordDetail,
+  LentRecordEnvelope,
   LentRecordHandOverEnvelope,
   Location,
 } from '../api/types.gen';
@@ -44,6 +45,7 @@ import {
   NO_VALUE,
   toApiDecimal,
 } from '../lib/format';
+import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
@@ -56,11 +58,30 @@ const pileKey = (lineId: string, pile: HandOverPile) =>
 const lineHeadingId = (lineId: string) => `hand-over-line-${lineId}`;
 
 /**
+ * A lent record not yet raised, as the Lend dialog holds it, for Raise and
+ * hand over now (ADR-099, Q4b): the body Raise would send, and each line's
+ * item named by its id.
+ */
+export interface HandOverDraft {
+  body: {
+    expectedBack: string;
+    lines: { variantId: string; quantity: string; askedLotId?: string }[];
+  } & Record<string, unknown>;
+  items: Record<string, string>;
+}
+
+/** The proposal for a draft asked again after a refusal, by its attempt. */
+type DraftQuestion = Question & { attempt: number };
+
+/**
  * Where Hand over starts: the one site of our own, or the place it last
  * took from where it was undone (R3), else none until chosen.
  */
-function firstPlace(record: LentRecordDetail, places: Location[]): string {
-  if (record.fromLocationId) return record.fromLocationId;
+function firstPlace(
+  record: LentRecordDetail | undefined,
+  places: Location[],
+): string {
+  if (record?.fromLocationId) return record.fromLocationId;
   const sites = places.filter(
     (place) => place.type === 'site' && place.isActive,
   );
@@ -89,20 +110,29 @@ function firstPlace(record: LentRecordDetail, places: Location[]): string {
  * issued to a run, is said under the line it names, nothing moved, the
  * proposal read again and focus on that line. Focus on Take from as it
  * opens (the interaction table's sixth row).
+ *
+ * With `draft` in place of `record`, the Lend dialog's second step, Raise
+ * and hand over now (Q4b): the proposal for the lines it holds, and one
+ * save that raises the record and hands it over; no paper to print until
+ * the record exists, and Cancel goes back to the Lend dialog's fields.
  */
 export function HandOverDialog({
   record,
+  draft,
   onClose,
   onHandedOver,
 }: {
-  record: LentRecordDetail;
   onClose: () => void;
-  onHandedOver: () => Promise<void>;
-}) {
+  /** After the save; with `draft`, the record it raised and handed over. */
+  onHandedOver: (raised: LentRecordDetail | null) => Promise<void>;
+} & (
+  | { record: LentRecordDetail; draft?: undefined }
+  | { record?: undefined; draft: HandOverDraft }
+)) {
   const intl = useIntl();
   const can = useCan();
   const seesPlaces = can('locations.view');
-  const pdf = usePdfLinks()(`/lent-records/${record.id}/pdf`);
+  const pdf = usePdfLinks()(`/lent-records/${record?.id ?? ''}/pdf`);
   const { locations, answered } = useLocations(seesPlaces);
   const ours = locations.filter((place) => place.isActive);
   const pathOf = placePaths(locations);
@@ -110,7 +140,7 @@ export function HandOverDialog({
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const fromLocationId =
     chosenFrom ?? (answered ? firstPlace(record, ours) : '');
-  const [receivedBy, setReceivedBy] = useState(record.receivedBy ?? '');
+  const [receivedBy, setReceivedBy] = useState(record?.receivedBy ?? '');
   /** What is typed for each pile, once Choose the lots by hand is pressed. */
   const [byHand, setByHand] = useState<Record<string, string> | null>(null);
   const [handErrors, setHandErrors] = useState<Record<string, string>>({});
@@ -120,12 +150,42 @@ export function HandOverDialog({
     message: string;
   } | null>(null);
 
-  const { data, loading, error, reload } =
-    useResource<LentRecordHandOverEnvelope>(
-      fromLocationId
-        ? withQuery(`/lent-records/${record.id}/hand-over`, { fromLocationId })
-        : null,
-    );
+  const recorded = useResource<LentRecordHandOverEnvelope>(
+    record && fromLocationId
+      ? withQuery(`/lent-records/${record.id}/hand-over`, { fromLocationId })
+      : null,
+  );
+  // A draft's proposal by POST, for its lines; asked again after a refusal.
+  const [attempt, setAttempt] = useState(0);
+  const question: DraftQuestion | null =
+    draft && fromLocationId
+      ? {
+          path: '/lent-records/hand-over-now/preview',
+          body: JSON.stringify({
+            fromLocationId,
+            expectedBack: draft.body.expectedBack,
+            lines: draft.body.lines,
+          }),
+          attempt,
+        }
+      : null;
+  const answer = useDebouncedRead<LentRecordHandOverEnvelope, DraftQuestion>(
+    question,
+  );
+  const current =
+    question &&
+    answer?.question.body === question.body &&
+    answer?.question.attempt === attempt
+      ? answer
+      : null;
+  const { data, loading, error, reload } = record
+    ? recorded
+    : {
+        data: current?.value ?? null,
+        loading: !current,
+        error: current && !current.value ? messageFor(current.failure) : null,
+        reload: async () => setAttempt((count) => count + 1),
+      };
   const plan =
     data?.handOver.fromLocationId === fromLocationId ? data.handOver : null;
 
@@ -134,15 +194,18 @@ export function HandOverDialog({
     error: refusal,
     reset,
     submit,
-  } = useSubmit(onHandedOver, {
-    success: intl.formatMessage(
-      {
-        id: 'loans.handOver.done',
-        defaultMessage:
-          'Handed over {number}. The goods are now with {holder}.',
-      },
-      { number: record.number, holder: holderName(record, intl) },
-    ),
+  } = useSubmit<LentRecordDetail | null>(onHandedOver, {
+    success: (raised) => {
+      const done = raised ?? record!;
+      return intl.formatMessage(
+        {
+          id: 'loans.handOver.done',
+          defaultMessage:
+            'Handed over {number}. The goods are now with {holder}.',
+        },
+        { number: done.number, holder: holderName(done, intl) },
+      );
+    },
   });
 
   function close() {
@@ -246,16 +309,30 @@ export function HandOverDialog({
       return;
     }
 
+    const handOver = {
+      fromLocationId,
+      ...(receivedBy.trim() && { receivedBy: receivedBy.trim() }),
+      ...(picks.length && { byHand: picks }),
+    };
     void submit(async () => {
       try {
+        if (draft) {
+          // Raised and handed over in one save (Q4b), each line chosen by
+          // hand named by its item, as the proposal names it.
+          const { lentRecord } = await api<LentRecordEnvelope>(
+            '/lent-records/hand-over-now',
+            {
+              method: 'POST',
+              body: JSON.stringify({ ...draft.body, ...handOver }),
+            },
+          );
+          return lentRecord;
+        }
         await api(`/lent-records/${record.id}/hand-over`, {
           method: 'POST',
-          body: JSON.stringify({
-            fromLocationId,
-            ...(receivedBy.trim() && { receivedBy: receivedBy.trim() }),
-            ...(picks.length && { byHand: picks }),
-          }),
+          body: JSON.stringify(handOver),
         });
+        return null;
       } catch (caught) {
         // Nothing moved: the shelves read again, the refusal at its line.
         const message = messageFor(caught);
@@ -270,7 +347,11 @@ export function HandOverDialog({
     });
   }
 
-  const recordLines = new Map(record.lines.map((line) => [line.id, line]));
+  // Each line's item, by the record's line, or a draft's by its item.
+  const itemOf = (lineId: string) =>
+    record
+      ? record.lines.find((line) => line.id === lineId)?.description
+      : draft.items[lineId];
 
   return (
     <Dialog
@@ -281,13 +362,18 @@ export function HandOverDialog({
     >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
-          {intl.formatMessage(
-            {
-              id: 'loans.handOver.title',
-              defaultMessage: 'Hand over · {number}',
-            },
-            { number: record.number },
-          )}
+          {record
+            ? intl.formatMessage(
+                {
+                  id: 'loans.handOver.title',
+                  defaultMessage: 'Hand over · {number}',
+                },
+                { number: record.number },
+              )
+            : intl.formatMessage({
+                id: 'loans.lend.handOverNow',
+                defaultMessage: 'Raise and hand over now',
+              })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5}>
@@ -391,7 +477,6 @@ export function HandOverDialog({
             {plan && (
               <Stack spacing={3} id="hand-over-lines" tabIndex={-1}>
                 {plan.lines.map((line) => {
-                  const recordLine = recordLines.get(line.lineId);
                   return (
                     <Stack key={line.lineId} spacing={1}>
                       <Typography
@@ -407,7 +492,7 @@ export function HandOverDialog({
                               '{item} {sku} · {quantity} to hand over',
                           },
                           {
-                            item: recordLine?.description ?? '',
+                            item: itemOf(line.lineId) ?? '',
                             sku: <Reference>{line.sku}</Reference>,
                             quantity: displayQuantity(line.quantity),
                           },
@@ -518,17 +603,20 @@ export function HandOverDialog({
           onCancel={close}
           disabled={!plan}
           start={
-            <Button
-              variant="text"
-              href={pdf.print}
-              target="_blank"
-              rel="noopener"
-            >
-              {intl.formatMessage({
-                id: 'loans.handOver.print',
-                defaultMessage: 'Print the paper',
-              })}
-            </Button>
+            // The paper is the record's, so there is none before it exists.
+            record && (
+              <Button
+                variant="text"
+                href={pdf.print}
+                target="_blank"
+                rel="noopener"
+              >
+                {intl.formatMessage({
+                  id: 'loans.handOver.print',
+                  defaultMessage: 'Print the paper',
+                })}
+              </Button>
+            )
           }
           label={intl.formatMessage({
             id: 'loans.handOver.action',

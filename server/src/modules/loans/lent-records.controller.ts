@@ -29,6 +29,8 @@ import { CloseDto, UndoCloseDto } from './dto/close.dto';
 import {
   HandOverDetailsDto,
   HandOverDto,
+  HandOverNowDto,
+  HandOverNowPlanDto,
   HandOverPlanQueryDto,
   UndoHandOverDto,
 } from './dto/hand-over.dto';
@@ -148,6 +150,60 @@ export class LentRecordsController {
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LentRecordEnvelope> {
     const { id } = await this.records.raise(dto, user.userId);
+    return this.get(id, acceptLanguage);
+  }
+
+  /**
+   * Raise and hand over now's proposal (Q4b): Hand over's, for the lines
+   * the Lend dialog holds, before the record exists. A read, by POST for
+   * its lines, as Ship's preview is; nothing is written.
+   */
+  @Post('hand-over-now/preview')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async handOverNowPlan(
+    @Body() dto: HandOverNowPlanDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<LentRecordHandOverEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return {
+      handOver: await this.handOvers.planNow(
+        dto,
+        held.has(PERMISSIONS.LOCATIONS_VIEW),
+      ),
+    };
+  }
+
+  /**
+   * Raise and hand over now (ADR-099, Q4b): raised and handed over in one
+   * save, each with its own refusals, nothing kept where either refuses.
+   * The read's own detail, as a raise answers.
+   */
+  @Post('hand-over-now')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_RAISED_AND_HANDED_OVER,
+    resourceType: 'lent_record',
+    resourceId: (response: { lentRecord: { id: string } }) =>
+      response.lentRecord.id,
+    // As a raise's and a hand-over's: not the note, the contact or our own
+    // people's words (ADR-018); Received by as Hand over keeps it.
+    fields: [
+      'partnerId',
+      'purpose',
+      'expectedBack',
+      'theirReference',
+      'lines',
+      'receivedBy',
+    ],
+  })
+  async raiseAndHandOver(
+    @Body() dto: HandOverNowDto,
+    @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
+  ): Promise<LentRecordEnvelope> {
+    const { id } = await this.handOvers.raiseAndHandOver(dto, user.userId);
     return this.get(id, acceptLanguage);
   }
 

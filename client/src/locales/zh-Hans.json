@@ -1474,6 +1474,7 @@
   "loans.lend.dayMissing": "请选择预计取回日。",
   "loans.lend.dayPast": "请选择今天或以后的日期。",
   "loans.lend.dayUnreadable": "请输入完整的日期。",
+  "loans.lend.handOverNow": "开单并立即交出",
   "loans.lend.inDays": "{days, plural, =0 {今天} other {# 天后}}",
   "loans.lend.intro": "写明物品和数量。交出之前货不会动，批次和货架在交出时选。",
   "loans.lend.itemMissing": "请选择物品。",

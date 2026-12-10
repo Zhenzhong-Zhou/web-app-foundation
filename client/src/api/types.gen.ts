@@ -4710,15 +4710,10 @@ export type RaiseLentRecordDto = {
   lines: Array<LentRecordLineDto>;
 };
 
-export type UpdateLentRecordDto = {
-  partnerId?: string | null;
-  whoAndWhere?: string;
-  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
-  contact?: string;
-  expectedBack?: string;
-  theirReference?: string;
-  note?: string;
-  lines?: Array<LentRecordLineDto>;
+export type HandOverNowPlanDto = {
+  expectedBack: string;
+  lines: Array<LentRecordLineDto>;
+  fromLocationId: string;
 };
 
 export type HandOverAskedLot = {
@@ -4773,6 +4768,31 @@ export type HandOverPickDto = {
   lotId?: string;
   locationId: string;
   quantity: string;
+};
+
+export type HandOverNowDto = {
+  partnerId?: string;
+  whoAndWhere?: string;
+  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack: string;
+  theirReference?: string;
+  note?: string;
+  lines: Array<LentRecordLineDto>;
+  fromLocationId: string;
+  receivedBy?: string;
+  byHand?: Array<HandOverPickDto>;
+};
+
+export type UpdateLentRecordDto = {
+  partnerId?: string | null;
+  whoAndWhere?: string;
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack?: string;
+  theirReference?: string;
+  note?: string;
+  lines?: Array<LentRecordLineDto>;
 };
 
 export type HandOverDto = {
@@ -5207,6 +5227,7 @@ export const AuditAction = {
   LENT_RECORD_UPDATED: 'lent_record.updated',
   LENT_RECORD_CANCELLED: 'lent_record.cancelled',
   LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
+  LENT_RECORD_RAISED_AND_HANDED_OVER: 'lent_record.raised_and_handed_over',
   LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
   LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
   LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
@@ -5917,6 +5938,7 @@ export type AuditControllerListV1Data = {
       | 'lent_record.updated'
       | 'lent_record.cancelled'
       | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
       | 'lent_record.taken_back'
@@ -6066,6 +6088,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.updated'
       | 'lent_record.cancelled'
       | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
       | 'lent_record.taken_back'
@@ -6427,6 +6450,7 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.updated'
       | 'lent_record.cancelled'
       | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
       | 'lent_record.taken_back'
@@ -6576,6 +6600,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.updated'
       | 'lent_record.cancelled'
       | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
       | 'lent_record.hand_over_undone'
       | 'lent_record.hand_over_updated'
       | 'lent_record.taken_back'
@@ -10377,6 +10402,37 @@ export type LentRecordsControllerUpdateV1Responses = {
 
 export type LentRecordsControllerUpdateV1Response =
   LentRecordsControllerUpdateV1Responses[keyof LentRecordsControllerUpdateV1Responses];
+
+export type LentRecordsControllerHandOverNowPlanV1Data = {
+  body: HandOverNowPlanDto;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now/preview';
+};
+
+export type LentRecordsControllerHandOverNowPlanV1Responses = {
+  200: LentRecordHandOverEnvelope;
+};
+
+export type LentRecordsControllerHandOverNowPlanV1Response =
+  LentRecordsControllerHandOverNowPlanV1Responses[keyof LentRecordsControllerHandOverNowPlanV1Responses];
+
+export type LentRecordsControllerRaiseAndHandOverV1Data = {
+  body: HandOverNowDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now';
+};
+
+export type LentRecordsControllerRaiseAndHandOverV1Responses = {
+  201: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerRaiseAndHandOverV1Response =
+  LentRecordsControllerRaiseAndHandOverV1Responses[keyof LentRecordsControllerRaiseAndHandOverV1Responses];
 
 export type LentRecordsControllerHandOverPlanV1Data = {
   body?: never;

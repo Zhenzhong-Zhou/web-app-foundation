@@ -68,6 +68,10 @@ const KEEPS_FACTS = new Map<string, string>([
     'Each lot to the holder’s place: usable stock and expiry fall, held for no one; every code locked before its holds are read (ADR-099, R3)',
   ],
   [
+    'LentRecordsController.raiseAndHandOver',
+    'Raised and handed over in one save: as Hand over, each lot to the holder’s place, usable stock and expiry fall; every code locked before its holds are read (ADR-099, Q4b)',
+  ],
+  [
     'LentRecordsController.undoHandOver',
     'Each lot back on the shelf it left: usable stock and expiry rise (E11)',
   ],
@@ -331,6 +335,7 @@ const NO_FACTS = new Map<string, string>([
     'LentRecordsController.moveDay',
     'The day expected back and its History: lent stock is not usable whatever its day, so no fact reads it (ADR-099, R6)',
   ],
+  ['LentRecordsController.handOverNowPlan', READS_ONLY],
   ['LentRecordsController.raise', LENT_RECORD],
   ['LentRecordsController.update', LENT_RECORD],
   [

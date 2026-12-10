@@ -1474,6 +1474,7 @@
   "loans.lend.dayMissing": "Choisissez la date de retour prévue.",
   "loans.lend.dayPast": "Choisissez aujourd’hui ou une date ultérieure.",
   "loans.lend.dayUnreadable": "Tapez la date complète.",
+  "loans.lend.handOverNow": "Établir et remettre maintenant",
   "loans.lend.inDays": "{days, plural, =0 {Aujourd’hui} one {Dans # jour} other {Dans # jours}}",
   "loans.lend.intro": "Nommez les articles et combien. Rien ne bouge avant la remise, où les lots et les tablettes sont choisis.",
   "loans.lend.itemMissing": "Choisissez l’article.",

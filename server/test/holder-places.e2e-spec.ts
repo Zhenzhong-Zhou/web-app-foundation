@@ -514,6 +514,38 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
           byHand: [{ lineId: randomUUID(), locationId: w.held, quantity: '1' }],
         }),
     },
+    'POST /v1/lent-records/hand-over-now/preview body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/lent-records/hand-over-now/preview').send({
+          fromLocationId: w.held,
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1' }],
+        }),
+    },
+    'POST /v1/lent-records/hand-over-now body:fromLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/lent-records/hand-over-now').send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1' }],
+          fromLocationId: w.held,
+        }),
+    },
+    'POST /v1/lent-records/hand-over-now body:byHand[].locationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/lent-records/hand-over-now').send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1' }],
+          fromLocationId: w.main,
+          byHand: [{ lineId: w.vitamin, locationId: w.held, quantity: '1' }],
+        }),
+    },
     'POST /v1/borrowed-records body:lines[].locationId': {
       words: 'locations.holder.movesByRecord',
       call: (w) =>

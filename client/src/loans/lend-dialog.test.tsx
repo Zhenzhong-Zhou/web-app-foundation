@@ -4,8 +4,9 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { LentRecordDetail } from '../api/types.gen';
+import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
+import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { LendDialog, type LentItem } from './lend-dialog';
 
@@ -330,6 +331,150 @@ describe('LendDialog', () => {
       expect.objectContaining({
         lines: [{ variantId: 'variant-plain', quantity: '12.0000' }],
       }),
+    ]);
+  });
+
+  it('raises and hands over in one save: the fields checked first, Hand over’s proposal for the lines held, Cancel back to the fields as they were, then one POST and the record (Q4b)', async () => {
+    const asked: unknown[] = [];
+    const plan: LentRecordHandOver = {
+      fromLocationId: 'location-a',
+      expectedBack: '2099-12-19',
+      lines: [
+        {
+          lineId: 'variant-plain',
+          variantId: 'variant-plain',
+          sku: 'PLAIN-1',
+          quantity: '2.0000',
+          tracksLots: false,
+          askedLot: null,
+          piles: [
+            {
+              lotId: null,
+              lotCode: null,
+              expiresAt: null,
+              expiry: 'none',
+              locationId: 'shelf-1a',
+              locationName: 'Shelf 1-A',
+              locationCode: null,
+              locationPath: ['Main Site'],
+              onHand: '3.0000',
+              take: '2.0000',
+              expired: false,
+              expiresBeforeDue: false,
+              asked: false,
+            },
+          ],
+          shortBy: null,
+          lasting: null,
+          expiresBeforeDue: null,
+          expired: null,
+        },
+      ],
+    } as LentRecordHandOver;
+    server.use(
+      http.post(
+        '/api/v1/lent-records/hand-over-now/preview',
+        async ({ request }) => {
+          asked.push(await request.json());
+          return HttpResponse.json({ handOver: plan });
+        },
+      ),
+      http.post('/api/v1/lent-records/hand-over-now', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(
+          {
+            lentRecord: {
+              id: 'lr-1',
+              number: 'LN-000001',
+              partnerName: 'Acme Retail',
+              whoAndWhere: null,
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/lent-records']}>
+        <Routes>
+          <Route
+            path="/lent-records"
+            element={
+              <LendDialog
+                item={{ variantId: 'variant-plain', sku: 'PLAIN-1' }}
+                onClose={() => undefined}
+              />
+            }
+          />
+          <Route path="/lent-records/:id" element={<p>The record</p>} />
+        </Routes>
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    // Checked as Raise checks: nothing asked while a field is missing.
+    await user.click(
+      screen.getByRole('button', { name: 'Raise and hand over now' }),
+    );
+    expect(
+      await screen.findByText('Choose who holds the goods.'),
+    ).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '2');
+    await user.click(
+      screen.getByRole('button', { name: 'Raise and hand over now' }),
+    );
+
+    // Hand over's step, for the lines held: no paper before the record.
+    expect(
+      await screen.findByRole('heading', { name: 'Raise and hand over now' }),
+    ).toBeVisible();
+    expect(
+      await screen.findByText('Plain Widget · 2 to hand over', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(asked).toEqual([
+      {
+        fromLocationId: 'location-a',
+        expectedBack: '2099-12-19',
+        lines: [{ variantId: 'variant-plain', quantity: '2' }],
+      },
+    ]);
+    expect(
+      screen.queryByRole('link', { name: 'Print the paper' }),
+    ).not.toBeInTheDocument();
+
+    // Cancel goes back to the fields, as they were.
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Quantity' }),
+    ).toHaveValue('2');
+    await user.click(
+      screen.getByRole('button', { name: 'Raise and hand over now' }),
+    );
+    await screen.findByText('Plain Widget · 2 to hand over', { exact: false });
+    await user.type(screen.getByLabelText('Received by'), 'Li Wei');
+    await user.click(screen.getByRole('button', { name: 'Hand over' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        purpose: 'show',
+        expectedBack: '2099-12-19',
+        lines: [{ variantId: 'variant-plain', quantity: '2' }],
+        fromLocationId: 'location-a',
+        receivedBy: 'Li Wei',
+      },
     ]);
   });
 });

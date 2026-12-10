@@ -989,6 +989,7 @@
                 "lent_record.updated",
                 "lent_record.cancelled",
                 "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
                 "lent_record.taken_back",
@@ -1208,6 +1209,7 @@
                 "lent_record.updated",
                 "lent_record.cancelled",
                 "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
                 "lent_record.taken_back",
@@ -1808,6 +1810,7 @@
                 "lent_record.updated",
                 "lent_record.cancelled",
                 "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
                 "lent_record.taken_back",
@@ -2027,6 +2030,7 @@
                 "lent_record.updated",
                 "lent_record.cancelled",
                 "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
                 "lent_record.hand_over_undone",
                 "lent_record.hand_over_updated",
                 "lent_record.taken_back",
@@ -11781,6 +11785,77 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/hand-over-now/preview": {
+      "post": {
+        "operationId": "LentRecordsController_handOverNowPlan_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordHandOverEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/hand-over-now": {
+      "post": {
+        "operationId": "LentRecordsController_raiseAndHandOver_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordEnvelope"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -31480,43 +31555,11 @@
           "lines"
         ]
       },
-      "UpdateLentRecordDto": {
+      "HandOverNowPlanDto": {
         "type": "object",
         "properties": {
-          "partnerId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "whoAndWhere": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "try_or_use",
-              "show",
-              "repair",
-              "other"
-            ]
-          },
-          "contact": {
-            "type": "string",
-            "maxLength": 200
-          },
           "expectedBack": {
             "type": "string"
-          },
-          "theirReference": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 1000
           },
           "lines": {
             "minItems": 1,
@@ -31525,8 +31568,17 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLineDto"
             }
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
           }
-        }
+        },
+        "required": [
+          "expectedBack",
+          "lines",
+          "fromLocationId"
+        ]
       },
       "HandOverAskedLot": {
         "type": "object",
@@ -31767,6 +31819,121 @@
           "locationId",
           "quantity"
         ]
+      },
+      "HandOverNowDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "whoAndWhere": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "enum": [
+              "try_or_use",
+              "show",
+              "repair",
+              "other"
+            ],
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "byHand": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPickDto"
+            }
+          }
+        },
+        "required": [
+          "purpose",
+          "expectedBack",
+          "lines",
+          "fromLocationId"
+        ]
+      },
+      "UpdateLentRecordDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "whoAndWhere": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "try_or_use",
+              "show",
+              "repair",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          }
+        }
       },
       "HandOverDto": {
         "type": "object",
@@ -32996,6 +33163,7 @@
           "lent_record.updated",
           "lent_record.cancelled",
           "lent_record.handed_over",
+          "lent_record.raised_and_handed_over",
           "lent_record.hand_over_undone",
           "lent_record.hand_over_updated",
           "lent_record.taken_back",

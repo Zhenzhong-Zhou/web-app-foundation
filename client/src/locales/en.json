@@ -1474,6 +1474,7 @@
   "loans.lend.dayMissing": "Choose the day the goods are expected back.",
   "loans.lend.dayPast": "Choose today or a later day.",
   "loans.lend.dayUnreadable": "Type the whole date.",
+  "loans.lend.handOverNow": "Raise and hand over now",
   "loans.lend.inDays": "{days, plural, =0 {Today} one {In # day} other {In # days}}",
   "loans.lend.intro": "Name the items and how many. Nothing moves until Hand over, where the lots and shelves are chosen.",
   "loans.lend.itemMissing": "Choose the item.",

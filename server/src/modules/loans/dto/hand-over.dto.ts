@@ -11,8 +11,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { IsCalendarDay } from '../../../common/dto/calendar-day';
 import { IsPositiveDecimal } from '../../../common/dto/decimal';
 import { trim } from '../../../common/dto/trim';
+import { LentRecordLineDto, RaiseLentRecordDto } from './raise-lent-record.dto';
 
 /** Hand over's proposal (ADR-099, R3): the place its lots are taken from. */
 export class HandOverPlanQueryDto {
@@ -27,6 +29,10 @@ export class HandOverPlanQueryDto {
  * not available among them.
  */
 export class HandOverPickDto {
+  /**
+   * The record's line; in Raise and hand over now, before the record
+   * exists, its item's id, as the proposal gives it (Q4b).
+   */
   @IsUUID()
   lineId!: string;
 
@@ -61,6 +67,49 @@ export class HandOverDetailsDto {
 export class HandOverDto extends HandOverDetailsDto {
   @IsUUID()
   fromLocationId!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => HandOverPickDto)
+  byHand?: HandOverPickDto[];
+}
+
+/**
+ * Hand over's proposal before the record is raised (ADR-099, Q4b): the
+ * place its lots are taken from, the day expected back they are held to,
+ * and the lines as the Lend dialog holds them.
+ */
+export class HandOverNowPlanDto extends HandOverPlanQueryDto {
+  /** YYYY-MM-DD: the day expected back, as the Lend dialog has it. */
+  @IsCalendarDay()
+  expectedBack!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => LentRecordLineDto)
+  lines!: LentRecordLineDto[];
+}
+
+/**
+ * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over in one
+ * save, the record's fields with Hand over's. A line chosen by hand is
+ * named by its item's id.
+ */
+export class HandOverNowDto extends RaiseLentRecordDto {
+  @IsUUID()
+  fromLocationId!: string;
+
+  /** The name signed on the paper. */
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(100)
+  receivedBy?: string;
 
   @IsOptional()
   @IsArray()

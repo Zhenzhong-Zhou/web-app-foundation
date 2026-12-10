@@ -34,7 +34,7 @@ import { Reference } from '../components/reference';
 import { VariantPicker } from '../components/variant-picker';
 import { api, withQuery } from '../lib/api';
 import type { LentPurpose } from '../lib/api-names';
-import { formatQuantity, NO_VALUE } from '../lib/format';
+import { formatQuantity, itemName, NO_VALUE } from '../lib/format';
 import { organizationToday } from '../lib/time-zone';
 import {
   type FieldMessages,
@@ -47,6 +47,7 @@ import { useSubmit } from '../lib/use-submit';
 import { useVariants } from '../lib/use-variants';
 import { displayWithUnit } from '../products/units';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
+import { HandOverDialog, type HandOverDraft } from './hand-over-dialog';
 import { lentPurposeWord } from './words';
 
 /** The fixed four, in the board's order (ADR-099, A7). */
@@ -185,6 +186,8 @@ export function LendDialog({
   >({});
   const fields = useFormCheck(FIELD_ID);
   const errors = fields.messages;
+  // Raise and hand over now's second step, once the fields check (Q4b).
+  const [now, setNow] = useState<HandOverDraft | null>(null);
   const today = organizationToday();
 
   // Retired partners are never offered (ADR-026), but for the one a
@@ -262,8 +265,11 @@ export function LendDialog({
     setLines((current) => current.filter((line) => line.key !== key));
   }
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  /**
+   * The body Raise sends, once every field and line checks; else null,
+   * each refused at its field and focus on the first.
+   */
+  function checkedBody() {
     const found: FieldMessages<Field> = {};
     if (!ownPeople && !partnerId) {
       found.partner = intl.formatMessage({
@@ -347,16 +353,16 @@ export function LendDialog({
     setLineErrors(lineFound);
     const firstLine = Object.keys(lineFound)[0];
     // The form's fields first, in their order; then the first line refused.
-    if (!fields.check(found)) return;
+    if (!fields.check(found)) return null;
     if (firstLine) {
       document.getElementById(firstLine)?.focus();
-      return;
+      return null;
     }
 
     const holder = ownPeople
       ? { whoAndWhere: whoAndWhere.trim() }
       : { partnerId };
-    const body = {
+    return {
       ...holder,
       purpose,
       expectedBack,
@@ -365,6 +371,43 @@ export function LendDialog({
       note: note.trim(),
       lines: sent,
     };
+  }
+
+  /** A new record's body: empty text left out, as Raise sends it. */
+  function newRecord(body: NonNullable<ReturnType<typeof checkedBody>>) {
+    return {
+      ...body,
+      ...(body.contact === '' && { contact: undefined }),
+      ...(body.theirReference === '' && { theirReference: undefined }),
+      ...(body.note === '' && { note: undefined }),
+    };
+  }
+
+  /**
+   * Raise and hand over now (Q4b): once the fields check, Hand over's step
+   * for the lines held here, each item named as its picker names it.
+   */
+  function handOverNow() {
+    const body = checkedBody();
+    if (!body) return;
+    setNow({
+      body: newRecord(body),
+      items: Object.fromEntries(
+        body.lines.map((line) => {
+          const variant = variants.find((each) => each.id === line.variantId);
+          return [
+            line.variantId,
+            variant ? itemName(variant.productName, variant.variantName) : '',
+          ];
+        }),
+      ),
+    });
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const body = checkedBody();
+    if (!body) return;
     void submit(async () => {
       if (record) {
         await api(`/lent-records/${record.id}`, {
@@ -378,13 +421,7 @@ export function LendDialog({
       }
       const { lentRecord } = await api<LentRecordEnvelope>('/lent-records', {
         method: 'POST',
-        body: JSON.stringify({
-          ...body,
-          // Empty text is left out of a new record.
-          ...(body.contact === '' && { contact: undefined }),
-          ...(body.theirReference === '' && { theirReference: undefined }),
-          ...(body.note === '' && { note: undefined }),
-        }),
+        body: JSON.stringify(newRecord(body)),
       });
       return lentRecord;
     });
@@ -392,6 +429,25 @@ export function LendDialog({
 
   const days =
     expectedBack && expectedBack >= today ? daysTo(expectedBack, today) : null;
+
+  // The second step of Raise and hand over now; Cancel comes back here,
+  // every field as it was.
+  if (now) {
+    return (
+      <HandOverDialog
+        draft={now}
+        onClose={() => setNow(null)}
+        onHandedOver={async (raised) => {
+          onClose();
+          if (raised) {
+            void navigate(`/lent-records/${raised.id}`, {
+              state: { raised: true },
+            });
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <Dialog
@@ -646,6 +702,21 @@ export function LendDialog({
         <DialogFooter
           submitting={submitting}
           onCancel={close}
+          start={
+            // A new record only: one already raised has its own Hand over….
+            !record && (
+              <Button
+                variant="text"
+                onClick={handOverNow}
+                disabled={submitting}
+              >
+                {intl.formatMessage({
+                  id: 'loans.lend.handOverNow',
+                  defaultMessage: 'Raise and hand over now',
+                })}
+              </Button>
+            )
+          }
           label={
             record
               ? intl.formatMessage({

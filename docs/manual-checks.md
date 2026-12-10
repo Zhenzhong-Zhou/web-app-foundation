@@ -7156,6 +7156,25 @@ them: one for each of five partners, and one for our own people.
   against each language's page: 借出单 and 借入单, 取回 for lent goods
   and 归还 for borrowed, never 收回, and 预计取回日 and 应归还日 for the
   days, never 到期.
+- **MC-4633** *(ADR-099, Q4b, R14)* Raise and hand over now, one save.
+  As the demo Owner, open Lent and borrowed and press Lend…; press Raise
+  and hand over now with nothing chosen: "Choose who holds the goods."
+  under the customer, as Raise says it, and nothing else happens.
+  Choose a customer, For a show, a day ten days ahead and an item with
+  stock at the one site, and press Raise and hand over now again: the
+  dialog reads Raise and hand over now, with focus on Take from, the
+  site already chosen, each line named by its item with the lots
+  proposed earliest expiry first, Choose the lots by hand, Received by,
+  and no Print the paper. Press Cancel: the Lend dialog is back with
+  every field as typed. Press Raise and hand over now, type Received
+  by and press Hand over: the record's page opens reading Lent, its
+  lots and Received by on it, the message "Handed over LN-…. The goods
+  are now with …", and Stock reads the item With the customer. In the
+  Activity log the record has one line, "Lent record raised and handed
+  over". Lend again with more than the site holds and press Hand over:
+  it is refused at the line, and the Lent tab shows no new record; the
+  next record raised takes the number the refused one would have. In
+  Français: Établir et remettre maintenant; in 中文: 开单并立即交出.
 
 ## Regressions
 
@@ -10469,3 +10488,5 @@ first.
   records: MC-4632 added. MC-4610 moved to its place after MC-4609, and
   MC-4623 names the demo item to give a reorder point, since no lent item
   has one.
+- 2026-12-10: ADR-099, Raise and hand over now, one save (Q4b, R14):
+  MC-4633 added.

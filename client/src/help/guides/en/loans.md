@@ -13,6 +13,8 @@ A lent record says who holds the goods, why, and which items and how many. It is
 5. Add each item and how many. **Free now** beside it says how much is free; asking for more is one amber line and never a refusal, since what is on the shelf at hand-over decides. An item is on a record once.
 6. Press **Raise**. The record reads **To hand over**, with a number of its own, LN-000001 by default. Stock and every count are as they were.
 
+To lend and hand over at once, press **Raise and hand over now** in place of **Raise**: the dialog goes on to Hand over, below, and one save raises the record and hands it over. Cancel there goes back to the record’s fields as you left them. If the hand-over is refused, nothing is raised.
+
 A retired partner is not offered, and a day already past is refused. While the record is **To hand over**, **Edit** changes it and **Cancel record**, which asks first, leaves it on record marked **Cancelled**. Once handed over, it changes by **Move the day…** and **Take back…**, below.
 
 > Only someone who may move stock sees **Lend…**, **Hand over…**, **Take back…** and **Move the day…**; each says whom to ask when you may not. Someone who may only see stock sees the records and prints them.

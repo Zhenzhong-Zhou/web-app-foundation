@@ -37,6 +37,8 @@ import { StockService } from '../stock/stock.service';
 import type {
   HandOverDetailsDto,
   HandOverDto,
+  HandOverNowDto,
+  HandOverNowPlanDto,
   HandOverPickDto,
   UndoHandOverDto,
 } from './dto/hand-over.dto';
@@ -46,7 +48,11 @@ import type {
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
-import { NO_SUCH_RECORD } from './lent-records.service';
+import {
+  checkedLines,
+  NO_SUCH_RECORD,
+  raiseWithin,
+} from './lent-records.service';
 
 /** The record locked, as Hand over, Take back and their undos read it. */
 export type Locked = typeof lentRecords.$inferSelect;
@@ -138,36 +144,55 @@ export class HandOverService {
       if (!record) throw new NotFoundException(NO_SUCH_RECORD());
       await assertOwnPlaces(tx, organizationId, [fromLocationId]);
 
-      const proposed = await proposalOf(
+      return this.planned(
         tx,
         organizationId,
         await linesOf(tx, organizationId, record.id),
         fromLocationId,
         record.expectedBack,
-      );
-      const seen = await placesSeen(
-        tx,
-        organizationId,
-        proposed.flatMap(({ piles }) => piles.map((pile) => pile.locationId)),
         seesPlaces,
       );
-      return {
-        fromLocationId,
-        expectedBack: record.expectedBack,
-        lines: proposed.map(({ line, piles, ...figures }) => ({
-          lineId: line.id,
-          variantId: line.variantId,
-          sku: line.sku,
-          quantity: line.quantity,
-          tracksLots: line.tracksLots,
-          piles: piles.map(({ taken: _taken, ...pile }) => ({
-            ...pile,
-            ...seen(pile.locationId),
-          })),
-          ...figures,
-        })),
-      };
     });
+  }
+
+  /** The proposal for these lines, each pile's place named for its reader. */
+  private async planned(
+    tx: Transaction,
+    organizationId: string,
+    lines: Line[],
+    fromLocationId: string,
+    expectedBack: string,
+    seesPlaces: boolean,
+  ): Promise<LentRecordHandOver> {
+    const proposed = await proposalOf(
+      tx,
+      organizationId,
+      lines,
+      fromLocationId,
+      expectedBack,
+    );
+    const seen = await placesSeen(
+      tx,
+      organizationId,
+      proposed.flatMap(({ piles }) => piles.map((pile) => pile.locationId)),
+      seesPlaces,
+    );
+    return {
+      fromLocationId,
+      expectedBack,
+      lines: proposed.map(({ line, piles, ...figures }) => ({
+        lineId: line.id,
+        variantId: line.variantId,
+        sku: line.sku,
+        quantity: line.quantity,
+        tracksLots: line.tracksLots,
+        piles: piles.map(({ taken: _taken, ...pile }) => ({
+          ...pile,
+          ...seen(pile.locationId),
+        })),
+        ...figures,
+      })),
+    };
   }
 
   /**
@@ -191,120 +216,83 @@ export class HandOverService {
     input: HandOverDto,
     actorId: string,
   ): Promise<void> {
-    const byHand = input.byHand ?? [];
-    const done = await this.tenantDb.transaction(async (tx, organizationId) => {
-      // Places sent in a body are checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [
-        input.fromLocationId,
-        ...byHand.map((pick) => pick.locationId),
-      ]);
-      const row = await lockRecord(tx, organizationId, lentRecordId);
-      if (row.status !== 'to_hand_over') throw notToHandOver(row);
-      await assertOwnPlaces(tx, organizationId, [
-        input.fromLocationId,
-        ...byHand.map((pick) => pick.locationId),
-      ]);
+    const done = await this.tenantDb.transaction((tx, organizationId) =>
+      this.handOverWithin(tx, organizationId, lentRecordId, input, actorId),
+    );
+    this.handedOver(done, input);
+  }
 
-      const lines = await linesOf(tx, organizationId, row.id);
-      // The codes' locks before their stock is read, their kept facts
-      // last (ADR-095, 11a).
-      const codes = lines.map((line) => line.variantId);
-      await lockCodes(tx, organizationId, codes);
-
-      const named = await namedTakes(tx, organizationId, row, lines, byHand);
-      const chosen = new Set(byHand.map((pick) => pick.lineId));
-      const proposed = await proposalOf(
+  /**
+   * Hand over's proposal for a record not yet raised (Q4b, Raise and hand
+   * over now): the lines as the Lend dialog holds them, each item checked
+   * as a raise checks it, by the proposal `plan` gives a record. Each
+   * line's `lineId` is its item's id, since an item is on a record once;
+   * nothing is written.
+   */
+  planNow(
+    input: HandOverNowPlanDto,
+    seesPlaces: boolean,
+  ): Promise<LentRecordHandOver> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      // A place sent is checked first (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [input.fromLocationId]);
+      await assertOwnPlaces(tx, organizationId, [input.fromLocationId]);
+      const checked = await checkedLines(tx, organizationId, input.lines);
+      const lines = await draftLinesOf(tx, organizationId, checked);
+      return this.planned(
         tx,
         organizationId,
-        lines.filter((line) => !chosen.has(line.id)),
+        lines,
         input.fromLocationId,
-        row.expectedBack,
+        input.expectedBack,
+        seesPlaces,
       );
-      for (const each of proposed) {
-        if (each.shortBy !== null) {
-          throw await proposalShort(
-            tx,
-            organizationId,
-            each,
-            row.expectedBack,
-            input.fromLocationId,
-          );
-        }
-      }
-
-      const takes: Take[] = [
-        ...named,
-        ...proposed.flatMap(({ line, piles }) =>
-          piles
-            .filter((pile) => pile.taken)
-            .map((pile) => ({
-              lineId: line.id,
-              variantId: line.variantId,
-              sku: line.sku,
-              lotId: pile.lotId,
-              lotCode: pile.lotCode,
-              locationId: pile.locationId,
-              quantity: pile.take,
-            })),
-        ),
-      ];
-
-      const today = await todayOf(tx, organizationId);
-      await assertShelves(tx, organizationId, takes);
-      await assertNotIssued(tx, organizationId, takes, today);
-      await assertNotHeld(tx, organizationId, takes, today);
-
-      const holder = await holderPlace(tx, organizationId, row.partnerId);
-      for (const take of inVariantOrder(takes, (one) => one.variantId)) {
-        const movement = await this.stock.recordWithin(
-          tx,
-          organizationId,
-          {
-            variantId: take.variantId,
-            lotId: take.lotId,
-            fromLocationId: take.locationId,
-            toLocationId: holder,
-            quantity: take.quantity,
-            reason: 'transfer',
-            reasonDetail: LENT,
-            referenceType: 'lent_record',
-            referenceId: row.id,
-            byRecord: true,
-          },
-          actorId,
-        );
-        await tx.insert(lentRecordLots).values({
-          organizationId,
-          lentRecordLineId: take.lineId,
-          lotId: take.lotId,
-          movementId: movement.id,
-          quantity: take.quantity,
-        });
-      }
-
-      await tx
-        .update(lentRecords)
-        .set({
-          status: 'lent',
-          fromLocationId: input.fromLocationId,
-          handedOverAt: new Date(),
-          handedOverBy: actorId,
-          receivedBy: input.receivedBy || null,
-          undoneAt: null,
-          undoneBy: null,
-          undoReason: null,
-        })
-        .where(
-          and(
-            eq(lentRecords.organizationId, organizationId),
-            eq(lentRecords.id, row.id),
-          ),
-        );
-
-      await keepCodeFacts(tx, organizationId, codes);
-      return { row, takes };
     });
+  }
 
+  /**
+   * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over
+   * saved as one, in one transaction, each with its own refusals, so a
+   * refused hand-over leaves no record and no number taken. Lots chosen by
+   * hand name their line by its item's id, as `planNow` gives it.
+   */
+  async raiseAndHandOver(
+    input: HandOverNowDto,
+    actorId: string,
+  ): Promise<{ id: string }> {
+    const done = await this.tenantDb.transaction(async (tx, organizationId) => {
+      // Places sent are checked before the raise's own refusals, so a
+      // holder's place is refused in its own words (ADR-099, R1).
+      await refuseHolderPlaces(tx, organizationId, [
+        input.fromLocationId,
+        ...(input.byHand ?? []).map((pick) => pick.locationId),
+      ]);
+      const raised = await raiseWithin(tx, organizationId, input, actorId);
+      const lines = await linesOf(tx, organizationId, raised.id);
+      const lineOf = new Map(lines.map((line) => [line.variantId, line.id]));
+      const byHand = (input.byHand ?? []).map((pick) => ({
+        ...pick,
+        // An id that is no item of the record's is left as sent, and
+        // refused by the hand-over as a line not on the record.
+        lineId: lineOf.get(pick.lineId) ?? pick.lineId,
+      }));
+      return this.handOverWithin(
+        tx,
+        organizationId,
+        raised.id,
+        { ...input, byHand: byHand.length ? byHand : undefined },
+        actorId,
+      );
+    });
+    this.handedOver(done, input);
+    return { id: done.row.id };
+  }
+
+  /** What left, for History, and the log line, once a hand-over is saved. */
+  private handedOver(
+    done: { row: Locked; takes: Take[] },
+    input: HandOverDto,
+  ): void {
     // What left, for History, as a list its reader's language joins; the
     // place chosen by reference (ADR-076). Each shelf stays on Movements.
     recordContext({
@@ -312,6 +300,127 @@ export class HandOverService {
       locationId: input.fromLocationId,
     });
     this.logger.log(`Lent record ${done.row.number} handed over`);
+  }
+
+  /** Hand over inside the caller's transaction, as `handOver` says. */
+  private async handOverWithin(
+    tx: Transaction,
+    organizationId: string,
+    lentRecordId: string,
+    input: HandOverDto,
+    actorId: string,
+  ): Promise<{ row: Locked; takes: Take[] }> {
+    const byHand = input.byHand ?? [];
+    // Places sent in a body are checked first (ADR-099, R1).
+    await refuseHolderPlaces(tx, organizationId, [
+      input.fromLocationId,
+      ...byHand.map((pick) => pick.locationId),
+    ]);
+    const row = await lockRecord(tx, organizationId, lentRecordId);
+    if (row.status !== 'to_hand_over') throw notToHandOver(row);
+    await assertOwnPlaces(tx, organizationId, [
+      input.fromLocationId,
+      ...byHand.map((pick) => pick.locationId),
+    ]);
+
+    const lines = await linesOf(tx, organizationId, row.id);
+    // The codes' locks before their stock is read, their kept facts
+    // last (ADR-095, 11a).
+    const codes = lines.map((line) => line.variantId);
+    await lockCodes(tx, organizationId, codes);
+
+    const named = await namedTakes(tx, organizationId, row, lines, byHand);
+    const chosen = new Set(byHand.map((pick) => pick.lineId));
+    const proposed = await proposalOf(
+      tx,
+      organizationId,
+      lines.filter((line) => !chosen.has(line.id)),
+      input.fromLocationId,
+      row.expectedBack,
+    );
+    for (const each of proposed) {
+      if (each.shortBy !== null) {
+        throw await proposalShort(
+          tx,
+          organizationId,
+          each,
+          row.expectedBack,
+          input.fromLocationId,
+        );
+      }
+    }
+
+    const takes: Take[] = [
+      ...named,
+      ...proposed.flatMap(({ line, piles }) =>
+        piles
+          .filter((pile) => pile.taken)
+          .map((pile) => ({
+            lineId: line.id,
+            variantId: line.variantId,
+            sku: line.sku,
+            lotId: pile.lotId,
+            lotCode: pile.lotCode,
+            locationId: pile.locationId,
+            quantity: pile.take,
+          })),
+      ),
+    ];
+
+    const today = await todayOf(tx, organizationId);
+    await assertShelves(tx, organizationId, takes);
+    await assertNotIssued(tx, organizationId, takes, today);
+    await assertNotHeld(tx, organizationId, takes, today);
+
+    const holder = await holderPlace(tx, organizationId, row.partnerId);
+    for (const take of inVariantOrder(takes, (one) => one.variantId)) {
+      const movement = await this.stock.recordWithin(
+        tx,
+        organizationId,
+        {
+          variantId: take.variantId,
+          lotId: take.lotId,
+          fromLocationId: take.locationId,
+          toLocationId: holder,
+          quantity: take.quantity,
+          reason: 'transfer',
+          reasonDetail: LENT,
+          referenceType: 'lent_record',
+          referenceId: row.id,
+          byRecord: true,
+        },
+        actorId,
+      );
+      await tx.insert(lentRecordLots).values({
+        organizationId,
+        lentRecordLineId: take.lineId,
+        lotId: take.lotId,
+        movementId: movement.id,
+        quantity: take.quantity,
+      });
+    }
+
+    await tx
+      .update(lentRecords)
+      .set({
+        status: 'lent',
+        fromLocationId: input.fromLocationId,
+        handedOverAt: new Date(),
+        handedOverBy: actorId,
+        receivedBy: input.receivedBy || null,
+        undoneAt: null,
+        undoneBy: null,
+        undoReason: null,
+      })
+      .where(
+        and(
+          eq(lentRecords.organizationId, organizationId),
+          eq(lentRecords.id, row.id),
+        ),
+      );
+
+    await keepCodeFacts(tx, organizationId, codes);
+    return { row, takes };
   }
 
   /**
@@ -647,6 +756,49 @@ async function linesOf(
     quantity: row.quantity,
     tracksLots: row.tracks_lots,
     askedLotId: row.asked_lot_id,
+  }));
+}
+
+/**
+ * The lines of a record not yet raised, as `linesOf` reads a record's:
+ * each named by its item's id, its quantity as the column keeps it, and
+ * whether its item moves by lot.
+ */
+async function draftLinesOf(
+  tx: Transaction,
+  organizationId: string,
+  lines: {
+    variantId: string;
+    sku: string;
+    quantity: string;
+    askedLotId: string | null;
+  }[],
+): Promise<Line[]> {
+  const { rows } = await tx.execute<{
+    variant_id: string;
+    quantity: string;
+    tracks_lots: boolean;
+  }>(sql`
+    select v.id as variant_id, d.quantity::numeric(18, 4)::text as quantity,
+      v.tracks_lots
+    from (values ${sql.join(
+      lines.map(
+        (line) => sql`(${line.variantId}::uuid, ${line.quantity}::numeric)`,
+      ),
+      sql`, `,
+    )}) as d(variant_id, quantity)
+    join product_variants v
+      on v.id = d.variant_id
+      and v.organization_id = ${organizationId}::uuid
+  `);
+  const read = new Map(rows.map((row) => [row.variant_id, row]));
+  return lines.map((line) => ({
+    id: line.variantId,
+    variantId: line.variantId,
+    sku: line.sku,
+    quantity: read.get(line.variantId)!.quantity,
+    tracksLots: read.get(line.variantId)!.tracks_lots,
+    askedLotId: line.askedLotId,
   }));
 }
 

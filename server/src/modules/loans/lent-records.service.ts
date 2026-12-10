@@ -194,47 +194,8 @@ export class LentRecordsService {
     input: RaiseLentRecordDto,
     actorId: string,
   ): Promise<{ id: string }> {
-    const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
-    assertNoted(input.purpose, input.note);
-
-    const raised = await this.tenantDb.transaction(
-      async (tx, organizationId) => {
-        const lines = await checkedLines(tx, organizationId, input.lines);
-        const today = await todayOf(tx, organizationId);
-        assertNotPast(input.expectedBack, today);
-        if (holder.partnerId) {
-          await assertLendable(tx, organizationId, holder.partnerId);
-        }
-
-        // After every refusal, so a refused record leaves no gap in the
-        // series; opened first for an organization registered while the
-        // deploy went on, which has no row for it yet.
-        await openSeries(tx, organizationId, 'lent_record');
-        const number = await takeNumber(
-          tx,
-          organizationId,
-          'lent_record',
-          today,
-        );
-
-        const [row] = await tx
-          .insert(lentRecords)
-          .values({
-            organizationId,
-            number,
-            ...holder,
-            purpose: input.purpose,
-            contact: input.contact || null,
-            expectedBack: input.expectedBack,
-            theirReference: input.theirReference || null,
-            note: input.note || null,
-            createdBy: actorId,
-          })
-          .returning({ id: lentRecords.id, number: lentRecords.number });
-
-        await insertLines(tx, organizationId, row.id, lines);
-        return row;
-      },
+    const raised = await this.tenantDb.transaction((tx, organizationId) =>
+      raiseWithin(tx, organizationId, input, actorId),
     );
 
     this.logger.log(`Lent record ${raised.number} raised`);
@@ -419,6 +380,52 @@ function assertNotPast(expectedBack: string, today: string): void {
 }
 
 /**
+ * A raise inside the caller's transaction (R2): its refusals before any
+ * write, then its number and its lines, as `raise` documents them. Raise
+ * and hand over now (Q4b) calls it before Hand over, in one transaction,
+ * so a refused hand-over leaves no record and no gap in the series.
+ */
+export async function raiseWithin(
+  tx: Transaction,
+  organizationId: string,
+  input: RaiseLentRecordDto,
+  actorId: string,
+): Promise<{ id: string; number: string }> {
+  const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
+  assertNoted(input.purpose, input.note);
+  const lines = await checkedLines(tx, organizationId, input.lines);
+  const today = await todayOf(tx, organizationId);
+  assertNotPast(input.expectedBack, today);
+  if (holder.partnerId) {
+    await assertLendable(tx, organizationId, holder.partnerId);
+  }
+
+  // After every refusal, so a refused record leaves no gap in the series;
+  // opened first for an organization registered while the deploy went on,
+  // which has no row for it yet.
+  await openSeries(tx, organizationId, 'lent_record');
+  const number = await takeNumber(tx, organizationId, 'lent_record', today);
+
+  const [row] = await tx
+    .insert(lentRecords)
+    .values({
+      organizationId,
+      number,
+      ...holder,
+      purpose: input.purpose,
+      contact: input.contact || null,
+      expectedBack: input.expectedBack,
+      theirReference: input.theirReference || null,
+      note: input.note || null,
+      createdBy: actorId,
+    })
+    .returning({ id: lentRecords.id, number: lentRecords.number });
+
+  await insertLines(tx, organizationId, row.id, lines);
+  return row;
+}
+
+/**
  * The partner the goods are lent to: this organization's (400), and in
  * use (409), as a retired partner takes no new orders (ADR-026).
  */
@@ -464,7 +471,7 @@ async function assertLendable(
  * item is on a record once (R2), the second line refused by its code; a
  * lot asked for, one of that item's (S18a).
  */
-async function checkedLines(
+export async function checkedLines(
   tx: Transaction,
   organizationId: string,
   lines: LentRecordLineDto[],

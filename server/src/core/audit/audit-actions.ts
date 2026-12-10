@@ -199,6 +199,11 @@ export const AUDIT_ACTIONS = {
   LENT_RECORD_CANCELLED: 'lent_record.cancelled',
   /** Its goods to the holder's place (R3); carries what left and where from. */
   LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
+  /**
+   * Raise and hand over now, one save (Q4b): the raise's holder and lines
+   * with what left and where from.
+   */
+  LENT_RECORD_RAISED_AND_HANDED_OVER: 'lent_record.raised_and_handed_over',
   /** A hand-over recorded by mistake, undone (E11); the reason stays out. */
   LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
   /** Received by, corrected (E4). */

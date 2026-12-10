@@ -74,6 +74,21 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps the lot asked for through Edit, removes it where Edit leaves it out, and refuses another organization’s lot or another item’s (S18a; ADR-003)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "removes the lot asked for in Edit, the line sent without it (S18a)"
+- **Raise and hand over now saves a raise and its hand-over as one.**
+  Once the Lend dialog's fields check, Hand over's step follows in the
+  same dialog: its proposal for the lines held there, each line named
+  by its item, and Choose the lots by hand. One save raises the record
+  and hands it over in one transaction, each with its own refusals, so
+  a refused hand-over keeps no record, takes no number and moves
+  nothing. There is no paper to print until the record exists, and
+  Cancel goes back to the record's fields as they were.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "proposes before the record exists what Hand over proposes once it does, each line by its item, and writes nothing (Q4b, R3)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "raises and hands over in one save: the record Lent with its number and Received by, each lot at the holder’s place as a transfer naming it, a line chosen by hand by its item, one entry in the log (Q4b, R2, R3)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "keeps nothing where the hand-over is refused: no record, no number taken, no stock moved (Q4b)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "refuses as a raise refuses, a day already past, before anything is handed over (Q4b, R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "raises and hands over in one save: the fields checked first, Hand over’s proposal for the lines held, Cancel back to the fields as they were, then one POST and the record (Q4b)" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend)
 - **Seeing a record is stock.view; raising, changing and cancelling
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·

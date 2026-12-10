@@ -47,6 +47,7 @@
   "audit.action.lentRecordHandOverUpdated": "Received by changed",
   "audit.action.lentRecordHandedOver": "Lent record handed over",
   "audit.action.lentRecordLotsStarted": "Lot tracking started",
+  "audit.action.lentRecordRaisedAndHandedOver": "Lent record raised and handed over",
   "audit.action.lentRecordTakeBackUndone": "Take-back undone",
   "audit.action.lentRecordTakenBack": "Taken back",
   "audit.action.lentRecordUpdated": "Lent record changed",

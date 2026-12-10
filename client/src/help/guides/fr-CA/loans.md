@@ -13,6 +13,8 @@ Un bon de prêt dit qui détient les marchandises, pourquoi, et quels articles e
 5. Ajoutez chaque article et la quantité. **Libre maintenant** à côté dit ce qui est libre; demander plus donne une seule ligne ambre, jamais un refus, puisque ce qui est sur la tablette à la remise tranche. Un article n’est qu’une fois sur un bon.
 6. Appuyez sur **Établir**. Le bon indique **À remettre**, avec un numéro bien à lui, LN-000001 par défaut. Le stock et tous les comptes restent ce qu’ils étaient.
 
+Pour prêter et remettre d’un coup, appuyez sur **Établir et remettre maintenant** au lieu d’**Établir** : la boîte passe à la remise, ci-dessous, et un seul enregistrement établit le bon et le remet. Annuler à cette étape revient aux champs du bon tels que vous les avez laissés. Si la remise est refusée, rien n’est établi.
+
 Un partenaire retiré n’est pas offert, et un jour déjà passé est refusé. Tant que le bon est **À remettre**, **Modifier** le change et **Annuler le bon**, qui demande confirmation, le laisse au dossier marqué **Annulé**. Une fois remis, il change par **Déplacer la date…** et **Reprendre…**, plus bas.
 
 > Seule une personne qui peut déplacer du stock voit **Prêter…**, **Remettre…**, **Reprendre…** et **Déplacer la date…**; chacun dit à qui s’adresser quand vous ne le pouvez pas. Qui peut seulement voir le stock voit les bons et les imprime.

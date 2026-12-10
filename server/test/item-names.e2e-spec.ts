@@ -461,6 +461,39 @@ const NAMED_READS: NamedRead[] = [
     },
   },
   {
+    // Raised and handed over in one save (ADR-099, Q4b), the lot chosen by
+    // hand by its line's item, as it expires before the day back.
+    operation: 'POST /v1/lent-records/hand-over-now',
+    of: 'item',
+    ask: async (world, language) => {
+      const lent = body<{ lentRecord: { id: string; lines: Line[] } }>(
+        await world.agent
+          .post('/v1/lent-records/hand-over-now')
+          .set('Accept-Language', language)
+          .send({
+            ...lentRecordOf(world),
+            fromLocationId: world.shelf,
+            byHand: [
+              {
+                lineId: world.variantId,
+                lotId: world.lotId,
+                locationId: world.shelf,
+                quantity: '1',
+              },
+            ],
+          })
+          .expect(201),
+      ).lentRecord;
+      // Its stock back on the shelf, for the reads after.
+      await world.agent
+        .post(`/v1/lent-records/${lent.id}/undo-hand-over`)
+        .send({ reason: 'Recorded by mistake' })
+        .expect(204);
+      await world.agent.post(`/v1/lent-records/${lent.id}/cancel`).expect(204);
+      return lent.lines[0].description;
+    },
+  },
+  {
     // A borrowed record's lines (ADR-099, R7), recorded and read.
     operation: 'POST /v1/borrowed-records',
     of: 'item',
