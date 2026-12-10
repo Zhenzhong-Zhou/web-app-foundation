@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { type ReactNode, useRef } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +11,8 @@ import type {
   LentRecordCounts,
   LentRecordSummary,
 } from '../api/types.gen';
+import { HelpFrame } from '../help/help-panel';
+import { HelpProvider } from '../help/help-provider';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -122,7 +125,19 @@ function Address() {
   return <output data-testid="address">{search}</output>;
 }
 
-function renderAt(address: string, permissions = ['stock.view']) {
+/** The page inside Help's frame, so a Learn more opens the guide. */
+function WithHelp({ children }: { children: ReactNode }) {
+  const bar = useRef<HTMLElement>(null);
+  return (
+    <HelpProvider>
+      <header ref={bar} />
+      <HelpFrame bar={bar}>{children}</HelpFrame>
+    </HelpProvider>
+  );
+}
+
+function renderAt(address: string, permissions = ['stock.view'], help = false) {
+  const page = <LentAndBorrowedPage />;
   return renderWithAuth(
     <MemoryRouter initialEntries={[address]}>
       <Routes>
@@ -130,7 +145,7 @@ function renderAt(address: string, permissions = ['stock.view']) {
           path="/lent-records"
           element={
             <>
-              <LentAndBorrowedPage />
+              {help ? <WithHelp>{page}</WithHelp> : page}
               <Address />
             </>
           }
@@ -214,6 +229,28 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
       await screen.findByText(
         'Nothing is lent yet. When goods go to a customer, a show or a repair shop, record them here, and you will see what is late.',
       ),
+    ).toBeVisible();
+  });
+
+  it('opens Help at lending goods from the list with none (R11)', async () => {
+    const user = userEvent.setup();
+    answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });
+    renderAt('/lent-records', ['stock.view'], true);
+
+    const empty = (await screen.findByText(/^Nothing is lent yet\./)).closest(
+      'div',
+    );
+    expect(empty).not.toBeNull();
+    await user.click(
+      within(empty!).getByRole('button', { name: 'Learn more' }),
+    );
+
+    const help = screen.getByRole('complementary', { name: 'Help' });
+    expect(
+      await within(help).findByRole('heading', {
+        level: 3,
+        name: 'Lend goods',
+      }),
     ).toBeVisible();
   });
 
@@ -301,6 +338,37 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  it('opens Help at borrowed goods from the list with none (R11)', async () => {
+    const user = userEvent.setup();
+    answer();
+    server.use(
+      http.get('/api/v1/borrowed-records', () =>
+        HttpResponse.json({
+          entries: [],
+          nextCursor: null,
+          counts: { late: 0, soon: 0, borrowed: 0, closed: 0, all: 0 },
+        }),
+      ),
+    );
+    renderAt('/lent-records?tab=borrowed', ['stock.view'], true);
+
+    const empty = (
+      await screen.findByText(/^Nothing is borrowed yet\./)
+    ).closest('div');
+    expect(empty).not.toBeNull();
+    await user.click(
+      within(empty!).getByRole('button', { name: 'Learn more' }),
+    );
+
+    const help = screen.getByRole('complementary', { name: 'Help' });
+    expect(
+      await within(help).findByRole('heading', {
+        level: 3,
+        name: 'Borrowed goods',
+      }),
+    ).toBeVisible();
   });
 
   it('says whom to ask in its place, while nothing is borrowed, to a role without stock.move (#851)', async () => {

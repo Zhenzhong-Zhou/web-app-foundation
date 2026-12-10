@@ -100,16 +100,16 @@ export const GUIDES = {
     sections: ['add'],
   },
   inventory: {
-    // Lent and borrowed's list is stock's, in Inventory's guide until a
-    // guide of its own (ADR-099, R11).
-    routes: [
-      '/inventory',
-      '/lent-records',
-      '/lent-records/:id',
-      '/borrowed-records/:id',
-    ],
+    routes: ['/inventory'],
     label: NAV_LABELS.inventory,
     sections: ['receive', 'reorder-points', 'position'],
+  },
+  loans: {
+    // Goods with another party (ADR-099, R11): the list and each record,
+    // lent or borrowed, which the menu names Lent and borrowed.
+    routes: ['/lent-records', '/lent-records/:id', '/borrowed-records/:id'],
+    label: NAV_LABELS.lentAndBorrowed,
+    sections: ['lend', 'borrowed'],
   },
   movements: {
     routes: ['/movements'],

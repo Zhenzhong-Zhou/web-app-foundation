@@ -322,6 +322,7 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
             // First use: what the tab is for, and Record borrowed goods…,
             // or whom to ask for it.
             <EmptyState
+              learnMore={{ guide: 'loans', section: 'borrowed' }}
               action={
                 canRecord ? (
                   <Button onClick={openDialog(() => setRecording(true))}>

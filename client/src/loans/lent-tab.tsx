@@ -333,6 +333,7 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
             // First use: what the page is for (ADR-099, "How it behaves"),
             // and Lend…, or whom to ask for it.
             <EmptyState
+              learnMore={{ guide: 'loans', section: 'lend' }}
               action={
                 canLend ? (
                   <Button onClick={openDialog(() => setLending(true))}>

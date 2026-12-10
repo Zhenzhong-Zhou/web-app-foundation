@@ -6857,6 +6857,16 @@ them: one for each of five partners, and one for our own people.
   Prêtés, Empruntés, Détenu par, Encore chez eux, « 3 jours de
   retard »; in 中文: 借出与借入, 借出, 借入, 持有方, 仍在对方处, 逾期
   3 天, 已改期 2 次, 7 天内应取回.
+- **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
+  lent and borrowed records. With a lent record late and a borrowed
+  record late, open Home: the red panel reads "1 lent record late back"
+  and "1 borrowed record late to give back", each its own line; the
+  first opens Lent and borrowed with Late chosen, the second its
+  Borrowed tab with Late chosen, and Back returns Home. Show both tiles
+  in Customise Home: they read "4 · 1 late" and "2 · 1 late" in the demo,
+  and each opens its tab with its status chosen. Hide them again: under the panel, "Lent and borrowed ·
+  Lent is hidden; its 1 late record still shows here", and the same for
+  Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
 - **MC-4611** *(R2; ADR-099's table, rows 1 to 5)* Lend raises a record
   of items and quantities, and nothing moves. As the demo Owner, open
   Lent and borrowed and press Lend…: the dialog opens with focus on Held
@@ -7015,16 +7025,6 @@ them: one for each of five partners, and one for our own people.
   recording borrowed goods lost or damaged here." with whom to ask; one with See what is on hand alone
   sees no Give back… either, and "Your role does not include giving
   borrowed goods back." In 中文: 在我方丢失或损坏…, 发生了什么, 告知物主的日期.
-- **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
-  lent and borrowed records. With a lent record late and a borrowed
-  record late, open Home: the red panel reads "1 lent record late back"
-  and "1 borrowed record late to give back", each its own line; the
-  first opens Lent and borrowed with Late chosen, the second its
-  Borrowed tab with Late chosen, and Back returns Home. Show both tiles
-  in Customise Home: they read "4 · 1 late" and "2 · 1 late" in the demo,
-  and each opens its tab with its status chosen. Hide them again: under the panel, "Lent and borrowed ·
-  Lent is hidden; its 1 late record still shows here", and the same for
-  Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
 - **MC-4621** *(R10, D3a, S5a, F61; #646)* Stock reads lent goods as
   with the holder. As the demo Owner, with a record lent to a partner,
   open Stock and the lent item's row: under On hand on a phone, and on
@@ -7041,9 +7041,10 @@ them: one for each of five partners, and one for our own people.
 - **MC-4622** *(R10)* A recall finds who holds a lent lot. Open a lent
   lot's page: Where it is now reads "With {partner}", "Lent on LN-…" as a
   link, and "Contact on LN-…: {contact}" where the record keeps one.
-- **MC-4623** *(S4a, S7a)* Reorder names lent stock it leaves out. With
-  a reorder point on a lent item, open Inventory's Reorder and the item's
-  row: beside "… left out as expired", "… left out as lent, the first due
+- **MC-4623** *(S4a, S7a)* Reorder names lent stock it leaves out. The
+  demo has no reorder point on a lent item: on Inventory's Reorder press
+  Add reorder point for GUM-VC-60, lent on LN-000005, and save any point.
+  Open Reorder and the item's row: beside "… left out as expired", "… left out as lent, the first due
   back {day}"; with that day past, "… left out as lent, late back since
   {day}". Its Usable and Position are as before the loan's day changed.
   In 中文: 已排除借出库存 …，最早预计 … 取回; 已排除借出库存 …，自 … 起逾期未取回.
@@ -7127,6 +7128,34 @@ them: one for each of five partners, and one for our own people.
   Borrowed tile. Undo lost or damaged reads Lost or damaged as before
   it. A role with Move stock but not Correct counts sees no Undo lost or
   damaged. In 中文: 撤回上次归还, 撤回丢失或损坏, 已撤回归还.
+- **MC-4632** *(ADR-099, R11)* Help for Lent and borrowed, and the
+  lines in Inventory's guide. As the demo Owner, open Lent and borrowed
+  and press Help: its own guide, Lent and borrowed, opens, naming Lent
+  and Borrowed in its first paragraph, with Lend goods, Hand over, Take
+  goods back, Close what will not come back, Move the day, and late,
+  Undo, Borrowed goods, Read the list, What other screens say, Words
+  you'll meet and If something is refused. Every word in bold is on the
+  screen under that name: Lend…, Held by, Customer or supplier, Who and
+  where, To try or use, Expected back, Free now, Raise, Hand over…, Take
+  from, Choose the lots by hand, Received by, Take back…, Condition,
+  Close what will not come back…, Lost, written off, Move the day…,
+  Undo hand-over, Record borrowed goods…, Give back…, Lost or damaged
+  here…, Owner told on, Late, Take it back first. Press its links:
+  Inventory, Locations, Trace a lot and Partners open at their guides.
+  With nothing lent, and then with nothing borrowed, as a new
+  organization, each empty state has Learn more beside its button: the
+  first opens Help at Lend goods, the second at Borrowed goods. On
+  Inventory, Help's Read the stock says goods lent read With the holder
+  and have no actions but Take it back first; Move, ship or correct
+  lists Lend… in a place's and a lot's row and what it does; Reorder
+  points says an item may turn low while its goods are out and the row
+  says how many it left out as lent; If something is refused says goods
+  lent move only on their record. In Français the guides are Prêts et
+  emprunts and Inventaire, with a no-break space before each colon; in
+  中文 借出与借入 and 库存. Read the glossary's Lent and borrowed section
+  against each language's page: 借出单 and 借入单, 取回 for lent goods
+  and 归还 for borrowed, never 收回, and 预计取回日 and 应归还日 for the
+  days, never 到期.
 
 ## Regressions
 
@@ -10435,3 +10464,8 @@ first.
 - 2026-12-09: ADR-099's seeds: the demo's seven lent records and three
   borrowed ones, in the header and named by MC-4601, MC-4604, MC-4606,
   MC-4607 and MC-4610.
+- 2026-12-10: ADR-099, Help for Lent and borrowed and its lines in
+  Inventory's guide, the glossary's words and the rules file for the
+  records: MC-4632 added. MC-4610 moved to its place after MC-4609, and
+  MC-4623 names the demo item to give a reorder point, since no lent item
+  has one.

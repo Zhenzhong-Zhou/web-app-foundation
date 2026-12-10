@@ -265,6 +265,32 @@ as the catalogues word it.
 | Open (a return) | En cours | 未结 | Returns' filter and an RMA's status; Home's tile puts its list first, saying they are customers' returns: Returns from customers · Open / Retours des clients · En cours / 客户退回 · 未结, quiet No open returns from customers / Aucun retour de client en cours / 没有未结的客户退回 (ADR-098, S13a; before it, Open returns, ADR-091). Orders' Open stays Ouvertes / 未完成. |
 | Send back to | Renvoyer à | 退回至 (the field) / 退回场所 (in a sentence) | The Site a return authorization's goods come back to, said in a sentence about it: where the return comes back to, and no site to send it to where nothing is coming back. A Site named for its use, as Writing conventions' How it reads says (#837). |
 
+### Lent and borrowed
+
+Goods with another party (ADR-099). Each word was chosen against one the
+application already has, so none of these is Out, Returned, Came back,
+Send back or Ship out, which Reorder, Returns and Inventory use for
+something else.
+
+| English | Français (Canada) | 简体中文 | Notes |
+| --- | --- | --- | --- |
+| Lent and borrowed | Prêts et emprunts | 借出与借入 | The side menu's page, after Returns, with two tabs: Lent, Prêtés, 借出, and Borrowed, Empruntés, 借入. Home's two tiles read Lent and borrowed · Lent and Lent and borrowed · Borrowed (ADR-099, S16a). |
+| Lent record / Borrowed record | Bon de prêt / Bon d’emprunt | 借出单 / 借入单 | The record of goods of ours with another party, numbered LN-, and of another party’s goods kept here, numbered BW-. A lent record's paper is Goods on loan, Marchandises prêtées, 借出单. |
+| Lend… / Raise | Prêter… / Établir | 借出… / 开借出单 | Lend… opens the dialog, Raise saves the record: nothing moves until Hand over (ADR-099, R2). |
+| Held by | Détenu par | 持有方 | Who has the goods lent: a partner, or our own people, Our own people, Notre personnel, 本公司人员, said in a few words of who and where, Who and where, Qui et où, 谁、在哪里. |
+| Expected back / Give back by | Retour prévu / À rendre le | 预计取回日 / 应归还日 | The day lent goods are due, and the day borrowed goods are. Late is the day after it, in the organization's days; En retard, 逾期. Chinese never says 到期 for either day: 到期 is a lot's expiry, which the catalogue words 有效期至 and 过期 (ADR-099). |
+| To hand over / Lent / Partly back / Closed / Cancelled | À remettre / Prêté / Repris en partie / Clôturé / Annulé | 待交出 / 借出中 / 部分取回 / 已结清 / 已取消 | A lent record's status. A borrowed record reads Borrowed, Emprunté, 借入中, then Closed and Cancelled. Lent, 借出中, is also the part of not usable that is with a holder. |
+| Hand over / Received by | Remettre / Reçu par | 交出 / 接收人 | Where lots and shelves are chosen and the goods leave for the holder; Received by is the name signed on the paper, typed as signed (ADR-099, R3, E4). Never Ship or Ship out, which are an order's and Inventory's. |
+| Take back / Still with them | Reprendre / Encore chez eux | 取回 / 仍在对方处 | Goods lent coming back, in parts, each Good or Damaged, Bon or Endommagé, 完好 or 损坏; what is left with the holder is lent less back less closed, worked out. Chinese says 取回, never 收回, which revokes an invitation (members.invited.revoke) and is what a credit that cannot be collected is called (ADR-099, R4). Never Returned or Came back, which are a customer's goods. |
+| Close what will not come back… | Clôturer ce qui ne reviendra pas… | 结清未取回的… | Goods lost or damaged, written off at cost, or handed out as a sample, so a record is never left open; its undo brings the value back (ADR-099, R5). Chinese 结清, 丢失，核销, 损坏，核销, 已送出，作为样品. |
+| Move the day… | Déplacer la date… | 改期… | Changes the day expected back, or to give back by, with a reason kept in History, and counts how often (ADR-099, R6, E8). |
+| Record borrowed goods… / Give back… | Enregistrer un emprunt… / Rendre… | 登记借入… / 归还… | A borrowed record, kept outside stock: Not yours, Pas à vous, 不属于您. Chinese says 归还 for goods the organization gives back, where 取回 is goods it takes back (ADR-099, R7). |
+| Still here / Lost or damaged here / Owner told on | Encore chez nous / Perdu ou endommagé ici / Propriétaire avisé le | 仍在我方 / 在我方丢失或损坏 / 告知物主的日期 | A borrowed record's quantities and its one outcome besides giving back, with the day the owner was told (ADR-099, R7, E6). |
+| With others / With {partner} | Chez des tiers / Chez {partner} | 在对方处 / 在 {partner} 处 | Locations' group of the places made for goods lent, and a place's name: With our own people, Chez notre personnel, 在本公司人员处 (ADR-099, R1). |
+| Take it back first | Reprenez-le d’abord | 先取回 | A row at a holder's place has no Actions but this: only its record moves the goods (ADR-099, S5a). |
+| Free now | Libre maintenant | 当前可分配 | Beside each item when lending: what is free when the record is raised, never kept, where Free is Stock's figure (ADR-099, R2). |
+| Asked for: lot {lot} | Lot demandé : {lot} | 指定批次：{lot} | The lot a lent record's line was started from, proposed first at Hand over as if chosen by hand (ADR-099, D7a, S18a). |
+
 ### Money and settings
 
 | English | Français (Canada) | 简体中文 | Notes |
@@ -330,6 +356,8 @@ fails on each word a translation uses where its row holds.
 | 简体中文 | 预计可用 | 预计剩余, as Left says: one name for the projected figure, which 预计可用 made read as Free (94a) | Everywhere |
 | 简体中文 | 库位 | 存放地点 for a place stock sits in, at any depth; 货位 for a Bin: 库位 reads as one slot on a shelf, and named a building too (#837) | Everywhere |
 | 简体中文 | 站点 | 场所, as Site says: 站点 reads as a stop or a website (#837) | Everywhere |
+| 简体中文 | 收回 | 取回 for lent goods taken back, 归还 for borrowed goods given back: 收回 revokes an invitation, and a credit that cannot be collected is 无法收回 (ADR-099) | Only `loans.*`, `loans.md`, `locations.holder.*` and `locations.withOthers.*` |
+| 简体中文 | 到期 | 预计取回日 or 应归还日 for the day goods are due, 有效期至 or 过期 for a lot's expiry: 到期 is a lot's expiry (最早到期), so in these messages it is left to that and never says a day back (ADR-099) | Only `loans.*`, `loans.md`, `locations.holder.*` and `locations.withOthers.*` |
 
 ## Settled messages
 

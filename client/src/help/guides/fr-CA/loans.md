@@ -1,0 +1,112 @@
+# Prêts et emprunts
+
+Prêts et emprunts a deux onglets. **Prêtés** sert aux marchandises qui sont à vous mais chez quelqu’un d’autre pour un temps, à l’essai, pour un salon ou pour réparation, avec le jour où chacune doit revenir. **Empruntés** sert aux marchandises d’un autre gardées chez vous, qui n’entrent jamais dans votre stock. Chacun met d’abord ce qui est en retard, le plus grand retard en haut.
+
+## Prêter des marchandises {#lend}
+
+Un bon de prêt dit qui détient les marchandises, pourquoi, et quels articles en quelle quantité. Il est établi d’abord et rien ne bouge : les tablettes et les lots se choisissent à la remise, plus bas.
+
+1. Appuyez sur **Prêter…** dans Prêts et emprunts. Dans l’[Inventaire](/inventory), **Prêter…** est dans les Actions de la ligne d’un emplacement ou d’un lot, et sur la page d’un lot, avec l’article déjà rempli.
+2. Sous **Détenu par**, choisissez **Un client ou un fournisseur** et nommez-le sous **Client ou fournisseur**, ou **Notre personnel, à un salon ou sur la route** et dites **Qui et où**, avec vos mots, par exemple « Maria, voiture des ventes ».
+3. Choisissez pourquoi : **Pour essai ou usage**, **Pour un salon**, **Pour réparation** ou **Autre**, qui exige une note.
+4. Choisissez le jour sous **Retour prévu**, et ajoutez au besoin une **Personne-ressource**, **Leur référence**, comme le billet d’un atelier de réparation, et une note.
+5. Ajoutez chaque article et la quantité. **Libre maintenant** à côté dit ce qui est libre; demander plus donne une seule ligne ambre, jamais un refus, puisque ce qui est sur la tablette à la remise tranche. Un article n’est qu’une fois sur un bon.
+6. Appuyez sur **Établir**. Le bon indique **À remettre**, avec un numéro bien à lui, LN-000001 par défaut. Le stock et tous les comptes restent ce qu’ils étaient.
+
+Un partenaire retiré n’est pas offert, et un jour déjà passé est refusé. Tant que le bon est **À remettre**, **Modifier** le change et **Annuler le bon**, qui demande confirmation, le laisse au dossier marqué **Annulé**. Une fois remis, il change par **Déplacer la date…** et **Reprendre…**, plus bas.
+
+> Seule une personne qui peut déplacer du stock voit **Prêter…**, **Remettre…**, **Reprendre…** et **Déplacer la date…**; chacun dit à qui s’adresser quand vous ne le pouvez pas. Qui peut seulement voir le stock voit les bons et les imprime.
+
+## Remettre {#hand-over}
+
+1. Ouvrez le bon et appuyez sur **Remettre…**. Choisissez d’où partent les marchandises sous **Prendre à** : un site entier, lu « tout le site », ou un seul emplacement.
+2. Chaque ligne propose ses lots et ses tablettes, la péremption la plus proche d’abord, comme Expédier. Un lot périmé n’est jamais proposé, ni un lot qui expire avant le jour du retour prévu, et chacun est nommé avec la raison. Là où trop peu de lots durent jusque-là, la ligne est proposée incomplète et dit combien durent; Remettre est refusé tant que le reste n’est pas choisi à la main.
+3. Appuyez sur **Choisir les lots à la main** pour prendre n’importe quel lot de n’importe quel emplacement, même périmé, pour l’envoyer en réparation ou en vérification. Un lot choisi à la main qui expire avant le retour prévu donne une seule ligne ambre, et la ligne du bon dit ensuite **Expire avant le retour prévu**. Il part quand même.
+4. Tapez **Reçu par**, le nom signé sur le bon, et appuyez sur **Remettre**. **Modifier** à côté corrige le nom plus tard.
+
+La remise se fait en une fois et en entier. Elle est refusée là où la tablette contient moins, ou là où les marchandises sont réservées pour une vente confirmée ou délivrées à une fabrication, en nommant l’article, la quantité qui peut partir et ce qui bloque.
+
+Chaque lot passe de sa tablette à un emplacement fait pour celui qui détient les marchandises, lu « Chez » le nom du partenaire, ou « Chez notre personnel », et listé sous **Chez des tiers** dans les [Emplacements](/locations). Les marchandises restent à vous : En stock et la valeur du stock ne changent pas, et Inventaire les dit prêtées, une partie de ce qui est inutilisable; Utilisable et Libre baissent de ce qui est parti. Mouvements nomme le bon sur le déplacement de chaque lot.
+
+Depuis la page d’un lot, **Prêter…** demande ce lot : la ligne du bon dit qu’il a été demandé, et Remettre le propose d’abord, comme s’il était choisi à la main, puis le reste de la ligne depuis d’autres lots.
+
+Appuyez sur **Imprimer** pour Marchandises prêtées, le bon qui accompagne les marchandises et que signe la personne qui les prend, dans les langues de documents du détenteur et sans prix. Imprimé plus tard, il dit ce qui est repris et ce qui est encore chez eux.
+
+## Reprendre des marchandises {#take-back}
+
+1. Appuyez sur **Reprendre…**. Chaque lot encore chez eux a une ligne.
+2. Sur chaque ligne, tapez **Combien sont repris**; laissez vide pour aucun. Choisissez l’**État**, **Bon** ou **Endommagé**. **Endommagé** exige **Ce qui ne va pas** et place les marchandises dans un emplacement marqué non disponible, pour qu’elles ne soient pas expédiées par erreur; choisissez la tablette sous **Le mettre**.
+3. Appuyez sur **Reprendre**. Le bon indique **Repris en partie** tant qu’il reste des marchandises chez eux, et **Clôturé** à zéro.
+
+Reprendre plus que ce qui est encore chez eux est refusé sur sa ligne. Chaque reprise déplace les marchandises de l’emplacement du détenteur à la tablette et est nommée dans Mouvements; Repris et **Encore chez eux** sont calculés sur le bon, jamais tapés.
+
+## Clôturer ce qui ne reviendra pas {#close}
+
+Les marchandises qui ne reviendront pas sont clôturées, jamais laissées ouvertes. Appuyez sur **Plus**, puis **Clôturer ce qui ne reviendra pas…**.
+
+1. Sur chaque ligne, tapez **Combien ne reviendront pas**.
+2. Choisissez **Ce qui lui est arrivé** : **Perdu, radié**, **Endommagé, radié** ou **Remis, comme échantillon**. Les deux premiers exigent **Ce qui s’est passé**.
+3. Appuyez sur **Clôturer**.
+
+Ce qui est clôturé quitte le stock à son coût : En stock et la valeur du stock baissent, et Mouvements nomme le bon. Un échantillon remis va au détenteur. Clôturer est réservé aux personnes qui peuvent corriger les comptes.
+
+## Déplacer la date, et le retard {#move-day}
+
+Appuyez sur **Plus**, puis **Déplacer la date…**. Choisissez la **Nouvelle date de retour prévu** et dites pourquoi; la raison reste dans l’Historique à côté de la date d’origine, et sous **Retour prévu** la liste dit combien de fois elle a bougé. Une ligne ambre nomme chaque lot qui expire avant la nouvelle date, et la date s’enregistre quand même.
+
+Un bon est en retard le lendemain de son retour prévu, pas le jour même, selon les jours de votre organisation. **En retard** dans la liste et le panneau de l’accueil pour ce qui est en retard comptent les mêmes bons, le plus grand retard en premier.
+
+## Annuler {#undo}
+
+Le menu **Plus** offre **Annuler la remise**, **Annuler la dernière reprise** et **Annuler la dernière clôture**. Chacun demande d’abord pourquoi, nomme les mouvements qu’il renverse et laisse le stock comme il était. L’annulation d’une clôture rend la valeur partie, avec chaque correction qu’un coût tardif a faite depuis.
+
+Dès que des marchandises sont reprises ou clôturées, **Annuler la remise** est refusé, et il l’est aussi dès que Commencer le suivi par lot a changé ce qui est parti : reprenez plutôt les marchandises.
+
+## Marchandises empruntées {#borrowed}
+
+Les marchandises empruntées sont celles d’un autre, gardées chez vous. Elles ne sont jamais dans Stock, En stock ni la valeur du stock : seul leur bon les détient, pour qu’un inventaire ne les compte jamais comme les vôtres.
+
+1. Dans l’onglet **Empruntés**, appuyez sur **Enregistrer un emprunt…**.
+2. Choisissez à qui sont les marchandises, pourquoi elles sont là (**Pour utiliser**, **Pour réparer ou tester**, **Pour exposer** ou **Autre**), et le jour sous **À rendre le**.
+3. Pour chaque ligne, choisissez **Un de vos articles** ou **En quelques mots**, puis ajoutez **Combien**, **Lot ou numéro de série** tel qu’imprimé dessus, **Rangé à** un emplacement à vous, et l’**État à l’arrivée**.
+4. Appuyez sur **Enregistrer**.
+
+Appuyez sur **Rendre…** et tapez **Combien sont rendus** sur chaque ligne; on peut rendre en plusieurs fois, et le bon se clôture à zéro. Si quelque chose est perdu ou endommagé ici, appuyez sur **Plus**, puis **Perdu ou endommagé ici…**, dites ce qui s’est passé et le jour sous **Propriétaire avisé le**.
+
+Le menu **Plus** offre aussi **Modifier…**, **Déplacer la date…** et **Annuler le bon…**, et les annulations **Annuler le dernier retour** et **Annuler la perte ou le dommage**. L’annulation d’un bon est refusée dès que quelque chose est rendu ou perdu, et Modifier ne change alors que la personne-ressource, leur référence et la note. Aucune ne touche au stock.
+
+> Seule une personne qui peut déplacer du stock enregistre, rend et modifie les marchandises empruntées; **Perdu ou endommagé ici…** et son annulation exigent le droit de corriger les comptes.
+
+## Lire la liste {#list}
+
+Choisissez **Prêtés** ou **Empruntés**. Les filtres rapides disent ce qu’ils comptent : **Tous**, **En retard**, **Retour prévu d’ici 7 jours** (**À rendre d’ici 7 jours** sur Empruntés), et chaque statut, comme **À remettre**, **Prêté**, **Clôturé** et **Annulé**. La recherche trouve un numéro, le détenteur, leur référence, le code d’un article ou un lot. Choisissez une plage de jours, puis **Exporter** pour ce que gardent les filtres. Sous 600 px chaque bon est une carte.
+
+Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et emprunts · Emprunté**, restent masquées jusqu’à ce qu’on les affiche dans Personnaliser l’accueil, chacune ouvrant son onglet avec son statut choisi. Tant qu’une est masquée, ce qui est en retard s’affiche quand même dans le panneau de ce qui est en retard.
+
+## Ce que disent les autres écrans {#elsewhere}
+
+- **Inventaire** lit les marchandises prêtées comme chez leur détenteur, chaque bon un lien, et une ligne là n’a d’autre action que **Reprenez-le d’abord**. Voir [Lire le stock](/inventory#stock).
+- **Réapprovisionner** laisse le stock prêté hors de l’utilisable et le dit, et un lot qui expire pendant qu’il est prêté compte quand même comme périmé.
+- **Commencer le suivi par lot…** met aussi les marchandises prêtées dans le lot, en nommant chaque bon, qui nomme ensuite le lot.
+- **Tracer le lot** trouve qui détient un lot prêté, avec la personne-ressource de son bon. Voir [Tracer un lot](/lots#trace).
+- **Partenaires** refuse de retirer un partenaire qui détient encore des marchandises prêtées ou dont les marchandises sont encore ici, en nommant les bons.
+
+## Les mots que vous croiserez {#words}
+
+- **Prêté** : vos marchandises chez un autre, encore à vous. **Emprunté** : les marchandises d’un autre, chez vous, jamais à vous.
+- **Détenu par** : qui a les marchandises maintenant, un partenaire ou votre personnel.
+- **Retour prévu** : le jour où les marchandises prêtées sont attendues; **À rendre le** est celui des marchandises empruntées.
+- **Encore chez eux** : le prêté moins ce qui est repris et ce qui est clôturé. **Encore chez nous** est la même chose pour les marchandises empruntées.
+- **Libre maintenant** : ce qui est libre sur la tablette à l’établissement du bon, jamais conservé.
+- **En retard** : au moins un jour après le jour prévu.
+
+## Si quelque chose est refusé {#refused}
+
+- On ne peut prêter à un partenaire retiré, ni l’avoir comme propriétaire. Remettez-le en usage dans les [Partenaires](/partners) d’abord, ou choisissez-en un autre.
+- Un bon de prêt a un seul détenteur, un partenaire ou votre personnel, pas les deux.
+- Une remise exige que les lots choisis totalisent ce que le bon prête. Choisissez des lots pour exactement cette quantité, ou modifiez d’abord le bon.
+- Des marchandises réservées pour une vente confirmée, ou délivrées à une fabrication, ne peuvent être remises : expédiez d’abord cette commande, choisissez un autre lot, ou modifiez le bon à ce qui peut partir.
+- Une remise, une reprise ou une clôture de plus que ce qu’il y a est refusée sur sa ligne, en disant combien il y en a.
+- Un bon remis ne peut être modifié ni annulé : utilisez **Déplacer la date…** et **Reprendre…**, ou annulez d’abord la remise.
+- Les marchandises prêtées ne bougent que sur leur bon. Un déplacement qui nomme l’emplacement fait pour leur détenteur est refusé : reprenez d’abord les marchandises.
+- **Annuler la remise** après une reprise ou une clôture est refusé. Annulez d’abord chaque reprise ou clôture, la dernière en premier.
