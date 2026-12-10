@@ -54,6 +54,7 @@ const TABLE_AREAS: Record<string, readonly string[]> = {
     'lent_record_lots',
     'lent_record_take_back_lots',
     'lent_record_take_backs',
+    'lent_record_undone_hand_overs',
     'lent_records',
   ],
   locations: ['locations'],

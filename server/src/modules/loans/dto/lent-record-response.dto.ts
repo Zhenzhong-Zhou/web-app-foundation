@@ -13,8 +13,7 @@ import {
 
 /**
  * Lent records as the API returns them (ADR-068, ADR-099), described for
- * the OpenAPI document by the CLI plugin: not the organization, or who
- * cancelled one.
+ * the OpenAPI document by the CLI plugin: not the organization.
  */
 
 /**
@@ -115,6 +114,16 @@ export class LentRecordTakeBack {
   piles!: LentRecordTakeBackPile[];
 }
 
+/**
+ * A take-back undone (E11; S29a): what it brought back, and when, by whom
+ * and why it was undone. History keeps it; nothing counts it.
+ */
+export class LentRecordUndoneTakeBack extends LentRecordTakeBack {
+  undoneAt!: Date;
+  undoneByName!: string;
+  undoReason!: string;
+}
+
 /** What a close took of one lot, and how it ended (R5). */
 export class LentRecordClosePile {
   lineId!: string;
@@ -139,6 +148,30 @@ export class LentRecordClose {
   closedAt!: Date;
   closedByName!: string;
   piles!: LentRecordClosePile[];
+}
+
+/**
+ * A close undone (S13a; S29a): what it took, and when, by whom and why it
+ * was undone. History keeps it; nothing counts it.
+ */
+export class LentRecordUndoneClose extends LentRecordClose {
+  undoneAt!: Date;
+  undoneByName!: string;
+  undoReason!: string;
+}
+
+/**
+ * A hand-over undone (E11; S29a): when it was handed over, by whom and to
+ * whom, and when, by whom and why it was undone.
+ */
+export class LentRecordUndoneHandOver {
+  handedOverAt!: Date;
+  handedOverByName!: string;
+  /** The name signed on the paper (E4), as it stood when undone. */
+  receivedBy!: string | null;
+  undoneAt!: Date;
+  undoneByName!: string;
+  undoReason!: string;
 }
 
 /** One Move the day… (R6, E8): from which day to which, why, who, when. */
@@ -189,6 +222,8 @@ export class LentRecordDetail {
   raisedByName!: string;
   createdAt!: Date;
   cancelledAt!: Date | null;
+  /** Who cancelled it, by name (S29a); null unless cancelled. */
+  cancelledByName!: string | null;
   /** The place its goods were taken from, as Take from named it (R3). */
   fromLocationId!: string | null;
   /**
@@ -211,6 +246,15 @@ export class LentRecordDetail {
   takeBacks!: LentRecordTakeBack[];
   /** Its closes still standing, the last first; an undone one is not. */
   closes!: LentRecordClose[];
+  /**
+   * Each hand-over undone, the last first (S29a): the record's own last one
+   * among them while it is undone, as `undoneAt` says. History alone.
+   */
+  undoneHandOvers!: LentRecordUndoneHandOver[];
+  /** Each take-back undone, the last first (S29a): History alone. */
+  undoneTakeBacks!: LentRecordUndoneTakeBack[];
+  /** Each close undone, the last first (S29a): History alone. */
+  undoneCloses!: LentRecordUndoneClose[];
   /** Each Move the day…, the last first (E8): History, with why. */
   dayMoves!: LentRecordDayMove[];
   /**

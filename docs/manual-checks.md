@@ -7317,6 +7317,24 @@ them: one for each of five partners, and one for our own people.
   … is chosen instead." Take from can still be changed. In the Activity
   log the record's line names "Place asked for". In Français
   « Demandé : depuis … », « · demandé »; in 中文 指定取货地点：…, · 指定.
+- **MC-4643** *(ADR-099, S29a; K8, K22)* A lent record's History keeps
+  what was undone. As the demo Owner, on a lent record take back part,
+  then More, Undo the last take-back with a why: History keeps "Took back
+  … · {name} · undone" in grey where it was, and above it "Take-back
+  undone, {what}: “{why}” · {name}"; Back, Still with them, the status
+  and Value lent read as before the take-back, and so do the list's row,
+  the partner's page and Home's tile. Close part, undo it with a why:
+  "Closed … · undone" in grey, "Close undone, …: “…” · …" above it.
+  Raise a record, hand it over, Undo hand-over with a why, then hand it
+  over again: History keeps "Handed over … · undone" in grey with
+  "Hand-over undone: “…” · …" above it, and the second "Handed over"
+  newest, in black. Cancel a record to hand over: "Cancelled · {name}".
+  On a borrowed record, a give-back undone reads "Gave back … · undone"
+  in grey the same way. In the Activity log each loans action's
+  quantity reads as the page writes it, "BOTTLE-A60 20", never
+  "20.0000". In Français « · annulé », « Reprise annulée, … », « Clôture
+  annulée, … », « Annulé · … »; in 中文 · 已撤回, 已撤回取回，…, 已撤回结清，…,
+  已取消 · ….
 
 ## Regressions
 
@@ -10649,3 +10667,6 @@ first.
 - 2026-12-10: ADR-099, Take from lists what holds the goods, and the
   place Lend… was opened from asked for (S27a, S30a): MC-4613 reworded,
   MC-4642 added.
+- 2026-12-10: ADR-099, a lent record's History keeps a step undone, and
+  the Activity log's quantities as the page writes them (S29a; K8,
+  K22): MC-4643 added.

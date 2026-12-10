@@ -68,6 +68,8 @@ The **More** menu offers **Undo hand-over**, **Undo the last take-back** and **U
 
 Once goods are back or closed, **Undo hand-over** is refused, and so it is once Start tracking lots has changed what left: take the goods back instead.
 
+Nothing undone leaves the record’s History: the step stays where it was, in grey with the word “undone” after it, and the undo is a line of its own above it with what it moved, why and who. The figures, **Back**, **Closed** and **Still with them** among them, count only what stands.
+
 ## Borrowed goods {#borrowed}
 
 Borrowed goods are another party’s, kept here. They are never in Stock, On hand or Stock value: only their record holds them, so a count never takes them for yours.

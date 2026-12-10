@@ -25,6 +25,7 @@ const TO_HAND_OVER: LentRecordDetail = {
   raisedByName: 'Anika Sharma',
   createdAt: '2026-11-27T18:00:00.000Z',
   cancelledAt: null,
+  cancelledByName: null,
   fromLocationId: null,
   askedLocationId: null,
   handedOverAt: null,
@@ -52,6 +53,9 @@ const TO_HAND_OVER: LentRecordDetail = {
   ],
   takeBacks: [],
   closes: [],
+  undoneHandOvers: [],
+  undoneTakeBacks: [],
+  undoneCloses: [],
   dayMoves: [],
 };
 
@@ -256,6 +260,124 @@ describe('LentRecordPage', () => {
       ),
       expect.stringContaining(
         'Handed over, received by Li Wei · Daniel Okafor',
+      ),
+      expect.stringContaining('Raised · Anika Sharma'),
+    ]);
+  });
+
+  it('keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)', async () => {
+    renderPage(
+      {
+        ...LENT,
+        takeBacks: [],
+        undoneHandOvers: [
+          {
+            handedOverAt: '2026-11-28T17:00:00.000Z',
+            handedOverByName: 'Anika Sharma',
+            receivedBy: null,
+            undoneAt: '2026-11-28T17:30:00.000Z',
+            undoneByName: 'Anika Sharma',
+            undoReason: 'Wrong shelf',
+          },
+        ],
+        undoneTakeBacks: [
+          {
+            ...LENT.takeBacks[0]!,
+            undoneAt: '2026-12-08T19:00:00.000Z',
+            undoneByName: 'Anika Sharma',
+            undoReason: 'Counted twice by mistake',
+          },
+        ],
+        undoneCloses: [
+          {
+            id: 'close-1',
+            closedAt: '2026-12-09T18:00:00.000Z',
+            closedByName: 'Daniel Okafor',
+            piles: [
+              {
+                lineId: 'line-1',
+                sku: 'VITC-100',
+                lotId: 'lot-398',
+                lotCode: 'VC-0398',
+                quantity: '5.0000',
+                outcome: 'lost',
+                note: 'Lost at the show',
+              },
+            ],
+            undoneAt: '2026-12-09T19:00:00.000Z',
+            undoneByName: 'Daniel Okafor',
+            undoReason: 'Found in the van',
+          },
+        ],
+      },
+      ['stock.view'],
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    const history = within(
+      screen.getByRole('region', { name: 'History' }),
+    ).getAllByRole('listitem');
+    expect(history.map((entry) => entry.textContent)).toEqual([
+      expect.stringContaining(
+        'Close undone, 5 of VC-0398: “Found in the van” · Daniel Okafor',
+      ),
+      expect.stringMatching(
+        /Closed 5 of VC-0398, lost or damaged · Daniel Okafor · undone$/,
+      ),
+      expect.stringContaining(
+        'Take-back undone, 3 of VC-0402: “Counted twice by mistake” · Anika Sharma',
+      ),
+      expect.stringMatching(
+        /Took back 3 of VC-0402, good · Daniel Okafor · undone$/,
+      ),
+      expect.stringContaining('Expected back moved from'),
+      expect.stringMatching(/Handed over, received by Li Wei · Daniel Okafor$/),
+      expect.stringContaining('Hand-over undone: “Wrong shelf” · Anika Sharma'),
+      expect.stringMatching(/Handed over · Anika Sharma · undone$/),
+      expect.stringContaining('Raised · Anika Sharma'),
+    ]);
+    // A step undone is greyed, and its undo is not.
+    expect(history[1]).toHaveStyle({ color: 'rgba(0, 0, 0, 0.6)' });
+    expect(history[0]).not.toHaveStyle({ color: 'rgba(0, 0, 0, 0.6)' });
+  });
+
+  it('names who cancelled a record, and keeps its hand-over undone before (S29a)', async () => {
+    renderPage(
+      {
+        ...TO_HAND_OVER,
+        status: 'cancelled',
+        cancelledAt: '2026-11-29T18:00:00.000Z',
+        cancelledByName: 'Daniel Okafor',
+        fromLocationId: 'location-a',
+        handedOverAt: '2026-11-28T17:00:00.000Z',
+        handedOverByName: 'Anika Sharma',
+        receivedBy: 'Li Wei',
+        undoneAt: '2026-11-28T17:30:00.000Z',
+        undoneByName: 'Anika Sharma',
+        undoReason: 'Wrong shelf',
+        undoneHandOvers: [
+          {
+            handedOverAt: '2026-11-28T17:00:00.000Z',
+            handedOverByName: 'Anika Sharma',
+            receivedBy: 'Li Wei',
+            undoneAt: '2026-11-28T17:30:00.000Z',
+            undoneByName: 'Anika Sharma',
+            undoReason: 'Wrong shelf',
+          },
+        ],
+      },
+      ['stock.view'],
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    const history = within(
+      screen.getByRole('region', { name: 'History' }),
+    ).getAllByRole('listitem');
+    expect(history.map((entry) => entry.textContent)).toEqual([
+      expect.stringMatching(/Cancelled · Daniel Okafor$/),
+      expect.stringContaining('Hand-over undone: “Wrong shelf” · Anika Sharma'),
+      expect.stringMatching(
+        /Handed over, received by Li Wei · Anika Sharma · undone$/,
       ),
       expect.stringContaining('Raised · Anika Sharma'),
     ]);

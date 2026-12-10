@@ -38,6 +38,9 @@ import type {
   LentRecordLine,
   LentRecordLot,
   LentRecordTakeBack,
+  LentRecordUndoneClose,
+  LentRecordUndoneHandOver,
+  LentRecordUndoneTakeBack,
 } from './dto/lent-record-response.dto';
 import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
@@ -123,6 +126,7 @@ export class LentRecordsService {
         raised_by_name: string;
         created_at: Date;
         cancelled_at: Date | null;
+        cancelled_by_name: string | null;
         from_location_id: string | null;
         asked_location_id: string | null;
         handed_over_at: Date | null;
@@ -136,13 +140,15 @@ export class LentRecordsService {
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           u.name as raised_by_name, r.created_at, r.cancelled_at,
-          r.from_location_id, r.asked_location_id, r.handed_over_at,
+          cu.name as cancelled_by_name, r.from_location_id,
+          r.asked_location_id, r.handed_over_at,
           hu.name as handed_over_by_name, r.received_by, r.undone_at,
           uu.name as undone_by_name, r.undo_reason
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
         join users u on u.id = r.created_by
+        left join users cu on cu.id = r.cancelled_by
         left join users hu on hu.id = r.handed_over_by
         left join users uu on uu.id = r.undone_by
         where r.organization_id = ${org}
@@ -152,6 +158,24 @@ export class LentRecordsService {
       const [row] = rows;
       if (!row) throw new NotFoundException(NO_SUCH_RECORD());
       const today = await todayOf(tx, organizationId);
+      const takeBacks = await takeBacksOf(tx, organizationId, row.id);
+      const closes = await closesOf(tx, organizationId, row.id);
+      const undoneHandOvers = await undoneHandOversOf(
+        tx,
+        organizationId,
+        row.id,
+      );
+      // The record's own last hand-over, while it is undone (S29a).
+      if (row.undone_at && row.handed_over_at && row.undo_reason) {
+        undoneHandOvers.unshift({
+          handedOverAt: new Date(row.handed_over_at),
+          handedOverByName: row.handed_over_by_name ?? '',
+          receivedBy: row.received_by,
+          undoneAt: new Date(row.undone_at),
+          undoneByName: row.undone_by_name ?? '',
+          undoReason: row.undo_reason,
+        });
+      }
 
       return {
         id: row.id,
@@ -169,6 +193,7 @@ export class LentRecordsService {
         raisedByName: row.raised_by_name,
         createdAt: new Date(row.created_at),
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
+        cancelledByName: row.cancelled_by_name,
         fromLocationId: row.from_location_id,
         askedLocationId: row.asked_location_id,
         handedOverAt: row.handed_over_at && new Date(row.handed_over_at),
@@ -185,8 +210,11 @@ export class LentRecordsService {
           row.expected_back,
           locale,
         ),
-        takeBacks: await takeBacksOf(tx, organizationId, row.id),
-        closes: await closesOf(tx, organizationId, row.id),
+        takeBacks: takeBacks.standing,
+        closes: closes.standing,
+        undoneHandOvers,
+        undoneTakeBacks: takeBacks.undone,
+        undoneCloses: closes.undone,
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
         ...(seesCosts
           ? {
@@ -860,16 +888,19 @@ async function lotsOf(
 }
 
 /**
- * The record's take-backs still standing (R4), the last first, each with
- * who recorded it and what is back, lot by lot onto each shelf: the first
- * is the one Undo the last take-back undoes (E11). An undone one is in
- * History alone.
+ * The record's take-backs (R4), the last first, each with who recorded it
+ * and what is back, lot by lot onto each shelf: those still standing,
+ * whose first is the one Undo the last take-back undoes (E11); and those
+ * undone, with when, by whom and why, which History alone reads (S29a).
  */
 async function takeBacksOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
-): Promise<LentRecordTakeBack[]> {
+): Promise<{
+  standing: LentRecordTakeBack[];
+  undone: LentRecordUndoneTakeBack[];
+}> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
     id: string;
@@ -883,13 +914,18 @@ async function takeBacksOf(
     condition: TakeBackCondition;
     note: string | null;
     to_location_id: string;
+    undone_at: Date | null;
+    undone_by_name: string | null;
+    undo_reason: string | null;
   }>(sql`
     select tb.id, tb.created_at, u.name as taken_by_name,
       tl.lent_record_line_id as line_id, l.sku, tl.lot_id,
       lt.code as lot_code, tl.quantity::text as quantity, tl.condition,
-      tl.note, sm.to_location_id
+      tl.note, sm.to_location_id, tb.undone_at,
+      uu.name as undone_by_name, tb.undo_reason
     from lent_record_take_backs tb
     join users u on u.id = tb.taken_by
+    left join users uu on uu.id = tb.undone_by
     join lent_record_take_back_lots tl
       on tl.take_back_id = tb.id
       and tl.organization_id = ${org}
@@ -904,21 +940,33 @@ async function takeBacksOf(
       and lt.organization_id = ${org}
     where tb.organization_id = ${org}
       and tb.lent_record_id = ${lentRecordId}::uuid
-      and tb.undone_at is null
     order by tb.id desc, l.id, lt.code nulls first, tl.id
   `);
 
-  const takeBacks: LentRecordTakeBack[] = [];
+  const standing: LentRecordTakeBack[] = [];
+  const undone: LentRecordUndoneTakeBack[] = [];
+  let takeBack: LentRecordTakeBack | undefined;
   for (const row of rows) {
-    let takeBack = takeBacks.at(-1);
     if (takeBack?.id !== row.id) {
-      takeBack = {
+      const kept: LentRecordTakeBack = {
         id: row.id,
         takenAt: new Date(row.created_at),
         takenByName: row.taken_by_name,
         piles: [],
       };
-      takeBacks.push(takeBack);
+      if (row.undone_at) {
+        const one: LentRecordUndoneTakeBack = {
+          ...kept,
+          undoneAt: new Date(row.undone_at),
+          undoneByName: row.undone_by_name ?? '',
+          undoReason: row.undo_reason ?? '',
+        };
+        undone.push(one);
+        takeBack = one;
+      } else {
+        standing.push(kept);
+        takeBack = kept;
+      }
     }
     takeBack.piles.push({
       lineId: row.line_id,
@@ -931,19 +979,20 @@ async function takeBacksOf(
       toLocationId: row.to_location_id,
     });
   }
-  return takeBacks;
+  return { standing, undone };
 }
 
 /**
- * The record's closes still standing (R5), the last first, each with who
- * recorded it and what will not come back, lot by lot: each may be undone
- * by its id. An undone one is in History alone.
+ * The record's closes (R5), the last first, each with who recorded it and
+ * what will not come back, lot by lot: those still standing, each of
+ * which may be undone by its id; and those undone, with when, by whom and
+ * why, which History alone reads (S29a).
  */
 async function closesOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
-): Promise<LentRecordClose[]> {
+): Promise<{ standing: LentRecordClose[]; undone: LentRecordUndoneClose[] }> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
     id: string;
@@ -956,13 +1005,17 @@ async function closesOf(
     quantity: string;
     outcome: CloseOutcome;
     note: string | null;
+    undone_at: Date | null;
+    undone_by_name: string | null;
+    undo_reason: string | null;
   }>(sql`
     select c.id, c.created_at, u.name as closed_by_name,
       cl.lent_record_line_id as line_id, l.sku, cl.lot_id,
       lt.code as lot_code, cl.quantity::text as quantity, cl.outcome,
-      cl.note
+      cl.note, c.undone_at, uu.name as undone_by_name, c.undo_reason
     from lent_record_closes c
     join users u on u.id = c.closed_by
+    left join users uu on uu.id = c.undone_by
     join lent_record_close_lots cl
       on cl.close_id = c.id
       and cl.organization_id = ${org}
@@ -974,21 +1027,33 @@ async function closesOf(
       and lt.organization_id = ${org}
     where c.organization_id = ${org}
       and c.lent_record_id = ${lentRecordId}::uuid
-      and c.undone_at is null
     order by c.id desc, l.id, lt.code nulls first, cl.id
   `);
 
-  const closes: LentRecordClose[] = [];
+  const standing: LentRecordClose[] = [];
+  const undone: LentRecordUndoneClose[] = [];
+  let close: LentRecordClose | undefined;
   for (const row of rows) {
-    let close = closes.at(-1);
     if (close?.id !== row.id) {
-      close = {
+      const kept: LentRecordClose = {
         id: row.id,
         closedAt: new Date(row.created_at),
         closedByName: row.closed_by_name,
         piles: [],
       };
-      closes.push(close);
+      if (row.undone_at) {
+        const one: LentRecordUndoneClose = {
+          ...kept,
+          undoneAt: new Date(row.undone_at),
+          undoneByName: row.undone_by_name ?? '',
+          undoReason: row.undo_reason ?? '',
+        };
+        undone.push(one);
+        close = one;
+      } else {
+        standing.push(kept);
+        close = kept;
+      }
     }
     close.piles.push({
       lineId: row.line_id,
@@ -1000,7 +1065,45 @@ async function closesOf(
       note: row.note,
     });
   }
-  return closes;
+  return { standing, undone };
+}
+
+/**
+ * Each hand-over undone and since handed over again, the last first
+ * (S29a): History alone. The record's own last one, while undone, is on
+ * the record itself.
+ */
+async function undoneHandOversOf(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+): Promise<LentRecordUndoneHandOver[]> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    handed_over_at: Date;
+    handed_over_by_name: string;
+    received_by: string | null;
+    undone_at: Date;
+    undone_by_name: string;
+    undo_reason: string;
+  }>(sql`
+    select h.handed_over_at, hu.name as handed_over_by_name, h.received_by,
+      h.undone_at, uu.name as undone_by_name, h.undo_reason
+    from lent_record_undone_hand_overs h
+    join users hu on hu.id = h.handed_over_by
+    join users uu on uu.id = h.undone_by
+    where h.organization_id = ${org}
+      and h.lent_record_id = ${lentRecordId}::uuid
+    order by h.undone_at desc, h.id desc
+  `);
+  return rows.map((row) => ({
+    handedOverAt: new Date(row.handed_over_at),
+    handedOverByName: row.handed_over_by_name,
+    receivedBy: row.received_by,
+    undoneAt: new Date(row.undone_at),
+    undoneByName: row.undone_by_name,
+    undoReason: row.undo_reason,
+  }));
 }
 
 /**

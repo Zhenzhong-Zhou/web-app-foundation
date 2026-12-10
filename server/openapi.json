@@ -31443,6 +31443,122 @@
           "piles"
         ]
       },
+      "LentRecordUndoneHandOver": {
+        "type": "object",
+        "properties": {
+          "handedOverAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handedOverByName": {
+            "type": "string"
+          },
+          "receivedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handedOverAt",
+          "handedOverByName",
+          "receivedBy",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "LentRecordUndoneTakeBack": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "takenByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBackPile"
+            }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "takenAt",
+          "takenByName",
+          "piles",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "LentRecordUndoneClose": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClosePile"
+            }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "closedByName",
+          "piles",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
       "LentRecordDayMove": {
         "type": "object",
         "properties": {
@@ -31557,6 +31673,12 @@
               "null"
             ]
           },
+          "cancelledByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "fromLocationId": {
             "type": [
               "string",
@@ -31625,6 +31747,24 @@
               "$ref": "#/components/schemas/LentRecordClose"
             }
           },
+          "undoneHandOvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneHandOver"
+            }
+          },
+          "undoneTakeBacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneTakeBack"
+            }
+          },
+          "undoneCloses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneClose"
+            }
+          },
           "dayMoves": {
             "type": "array",
             "items": {
@@ -31658,6 +31798,7 @@
           "raisedByName",
           "createdAt",
           "cancelledAt",
+          "cancelledByName",
           "fromLocationId",
           "askedLocationId",
           "handedOverAt",
@@ -31669,6 +31810,9 @@
           "lines",
           "takeBacks",
           "closes",
+          "undoneHandOvers",
+          "undoneTakeBacks",
+          "undoneCloses",
           "dayMoves"
         ]
       },

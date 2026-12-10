@@ -124,6 +124,16 @@ erDiagram
     uuid undone_by FK
     text undo_reason
   }
+  lent_record_undone_hand_overs {
+    uuid id PK
+    uuid lent_record_id FK
+    timestamptz handed_over_at
+    uuid handed_over_by FK
+    text received_by
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
+  }
   lent_records {
     uuid id PK
     text number
@@ -185,6 +195,9 @@ erDiagram
   lent_record_take_backs }o--|| lent_records : "lent_record_id"
   lent_record_take_backs }o--|| users : "taken_by"
   lent_record_take_backs }o--o| users : "undone_by"
+  lent_record_undone_hand_overs }o--|| lent_records : "lent_record_id"
+  lent_record_undone_hand_overs }o--|| users : "handed_over_by"
+  lent_record_undone_hand_overs }o--|| users : "undone_by"
   lent_records }o--o| partners : "partner_id"
   lent_records }o--|| users : "created_by"
   lent_records }o--o| users : "cancelled_by"

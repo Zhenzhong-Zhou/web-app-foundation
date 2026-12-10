@@ -14,7 +14,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { type ReactNode, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
@@ -50,6 +50,7 @@ import { isMore } from '../supplier-returns/raise-body';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { CloseDialog } from './close-dialog';
 import { HandOverDialog } from './hand-over-dialog';
+import { type HistoryEntry, HistoryLine } from './history-line';
 import { LateChip, Moved } from './late';
 import { LendDialog } from './lend-dialog';
 import {
@@ -545,18 +546,29 @@ function undoneWhat(
     { id: 'loans.undo.what', defaultMessage: '{date}, {what}' },
     {
       date: formatDay(organizationDayOf(at)),
-      what: intl.formatList(
-        done.piles.map((pile) =>
-          intl.formatMessage(
-            { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
-            {
-              quantity: displayQuantity(pile.quantity),
-              what: pile.lotCode ?? pile.sku,
-            },
-          ),
-        ),
-      ),
+      what: pilesWhat(done, intl),
     },
+  );
+}
+
+/**
+ * What a take-back or a close moved, lot by lot: "3 of VC-0402 and 1 of
+ * STAND-01", as its undo and History's undo line name it.
+ */
+function pilesWhat(
+  done: LentRecordTakeBack | LentRecordClose,
+  intl: IntlShape,
+): string {
+  return intl.formatList(
+    done.piles.map((pile) =>
+      intl.formatMessage(
+        { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
+        {
+          quantity: displayQuantity(pile.quantity),
+          what: pile.lotCode ?? pile.sku,
+        },
+      ),
+    ),
   );
 }
 
@@ -917,13 +929,16 @@ function FreeNow({ line }: { line: LentRecordLine }) {
 }
 
 /**
- * History (v1's record board): raised, handed over, undone, each day
- * moved with why, each take-back and close, cancelled; the newest first,
- * each with its day and whoever did it.
+ * History (v1's record board; S29a): raised, each hand-over, each day
+ * moved with why, each take-back and close, cancelled with who; the newest
+ * first, each with its day and whoever did it. Nothing leaves it: a step
+ * undone stays where it was, greyed with "undone" after it, and its undo
+ * is a line of its own with what, why and who, as a borrowed record's
+ * page words one.
  */
 function History({ record }: { record: LentRecordDetail }) {
   const intl = useIntl();
-  const entries: { at: Date | string; text: ReactNode; key: string }[] = [
+  const entries: HistoryEntry[] = [
     {
       key: 'raised',
       at: record.createdAt,
@@ -933,39 +948,45 @@ function History({ record }: { record: LentRecordDetail }) {
       ),
     },
   ];
-  if (record.handedOverAt) {
+  const handedOver = (received: string | null, name: string | null) =>
+    intl.formatMessage(
+      {
+        id: 'loans.history.handedOver',
+        defaultMessage:
+          '{received, select, none {Handed over} other {Handed over, received by {received}}} · {name}',
+      },
+      { received: received ?? 'none', name: name ?? NO_VALUE },
+    );
+  // The record's own hand-over while it stands; once undone, it is the
+  // first of undoneHandOvers.
+  if (record.handedOverAt && !record.undoneAt) {
     entries.push({
       key: 'handed',
       at: record.handedOverAt,
-      text: intl.formatMessage(
-        {
-          id: 'loans.history.handedOver',
-          defaultMessage:
-            '{received, select, none {Handed over} other {Handed over, received by {received}}} · {name}',
-        },
-        {
-          received: record.receivedBy ?? 'none',
-          name: record.handedOverByName ?? NO_VALUE,
-        },
-      ),
+      text: handedOver(record.receivedBy, record.handedOverByName),
     });
   }
-  if (record.undoneAt) {
-    entries.push({
-      key: 'undone',
-      at: record.undoneAt,
-      text: intl.formatMessage(
-        {
-          id: 'loans.history.undone',
-          defaultMessage: 'Hand-over undone: “{reason}” · {name}',
-        },
-        {
-          reason: record.undoReason ?? '',
-          name: record.undoneByName ?? NO_VALUE,
-        },
-      ),
-    });
-  }
+  record.undoneHandOvers.forEach((handOver, index) => {
+    entries.push(
+      {
+        key: `handed-${index}`,
+        at: handOver.handedOverAt,
+        text: handedOver(handOver.receivedBy, handOver.handedOverByName),
+        undone: true,
+      },
+      {
+        key: `handed-undone-${index}`,
+        at: handOver.undoneAt,
+        text: intl.formatMessage(
+          {
+            id: 'loans.history.undone',
+            defaultMessage: 'Hand-over undone: “{reason}” · {name}',
+          },
+          { reason: handOver.undoReason, name: handOver.undoneByName },
+        ),
+      },
+    );
+  });
   record.dayMoves.forEach((move, index) =>
     entries.push({
       key: `move-${index}`,
@@ -985,76 +1006,130 @@ function History({ record }: { record: LentRecordDetail }) {
       ),
     }),
   );
+  const tookBack = (takeBack: LentRecordTakeBack) =>
+    intl.formatMessage(
+      {
+        id: 'loans.history.tookBack',
+        defaultMessage: 'Took back {what} · {name}',
+      },
+      {
+        what: intl.formatList(
+          takeBack.piles.map((pile) =>
+            intl.formatMessage(
+              {
+                id: 'loans.history.pile',
+                defaultMessage:
+                  '{quantity} of {what}, {condition, select, damaged {damaged} other {good}}',
+              },
+              {
+                quantity: displayQuantity(pile.quantity),
+                what: pile.lotCode ?? pile.sku,
+                condition: pile.condition,
+              },
+            ),
+          ),
+        ),
+        name: takeBack.takenByName,
+      },
+    );
   record.takeBacks.forEach((takeBack) =>
     entries.push({
       key: `back-${takeBack.id}`,
       at: takeBack.takenAt,
-      text: intl.formatMessage(
-        {
-          id: 'loans.history.tookBack',
-          defaultMessage: 'Took back {what} · {name}',
-        },
-        {
-          what: intl.formatList(
-            takeBack.piles.map((pile) =>
-              intl.formatMessage(
-                {
-                  id: 'loans.history.pile',
-                  defaultMessage:
-                    '{quantity} of {what}, {condition, select, damaged {damaged} other {good}}',
-                },
-                {
-                  quantity: displayQuantity(pile.quantity),
-                  what: pile.lotCode ?? pile.sku,
-                  condition: pile.condition,
-                },
-              ),
-            ),
-          ),
-          name: takeBack.takenByName,
-        },
-      ),
+      text: tookBack(takeBack),
     }),
   );
+  record.undoneTakeBacks.forEach((takeBack) =>
+    entries.push(
+      {
+        key: `back-${takeBack.id}`,
+        at: takeBack.takenAt,
+        text: tookBack(takeBack),
+        undone: true,
+      },
+      {
+        key: `back-undone-${takeBack.id}`,
+        at: takeBack.undoneAt,
+        text: intl.formatMessage(
+          {
+            id: 'loans.history.takeBackUndone',
+            defaultMessage: 'Take-back undone, {what}: “{reason}” · {name}',
+          },
+          {
+            what: pilesWhat(takeBack, intl),
+            reason: takeBack.undoReason,
+            name: takeBack.undoneByName,
+          },
+        ),
+      },
+    ),
+  );
+  const closed = (close: LentRecordClose) =>
+    intl.formatMessage(
+      {
+        id: 'loans.history.closed',
+        defaultMessage: 'Closed {what} · {name}',
+      },
+      {
+        what: intl.formatList(
+          close.piles.map((pile) =>
+            intl.formatMessage(
+              {
+                id: 'loans.history.closedPile',
+                defaultMessage:
+                  '{quantity} of {what}, {outcome, select, handed_out {handed out} other {lost or damaged}}',
+              },
+              {
+                quantity: displayQuantity(pile.quantity),
+                what: pile.lotCode ?? pile.sku,
+                outcome: pile.outcome,
+              },
+            ),
+          ),
+        ),
+        name: close.closedByName,
+      },
+    );
   record.closes.forEach((close) =>
     entries.push({
       key: `close-${close.id}`,
       at: close.closedAt,
-      text: intl.formatMessage(
-        {
-          id: 'loans.history.closed',
-          defaultMessage: 'Closed {what} · {name}',
-        },
-        {
-          what: intl.formatList(
-            close.piles.map((pile) =>
-              intl.formatMessage(
-                {
-                  id: 'loans.history.closedPile',
-                  defaultMessage:
-                    '{quantity} of {what}, {outcome, select, handed_out {handed out} other {lost or damaged}}',
-                },
-                {
-                  quantity: displayQuantity(pile.quantity),
-                  what: pile.lotCode ?? pile.sku,
-                  outcome: pile.outcome,
-                },
-              ),
-            ),
-          ),
-          name: close.closedByName,
-        },
-      ),
+      text: closed(close),
     }),
+  );
+  record.undoneCloses.forEach((close) =>
+    entries.push(
+      {
+        key: `close-${close.id}`,
+        at: close.closedAt,
+        text: closed(close),
+        undone: true,
+      },
+      {
+        key: `close-undone-${close.id}`,
+        at: close.undoneAt,
+        text: intl.formatMessage(
+          {
+            id: 'loans.history.closeUndone',
+            defaultMessage: 'Close undone, {what}: “{reason}” · {name}',
+          },
+          {
+            what: pilesWhat(close, intl),
+            reason: close.undoReason,
+            name: close.undoneByName,
+          },
+        ),
+      },
+    ),
   );
   if (record.cancelledAt) {
     entries.push({
       key: 'cancelled',
       at: record.cancelledAt,
-      text: intl.formatMessage({
-        id: 'loans.history.cancelled',
-        defaultMessage: 'Cancelled',
-      }),
+      text: intl.formatMessage(
+        { id: 'loans.history.cancelled', defaultMessage: 'Cancelled · {name}' },
+        { name: record.cancelledByName ?? NO_VALUE },
+      ),
     });
   }
   entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
@@ -1066,11 +1141,7 @@ function History({ record }: { record: LentRecordDetail }) {
       </Typography>
       <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.5 }}>
         {entries.map((entry) => (
-          <Typography component="li" variant="body2" key={entry.key}>
-            {formatDay(organizationDayOf(entry.at))}
-            {SEPARATOR}
-            {entry.text}
-          </Typography>
+          <HistoryLine key={entry.key} entry={entry} />
         ))}
       </Stack>
     </Stack>

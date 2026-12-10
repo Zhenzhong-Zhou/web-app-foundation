@@ -68,6 +68,8 @@ Le menu **Plus** offre **Annuler la remise**, **Annuler la dernière reprise** e
 
 Dès que des marchandises sont reprises ou clôturées, **Annuler la remise** est refusé, et il l’est aussi dès que Commencer le suivi par lot a changé ce qui est parti : reprenez plutôt les marchandises.
 
+Rien d’annulé ne quitte l’historique du bon : l’étape reste à sa place, en gris, suivie du mot « annulé », et l’annulation est une ligne à elle au-dessus, avec ce qu’elle a déplacé, pourquoi et qui. Les chiffres, dont **Repris**, **Clôturé** et **Encore chez eux**, ne comptent que ce qui tient.
+
 ## Marchandises empruntées {#borrowed}
 
 Les marchandises empruntées sont celles d’un autre, gardées chez vous. Elles ne sont jamais dans Stock, En stock ni la valeur du stock : seul leur bon les détient, pour qu’un inventaire ne les compte jamais comme les vôtres.

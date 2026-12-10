@@ -515,6 +515,11 @@ describe('BorrowedRecordPage', () => {
         /Give-back undone, 1 of Moisture analyser, model MA-50: “It never left” · Daniel Okafor/,
       ),
     ).toBeVisible();
+    // The give-back stays in History, greyed with "undone" after it (S29a).
+    const given = within(
+      screen.getByRole('region', { name: 'History' }),
+    ).getByText(/Gave back .* · undone$/);
+    expect(given).toHaveStyle({ color: 'rgba(0, 0, 0, 0.6)' });
     // Nothing stands given back now: no undo to offer, and Cancel record… is
     // no longer greyed.
     await user.click(screen.getByRole('button', { name: 'More' }));

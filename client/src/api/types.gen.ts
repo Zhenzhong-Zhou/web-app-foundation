@@ -4659,6 +4659,35 @@ export type LentRecordClose = {
   piles: Array<LentRecordClosePile>;
 };
 
+export type LentRecordUndoneHandOver = {
+  handedOverAt: string;
+  handedOverByName: string;
+  receivedBy: string | null;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
+export type LentRecordUndoneTakeBack = {
+  id: string;
+  takenAt: string;
+  takenByName: string;
+  piles: Array<LentRecordTakeBackPile>;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
+export type LentRecordUndoneClose = {
+  id: string;
+  closedAt: string;
+  closedByName: string;
+  piles: Array<LentRecordClosePile>;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
 export type LentRecordDayMove = {
   fromDay: string;
   toDay: string;
@@ -4683,6 +4712,7 @@ export type LentRecordDetail = {
   raisedByName: string;
   createdAt: string;
   cancelledAt: string | null;
+  cancelledByName: string | null;
   fromLocationId: string | null;
   askedLocationId: string | null;
   handedOverAt: string | null;
@@ -4694,6 +4724,9 @@ export type LentRecordDetail = {
   lines: Array<LentRecordLine>;
   takeBacks: Array<LentRecordTakeBack>;
   closes: Array<LentRecordClose>;
+  undoneHandOvers: Array<LentRecordUndoneHandOver>;
+  undoneTakeBacks: Array<LentRecordUndoneTakeBack>;
+  undoneCloses: Array<LentRecordUndoneClose>;
   dayMoves: Array<LentRecordDayMove>;
   valueLent?: LentRecordValue | null;
 };

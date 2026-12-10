@@ -104,8 +104,9 @@ export const lentRecords = pgTable(
      * names it, when and by whom. Set at Hand over, and kept when it is
      * undone, so the record says, with who undid it, when and why, what
      * was handed over, as a supplier return's ship back is kept. A second
-     * hand-over after an undo writes them again, the undo cleared. What
-     * left, by lot and shelf, is in lent_record_lots.
+     * hand-over after an undo writes them again, the undo cleared, once
+     * the undone one is copied to lent_record_undone_hand_overs (S29a).
+     * What left, by lot and shelf, is in lent_record_lots.
      */
     fromLocationId: uuid('from_location_id').references(() => locations.id, {
       onDelete: 'restrict',

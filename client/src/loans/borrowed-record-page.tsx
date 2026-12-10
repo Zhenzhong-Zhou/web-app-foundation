@@ -13,7 +13,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
@@ -44,6 +44,7 @@ import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { BorrowedMoveDayDialog } from './borrowed-move-day-dialog';
+import { type HistoryEntry, HistoryLine } from './history-line';
 import { LateChip, Moved } from './late';
 import { UndoDialog } from './lent-record-dialogs';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
@@ -684,11 +685,12 @@ function WhatCell({
  * History: recorded, each part given back, and each lost or damaged here
  * with what happened and the day the owner was told; each Move the day…,
  * each undo and a cancel with why (S19a); the newest first, each with its
- * day and whoever did it.
+ * day and whoever did it. A part undone stays, greyed with "undone" after
+ * it, as on a lent record's page (S29a).
  */
 function History({ record }: { record: BorrowedRecordDetail }) {
   const intl = useIntl();
-  const entries: { key: string; at: Date | string; text: ReactNode }[] = [
+  const entries: HistoryEntry[] = [
     {
       key: 'recorded',
       at: record.createdAt,
@@ -703,6 +705,7 @@ function History({ record }: { record: BorrowedRecordDetail }) {
     entries.push({
       key: settlement.id,
       at: settlement.recordedAt,
+      undone: Boolean(settlement.undoneAt),
       text:
         settlement.outcome === 'lost_or_damaged'
           ? intl.formatMessage(
@@ -792,11 +795,7 @@ function History({ record }: { record: BorrowedRecordDetail }) {
       </Typography>
       <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.5 }}>
         {entries.map((entry) => (
-          <Typography component="li" variant="body2" key={entry.key}>
-            {formatDay(organizationDayOf(entry.at))}
-            {SEPARATOR}
-            {entry.text}
-          </Typography>
+          <HistoryLine key={entry.key} entry={entry} />
         ))}
       </Stack>
     </Stack>

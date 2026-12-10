@@ -1112,3 +1112,46 @@ test('Lend… from a place’s row in Inventory keeps that place: Raise, then Ha
     askedLocationId: workshop.id,
   });
 });
+
+test('a take-back undone with a why stays in History, greyed with undone after it, its undo a line of its own with what, why and who (S29a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  const record = await handOver(
+    api,
+    await lend(api, scene.partner, [{ product: scene.vitamin, quantity: '4' }]),
+    scene.main,
+  );
+  await takeBack(api, record, '3', scene.main);
+  await signInAs(page, api);
+  await page.goto(`/lent-records/${record.id}`);
+  const title = titleOf(page, record.number);
+  const history = page.getByRole('region', { name: 'History' });
+  await expect(history).toContainText('Took back 3 of VC-0410, good');
+
+  await fromMore(page, /^Undo the last take-back/);
+  const dialog = page.getByRole('dialog', {
+    name: `Undo the last take-back · ${record.number}`,
+  });
+  await dialog
+    .getByRole('textbox', { name: 'Why' })
+    .fill('Counted twice by mistake');
+  await dialog.getByRole('button', { name: 'Undo the last take-back' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(title).toBeFocused();
+
+  const lines = history.getByRole('listitem');
+  await expect(lines.nth(0)).toContainText(
+    'Take-back undone, 3 of VC-0410: “Counted twice by mistake” · ',
+  );
+  await expect(lines.nth(1)).toContainText(
+    /Took back 3 of VC-0410, good · .+ · undone$/,
+  );
+  // The step undone in grey; its undo and the hand-over below, not.
+  const colour = (line: number) =>
+    lines.nth(line).evaluate((item) => getComputedStyle(item).color);
+  expect(await colour(0)).toBe(await colour(2));
+  expect(await colour(1)).not.toBe(await colour(0));
+});

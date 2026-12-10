@@ -293,6 +293,25 @@ kept is in the [README](README.md).
   so none asks "are you sure".
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers Take back… and, under More, Move the day…, Close what will not come back…, Undo the last take-back naming it and Undo hand-over greyed once anything is back; an undo asks why first and lands at the title (R4, R5; the table’s rows 9 and 13)"
+- **Nothing undone leaves History:** a hand-over, a take-back or a close
+  that was undone stays where it was, greyed with "undone" after it, and
+  its undo is a line of its own with what it moved, why and who, as a
+  borrowed record's give-back undone is; a hand-over undone and then
+  handed over again keeps its line, with who received it. A cancel names
+  who cancelled. Nothing that counts take-backs or closes counts an
+  undone one: Back, Closed and Still with them, the status, the paper,
+  Value lent, the list, the partner's page, Home's tile and late read as
+  before it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a take-back undone and a close undone with when, who and why, and every figure that counts them reads as before each, the record closed by each and open again (S29a, K8)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps each hand-over undone, the last first, once handed over again and once cancelled, with who received it and why; a cancel names who (S29a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "a take-back undone with a why stays in History, greyed with undone after it, its undo a line of its own with what, why and who (S29a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#undo-undo) ·
+  MC-4643
+- **The Activity log writes each quantity as the page writes one,** 6
+  and never 6.0000, for every action on a lent or a borrowed record.
+  [test](../../server/test/lent-undone.e2e-spec.ts) "writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)"
 - **An item lent with no lot whose lot tracking starts** goes into the
   start lot at the holder's place, as at every place, and each record
   handed over names that lot for what left, what is back and what is

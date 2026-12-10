@@ -16,6 +16,7 @@ import {
   lentRecordLines,
   lentRecordLots,
   lentRecords,
+  lentRecordUndoneHandOvers,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
@@ -350,7 +351,9 @@ export class HandOverService {
     // What left, for History, as a list its reader's language joins; the
     // place chosen by reference (ADR-076). Each shelf stays on Movements.
     recordContext({
-      items: done.takes.map((take) => `${take.sku} ${take.quantity}`),
+      items: done.takes.map(
+        (take) => `${take.sku} ${readableQuantity(take.quantity)}`,
+      ),
       locationId: input.fromLocationId,
     });
     this.logger.log(`Lent record ${done.row.number} handed over`);
@@ -451,6 +454,27 @@ export class HandOverService {
         lotId: take.lotId,
         movementId: movement.id,
         quantity: take.quantity,
+      });
+    }
+
+    // A hand-over undone before keeps its line in History (S29a): the
+    // record's own columns are written again below.
+    if (
+      row.handedOverAt &&
+      row.handedOverBy &&
+      row.undoneAt &&
+      row.undoneBy &&
+      row.undoReason
+    ) {
+      await tx.insert(lentRecordUndoneHandOvers).values({
+        organizationId,
+        lentRecordId: row.id,
+        handedOverAt: row.handedOverAt,
+        handedOverBy: row.handedOverBy,
+        receivedBy: row.receivedBy,
+        undoneAt: row.undoneAt,
+        undoneBy: row.undoneBy,
+        undoReason: row.undoReason,
       });
     }
 
@@ -578,7 +602,7 @@ export class HandOverService {
     // never in the audit payload (ADR-018).
     recordContext({
       items: undone.moved.map(
-        (movement) => `${movement.sku} ${movement.quantity}`,
+        (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),
     });
     this.logger.log(`Lent record ${undone.row.number} hand-over undone`);
