@@ -32,6 +32,8 @@ interface World {
   scoopId: string;
   orderId: string;
   lineId: string;
+  /** The sale's customer, whose goods are borrowed too (ADR-099, R7). */
+  partnerId: string;
   /** A purchase of the item, part received. */
   purchaseId: string;
   shelf: string;
@@ -83,6 +85,18 @@ function lentRecordOf(world: World) {
     purpose: 'show',
     expectedBack: '2099-12-31',
     lines: [{ variantId: world.variantId, quantity: '1' }],
+  };
+}
+
+/** One of the customer's units of the item, borrowed (ADR-099, R7). */
+function borrowedRecordOf(world: World) {
+  return {
+    partnerId: world.partnerId,
+    purpose: 'to_show',
+    giveBackBy: '2099-12-31',
+    lines: [
+      { variantId: world.variantId, quantity: '1', locationId: world.shelf },
+    ],
   };
 }
 
@@ -444,6 +458,38 @@ const NAMED_READS: NamedRead[] = [
           `/v1/lent-records/${raised.id}`,
         )
       ).lentRecord.lines[0].description;
+    },
+  },
+  {
+    // A borrowed record's lines (ADR-099, R7), recorded and read.
+    operation: 'POST /v1/borrowed-records',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ borrowedRecord: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/borrowed-records')
+          .set('Accept-Language', language)
+          .send(borrowedRecordOf(world))
+          .expect(201),
+      ).borrowedRecord.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/borrowed-records/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const recorded = body<{ borrowedRecord: { id: string } }>(
+        await world.agent
+          .post('/v1/borrowed-records')
+          .send(borrowedRecordOf(world))
+          .expect(201),
+      ).borrowedRecord;
+      return (
+        await read<{ borrowedRecord: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/borrowed-records/${recorded.id}`,
+        )
+      ).borrowedRecord.lines[0].description;
     },
   },
   {
@@ -866,11 +912,12 @@ describe('Names in the reader’s language (e2e)', () => {
     ).entries[0].lotId;
 
     // A sale, shipped, and one back.
+    const partnerId = await createPartner(agent, { name: 'Northside' });
     const order = body<{ order: { id: string; lines: { id: string }[] } }>(
       await agent
         .post('/v1/orders')
         .send({
-          partnerId: await createPartner(agent, { name: 'Northside' }),
+          partnerId,
           direction: 'sale',
           lines: [
             {
@@ -976,6 +1023,7 @@ describe('Names in the reader’s language (e2e)', () => {
       scoopId,
       orderId: order.id,
       lineId,
+      partnerId,
       purchaseId: purchase.id,
       shelf,
       lotId,

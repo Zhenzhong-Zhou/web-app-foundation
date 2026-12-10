@@ -170,6 +170,8 @@ const LENT_RECORD =
   'A lent record raised, changed or cancelled: nothing moves until Hand over (ADR-099, R2)';
 const SUPPLIER_ANSWER =
   'A supplier’s answer, recorded or removed: a record, no payables, nothing moves (ADR-098, R5)';
+const BORROWED_RECORD =
+  'Another party’s goods here, a record outside stock: no stock row, count or value changes (ADR-099, R7)';
 const ITEM_TEXT =
   'An item’s names, images, translations or category: no fact reads them';
 const SETTING = 'An organization’s setting no fact reads';
@@ -316,6 +318,9 @@ const NO_FACTS = new Map<string, string>([
     'ShipmentsController.updateDetails',
     'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
   ],
+  ['BorrowedRecordsController.giveBack', BORROWED_RECORD],
+  ['BorrowedRecordsController.lostOrDamaged', BORROWED_RECORD],
+  ['BorrowedRecordsController.record', BORROWED_RECORD],
   ['LentRecordsController.cancel', LENT_RECORD],
   [
     'LentRecordsController.moveDay',
