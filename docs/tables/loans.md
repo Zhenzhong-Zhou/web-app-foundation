@@ -6,6 +6,15 @@ how to read the diagram.
 
 ```mermaid
 erDiagram
+  borrowed_record_day_moves {
+    uuid id PK
+    uuid borrowed_record_id FK
+    date from_day
+    date to_day
+    text reason
+    uuid moved_by FK
+    timestamptz created_at
+  }
   borrowed_record_lines {
     uuid id PK
     uuid borrowed_record_id FK
@@ -30,6 +39,9 @@ erDiagram
     date owner_told_on
     uuid recorded_by FK
     timestamptz created_at
+    timestamptz undone_at
+    uuid undone_by FK
+    text undo_reason
   }
   borrowed_records {
     uuid id PK
@@ -43,6 +55,9 @@ erDiagram
     text note
     text status
     uuid created_by FK
+    timestamptz cancelled_at
+    uuid cancelled_by FK
+    text cancel_reason
     timestamptz created_at
     timestamptz updated_at
   }
@@ -132,6 +147,8 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  borrowed_record_day_moves }o--|| borrowed_records : "borrowed_record_id"
+  borrowed_record_day_moves }o--|| users : "moved_by"
   borrowed_record_lines }o--|| borrowed_records : "borrowed_record_id"
   borrowed_record_lines }o--o| product_variants : "variant_id"
   borrowed_record_lines }o--|| locations : "location_id"
@@ -139,8 +156,10 @@ erDiagram
   borrowed_record_settlement_lines }o--|| borrowed_record_lines : "borrowed_record_line_id"
   borrowed_record_settlements }o--|| borrowed_records : "borrowed_record_id"
   borrowed_record_settlements }o--|| users : "recorded_by"
+  borrowed_record_settlements }o--o| users : "undone_by"
   borrowed_records }o--|| partners : "partner_id"
   borrowed_records }o--|| users : "created_by"
+  borrowed_records }o--o| users : "cancelled_by"
   lent_record_close_lots }o--|| lent_record_closes : "close_id"
   lent_record_close_lots }o--|| lent_record_lines : "lent_record_line_id"
   lent_record_close_lots }o--o| lots : "lot_id"

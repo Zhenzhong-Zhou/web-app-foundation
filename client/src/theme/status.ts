@@ -71,7 +71,7 @@ export const STATUS_TONES: {
     closed: 'neutral',
     cancelled: 'neutral',
   },
-  borrowedRecord: { borrowed: 'info', closed: 'neutral' },
+  borrowedRecord: { borrowed: 'info', closed: 'neutral', cancelled: 'neutral' },
   run: {
     draft: 'neutral',
     released: 'info',

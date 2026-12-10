@@ -197,11 +197,14 @@ const UNDO_FIELD = { reason: 'undo-reason' };
 
 /**
  * An undo of a lent record (ADR-099, R3, R4, R5; E11): Undo hand-over,
- * Undo the last take-back, Undo the last close. Each asks why first, kept
- * on what it undoes and out of the Activity log's payload (ADR-018); the
- * design language's "Actions that cannot be undone" does not apply, since
- * each can be done again. Why is checked at its field (useFormCheck),
- * nothing sent without it; a refusal from the server is said above it.
+ * Undo the last take-back, Undo the last close; and of a borrowed record
+ * (S19a), Undo the last give-back, Undo lost or damaged, and Cancel
+ * record…, which asks why the same way in its own words. Each asks why
+ * first, kept on what it undoes and out of the Activity log's payload
+ * (ADR-018); the design language's "Actions that cannot be undone" does
+ * not apply, since each can be done again. Why is checked at its field
+ * (useFormCheck), nothing sent without it; a refusal from the server is
+ * said above it.
  */
 export function UndoDialog({
   title,
@@ -210,6 +213,7 @@ export function UndoDialog({
   path,
   body = {},
   success,
+  words,
   onClose,
   onUndone,
 }: {
@@ -223,6 +227,8 @@ export function UndoDialog({
   /** What else it names: the take-back or the close the page showed. */
   body?: Record<string, string>;
   success: string;
+  /** Cancel record…'s own words, where they are not an undo's. */
+  words?: { missing: string; pending: string; keep: string };
   onClose: () => void;
   onUndone: () => Promise<void>;
 }) {
@@ -245,10 +251,12 @@ export function UndoDialog({
     const found = reason.trim()
       ? {}
       : {
-          reason: intl.formatMessage({
-            id: 'loans.undo.reasonMissing',
-            defaultMessage: 'Say why it is undone.',
-          }),
+          reason:
+            words?.missing ??
+            intl.formatMessage({
+              id: 'loans.undo.reasonMissing',
+              defaultMessage: 'Say why it is undone.',
+            }),
         };
     if (!fields.check(found)) return;
     void submit(() =>
@@ -305,15 +313,21 @@ export function UndoDialog({
           submitting={submitting}
           onCancel={close}
           label={label}
-          pendingLabel={intl.formatMessage({
-            id: 'supplierReturns.undo.pending',
-            defaultMessage: 'Undoing…',
-          })}
+          pendingLabel={
+            words?.pending ??
+            intl.formatMessage({
+              id: 'supplierReturns.undo.pending',
+              defaultMessage: 'Undoing…',
+            })
+          }
           destructive
-          cancelLabel={intl.formatMessage({
-            id: 'orders.void.keep',
-            defaultMessage: 'Keep it',
-          })}
+          cancelLabel={
+            words?.keep ??
+            intl.formatMessage({
+              id: 'orders.void.keep',
+              defaultMessage: 'Keep it',
+            })
+          }
         />
       </form>
     </Dialog>

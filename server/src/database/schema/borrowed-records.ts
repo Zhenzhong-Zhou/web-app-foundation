@@ -19,11 +19,16 @@ import { productVariants } from './product-variants';
 import { users } from './users';
 
 /**
- * A borrowed record's two statuses (ADR-099, R7): Borrowed, while any of
- * it is still here; Closed, once nothing is, each part given back or lost
- * or damaged here. It closes itself.
+ * A borrowed record's three statuses (ADR-099, R7; S19a): Borrowed, while
+ * any of it is still here; Closed, once nothing is, each part given back or
+ * lost or damaged here, which it does by itself; Cancelled, recorded by
+ * mistake, only while nothing stands given back or lost.
  */
-export const BORROWED_RECORD_STATUSES = ['borrowed', 'closed'] as const;
+export const BORROWED_RECORD_STATUSES = [
+  'borrowed',
+  'closed',
+  'cancelled',
+] as const;
 
 export type BorrowedRecordStatus = (typeof BORROWED_RECORD_STATUSES)[number];
 
@@ -97,13 +102,32 @@ export const borrowedRecords = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
 
+    /**
+     * Set together, once, when cancelled (S19a): when, by whom and why,
+     * the reason free text, kept here and never in the audit payload
+     * (ADR-018).
+     */
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    cancelledBy: uuid('cancelled_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    cancelReason: text('cancel_reason'),
+
     // Its status changes, so it needs updated_at, and the trigger with it.
     ...timestamps,
   },
   (t) => [
     check(
       'borrowed_records_status_check',
-      sql`${t.status} in ('borrowed', 'closed')`,
+      sql`${t.status} in ('borrowed', 'closed', 'cancelled')`,
+    ),
+
+    check(
+      'borrowed_records_cancelled_shape_check',
+      sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)
+          and (${t.cancelledAt} is null) = (${t.cancelledBy} is null)
+          and (${t.cancelledAt} is null) = (${t.cancelReason} is null)
+          and (${t.cancelReason} is null or length(btrim(${t.cancelReason})) > 0)`,
     ),
 
     check(
@@ -211,7 +235,11 @@ export const borrowedRecordLines = pgTable(
  * owner, on several days, or lost or damaged here, with what happened and
  * the day the owner was told. Who recorded it and when; what, line by
  * line, in borrowed_record_settlement_lines. Still here is borrowed less
- * both. Written once: no updated_at.
+ * both, the undone ones left out.
+ *
+ * Undo the last give-back and Undo lost or damaged (S19a) keep the row,
+ * with who undid it, when and why, as a lent record's take-back undone is
+ * kept. Written once, then undone at most once: no updated_at.
  */
 export const borrowedRecordSettlements = pgTable(
   'borrowed_record_settlements',
@@ -245,8 +273,22 @@ export const borrowedRecordSettlements = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneBy: uuid('undone_by').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    /** Why it was undone: free text, kept here, never in the audit payload. */
+    undoReason: text('undo_reason'),
   },
   (t) => [
+    check(
+      'borrowed_record_settlements_undone_shape_check',
+      sql`(${t.undoneAt} is null) = (${t.undoneBy} is null)
+          and (${t.undoneAt} is null) = (${t.undoReason} is null)
+          and (${t.undoReason} is null or length(btrim(${t.undoReason})) > 0)`,
+    ),
+
     check(
       'borrowed_record_settlements_outcome_check',
       sql`${t.outcome} in ('given_back', 'lost_or_damaged')`,
@@ -303,6 +345,62 @@ export const borrowedRecordSettlementLines = pgTable(
     // A line's parts settled, for the record's figures.
     index('borrowed_record_settlement_lines_line_idx').on(
       t.borrowedRecordLineId,
+    ),
+  ],
+);
+
+/**
+ * Each Move the day… on a borrowed record (ADR-099, R7 as R6, E8; S19a):
+ * the day to give back before the move, the day it is now, why, who and
+ * when, as a lent record's lent_record_day_moves. Its History, and how
+ * often the day moved, as the list says it. Why is free text, kept here
+ * and never in the audit payload (ADR-018). Written once: no updated_at.
+ */
+export const borrowedRecordDayMoves = pgTable(
+  'borrowed_record_day_moves',
+  {
+    id: primaryKey(),
+
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+
+    /** CASCADE: its moves go with the record. */
+    borrowedRecordId: uuid('borrowed_record_id')
+      .notNull()
+      .references(() => borrowedRecords.id, { onDelete: 'cascade' }),
+
+    /** The day to give back before the move, YYYY-MM-DD. */
+    fromDay: date('from_day', { mode: 'string' }).notNull(),
+
+    /** The day to give back after it, YYYY-MM-DD. */
+    toDay: date('to_day', { mode: 'string' }).notNull(),
+
+    reason: text('reason').notNull(),
+
+    movedBy: uuid('moved_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      'borrowed_record_day_moves_moved_check',
+      sql`${t.fromDay} <> ${t.toDay}`,
+    ),
+
+    check(
+      'borrowed_record_day_moves_reason_not_blank_check',
+      sql`length(btrim(${t.reason})) > 0`,
+    ),
+
+    // A record's moves, for its read and the list's count.
+    index('borrowed_record_day_moves_org_record_idx').on(
+      t.organizationId,
+      t.borrowedRecordId,
     ),
   ],
 );

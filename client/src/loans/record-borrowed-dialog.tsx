@@ -19,7 +19,11 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
-import type { BorrowedRecordEnvelope, Location } from '../api/types.gen';
+import type {
+  BorrowedRecordDetail,
+  BorrowedRecordEnvelope,
+  Location,
+} from '../api/types.gen';
 import { useCan } from '../auth/permissions';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
@@ -28,6 +32,7 @@ import { VariantPicker } from '../components/variant-picker';
 import { placePaths } from '../inventory/stock-places';
 import { api } from '../lib/api';
 import type { BorrowedPurpose } from '../lib/api-names';
+import { formatQuantity } from '../lib/format';
 import { organizationToday } from '../lib/time-zone';
 import {
   type FieldMessages,
@@ -55,6 +60,8 @@ type What = 'words' | 'item';
 
 interface Line {
   key: number;
+  /** The record's own line, kept by Edit… with its History (S19a). */
+  id?: string;
   what: What;
   description: string;
   variantId: string;
@@ -91,8 +98,23 @@ const placeId = (key: number) => `borrowed-kept-at-${key}`;
  * quantity or no place, each refused at its field with nothing sent.
  * Focus on From as it opens (ADR-099's table); after Record, the
  * record's page, at its title.
+ *
+ * With `record`, the same dialog is Edit… (S19a), its fields filled in
+ * and no day to give back, which Move the day… changes: while nothing
+ * stands given back or lost, every field and the lines; after that, the
+ * contact, their reference and the note alone, a line saying why.
  */
-export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
+export function RecordBorrowedDialog({
+  onClose,
+  record,
+  onSaved,
+}: {
+  onClose: () => void;
+  /** A borrowed record to change; none records a new one. */
+  record?: BorrowedRecordDetail;
+  /** After a change is saved; a new record opens its page instead. */
+  onSaved?: () => Promise<void>;
+}) {
   const intl = useIntl();
   const navigate = useNavigate();
   const seesPlaces = useCan()('locations.view');
@@ -105,25 +127,46 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
   );
   const pathOf = useMemo(() => placePaths(locations), [locations]);
 
-  const [partnerId, setPartnerId] = useState('');
-  const [purpose, setPurpose] = useState<BorrowedPurpose | ''>('');
+  // Something given back or lost, still standing: Edit… changes the
+  // contact, their reference and the note alone (S19a).
+  const settled =
+    record?.settlements.some((settlement) => !settlement.undoneAt) ?? false;
+  const [partnerId, setPartnerId] = useState(record?.partnerId ?? '');
+  const [purpose, setPurpose] = useState<BorrowedPurpose | ''>(
+    record?.purpose ?? '',
+  );
   const [giveBackBy, setGiveBackBy] = useState('');
-  const [condition, setCondition] = useState('');
-  const [theirReference, setTheirReference] = useState('');
-  const [contact, setContact] = useState('');
-  const [note, setNote] = useState('');
-  const [nextKey, setNextKey] = useState(1);
-  const [lines, setLines] = useState<Line[]>([
-    {
-      key: 0,
-      what: 'words',
-      description: '',
-      variantId: '',
-      quantity: '',
-      lotOrSerial: '',
-      locationId: '',
-    },
-  ]);
+  const [condition, setCondition] = useState(record?.conditionOnArrival ?? '');
+  const [theirReference, setTheirReference] = useState(
+    record?.theirReference ?? '',
+  );
+  const [contact, setContact] = useState(record?.contact ?? '');
+  const [note, setNote] = useState(record?.note ?? '');
+  const [nextKey, setNextKey] = useState(record?.lines.length ?? 1);
+  const [lines, setLines] = useState<Line[]>(
+    record
+      ? record.lines.map((line, index) => ({
+          key: index,
+          id: line.id,
+          what: line.variantId ? 'item' : 'words',
+          description: line.variantId ? '' : line.description,
+          variantId: line.variantId ?? '',
+          quantity: formatQuantity(line.quantity),
+          lotOrSerial: line.lotOrSerial ?? '',
+          locationId: line.locationId,
+        }))
+      : [
+          {
+            key: 0,
+            what: 'words',
+            description: '',
+            variantId: '',
+            quantity: '',
+            lotOrSerial: '',
+            locationId: '',
+          },
+        ],
+  );
   // A line's own refusal, by its field's id.
   const [lineErrors, setLineErrors] = useState<
     Record<string, string | undefined>
@@ -132,8 +175,11 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
   const errors = fields.messages;
   const today = organizationToday();
 
-  // Retired partners are never offered (ADR-026); the server refuses one.
-  const owners = partners.filter((partner) => partner.isActive);
+  // Retired partners are never offered (ADR-026), but the one the record
+  // being changed already names; the server refuses one.
+  const owners = partners.filter(
+    (partner) => partner.isActive || partner.id === record?.partnerId,
+  );
   // The one place, chosen for a line that has none; else the person's.
   const onlyPlace = places.length === 1 ? places[0]!.id : '';
   const placeOf = (line: Line) => line.locationId || onlyPlace;
@@ -143,22 +189,31 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
     error: refusal,
     reset,
     submit,
-  } = useSubmit<BorrowedRecordEnvelope['borrowedRecord']>(
-    (recorded) => {
+  } = useSubmit<BorrowedRecordEnvelope['borrowedRecord'] | null>(
+    async (recorded) => {
       onClose();
-      void navigate(`/borrowed-records/${recorded.id}`, {
-        state: { recorded: true },
-      });
+      if (recorded) {
+        void navigate(`/borrowed-records/${recorded.id}`, {
+          state: { recorded: true },
+        });
+      } else {
+        await onSaved?.();
+      }
     },
     {
       success: (recorded) =>
-        intl.formatMessage(
-          {
-            id: 'loans.recordBorrowed.done',
-            defaultMessage: 'Recorded {number}. Nothing has entered stock.',
-          },
-          { number: recorded.number },
-        ),
+        recorded
+          ? intl.formatMessage(
+              {
+                id: 'loans.recordBorrowed.done',
+                defaultMessage: 'Recorded {number}. Nothing has entered stock.',
+              },
+              { number: recorded.number },
+            )
+          : intl.formatMessage({
+              id: 'loans.borrowed.edit.saved',
+              defaultMessage: 'Borrowed record saved.',
+            }),
     },
   );
 
@@ -199,8 +254,37 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
     setNextKey((key) => key + 1);
   }
 
+  /** Edit… once something stands given back or lost: three fields alone. */
+  function saveSettled() {
+    if (!record) return;
+    const found: FieldMessages<Field> = {};
+    if (record.purpose === 'other' && !note.trim()) {
+      found.note = intl.formatMessage({
+        id: 'loans.recordBorrowed.otherNeedsNote',
+        defaultMessage:
+          'Why is Other, so say in the note why the goods are here.',
+      });
+    }
+    if (!fields.check(found)) return;
+    void submit(async () => {
+      await api(`/borrowed-records/${record.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          contact: contact.trim(),
+          theirReference: theirReference.trim(),
+          note: note.trim(),
+        }),
+      });
+      return null;
+    });
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (settled) {
+      saveSettled();
+      return;
+    }
     const found: FieldMessages<Field> = {};
     if (!partnerId) {
       found.partner = intl.formatMessage({
@@ -214,7 +298,9 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
         defaultMessage: 'Choose why the goods are here.',
       });
     }
-    if (unreadableEntry(FIELD_ID.giveBackBy)) {
+    if (record) {
+      // Edit… leaves the day to Move the day… (S19a).
+    } else if (unreadableEntry(FIELD_ID.giveBackBy)) {
       found.giveBackBy = intl.formatMessage({
         id: 'loans.lend.dayUnreadable',
         defaultMessage: 'Type the whole date.',
@@ -241,6 +327,7 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
     // Each line's own: what it is, how many, and where it is kept.
     const lineFound: Record<string, string> = {};
     const sent: {
+      id?: string;
       variantId?: string;
       description?: string;
       quantity: string;
@@ -277,6 +364,7 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
       }
       const lotOrSerial = line.lotOrSerial.trim();
       sent.push({
+        ...(line.id && { id: line.id }),
         ...(line.what === 'item'
           ? { variantId: line.variantId }
           : { description }),
@@ -295,6 +383,22 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
     }
 
     void submit(async () => {
+      if (record) {
+        await api(`/borrowed-records/${record.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            partnerId,
+            purpose,
+            // Empty text clears it.
+            contact: contact.trim(),
+            theirReference: theirReference.trim(),
+            conditionOnArrival: condition.trim(),
+            note: note.trim(),
+            lines: sent,
+          }),
+        });
+        return null;
+      }
       const { borrowedRecord } = await api<BorrowedRecordEnvelope>(
         '/borrowed-records',
         {
@@ -327,23 +431,39 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
     >
       <form noValidate onSubmit={handleSubmit}>
         <DialogTitle>
-          {intl.formatMessage({
-            id: 'loans.recordBorrowed.title',
-            defaultMessage: 'Record borrowed goods',
-          })}
+          {record
+            ? intl.formatMessage(
+                { id: 'loans.edit.title', defaultMessage: 'Edit {number}' },
+                { number: record.number },
+              )
+            : intl.formatMessage({
+                id: 'loans.recordBorrowed.title',
+                defaultMessage: 'Record borrowed goods',
+              })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2.5}>
-            <DialogContentText>
-              {intl.formatMessage({
-                id: 'loans.recordBorrowed.intro',
-                defaultMessage:
-                  'Another party’s goods kept here. They never enter your stock, On hand or Stock value; this record alone holds them.',
-              })}
-            </DialogContentText>
+            {!record && (
+              <DialogContentText>
+                {intl.formatMessage({
+                  id: 'loans.recordBorrowed.intro',
+                  defaultMessage:
+                    'Another party’s goods kept here. They never enter your stock, On hand or Stock value; this record alone holds them.',
+                })}
+              </DialogContentText>
+            )}
+            {settled && (
+              <DialogContentText>
+                {intl.formatMessage({
+                  id: 'loans.borrowed.edit.settled',
+                  defaultMessage:
+                    'Something on it is given back or lost, so only the contact, their reference and the note can change. Undo that first to change the rest.',
+                })}
+              </DialogContentText>
+            )}
 
             {refusal && <FormError message={refusal} />}
-            {!seesPlaces && (
+            {!seesPlaces && !settled && (
               <Alert severity="info">
                 {intl.formatMessage({
                   id: 'locations.site.unreadable',
@@ -353,126 +473,137 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
               </Alert>
             )}
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <Box sx={{ flex: 1 }}>
-                <PartnerPicker
-                  id={FIELD_ID.partner}
-                  // Where the dialog starts (ADR-099's table).
-                  autoFocus
-                  label={intl.formatMessage({
-                    id: 'loans.from',
-                    defaultMessage: 'From',
-                  })}
-                  options={owners}
-                  loading={!answered}
-                  first="supplier"
-                  value={partnerId}
-                  onChange={(next) => {
-                    setPartnerId(next);
-                    fields.clear('partner');
-                  }}
+            {!settled && (
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <Box sx={{ flex: 1 }}>
+                  <PartnerPicker
+                    id={FIELD_ID.partner}
+                    // Where the dialog starts (ADR-099's table).
+                    autoFocus
+                    label={intl.formatMessage({
+                      id: 'loans.from',
+                      defaultMessage: 'From',
+                    })}
+                    options={owners}
+                    loading={!answered}
+                    first="supplier"
+                    value={partnerId}
+                    onChange={(next) => {
+                      setPartnerId(next);
+                      fields.clear('partner');
+                    }}
+                    required
+                    error={!!errors.partner}
+                    helperText={errors.partner}
+                  />
+                </Box>
+                <TextField
+                  id={FIELD_ID.purpose}
+                  select
                   required
-                  error={!!errors.partner}
-                  helperText={errors.partner}
-                />
-              </Box>
+                  label={intl.formatMessage({
+                    id: 'loans.why',
+                    defaultMessage: 'Why',
+                  })}
+                  value={purpose}
+                  onChange={(event) => {
+                    setPurpose(event.target.value as BorrowedPurpose);
+                    fields.clear('purpose', 'note');
+                  }}
+                  error={!!errors.purpose}
+                  helperText={errors.purpose}
+                  sx={{ flex: 1 }}
+                >
+                  {PURPOSES.map((each) => (
+                    <MenuItem key={each} value={each}>
+                      {borrowedPurposeWord(each)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+            )}
+
+            {!record && (
               <TextField
-                id={FIELD_ID.purpose}
-                select
+                id={FIELD_ID.giveBackBy}
+                type="date"
                 required
                 label={intl.formatMessage({
-                  id: 'loans.why',
-                  defaultMessage: 'Why',
+                  id: 'loans.giveBackBy',
+                  defaultMessage: 'Give back by',
                 })}
-                value={purpose}
+                value={giveBackBy}
                 onChange={(event) => {
-                  setPurpose(event.target.value as BorrowedPurpose);
-                  fields.clear('purpose', 'note');
+                  setGiveBackBy(event.target.value);
+                  fields.clear('giveBackBy');
                 }}
-                error={!!errors.purpose}
-                helperText={errors.purpose}
-                sx={{ flex: 1 }}
-              >
-                {PURPOSES.map((each) => (
-                  <MenuItem key={each} value={each}>
-                    {borrowedPurposeWord(each)}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Stack>
-
-            <TextField
-              id={FIELD_ID.giveBackBy}
-              type="date"
-              required
-              label={intl.formatMessage({
-                id: 'loans.giveBackBy',
-                defaultMessage: 'Give back by',
-              })}
-              value={giveBackBy}
-              onChange={(event) => {
-                setGiveBackBy(event.target.value);
-                fields.clear('giveBackBy');
-              }}
-              error={!!errors.giveBackBy}
-              helperText={errors.giveBackBy}
-              slotProps={{
-                inputLabel: { shrink: true },
-                htmlInput: { min: today },
-              }}
-              sx={{ maxWidth: { sm: '50%' } }}
-            />
-
-            {lines.map((line) => (
-              <LineFields
-                key={line.key}
-                line={line}
-                place={placeOf(line)}
-                places={places}
-                pathOf={pathOf}
-                seesPlaces={seesPlaces}
-                variants={variants}
-                variantsAnswered={variantsAnswered}
-                variantsFailed={failed}
-                removable={lines.length > 1}
-                errors={lineErrors}
-                onChange={(change) => changeLine(line.key, change)}
-                onRemove={() =>
-                  setLines((current) =>
-                    current.filter((each) => each.key !== line.key),
-                  )
-                }
+                error={!!errors.giveBackBy}
+                helperText={errors.giveBackBy}
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  htmlInput: { min: today },
+                }}
+                sx={{ maxWidth: { sm: '50%' } }}
               />
-            ))}
-            <Box>
-              <Button variant="text" onClick={addLine}>
-                {intl.formatMessage({
-                  id: 'loans.recordBorrowed.addLine',
-                  defaultMessage: 'Add another line',
-                })}
-              </Button>
-            </Box>
+            )}
 
-            <TextField
-              id="borrowed-condition"
-              label={intl.formatMessage({
-                id: 'loans.conditionOnArrival',
-                defaultMessage: 'Condition on arrival',
-              })}
-              multiline
-              value={condition}
-              onChange={(event) => setCondition(event.target.value)}
-              helperText={intl.formatMessage({
-                id: 'loans.recordBorrowed.condition.help',
-                defaultMessage:
-                  'How they were when they came, such as “Good, with its case and power cord.”',
-              })}
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-            />
+            {!settled &&
+              lines.map((line) => (
+                <LineFields
+                  key={line.key}
+                  line={line}
+                  place={placeOf(line)}
+                  places={places}
+                  pathOf={pathOf}
+                  seesPlaces={seesPlaces}
+                  variants={variants}
+                  variantsAnswered={variantsAnswered}
+                  variantsFailed={failed}
+                  removable={lines.length > 1}
+                  errors={lineErrors}
+                  onChange={(change) => changeLine(line.key, change)}
+                  onRemove={() =>
+                    setLines((current) =>
+                      current.filter((each) => each.key !== line.key),
+                    )
+                  }
+                />
+              ))}
+            {!settled && (
+              <Box>
+                <Button variant="text" onClick={addLine}>
+                  {intl.formatMessage({
+                    id: 'loans.recordBorrowed.addLine',
+                    defaultMessage: 'Add another line',
+                  })}
+                </Button>
+              </Box>
+            )}
+
+            {!settled && (
+              <TextField
+                id="borrowed-condition"
+                label={intl.formatMessage({
+                  id: 'loans.conditionOnArrival',
+                  defaultMessage: 'Condition on arrival',
+                })}
+                multiline
+                value={condition}
+                onChange={(event) => setCondition(event.target.value)}
+                helperText={intl.formatMessage({
+                  id: 'loans.recordBorrowed.condition.help',
+                  defaultMessage:
+                    'How they were when they came, such as “Good, with its case and power cord.”',
+                })}
+                slotProps={{ htmlInput: { maxLength: 1000 } }}
+              />
+            )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
                 id="borrowed-their-reference"
+                // Where Edit… starts once only three fields can change.
+                autoFocus={settled}
                 fullWidth
                 label={intl.formatMessage({
                   id: 'loans.theirReference',
@@ -516,15 +647,29 @@ export function RecordBorrowedDialog({ onClose }: { onClose: () => void }) {
         <DialogFooter
           submitting={submitting}
           onCancel={close}
-          disabled={!seesPlaces}
-          label={intl.formatMessage({
-            id: 'loans.recordBorrowed.action',
-            defaultMessage: 'Record',
-          })}
-          pendingLabel={intl.formatMessage({
-            id: 'loans.recordBorrowed.pending',
-            defaultMessage: 'Recording…',
-          })}
+          disabled={!seesPlaces && !settled}
+          label={
+            record
+              ? intl.formatMessage({
+                  id: 'common.save',
+                  defaultMessage: 'Save',
+                })
+              : intl.formatMessage({
+                  id: 'loans.recordBorrowed.action',
+                  defaultMessage: 'Record',
+                })
+          }
+          pendingLabel={
+            record
+              ? intl.formatMessage({
+                  id: 'common.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : intl.formatMessage({
+                  id: 'loans.recordBorrowed.pending',
+                  defaultMessage: 'Recording…',
+                })
+          }
         />
       </form>
     </Dialog>

@@ -231,6 +231,20 @@ export const AUDIT_ACTIONS = {
    * owner was told; what happened stays out.
    */
   BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
+  /**
+   * Its owner, why, reference or lines changed (S19a); carries the lines
+   * as items; the condition, the contact and the note stay out.
+   */
+  BORROWED_RECORD_UPDATED: 'borrowed_record.updated',
+  /** The day to give back moved (S19a): from and to; the reason stays out. */
+  BORROWED_RECORD_DAY_MOVED: 'borrowed_record.day_moved',
+  /** Recorded by mistake, cancelled (S19a); the reason stays out. */
+  BORROWED_RECORD_CANCELLED: 'borrowed_record.cancelled',
+  /** The last give-back undone (S19a); the reason stays out. */
+  BORROWED_RECORD_GIVE_BACK_UNDONE: 'borrowed_record.give_back_undone',
+  /** A part lost or damaged here undone (S19a); the reason stays out. */
+  BORROWED_RECORD_LOST_OR_DAMAGED_UNDONE:
+    'borrowed_record.lost_or_damaged_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { DocumentsModule } from '../../core/documents/documents.module';
 import { StockModule } from '../stock/stock.module';
+import { BorrowedCorrectionsService } from './borrowed-corrections.service';
 import { BorrowedRecordListService } from './borrowed-record-list.service';
 import { BorrowedRecordsController } from './borrowed-records.controller';
 import { BorrowedRecordsService } from './borrowed-records.service';
@@ -40,6 +41,7 @@ import { TakeBackService } from './take-back.service';
     LentRecordPrintService,
     BorrowedRecordsService,
     BorrowedRecordListService,
+    BorrowedCorrectionsService,
   ],
 })
 export class LoansModule {}

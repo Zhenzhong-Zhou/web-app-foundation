@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { BorrowedRecordDetail } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -163,5 +164,108 @@ describe('RecordBorrowedDialog', () => {
         ],
       },
     ]);
+  });
+
+  it('edits a record with nothing given back, its fields filled in and no day to give back, each line sent with its id and a new one without (S19a)', async () => {
+    const user = userEvent.setup();
+    const changed: unknown[] = [];
+    let saved = 0;
+    server.use(
+      http.patch('/api/v1/borrowed-records/bw-3', async ({ request }) => {
+        changed.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const record: BorrowedRecordDetail = {
+      id: 'bw-3',
+      number: 'BW-000003',
+      status: 'borrowed',
+      partnerId: 'pacific',
+      partnerName: 'Pacific Labs',
+      purpose: 'to_use',
+      contact: null,
+      giveBackBy: '2099-01-15',
+      daysLate: null,
+      theirReference: 'Loan 7731',
+      conditionOnArrival: null,
+      note: null,
+      recordedByName: 'Anika Sharma',
+      createdAt: '2026-11-20T18:00:00.000Z',
+      cancelledAt: null,
+      cancelledByName: null,
+      cancelReason: null,
+      lines: [
+        {
+          id: 'line-1',
+          variantId: null,
+          productId: null,
+          sku: null,
+          description: 'Moisture analyser, model MA-50',
+          lotOrSerial: 'SN 48-2231',
+          locationId: 'location-a',
+          quantity: '1.0000',
+          givenBack: '0.0000',
+          lostOrDamaged: '0.0000',
+          stillHere: '1.0000',
+        },
+      ],
+      settlements: [],
+      dayMoves: [],
+    };
+    renderWithAuth(
+      <MemoryRouter>
+        <RecordBorrowedDialog
+          record={record}
+          onClose={() => undefined}
+          onSaved={async () => {
+            saved += 1;
+          }}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Edit BW-000003' }),
+    ).toBeVisible();
+    expect(screen.queryByLabelText(/Give back by/)).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'What' })).toHaveValue(
+      'Moisture analyser, model MA-50',
+    );
+    await user.clear(screen.getByRole('textbox', { name: 'How many' }));
+    await user.type(screen.getByRole('textbox', { name: 'How many' }), '2');
+    await user.click(screen.getByRole('button', { name: 'Add another line' }));
+    const [, battery] = screen.getAllByRole('textbox', { name: 'What' });
+    await user.type(battery!, 'Spare battery');
+    const [, batteries] = screen.getAllByRole('textbox', { name: 'How many' });
+    await user.type(batteries!, '4');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(saved).toBe(1));
+    expect(changed).toEqual([
+      {
+        partnerId: 'pacific',
+        purpose: 'to_use',
+        contact: '',
+        theirReference: 'Loan 7731',
+        conditionOnArrival: '',
+        note: '',
+        lines: [
+          {
+            id: 'line-1',
+            description: 'Moisture analyser, model MA-50',
+            quantity: '2',
+            lotOrSerial: 'SN 48-2231',
+            locationId: 'location-a',
+          },
+          {
+            description: 'Spare battery',
+            quantity: '4',
+            locationId: 'location-a',
+          },
+        ],
+      },
+    ]);
+    expect(sent).toEqual([]);
   });
 });

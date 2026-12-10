@@ -416,6 +416,26 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.borrowedRecordLostOrDamaged',
     defaultMessage: 'Lost or damaged here',
   }),
+  'borrowed_record.updated': t({
+    id: 'audit.action.borrowedRecordUpdated',
+    defaultMessage: 'Borrowed record changed',
+  }),
+  'borrowed_record.day_moved': t({
+    id: 'audit.action.borrowedRecordDayMoved',
+    defaultMessage: 'Day to give back moved',
+  }),
+  'borrowed_record.cancelled': t({
+    id: 'audit.action.borrowedRecordCancelled',
+    defaultMessage: 'Borrowed record cancelled',
+  }),
+  'borrowed_record.give_back_undone': t({
+    id: 'audit.action.borrowedRecordGiveBackUndone',
+    defaultMessage: 'Give-back undone',
+  }),
+  'borrowed_record.lost_or_damaged_undone': t({
+    id: 'audit.action.borrowedRecordLostOrDamagedUndone',
+    defaultMessage: 'Lost or damaged undone',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',

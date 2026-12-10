@@ -29,6 +29,7 @@ import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { itemName, namesIn } from '../stock/item-name';
 import type {
+  BorrowedRecordDayMove,
   BorrowedRecordDetail,
   BorrowedRecordLine,
   BorrowedRecordSettlement,
@@ -51,7 +52,7 @@ export const NO_SUCH_BORROWED = () =>
   });
 
 /** A line checked, with its item's code as the record keeps it. */
-interface CheckedLine {
+export interface CheckedLine {
   variantId: string | null;
   sku: string | null;
   description: string | null;
@@ -100,16 +101,21 @@ export class BorrowedRecordsService {
         note: string | null;
         recorded_by_name: string;
         created_at: Date;
+        cancelled_at: Date | null;
+        cancelled_by_name: string | null;
+        cancel_reason: string | null;
       }>(sql`
         select b.id, b.number, b.status, b.partner_id,
           p.name as partner_name, b.purpose, b.contact,
           b.give_back_by::text as give_back_by, b.their_reference,
           b.condition_on_arrival, b.note, u.name as recorded_by_name,
-          b.created_at
+          b.created_at, b.cancelled_at, cu.name as cancelled_by_name,
+          b.cancel_reason
         from borrowed_records b
         join partners p
           on p.id = b.partner_id and p.organization_id = ${org}
         join users u on u.id = b.created_by
+        left join users cu on cu.id = b.cancelled_by
         where b.organization_id = ${org}
           and b.id = ${borrowedRecordId}::uuid
       `);
@@ -133,8 +139,12 @@ export class BorrowedRecordsService {
         note: row.note,
         recordedByName: row.recorded_by_name,
         createdAt: new Date(row.created_at),
+        cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
+        cancelledByName: row.cancelled_by_name,
+        cancelReason: row.cancel_reason,
         lines: await linesOf(tx, organizationId, row.id, locale),
         settlements: await settlementsOf(tx, organizationId, row.id),
+        dayMoves: await dayMovesOf(tx, organizationId, row.id),
       };
     });
   }
@@ -295,18 +305,7 @@ export class BorrowedRecordsService {
         )
         .for('update');
       if (!row) throw new NotFoundException(NO_SUCH_BORROWED());
-      if (row.status === 'closed') {
-        throw new ConflictException(
-          t(
-            {
-              id: 'loans.borrowed.closed',
-              defaultMessage:
-                '{number} is closed: nothing of it is still here.',
-            },
-            { number: row.number },
-          ),
-        );
-      }
+      if (row.status !== 'borrowed') throw notBorrowed(row);
       if (
         how.ownerToldOn !== null &&
         how.ownerToldOn > (await todayOf(tx, organizationId))
@@ -401,10 +400,38 @@ export class BorrowedRecordsService {
 }
 
 /**
+ * Why a record that is not borrowed has nothing here to settle, move or
+ * change (R7; S19a): closed, or cancelled.
+ */
+export function notBorrowed(row: {
+  number: string;
+  status: BorrowedRecordStatus;
+}): ConflictException {
+  return new ConflictException(
+    row.status === 'cancelled'
+      ? t(
+          {
+            id: 'loans.borrowed.cancelled',
+            defaultMessage:
+              '{number} is cancelled, so nothing on it is here. Record borrowed goods… records them again.',
+          },
+          { number: row.number },
+        )
+      : t(
+          {
+            id: 'loans.borrowed.closed',
+            defaultMessage: '{number} is closed: nothing of it is still here.',
+          },
+          { number: row.number },
+        ),
+  );
+}
+
+/**
  * The partner whose goods they are: this organization's (400), and in use
  * (409), as a retired partner takes no new orders (ADR-026).
  */
-async function assertOwner(
+export async function assertOwner(
   tx: Transaction,
   organizationId: string,
   partnerId: string,
@@ -445,7 +472,7 @@ async function assertOwner(
  * Each line's item, this organization's (400), with its code kept; or its
  * words where it is none. An item and words both, or neither, is refused.
  */
-async function checkedLines(
+export async function checkedLines(
   tx: Transaction,
   organizationId: string,
   lines: BorrowedRecordLineDto[],
@@ -496,8 +523,9 @@ async function checkedLines(
 
 /**
  * Each line of a record, and how much of it is still here: borrowed less
- * every part settled, given back or lost or damaged, worked out in SQL
- * (ADR-025). Columns id, said (its code or its words) and still_here.
+ * every part settled and still standing, given back or lost or damaged,
+ * worked out in SQL (ADR-025). Columns id, said (its code or its words)
+ * and still_here.
  */
 function stillHereOf(organizationId: string, borrowedRecordId: string) {
   const org = sql`${organizationId}::uuid`;
@@ -505,8 +533,12 @@ function stillHereOf(organizationId: string, borrowedRecordId: string) {
     select l.id, coalesce(l.sku, l.description) as said,
       l.quantity - coalesce((
         select sum(sl.quantity) from borrowed_record_settlement_lines sl
+        join borrowed_record_settlements st
+          on st.id = sl.settlement_id
+          and st.organization_id = ${org}
         where sl.organization_id = ${org}
           and sl.borrowed_record_line_id = l.id
+          and st.undone_at is null
       ), 0) as still_here
     from borrowed_record_lines l
     where l.organization_id = ${org}
@@ -583,7 +615,7 @@ async function nothingHere(
 /**
  * A record's lines as the read sends them, each item named in the
  * reader's language, with what went back, what was lost or damaged, and
- * what is still here.
+ * what is still here, an undone part counting for none.
  */
 async function linesOf(
   tx: Transaction,
@@ -634,6 +666,7 @@ async function linesOf(
         and st.organization_id = ${org}
       where sl.organization_id = ${org}
         and st.borrowed_record_id = ${borrowedRecordId}::uuid
+        and st.undone_at is null
       group by sl.borrowed_record_line_id
     ) s on s.line_id = l.id
     where l.organization_id = ${org}
@@ -661,7 +694,8 @@ async function linesOf(
 
 /**
  * Each part of the record settled, the last first (R7, E6): its History,
- * with what happened, which the audit payload never carries (ADR-018).
+ * with what happened, which the audit payload never carries (ADR-018), and
+ * each undo with why (S19a).
  */
 async function settlementsOf(
   tx: Transaction,
@@ -676,15 +710,20 @@ async function settlementsOf(
     owner_told_on: string | null;
     created_at: Date;
     recorded_by_name: string;
+    undone_at: Date | null;
+    undone_by_name: string | null;
+    undo_reason: string | null;
     line_id: string;
     quantity: string;
   }>(sql`
     select st.id, st.outcome, st.what_happened,
       st.owner_told_on::text as owner_told_on, st.created_at,
-      u.name as recorded_by_name,
+      u.name as recorded_by_name, st.undone_at,
+      uu.name as undone_by_name, st.undo_reason,
       sl.borrowed_record_line_id as line_id, sl.quantity::text as quantity
     from borrowed_record_settlements st
     join users u on u.id = st.recorded_by
+    left join users uu on uu.id = st.undone_by
     join borrowed_record_settlement_lines sl
       on sl.settlement_id = st.id
       and sl.organization_id = ${org}
@@ -705,10 +744,43 @@ async function settlementsOf(
         recordedAt: new Date(row.created_at),
         recordedByName: row.recorded_by_name,
         lines: [],
+        undoneAt: row.undone_at && new Date(row.undone_at),
+        undoneByName: row.undone_by_name,
+        undoReason: row.undo_reason,
       };
       settlements.push(settlement);
     }
     settlement.lines.push({ lineId: row.line_id, quantity: row.quantity });
   }
   return settlements;
+}
+
+/** Each Move the day… of a record, the first first (S19a): its History. */
+async function dayMovesOf(
+  tx: Transaction,
+  organizationId: string,
+  borrowedRecordId: string,
+): Promise<BorrowedRecordDayMove[]> {
+  const { rows } = await tx.execute<{
+    from_day: string;
+    to_day: string;
+    reason: string;
+    moved_by_name: string;
+    created_at: Date;
+  }>(sql`
+    select dm.from_day::text as from_day, dm.to_day::text as to_day,
+      dm.reason, u.name as moved_by_name, dm.created_at
+    from borrowed_record_day_moves dm
+    join users u on u.id = dm.moved_by
+    where dm.organization_id = ${organizationId}::uuid
+      and dm.borrowed_record_id = ${borrowedRecordId}::uuid
+    order by dm.id
+  `);
+  return rows.map((row) => ({
+    fromDay: row.from_day,
+    toDay: row.to_day,
+    reason: row.reason,
+    movedByName: row.moved_by_name,
+    movedAt: new Date(row.created_at),
+  }));
 }

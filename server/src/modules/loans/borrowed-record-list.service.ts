@@ -47,6 +47,7 @@ type ListRow = {
   purpose: BorrowedPurpose;
   give_back_by: string;
   created_at: Date;
+  day_moves: number;
   line_count: number;
   quantities: BorrowedRecordQuantity[];
 };
@@ -57,8 +58,8 @@ const PAGE_SIZE = 50;
 /**
  * The tab's one order, the longest late first (ADR-099, R7, as R6):
  * borrowed, by the day to give back, so the longest late lead and the
- * soonest due follow; then closed, the latest recorded first; the id
- * breaking ties. Each part never null, so the cursor compares part by
+ * soonest due follow; then closed and cancelled, the latest recorded
+ * first; the id breaking ties. Each part never null, so the cursor compares part by
  * part (sorted-page.ts).
  */
 const KEYS: KeyPart[] = [
@@ -144,6 +145,11 @@ export class BorrowedRecordListService {
               p.name as partner_name, b.purpose,
               b.give_back_by::text as give_back_by, b.created_at,
               (
+                select count(*)::int from borrowed_record_day_moves dm
+                where dm.organization_id = ${org}
+                  and dm.borrowed_record_id = b.id
+              ) as day_moves,
+              (
                 select count(*)::int from borrowed_record_lines l
                 where l.organization_id = ${org}
                   and l.borrowed_record_id = b.id
@@ -160,8 +166,12 @@ export class BorrowedRecordListService {
                     sum(l.quantity - coalesce((
                       select sum(sl.quantity)
                       from borrowed_record_settlement_lines sl
+                      join borrowed_record_settlements st
+                        on st.id = sl.settlement_id
+                        and st.organization_id = ${org}
                       where sl.organization_id = ${org}
                         and sl.borrowed_record_line_id = l.id
+                        and st.undone_at is null
                     ), 0)) as still
                   from borrowed_record_lines l
                   left join product_variants pv
@@ -194,6 +204,7 @@ export class BorrowedRecordListService {
             purpose: row.purpose,
             giveBackBy: row.give_back_by,
             daysLate: daysLateToGiveBack(row.status, row.give_back_by, today),
+            dayMoves: row.day_moves,
             quantities: row.quantities,
             lineCount: row.line_count,
             recordedOn: dayIn(timeZone, row.created_at),
@@ -225,6 +236,7 @@ async function countsOf(
       count(*) filter (where ${dueSoonBorrowed(today)})::int as soon,
       count(*) filter (where b.status = 'borrowed')::int as borrowed,
       count(*) filter (where b.status = 'closed')::int as closed,
+      count(*) filter (where b.status = 'cancelled')::int as cancelled,
       count(*)::int as "all"
     from borrowed_records b
     where ${sql.join(kept, sql` and `)}

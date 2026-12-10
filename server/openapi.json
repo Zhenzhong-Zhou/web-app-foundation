@@ -1000,6 +1000,11 @@
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1214,6 +1219,11 @@
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1809,6 +1819,11 @@
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -2023,6 +2038,11 @@
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -12221,7 +12241,8 @@
               "type": "string",
               "enum": [
                 "borrowed",
-                "closed"
+                "closed",
+                "cancelled"
               ]
             }
           },
@@ -12363,7 +12384,8 @@
               "type": "string",
               "enum": [
                 "borrowed",
-                "closed"
+                "closed",
+                "cancelled"
               ]
             }
           },
@@ -12471,6 +12493,37 @@
         "tags": [
           "BorrowedRecords"
         ]
+      },
+      "patch": {
+        "operationId": "BorrowedRecordsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBorrowedRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
       }
     },
     "/v1/borrowed-records/{id}/give-back": {
@@ -12525,6 +12578,138 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LostOrDamagedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/move-day": {
+      "post": {
+        "operationId": "BorrowedRecordsController_moveDay_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveGiveBackDayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/cancel": {
+      "post": {
+        "operationId": "BorrowedRecordsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBorrowedRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/undo-give-back": {
+      "post": {
+        "operationId": "BorrowedRecordsController_undoGiveBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoSettlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/undo-lost-or-damaged": {
+      "post": {
+        "operationId": "BorrowedRecordsController_undoLostOrDamaged_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoSettlementDto"
               }
             }
           }
@@ -31872,7 +32057,8 @@
           "status": {
             "enum": [
               "borrowed",
-              "closed"
+              "closed",
+              "cancelled"
             ],
             "type": "string"
           },
@@ -31906,6 +32092,9 @@
               "null"
             ]
           },
+          "dayMoves": {
+            "type": "number"
+          },
           "quantities": {
             "type": "array",
             "items": {
@@ -31932,6 +32121,7 @@
           "partnerName",
           "giveBackBy",
           "daysLate",
+          "dayMoves",
           "quantities",
           "lineCount",
           "recordedOn",
@@ -31953,6 +32143,9 @@
           "closed": {
             "type": "number"
           },
+          "cancelled": {
+            "type": "number"
+          },
           "all": {
             "type": "number"
           }
@@ -31962,6 +32155,7 @@
           "soon",
           "borrowed",
           "closed",
+          "cancelled",
           "all"
         ]
       },
@@ -32112,6 +32306,25 @@
             "items": {
               "$ref": "#/components/schemas/BorrowedRecordSettlementLine"
             }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoReason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -32121,7 +32334,38 @@
           "ownerToldOn",
           "recordedAt",
           "recordedByName",
-          "lines"
+          "lines",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "BorrowedRecordDayMove": {
+        "type": "object",
+        "properties": {
+          "fromDay": {
+            "type": "string"
+          },
+          "toDay": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "movedByName": {
+            "type": "string"
+          },
+          "movedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDay",
+          "toDay",
+          "reason",
+          "movedByName",
+          "movedAt"
         ]
       },
       "BorrowedRecordDetail": {
@@ -32130,7 +32374,8 @@
           "status": {
             "enum": [
               "borrowed",
-              "closed"
+              "closed",
+              "cancelled"
             ],
             "type": "string"
           },
@@ -32195,6 +32440,25 @@
             "format": "date-time",
             "type": "string"
           },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -32205,6 +32469,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BorrowedRecordSettlement"
+            }
+          },
+          "dayMoves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordDayMove"
             }
           }
         },
@@ -32223,8 +32493,12 @@
           "note",
           "recordedByName",
           "createdAt",
+          "cancelledAt",
+          "cancelledByName",
+          "cancelReason",
           "lines",
-          "settlements"
+          "settlements",
+          "dayMoves"
         ]
       },
       "BorrowedRecordEnvelope": {
@@ -32373,6 +32647,128 @@
           "lines",
           "whatHappened",
           "ownerToldOn"
+        ]
+      },
+      "BorrowedRecordEditLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "quantity",
+          "locationId"
+        ]
+      },
+      "UpdateBorrowedRecordDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "conditionOnArrival": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordEditLineDto"
+            }
+          }
+        }
+      },
+      "MoveGiveBackDayDto": {
+        "type": "object",
+        "properties": {
+          "giveBackBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "giveBackBy",
+          "reason"
+        ]
+      },
+      "CancelBorrowedRecordDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "UndoSettlementDto": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "settlementId",
+          "reason"
         ]
       },
       "Health": {
@@ -32611,6 +33007,11 @@
           "borrowed_record.created",
           "borrowed_record.given_back",
           "borrowed_record.lost_or_damaged",
+          "borrowed_record.updated",
+          "borrowed_record.day_moved",
+          "borrowed_record.cancelled",
+          "borrowed_record.give_back_undone",
+          "borrowed_record.lost_or_damaged_undone",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",

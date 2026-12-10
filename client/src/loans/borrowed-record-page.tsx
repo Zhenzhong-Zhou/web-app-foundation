@@ -13,8 +13,8 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { useMemo, useRef, useState } from 'react';
-import { defineMessages, useIntl } from 'react-intl';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 
 import { WhomToAskRead } from '../account/whom-to-ask';
@@ -22,6 +22,7 @@ import type {
   BorrowedRecordDetail,
   BorrowedRecordEnvelope,
   BorrowedRecordLine,
+  BorrowedRecordSettlement,
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
@@ -41,7 +42,10 @@ import { useFocusEach, useFocusWhen } from '../lib/use-focus-when';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
-import { LateChip } from './late';
+import { BorrowedMoveDayDialog } from './borrowed-move-day-dialog';
+import { LateChip, Moved } from './late';
+import { UndoDialog } from './lent-record-dialogs';
+import { RecordBorrowedDialog } from './record-borrowed-dialog';
 import { SettleDialog, type Settling } from './settle-dialog';
 import { borrowedPurposeWord, borrowedStatusWord } from './words';
 
@@ -72,6 +76,10 @@ const NO_LOST = defineMessages({
   },
 });
 
+/** A correction the page opens over itself, one at a time (S19a). */
+type Correcting =
+  'edit' | 'moveDay' | 'cancel' | 'undoGiveBack' | 'undoLostOrDamaged';
+
 /**
  * One borrowed record (ADR-099, R7; v1's fifth board, the middle):
  * another party's goods kept here, never in stock (Q2a). Its status and,
@@ -82,7 +90,13 @@ const NO_LOST = defineMessages({
  * here and is still here, its lot or serial and where it is kept; and
  * History. While borrowed, Give back… for whoever moves stock, and under
  * More, Lost or damaged here… for whoever corrects counts (A3); a role
- * without either is told whom to ask (#851).
+ * without either is told whom to ask (#851). Under More too, the v5
+ * board's corrections (S19a), each in History: Edit… and Move the day…
+ * while borrowed; Undo the last give-back and Undo lost or damaged, each
+ * naming what it undoes, on a closed record too; and Cancel record…,
+ * greyed with its reason once something stands given back or lost. Each
+ * undo and Cancel ask why first. Undo lost or damaged is stock.adjust's,
+ * the rest stock.move's.
  */
 export function BorrowedRecordPage() {
   const intl = useIntl();
@@ -96,6 +110,7 @@ export function BorrowedRecordPage() {
   useRecordOpened('borrowedRecord', id, record !== null);
   const showSkeleton = useDelayedFlag(loading);
   const [settling, setSettling] = useState<Settling | null>(null);
+  const [correcting, setCorrecting] = useState<Correcting | null>(null);
 
   // Just recorded: focus on its title, where the page begins (ADR-099's
   // table, Record borrowed goods' row); after each save, the same.
@@ -136,12 +151,39 @@ export function BorrowedRecordPage() {
   /** After a save: the dialog closes, then the page reads again at its title. */
   async function settled() {
     setSettling(null);
+    setCorrecting(null);
     await reload();
     setLanded((count) => count + 1);
   }
 
-  const more: MoreAction[] =
-    borrowed && canAdjust
+  // The last give-back still standing, and the last lost or damaged: what
+  // each undo names (the settlements come the last first).
+  const standing = record.settlements.filter((part) => !part.undoneAt);
+  const lastGiveBack =
+    standing.find((part) => part.outcome === 'given_back') ?? null;
+  const lastLost =
+    standing.find((part) => part.outcome === 'lost_or_damaged') ?? null;
+
+  const more: MoreAction[] = [
+    ...(borrowed && canMove
+      ? [
+          {
+            label: intl.formatMessage({
+              id: 'loans.borrowed.edit.open',
+              defaultMessage: 'Edit…',
+            }),
+            onSelect: () => setCorrecting('edit'),
+          },
+          {
+            label: intl.formatMessage({
+              id: 'loans.moveDay.open',
+              defaultMessage: 'Move the day…',
+            }),
+            onSelect: () => setCorrecting('moveDay'),
+          },
+        ]
+      : []),
+    ...(borrowed && canAdjust
       ? [
           {
             label: intl.formatMessage({
@@ -151,7 +193,49 @@ export function BorrowedRecordPage() {
             onSelect: () => setSettling('lostOrDamaged'),
           },
         ]
-      : [];
+      : []),
+    ...(lastGiveBack && canMove
+      ? [
+          {
+            label: intl.formatMessage(UNDO.giveBack),
+            detail: undoneWhat(lastGiveBack, record, intl),
+            onSelect: () => setCorrecting('undoGiveBack'),
+          },
+        ]
+      : []),
+    ...(lastLost && canAdjust
+      ? [
+          {
+            label: intl.formatMessage(UNDO.lost),
+            detail: undoneWhat(lastLost, record, intl),
+            onSelect: () => setCorrecting('undoLostOrDamaged'),
+          },
+        ]
+      : []),
+    ...(record.status !== 'cancelled' && canMove
+      ? [
+          {
+            label: intl.formatMessage({
+              id: 'loans.borrowed.cancel.open',
+              defaultMessage: 'Cancel record…',
+            }),
+            onSelect: () => setCorrecting('cancel'),
+            // Greyed with its reason, as the v5 board draws it.
+            unavailable:
+              standing.length > 0
+                ? intl.formatMessage(
+                    {
+                      id: 'loans.borrowed.cancel.unavailable',
+                      defaultMessage:
+                        '{given, select, yes {Not after anything is given back} other {Not after anything is lost or damaged}}',
+                    },
+                    { given: lastGiveBack ? 'yes' : 'no' },
+                  )
+                : undefined,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <Stack spacing={3}>
@@ -198,7 +282,167 @@ export function BorrowedRecordPage() {
           onSettled={settled}
         />
       )}
+      {correcting === 'edit' && (
+        <RecordBorrowedDialog
+          record={record}
+          onClose={() => setCorrecting(null)}
+          onSaved={settled}
+        />
+      )}
+      {correcting === 'moveDay' && (
+        <BorrowedMoveDayDialog
+          record={record}
+          onClose={() => setCorrecting(null)}
+          onMoved={settled}
+        />
+      )}
+      {correcting === 'cancel' && (
+        <UndoDialog
+          title={intl.formatMessage(
+            { id: 'loans.cancel.title', defaultMessage: 'Cancel {number}?' },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage({
+            id: 'loans.borrowed.cancel.notice',
+            defaultMessage:
+              'Nothing on it is given back or lost. It stays on record, marked cancelled.',
+          })}
+          label={intl.formatMessage({
+            id: 'loans.borrowed.cancel.action',
+            defaultMessage: 'Cancel record',
+          })}
+          path={`/borrowed-records/${record.id}/cancel`}
+          success={intl.formatMessage(
+            { id: 'loans.cancelled', defaultMessage: '{number} cancelled' },
+            { number: record.number },
+          )}
+          words={{
+            missing: intl.formatMessage({
+              id: 'loans.borrowed.cancel.reasonMissing',
+              defaultMessage: 'Say why it is cancelled.',
+            }),
+            pending: intl.formatMessage({
+              id: 'loans.cancel.pending',
+              defaultMessage: 'Cancelling…',
+            }),
+            keep: intl.formatMessage({
+              id: 'loans.borrowed.cancel.keep',
+              defaultMessage: 'Keep the record',
+            }),
+          }}
+          onClose={() => setCorrecting(null)}
+          onUndone={settled}
+        />
+      )}
+      {correcting === 'undoGiveBack' && lastGiveBack && (
+        <UndoDialog
+          title={intl.formatMessage(
+            {
+              id: 'loans.undoGiveBack.title',
+              defaultMessage: 'Undo the last give-back · {number}',
+            },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage(
+            {
+              id: 'loans.undoGiveBack.notice',
+              defaultMessage:
+                '{what} count as here again, and Still here reads as before. Give back… then records it again.',
+            },
+            { what: undoneWhat(lastGiveBack, record, intl) },
+          )}
+          label={intl.formatMessage(UNDO.giveBack)}
+          path={`/borrowed-records/${record.id}/undo-give-back`}
+          body={{ settlementId: lastGiveBack.id }}
+          success={intl.formatMessage({
+            id: 'loans.undoGiveBack.done',
+            defaultMessage: 'Give-back undone. The goods count as here again.',
+          })}
+          onClose={() => setCorrecting(null)}
+          onUndone={settled}
+        />
+      )}
+      {correcting === 'undoLostOrDamaged' && lastLost && (
+        <UndoDialog
+          title={intl.formatMessage(
+            {
+              id: 'loans.undoLost.title',
+              defaultMessage: 'Undo lost or damaged · {number}',
+            },
+            { number: record.number },
+          )}
+          notice={intl.formatMessage(
+            {
+              id: 'loans.undoLost.notice',
+              defaultMessage:
+                '{what} count as here again, and Still here reads as before. What happened stays in History.',
+            },
+            { what: undoneWhat(lastLost, record, intl) },
+          )}
+          label={intl.formatMessage(UNDO.lost)}
+          path={`/borrowed-records/${record.id}/undo-lost-or-damaged`}
+          body={{ settlementId: lastLost.id }}
+          success={intl.formatMessage({
+            id: 'loans.undoLost.done',
+            defaultMessage:
+              'Lost or damaged undone. The goods count as here again.',
+          })}
+          onClose={() => setCorrecting(null)}
+          onUndone={settled}
+        />
+      )}
     </Stack>
+  );
+}
+
+/** The two undos' names, in the menu and on their buttons (the v5 board). */
+const UNDO = defineMessages({
+  giveBack: {
+    id: 'loans.undoGiveBack.action',
+    defaultMessage: 'Undo the last give-back',
+  },
+  lost: {
+    id: 'loans.undoLost.action',
+    defaultMessage: 'Undo lost or damaged',
+  },
+});
+
+/** The code or the words of each line a part settled, and how many. */
+function partWhat(
+  part: BorrowedRecordSettlement,
+  record: BorrowedRecordDetail,
+  intl: IntlShape,
+): string {
+  const said = new Map(record.lines.map((line) => [line.id, line]));
+  return intl.formatList(
+    part.lines.map((each) => {
+      const line = said.get(each.lineId);
+      return intl.formatMessage(
+        { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
+        {
+          quantity: displayQuantity(each.quantity),
+          what: line?.sku ?? line?.description ?? NO_VALUE,
+        },
+      );
+    }),
+  );
+}
+
+/**
+ * What a give-back or a lost or damaged part settled, as its undo names
+ * it: "Dec 8, 2026, 1 of Moisture analyser, model MA-50".
+ */
+function undoneWhat(
+  part: BorrowedRecordSettlement,
+  record: BorrowedRecordDetail,
+  intl: IntlShape,
+): string {
+  return intl.formatMessage(
+    { id: 'loans.undo.what', defaultMessage: '{date}, {what}' },
+    {
+      date: formatDay(organizationDayOf(part.recordedAt)),
+      what: partWhat(part, record, intl),
+    },
   );
 }
 
@@ -266,6 +510,7 @@ function Fields({ record }: { record: BorrowedRecordDetail }) {
           <>
             {formatDay(record.giveBackBy)}
             <LateChip days={record.daysLate} />
+            <Moved times={record.dayMoves.length} />
           </>
         }
       />
@@ -432,13 +677,13 @@ function WhatCell({
 
 /**
  * History: recorded, each part given back, and each lost or damaged here
- * with what happened and the day the owner was told; the newest first,
- * each with its day and whoever did it.
+ * with what happened and the day the owner was told; each Move the day…,
+ * each undo and a cancel with why (S19a); the newest first, each with its
+ * day and whoever did it.
  */
 function History({ record }: { record: BorrowedRecordDetail }) {
   const intl = useIntl();
-  const said = new Map(record.lines.map((line) => [line.id, line]));
-  const entries = [
+  const entries: { key: string; at: Date | string; text: ReactNode }[] = [
     {
       key: 'recorded',
       at: record.createdAt,
@@ -447,49 +692,92 @@ function History({ record }: { record: BorrowedRecordDetail }) {
         { name: record.recordedByName },
       ),
     },
-    ...record.settlements.map((settlement) => {
-      const what = intl.formatList(
-        settlement.lines.map((part) => {
-          const line = said.get(part.lineId);
-          return intl.formatMessage(
-            { id: 'loans.undo.pile', defaultMessage: '{quantity} of {what}' },
-            {
-              quantity: displayQuantity(part.quantity),
-              what: line?.sku ?? line?.description ?? NO_VALUE,
-            },
-          );
-        }),
-      );
-      return {
-        key: settlement.id,
-        at: settlement.recordedAt,
-        text:
-          settlement.outcome === 'lost_or_damaged'
-            ? intl.formatMessage(
-                {
-                  id: 'loans.history.lostOrDamaged',
-                  defaultMessage:
-                    'Lost or damaged here, {what}: “{happened}”; owner told {told} · {name}',
-                },
-                {
-                  what,
-                  happened: settlement.whatHappened ?? '',
-                  told: settlement.ownerToldOn
-                    ? formatDay(settlement.ownerToldOn)
-                    : NO_VALUE,
-                  name: settlement.recordedByName,
-                },
-              )
-            : intl.formatMessage(
-                {
-                  id: 'loans.history.gaveBack',
-                  defaultMessage: 'Gave back {what} · {name}',
-                },
-                { what, name: settlement.recordedByName },
-              ),
-      };
-    }),
   ];
+  for (const settlement of record.settlements) {
+    const what = partWhat(settlement, record, intl);
+    entries.push({
+      key: settlement.id,
+      at: settlement.recordedAt,
+      text:
+        settlement.outcome === 'lost_or_damaged'
+          ? intl.formatMessage(
+              {
+                id: 'loans.history.lostOrDamaged',
+                defaultMessage:
+                  'Lost or damaged here, {what}: “{happened}”; owner told {told} · {name}',
+              },
+              {
+                what,
+                happened: settlement.whatHappened ?? '',
+                told: settlement.ownerToldOn
+                  ? formatDay(settlement.ownerToldOn)
+                  : NO_VALUE,
+                name: settlement.recordedByName,
+              },
+            )
+          : intl.formatMessage(
+              {
+                id: 'loans.history.gaveBack',
+                defaultMessage: 'Gave back {what} · {name}',
+              },
+              { what, name: settlement.recordedByName },
+            ),
+    });
+    if (settlement.undoneAt) {
+      entries.push({
+        key: `undone-${settlement.id}`,
+        at: settlement.undoneAt,
+        text: intl.formatMessage(
+          {
+            id: 'loans.history.settlementUndone',
+            defaultMessage:
+              '{outcome, select, lost_or_damaged {Lost or damaged undone} other {Give-back undone}}, {what}: “{reason}” · {name}',
+          },
+          {
+            outcome: settlement.outcome,
+            what,
+            reason: settlement.undoReason ?? '',
+            name: settlement.undoneByName ?? NO_VALUE,
+          },
+        ),
+      });
+    }
+  }
+  record.dayMoves.forEach((move, index) =>
+    entries.push({
+      key: `move-${index}`,
+      at: move.movedAt,
+      text: intl.formatMessage(
+        {
+          id: 'loans.history.giveBackMoved',
+          defaultMessage:
+            'Give back by moved from {from} to {to}: “{reason}” · {name}',
+        },
+        {
+          from: formatDay(move.fromDay),
+          to: formatDay(move.toDay),
+          reason: move.reason,
+          name: move.movedByName,
+        },
+      ),
+    }),
+  );
+  if (record.cancelledAt) {
+    entries.push({
+      key: 'cancelled',
+      at: record.cancelledAt,
+      text: intl.formatMessage(
+        {
+          id: 'loans.history.cancelledWhy',
+          defaultMessage: 'Cancelled: “{reason}” · {name}',
+        },
+        {
+          reason: record.cancelReason ?? '',
+          name: record.cancelledByName ?? NO_VALUE,
+        },
+      ),
+    });
+  }
   entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
   return (

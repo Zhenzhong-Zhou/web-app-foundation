@@ -608,10 +608,71 @@ file is kept is in the [README](README.md).
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "gives back part of a line, more than is still here refused at its quantity and nothing sent, then reads the record again at its title (R7; the table’s Give back row)" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "records goods lost or damaged here under More, asking what happened and the day the owner was told, each refused at its field first (R7, E6; the table’s Lost or damaged row)" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "offers no Give back… without stock.move and no Lost or damaged here without stock.adjust, each saying whom to ask (A3, #851)"
+- **Edit… changes a borrowed record while it is borrowed.** While
+  nothing stands given back or lost, whose, why, the condition on
+  arrival, their reference, the contact, the note and the lines, held to
+  Record's rules; a line kept keeps its id, so its undone parts still
+  name it. Once something stands given back or lost, the contact, their
+  reference and the note alone, the rest refused saying to undo it
+  first; closed or cancelled, nothing. The day to give back changes by
+  Move the day… alone. The condition, the contact and the note stay out
+  of the Activity log, the lines named as items.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "changes every field and the lines while nothing stands given back or lost, a line kept by its id; after a give-back, the contact, their reference and the note alone; closed, nothing; and no stock row, count or value changes (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "refuses a line changed after a part is lost or damaged, in its own words (S19a)"
+- **Move the day… moves the day to give back** to today or later, never
+  the day it has, with why kept in History and how often it moved on the
+  list; refused once the record is closed or cancelled. Late, Home's
+  Borrowed tile and the tab's Late follow the new day.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "moves the day to give back with why, counted on the list and kept in History; a day past, the same day, or a record closed or cancelled refused; late, Home’s tile and the tab’s Late follow the new day (R7 as R6, E8; S19a)"
+- **Cancel record… asks why, and only while nothing stands given back
+  or lost:** after a give-back it is refused with "Something has been
+  given back on {record}. Undo it first.", after lost or damaged in its
+  own words. A cancelled record stays on record with who, when and why,
+  leaves the Borrowed tile and the Borrowed filter for Cancelled, and
+  refuses Give back, Lost or damaged here, Edit, Move the day and a
+  second cancel. Why stays out of the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "cancels with why while nothing stands given back or lost: refused after a give-back in the board’s words, allowed once it is undone; a cancelled record is out of the tile and the tab’s Borrowed, and refuses a give-back, a move and a second cancel (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "refuses a cancel after a part lost or damaged here, in its own words (S19a)"
+- **Undo the last give-back and Undo lost or damaged each ask why.** A
+  give-back is undone only while it is the last standing, the one the
+  page showed; lost or damaged, the part the page showed, while it
+  stands. Each puts its goods back in Still here and a closed record
+  back to Borrowed, keeps the part with who undid it, when and why, and
+  is refused once undone; two undos sent at once undo it once. Why stays
+  out of the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes the last give-back only, with why, Still here and the status as before it, a closed record borrowed again and back on the tile; an earlier one, one undone and none refused (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes lost or damaged with why, its goods here again and a closed record borrowed again; a give-back after it does not stop it; one undone refused (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes one give-back once when two undos are sent at once (S19a)"
+- **A borrowed record's More holds its corrections,** as the v5 board
+  draws it: Edit… and Move the day… while borrowed; Undo the last
+  give-back and Undo lost or damaged, each naming the day and what it
+  undoes, on a closed record too; and Cancel record…, greyed with "Not
+  after anything is given back" once something stands given back or
+  lost. Each undo and Cancel record… ask why at its field before
+  anything is sent; Move the day… refuses no day, a day past or the day
+  it has, and no why, at their fields. Edit… opens filled in, without
+  Give back by, and once something stands given back or lost offers the
+  contact, their reference and the note alone, saying why. After each,
+  the page reads the record again at its number, History naming the
+  move, the undo or the cancel with why. Undo lost or damaged is for
+  whoever corrects counts, the rest for whoever moves stock.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "offers under More Edit…, Move the day…, Undo the last give-back naming what it undoes and Cancel record… greyed with its reason; Undo lost or damaged only with stock.adjust (S19a; the v5 board)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "moves the day to give back, the day and why refused at their fields first, nothing sent, then reads the record again with the move in History (R7 as R6; S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "undoes the last give-back asking why first, naming it, then reads the record again with the undo in History (S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "edits only the contact, their reference and the note once something is given back, saying why, the rest left out of what is sent (S19a)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "edits a record with nothing given back, its fields filled in and no day to give back, each line sent with its id and a new one without (S19a)" ·
+  [test](../../client/e2e/borrowed-corrections.spec.ts) "a borrowed record’s More: the last give-back undone with why, the day moved, then the record cancelled with why (S19a)" ·
+  MC-4629 · MC-4630 · MC-4631
 - **Late is a borrowed record past its day to give back,** as a lent
   record is: late the day after, never on it, and only while something
   is still here. The Borrowed tab's list puts the longest late first,
-  then the soonest due, then the closed; Late, Due to give back within 7
+  then the soonest due, then the closed and the cancelled; Late, Due to give back within 7
   days and each status count with why, the day recorded and the search
   kept. The search finds a record by its number or the owner's, the
   owner, an item on it, a line's words and its lot or serial; the export
@@ -632,10 +693,12 @@ file is kept is in the [README](README.md).
   [test](../../server/test/borrowed-records.e2e-spec.ts) "remembers a borrowed record opened, named by its number and its owner, for whoever may still see it; the Activity log names it the same way (A3)" ·
   [test](../../client/src/home/recent-card.test.tsx) "holds a borrowed record opened, its owner first, its number and kind after" ·
   MC-4607
-- **Seeing them is stock.view; recording and giving back, stock.move;
-  Lost or damaged here, stock.adjust,** as a lent record's close.
+- **Seeing them is stock.view; recording, giving back, Edit…, Move the
+  day…, Cancel record… and Undo the last give-back, stock.move; Lost or
+  damaged here and its undo, stock.adjust,** as a lent record's close.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
-  [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)"
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "is changed, moved, cancelled and a give-back undone with stock.move; lost or damaged undone with stock.adjust; never across organizations (A3)"
 
 ## A code's figures
 

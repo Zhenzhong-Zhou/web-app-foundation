@@ -492,6 +492,7 @@ describe('Borrowed records (e2e)', () => {
       soon: 1,
       borrowed: 4,
       closed: 1,
+      cancelled: 0,
       all: 5,
     });
     // Quantities by unit, lines of words with none, never added.
@@ -518,6 +519,7 @@ describe('Borrowed records (e2e)', () => {
       soon: 0,
       borrowed: 0,
       closed: 1,
+      cancelled: 0,
       all: 1,
     });
     // The day recorded: all of them today.

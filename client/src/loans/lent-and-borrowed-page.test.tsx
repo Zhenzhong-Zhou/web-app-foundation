@@ -75,6 +75,7 @@ const BORROWED: BorrowedRecordSummary = {
   partnerName: 'Pacific Labs',
   giveBackBy: '2026-12-01',
   daysLate: 8,
+  dayMoves: 0,
   quantities: [
     { unitOfMeasure: null, quantity: '1.0000', stillHere: '1.0000' },
   ],
@@ -88,6 +89,7 @@ const BORROWED_COUNTS: BorrowedRecordCounts = {
   soon: 0,
   borrowed: 1,
   closed: 0,
+  cancelled: 0,
   all: 1,
 };
 

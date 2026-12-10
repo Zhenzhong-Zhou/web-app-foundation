@@ -4854,7 +4854,7 @@ export type BorrowedRecordQuantity = {
 };
 
 export type BorrowedRecordSummary = {
-  status: 'borrowed' | 'closed';
+  status: 'borrowed' | 'closed' | 'cancelled';
   purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
   id: string;
   number: string;
@@ -4862,6 +4862,7 @@ export type BorrowedRecordSummary = {
   partnerName: string;
   giveBackBy: string;
   daysLate: number | null;
+  dayMoves: number;
   quantities: Array<BorrowedRecordQuantity>;
   lineCount: number;
   recordedOn: string;
@@ -4873,6 +4874,7 @@ export type BorrowedRecordCounts = {
   soon: number;
   borrowed: number;
   closed: number;
+  cancelled: number;
   all: number;
 };
 
@@ -4909,10 +4911,21 @@ export type BorrowedRecordSettlement = {
   recordedAt: string;
   recordedByName: string;
   lines: Array<BorrowedRecordSettlementLine>;
+  undoneAt: string | null;
+  undoneByName: string | null;
+  undoReason: string | null;
+};
+
+export type BorrowedRecordDayMove = {
+  fromDay: string;
+  toDay: string;
+  reason: string;
+  movedByName: string;
+  movedAt: string;
 };
 
 export type BorrowedRecordDetail = {
-  status: 'borrowed' | 'closed';
+  status: 'borrowed' | 'closed' | 'cancelled';
   purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
   id: string;
   number: string;
@@ -4926,8 +4939,12 @@ export type BorrowedRecordDetail = {
   note: string | null;
   recordedByName: string;
   createdAt: string;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+  cancelReason: string | null;
   lines: Array<BorrowedRecordLine>;
   settlements: Array<BorrowedRecordSettlement>;
+  dayMoves: Array<BorrowedRecordDayMove>;
 };
 
 export type BorrowedRecordEnvelope = {
@@ -4966,6 +4983,39 @@ export type LostOrDamagedDto = {
   lines: Array<BorrowedPartDto>;
   whatHappened: string;
   ownerToldOn: string;
+};
+
+export type BorrowedRecordEditLineDto = {
+  variantId?: string;
+  description?: string;
+  quantity: string;
+  lotOrSerial?: string;
+  locationId: string;
+  id?: string;
+};
+
+export type UpdateBorrowedRecordDto = {
+  partnerId?: string;
+  purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  contact?: string;
+  theirReference?: string;
+  conditionOnArrival?: string;
+  note?: string;
+  lines?: Array<BorrowedRecordEditLineDto>;
+};
+
+export type MoveGiveBackDayDto = {
+  giveBackBy: string;
+  reason: string;
+};
+
+export type CancelBorrowedRecordDto = {
+  reason: string;
+};
+
+export type UndoSettlementDto = {
+  settlementId: string;
+  reason: string;
 };
 
 export type Health = {
@@ -5168,6 +5218,12 @@ export const AuditAction = {
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
   BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
+  BORROWED_RECORD_UPDATED: 'borrowed_record.updated',
+  BORROWED_RECORD_DAY_MOVED: 'borrowed_record.day_moved',
+  BORROWED_RECORD_CANCELLED: 'borrowed_record.cancelled',
+  BORROWED_RECORD_GIVE_BACK_UNDONE: 'borrowed_record.give_back_undone',
+  BORROWED_RECORD_LOST_OR_DAMAGED_UNDONE:
+    'borrowed_record.lost_or_damaged_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -5872,6 +5928,11 @@ export type AuditControllerListV1Data = {
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6016,6 +6077,11 @@ export type AuditControllerExportAuditV1Data = {
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6372,6 +6438,11 @@ export type WorkControllerActivityV1Data = {
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6516,6 +6587,11 @@ export type WorkControllerExportActivityV1Data = {
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -10507,7 +10583,7 @@ export type BorrowedRecordsControllerListRecordsV1Data = {
   query?: {
     search?: string;
     due?: 'late' | 'soon';
-    status?: 'borrowed' | 'closed';
+    status?: 'borrowed' | 'closed' | 'cancelled';
     purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
     from?: string;
     to?: string;
@@ -10550,7 +10626,7 @@ export type BorrowedRecordsControllerExportRecordsV1Data = {
   query?: {
     search?: string;
     due?: 'late' | 'soon';
-    status?: 'borrowed' | 'closed';
+    status?: 'borrowed' | 'closed' | 'cancelled';
     purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
     from?: string;
     to?: string;
@@ -10583,6 +10659,22 @@ export type BorrowedRecordsControllerGetV1Responses = {
 export type BorrowedRecordsControllerGetV1Response =
   BorrowedRecordsControllerGetV1Responses[keyof BorrowedRecordsControllerGetV1Responses];
 
+export type BorrowedRecordsControllerUpdateV1Data = {
+  body: UpdateBorrowedRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}';
+};
+
+export type BorrowedRecordsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUpdateV1Response =
+  BorrowedRecordsControllerUpdateV1Responses[keyof BorrowedRecordsControllerUpdateV1Responses];
+
 export type BorrowedRecordsControllerGiveBackV1Data = {
   body: GiveBackDto;
   path: {
@@ -10614,6 +10706,70 @@ export type BorrowedRecordsControllerLostOrDamagedV1Responses = {
 
 export type BorrowedRecordsControllerLostOrDamagedV1Response =
   BorrowedRecordsControllerLostOrDamagedV1Responses[keyof BorrowedRecordsControllerLostOrDamagedV1Responses];
+
+export type BorrowedRecordsControllerMoveDayV1Data = {
+  body: MoveGiveBackDayDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/move-day';
+};
+
+export type BorrowedRecordsControllerMoveDayV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerMoveDayV1Response =
+  BorrowedRecordsControllerMoveDayV1Responses[keyof BorrowedRecordsControllerMoveDayV1Responses];
+
+export type BorrowedRecordsControllerCancelV1Data = {
+  body: CancelBorrowedRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/cancel';
+};
+
+export type BorrowedRecordsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerCancelV1Response =
+  BorrowedRecordsControllerCancelV1Responses[keyof BorrowedRecordsControllerCancelV1Responses];
+
+export type BorrowedRecordsControllerUndoGiveBackV1Data = {
+  body: UndoSettlementDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/undo-give-back';
+};
+
+export type BorrowedRecordsControllerUndoGiveBackV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUndoGiveBackV1Response =
+  BorrowedRecordsControllerUndoGiveBackV1Responses[keyof BorrowedRecordsControllerUndoGiveBackV1Responses];
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Data = {
+  body: UndoSettlementDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/undo-lost-or-damaged';
+};
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Response =
+  BorrowedRecordsControllerUndoLostOrDamagedV1Responses[keyof BorrowedRecordsControllerUndoLostOrDamagedV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

@@ -54,7 +54,7 @@ import { useListSearch } from '../lib/use-list-search';
 import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
-import { LateChip } from './late';
+import { LateChip, Moved } from './late';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
 import {
   borrowedPurposeWord,
@@ -81,7 +81,14 @@ const NO_RECORD = defineMessages({
  * The quick filters (ADR-099, R7, R8), as Lent's: All the default; Late
  * and Due to give back within 7 days the day's, the rest a status each.
  */
-const BORROWED_FILTERS = ['all', 'late', 'soon', 'borrowed', 'closed'] as const;
+const BORROWED_FILTERS = [
+  'all',
+  'late',
+  'soon',
+  'borrowed',
+  'closed',
+  'cancelled',
+] as const;
 type BorrowedFilter = (typeof BORROWED_FILTERS)[number];
 
 /**
@@ -269,8 +276,7 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
                           <StillHere row={row} />
                         </TableCell>
                         <TableCell>
-                          {formatDay(row.giveBackBy)}
-                          <LateChip days={row.daysLate} />
+                          <GiveBackBy row={row} />
                         </TableCell>
                         <TableCell>
                           <BorrowedStatus row={row} />
@@ -430,13 +436,24 @@ function NumberLink({
   );
 }
 
+/** The day to give back, how late, and how often it moved (E8; S19a). */
+function GiveBackBy({ row }: { row: BorrowedRecordSummary }) {
+  return (
+    <>
+      {formatDay(row.giveBackBy)}
+      <LateChip days={row.daysLate} />
+      <Moved times={row.dayMoves} />
+    </>
+  );
+}
+
 /**
  * How many are still here, a figure for each unit, a line of words with
- * none, and how many lines; closed, none.
+ * none, and how many lines; closed or cancelled, none.
  */
 function StillHere({ row }: { row: BorrowedRecordSummary }) {
   const intl = useIntl();
-  if (row.status === 'closed') return NO_VALUE;
+  if (row.status !== 'borrowed') return NO_VALUE;
   const quantities = intl.formatList(
     row.quantities.map((each) =>
       each.unitOfMeasure
@@ -497,8 +514,7 @@ function BorrowedCard({
           <StillHere row={row} />
         </CardLine>
         <CardLine label={words.giveBackBy}>
-          {formatDay(row.giveBackBy)}
-          <LateChip days={row.daysLate} />
+          <GiveBackBy row={row} />
         </CardLine>
       </Stack>
     </Box>

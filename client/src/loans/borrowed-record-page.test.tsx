@@ -38,6 +38,9 @@ const BORROWED: BorrowedRecordDetail = {
   note: null,
   recordedByName: 'Anika Sharma',
   createdAt: '2026-11-20T18:00:00.000Z',
+  cancelledAt: null,
+  cancelledByName: null,
+  cancelReason: null,
   lines: [
     {
       id: 'line-1',
@@ -75,8 +78,12 @@ const BORROWED: BorrowedRecordDetail = {
       recordedAt: '2026-11-25T18:00:00.000Z',
       recordedByName: 'Daniel Okafor',
       lines: [{ lineId: 'line-1', quantity: '1.0000' }],
+      undoneAt: null,
+      undoneByName: null,
+      undoReason: null,
     },
   ],
+  dayMoves: [],
 };
 
 function renderPage(read: () => BorrowedRecordDetail, permissions: string[]) {
@@ -291,13 +298,341 @@ describe('BorrowedRecordPage', () => {
     renderPage(() => BORROWED, ['stock.view', 'stock.move']);
     await screen.findByRole('heading', { name: 'BW-000003' });
     expect(screen.getByRole('button', { name: 'Give back…' })).toBeVisible();
+    // More holds the corrections (S19a), but not Lost or damaged here….
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More' }));
     expect(
-      screen.queryByRole('button', { name: 'More' }),
+      within(await screen.findByRole('menu')).queryByRole('menuitem', {
+        name: 'Lost or damaged here…',
+      }),
     ).not.toBeInTheDocument();
+    await userEvent.setup().keyboard('{Escape}');
     expect(
       await screen.findByText(
         'Your role does not include recording borrowed goods lost or damaged here.',
       ),
     ).toBeVisible();
+  });
+
+  it('offers under More Edit…, Move the day…, Undo the last give-back naming what it undoes and Cancel record… greyed with its reason; Undo lost or damaged only with stock.adjust (S19a; the v5 board)', async () => {
+    const user = userEvent.setup();
+    const lost: BorrowedRecordDetail = {
+      ...BORROWED,
+      settlements: [
+        {
+          ...BORROWED.settlements[0]!,
+          id: 'part-2',
+          outcome: 'lost_or_damaged',
+          whatHappened: 'Dropped',
+          ownerToldOn: '2026-11-26',
+          recordedAt: '2026-11-26T18:00:00.000Z',
+          lines: [{ lineId: 'line-2', quantity: '1.0000' }],
+        },
+        BORROWED.settlements[0]!,
+      ],
+    };
+    const { unmount } = renderPage(() => lost, ['stock.view', 'stock.move']);
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Edit…',
+      'Move the day…',
+      'Undo the last give-backNov 26, 2026, 1 of Moisture analyser, model MA-50',
+      'Cancel record…Not after anything is given back',
+    ]);
+    expect(
+      within(menu).getByRole('menuitem', { name: /Cancel record…/ }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}');
+    unmount();
+
+    renderPage(() => lost, ['stock.view', 'stock.move', 'stock.adjust']);
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(
+      await screen.findByRole('menuitem', { name: /Undo lost or damaged/ }),
+    ).toHaveTextContent('Nov 27, 2026, 1 of PLAIN-1');
+  });
+
+  it('moves the day to give back, the day and why refused at their fields first, nothing sent, then reads the record again with the move in History (R7 as R6; S19a)', async () => {
+    const user = userEvent.setup();
+    let moved = false;
+    const sent: unknown[] = [];
+    renderPage(
+      () =>
+        moved
+          ? {
+              ...BORROWED,
+              giveBackBy: '2099-01-20',
+              daysLate: null,
+              dayMoves: [
+                {
+                  fromDay: '2026-12-01',
+                  toDay: '2099-01-20',
+                  reason: 'The test runs longer',
+                  movedByName: 'Daniel Okafor',
+                  movedAt: '2026-12-09T18:00:00.000Z',
+                },
+              ],
+            }
+          : BORROWED,
+      ['stock.view', 'stock.move'],
+    );
+    server.use(
+      http.post(
+        '/api/v1/borrowed-records/bw-3/move-day',
+        async ({ request }) => {
+          sent.push(await request.json());
+          moved = true;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Move the day…' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Move the day · BW-000003',
+    });
+    const day = within(dialog).getByLabelText(/New day to give back/);
+    expect(day).toHaveFocus();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Move the day' }),
+    );
+    expect(
+      await within(dialog).findByText('Choose the new day to give back.'),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        'Say why the day moves, such as “The show runs longer”.',
+      ),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await user.type(day, '2099-01-20');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Why' }),
+      'The test runs longer',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Move the day' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'BW-000003' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([
+      { giveBackBy: '2099-01-20', reason: 'The test runs longer' },
+    ]);
+    expect(screen.getByText('moved once')).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'History' })).getByText(
+        /Give back by moved from Dec 1, 2026 to Jan 20, 2099: “The test runs longer” · Daniel Okafor/,
+      ),
+    ).toBeVisible();
+  });
+
+  it('undoes the last give-back asking why first, naming it, then reads the record again with the undo in History (S19a)', async () => {
+    const user = userEvent.setup();
+    let undone = false;
+    const sent: unknown[] = [];
+    renderPage(
+      () =>
+        undone
+          ? {
+              ...BORROWED,
+              settlements: [
+                {
+                  ...BORROWED.settlements[0]!,
+                  undoneAt: '2026-12-09T18:00:00.000Z',
+                  undoneByName: 'Daniel Okafor',
+                  undoReason: 'It never left',
+                },
+              ],
+            }
+          : BORROWED,
+      ['stock.view', 'stock.move'],
+    );
+    server.use(
+      http.post(
+        '/api/v1/borrowed-records/bw-3/undo-give-back',
+        async ({ request }) => {
+          sent.push(await request.json());
+          undone = true;
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Undo the last give-back/ }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Undo the last give-back · BW-000003',
+    });
+    expect(dialog).toHaveTextContent(
+      'Nov 26, 2026, 1 of Moisture analyser, model MA-50 count as here again',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Undo the last give-back' }),
+    );
+    expect(
+      await within(dialog).findByText('Say why it is undone.'),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Why' }),
+      'It never left',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Undo the last give-back' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'BW-000003' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([{ settlementId: 'part-1', reason: 'It never left' }]);
+    expect(
+      within(screen.getByRole('region', { name: 'History' })).getByText(
+        /Give-back undone, 1 of Moisture analyser, model MA-50: “It never left” · Daniel Okafor/,
+      ),
+    ).toBeVisible();
+    // Nothing stands given back now: no undo to offer, and Cancel record… is
+    // no longer greyed.
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu).queryByRole('menuitem', { name: /Undo the last give-back/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Cancel record…' }),
+    ).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)', async () => {
+    const user = userEvent.setup();
+    let cancelled = false;
+    const sent: unknown[] = [];
+    const none: BorrowedRecordDetail = {
+      ...BORROWED,
+      settlements: [],
+      lines: BORROWED.lines.map((line) => ({
+        ...line,
+        givenBack: '0.0000',
+        stillHere: line.quantity,
+      })),
+    };
+    renderPage(
+      () =>
+        cancelled
+          ? {
+              ...none,
+              status: 'cancelled',
+              daysLate: null,
+              cancelledAt: '2026-12-09T18:00:00.000Z',
+              cancelledByName: 'Daniel Okafor',
+              cancelReason: 'Recorded twice',
+            }
+          : none,
+      ['stock.view', 'stock.move', 'stock.adjust'],
+    );
+    server.use(
+      http.post('/api/v1/borrowed-records/bw-3/cancel', async ({ request }) => {
+        sent.push(await request.json());
+        cancelled = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Cancel record…' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Cancel BW-000003?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Cancel record' }),
+    );
+    expect(
+      await within(dialog).findByText('Say why it is cancelled.'),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Why' }),
+      'Recorded twice',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Cancel record' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'BW-000003' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([{ reason: 'Recorded twice' }]);
+    expect(screen.getAllByText('Cancelled')[0]).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: 'History' })).getByText(
+        /Cancelled: “Recorded twice” · Daniel Okafor/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Give back…' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'More' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('edits only the contact, their reference and the note once something is given back, saying why, the rest left out of what is sent (S19a)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderPage(() => BORROWED, ['stock.view', 'stock.move', 'locations.view']);
+    server.use(
+      http.get('/api/v1/partners', () => HttpResponse.json([])),
+      http.patch('/api/v1/borrowed-records/bw-3', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await screen.findByRole('heading', { name: 'BW-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit…' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Edit BW-000003',
+    });
+    expect(dialog).toHaveTextContent(
+      'Something on it is given back or lost, so only the contact, their reference and the note can change.',
+    );
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'From' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('textbox', { name: 'Condition on arrival' }),
+    ).not.toBeInTheDocument();
+    const reference = within(dialog).getByRole('textbox', {
+      name: 'Their reference',
+    });
+    expect(reference).toHaveFocus();
+    await user.clear(reference);
+    await user.type(reference, 'Loan 7741');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent).toEqual([
+      {
+        contact: 'Dr. Chen · 604-555-0177',
+        theirReference: 'Loan 7741',
+        note: '',
+      },
+    ]);
   });
 });

@@ -20,6 +20,7 @@ export const BORROWED_RECORD_STATUS_WORDS: Record<
 > = {
   borrowed: t({ id: 'loans.status.borrowed', defaultMessage: 'Borrowed' }),
   closed: LENT_RECORD_STATUS_WORDS.closed,
+  cancelled: LENT_RECORD_STATUS_WORDS.cancelled,
 };
 
 /** A row a unit: a record borrowing in two is two rows' worth. */

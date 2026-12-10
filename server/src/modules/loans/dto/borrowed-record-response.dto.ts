@@ -54,7 +54,8 @@ export class BorrowedRecordSettlementLine {
 
 /**
  * A part of the record settled (R7, E6): given back, or lost or damaged
- * here with what happened and the day the owner was told; when, by whom.
+ * here with what happened and the day the owner was told; when, by whom;
+ * and, once undone (S19a), when, by whom and why, no longer counted.
  */
 export class BorrowedRecordSettlement {
   id!: string;
@@ -67,6 +68,21 @@ export class BorrowedRecordSettlement {
   recordedAt!: Date;
   recordedByName!: string;
   lines!: BorrowedRecordSettlementLine[];
+  /** When it was undone, by whom and why; null while it stands. */
+  undoneAt!: Date | null;
+  undoneByName!: string | null;
+  undoReason!: string | null;
+}
+
+/** A Move the day… (S19a): from and to, why, by whom and when. */
+export class BorrowedRecordDayMove {
+  /** YYYY-MM-DD, the day to give back before. */
+  fromDay!: string;
+  /** YYYY-MM-DD, the day to give back after. */
+  toDay!: string;
+  reason!: string;
+  movedByName!: string;
+  movedAt!: Date;
 }
 
 export class BorrowedRecordDetail {
@@ -96,9 +112,18 @@ export class BorrowedRecordDetail {
   /** Who recorded it, by name, and when. */
   recordedByName!: string;
   createdAt!: Date;
+  /** When it was cancelled, by whom and why (S19a); null otherwise. */
+  cancelledAt!: Date | null;
+  cancelledByName!: string | null;
+  cancelReason!: string | null;
   lines!: BorrowedRecordLine[];
-  /** Each part given back or lost or damaged here, the last first. */
+  /**
+   * Each part given back or lost or damaged here, the last first, the
+   * undone ones among them with their undo.
+   */
   settlements!: BorrowedRecordSettlement[];
+  /** Each Move the day…, the first first (S19a). */
+  dayMoves!: BorrowedRecordDayMove[];
 }
 
 export class BorrowedRecordEnvelope {
@@ -132,6 +157,8 @@ export class BorrowedRecordSummary {
   giveBackBy!: string;
   /** As the record's page says it: null when not late. */
   daysLate!: number | null;
+  /** How often its day to give back was moved (E8; S19a). */
+  dayMoves!: number;
   /** Its lines' quantities, a unit each, the most first. */
   quantities!: BorrowedRecordQuantity[];
   lineCount!: number;
@@ -148,6 +175,7 @@ export class BorrowedRecordCounts {
   soon!: number;
   borrowed!: number;
   closed!: number;
+  cancelled!: number;
   all!: number;
 }
 

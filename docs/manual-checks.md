@@ -6983,8 +6983,8 @@ them: one for a partner, and one for our own people.
   after today is refused too. Type what happened and today: the page
   reads Lost or damaged 1, History "Lost or damaged here, 1 of …: “…”;
   owner told …". A role with Move stock but not Correct counts sees no
-  More, and "Your role does not include recording borrowed goods lost or
-  damaged here." with whom to ask; one with See what is on hand alone
+  Lost or damaged here… under More, and "Your role does not include
+  recording borrowed goods lost or damaged here." with whom to ask; one with See what is on hand alone
   sees no Give back… either, and "Your role does not include giving
   borrowed goods back." In 中文: 在我方丢失或损坏…, 发生了什么, 告知物主的日期.
 - **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
@@ -7061,6 +7061,44 @@ them: one for a partner, and one for our own people.
   beside the lot asked for, then Save: the line no longer asks for it.
   In Français: Lot demandé, · demandé, Retirer; in 中文: 指定批次,
   · 指定, 移除.
+- **MC-4629** *(R7; S19a; the v5 board's part ③)* A borrowed record's
+  Edit…. As the demo Owner, on a borrowed record with nothing given
+  back, More: Edit…, Move the day…, Lost or damaged here… and Cancel
+  record…. Choose Edit…: "Edit BW-…", every field filled in but Give
+  back by, which is not there. Change the owner, a line's How many and
+  add a line, and Save: "Borrowed record saved.", the page reads the
+  change, focus on its number. Give back 1, then Edit… again: one line
+  says only the contact, their reference and the note can change, and
+  only those three are there, focus on Their reference; change the note
+  and Save. Give back the rest: More offers no Edit…. In 中文: 修改…,
+  借入单已保存。
+- **MC-4630** *(R7, E8; S19a)* Move the day… and Cancel record… on a
+  borrowed record. On a borrowed record late to give back, More, then
+  Move the day…: focus on New day to give back, "To give back by …
+  until now." under it. Press Move the day with nothing: "Choose the
+  new day to give back." and "Say why the day moves, …", nothing saved;
+  choose a day next week and a why, and save: the late chip goes, "moved
+  once" under Give back by, History "Give back by moved from … to …:
+  “…”", and Home's Borrowed tile and the tab's Late each count one less.
+  With something given back, More shows Cancel record… greyed, "Not
+  after anything is given back", and pressing it does nothing. Undo
+  that give-back (MC-4631), then Cancel record…: "Cancel BW-…?"; press
+  Cancel record with no Why: "Say why it is cancelled.", nothing saved;
+  type one: the record reads Cancelled, History "Cancelled: “…”", no
+  Give back… and no More, and the Borrowed tab lists it under Cancelled.
+  In 中文: 改期…, 新的应归还日, 取消借入单…, 已有归还后不能取消.
+- **MC-4631** *(R7; S19a)* The borrowed record's two undos. On a
+  borrowed record with two give-backs and one part lost or damaged,
+  More: "Undo the last give-back" with the last give-back's day and what
+  under it, and "Undo lost or damaged" with its own. Choose Undo the last
+  give-back and press it with no Why: "Say why it is undone.", nothing
+  saved; type one: Given back and Still here read as before it, History
+  "Give-back undone, …: “…”", focus on the record's number, and More now
+  names the give-back before it. On a record closed by its last
+  give-back, the undo reads it Borrowed again and it is back on Home's
+  Borrowed tile. Undo lost or damaged reads Lost or damaged as before
+  it. A role with Move stock but not Correct counts sees no Undo lost or
+  damaged. In 中文: 撤回上次归还, 撤回丢失或损坏, 已撤回归还.
 
 ## Regressions
 
@@ -10363,3 +10401,6 @@ first.
   added.
 - 2026-12-09: ADR-099, Lend… from a lot's page, the lot asked for
   proposed first at Hand over (S18a): MC-4628 added.
+- 2026-12-09: ADR-099, a borrowed record's corrections, Edit…, Move
+  the day…, Cancel record… and the two undos (S19a): MC-4629 to MC-4631
+  added; MC-4620 now finds More with the corrections in it.

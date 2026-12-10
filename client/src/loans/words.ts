@@ -30,6 +30,7 @@ const LENT_STATUS = defineMessages({
 const BORROWED_STATUS = defineMessages({
   borrowed: { id: 'loans.status.borrowed', defaultMessage: 'Borrowed' },
   closed: { id: 'loans.status.closed', defaultMessage: 'Closed' },
+  cancelled: { id: 'loans.status.cancelled', defaultMessage: 'Cancelled' },
 });
 
 /** Why goods are lent, the fixed four (ADR-099, A7), as the server words them. */
