@@ -101,6 +101,43 @@ describe('LocationsPage', () => {
     ).toBeNull();
   });
 
+  // What moved on a shelf, in one tap from its row (#853): a place that
+  // holds stock, the only kind Movements filters to, for whoever may see
+  // stock; its whole path names where the link leads.
+  it('makes a place that holds stock a link to Movements at it, for whoever may see stock (#853)', async () => {
+    const SHELF: Location = {
+      ...SITE,
+      id: 'loc-shelf',
+      type: 'shelf',
+      name: 'Shelf 1-A',
+      code: '1A',
+      parentId: SITE.id,
+    };
+    server.use(
+      http.get('/api/v1/locations', () => HttpResponse.json([SITE, SHELF])),
+    );
+    const view = renderWithAuth(
+      <MemoryRouter>
+        <LocationsPage />
+      </MemoryRouter>,
+      { permissions: ['locations.view', 'stock.view'] },
+    );
+
+    const shelf = await screen.findByRole('link', {
+      name: 'Movements at Richmond › Shelf 1-A (1A)',
+    });
+    expect(shelf).toHaveTextContent('Shelf 1-A');
+    expect(shelf).toHaveAttribute('href', '/movements?locationId=loc-shelf');
+    // The site holds the shelf, not stock: Movements has nothing there.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    view.unmount();
+
+    // Movements is stock.view's: without it, no place is a link.
+    renderAs(['locations.view']);
+    expect(await screen.findByText('Richmond')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('keeps Add inside from someone who may only change locations', async () => {
     renderAs(['locations.view', 'locations.update']);
 

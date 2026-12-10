@@ -255,22 +255,29 @@ describe('LotTracePage', () => {
   });
 
   // Where it is now (#639; ADR-093, 96a): each place by its whole path,
-  // its warehouse first, for a reader who may see places; for one who may
-  // not, the two sums the server sends and no Location column.
-  it('names each place where it is now by its whole path, or sums it for a reader without places', async () => {
+  // its warehouse first, for a reader who may see places, a link to what
+  // moved on that shelf (#853); for one who may not, the two sums the
+  // server sends and no Location column.
+  it('names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)', async () => {
     const { unmount } = renderTrace(['stock.view', 'locations.view']);
 
-    expect(
-      await screen.findByRole('cell', {
-        name: 'Main warehouse › Zone A › Shelf A (A)',
-      }),
-    ).toBeVisible();
+    const shelf = await screen.findByRole('link', {
+      name: 'Movements at Main warehouse › Zone A › Shelf A (A)',
+    });
+    expect(shelf).toHaveTextContent('Main warehouse › Zone A › Shelf A (A)');
+    // Everything that moved there, not this lot alone.
+    expect(shelf).toHaveAttribute('href', '/movements?locationId=loc-1');
     expect(screen.queryByText(PLACES_HIDDEN)).not.toBeInTheDocument();
     expect(
       screen.getByRole('cell', {
-        name: 'Main warehouse › Quarantine Not available',
+        name: 'Movements at Main warehouse › Quarantine Not available',
       }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('link', {
+        name: 'Movements at Main warehouse › Quarantine',
+      }),
+    ).toHaveAttribute('href', '/movements?locationId=loc-2');
     unmount();
 
     renderTrace(['stock.view']);

@@ -15,6 +15,7 @@ import { useCan } from '../auth/permissions';
 import { EmptyState } from '../components/empty-state';
 import { PageHeader } from '../components/page-header';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import { placePaths } from '../inventory/stock-places';
 import { openDialog } from '../lib/open-dialog';
 import { treeOf } from '../lib/tree';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
@@ -59,6 +60,8 @@ export function LocationsPage() {
   const withOthers = (items ?? []).filter((location) => !ofOurOwn(location));
   const childrenOf = treeOf(ours);
   const roots = childrenOf(null);
+  // Movements is stock.view's: without it, no place is a link (#853).
+  const movements = can('stock.view') ? placePaths(ours) : null;
 
   if (refused) {
     return (
@@ -118,6 +121,7 @@ export function LocationsPage() {
                 location={location}
                 childrenOf={childrenOf}
                 depth={0}
+                movements={movements}
                 canCreate={canCreate}
                 canEdit={canEdit}
                 onEdit={setEditing}

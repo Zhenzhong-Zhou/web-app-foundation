@@ -2,6 +2,8 @@
 
 Locations are where stock is kept, from a whole site down to one bin. They form a tree, and stock sits only in a location with nothing inside it.
 
+The name of a location that holds stock is a link, for someone who may see stock: it opens everything that moved there in [Movements](/movements).
+
 ## Add a location {#add}
 
 1. Press **Add location** for one at the top, such as a site, or **Add inside** on a location for one within it.
@@ -37,5 +39,6 @@ Press **Address** on a site to say where it is. Purchase orders ask for delivery
 - A location that holds stock cannot have one added inside it. Move its stock to another location first.
 - A code already used within the same location is refused. Choose another.
 - A location cannot be moved inside itself or anything within it.
+- On **Edit**, a location chosen for **Inside** that holds stock is refused, by its name. Choose another, or move its stock to another location first.
 
 See also [Inventory](/inventory) and [Movements](/movements).

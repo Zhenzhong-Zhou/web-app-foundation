@@ -1,3 +1,5 @@
+import type { IntlShape } from 'react-intl';
+
 import { withQuery } from '../lib/api';
 
 /**
@@ -30,4 +32,18 @@ export function movementsPath(of: MovementsOf): string {
     from: of.from,
     until: of.until,
   });
+}
+
+/**
+ * A place's link to Movements at it, named by where it leads, "Movements
+ * at Main warehouse › Shelf A2 (A2)", its whole path (#853).
+ */
+export function movementsAtName(place: string, intl: IntlShape): string {
+  return intl.formatMessage(
+    {
+      id: 'inventory.movementsAtPlace',
+      defaultMessage: 'Movements at {place}',
+    },
+    { place },
+  );
 }

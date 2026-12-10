@@ -955,6 +955,7 @@
   "locations.locationHoldsStockMove": "This location holds stock. Move its stock to another location first.",
   "locations.locationMovedInsideItself": "A location cannot be moved inside itself",
   "locations.locationNestingTooDeep": "Location nesting is too deep",
+  "locations.parentHoldsStock": "{name} holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.",
   "locations.site.notSite": "{name} is not a site. Choose the building the goods go to.",
   "locations.site.retired": "{name} is retired. Choose a site still in use, or put it back in use in Locations.",
   "locations.site.unknown": "Unknown site",

@@ -721,7 +721,7 @@ follow.
   place.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../client/src/inventory/movements-page.test.tsx) "says once why places are hidden for a reader without locations.view, never for one with it" ·
-  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, or sums it for a reader without places" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)" ·
   [test](../../client/src/products/where-it-stands.test.tsx) "says once why places are hidden, for a reader without locations.view" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "opens a code not tracked by lot to why its places are hidden, for a reader without places" ·
   [test](../../client/e2e/movements-page.spec.ts) "a Sales reader: no From → to and no place named; a link with ?locationId= reads Everywhere; the export without From and To; a lot’s page with no shelf" ·
@@ -780,6 +780,24 @@ follow.
   [test](../../server/test/lot-trace.e2e-spec.ts) "carries its item’s variant and product, for the links to them" ·
   [Help](../../client/src/help/guides/en/lots.md#read-a-trace-read) ·
   MC-902
+- **A place's name leads to everything that moved there,** for a
+  reader with stock.view: on Inventory's opened item, its table and its
+  cards, under an item's By place and lot, under a lot's Where it is
+  now, and on Locations, the name opens Movements at that place alone,
+  with no item, lot or days, and Movements offers Back. Only a place
+  stock can sit at is a link, the places Movements' filter takes: on
+  Locations a place that holds other places is text, and without
+  stock.view every name is. A holder's place reads as its records name
+  it, each record the link. The link is named for where it leads,
+  "Movements at" and the place's whole path, cut or not.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/inventory/place-path.test.tsx) "given the place, is a link to Movements at that place, whole or cut, named for where it leads (#853)" ·
+  [test](../../client/src/inventory/inventory-page.test.tsx) "makes a place’s name a link to Movements at that place, every item’s (#853)" ·
+  [test](../../client/src/products/where-it-stands.test.tsx) "makes each place under By place and lot a link to Movements at that place (#853)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)" ·
+  [test](../../client/src/locations/locations-page.test.tsx) "makes a place that holds stock a link to Movements at it, for whoever may see stock (#853)" ·
+  [Help](../../client/src/help/guides/en/movements.md#where-a-link-leads-links) ·
+  MC-4638
 - **A link's place or order that its reader may not use is ignored on
   Movements,** as Stock's address is: a place without locations.view,
   or one no stock can sit at, reads every place; an order without
@@ -886,7 +904,7 @@ follow.
   counted by item, never by lot.
   [ADR-093, amended](../adr/0093-inventory-and-movements.md#amendment-november-2026--movements-branch-before-building) ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "names each place where it is now by its path, only to a reader with locations.view" ·
-  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, or sums it for a reader without places" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)" ·
   [test](../../client/e2e/movements-page.spec.ts) "a Sales reader: no From → to and no place named; a link with ?locationId= reads Everywhere; the export without From and To; a lot’s page with no shelf" ·
   [Help](../../client/src/help/guides/en/lots.md#read-a-trace-read) ·
   MC-904

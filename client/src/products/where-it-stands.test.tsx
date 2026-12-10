@@ -304,6 +304,61 @@ describe('Where it stands (ADR-093, R8)', () => {
     expect(screen.getByText('Supplier’s lot SUP-88')).toBeVisible();
   });
 
+  // What moved on a lot's shelf, in one tap from By place and lot (#853):
+  // the place's name a link to Movements at it, every item's, with Back.
+  it('makes each place under By place and lot a link to Movements at that place (#853)', async () => {
+    const user = userEvent.setup();
+    renderStanding(
+      [
+        standing({
+          places: [
+            {
+              locationId: 'loc-1',
+              locationName: 'Shelf 1-A',
+              locationCode: '1A',
+              locationPath: ['Richmond', 'Ambient', 'Aisle 1'],
+              isAvailable: true,
+              onHand: '70.0000',
+              lots: [
+                {
+                  id: 'pile-1',
+                  variantId: 'variant-1',
+                  sku: 'ELDER-250',
+                  productName: 'Elderberry syrup',
+                  variantName: '250 ml',
+                  unitOfMeasure: 'each',
+                  locationId: 'loc-1',
+                  locationName: 'Shelf 1-A',
+                  locationCode: '1A',
+                  lotId: 'lot-1',
+                  lotCode: 'L-1',
+                  lotExpiresAt: null,
+                  lotExpiry: 'none',
+                  lotIsAssigned: false,
+                  lotSupplierLot: null,
+                  lotFormerCode: null,
+                  quantity: '70.0000',
+                  emptiedOn: null,
+                  issuedToRun: null,
+                  lentOn: [],
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+      ['stock.view', 'locations.view'],
+    );
+
+    const shelf = await screen.findByRole('link', {
+      name: 'Movements at Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
+    });
+    await user.click(shelf);
+    expect(
+      await screen.findByText('/movements?locationId=loc-1 with Back'),
+    ).toBeVisible();
+  });
+
   // Review 3, 115: why no place is named, once a page, in the first card
   // with stock, never for a reader who may see places.
   // ADR-099, D3a, R10, S5a; #646: lent a part of its own with each part's

@@ -1213,7 +1213,11 @@ function PlaceTableRow({
     <>
       <TableRow id={id} sx={{ bgcolor: 'action.hover' }}>
         <TableCell sx={{ pl: UNDER_THE_NAME }}>
-          <PlaceOrHolder place={place} records={records} />
+          <PlaceOrHolder
+            place={place}
+            records={records}
+            onFollow={() => handlers.onLeave(row.variantId)}
+          />
         </TableCell>
         <TableCell>
           {tracked && (
@@ -1286,16 +1290,19 @@ function PlaceTableRow({
 }
 
 /**
- * A place's name and why its stock is not usable; a holder's place as its
- * records name it, "With Acme Retail", each record a link beneath
- * (ADR-099, R10), in place of "not usable here".
+ * A place's name, a link to everything that moved there (#853), and why
+ * its stock is not usable; a holder's place as its records name it, "With
+ * Acme Retail", each record a link beneath (ADR-099, R10), in place of
+ * "not usable here".
  */
 function PlaceOrHolder({
   place,
   records,
+  onFollow,
 }: {
   place: StockPlace;
   records: LotLentOn[];
+  onFollow: () => void;
 }) {
   const intl = useIntl();
   if (records.length > 0) {
@@ -1308,7 +1315,11 @@ function PlaceOrHolder({
   }
   return (
     <Stack sx={{ minWidth: 0 }}>
-      <PlacePath place={place} />
+      <PlacePath
+        place={place}
+        movementsAt={place.locationId}
+        onFollow={onFollow}
+      />
       {!place.isAvailable && <NotUsableHere />}
     </Stack>
   );
@@ -1669,7 +1680,11 @@ function OpenedCard({
               ) : (
                 <Stack sx={{ minWidth: 0 }}>
                   <Typography component="div" sx={{ fontWeight: 600 }}>
-                    <PlacePath place={each} />
+                    <PlacePath
+                      place={each}
+                      movementsAt={each.locationId}
+                      onFollow={() => handlers.onLeave(row.variantId)}
+                    />
                   </Typography>
                   {!each.isAvailable && <NotUsableHere />}
                 </Stack>

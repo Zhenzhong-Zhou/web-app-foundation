@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl';
 import type { Location } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
+import { MovementsAt } from '../inventory/movements-at';
 import { SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { addressLine } from './address-line';
@@ -23,6 +24,7 @@ export function LocationNode({
   location,
   childrenOf,
   depth,
+  movements,
   canCreate,
   canEdit,
   onEdit,
@@ -33,6 +35,12 @@ export function LocationNode({
   /** The tree's children of a location, `treeOf` the whole list. */
   childrenOf: (parentId: string | null) => Location[];
   depth: number;
+  /**
+   * For a reader who may see stock, each place's whole path, `placePaths`
+   * of the tree: a place that holds stock is then a link to Movements at
+   * it (#853). Null without stock.view.
+   */
+  movements: ((id: string) => string | null) | null;
   /** Add inside makes a location, so it needs locations.create. */
   canCreate: boolean;
   canEdit: boolean;
@@ -59,11 +67,22 @@ export function LocationNode({
           borderColor: 'divider',
         }}
       >
-        {/* The name's element is the row's child, as the e2e reads it, so the
+        {/* The name's line is the row's child, as the e2e reads it, so the
             address goes inside it on a line of its own rather than in a box
-            around it. */}
+            around it; the name a link within it (#853). */}
         <Typography sx={{ flexGrow: 1 }}>
-          {location.name}
+          {/* A place that holds stock, the only kind Movements filters to,
+              is a link to what moved there (#853). */}
+          {movements && !children.length ? (
+            <MovementsAt
+              locationId={location.id}
+              place={movements(location.id) ?? location.name}
+            >
+              {location.name}
+            </MovementsAt>
+          ) : (
+            location.name
+          )}
           {location.code && (
             <Typography component="span" sx={{ color: 'text.secondary' }}>
               {SEPARATOR}
@@ -174,6 +193,7 @@ export function LocationNode({
           location={child}
           childrenOf={childrenOf}
           depth={depth + 1}
+          movements={movements}
           canCreate={canCreate}
           canEdit={canEdit}
           onEdit={onEdit}

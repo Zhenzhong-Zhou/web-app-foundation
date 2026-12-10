@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './fixtures';
 import { createLocation, createProduct, signInAs } from './support/api';
 import { saidBy, saidOn } from './support/said';
@@ -10,6 +12,15 @@ import { saidBy, saidOn } from './support/said';
  * So the assertions are mostly about the chip moving. That is the invariant
  * rendered, and the cheapest thing to get wrong in a refactor.
  */
+
+/**
+ * A location's row, found by its name: the name's line is the row's child,
+ * and where the place holds stock the name inside it is a link to
+ * Movements at it, for a reader who may see stock (#853).
+ */
+function rowOf(page: Page, name: string) {
+  return page.getByText(name).locator('xpath=ancestor-or-self::p[1]/..');
+}
 
 test('adds a site and shows it as holding stock', async ({
   page,
@@ -25,7 +36,7 @@ test('adds a site and shows it as holding stock', async ({
   await dialog.getByLabel('Code').fill('E2E-1');
   await dialog.getByRole('button', { name: 'Add location' }).click();
 
-  const site = page.getByText('E2E Main Site').locator('..');
+  const site = rowOf(page, 'E2E Main Site');
 
   await expect(page.getByText('E2E Main Site')).toBeVisible();
 
@@ -44,7 +55,7 @@ test('moves the stock chip to the child when one is added', async ({
 
   await page.goto('/locations');
 
-  const parentRow = page.getByText(site.name).locator('..');
+  const parentRow = rowOf(page, site.name);
   await expect(parentRow.getByText('Holds stock')).toBeVisible();
 
   await parentRow.getByRole('button', { name: 'Add inside' }).click();
@@ -61,9 +72,7 @@ test('moves the stock chip to the child when one is added', async ({
    * the alternative is someone discovering it when a receipt is refused.
    */
   await expect(parentRow.getByText('Holds stock')).toBeHidden();
-  await expect(
-    page.getByText('E2E Bin 1').locator('..').getByText('Holds stock'),
-  ).toBeVisible();
+  await expect(rowOf(page, 'E2E Bin 1').getByText('Holds stock')).toBeVisible();
 });
 
 test('refuses a child under a location holding stock', async ({
@@ -87,9 +96,7 @@ test('refuses a child under a location holding stock', async ({
   await signInAs(page, freshOrg.api);
 
   await page.goto('/locations');
-  await page
-    .getByText(site.name)
-    .locator('..')
+  await rowOf(page, site.name)
     .getByRole('button', { name: 'Add inside' })
     .click();
 
@@ -123,11 +130,7 @@ test('does not offer a location its own descendants as a parent', async ({
   });
 
   await page.goto('/locations');
-  await page
-    .getByText(site.name)
-    .locator('..')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await rowOf(page, site.name).getByRole('button', { name: 'Edit' }).click();
 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Inside').click();
@@ -151,11 +154,7 @@ test('moves a location back to the top level', async ({ page, api }) => {
   });
 
   await page.goto('/locations');
-  await page
-    .getByText(bin.name)
-    .locator('..')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await rowOf(page, bin.name).getByRole('button', { name: 'Edit' }).click();
 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Inside').click();
@@ -182,7 +181,5 @@ test('moves a location back to the top level', async ({ page, api }) => {
    * parent alone. Getting it backwards makes this silently do nothing, which
    * is what this asserts against: the old parent gets its chip back.
    */
-  await expect(
-    page.getByText(site.name).locator('..').getByText('Holds stock'),
-  ).toBeVisible();
+  await expect(rowOf(page, site.name).getByText('Holds stock')).toBeVisible();
 });

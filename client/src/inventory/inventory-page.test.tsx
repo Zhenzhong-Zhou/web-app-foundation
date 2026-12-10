@@ -871,6 +871,28 @@ describe('InventoryPage', () => {
       ).toBeVisible();
     });
 
+    // A place's name: everything that moved on that shelf, every item's,
+    // in one tap (#853), offering Back.
+    it('makes a place’s name a link to Movements at that place, every item’s (#853)', async () => {
+      const user = userEvent.setup();
+      answer();
+      renderRouted('/inventory', ['stock.view', 'locations.view']);
+      await user.click(
+        await screen.findByRole('button', {
+          name: '2 places: show where Vitamin D (60ct) is',
+        }),
+      );
+      const shelf = await screen.findByRole('link', {
+        name: 'Movements at Main warehouse › Zone A › Shelf A',
+      });
+      expect(shelf).toHaveTextContent('Main warehouse › Zone A › Shelf A');
+      await user.click(shelf);
+
+      expect(
+        await screen.findByText('/movements?locationId=loc-1 with Back'),
+      ).toBeVisible();
+    });
+
     // An item's Actions › Movements: the code's (R11).
     it('gives an item its Movements', async () => {
       const user = userEvent.setup();

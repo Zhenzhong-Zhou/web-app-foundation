@@ -981,9 +981,9 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
       })}
     </Line>
   );
-  // The place as Stock writes it, its warehouse path first (57a), and why
-  // it is not usable; a holder's place as its records name it, each a
-  // link (ADR-099, R10).
+  // The place as Stock writes it, its warehouse path first (57a), a link
+  // to everything that moved there (#853), and why it is not usable; a
+  // holder's place as its records name it, each a link (ADR-099, R10).
   const where = (place: (typeof rows)[number]['place'], pile: StockPile) =>
     pile.lentOn.length > 0 ? (
       <>
@@ -992,7 +992,7 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
       </>
     ) : (
       <>
-        <PlacePath place={place} />
+        <PlacePath place={place} movementsAt={place.locationId} />
         {!place.isAvailable && notAvailable}
       </>
     );

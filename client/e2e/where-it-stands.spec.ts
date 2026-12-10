@@ -393,8 +393,11 @@ test('Where it stands, By place and lot: a place’s whole path where it fits, c
       .locator(`[data-whole="${whole}"]`)
       .first()
       .evaluate((path) => {
-        // The span drawn, then its cut text where it is cut.
-        const box = path.querySelector(':scope > span:not([aria-hidden])')!;
+        // The box drawn, a link to Movements at the place for a reader who
+        // may see stock (#853), then its cut text where it is cut.
+        const box = path.querySelector(
+          ':scope > :is(span, a):not([aria-hidden])',
+        )!;
         const shown = box.querySelector('[aria-hidden="true"]');
         return (shown ?? box).textContent;
       });

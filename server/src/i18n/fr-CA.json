@@ -955,6 +955,7 @@
   "locations.locationHoldsStockMove": "Cet emplacement contient du stock. Déplacez d’abord son stock vers un autre emplacement.",
   "locations.locationMovedInsideItself": "Un emplacement ne peut pas être déplacé à l’intérieur de lui-même",
   "locations.locationNestingTooDeep": "Il y a trop de niveaux d’emplacements",
+  "locations.parentHoldsStock": "{name} contient du stock, donc aucun emplacement ne peut y être placé. Choisissez-en un autre pour « Dans », ou déplacez d’abord son stock vers un autre emplacement.",
   "locations.site.notSite": "{name} n’est pas un site. Choisissez le bâtiment où vont les marchandises.",
   "locations.site.retired": "{name} est retiré. Choisissez un site encore en usage, ou remettez-le en usage dans Emplacements.",
   "locations.site.unknown": "Site inconnu",

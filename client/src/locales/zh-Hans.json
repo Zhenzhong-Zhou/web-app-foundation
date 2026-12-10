@@ -867,6 +867,7 @@
   "inventory.movements.when": "时间",
   "inventory.movements.whenChip": "时间：{days}",
   "inventory.movements.where": "存放地点",
+  "inventory.movementsAtPlace": "{place} 的库存变动",
   "inventory.needsLocation": "收货前请先添加存放地点。库存只能放在最末级存放地点，例如货位、货架，或尚未划分的整个仓库。",
   "inventory.noMatch": "没有符合搜索条件的结果。",
   "inventory.note": "备注",

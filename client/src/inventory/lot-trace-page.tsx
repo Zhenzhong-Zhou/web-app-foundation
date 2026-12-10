@@ -79,6 +79,7 @@ import { lotExpiryPart } from './lot-expiry';
 import { FormerCodeLine, SupplierLotLine } from './lot-marks';
 import { useMenuWords } from './menu-words';
 import { inSentence, reasonDetailLabel } from './movement-reasons';
+import { MovementsAt } from './movements-at';
 import { movementsPath } from './movements-path';
 import { PlacesHidden } from './places-hidden';
 import { placeName } from './stock-places';
@@ -501,8 +502,18 @@ export function LotTracePage() {
                 <LentHere key={row.locationId} records={row.lentOn} />
               ) : (
                 <>
-                  {/* Its whole path, its warehouse first (#639). */}
-                  {placeName(row)}
+                  {/* Its whole path, its warehouse first (#639), a link
+                      to everything that moved there (#853). */}
+                  {can('stock.view') ? (
+                    <MovementsAt
+                      locationId={row.locationId}
+                      place={placeName(row)}
+                    >
+                      {placeName(row)}
+                    </MovementsAt>
+                  ) : (
+                    placeName(row)
+                  )}
                   {!row.isAvailable && (
                     <Chip
                       label={intl.formatMessage({

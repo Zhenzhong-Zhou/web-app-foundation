@@ -1,8 +1,12 @@
-import { Box, Tooltip } from '@mui/material';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Box, Link, Tooltip } from '@mui/material';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { nameAndCode } from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
+import { OFFER_BACK } from '../lib/offer-back';
+import { movementsAtName, movementsPath } from './movements-path';
 import { cutsOf, type Placed, placeName } from './stock-places';
 
 /**
@@ -22,8 +26,23 @@ import { cutsOf, type Placed, placeName } from './stock-places';
  * least is wider than the box it sits in, as one long unbroken name on a
  * phone's card, it wraps, inside a word where it must, rather than
  * widening the card past the screen.
+ *
+ * Given `movementsAt`, the place's id, the path is a link to Movements at
+ * that place, everything that moved there, named "Movements at …" (#853);
+ * its caller gives it only to a reader who may see stock, and only for a
+ * place stock can sit at, the places Movements' filter takes.
  */
-export function PlacePath({ place }: { place: Placed }) {
+export function PlacePath({
+  place,
+  movementsAt,
+  onFollow,
+}: {
+  place: Placed;
+  movementsAt?: string;
+  /** Called as the link is followed, so Back can find its row. */
+  onFollow?: () => void;
+}) {
+  const intl = useIntl();
   const whole = placeName(place);
   const own = nameAndCode(place.locationName ?? '', place.locationCode);
   // Joined, so the effect below runs again only when the path changes.
@@ -78,6 +97,16 @@ export function PlacePath({ place }: { place: Placed }) {
   const line = wraps
     ? ({ whiteSpace: 'normal', overflowWrap: 'anywhere' } as const)
     : ({ whiteSpace: 'nowrap' } as const);
+  const words = cut ? (
+    <>
+      <span aria-hidden="true">{shown}</span>
+      <Box component="span" sx={HIDDEN}>
+        {whole}
+      </Box>
+    </>
+  ) : (
+    whole
+  );
 
   return (
     <Box
@@ -120,23 +149,29 @@ export function PlacePath({ place }: { place: Placed }) {
         placement="top-start"
         enterTouchDelay={0}
       >
-        <Box
-          ref={box}
-          component="span"
-          tabIndex={cut ? 0 : undefined}
-          sx={{ gridArea: '1 / 1', overflow: 'hidden', ...line }}
-        >
-          {cut ? (
-            <>
-              <span aria-hidden="true">{shown}</span>
-              <Box component="span" sx={HIDDEN}>
-                {whole}
-              </Box>
-            </>
-          ) : (
-            whole
-          )}
-        </Box>
+        {movementsAt ? (
+          // A link takes focus whole or cut, so it needs no tabIndex.
+          <Link
+            ref={box as RefObject<HTMLAnchorElement | null>}
+            component={RouterLink}
+            to={movementsPath({ locationId: movementsAt })}
+            state={OFFER_BACK}
+            aria-label={movementsAtName(whole, intl)}
+            onClick={onFollow}
+            sx={{ gridArea: '1 / 1', overflow: 'hidden', ...line }}
+          >
+            {words}
+          </Link>
+        ) : (
+          <Box
+            ref={box}
+            component="span"
+            tabIndex={cut ? 0 : undefined}
+            sx={{ gridArea: '1 / 1', overflow: 'hidden', ...line }}
+          >
+            {words}
+          </Box>
+        )}
       </Tooltip>
       {/* Measures a candidate in the same type, out of sight and out of
           the layout. */}

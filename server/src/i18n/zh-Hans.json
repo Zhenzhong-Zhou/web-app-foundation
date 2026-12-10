@@ -955,6 +955,7 @@
   "locations.locationHoldsStockMove": "此处存有库存。请先将其库存移至另一个存放地点。",
   "locations.locationMovedInsideItself": "存放地点不能移入自身内部",
   "locations.locationNestingTooDeep": "存放地点层级过深",
+  "locations.parentHoldsStock": "{name} 存有库存，其中不能再放入存放地点。请为“上级存放地点”另选一处，或先将其库存移至另一个存放地点。",
   "locations.site.notSite": "{name} 不是场所。请选择货物要送达的建筑物所在的场所。",
   "locations.site.retired": "{name} 已归档。请选择仍在使用的场所，或在“存放地点”中将其重新设为使用中。",
   "locations.site.unknown": "未知的场所",

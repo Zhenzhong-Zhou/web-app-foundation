@@ -7241,6 +7241,32 @@ them: one for each of five partners, and one for our own people.
   give back". In Français: Prêts et emprunts · Prêté and · Emprunté, a
   no-break space before each colon; in 中文: 借出与借入 · 借出中 and ·
   借入中, and 逾期 on each tab.
+- **MC-4638** *(ADR-099, R14; #853)* A place's name, a link to what
+  moved there. As the demo Owner, on Inventory open an item held at
+  Richmond warehouse › Ambient › Aisle 1 › Shelf 1-A (1A): the place's
+  name is a link beside its Movements link. Press the name: Movements
+  opens with the Location chip for Shelf 1-A and no item chip, every
+  item that moved there, and Back returns to Inventory with the item
+  still open. The same from the item's page, under By place and lot,
+  and from one of its lots' page, under Where it is now. On Locations,
+  Shelf 1-A's name is a link to the same, while Richmond warehouse,
+  Ambient and Aisle 1, which hold places, not stock, are text. With a
+  screen reader each link reads "Movements at Richmond warehouse ›
+  Ambient › Aisle 1 › Shelf 1-A (1A)"; a goods-with-another-party place,
+  "With …", stays as its records name it. A role without See what is on
+  hand and where sees Locations' names as text. In Français « Mouvements
+  à … »; in 中文 "… 的库存变动".
+- **MC-4639** *(ADR-099, R14; #855)* Edit location names the place
+  chosen for Inside when it holds stock. As the demo Owner, on Locations
+  press Edit on Shelf 1-B, choose Inside: Shelf 1-A (1A), which holds
+  stock, and press Save: refused, "Shelf 1-A (1A) holds stock, so no
+  location can go inside it. Choose another for Inside, or move its
+  stock to another location first.", and nothing changed. Add inside on
+  Shelf 1-A still says the place on the screen holds stock. In
+  Français: « Shelf 1-A (1A) contient du stock, donc aucun emplacement
+  ne peut y être placé. … »; in 中文: "Shelf 1-A (1A) 存有库存，其中不能再
+  放入存放地点。请为“上级存放地点”另选一处，或先将其库存移至另一个存放地
+  点。".
 
 ## Regressions
 
@@ -10562,3 +10588,7 @@ first.
 - 2026-12-10: ADR-099, Borrowed goods, a borrowed record's paper, and
   Home's Help for the two tiles of Lent and borrowed (R14): MC-4636 and
   MC-4637 added.
+- 2026-12-10: ADR-099, a place's name a link to Movements at it on
+  Inventory, an item's page, a lot's page and Locations (R14; #853), and
+  Edit location's refusal naming the place chosen for Inside (R14;
+  #855): MC-4638 and MC-4639 added.
