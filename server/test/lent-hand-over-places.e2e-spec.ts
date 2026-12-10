@@ -27,7 +27,8 @@ interface Place {
   type: string;
   hasPlacesInside: boolean;
   isAvailable: boolean;
-  lines: { lineId: string; canHandOver: string }[];
+  byHandOnly: boolean;
+  lines: { lineId: string; canHandOver: string; byHand: string }[];
 }
 
 interface Places {
@@ -181,15 +182,28 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
     ).handOver.lines;
   }
 
-  /** Each place's figures, by the line's code, as "code figure". */
+  /**
+   * Each place's figures, by the line's code, as "code figure": what the
+   * proposal takes, or by hand only what Choose the lots by hand lists.
+   */
   function figures(read: Places, place: Place): string[] {
     return place.lines.map((line) => {
       const sku = read.lines.find((each) => each.lineId === line.lineId)!.sku;
-      return `${sku} ${line.canHandOver}`;
+      return place.byHandOnly
+        ? `${sku} ${line.byHand} by hand`
+        : `${sku} ${line.canHandOver}`;
     });
   }
 
-  it('lists only the places that hold some of the record, the one that hands over the most first, a place not available last, and never one that holds none (S27a)', async () => {
+  /** Each place as its path, with its figures. */
+  function listed(read: Places): [string, string[]][] {
+    return read.places.map((place) => [
+      [...place.locationPath, place.locationName].join(' › '),
+      figures(read, place),
+    ]);
+  }
+
+  it('lists only the places that hold some of the record, the one that hands over the most first, of equals the more exact, then those by hand only, and never one that holds none (S27a, S32a)', async () => {
     const w = await world();
     const record = await raise(w);
 
@@ -203,17 +217,46 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
         [...place.locationPath, place.locationName].join(' › '),
         place.hasPlacesInside,
         place.isAvailable,
+        place.byHandOnly,
         figures(read, place),
       ]),
     ).toEqual([
-      ['Main', true, true, ['BOTTLE 6.0000', 'STAND 2.0000']],
-      ['Main › Shelf B', false, true, ['BOTTLE 6.0000', 'STAND 2.0000']],
-      ['Richmond', true, true, ['BOTTLE 4.0000', 'STAND 0.0000']],
-      ['Richmond › Shelf R', false, true, ['BOTTLE 4.0000', 'STAND 0.0000']],
-      // Only lots it never proposes: still listed, for a hand-over by hand.
-      ['Main › Shelf A', false, true, ['BOTTLE 0.0000', 'STAND 0.0000']],
-      ['Main › Quarantine', false, false, ['BOTTLE 0.0000', 'STAND 2.0000']],
+      // Of two that hand over the same, the more exact first.
+      ['Main › Shelf B', false, true, false, ['BOTTLE 6.0000', 'STAND 2.0000']],
+      // Two places inside Main hold some: Main, as a whole site.
+      ['Main', true, true, false, ['BOTTLE 6.0000', 'STAND 2.0000']],
+      // One place inside Richmond: no row for Richmond.
+      [
+        'Richmond › Shelf R',
+        false,
+        true,
+        false,
+        ['BOTTLE 4.0000', 'STAND 0.0000'],
+      ],
+      // By hand only, last, in path order: what Choose the lots by hand
+      // lists there, never more nor less than its piles.
+      [
+        'Main › Quarantine',
+        false,
+        false,
+        true,
+        ['BOTTLE 0.0000 by hand', 'STAND 2.0000 by hand'],
+      ],
+      [
+        'Main › Shelf A',
+        false,
+        true,
+        true,
+        ['BOTTLE 8.0000 by hand', 'STAND 0.0000 by hand'],
+      ],
     ]);
+    // A by-hand place hands over nothing by the proposal.
+    for (const place of read.places.filter((each) => each.byHandOnly)) {
+      expect(place.lines.map((line) => line.canHandOver)).toEqual([
+        '0.0000',
+        '0.0000',
+      ]);
+    }
     expect(read.places.map((place) => place.locationId)).not.toContain(
       w.shelfC,
     );
@@ -242,7 +285,7 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
     }
   });
 
-  it('gives at a place not available what a hand-over by hand could take there, expired or not, never more than the line', async () => {
+  it('gives at a place not available, by hand only, every pile Choose the lots by hand lists there, expired or not (S32a)', async () => {
     const w = await world();
     await w.org.agent
       .patch(`/v1/locations/${w.shelfA}`)
@@ -254,12 +297,154 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
 
     const read = await placesOf(w.org, record.id);
     const shelfA = read.places.find((place) => place.locationId === w.shelfA)!;
-    // 3 expired and 5 that expire before the day back: 6 by hand.
+    // 3 expired and 5 that expire before the day back: 8 by hand, what
+    // Choose the lots by hand lists there.
     expect(shelfA).toMatchObject({
       isAvailable: false,
-      lines: [{ canHandOver: '6.0000' }],
+      byHandOnly: true,
+      lines: [{ canHandOver: '0.0000', byHand: '8.0000' }],
     });
     expect(read.places.at(-1)?.locationId).toBe(w.shelfA);
+    const piles = (await plan(w.org, record.id, w.shelfA))[0].piles;
+    expect(piles.map((pile) => pile.locationId)).toEqual([w.shelfA, w.shelfA]);
+  });
+
+  it('lists a place by hand only for an expired lot alone, a lot that does not last until the day back, and a place not available; with those alone, no place the lots are proposed from (S32a)', async () => {
+    const w = await world();
+    const place = (name: string) =>
+      createLocation(w.org.agent, {
+        type: 'shelf',
+        name,
+        parentId: w.richmond,
+      });
+    const shelfOld = await place('Shelf Old');
+    const shelfSoon = await place('Shelf Soon');
+    const caps = await item(w.org.agent, 'CAPS', true);
+    await receive(w.org.agent, caps, shelfOld, '7', {
+      code: 'C-OLD',
+      expiresAt: dayFrom(w.today, -2),
+    });
+    await receive(w.org.agent, caps, shelfSoon, '4', {
+      code: 'C-SOON',
+      expiresAt: dayFrom(w.today, 3),
+    });
+    await receive(w.org.agent, caps, w.quarantine, '2', {
+      code: 'C-HELD',
+      expiresAt: dayFrom(w.today, 90),
+    });
+    const record = await raise(w, {
+      lines: [{ variantId: caps, quantity: '5' }],
+    });
+
+    const read = await placesOf(w.org, record.id);
+    expect(listed(read)).toEqual([
+      ['Main › Quarantine', ['CAPS 2.0000 by hand']],
+      ['Richmond › Shelf Old', ['CAPS 7.0000 by hand']],
+      ['Richmond › Shelf Soon', ['CAPS 4.0000 by hand']],
+    ]);
+    // Richmond holds some at two places, but its walk proposes none.
+    expect(read.places.every((each) => each.byHandOnly)).toBe(true);
+  });
+
+  it('lists a site as a whole where two or more places inside it hold some, of equals after them, and none where one does; from it every pile is there to choose by hand (S32a)', async () => {
+    const w = await world();
+    const stand = await item(w.org.agent, 'STAND-2');
+    const shelfR2 = await createLocation(w.org.agent, {
+      type: 'shelf',
+      name: 'Shelf R2',
+      parentId: w.richmond,
+    });
+    await receive(w.org.agent, stand, w.shelfB, '30');
+    await receive(w.org.agent, stand, w.shelfC, '30');
+    await receive(w.org.agent, stand, w.shelfR, '30');
+    const record = await raise(w, {
+      lines: [{ variantId: stand, quantity: '50' }],
+    });
+
+    // Main's two shelves hold 30 each: Main hands over the whole 50, and
+    // is the way to split it 30 and 20 by hand. Richmond holds some at one
+    // place only.
+    expect(listed(await placesOf(w.org, record.id))).toEqual([
+      ['Main', ['STAND-2 50.0000']],
+      ['Main › Shelf B', ['STAND-2 30.0000']],
+      ['Main › Shelf C', ['STAND-2 30.0000']],
+      ['Richmond › Shelf R', ['STAND-2 30.0000']],
+    ]);
+
+    // With 50 on one shelf of each site, a site hands over no more than
+    // it: listed after its two shelves where two hold some, never before.
+    await receive(w.org.agent, stand, w.shelfB, '20');
+    await receive(w.org.agent, stand, shelfR2, '50');
+    expect(listed(await placesOf(w.org, record.id))).toEqual([
+      ['Main › Shelf B', ['STAND-2 50.0000']],
+      ['Richmond › Shelf R2', ['STAND-2 50.0000']],
+      ['Main', ['STAND-2 50.0000']],
+      ['Richmond', ['STAND-2 50.0000']],
+      ['Main › Shelf C', ['STAND-2 30.0000']],
+      ['Richmond › Shelf R', ['STAND-2 30.0000']],
+    ]);
+    // From the whole site, every pile is there to choose by hand, the one
+    // the proposal takes none of after it.
+    const [line] = await plan(w.org, record.id, w.main);
+    expect(line.piles.map((pile) => [pile.locationId, pile.take])).toEqual([
+      [w.shelfB, '50.0000'],
+      [w.shelfC, '0'],
+    ]);
+  });
+
+  it('lists no place where none of our own holds any of the record, for the dialog’s alert (S32a)', async () => {
+    const w = await world();
+    const caps = await item(w.org.agent, 'CAPS', true);
+    const record = await raise(w, {
+      lines: [{ variantId: caps, quantity: '1' }],
+    });
+    expect((await placesOf(w.org, record.id)).places).toEqual([]);
+  });
+
+  it('reads what is on hand of each item at places of our own for Lend, usable or not, never at a holder’s place nor another organization’s (S33a)', async () => {
+    const w = await world();
+    const other = await world('beta');
+    const onHand = async (org: Org) =>
+      body<{
+        items: { variantId: string; onHand: string; notUsable: string }[];
+      }>(await org.agent.get('/v1/lent-records/items-on-hand').expect(200))
+        .items;
+
+    // BOTTLE: 3 expired, 5, 20 and 4; STAND: 3, and 2 in Quarantine.
+    const before = await onHand(w.org);
+    expect(before).toEqual(
+      expect.arrayContaining([
+        { variantId: w.bottle, onHand: '32.0000', notUsable: '3.0000' },
+        { variantId: w.stand, onHand: '5.0000', notUsable: '2.0000' },
+      ]),
+    );
+    expect(before).toHaveLength(2);
+
+    // Two STAND lent: with the holder, so on hand here no more.
+    const record = await raise(w, {
+      lines: [{ variantId: w.stand, quantity: '2' }],
+    });
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.shelfB })
+      .expect(204);
+    const after = await onHand(w.org);
+    expect(after.find((each) => each.variantId === w.stand)).toEqual({
+      variantId: w.stand,
+      onHand: '3.0000',
+      notUsable: '2.0000',
+    });
+    // Another organization's items are its own alone.
+    expect(
+      (await onHand(other.org)).some(
+        (each) => each.variantId === w.bottle || each.variantId === w.stand,
+      ),
+    ).toBe(false);
+
+    // Under stock.move, as Lend.
+    await customRole(app, w.org.organizationId, 'Looker', ['stock.view']);
+    const looker = await addMember(app, w.org, 'looker@example.com', 'Looker');
+    await looker.get('/v1/lent-records/items-on-hand').expect(403);
   });
 
   it('answers the lines typed before a record exists as it answers the record, each line named by its item (Q4b, S27a)', async () => {

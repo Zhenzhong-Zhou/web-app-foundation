@@ -6910,17 +6910,20 @@ them: one for each of five partners, and one for our own people.
   not include lending goods or handing them over." with whom to ask. An
   unknown id reads "This lent record doesn't exist" with a link to Lent
   and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
-- **MC-4613** *(R3, S6a, S8a, S11a, S27a, E3, E4; the table's rows 6
-  to 8)* Hand over chooses the lots and shelves. On a record to hand
-  over, press Hand over…: focus on Take from, the place that hands over
-  the most chosen already, its lots proposed, with no grey bars once it
-  has opened; open Take from: only the places that hold some of the
-  record, each with "{item} {count} of {quantity}" for what it can hand
-  over, the first "· hands over the most", a whole site read "… · whole
-  site" only where it hands over more than any one shelf inside it, a
-  place not available last as "… (not available)", and under the list
-  "{count} other places hold nothing on this record, so they are not
-  listed."; Escape returns focus to Hand over…. Lend an item no place
+- **MC-4613** *(R3, S6a, S8a, S11a, S27a, S32a, S34a, E3, E4; the
+  table's rows 6 to 8)* Hand over chooses the lots and shelves. On a
+  record to hand over, press Hand over…: focus on Take from, the place
+  that hands over the most chosen already, its lots proposed, with no
+  grey bars once it has opened; open Take from: only the places that
+  hold some of the record, each with "{item} {count} of {quantity}" for
+  what it can hand over, the first "· hands over the most"; of two that
+  hand over as much, the shelf before its site; a site read "… · whole
+  site" where two or more shelves inside it hold some; then under By
+  hand only a place holding only expired lots, or lots that do not last
+  until the day back, and a place not available as "… (not available)",
+  each "{item} {count}, by hand only"; and under the list "Only places
+  that hold these goods are listed. {count} others hold none."; Escape
+  returns focus to Hand over…. Lend an item no place
   holds and press Hand over…: "Nothing on this record can be handed
   over: no place holds any of it.", no list and Hand over off. Take
   from's label shows whole, not cut at the dialog's top. Each line
@@ -7335,6 +7338,37 @@ them: one for each of five partners, and one for our own people.
   "20.0000". In Français « · annulé », « Reprise annulée, … », « Clôture
   annulée, … », « Annulé · … »; in 中文 · 已撤回, 已撤回取回，…, 已撤回结清，…,
   已取消 · ….
+- **MC-4644** *(ADR-099, S32a)* Goods kept for display leave by hand,
+  and a line splits across two shelves. As the demo Owner, receive 3 of
+  a lot-tracked item at a place with a lot already expired, and nothing
+  else of it anywhere. Lend 2 of it and Raise, then Hand over…: Take
+  from reads "Choose where the goods leave from", one grey line "No lot
+  can be proposed for this record. Choose a place and pick the lots by
+  hand.", no grey bars, Hand over off. Open Take from: under By hand
+  only, the place with "{item} 3, by hand only"; choose it: Choose the
+  lots by hand opens at once, the lot with its Expired chip; type 2 and
+  Hand over: the record reads Lent, the lot with the holder. Now put 50
+  of an item on each of two shelves of one site, lend 50, and press
+  Hand over…: the first shelf chosen, the second after it, then "… ·
+  whole site", each "50 of 50"; choose the whole site, Choose the lots
+  by hand, type 30 on one shelf and 20 on the other, and Hand over: 20
+  and 30 are left on them. On a sale, Ship from's line reads "Only
+  places that hold what this order still has to ship are listed.
+  {count} others hold none." In Français « À la main seulement », « …,
+  à la main seulement »; in 中文 仅可手动选择, "这里只列出有货的存放地点；另外 …
+  处没有这张单上的物品。".
+- **MC-4645** *(ADR-099, S33a)* Lend's item list says what is on hand.
+  As the demo Owner, press Lend… and open Item: each row ends with
+  "{count} on hand", what is at places of our own, usable or not, and
+  never what is with a holder; the type is only each group's heading;
+  in each group the items with none come after the rest, in grey that
+  still reads clearly, never dimmed, and can still be chosen. Choose an
+  item whose stock is all expired or at a place not available: Free now
+  reads 0, and one grey line under the line "{count} more on hand but
+  not usable: expired, or at a place not available." A screen reader
+  reads the figure with the item's name. Typing still finds any item.
+  On a sale's Add line, Item still ends each row with its type. In
+  Français « … en stock »; in 中文 现有 ….
 
 ## Regressions
 
@@ -10670,3 +10704,7 @@ first.
 - 2026-12-10: ADR-099, a lent record's History keeps a step undone, and
   the Activity log's quantities as the page writes them (S29a; K8,
   K22): MC-4643 added.
+- 2026-12-10: ADR-099, Take from's three kinds of row, Lend's item list
+  saying what is on hand, and the sentence under Take from's and Ship
+  from's lists (S32a, S33a, S34a): MC-4613 reworded, MC-4644 and
+  MC-4645 added.

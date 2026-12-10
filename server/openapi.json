@@ -11625,6 +11625,27 @@
         ]
       }
     },
+    "/v1/lent-records/items-on-hand": {
+      "get": {
+        "operationId": "LentRecordsController_itemsOnHand_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentItemsOnHand"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
     "/v1/lent-records/export": {
       "get": {
         "operationId": "LentRecordsController_exportRecords_v1",
@@ -31165,6 +31186,39 @@
           "counts"
         ]
       },
+      "LentItemOnHand": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "notUsable": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "variantId",
+          "onHand",
+          "notUsable"
+        ]
+      },
+      "LentItemsOnHand": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentItemOnHand"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "LentRecordLot": {
         "type": "object",
         "properties": {
@@ -32188,11 +32242,15 @@
           },
           "canHandOver": {
             "type": "string"
+          },
+          "byHand": {
+            "type": "string"
           }
         },
         "required": [
           "lineId",
-          "canHandOver"
+          "canHandOver",
+          "byHand"
         ]
       },
       "HandOverPlace": {
@@ -32228,6 +32286,9 @@
           "isAvailable": {
             "type": "boolean"
           },
+          "byHandOnly": {
+            "type": "boolean"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -32243,6 +32304,7 @@
           "type",
           "hasPlacesInside",
           "isAvailable",
+          "byHandOnly",
           "lines"
         ]
       },

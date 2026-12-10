@@ -100,9 +100,22 @@ const place = (
   type: 'shelf',
   hasPlacesInside: false,
   isAvailable: true,
-  lines: [{ lineId: 'line-1', canHandOver: count }],
+  byHandOnly: false,
+  lines: [{ lineId: 'line-1', canHandOver: count, byHand: count }],
   ...over,
 });
+
+/** A place the goods leave by hand only, `count` of the record's item there. */
+const byHand = (
+  locationId: string,
+  count: string,
+  over: Partial<HandOverPlace> = {},
+): HandOverPlace =>
+  place(locationId, '0.0000', {
+    byHandOnly: true,
+    lines: [{ lineId: 'line-1', canHandOver: '0.0000', byHand: count }],
+    ...over,
+  });
 
 const placesOf = (...places: HandOverPlace[]): HandOverPlaces => ({
   lines: [{ lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' }],
@@ -225,22 +238,26 @@ const TREE: Location[] = [
   })),
 ];
 
-/** The whole site hands over what Shelf 1-A does; Shelf 1-B 5; Quarantine 3. */
+/**
+ * In the read's order: Shelf 1-A hands over the 12, and the whole site,
+ * two of whose places hold some, as much after it; Shelf 1-B 5; and 3 in
+ * Quarantine, not available, by hand only.
+ */
 const NESTED = placesOf(
+  place('shelf-1a', '12.0000', {
+    locationName: 'Shelf 1-A',
+    locationPath: ['Main Site'],
+  }),
   place('location-a', '12.0000', {
     locationName: 'Main Site',
     type: 'site',
     hasPlacesInside: true,
   }),
-  place('shelf-1a', '12.0000', {
-    locationName: 'Shelf 1-A',
-    locationPath: ['Main Site'],
-  }),
   place('shelf-1b', '5.0000', {
     locationName: 'Shelf 1-B',
     locationPath: ['Main Site'],
   }),
-  place('quarantine', '3.0000', {
+  byHand('quarantine', '3.0000', {
     locationName: 'Quarantine',
     locationPath: ['Main Site'],
     isAvailable: false,
@@ -260,12 +277,12 @@ const WHOLE: LentRecordHandOver = {
   ],
 };
 
-describe('HandOverDialog, Take from (S27a, S30a)', () => {
+describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
   function withTree() {
     server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
   }
 
-  it('opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, nested ones once, the one not available last, and says how many are not listed', async () => {
+  it('opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, the whole site, then By hand only, and says first what is listed', async () => {
     const user = userEvent.setup();
     withTree();
     renderDialog(WHOLE, [], NESTED);
@@ -279,16 +296,110 @@ describe('HandOverDialog, Take from (S27a, S30a)', () => {
       'VC-0402',
     );
     expect(dialog).toHaveTextContent(
-      '1 other place holds nothing on this record, so it is not listed.',
+      'Only places that hold these goods are listed. 1 other holds none.',
     );
 
     await user.click(from);
     const options = await screen.findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
       'Main Site › Shelf 1-A · hands over the mostVITC-100 12 of 12',
+      'Main Site · whole siteVITC-100 12 of 12',
       'Main Site › Shelf 1-BVITC-100 5 of 12',
-      'Main Site › Quarantine (not available)VITC-100 3 of 12',
+      // The heading between the two runs, as Location filters draw theirs.
+      'By hand only',
+      'Main Site › Quarantine (not available)VITC-100 3, by hand only',
     ]);
+  });
+
+  it('opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)', async () => {
+    const user = userEvent.setup();
+    withTree();
+    const sent: unknown[] = [];
+    // At Quarantine: 3 of VC-0390, expired, which the proposal never takes.
+    const atQuarantine: LentRecordHandOver = {
+      ...SHORT,
+      lines: [
+        {
+          ...SHORT.lines[0]!,
+          piles: [
+            pile({
+              lotId: 'lot-390',
+              lotCode: 'VC-0390',
+              expiresAt: '2020-01-31',
+              locationId: 'quarantine',
+              locationName: 'Quarantine',
+              onHand: '3.0000',
+              expired: true,
+            }),
+          ],
+          shortBy: '12.0000',
+          lasting: '0.0000',
+          expiresBeforeDue: null,
+          expired: '3.0000',
+        },
+      ],
+    };
+    renderDialog(atQuarantine, sent, NESTED, {
+      ...RECORD,
+      lines: [{ ...RECORD.lines[0]!, quantity: '3.0000' }],
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('combobox', { name: 'Take from' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Quarantine/ }));
+
+    const field = await within(dialog).findByRole('textbox', {
+      name: 'Take VC-0390 from Main Site › Quarantine',
+    });
+    expect(field).toHaveValue('');
+    expect(dialog).toHaveTextContent(/Expired/);
+    expect(
+      within(dialog).queryByRole('button', { name: 'Choose the lots by hand' }),
+    ).toBeNull();
+    await user.type(field, '3');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({
+      fromLocationId: 'quarantine',
+      byHand: [
+        {
+          lineId: 'line-1',
+          lotId: 'lot-390',
+          locationId: 'quarantine',
+          quantity: '3',
+        },
+      ],
+    });
+  });
+
+  it('with places by hand only alone, chooses none, says why in grey, with no grey bars and Hand over off (S32a)', async () => {
+    withTree();
+    renderDialog(
+      WHOLE,
+      [],
+      placesOf(
+        byHand('shelf-1b', '12.0000', {
+          locationName: 'Shelf 1-B',
+          locationPath: ['Main Site'],
+        }),
+      ),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const from = await within(dialog).findByRole('combobox', {
+      name: 'Take from',
+    });
+    expect(from).toHaveTextContent('Choose where the goods leave from');
+    expect(dialog).toHaveTextContent(
+      'No lot can be proposed for this record. Choose a place and pick the lots by hand.',
+    );
+    expect(dialog).not.toHaveTextContent(/^Nothing on this record/);
+    expect(dialog.querySelector('.MuiSkeleton-root')).toBeNull();
+    expect(
+      within(dialog).getByRole('button', { name: 'Hand over' }),
+    ).toBeDisabled();
   });
 
   it('with no place holding any, says so, with no list, no grey bars and Hand over off, though there are two sites (K2)', async () => {

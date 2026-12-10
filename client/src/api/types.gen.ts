@@ -4596,6 +4596,16 @@ export type LentRecordPage = {
   valueLent?: LentRecordValue | null;
 };
 
+export type LentItemOnHand = {
+  variantId: string;
+  onHand: string;
+  notUsable: string;
+};
+
+export type LentItemsOnHand = {
+  items: Array<LentItemOnHand>;
+};
+
 export type LentRecordLot = {
   lotId: string | null;
   lotCode: string | null;
@@ -4820,6 +4830,7 @@ export type HandOverPlacesLine = {
 export type HandOverPlaceLine = {
   lineId: string;
   canHandOver: string;
+  byHand: string;
 };
 
 export type HandOverPlace = {
@@ -4830,6 +4841,7 @@ export type HandOverPlace = {
   type: string;
   hasPlacesInside: boolean;
   isAvailable: boolean;
+  byHandOnly: boolean;
   lines: Array<HandOverPlaceLine>;
 };
 
@@ -10422,6 +10434,20 @@ export type LentRecordsControllerRaiseV1Responses = {
 
 export type LentRecordsControllerRaiseV1Response =
   LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
+
+export type LentRecordsControllerItemsOnHandV1Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/items-on-hand';
+};
+
+export type LentRecordsControllerItemsOnHandV1Responses = {
+  200: LentItemsOnHand;
+};
+
+export type LentRecordsControllerItemsOnHandV1Response =
+  LentRecordsControllerItemsOnHandV1Responses[keyof LentRecordsControllerItemsOnHandV1Responses];
 
 export type LentRecordsControllerExportRecordsV1Data = {
   body?: never;

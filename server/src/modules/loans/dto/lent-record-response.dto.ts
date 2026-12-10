@@ -269,6 +269,29 @@ export class LentRecordEnvelope {
   lentRecord!: LentRecordDetail;
 }
 
+/** An item's stock at places of our own, for Lend's item list (S33a). */
+export class LentItemOnHand {
+  variantId!: string;
+  /**
+   * On hand at places of the organization's own, usable or not; what is
+   * with a holder is not counted.
+   */
+  onHand!: string;
+  /**
+   * What of it Stock calls not usable: expired, issued to a run, or at a
+   * place not available (ADR-093).
+   */
+  notUsable!: string;
+}
+
+/**
+ * What is on hand of each item that has any at places of our own, read
+ * once for Lend's whole item list (ADR-099, S33a).
+ */
+export class LentItemsOnHand {
+  items!: LentItemOnHand[];
+}
+
 /**
  * A pile Hand over may take from (R3): a lot on a shelf, or an item
  * without lots on one, and what the proposal takes from it.
@@ -379,12 +402,17 @@ export class HandOverPlaceLine {
   /** The record's line; before a record exists, its item's id (Q4b). */
   lineId!: string;
   /**
-   * At a place marked available, what Hand over's proposal takes there,
-   * its own total, so the list and the proposal never disagree; at one
-   * not available, what a hand-over by hand could take there. Never more
-   * than the line.
+   * What Hand over's proposal takes there, its own total, so the list and
+   * the proposal never disagree; none at a place the goods leave by hand
+   * only. Never more than the line.
    */
   canHandOver!: string;
+  /**
+   * What Choose the lots by hand lists there of the line: every pile's on
+   * hand, the expired, those that do not last until the day back and a
+   * place not available's among them (ADR-099, S32a).
+   */
+  byHand!: string;
 }
 
 /**
@@ -402,11 +430,15 @@ export class HandOverPlace {
   type!: string;
   /** Has places inside it, which the proposal walks: a whole site or zone. */
   hasPlacesInside!: boolean;
-  /**
-   * Marked not available (ADR-042): listed last, and never chosen by the
-   * dialog itself.
-   */
+  /** Marked not available (ADR-042): its goods leave by hand only. */
   isAvailable!: boolean;
+  /**
+   * An exact place that holds some of the record but nothing the proposal
+   * may take, its lots expired or not lasting until the day back, or the
+   * place not available (ADR-099, S32a): listed last, under By hand only,
+   * and never chosen by the dialog itself.
+   */
+  byHandOnly!: boolean;
   /** Each line of the record, in its order. */
   lines!: HandOverPlaceLine[];
 }
@@ -420,9 +452,11 @@ export class HandOverPlacesLine {
 }
 
 /**
- * Take from's places (ADR-099, S27a), as Ship from lists them: every
- * place that holds some of the record, an exact place or one above it,
- * the one that hands over the most first, those not available last.
+ * Take from's places (ADR-099, S27a, S32a), as Ship from lists them: every
+ * exact place that holds some of the record, and each place above one
+ * where the proposal takes some; the one that hands over the most first,
+ * of those that hand over the same the more exact first, then the places
+ * the goods leave by hand only.
  */
 export class HandOverPlaces {
   lines!: HandOverPlacesLine[];

@@ -1288,12 +1288,15 @@ follow.
   place fills each line again. In Choose lots an expired lot is listed,
   with "Expired N days ago", and takes no quantity, the line under the
   table saying to write it off or send it back; each lot is sent with
-  its shelf.
+  its shelf. One grey line under the list says first that only places
+  holding what the order still has to ship are listed, then how many
+  others hold none (ADR-099, S34a, as Take from's).
   [ADR-097](../adr/0097-expired-lots-and-the-pick-list.md#decision--ship-from-lists-what-holds-the-goods-and-the-quantity-is-what-can-ship-r5-156) ·
   [test](../../client/src/orders/ship-from.test.ts) "shows a site that ships more than any one shelf inside it, and not its zone that ships the same" ·
   [test](../../client/src/orders/ship-from.test.ts) "leaves out a site that adds nothing to its one shelf, and shows every exact place" ·
   [test](../../client/e2e/ship-from.spec.ts) "Ship opens with Ship from chosen, what can ship filled and why the rest cannot, and Escape gives focus back to Ship" ·
   [test](../../client/e2e/ship-from.spec.ts) "changing Ship from reads again, fills what that place can ship, and says what changed" ·
+  [test](../../client/src/orders/ship-order-dialog.test.tsx) "fills what can ship from the place that ships the most, says why the rest cannot, and fills again for another place" ·
   [test](../../client/e2e/ship-from.spec.ts) "Choose lots opens the line’s lots, an expired lot taking no quantity, and Cancel or Use these lots goes back to Choose lots" ·
   [Help](../../client/src/help/guides/en/orders.md#why-a-quantity-is-less-than-ordered-less) ·
   [Help](../../client/src/help/guides/en/orders.md#an-expired-lot-expired) ·

@@ -42,6 +42,20 @@ kept is in the [README](README.md).
   shelf at hand-over decides.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)"
+- **Lend's item list says what is on hand of each item,** at places of
+  the organization's own, usable or not, and never what is with a
+  holder, in place of the type its group already names. In each group
+  the items with some come first, then those with none, in grey that
+  still reads clearly and can still be chosen; typing still finds any
+  item. Once an item is chosen, where some of it is not usable, one
+  grey line says how many more are on hand and why: expired, or at a
+  place not available. Every other item list stays as it was.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "reads what is on hand of each item at places of our own for Lend, usable or not, never at a holder’s place nor another organization’s (S33a)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says in its item list what is on hand of each item, those with none after the rest and still there to choose, and once one is chosen how much of it is not usable (S33a)" ·
+  [test](../../client/src/orders/add-order-line-dialog.test.tsx) "says each item’s type at the end of its row, never what is on hand" ·
+  [test](../../client/e2e/lent-records.spec.ts) "goods kept for display, their only lot expired: Lend says what is on hand and that none is usable, Raise, then Hand over chooses no place and they leave by hand from their place under By hand only, with the expired lot’s warning (S32a, S33a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend)
 - **Refused, each saying what to do:** a retired partner; an item
   twice, naming its code; a day expected back before today, in the
   organization's days; a partner and our own people both, or our own
@@ -150,28 +164,46 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)" ·
   [test](../../client/e2e/lend-from-a-lot.spec.ts) "a lot’s page, Lend…: the lot asked for, then Hand over proposes it first, the rest from another lot, and hands both over (S18a)"
 - **Take from lists only the places of our own that hold some of the
-  record,** as Ship from lists a sale's: each exact place that holds
-  some, and a place with places inside only where it hands over more
-  than any one exact place inside it, of nested places that hand over
-  the same the highest alone; never a holder's place. Each place's
-  figure is the proposal's own total there, so the list and the
-  proposal never disagree; a place holding only lots the proposal
-  never takes is still listed, for a hand-over by hand. A place not
-  available comes last, its figure what a hand-over by hand could take
-  there, and is never chosen by the dialog. The place that hands over
-  the most comes first and is chosen as the dialog opens; with none
-  holding any, the dialog says so and Hand over is off. The figures
-  leave out nothing held for a confirmed sale, as the proposal does:
-  Hand over refuses that after.
+  record,** as Ship from lists a sale's, in three kinds. First the
+  places the lots are proposed from, each figure the proposal's own
+  total there, so the list and the proposal never disagree: the one
+  that hands over the most first, of places that hand over the same
+  the more exact first; a zone only where it hands over more than any
+  one exact place inside it, of nested places that hand over the same
+  the highest alone. In that same run, a site as "whole site" where two
+  or more places inside it hold some, by the proposal or by hand, so a
+  line can be split by hand across its shelves. Last, under By hand
+  only, each place that holds some but nothing the proposal may take,
+  its lots expired or not lasting until the day back, or the place not
+  available, its figure what Choose the lots by hand lists there; the
+  dialog never chooses one, and choosing one opens Choose the lots by
+  hand at once. Never a holder's place. The first place the lots are
+  proposed from is chosen as the dialog opens; with places by hand
+  alone none is, and one grey line says no lot can be proposed. Only
+  where no place of our own holds any of the record does the dialog
+  say nothing can be handed over, with Hand over off. One grey line
+  says first that only places holding these goods are listed, then how
+  many others hold none. The figures leave out nothing held for a
+  confirmed sale, as the proposal does: Hand over refuses that after.
+  One hand-over takes from one site.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
-  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists only the places that hold some of the record, the one that hands over the most first, a place not available last, and never one that holds none (S27a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists only the places that hold some of the record, the one that hands over the most first, of equals the more exact, then those by hand only, and never one that holds none (S27a, S32a)" ·
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at each place marked available what the proposal read there hands over, a site, a shelf and a short one alike (S27a)" ·
-  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at a place not available what a hand-over by hand could take there, expired or not, never more than the line" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at a place not available, by hand only, every pile Choose the lots by hand lists there, expired or not (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists a place by hand only for an expired lot alone, a lot that does not last until the day back, and a place not available; with those alone, no place the lots are proposed from (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists a site as a whole where two or more places inside it hold some, of equals after them, and none where one does; from it every pile is there to choose by hand (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists no place where none of our own holds any of the record, for the dialog’s alert (S32a)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)" ·
   [test](../../client/src/loans/take-from.test.ts) "lists every exact place, a place above only where it hands over more, and of nested places handing over the same the highest alone" ·
-  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, nested ones once, the one not available last, and says how many are not listed" ·
+  [test](../../client/src/loans/take-from.test.ts) "lists a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (S32a)" ·
+  [test](../../client/src/loans/take-from.test.ts) "starts at the first listed, never at one the goods leave by hand only, and with those alone at none" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, the whole site, then By hand only, and says first what is listed" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "with places by hand only alone, chooses none, says why in grey, with no grey bars and Hand over off (S32a)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "with no place holding any, says so, with no list, no grey bars and Hand over off, though there are two sites (K2)" ·
   [test](../../client/e2e/lent-records.spec.ts) "Take from lists what holds the goods: from Lent and borrowed, Hand over opens with the place that hands over the most chosen and its lots proposed, each place with its figures (S27a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "goods kept for display, their only lot expired: Lend says what is on hand and that none is usable, Raise, then Hand over chooses no place and they leave by hand from their place under By hand only, with the expired lot’s warning (S32a, S33a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "a line of 50 split 30 and 20 across two shelves by hand, through Take from’s whole site, listed after the shelves that each hand over as much (S32a)" ·
   [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over)
 - **The place asked for is chosen where it hands over the whole
   record,** marked "asked for" in Take from; otherwise the place that
@@ -180,6 +212,7 @@ kept is in the [README](README.md).
   Take from stays a choice.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/take-from.test.ts) "says why the place asked for is not chosen: it hands over only part, or nothing now" ·
+  [test](../../client/src/loans/take-from.test.ts) "starts at the place asked for where it hands over every line in full, never where the goods leave by hand only" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the place asked for where it hands over every line, marked so in the list" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the best place where the one asked for hands over only part, and says why in grey" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the best place where the one asked for holds nothing now, and says why in grey" ·

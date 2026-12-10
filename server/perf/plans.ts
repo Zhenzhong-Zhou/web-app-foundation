@@ -1376,10 +1376,18 @@ async function buildProbes(
       run: () => handOvers.plan(toHandOverId, siteId, true),
     },
     {
-      // Take from's places (S27a): the proposal again at each place that
-      // holds some of the eight lines, so its cost is how many there are.
+      // Take from's places (S27a, S32a): the proposal again at each place
+      // that holds some of the eight lines, so its cost is how many there
+      // are; then the sites two places of which hold some, and the places
+      // by hand only.
       name: 'lent record: Take from’s places, eight lines',
       run: () => handOvers.places(toHandOverId, true),
+    },
+    {
+      // Lend's item list (S33a): what is on hand of every item with stock
+      // at places of our own, and what of it is not usable, in one read.
+      name: 'lend: every item’s on hand',
+      run: () => lentRecords.itemsOnHand(),
     },
     {
       name: 'movements: one lent record',

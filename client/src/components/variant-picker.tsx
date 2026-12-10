@@ -4,7 +4,7 @@ import { useIntl } from 'react-intl';
 
 import type { VariantOption } from '../api/types.gen';
 import type { ProductType } from '../lib/api-names';
-import { itemName, SEPARATOR } from '../lib/format';
+import { displayQuantity, itemName, SEPARATOR } from '../lib/format';
 import { usePickerSearch } from '../lib/use-picker-search';
 import { PRODUCT_TYPES, productTypeLabel } from '../products/product-types';
 
@@ -94,6 +94,7 @@ export function VariantPicker({
   autoFocus = false,
   task,
   marked,
+  onHand,
 }: {
   id: string;
   label: string;
@@ -120,6 +121,14 @@ export function VariantPicker({
    * point".
    */
   marked?: { ids: ReadonlySet<string>; words: string };
+  /**
+   * What is on hand of each item, by its id, said at the end of its row in
+   * place of its type, which the group's heading already says; in each
+   * group the items with some first, then those with none, in the
+   * secondary colour and still there to choose (ADR-099, S33a). Lend's
+   * alone: every other list stays as it is.
+   */
+  onHand?: ReadonlyMap<string, string>;
 }) {
   const intl = useIntl();
   const selected = options.find((option) => option.id === value) ?? null;
@@ -167,8 +176,13 @@ export function VariantPicker({
             defaultMessage: 'Other items',
           }),
         ];
+  // With what is on hand, an item with none after those with some.
+  const none = (option: VariantOption) =>
+    onHand && !onHand.has(option.id) ? 1 : 0;
   // A stable sort, so each group keeps the order it was given.
-  const grouped = [...shown].sort((a, b) => groupOf(a) - groupOf(b));
+  const grouped = [...shown].sort(
+    (a, b) => groupOf(a) - groupOf(b) || none(a) - none(b),
+  );
 
   return (
     <Autocomplete
@@ -191,7 +205,13 @@ export function VariantPicker({
           translate="no"
           sx={{ flexWrap: 'wrap', columnGap: 2 }}
         >
-          <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+          <Box
+            sx={{
+              flex: '1 1 auto',
+              minWidth: 0,
+              ...(none(option) && { color: 'text.secondary' }),
+            }}
+          >
             {itemName(option.productName, option.variantName)}
             {SEPARATOR}
             <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -204,7 +224,15 @@ export function VariantPicker({
             translate="yes"
             sx={{ color: 'text.secondary' }}
           >
-            {productTypeLabel(option.type, intl)}
+            {onHand
+              ? intl.formatMessage(
+                  {
+                    id: 'components.variantPicker.onHand',
+                    defaultMessage: '{count} on hand',
+                  },
+                  { count: displayQuantity(onHand.get(option.id) ?? '0') },
+                )
+              : productTypeLabel(option.type, intl)}
           </Typography>
           {marked?.ids.has(option.id) && (
             <Typography

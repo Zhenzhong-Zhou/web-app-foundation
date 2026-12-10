@@ -5,6 +5,7 @@ import {
   DialogContent,
   DialogTitle,
   ListItemText,
+  ListSubheader,
   MenuItem,
   Skeleton,
   Stack,
@@ -55,7 +56,12 @@ import { useSubmit } from '../lib/use-submit';
 import { placesAbove } from '../locations/places-shown';
 import { leavesOf } from '../locations/tree';
 import { rem } from '../theme/rem';
-import { canHandOverAt, placesListed, startingPlace } from './take-from';
+import {
+  byHandAt,
+  canHandOverAt,
+  placesListed,
+  startingPlace,
+} from './take-from';
 import { holderName } from './words';
 
 const pileKey = (lineId: string, pile: HandOverPile) =>
@@ -86,10 +92,14 @@ type DraftQuestion = Question & { attempt: number };
  * lists a sale's places (S27a; the v8 board): only the places of our own
  * that hold some of the record, each with what it hands over of each line,
  * nested places that hand over the same shown once (places-shown.ts), the
- * one that hands over the most first and chosen as it opens, a place not
- * available last and never chosen by the dialog; one grey line counts the
- * places not listed, and with none holding any, one alert, no list and
- * Hand over off. The place asked for (S30a) is chosen where it hands over
+ * one that hands over the most first and chosen as it opens, a site as a
+ * whole where two places inside it hold some (S32a); then, under By hand
+ * only, the places that hold only what the proposal never takes or are
+ * not available, never chosen by the dialog, Choose the lots by hand
+ * opened at once when a person chooses one, and with those alone none
+ * chosen and one grey line saying why. One grey line says first that
+ * only places holding the goods are listed (S34a); with none holding any,
+ * one alert, no list and Hand over off. The place asked for (S30a) is chosen where it hands over
  * every line in full, else one grey line says why another is. Each
  * line's lots and shelves as the server proposes them, earliest expiry
  * first, never an expired lot nor one that expires before the day
@@ -185,14 +195,19 @@ export function HandOverDialog({
     [held, above, askedId],
   );
   const start = held ? startingPlace(held, listed, askedId) : null;
+  // The places the lots are proposed from, then those by hand only (S32a).
+  const proposedFrom = listed.filter((place) => !place.byHandOnly);
+  const byHandOnly = listed.filter((place) => place.byHandOnly);
   // A read asked and not yet answered: the only time grey bars show (K2).
   const readingPlaces = seesPlaces && !held && !placesRead.error;
   const nothingAnywhere = !!held && held.places.length === 0;
-  // Of the places stock may sit in, those that hold none of the record.
+  // Places by hand alone: nothing is chosen, and one grey line says so.
+  const nothingProposed =
+    !!held && listed.length > 0 && proposedFrom.length === 0;
+  // The exact places of our own with no row: they hold none of it (S34a).
   const unlisted = held
     ? leavesOf(locations).filter(
         (place) =>
-          place.isAvailable &&
           place.isActive &&
           !held.places.some((each) => each.locationId === place.id),
       ).length
@@ -200,6 +215,9 @@ export function HandOverDialog({
 
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const fromLocationId = chosenFrom ?? start?.place?.locationId ?? '';
+  const fromByHandOnly = !!listed.find(
+    (place) => place.locationId === fromLocationId,
+  )?.byHandOnly;
   const [receivedBy, setReceivedBy] = useState(record?.receivedBy ?? '');
   /** What is typed for each pile, once Choose the lots by hand is pressed. */
   const [byHand, setByHand] = useState<Record<string, string> | null>(null);
@@ -245,6 +263,9 @@ export function HandOverDialog({
       };
   const plan =
     data?.handOver.fromLocationId === fromLocationId ? data.handOver : null;
+  // A place by hand only opens Choose the lots by hand at once (S32a).
+  const picking =
+    byHand ?? (fromByHandOnly && plan ? typedFrom(plan.lines) : null);
   // The proposal asked for the place chosen, and not yet answered.
   const readingPlan =
     !!fromLocationId &&
@@ -278,16 +299,7 @@ export function HandOverDialog({
 
   function chooseByHand() {
     if (!plan) return;
-    setByHand(
-      Object.fromEntries(
-        plan.lines.flatMap((line) =>
-          line.piles.map((pile) => [
-            pileKey(line.lineId, pile),
-            isZero(pile.take) ? '' : formatQuantity(pile.take),
-          ]),
-        ),
-      ),
-    );
+    setByHand(typedFrom(plan.lines));
   }
 
   /** The line a refusal names, by its code or one of its lots'. */
@@ -324,11 +336,11 @@ export function HandOverDialog({
       quantity: string;
     }[] = [];
     const typed: Record<string, string> = {};
-    if (byHand) {
+    if (picking) {
       for (const line of plan.lines) {
         for (const pile of line.piles) {
           const key = pileKey(line.lineId, pile);
-          const text = byHand[key]?.trim() ?? '';
+          const text = picking[key]?.trim() ?? '';
           if (!text) continue;
           const value = toApiDecimal(text);
           if (value === null) {
@@ -451,7 +463,7 @@ export function HandOverDialog({
         { place: placeLabel(place) },
       );
     }
-    return index === 0 && listed.length > 1 && place.isAvailable
+    return index === 0 && proposedFrom.length > 1 && !place.byHandOnly
       ? intl.formatMessage(
           {
             id: 'loans.handOver.handsOverMost',
@@ -463,16 +475,32 @@ export function HandOverDialog({
   }
 
   /**
-   * What a place hands over of each line, the read's figures: the lines
-   * it holds some of, or every line's nothing where it holds only what
-   * the proposal never takes.
+   * What a place hands over of each line, the read's figures, for the
+   * lines it holds some of: of each line's quantity where the lots are
+   * proposed from it; by hand only, what Choose the lots by hand lists
+   * there (S32a).
    */
   function placeFigures(place: HandOverPlace): string {
     const lines = held?.lines ?? [];
-    const some = lines.filter(
-      (line) => !isZero(canHandOverAt(place, line.lineId) || '0'),
-    );
-    return (some.length ? some : lines)
+    if (place.byHandOnly) {
+      return lines
+        .filter((line) => !isZero(byHandAt(place, line.lineId) || '0'))
+        .map((line) =>
+          intl.formatMessage(
+            {
+              id: 'loans.handOver.placeByHand',
+              defaultMessage: '{item} {count}, by hand only',
+            },
+            {
+              item: line.sku,
+              count: displayQuantity(byHandAt(place, line.lineId)),
+            },
+          ),
+        )
+        .join(SEPARATOR);
+    }
+    return lines
+      .filter((line) => !isZero(canHandOverAt(place, line.lineId) || '0'))
       .map((line) =>
         intl.formatMessage(
           {
@@ -481,12 +509,29 @@ export function HandOverDialog({
           },
           {
             item: line.sku,
-            count: displayQuantity(canHandOverAt(place, line.lineId) || '0'),
+            count: displayQuantity(canHandOverAt(place, line.lineId)),
             quantity: displayQuantity(line.quantity),
           },
         ),
       )
       .join(SEPARATOR);
+  }
+
+  /** A row of Take from's list: the place, and its figures under it. */
+  function placeItem(place: HandOverPlace, index: number) {
+    return (
+      <MenuItem
+        key={place.locationId}
+        value={place.locationId}
+        // A long path wraps rather than being cut.
+        sx={{ whiteSpace: 'normal' }}
+      >
+        <ListItemText
+          primary={<span translate="no">{placeChoice(place, index)}</span>}
+          secondary={placeFigures(place)}
+        />
+      </MenuItem>
+    );
   }
 
   /** The place asked for and the one chosen instead, for its grey line. */
@@ -587,24 +632,31 @@ export function HandOverDialog({
                       inputLabel: { shrink: true },
                     }}
                   >
-                    {listed.map((place, index) => (
-                      <MenuItem
-                        key={place.locationId}
-                        value={place.locationId}
-                        // A long path wraps rather than being cut.
-                        sx={{ whiteSpace: 'normal' }}
-                      >
-                        <ListItemText
-                          primary={
-                            <span translate="no">
-                              {placeChoice(place, index)}
-                            </span>
-                          }
-                          secondary={placeFigures(place)}
-                        />
-                      </MenuItem>
-                    ))}
+                    {proposedFrom.map(placeItem)}
+                    {byHandOnly.length > 0 && (
+                      <ListSubheader>
+                        {intl.formatMessage({
+                          id: 'loans.handOver.byHandOnly',
+                          defaultMessage: 'By hand only',
+                        })}
+                      </ListSubheader>
+                    )}
+                    {byHandOnly.map((place) =>
+                      placeItem(place, proposedFrom.length),
+                    )}
                   </TextField>
+                  {nothingProposed && chosenFrom === null && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {intl.formatMessage({
+                        id: 'loans.handOver.nothingProposed',
+                        defaultMessage:
+                          'No lot can be proposed for this record. Choose a place and pick the lots by hand.',
+                      })}
+                    </Typography>
+                  )}
                   {unlisted > 0 && (
                     <Typography
                       variant="caption"
@@ -614,7 +666,7 @@ export function HandOverDialog({
                         {
                           id: 'loans.handOver.unlisted',
                           defaultMessage:
-                            '{count, plural, one {# other place holds nothing on this record, so it is not listed.} other {# other places hold nothing on this record, so they are not listed.}}',
+                            '{count, plural, one {Only places that hold these goods are listed. # other holds none.} other {Only places that hold these goods are listed. # others hold none.}}',
                         },
                         { count: unlisted },
                       )}
@@ -740,7 +792,7 @@ export function HandOverDialog({
                       {lineRefusal?.lineId === line.lineId && (
                         <FormError message={lineRefusal.message} />
                       )}
-                      {byHand ? (
+                      {picking ? (
                         <LotPickTable
                           lots={line.piles.map((pile) => ({
                             ...pile,
@@ -753,10 +805,10 @@ export function HandOverDialog({
                           shelf={(pile) => (
                             <span translate="no">{shelfName(pile)}</span>
                           )}
-                          values={byHand}
+                          values={picking}
                           onChange={(key, value) => {
                             setByHand((current) => ({
-                              ...current,
+                              ...(current ?? picking),
                               [key]: value,
                             }));
                             setHandErrors((current) => ({
@@ -793,9 +845,9 @@ export function HandOverDialog({
                       <LineNotes
                         line={line}
                         due={plan.expectedBack}
-                        chosen={byHand}
+                        chosen={picking}
                       />
-                      {!byHand && line.askedLot && (
+                      {!picking && line.askedLot && (
                         <AskedLotNote
                           line={line}
                           site={
@@ -804,7 +856,7 @@ export function HandOverDialog({
                           }
                         />
                       )}
-                      {!byHand && line.shortBy !== null && (
+                      {!picking && line.shortBy !== null && (
                         <Alert severity="warning">
                           {shortWords(line, plan.expectedBack, intl)}
                         </Alert>
@@ -813,7 +865,7 @@ export function HandOverDialog({
                   );
                 })}
 
-                {!byHand && (
+                {!picking && (
                   <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
                     <Typography
                       variant="body2"
@@ -872,6 +924,21 @@ export function HandOverDialog({
 }
 
 const pileFieldId = (key: string) => `hand-over-${key.replace(/\s+/g, '-')}`;
+
+/**
+ * What Choose the lots by hand starts with: each pile's take as the
+ * proposal gives it, as typed, an empty field where it takes none.
+ */
+function typedFrom(lines: HandOverPlanLine[]): Record<string, string> {
+  return Object.fromEntries(
+    lines.flatMap((line) =>
+      line.piles.map((pile) => [
+        pileKey(line.lineId, pile),
+        isZero(pile.take) ? '' : formatQuantity(pile.take),
+      ]),
+    ),
+  );
+}
 
 /** A pile's shelf, or nothing for a reader who does not see places. */
 function shelfName(pile: HandOverPile): string {

@@ -37,6 +37,7 @@ import {
 } from './dto/hand-over.dto';
 import type {
   HandOverPlaces,
+  LentItemsOnHand,
   LentRecordEnvelope,
   LentRecordHandOverEnvelope,
   LentRecordMoveDayEnvelope,
@@ -91,6 +92,16 @@ export class LentRecordsController {
   ): Promise<LentRecordPage> {
     const held = await this.permissions.heldBy(user.membershipId);
     return this.list.list(query, held.has(PERMISSIONS.COSTS_VIEW));
+  }
+
+  /**
+   * What is on hand of each item at places of our own, read once for
+   * Lend's item list (ADR-099, S33a). Under stock.move, as Lend's raise.
+   */
+  @Get('items-on-hand')
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  itemsOnHand(): Promise<LentItemsOnHand> {
+    return this.records.itemsOnHand();
   }
 
   /**

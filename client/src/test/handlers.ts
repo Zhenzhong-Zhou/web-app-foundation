@@ -137,6 +137,10 @@ export const handlers = [
   http.post(`${BASE}/recent`, () => new HttpResponse(null, { status: 204 })),
   http.get(`${BASE}/recent`, () => HttpResponse.json({ recent: [] })),
   http.get(`${BASE}/products/variants`, () => HttpResponse.json(VARIANTS)),
+  // What Lend's item list says is on hand (S33a): none of either.
+  http.get(`${BASE}/lent-records/items-on-hand`, () =>
+    HttpResponse.json({ items: [] }),
+  ),
   // The items Add reorder point's picker marks (#538): none.
   http.get(`${BASE}/stock/reorder-points/items`, () =>
     HttpResponse.json({ variantIds: [] }),

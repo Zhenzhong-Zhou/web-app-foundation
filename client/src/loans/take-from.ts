@@ -8,6 +8,14 @@ export function canHandOverAt(place: HandOverPlace, lineId: string): string {
 }
 
 /**
+ * What Choose the lots by hand lists at a place of a line, as the read
+ * gives it: every pile there, those the proposal never takes among them.
+ */
+export function byHandAt(place: HandOverPlace, lineId: string): string {
+  return place.lines.find((line) => line.lineId === lineId)?.byHand ?? '';
+}
+
+/**
  * Whether two places hand over the same of every line: the read's figures
  * are each numeric(18, 4) as text, so equal figures are equal strings
  * (ADR-025).
@@ -19,10 +27,13 @@ function handsOverSame(one: HandOverPlace, other: HandOverPlace): boolean {
 }
 
 /**
- * The places Take from lists (ADR-099, S27a), of those the read gives, in
- * its order, those not available last: by Ship from's rule for nested
- * places (places-shown.ts), and the place asked for wherever the read
- * still gives it (S30a), though a place above it hands over the same.
+ * The places Take from lists (ADR-099, S27a, S32a), of those the read
+ * gives, in its order: the places the lots are proposed from, by Ship
+ * from's rule for nested places (places-shown.ts), but a site, which the
+ * read gives only where two or more places inside it hold some, so a line
+ * can be split by hand across them; then the places the goods leave by
+ * hand only. The place asked for wherever the read still gives it (S30a),
+ * though a place above it hands over the same.
  */
 export function placesListed(
   places: readonly HandOverPlace[],
@@ -33,7 +44,10 @@ export function placesListed(
     placesShown(places, above, handsOverSame).map((place) => place.locationId),
   );
   return places.filter(
-    (place) => shown.has(place.locationId) || place.locationId === askedId,
+    (place) =>
+      shown.has(place.locationId) ||
+      place.type === 'site' ||
+      place.locationId === askedId,
   );
 }
 
@@ -51,11 +65,12 @@ export function givesEveryLine(
 export type AskedNotChosen = 'part' | 'nothing';
 
 /**
- * Where Take from starts (S27a, S30a): the place asked for, where it
+ * Where Take from starts (S27a, S30a, S32a): the place asked for, where it
  * hands over every line in full; else the place that hands over the most,
- * the first listed, never one not available, which the dialog never
- * chooses itself. With a place asked for that is not chosen, why: it
- * hands over only part of the record, or nothing of it now.
+ * the first listed, never one the goods leave by hand only, which the
+ * dialog never chooses itself; with those alone, none. With a place asked
+ * for that is not chosen, why: it hands over only part of the record, or
+ * nothing of it now.
  */
 export function startingPlace(
   read: HandOverPlaces,
@@ -63,10 +78,10 @@ export function startingPlace(
   askedId: string | null,
 ): { place: HandOverPlace | null; asked: AskedNotChosen | null } {
   const asked = listed.find((place) => place.locationId === askedId);
-  if (asked && givesEveryLine(read, asked)) {
+  if (asked && !asked.byHandOnly && givesEveryLine(read, asked)) {
     return { place: asked, asked: null };
   }
-  const best = listed.find((place) => place.isAvailable) ?? null;
+  const best = listed.find((place) => !place.byHandOnly) ?? null;
   if (!askedId) return { place: best, asked: null };
   const nothing =
     !asked || asked.lines.every((line) => isZero(line.canHandOver));

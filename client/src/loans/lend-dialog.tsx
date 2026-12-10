@@ -18,11 +18,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useNavigate } from 'react-router-dom';
 
 import type {
+  LentItemOnHand,
+  LentItemsOnHand,
   LentRecordDetail,
   LentRecordEnvelope,
   StockCodePage,
@@ -36,7 +38,13 @@ import { VariantPicker } from '../components/variant-picker';
 import { placePaths } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
 import type { LentPurpose } from '../lib/api-names';
-import { formatQuantity, itemName, NO_VALUE } from '../lib/format';
+import { isZero } from '../lib/decimal';
+import {
+  displayQuantity,
+  formatQuantity,
+  itemName,
+  NO_VALUE,
+} from '../lib/format';
 import { organizationToday } from '../lib/time-zone';
 import {
   type FieldMessages,
@@ -150,6 +158,9 @@ export function LendDialog({
   const navigate = useNavigate();
   const { partners, answered } = usePartners(true);
   const { variants, answered: variantsAnswered, failed } = useVariants(true);
+  // What is on hand of each item at places of our own, for every line's
+  // list, read once (S33a).
+  const onHand = useItemsOnHand();
   // The place asked for (S30a): the row's Lend… was opened from, or the
   // record's; named from Locations for a reader who may see places.
   const [askedPlace, setAskedPlace] = useState<string | null>(
@@ -685,6 +696,7 @@ export function LendDialog({
                   variants={variants}
                   variantsAnswered={variantsAnswered}
                   variantsFailed={failed}
+                  onHand={onHand}
                   removable={lines.length > 1}
                   itemError={lineErrors[itemId(line.key)]}
                   quantityError={lineErrors[quantityId(line.key)]}
@@ -801,6 +813,7 @@ function LineFields({
   variants,
   variantsAnswered,
   variantsFailed,
+  onHand,
   removable,
   itemError,
   quantityError,
@@ -811,6 +824,8 @@ function LineFields({
   variants: ReturnType<typeof useVariants>['variants'];
   variantsAnswered: boolean;
   variantsFailed: boolean;
+  /** What is on hand of each item, once read (S33a). */
+  onHand: ReadonlyMap<string, LentItemOnHand> | null;
   removable: boolean;
   itemError?: string;
   quantityError?: string;
@@ -824,6 +839,14 @@ function LineFields({
   );
   const read = readQuantity(line.quantity);
   const over = free && read.value && isMore(read.value, free.free);
+  const figures = useMemo(
+    () =>
+      onHand &&
+      new Map([...onHand].map(([id, item]) => [id, item.onHand] as const)),
+    [onHand],
+  );
+  // On hand but not usable, said once the item is chosen (S33a).
+  const notUsable = onHand?.get(line.variantId)?.notUsable ?? '0';
 
   return (
     <Box
@@ -843,6 +866,7 @@ function LineFields({
         options={variants}
         loading={!variantsAnswered}
         failed={variantsFailed}
+        onHand={figures ?? undefined}
         value={line.variantId}
         onChange={(next) => {
           const chosen = variants.find((variant) => variant.id === next);
@@ -912,6 +936,21 @@ function LineFields({
           </IconButton>
         )}
       </Box>
+      {line.variantId && !isZero(notUsable) && (
+        <Typography
+          variant="body2"
+          sx={{ gridColumn: '1 / -1', color: 'text.secondary' }}
+        >
+          {intl.formatMessage(
+            {
+              id: 'loans.lend.notUsable',
+              defaultMessage:
+                '{count} more on hand but not usable: expired, or at a place not available.',
+            },
+            { count: displayQuantity(notUsable) },
+          )}
+        </Typography>
+      )}
       {line.askedLot && (
         <Stack
           direction="row"
@@ -959,6 +998,21 @@ function LineFields({
         </Alert>
       )}
     </Box>
+  );
+}
+
+/**
+ * What is on hand of each item at places of our own, and what of it is
+ * not usable, by its id (ADR-099, S33a): one read for every line's list;
+ * none until it answers, the lists saying each item's type meanwhile.
+ */
+function useItemsOnHand(): ReadonlyMap<string, LentItemOnHand> | null {
+  const { data } = useResource<LentItemsOnHand>('/lent-records/items-on-hand');
+  return useMemo(
+    () =>
+      data &&
+      new Map(data.items.map((item) => [item.variantId, item] as const)),
+    [data],
   );
 }
 

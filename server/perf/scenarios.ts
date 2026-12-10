@@ -874,6 +874,12 @@ export function readScenarios(orgs: Org[]): Scenario[] {
       'GET /lent-records/:id/hand-over/places',
       (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
     ),
+    // Lend's item list (S33a): every item's on hand at places of our own,
+    // read once as the dialog opens.
+    read(
+      'GET /lent-records/items-on-hand',
+      () => '/lent-records/items-on-hand',
+    ),
     // An item still with a holder (R10): its places, where the holder's
     // pile is worked out from the records, and its page, Where it stands.
     read(

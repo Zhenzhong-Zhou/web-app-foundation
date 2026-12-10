@@ -222,6 +222,48 @@ describe('LendDialog', () => {
     ]);
   });
 
+  it('says in its item list what is on hand of each item, those with none after the rest and still there to choose, and once one is chosen how much of it is not usable (S33a)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/lent-records/items-on-hand', () =>
+        HttpResponse.json({
+          items: [
+            {
+              variantId: 'variant-lotted',
+              onHand: '12.0000',
+              notUsable: '12.0000',
+            },
+          ],
+        }),
+      ),
+    );
+    renderDialog();
+
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('12 on hand'),
+    );
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Tracked Supplement (60ct) · LOTTED-112 on hand',
+      'Plain Widget · PLAIN-10 on hand',
+    ]);
+    // The figure is part of the row's name, and an empty one is no less a
+    // choice.
+    expect(
+      screen.getByRole('option', { name: /PLAIN-1 0 on hand/ }),
+    ).not.toHaveAttribute('aria-disabled', 'true');
+    // The type is the group's heading, no longer each row's.
+    expect(screen.getByText('Products')).toBeInTheDocument();
+
+    await user.click(options[0]!);
+    expect(
+      await screen.findByText(
+        '12 more on hand but not usable: expired, or at a place not available.',
+      ),
+    ).toBeVisible();
+  });
+
   it('sends our own people in their words, with no partner (Q3a)', async () => {
     const user = userEvent.setup();
     renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });

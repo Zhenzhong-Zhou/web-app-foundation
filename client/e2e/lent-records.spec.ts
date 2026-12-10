@@ -1159,3 +1159,145 @@ test('a take-back undone with a why stays in History, greyed with undone after i
   expect(await colour(0)).toBe(await colour(2));
   expect(await colour(1)).not.toBe(await colour(0));
 });
+
+test('goods kept for display, their only lot expired: Lend says what is on hand and that none is usable, Raise, then Hand over chooses no place and they leave by hand from their place under By hand only, with the expired lot’s warning (S32a, S33a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  await createPartner(api, { name: 'Pacific Labs' });
+  const display = await createLocation(api, { name: 'Display' });
+  const serum = await createProduct(api, {
+    name: 'E2E Display Serum',
+    sku: 'E2E-DSERUM',
+    tracksLots: true,
+  });
+  await receive(api, serum, display, '3', {
+    code: 'DS-OLD',
+    expiresAt: daysFromNow(-30),
+  });
+  await signInAs(page, api);
+  await page.goto('/lent-records');
+
+  await page.getByRole('button', { name: 'Lend…' }).first().click();
+  const lend = page.getByRole('dialog', { name: 'Lend' });
+  await lend.getByRole('combobox', { name: 'Customer or supplier' }).click();
+  await page.getByRole('option', { name: /Pacific Labs/ }).click();
+  await lend.getByRole('combobox', { name: 'Why' }).click();
+  await page.getByRole('option', { name: 'For a show' }).click();
+  await lend.getByLabel(/^Expected back/).fill(daysFromNow(30));
+  await lend.getByRole('combobox', { name: 'Item' }).click();
+  // Each item's row says what is on hand, the figure in its name.
+  await page.getByRole('option', { name: /E2E-DSERUM 3 on hand/ }).click();
+  await expect(
+    lend.getByText(saidOn('en', 'loans.lend.notUsable', { count: '3' })),
+  ).toBeVisible();
+  await lend.getByRole('textbox', { name: 'Quantity' }).fill('2');
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
+  await expect(titleOf(page, 'LN-000001')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hand over…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Hand over · LN-000001' });
+  const from = dialog.getByRole('combobox', { name: 'Take from' });
+  // Nothing the proposal may take: no place chosen, and why in grey.
+  await expect(from).toHaveText(saidOn('en', 'loans.handOver.chooseFrom'));
+  await expect(
+    dialog.getByText(saidOn('en', 'loans.handOver.nothingProposed')),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Hand over' }),
+  ).toBeDisabled();
+
+  await from.click();
+  await expect(page.getByRole('option')).toHaveText([
+    saidOn('en', 'loans.handOver.byHandOnly'),
+    /^Display.*E2E-DSERUM 3, by hand only$/,
+  ]);
+  await page.getByRole('option', { name: /^Display/ }).click();
+
+  // Choose the lots by hand, at once: the expired lot with its chip.
+  const take = dialog.getByRole('textbox', {
+    name: 'Take DS-OLD from Display',
+  });
+  await expect(take).toBeVisible();
+  await expect(
+    dialog.getByRole('row').filter({ hasText: 'DS-OLD' }),
+  ).toContainText(/Expired/);
+  await take.fill('2');
+  await dialog.getByRole('button', { name: 'Hand over' }).click();
+  await expect(dialog).toBeHidden();
+
+  const record = await lentRecord(api, (await lentRecordId(page)) ?? '');
+  expect(record.status).toBe('lent');
+  expect(
+    record.lines[0]!.lots.map((lot) => [lot.lotCode, lot.stillWithThem]),
+  ).toEqual([['DS-OLD', '2.0000']]);
+});
+
+test('a line of 50 split 30 and 20 across two shelves by hand, through Take from’s whole site, listed after the shelves that each hand over as much (S32a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const partner = await createPartner(api, { name: 'Pacific Labs' });
+  const main = await createLocation(api, { name: 'Main' });
+  const shelf = (name: string) =>
+    createLocation(api, { name, type: 'shelf', parentId: main.id });
+  const shelfA = await shelf('Shelf A');
+  const shelfB = await shelf('Shelf B');
+  const stand = await createProduct(api, {
+    name: 'E2E Display Stand',
+    sku: 'E2E-STAND',
+  });
+  await receive(api, stand, shelfA, '50');
+  await receive(api, stand, shelfB, '50');
+  const record = await lend(api, partner, [{ product: stand, quantity: '50' }]);
+  await signInAs(page, api);
+  await page.goto(`/lent-records/${record.id}`);
+  await page.getByRole('button', { name: 'Hand over…' }).click();
+
+  const dialog = page.getByRole('dialog', {
+    name: `Hand over · ${record.number}`,
+  });
+  const from = dialog.getByRole('combobox', { name: 'Take from' });
+  await expect(from).toHaveText('Main › Shelf A');
+  await from.click();
+  await expect(page.getByRole('option')).toHaveText([
+    /^Main › Shelf A · hands over the most.*E2E-STAND 50 of 50$/,
+    /^Main › Shelf B.*E2E-STAND 50 of 50$/,
+    /^Main · whole site.*E2E-STAND 50 of 50$/,
+  ]);
+  await page.getByRole('option', { name: /^Main · whole site/ }).click();
+  await expect(from).toHaveText('Main · whole site');
+
+  await dialog.getByRole('button', { name: 'Choose the lots by hand' }).click();
+  await dialog
+    .getByRole('textbox', { name: 'Take E2E-STAND from Main › Shelf A' })
+    .fill('30');
+  await dialog
+    .getByRole('textbox', { name: 'Take E2E-STAND from Main › Shelf B' })
+    .fill('20');
+  await dialog.getByRole('button', { name: 'Hand over' }).click();
+  await expect(dialog).toBeHidden();
+
+  expect((await lentRecord(api, record.id)).status).toBe('lent');
+  // 20 left on Shelf A, 30 on Shelf B: Stock's figure at each place.
+  const at = async (place: { id: string }) => {
+    const { entries } = await created<{
+      entries: { variantId: string; here: { onHand: string } | null }[];
+    }>(
+      await api.get(
+        `/v1/stock/by-code?productId=${stand.id}&locationId=${place.id}&limit=100`,
+      ),
+    );
+    return entries.find((entry) => entry.variantId === stand.variantId)?.here
+      ?.onHand;
+  };
+  expect(await at(shelfA)).toBe('20.0000');
+  expect(await at(shelfB)).toBe('30.0000');
+});
+
+/** The record's id, from the page's address. */
+async function lentRecordId(page: Page): Promise<string | undefined> {
+  return new URL(page.url()).pathname.split('/').at(-1);
+}

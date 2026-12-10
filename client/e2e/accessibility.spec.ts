@@ -300,8 +300,8 @@ async function authorizedSale(api: APIRequestContext): Promise<More> {
  * A lent record of the seed's item to its partner (ADR-099): raised, due
  * back in 10 days, which its lot outlasts; handed over by the proposal
  * where asked; and late where asked, its day set back in the database.
- * Due back in 30 days, the lot expires before it: Hand over leaves it out
- * and the line short (S6a, S8a).
+ * Due back in 30 days, the lot expires before it: its place is by hand
+ * only, so Hand over chooses none and says why (S6a, S32a).
  */
 async function lentRecordOf(
   api: APIRequestContext,
@@ -1328,9 +1328,10 @@ const SCREENS: Screen[] = [
     ready: (page) => page.getByRole('button', { name: 'Hand over…' }),
   },
   {
-    // Hand over… (ADR-099, R3; S6a, S8a): the lot left out, as it expires
-    // before the day back, and the line short, both said.
-    name: 'a lent record, Hand over…, a lot left out and the line short',
+    // Hand over… (ADR-099, R3; S6a, S32a): the one lot expires before the
+    // day back, so its place is under By hand only, none is chosen, and
+    // one grey line says why.
+    name: 'a lent record, Hand over…, no lot to propose, none chosen',
     path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
     more: (api, seed) => lentRecordOf(api, seed, 'outlasted'),
     open: async (page) => {
@@ -1339,7 +1340,9 @@ const SCREENS: Screen[] = [
     ready: (page) =>
       page
         .getByRole('dialog')
-        .getByRole('button', { name: 'Choose the lots by hand' }),
+        .getByText(
+          'No lot can be proposed for this record. Choose a place and pick the lots by hand.',
+        ),
   },
   {
     // A lent record late (ADR-099, R6, R8): its lots, the late chip,

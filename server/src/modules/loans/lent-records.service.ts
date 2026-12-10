@@ -31,7 +31,9 @@ import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
+import { onHandByUse } from '../stock/usable-stock';
 import type {
+  LentItemsOnHand,
   LentRecordClose,
   LentRecordDayMove,
   LentRecordDetail,
@@ -97,6 +99,45 @@ export class LentRecordsService {
   private readonly logger = new Logger(LentRecordsService.name);
 
   constructor(private readonly tenantDb: TenantDb) {}
+
+  /**
+   * What is on hand of each item at places of our own, for Lend's item
+   * list (ADR-099, S33a): every unit at a place whose holder is empty,
+   * usable or not, and what of it is not usable, by the one rule
+   * (onHandByUse), lent left out. One read for the whole list: the items
+   * with stock anywhere, as the stock levels keep it (ADR-023), its parts
+   * summed by Postgres (ADR-025).
+   */
+  itemsOnHand(): Promise<LentItemsOnHand> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const today = await todayOf(tx, organizationId);
+      const stocked = sql`(
+        select distinct sl.variant_id from stock_levels sl
+        where sl.organization_id = ${organizationId}::uuid
+          and sl.quantity > 0
+      )`;
+      const { rows } = await tx.execute<{
+        variant_id: string;
+        on_hand: string;
+        not_usable: string;
+      }>(sql`
+        select u.variant_id,
+          (u.on_hand - u.lent)::numeric(18, 4)::text as on_hand,
+          (u.expired + u.issued + u.unavailable)::numeric(18, 4)::text
+            as not_usable
+        from (${onHandByUse(organizationId, today, stocked)}) u
+        where u.on_hand - u.lent > 0
+        order by u.variant_id
+      `);
+      return {
+        items: rows.map((row) => ({
+          variantId: row.variant_id,
+          onHand: row.on_hand,
+          notUsable: row.not_usable,
+        })),
+      };
+    });
+  }
 
   /**
    * A record with its lines, each item named in the reader's language,
