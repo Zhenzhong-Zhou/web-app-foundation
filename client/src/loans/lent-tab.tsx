@@ -58,6 +58,7 @@ import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
 import { LendDialog } from './lend-dialog';
 import { usePartnerName } from './partner-filter';
+import { ValueLentTotal } from './value-lent';
 import { lendWord, lentPurposeWord, lentStatusWord } from './words';
 
 const PAGE_SIZE = 25;
@@ -381,6 +382,12 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
             </EmptyState>
           )}
         </Paper>
+      )}
+
+      {/* What is still with the holders of every record kept, at cost,
+          for whoever may see costs (R14, E9). */}
+      {list.first?.valueLent && rows && rows.length > 0 && (
+        <ValueLentTotal value={list.first.valueLent} />
       )}
 
       {/* A failed next page keeps the rows above, with Try again (#544);

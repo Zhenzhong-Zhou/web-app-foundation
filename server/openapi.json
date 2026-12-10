@@ -31043,6 +31043,25 @@
           "all"
         ]
       },
+      "LentRecordValue": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "provisional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "amount",
+          "provisional"
+        ]
+      },
       "LentRecordPage": {
         "type": "object",
         "properties": {
@@ -31062,6 +31081,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/LentRecordCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valueLent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordValue"
               },
               {
                 "type": "null"
@@ -31534,6 +31563,16 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordDayMove"
             }
+          },
+          "valueLent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

@@ -424,6 +424,36 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
 
+## The value lent, at cost
+
+- **The value lent is what is still with the holder, at cost,** each
+  lot at its pool's cost now, the cost Stock value reads, equipment
+  included, which Stock value leaves out (ADR-092): summed, then rounded
+  once to the base currency's places. A record to hand over, closed or cancelled has nothing with a
+  holder, so has none; nor has an organization with no base currency.
+  It is Provisional while any of those pools waits for a cost, by the
+  one rule Stock value reads.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "is what is still with the holder at its pool’s cost, 4 of 20 at 5.50 to the cent, falling as goods come back and nothing before hand-over or once closed (R14, E9)" ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "counts equipment lent at its cost too, which Stock value leaves out (R14, E9; ADR-092)" ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "says it is provisional while the lent stock waits for a cost, and is absent without a base currency (R14, ADR-048)" ·
+  [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
+  MC-4640
+- **Lent's total is the value lent of every record the filters keep,**
+  never the page's alone, read with the first page as its counts are,
+  and it follows each filter, the partner and the search.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "totals every record the list’s filters keep, never the page’s alone, and follows a filter (R14, E9)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "shows the list’s total value lent, at cost, as the server sends it for every record kept, Provisional while some waits for a cost, and none where the read leaves it out (R14, E9)" ·
+  MC-4640
+- **Only whoever may see costs reads it,** on the record, as the list's
+  total, and in Raise and hand over now's answer; for anyone else the
+  read leaves it out, and the export never has it.
+  [ADR-048](../adr/0048-cost.md) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "is left out for a reader without costs.view, on the record, the list and Raise and hand over now’s answer (R14, ADR-048)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "shows the value lent, at cost, as the server sends it to a reader with costs.view, Provisional while some waits for a cost, and nothing where the read leaves it out (R14, E9)" ·
+  MC-4640
+
 ## A lent record's paper, Goods on loan
 
 - **A lent record prints a paper to travel with the goods and be

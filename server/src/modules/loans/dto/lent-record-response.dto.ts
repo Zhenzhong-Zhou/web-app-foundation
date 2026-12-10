@@ -151,6 +151,18 @@ export class LentRecordDayMove {
   movedAt!: Date;
 }
 
+/**
+ * Goods still with a holder, at cost (ADR-099, R14, E9): each lot at its
+ * pool's cost now, as Stock value counts the same units at the holder's
+ * place, in the organization's base currency.
+ */
+export class LentRecordValue {
+  currency!: string;
+  amount!: string;
+  /** True while any of those lots' pools waits for a cost (ADR-048). */
+  provisional!: boolean;
+}
+
 export class LentRecordDetail {
   id!: string;
   number!: string;
@@ -195,6 +207,12 @@ export class LentRecordDetail {
   closes!: LentRecordClose[];
   /** Each Move the day…, the last first (E8): History, with why. */
   dayMoves!: LentRecordDayMove[];
+  /**
+   * The value lent, at cost (R14, E9): what is still with the holder, at
+   * its pool's cost now. Only with costs.view (ADR-048); null unless the
+   * record is Lent, and until the organization has a base currency.
+   */
+  valueLent?: LentRecordValue | null;
 }
 
 export class LentRecordEnvelope {
@@ -391,4 +409,11 @@ export class LentRecordPage {
   nextCursor!: string | null;
   /** With the first page; null with the pages after it. */
   counts!: LentRecordCounts | null;
+  /**
+   * The list's total (R14, E9): the value at cost of what is still with
+   * the holders of every record the filters keep, not the page's alone.
+   * Only with costs.view (ADR-048); with the first page, null with the
+   * pages after it, and null until the organization has a base currency.
+   */
+  valueLent?: LentRecordValue | null;
 }

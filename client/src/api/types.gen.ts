@@ -4583,10 +4583,17 @@ export type LentRecordCounts = {
   all: number;
 };
 
+export type LentRecordValue = {
+  currency: string;
+  amount: string;
+  provisional: boolean;
+};
+
 export type LentRecordPage = {
   entries: Array<LentRecordSummary>;
   nextCursor: string | null;
   counts: LentRecordCounts | null;
+  valueLent?: LentRecordValue | null;
 };
 
 export type LentRecordLot = {
@@ -4687,6 +4694,7 @@ export type LentRecordDetail = {
   takeBacks: Array<LentRecordTakeBack>;
   closes: Array<LentRecordClose>;
   dayMoves: Array<LentRecordDayMove>;
+  valueLent?: LentRecordValue | null;
 };
 
 export type LentRecordEnvelope = {

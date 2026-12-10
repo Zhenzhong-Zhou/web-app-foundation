@@ -59,6 +59,7 @@ import {
 } from './lent-record-dialogs';
 import { MoveDayDialog } from './move-day-dialog';
 import { TakeBackDialog } from './take-back-dialog';
+import { ValueLentAmount } from './value-lent';
 import { holderName, lentPurposeWord, lentStatusWord } from './words';
 
 /** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
@@ -592,7 +593,8 @@ function Subtitle({ record }: { record: LentRecordDetail }) {
 /**
  * Held by, Why, Expected back with how often it moved and how late,
  * Contact, Their reference; once handed over, when and by whom, and
- * Received by with Change (E4); the note.
+ * Received by with Change (E4); while Lent, the value lent, at cost, for
+ * whoever may see costs (R14, E9); the note.
  */
 function Fields({
   record,
@@ -691,6 +693,16 @@ function Fields({
               )}
             </>
           }
+        />
+      )}
+      {/* Only to a reader with costs.view, while Lent (R14, E9). */}
+      {record.valueLent && (
+        <LabelledValue
+          label={intl.formatMessage({
+            id: 'loans.valueLent',
+            defaultMessage: 'Value lent, at cost',
+          })}
+          value={<ValueLentAmount value={record.valueLent} />}
         />
       )}
       {record.note && (

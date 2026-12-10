@@ -160,6 +160,34 @@ function renderAt(address: string, permissions = ['stock.view'], help = false) {
 describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
   beforeEach(() => setOrganizationTimeZone('America/Vancouver'));
 
+  it('shows the list’s total value lent, at cost, as the server sends it for every record kept, Provisional while some waits for a cost, and none where the read leaves it out (R14, E9)', async () => {
+    server.use(
+      http.get('/api/v1/lent-records', () =>
+        HttpResponse.json({
+          entries: [LATE, TO_HAND_OVER],
+          nextCursor: null,
+          counts: COUNTS,
+          valueLent: { currency: 'CAD', amount: '1234.50', provisional: true },
+        }),
+      ),
+    );
+    const { unmount } = renderAt('/lent-records', ['stock.view', 'costs.view']);
+    expect(
+      await screen.findByText(
+        'Value lent, at cost, of what is still with them on every record listed:',
+        { exact: false },
+      ),
+    ).toHaveTextContent('CA$1,234.50');
+    expect(screen.getByText('Provisional')).toBeVisible();
+    unmount();
+
+    // Without costs.view the read sends none, and nothing is said.
+    answer();
+    renderAt('/lent-records');
+    await screen.findByRole('link', { name: 'LN-000012' });
+    expect(screen.queryByText(/Value lent, at cost/)).not.toBeInTheDocument();
+  });
+
   it('lists each record with who holds it, why, how many are still with them, the day back, how late and how often moved, and its status', async () => {
     const asked = answer();
     renderAt('/lent-records');

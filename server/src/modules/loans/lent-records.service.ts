@@ -41,6 +41,7 @@ import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { daysLateOf, daysToDue, expiresBeforeDue } from './due-back';
 import { recordLots } from './record-lots';
+import { valueLent } from './value-lent';
 
 /** A lent record that does not exist, or is another organization's. */
 export const NO_SUCH_RECORD = () =>
@@ -93,9 +94,15 @@ export class LentRecordsService {
 
   /**
    * A record with its lines, each item named in the reader's language,
-   * and while it is to hand over what is free of each now.
+   * and while it is to hand over what is free of each now; for a reader
+   * who may see costs, the value lent (R14, E9).
    */
-  findById(lentRecordId: string, locale: Locale): Promise<LentRecordDetail> {
+  findById(
+    lentRecordId: string,
+    locale: Locale,
+    /** costs.view: the value lent is a cost (ADR-048). */
+    seesCosts = false,
+  ): Promise<LentRecordDetail> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const org = sql`${organizationId}::uuid`;
       const { rows } = await tx.execute<{
@@ -176,6 +183,18 @@ export class LentRecordsService {
         takeBacks: await takeBacksOf(tx, organizationId, row.id),
         closes: await closesOf(tx, organizationId, row.id),
         dayMoves: await dayMovesOf(tx, organizationId, row.id),
+        ...(seesCosts
+          ? {
+              valueLent:
+                row.status === 'lent'
+                  ? await valueLent(
+                      tx,
+                      organizationId,
+                      sql`select ${row.id}::uuid`,
+                    )
+                  : null,
+            }
+          : {}),
       };
     });
   }

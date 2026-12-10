@@ -1641,6 +1641,8 @@
   "loans.undoTakeBack.notice": "{what} go to {holder} again, and Still with them reads as before. Take back… then records it again.",
   "loans.undoTakeBack.title": "Undo the last take-back · {number}",
   "loans.undone": "Hand-over undone {date} by {name}: “{reason}”. Each lot is back on its shelf.",
+  "loans.valueLent": "Value lent, at cost",
+  "loans.valueLent.total": "Value lent, at cost, of what is still with them on every record listed: {amount}",
   "loans.why": "Why",
   "loans.withThem.row": "{item} {sku}{tracked, select, yes { · lot {lot}} other {}} · {count} still with them",
   "locations.add": "Add location",

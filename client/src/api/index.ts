@@ -516,6 +516,7 @@ export {
   type LentRecordSummary,
   type LentRecordTakeBack,
   type LentRecordTakeBackPile,
+  type LentRecordValue,
   type LicenceCheck,
   type LicenceEnvelope,
   type LicenceOverrideDto,

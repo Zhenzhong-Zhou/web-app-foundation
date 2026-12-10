@@ -145,6 +145,38 @@ function renderPage(detail: LentRecordDetail, permissions: string[]) {
 }
 
 describe('LentRecordPage', () => {
+  it('shows the value lent, at cost, as the server sends it to a reader with costs.view, Provisional while some waits for a cost, and nothing where the read leaves it out (R14, E9)', async () => {
+    const { unmount } = renderPage(
+      {
+        ...LENT,
+        valueLent: { currency: 'CAD', amount: '185.00', provisional: false },
+      },
+      ['stock.view', 'costs.view'],
+    );
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByText('Value lent, at cost')).toBeVisible();
+    expect(screen.getByText('CA$185.00')).toBeVisible();
+    expect(screen.queryByText('Provisional')).not.toBeInTheDocument();
+    unmount();
+
+    const view = renderPage(
+      {
+        ...LENT,
+        valueLent: { currency: 'CAD', amount: '20.00', provisional: true },
+      },
+      ['stock.view', 'costs.view'],
+    );
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByText('CA$20.00')).toBeVisible();
+    expect(screen.getByText('Provisional')).toBeVisible();
+    view.unmount();
+
+    // Without costs.view the read sends no value; to hand over, null.
+    renderPage(LENT, ['stock.view']);
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.queryByText('Value lent, at cost')).not.toBeInTheDocument();
+  });
+
   it('reads a record to hand over: its holder, why, the day back, its items with what is free now, and Hand over, Edit and Cancel for whoever moves stock (R2)', async () => {
     renderPage(TO_HAND_OVER, ['stock.view', 'stock.move']);
 

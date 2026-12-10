@@ -76,15 +76,19 @@ export class LentRecordsController {
 
   /**
    * Lent and borrowed, Lent (R6, R8): a page, the longest late first,
-   * with the quick filters' counts beside the first. Its query in the
-   * address, so a filtered list is a link and Back restores it.
+   * with the quick filters' counts beside the first, and for a reader
+   * with costs.view the value lent of every record kept (R14, E9). Its
+   * query in the address, so a filtered list is a link and Back restores
+   * it.
    */
   @Get()
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
   async listRecords(
     @Query() query: ListLentRecordsDto,
+    @CurrentUser() user: RequestContext,
   ): Promise<LentRecordPage> {
-    return this.list.list(query);
+    const held = await this.permissions.heldBy(user.membershipId);
+    return this.list.list(query, held.has(PERMISSIONS.COSTS_VIEW));
   }
 
   /**
@@ -120,14 +124,21 @@ export class LentRecordsController {
     );
   }
 
+  /** The record; the value lent for a reader with costs.view (R14, E9). */
   @Get(':id')
   @RequirePermissions(PERMISSIONS.STOCK_VIEW)
   async get(
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LentRecordEnvelope> {
+    const held = await this.permissions.heldBy(user.membershipId);
     return {
-      lentRecord: await this.records.findById(id, localeOf(acceptLanguage)),
+      lentRecord: await this.records.findById(
+        id,
+        localeOf(acceptLanguage),
+        held.has(PERMISSIONS.COSTS_VIEW),
+      ),
     };
   }
 
@@ -150,7 +161,7 @@ export class LentRecordsController {
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LentRecordEnvelope> {
     const { id } = await this.records.raise(dto, user.userId);
-    return this.get(id, acceptLanguage);
+    return this.get(id, user, acceptLanguage);
   }
 
   /**
@@ -204,7 +215,7 @@ export class LentRecordsController {
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LentRecordEnvelope> {
     const { id } = await this.handOvers.raiseAndHandOver(dto, user.userId);
-    return this.get(id, acceptLanguage);
+    return this.get(id, user, acceptLanguage);
   }
 
   /** Its holder, why, day, contact, reference, note or lines (R2). */

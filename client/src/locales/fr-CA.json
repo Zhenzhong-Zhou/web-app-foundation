@@ -1641,6 +1641,8 @@
   "loans.undoTakeBack.notice": "{what} retournent chez {holder}, et Encore chez eux redevient comme avant. Reprendre… l’enregistre ensuite de nouveau.",
   "loans.undoTakeBack.title": "Annuler la dernière reprise · {number}",
   "loans.undone": "Remise annulée le {date} par {name} : « {reason} ». Chaque lot est de retour sur sa tablette.",
+  "loans.valueLent": "Valeur prêtée, au coût",
+  "loans.valueLent.total": "Valeur prêtée, au coût, de ce qui est encore chez eux sur tous les bons de la liste : {amount}",
   "loans.why": "Motif",
   "loans.withThem.row": "{item} {sku}{tracked, select, yes { · lot {lot}} other {}} · {count} encore chez eux",
   "locations.add": "Ajouter un emplacement",

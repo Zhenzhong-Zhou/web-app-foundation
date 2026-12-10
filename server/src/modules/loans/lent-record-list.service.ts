@@ -38,6 +38,7 @@ import type {
 } from './dto/list-lent-records.dto';
 import { daysLateOf, dueSoon, lateLent } from './due-back';
 import { recordLots } from './record-lots';
+import { valueLent } from './value-lent';
 
 /** A page's row as the second statement reads it. */
 type ListRow = {
@@ -100,8 +101,14 @@ export class LentRecordListService {
    * first page's counts: the page's ids by their keys, then their columns,
    * the quantities by unit, still with them by the record's one figure
    * (recordLots), and how often the day moved, worked out for those alone.
+   * For a reader who may see costs, the first page's value lent too, of
+   * every record the filters keep (R14, E9).
    */
-  list(query: ListLentRecordsDto): Promise<LentRecordPage> {
+  list(
+    query: ListLentRecordsDto,
+    /** costs.view: the value lent is a cost (ADR-048). */
+    seesCosts = false,
+  ): Promise<LentRecordPage> {
     const limit = query.limit ?? PAGE_SIZE;
 
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -113,13 +120,13 @@ export class LentRecordListService {
       const today = todayIn(timeZone);
       const org = sql`${organizationId}::uuid`;
       const kept = keptBy(query, organizationId, timeZone);
-      const filters = [
+      const shown = [
         ...kept,
         query.status ? sql`r.status = ${query.status}` : undefined,
         query.due === 'late' ? lateLent(today) : undefined,
         query.due === 'soon' ? dueSoon(today) : undefined,
-        after,
       ].filter((filter): filter is SQL => filter !== undefined);
+      const filters = after ? [...shown, after] : shown;
 
       const { rows: keyed } = await tx.execute<{
         id: string;
@@ -219,6 +226,18 @@ export class LentRecordListService {
         }),
         nextCursor,
         counts: query.cursor ? null : await countsOf(tx, kept, today),
+        ...(seesCosts
+          ? {
+              valueLent: query.cursor
+                ? null
+                : await valueLent(
+                    tx,
+                    organizationId,
+                    sql`select r.id from lent_records r
+                      where ${sql.join(shown, sql` and `)}`,
+                  ),
+            }
+          : {}),
       };
     });
   }

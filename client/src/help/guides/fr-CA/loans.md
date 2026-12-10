@@ -85,6 +85,8 @@ Appuyez sur **Imprimer** pour Marchandises empruntées, le bon qui accompagne le
 
 Choisissez **Prêtés** ou **Empruntés**. Les filtres rapides disent ce qu’ils comptent : **Tous**, **En retard**, **Retour prévu d’ici 7 jours** (**À rendre d’ici 7 jours** sur Empruntés), et chaque statut, comme **À remettre**, **Prêté**, **Clôturé** et **Annulé**. La recherche trouve un numéro, le détenteur, leur référence, le code d’un article ou un lot. Choisissez une plage de jours, puis **Exporter** pour ce que gardent les filtres. Sous 600 px chaque bon est une carte.
 
+Qui peut voir les coûts lit aussi **Valeur prêtée, au coût** sur la page d’un bon prêté, et sous la liste des prêtés pour tous les bons qu’elle garde : ce qui est encore chez les détenteurs, chaque lot au coût d’aujourd’hui, l’équipement compris, que Valeur du stock laisse de côté. Elle dit **Provisoire** tant qu’une partie attend encore un coût, comme Valeur du stock. Un bon à remettre, clôturé ou annulé n’a rien chez un détenteur, donc n’en montre aucune.
+
 Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et emprunts · Emprunté**, restent masquées jusqu’à ce qu’on les affiche dans Personnaliser l’accueil, chacune ouvrant son onglet avec son statut choisi. Tant qu’une est masquée, ce qui est en retard s’affiche quand même dans le panneau de ce qui est en retard.
 
 ## Ce que disent les autres écrans {#elsewhere}

@@ -7267,6 +7267,19 @@ them: one for each of five partners, and one for our own people.
   ne peut y être placé. … »; in 中文: "Shelf 1-A (1A) 存有库存，其中不能再
   放入存放地点。请为“上级存放地点”另选一处，或先将其库存移至另一个存放地
   点。".
+- **MC-4640** *(ADR-099, R14; E9)* The value lent, at cost. As the
+  demo Owner, open Lent and borrowed, Lent: under the list, "Value lent,
+  at cost, of what is still with them on every record listed:" and an
+  amount in CA$. Press Late: the amount changes to the late records'
+  alone. Open the late record held by Northside Pharmacy: Value lent, at
+  cost, under Received by, is the 12 gummies still with them at their
+  lot's unit cost on Stock value, plus the 2 display stands at theirs,
+  equipment, which Stock value leaves out, to the cent. Take one gummy
+  back, and it falls by one gummy's cost. A record to hand over, closed or cancelled
+  shows none. A role without See costs, such as Warehouse, sees neither
+  the field nor the total. In Français « Valeur prêtée, au coût »; in
+  中文 "借出货物价值（按成本）", and 暂估 beside it while a lot waits
+  for a cost.
 
 ## Regressions
 
@@ -10592,3 +10605,5 @@ first.
   Inventory, an item's page, a lot's page and Locations (R14; #853), and
   Edit location's refusal naming the place chosen for Inside (R14;
   #855): MC-4638 and MC-4639 added.
+- 2026-12-10: ADR-099, the value lent, at cost, on a lent record and as
+  Lent's total, for whoever may see costs (R14; E9): MC-4640 added.

@@ -85,6 +85,8 @@ Press **Print** for Borrowed goods, the paper that goes back with the goods and 
 
 Choose **Lent** or **Borrowed**. The quick filters say what they count: **All**, **Late**, **Due back within 7 days** (**Due to give back within 7 days** on Borrowed), and each status, such as **To hand over**, **Lent**, **Closed** and **Cancelled**. Search finds a number, the holder, their reference, an item’s code or a lot. Choose a range of days, then **Export** for what the filters keep. Below 600 px each record is a card.
 
+Whoever may see costs also reads **Value lent, at cost** on a lent record’s page, and under the Lent list for every record it keeps: what is still with the holders, each lot at today’s cost, equipment too, which Stock value leaves out. It says **Provisional** while some of it still waits for a cost, as Stock value does. A record to hand over, closed or cancelled has nothing with a holder, so shows none.
+
 Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowed**, wait hidden until shown in Customise Home, each opening its tab with its status chosen. While one is hidden, what is late still shows in the panel of what is late.
 
 ## What other screens say {#elsewhere}

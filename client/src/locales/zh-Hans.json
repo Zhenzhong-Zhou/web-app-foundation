@@ -1641,6 +1641,8 @@
   "loans.undoTakeBack.notice": "{what} 回到 {holder} 处，“仍在对方处”回到之前的数。然后用“取回…”重新记录。",
   "loans.undoTakeBack.title": "撤回上次取回 · {number}",
   "loans.undone": "{date} 由 {name} 撤回交出：“{reason}”。每个批次都已回到原货架。",
+  "loans.valueLent": "借出货物价值（按成本）",
+  "loans.valueLent.total": "本列表全部单据中仍在对方处的货物价值（按成本）：{amount}",
   "loans.why": "用途",
   "loans.withThem.row": "{item} {sku}{tracked, select, yes { · 批次 {lot}} other {}} · 仍在对方处 {count}",
   "locations.add": "添加存放地点",
