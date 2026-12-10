@@ -46,6 +46,7 @@ import {
 } from './schema';
 import { auditor, recordOpeningHistory } from './seed-demo-audit';
 import { addCategories } from './seed-demo-categories';
+import { addLoans } from './seed-demo-loans';
 import { addLots } from './seed-demo-lots';
 import { addMarkets } from './seed-demo-markets';
 import { orderSteps } from './seed-demo-orders';
@@ -1040,6 +1041,21 @@ async function seedDemo(): Promise<void> {
           supplierId: supplier.id,
         });
 
+        // Goods with another party (ADR-099): lent records in every state,
+        // one late and partly back, and borrowed ones, one late, on items
+        // of their own, after every figure above; before the read-back
+        // below, which walks every holder's place.
+        const loanStates = await addLoans(app, db, audited, {
+          actorId: actor,
+          organizationId: account.organizationId,
+          siteId: site.id,
+          shelfId: shelf.id,
+          blendingId: blending.id,
+          supplierId: supplier.id,
+          customerId: customer.id,
+          secondCustomerId: secondCustomer.id,
+        });
+
         // What Inventory's screens read (ADR-093), read back through its
         // own reads, so a step above that stops making one fails the seed.
         const stockStates = await readBackStock(
@@ -1055,6 +1071,7 @@ async function seedDemo(): Promise<void> {
         logger.log(markets);
         logger.log(lotStates);
         logger.log(returnStates);
+        logger.log(loanStates);
         logger.log(describeTeam(team, DEMO_PASSWORD));
       },
     );

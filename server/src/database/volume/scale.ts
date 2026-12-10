@@ -75,6 +75,14 @@ export interface Volume {
   /** Orders left as drafts, and confirmed ones left open, at year end. */
   draftShare: number;
   openShare: number;
+  /**
+   * Goods with another party (ADR-099): lent records, raised to customers,
+   * suppliers and our own people, and borrowed records from partners, each
+   * in a state by its position (write-loans.ts). About one lent record in
+   * forty-five sales, and a borrowed one in five of those.
+   */
+  lentRecords: number;
+  borrowedRecords: number;
 }
 
 const SMALL: Volume = {
@@ -107,6 +115,8 @@ const SMALL: Volume = {
   supplierReturnShare: 0.04,
   draftShare: 0.03,
   openShare: 0.05,
+  lentRecords: 80,
+  borrowedRecords: 16,
 };
 
 /**
@@ -130,6 +140,8 @@ const LARGE: Volume = {
   productionRuns: 1_000,
   adjustments: 50_000,
   samples: 3_000,
+  lentRecords: 800,
+  borrowedRecords: 160,
 };
 
 export const VOLUMES: Record<Scale, Volume> = { small: SMALL, large: LARGE };

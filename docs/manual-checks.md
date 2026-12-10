@@ -205,6 +205,33 @@ credit note **CN-20418** for 64.80 of the 72.00 expected, "Restocking fee of
 confirmed and not received, so Receive has four tracked lines to take, each
 item already kept in the place its stock sits in (MC-4412).
 
+For goods with another party (ADR-099, R11), the seed reads each back and
+stops if one is gone. **PO-DEMO-20** bought four items of their own, all on
+Main's **Shelf**: the elderberry gummies **GUM-ELD-30**, 300, lot
+**GE-2609**; the vitamin C gummies **GUM-VC-60**, 200, in **GV-2609**, 80,
+expiring in 100 days, and **GV-2611**, 120; and the equipment
+**DISPLAY-STAND**, 6, and **EQ-SEALER-01**, 2. Every lot expires after the
+90 days Expiring soon counts, so its figures stay as they were. Seven lent
+records stand on them: **LN-000001**, 40 gummies and 2 stands with
+**Northside Pharmacy**, due 3 days ago after its day moved once, 25
+gummies back Good and 3 Damaged into Returns, so Partly back, and the only
+lent record late; **LN-000002**, the sealer for repair at **Okanagan
+Capsule Works**, their number **REP-4471**; **LN-000003**, 24 gummies and 2
+stands with Priya, our own people at a trade show booth; **LN-000004**, 24
+of vitamin C for **Harbour Health**, still to hand over, the lot GV-2611
+asked for; **LN-000005**, 20 of GV-2609 with **Granville Island
+Apothecary**, due in 130 days, the lot's day in 100, so Hand over did not
+propose it; **LN-000006**, closed, 10 gummies for **Kitsilano Wellness
+Studio**, 6 back, 3 handed out as samples and 1 lost; and **LN-000007**,
+cancelled, for **Davie Village Pharmacy**. Three borrowed records, in
+words, kept in the Blending room: **BW-000001**, a moisture analyser and
+calibration weights from **Pacific Extracts**, their number **Loan 7731**,
+due 5 days ago, the only borrowed record late; **BW-000002**, a label
+printer and rolls of labels from **Burnaby Herbal Exchange**, its day moved
+once, 2 rolls given back in two parts and 1 lost; and **BW-000003**,
+cancelled, from **Fraser Valley Labels**. Home's two tiles, shown, read
+"4 · 1 late" and "2 · 1 late".
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -6707,7 +6734,7 @@ site, after a deploy that changes the setting, the route or the relay.
 ## 46. Goods with another party (ADR-099)
 
 The demo's lent records hold goods at a place made for whoever holds
-them: one for a partner, and one for our own people.
+them: one for each of five partners, and one for our own people.
 
 - **MC-4601** *(ADR-099, R1)* Locations lists the places made for goods
   lent apart. As the demo Owner, open Locations: below the tree, a
@@ -6740,9 +6767,9 @@ them: one for a partner, and one for our own people.
 - **MC-4604** *(S16a)* Home's Lent and borrowed · Lent waits hidden. As
   the demo Owner, open Customise Home: Lent and borrowed · Lent is listed
   after Waiting for the supplier, hidden. Show it and press Done: the
-  tile reads "Nothing lent" while no record is lent; with records lent,
-  its figure is the list's with Lent chosen, a record still to hand over
-  not counted. In Français: Prêts et emprunts · Prêté, « Rien de
+  tile's figure is the list's with Lent chosen, "4 · 1 late" in the demo,
+  LN-000004, still to hand over, not counted; in an organization with
+  nothing lent it reads "Nothing lent". In Français: Prêts et emprunts · Prêté, « Rien de
   prêté »; in 中文: 借出与借入 · 借出中, 没有借出中的货. Hide it again.
 - **MC-4605** *(R10)* Movements says what a lent record's moves did.
   With a record handed over, taken back in part, and that take-back
@@ -6752,29 +6779,30 @@ them: one for a partner, and one for our own people.
   close undone. Export: the Reason column says the same. In 中文: 借出,
   已取回, 已撤回取回, 已撤回结清.
 - **MC-4606** *(R10, S14a)* The top bar's search, Recently opened and
-  Movements know a lent record. With one lent to Acme Retail, the
-  holder's own number REP-4471 kept on it, and one lent to our own
-  people: type the first's LN- number in the top bar's search. Under
-  Lent records, the number, Acme Retail on its second line, and Show all
+  Movements know a lent record. With the demo's LN-000002, lent to
+  Okanagan Capsule Works, the holder's own number REP-4471 kept on it,
+  and LN-000003, lent to our own people: type the first's LN- number in the top bar's search. Under
+  Lent records, the number, Okanagan Capsule Works on its second line, and Show all
   in Lent and borrowed, which opens the list with the number searched;
   REP-4471 finds it too, and the second's number has the words
   saying who of our people holds it. Open the first, then Home:
-  Recently opened's first row reads Acme Retail, "LN-… · Lent record",
+  Recently opened's first row reads Okanagan Capsule Works, "LN-… · Lent record",
   and opens the record. On Movements, the hand-over's For is the
   record's number, a link to its page. A role without See what is on
   hand and where finds no lent record. In Français: Bons de prêt, Bon de
   prêt; in 中文: 借出单.
 - **MC-4607** *(R7, R10, S16a)* The top bar's search, Recently opened
-  and Home know a borrowed record. With one borrowed from Pacific Labs,
-  its own number Loan 7731 kept on it: type its BW- number in the top
-  bar's search. Under Borrowed records, the number, Pacific Labs on its
+  and Home know a borrowed record. With the demo's BW-000001, borrowed
+  from Pacific Extracts, its own number Loan 7731 kept on it: type its BW- number in the top
+  bar's search. Under Borrowed records, the number, Pacific Extracts on its
   second line, and Show all in Lent and borrowed, which opens its
   Borrowed tab with the number searched; Loan 7731 finds it too. Open it, then
-  Home: Recently opened's first row reads Pacific Labs, "BW-… · Borrowed
+  Home: Recently opened's first row reads Pacific Extracts, "BW-… · Borrowed
   record". Open Customise Home: Lent and
   borrowed · Borrowed is listed after Lent and borrowed · Lent, hidden;
-  shown, it reads "Nothing borrowed" while no record is borrowed, and
-  with one its figure is the Borrowed tab's with Borrowed chosen. A role
+  shown, its figure is the Borrowed tab's with Borrowed chosen, "2 · 1
+  late" in the demo; in an organization with nothing borrowed it reads
+  "Nothing borrowed". A role
   without See what is on hand and where finds no borrowed record. In
   Français: Bons d’emprunt, Bon d’emprunt, Emprunté, « Rien
   d’emprunté »; in 中文: 借入单, 借入中, 没有借入的货.
@@ -6993,8 +7021,8 @@ them: one for a partner, and one for our own people.
   and "1 borrowed record late to give back", each its own line; the
   first opens Lent and borrowed with Late chosen, the second its
   Borrowed tab with Late chosen, and Back returns Home. Show both tiles
-  in Customise Home: each reads "1 · 1 late" and opens its tab with its
-  status chosen. Hide them again: under the panel, "Lent and borrowed ·
+  in Customise Home: they read "4 · 1 late" and "2 · 1 late" in the demo,
+  and each opens its tab with its status chosen. Hide them again: under the panel, "Lent and borrowed ·
   Lent is hidden; its 1 late record still shows here", and the same for
   Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
 - **MC-4621** *(R10, D3a, S5a, F61; #646)* Stock reads lent goods as
@@ -10404,3 +10432,6 @@ first.
 - 2026-12-09: ADR-099, a borrowed record's corrections, Edit…, Move
   the day…, Cancel record… and the two undos (S19a): MC-4629 to MC-4631
   added; MC-4620 now finds More with the corrections in it.
+- 2026-12-09: ADR-099's seeds: the demo's seven lent records and three
+  borrowed ones, in the header and named by MC-4601, MC-4604, MC-4606,
+  MC-4607 and MC-4610.
