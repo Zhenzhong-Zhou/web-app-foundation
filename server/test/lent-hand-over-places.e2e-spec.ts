@@ -1,0 +1,419 @@
+import type { INestApplication } from '@nestjs/common';
+
+import {
+  type Database,
+  UNSAFE_GLOBAL_DB,
+} from '../src/database/database.module';
+import { todayFor } from './utils/code-facts';
+import {
+  addMember,
+  body,
+  createE2eApp,
+  createLocation,
+  createPartner,
+  customRole,
+  registerOrganization,
+} from './utils/fixtures';
+import { item, receive } from './utils/reorder-world';
+import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
+
+type Org = Awaited<ReturnType<typeof registerOrganization>>;
+
+interface Place {
+  locationId: string;
+  locationName: string | null;
+  locationPath: string[];
+  type: string;
+  hasPlacesInside: boolean;
+  isAvailable: boolean;
+  lines: { lineId: string; canHandOver: string }[];
+}
+
+interface Places {
+  lines: { lineId: string; sku: string; quantity: string }[];
+  places: Place[];
+}
+
+interface PlanLine {
+  lineId: string;
+  quantity: string;
+  shortBy: string | null;
+  piles: { take: string; locationId: string }[];
+}
+
+/** The day `days` after a YYYY-MM-DD day, before it when negative. */
+function dayFrom(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function message(res: { body: unknown }): string {
+  return body<{ message: string }>(res).message;
+}
+
+/**
+ * Take from's places (ADR-099, S27a) and the place asked for (S30a): the
+ * read lists only the places of our own that hold some of the record,
+ * each figure what Hand over's proposal takes there, as Ship from lists a
+ * sale's; and a record keeps the place Lend… was opened from, which Edit
+ * can remove, refused where it is not one of our own.
+ */
+describe('Lent records, Take from and the place asked for (e2e)', () => {
+  let app: INestApplication;
+  let db: Database;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    db = app.get<Database>(UNSAFE_GLOBAL_DB);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+
+  /**
+   * Two sites: Main, with Shelf A, Shelf B, Shelf C and Quarantine (not
+   * available), and Richmond with Shelf R. BOTTLE by lot: 20 that last at
+   * Shelf B, 3 expired and 5 that expire before the day back at Shelf A,
+   * 4 that last at Shelf R. STAND without lots: 3 at Shelf B, 2 in
+   * Quarantine. Shelf C holds nothing.
+   */
+  async function world(slug = 'alpha') {
+    const org = await registerOrganization(app, slug);
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const place = (name: string, type: 'site' | 'shelf', parentId?: string) =>
+      createLocation(org.agent, { type, name, parentId });
+    const main = await place('Main', 'site');
+    const shelfA = await place('Shelf A', 'shelf', main);
+    const shelfB = await place('Shelf B', 'shelf', main);
+    const shelfC = await place('Shelf C', 'shelf', main);
+    const quarantine = await place('Quarantine', 'shelf', main);
+    await org.agent
+      .patch(`/v1/locations/${quarantine}`)
+      .send({ isAvailable: false })
+      .expect(204);
+    const richmond = await place('Richmond', 'site');
+    const shelfR = await place('Shelf R', 'shelf', richmond);
+
+    const bottle = await item(org.agent, 'BOTTLE', true);
+    const stand = await item(org.agent, 'STAND');
+    const today = await todayFor(db, org.organizationId);
+    await receive(org.agent, bottle, shelfA, '3', {
+      code: 'B-OLD',
+      expiresAt: dayFrom(today, -1),
+    });
+    await receive(org.agent, bottle, shelfA, '5', {
+      code: 'B-SHORT',
+      expiresAt: dayFrom(today, 5),
+    });
+    await receive(org.agent, bottle, shelfB, '20', {
+      code: 'B-LONG',
+      expiresAt: dayFrom(today, 60),
+    });
+    await receive(org.agent, bottle, shelfR, '4', {
+      code: 'B-RICH',
+      expiresAt: dayFrom(today, 60),
+    });
+    await receive(org.agent, stand, shelfB, '3');
+    await receive(org.agent, stand, quarantine, '2');
+    return {
+      org,
+      acme,
+      main,
+      shelfA,
+      shelfB,
+      shelfC,
+      quarantine,
+      richmond,
+      shelfR,
+      bottle,
+      stand,
+      today,
+    };
+  }
+
+  type World = Awaited<ReturnType<typeof world>>;
+
+  async function raise(w: World, changes: Record<string, unknown> = {}) {
+    return body<{
+      lentRecord: {
+        id: string;
+        askedLocationId: string | null;
+        lines: { id: string; sku: string }[];
+      };
+    }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [
+            { variantId: w.bottle, quantity: '6' },
+            { variantId: w.stand, quantity: '2' },
+          ],
+          ...changes,
+        })
+        .expect(201),
+    ).lentRecord;
+  }
+
+  async function placesOf(org: Org, id: string) {
+    return body<Places>(
+      await org.agent
+        .get(`/v1/lent-records/${id}/hand-over/places`)
+        .expect(200),
+    );
+  }
+
+  async function plan(org: Org, id: string, fromLocationId: string) {
+    return body<{ handOver: { lines: PlanLine[] } }>(
+      await org.agent
+        .get(`/v1/lent-records/${id}/hand-over`)
+        .query({ fromLocationId })
+        .expect(200),
+    ).handOver.lines;
+  }
+
+  /** Each place's figures, by the line's code, as "code figure". */
+  function figures(read: Places, place: Place): string[] {
+    return place.lines.map((line) => {
+      const sku = read.lines.find((each) => each.lineId === line.lineId)!.sku;
+      return `${sku} ${line.canHandOver}`;
+    });
+  }
+
+  it('lists only the places that hold some of the record, the one that hands over the most first, a place not available last, and never one that holds none (S27a)', async () => {
+    const w = await world();
+    const record = await raise(w);
+
+    const read = await placesOf(w.org, record.id);
+    expect(read.lines.map((line) => [line.sku, line.quantity])).toEqual([
+      ['BOTTLE', '6.0000'],
+      ['STAND', '2.0000'],
+    ]);
+    expect(
+      read.places.map((place) => [
+        [...place.locationPath, place.locationName].join(' › '),
+        place.hasPlacesInside,
+        place.isAvailable,
+        figures(read, place),
+      ]),
+    ).toEqual([
+      ['Main', true, true, ['BOTTLE 6.0000', 'STAND 2.0000']],
+      ['Main › Shelf B', false, true, ['BOTTLE 6.0000', 'STAND 2.0000']],
+      ['Richmond', true, true, ['BOTTLE 4.0000', 'STAND 0.0000']],
+      ['Richmond › Shelf R', false, true, ['BOTTLE 4.0000', 'STAND 0.0000']],
+      // Only lots it never proposes: still listed, for a hand-over by hand.
+      ['Main › Shelf A', false, true, ['BOTTLE 0.0000', 'STAND 0.0000']],
+      ['Main › Quarantine', false, false, ['BOTTLE 0.0000', 'STAND 2.0000']],
+    ]);
+    expect(read.places.map((place) => place.locationId)).not.toContain(
+      w.shelfC,
+    );
+  });
+
+  it('gives at each place marked available what the proposal read there hands over, a site, a shelf and a short one alike (S27a)', async () => {
+    const w = await world();
+    const record = await raise(w);
+    const read = await placesOf(w.org, record.id);
+
+    for (const place of read.places.filter((each) => each.isAvailable)) {
+      const proposal = await plan(w.org, record.id, place.locationId);
+      for (const line of place.lines) {
+        const proposed = proposal.find((each) => each.lineId === line.lineId)!;
+        // What the proposal takes, its piles summed: the line less its
+        // shortfall.
+        const taken = proposed.piles.reduce(
+          (total, pile) => total + Number(pile.take),
+          0,
+        );
+        expect(Number(line.canHandOver), place.locationName ?? '').toBe(taken);
+        expect(Number(line.canHandOver), place.locationName ?? '').toBe(
+          Number(proposed.quantity) - Number(proposed.shortBy ?? '0'),
+        );
+      }
+    }
+  });
+
+  it('gives at a place not available what a hand-over by hand could take there, expired or not, never more than the line', async () => {
+    const w = await world();
+    await w.org.agent
+      .patch(`/v1/locations/${w.shelfA}`)
+      .send({ isAvailable: false })
+      .expect(204);
+    const record = await raise(w, {
+      lines: [{ variantId: w.bottle, quantity: '6' }],
+    });
+
+    const read = await placesOf(w.org, record.id);
+    const shelfA = read.places.find((place) => place.locationId === w.shelfA)!;
+    // 3 expired and 5 that expire before the day back: 6 by hand.
+    expect(shelfA).toMatchObject({
+      isAvailable: false,
+      lines: [{ canHandOver: '6.0000' }],
+    });
+    expect(read.places.at(-1)?.locationId).toBe(w.shelfA);
+  });
+
+  it('answers the lines typed before a record exists as it answers the record, each line named by its item (Q4b, S27a)', async () => {
+    const w = await world();
+    const record = await raise(w);
+    const forRecord = await placesOf(w.org, record.id);
+
+    const forLines = body<Places>(
+      await w.org.agent
+        .post('/v1/lent-records/hand-over-now/places')
+        .send({
+          expectedBack: dayFrom(w.today, 10),
+          lines: [
+            { variantId: w.bottle, quantity: '6' },
+            { variantId: w.stand, quantity: '2' },
+          ],
+        })
+        .expect(200),
+    );
+    expect(forLines.lines.map((line) => line.lineId)).toEqual([
+      w.bottle,
+      w.stand,
+    ]);
+    expect(
+      forLines.places.map((place) => [
+        place.locationId,
+        figures(forLines, place),
+      ]),
+    ).toEqual(
+      forRecord.places.map((place) => [
+        place.locationId,
+        figures(forRecord, place),
+      ]),
+    );
+  });
+
+  it('names each place only for a reader who may see places, and lists none of another organization (96a, ADR-003)', async () => {
+    const w = await world();
+    const other = await world('beta');
+    const record = await raise(w);
+
+    const read = await placesOf(w.org, record.id);
+    const theirs = new Set([
+      other.main,
+      other.shelfA,
+      other.shelfB,
+      other.quarantine,
+      other.richmond,
+      other.shelfR,
+    ]);
+    expect(read.places.some((place) => theirs.has(place.locationId))).toBe(
+      false,
+    );
+    // Another organization's record is not found.
+    await other.org.agent
+      .get(`/v1/lent-records/${record.id}/hand-over/places`)
+      .expect(404);
+
+    // A role that moves stock without seeing places: ids, no names.
+    await customRole(app, w.org.organizationId, 'Mover', [
+      'stock.view',
+      'stock.move',
+    ]);
+    const mover = await addMember(app, w.org, 'mover@example.com', 'Mover');
+    const unnamed = body<Places>(
+      await mover
+        .get(`/v1/lent-records/${record.id}/hand-over/places`)
+        .expect(200),
+    );
+    expect(unnamed.places.map((place) => place.locationId)).toEqual(
+      read.places.map((place) => place.locationId),
+    );
+    for (const place of unnamed.places) {
+      expect(place).toMatchObject({ locationName: null, locationPath: [] });
+    }
+
+    // Without stock.move, as Hand over.
+    await customRole(app, w.org.organizationId, 'Looker', ['stock.view']);
+    const looker = await addMember(app, w.org, 'looker@example.com', 'Looker');
+    await looker
+      .get(`/v1/lent-records/${record.id}/hand-over/places`)
+      .expect(403);
+  });
+
+  it('keeps the place asked for, removes it in Edit while to hand over, and refuses one not of our own before the record is read (S30a)', async () => {
+    const w = await world();
+    const other = await world('beta');
+
+    const record = await raise(w, { askedLocationId: w.shelfB });
+    expect(record.askedLocationId).toBe(w.shelfB);
+
+    // Another place, then none: each change kept as sent.
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ askedLocationId: w.quarantine })
+      .expect(204);
+    const read = async () =>
+      body<{ lentRecord: { askedLocationId: string | null } }>(
+        await w.org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+      ).lentRecord.askedLocationId;
+    // A place not available may be asked for: a broken unit leaves from it.
+    expect(await read()).toBe(w.quarantine);
+    // Left out, it stays.
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ note: 'For the show' })
+      .expect(204);
+    expect(await read()).toBe(w.quarantine);
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ askedLocationId: null })
+      .expect(204);
+    expect(await read()).toBeNull();
+
+    // Another organization's place, on a raise and on a change.
+    const refused = await w.org.agent
+      .post('/v1/lent-records')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 10),
+        lines: [{ variantId: w.bottle, quantity: '1' }],
+        askedLocationId: other.shelfB,
+      })
+      .expect(400);
+    expect(message(refused)).toBe(said('en', 'stock.unknownLocation'));
+    // Before the record is read: one that does not exist says the place.
+    const changed = await w.org.agent
+      .patch(`/v1/lent-records/${other.main}`)
+      .send({ askedLocationId: other.shelfB })
+      .expect(400);
+    expect(message(changed)).toBe(said('en', 'stock.unknownLocation'));
+  });
+
+  it('keeps the place asked for on Raise and hand over now, the goods taken from where Take from says', async () => {
+    const w = await world();
+    const done = body<{
+      lentRecord: { askedLocationId: string | null; fromLocationId: string };
+    }>(
+      await w.org.agent
+        .post('/v1/lent-records/hand-over-now')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [{ variantId: w.stand, quantity: '2' }],
+          askedLocationId: w.shelfB,
+          fromLocationId: w.shelfB,
+        })
+        .expect(201),
+    ).lentRecord;
+    expect(done).toMatchObject({
+      askedLocationId: w.shelfB,
+      fromLocationId: w.shelfB,
+    });
+  });
+});

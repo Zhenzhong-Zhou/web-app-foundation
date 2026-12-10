@@ -1,0 +1,74 @@
+import type { HandOverPlace, HandOverPlaces } from '../api/types.gen';
+import { isZero } from '../lib/decimal';
+import { placesShown } from '../locations/places-shown';
+
+/** What a place can hand over of a line, as the read gives it. */
+export function canHandOverAt(place: HandOverPlace, lineId: string): string {
+  return place.lines.find((line) => line.lineId === lineId)?.canHandOver ?? '';
+}
+
+/**
+ * Whether two places hand over the same of every line: the read's figures
+ * are each numeric(18, 4) as text, so equal figures are equal strings
+ * (ADR-025).
+ */
+function handsOverSame(one: HandOverPlace, other: HandOverPlace): boolean {
+  return one.lines.every(
+    (line) => canHandOverAt(other, line.lineId) === line.canHandOver,
+  );
+}
+
+/**
+ * The places Take from lists (ADR-099, S27a), of those the read gives, in
+ * its order, those not available last: by Ship from's rule for nested
+ * places (places-shown.ts), and the place asked for wherever the read
+ * still gives it (S30a), though a place above it hands over the same.
+ */
+export function placesListed(
+  places: readonly HandOverPlace[],
+  above: (id: string) => string[],
+  askedId: string | null,
+): HandOverPlace[] {
+  const shown = new Set(
+    placesShown(places, above, handsOverSame).map((place) => place.locationId),
+  );
+  return places.filter(
+    (place) => shown.has(place.locationId) || place.locationId === askedId,
+  );
+}
+
+/** Whether a place hands over every line of the record in full. */
+export function givesEveryLine(
+  read: HandOverPlaces,
+  place: HandOverPlace,
+): boolean {
+  return read.lines.every(
+    (line) => canHandOverAt(place, line.lineId) === line.quantity,
+  );
+}
+
+/** Why the place asked for is not where Take from starts. */
+export type AskedNotChosen = 'part' | 'nothing';
+
+/**
+ * Where Take from starts (S27a, S30a): the place asked for, where it
+ * hands over every line in full; else the place that hands over the most,
+ * the first listed, never one not available, which the dialog never
+ * chooses itself. With a place asked for that is not chosen, why: it
+ * hands over only part of the record, or nothing of it now.
+ */
+export function startingPlace(
+  read: HandOverPlaces,
+  listed: readonly HandOverPlace[],
+  askedId: string | null,
+): { place: HandOverPlace | null; asked: AskedNotChosen | null } {
+  const asked = listed.find((place) => place.locationId === askedId);
+  if (asked && givesEveryLine(read, asked)) {
+    return { place: asked, asked: null };
+  }
+  const best = listed.find((place) => place.isAvailable) ?? null;
+  if (!askedId) return { place: best, asked: null };
+  const nothing =
+    !asked || asked.lines.every((line) => isZero(line.canHandOver));
+  return { place: best, asked: nothing ? 'nothing' : 'part' };
+}

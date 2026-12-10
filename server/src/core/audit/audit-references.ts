@@ -40,6 +40,8 @@ export const REFERENCE_KINDS = {
   toLotId: 'lot',
   // The lot a lent record's line asks for (ADR-099, S18a).
   askedLotId: 'lot',
+  // The place a lent record asks its goods to leave from (S30a).
+  askedLocationId: 'location',
   actorId: 'person',
   resourceId: 'record',
 } as const;

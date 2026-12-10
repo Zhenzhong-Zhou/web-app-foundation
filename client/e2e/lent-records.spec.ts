@@ -1018,3 +1018,97 @@ test('Raise and hand over now, the hand-over refused at its line: no record kept
   ]);
   expect(raised.number).toBe('LN-000001');
 });
+
+test('Take from lists what holds the goods: from Lent and borrowed, Hand over opens with the place that hands over the most chosen and its lots proposed, each place with its figures (S27a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  // A second site holding only part of the caps, and none of the rest.
+  const annex = await createLocation(api, { name: 'Annex' });
+  await receive(api, scene.caps, annex, '5');
+  const record = await lend(api, scene.partner, [
+    { product: scene.vitamin, quantity: '4' },
+    { product: scene.caps, quantity: '10' },
+  ]);
+  await signInAs(page, api);
+  await page.goto('/lent-records');
+  await page.getByRole('link', { name: record.number }).click();
+  await page.getByRole('button', { name: 'Hand over…' }).click();
+
+  const dialog = page.getByRole('dialog', {
+    name: `Hand over · ${record.number}`,
+  });
+  const from = dialog.getByRole('combobox', { name: 'Take from' });
+  await expect(from).toBeFocused();
+  await expect(from).toHaveText('Main');
+  // Its lots proposed already: nobody has to remember a shelf.
+  await expect(
+    dialog
+      .getByRole('row')
+      .filter({ hasText: 'VC-0410' })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('4');
+
+  await from.click();
+  await expect(page.getByRole('option')).toHaveText([
+    /^Main · hands over the most.*E2E-VITC 4 of 4 · E2E-CAP 10 of 10$/,
+    /^Annex.*E2E-CAP 5 of 10$/,
+  ]);
+  await page.keyboard.press('Escape');
+  await expect(from).toHaveText('Main');
+});
+
+test('Lend… from a place’s row in Inventory keeps that place: Raise, then Hand over has it chosen and marked asked for, though another hands over as much (S30a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  const workshop = await createLocation(api, { name: 'Workshop' });
+  await receive(api, scene.caps, workshop, '5');
+  await signInAs(page, api);
+  await page.goto('/inventory?search=E2E-CAP');
+
+  await page
+    .getByRole('button', { name: /: show where E2E Bottle caps is$/ })
+    .click();
+  // The Workshop's row, not Main's above it.
+  await page
+    .getByRole('button', { name: 'Actions for E2E Bottle caps at Workshop' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Lend…' }).click();
+
+  const lend = await fillLend(page, /E2E-CAP/, '5');
+  await expect(lend.getByText(/^Asked for: from/)).toHaveText(
+    'Asked for: from Workshop',
+  );
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
+  await expect(titleOf(page, 'LN-000001')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Hand over…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Hand over · LN-000001' });
+  const from = dialog.getByRole('combobox', { name: 'Take from' });
+  await expect(from).toHaveText('Workshop');
+  await expect(dialog.getByText(/chosen instead/)).toHaveCount(0);
+  await from.click();
+  await expect(page.getByRole('option')).toHaveText([
+    /^Main · hands over the most/,
+    /^Workshop · asked for.*E2E-CAP 5 of 5$/,
+  ]);
+  await page.keyboard.press('Escape');
+
+  await dialog.getByRole('button', { name: 'Hand over' }).click();
+  await expect(dialog).toBeHidden();
+  // Taken from the place asked for, which the record still names.
+  const id = new URL(page.url()).pathname.split('/').pop()!;
+  const { lentRecord: read } = await created<{
+    lentRecord: { fromLocationId: string; askedLocationId: string };
+  }>(await api.get(`/v1/lent-records/${id}`));
+  expect(read).toMatchObject({
+    fromLocationId: workshop.id,
+    askedLocationId: workshop.id,
+  });
+});

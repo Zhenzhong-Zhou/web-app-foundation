@@ -6910,10 +6910,20 @@ them: one for each of five partners, and one for our own people.
   not include lending goods or handing them over." with whom to ask. An
   unknown id reads "This lent record doesn't exist" with a link to Lent
   and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
-- **MC-4613** *(R3, S6a, S8a, S11a, E3, E4; the table's rows 6 to 8)*
-  Hand over chooses the lots and shelves. On a record to hand over,
-  press Hand over…: focus on Take from, the one site chosen and read as
-  "… · the whole site"; Escape returns focus to Hand over…. Each line
+- **MC-4613** *(R3, S6a, S8a, S11a, S27a, E3, E4; the table's rows 6
+  to 8)* Hand over chooses the lots and shelves. On a record to hand
+  over, press Hand over…: focus on Take from, the place that hands over
+  the most chosen already, its lots proposed, with no grey bars once it
+  has opened; open Take from: only the places that hold some of the
+  record, each with "{item} {count} of {quantity}" for what it can hand
+  over, the first "· hands over the most", a whole site read "… · whole
+  site" only where it hands over more than any one shelf inside it, a
+  place not available last as "… (not available)", and under the list
+  "{count} other places hold nothing on this record, so they are not
+  listed."; Escape returns focus to Hand over…. Lend an item no place
+  holds and press Hand over…: "Nothing on this record can be handed
+  over: no place holds any of it.", no list and Hand over off. Take
+  from's label shows whole, not cut at the dialog's top. Each line
   lists the lots proposed, earliest expiry first, with their shelf, On
   the shelf and Take; a lot that expires before the day expected back
   reads "Not proposed: … expires …, before it is due back on ….", an
@@ -6929,8 +6939,8 @@ them: one for each of five partners, and one for our own people.
   unchanged. With stock held for a confirmed sale, Hand over is refused
   under the line it names, saying how many can go and the order in the
   way, nothing moved. Print the paper opens Goods on loan in a new tab.
-  In 中文: 交出…, 从哪里取货, 手动选择批次, 未建议：… 有效期至 …，早于预计取回日
-  …。, 取回前过期.
+  In 中文: 交出…, 从哪里取货, · 可交出最多, 可交出 …，共 …, （不可发货）,
+  手动选择批次, 未建议：… 有效期至 …，早于预计取回日 …。, 取回前过期.
 - **MC-4614** *(R4, E1; the table's rows 10 to 12)* Take back records
   what is back. On a lent record, press Take back…: a row for each lot
   still with the holder, "… · lot … · 4 still with them", focus on the
@@ -7292,6 +7302,21 @@ them: one for each of five partners, and one for our own people.
   late back, or a borrowed one late to give back." In Français
   « LN-… : en retard de retour »; in 中文 "LN-… 逾期未取回" and
   "BW-… 逾期未归还".
+- **MC-4642** *(ADR-099, S30a)* Lend… from a place's row keeps that
+  place. As the demo Owner, in Inventory open an item held at two
+  places, and from the second place's row choose Actions, Lend…: under
+  the lines "Asked for: from {place}" with Remove. Choose a customer,
+  why, a day and a quantity that place holds, and Raise; press Hand
+  over…: Take from has that place chosen, "· asked for" beside it in
+  the list, though the other place holds as much. Edit the record: the
+  same line stands, and Remove then Save asks for no place. Lend again
+  from that row with more than it holds: at Hand over the place that
+  hands over the most is chosen, and one grey line reads "…, asked for,
+  can hand over only part of this record. … is chosen instead."; once
+  that place is empty, "…, asked for, holds nothing on this record now.
+  … is chosen instead." Take from can still be changed. In the Activity
+  log the record's line names "Place asked for". In Français
+  « Demandé : depuis … », « · demandé »; in 中文 指定取货地点：…, · 指定.
 
 ## Regressions
 
@@ -10621,3 +10646,6 @@ first.
   Lent's total, for whoever may see costs (R14; E9): MC-4640 added.
 - 2026-12-10: ADR-099, a lent or borrowed record turned late told in the
   bell, by ADR-085's hourly check (R14): MC-4641 added.
+- 2026-12-10: ADR-099, Take from lists what holds the goods, and the
+  place Lend… was opened from asked for (S27a, S30a): MC-4613 reworded,
+  MC-4642 added.

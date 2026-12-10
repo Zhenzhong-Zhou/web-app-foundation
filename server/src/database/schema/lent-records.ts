@@ -121,6 +121,15 @@ export const lentRecords = pgTable(
      */
     receivedBy: text('received_by'),
 
+    /**
+     * The place asked for (ADR-099, S30a): where Lend… was opened from, a
+     * place's row in Inventory or a lot's row under one, which Hand over
+     * chooses where it can hand over every line in full. One of the
+     * organization's own places, never a holder's; it holds nothing, and
+     * Edit can remove it while the record is to hand over.
+     */
+    askedLocationId: uuid('asked_location_id').references(() => locations.id),
+
     undoneAt: timestamp('undone_at', { withTimezone: true }),
     undoneBy: uuid('undone_by').references(() => users.id, {
       onDelete: 'restrict',

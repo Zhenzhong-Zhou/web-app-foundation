@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, type SQL, sql } from 'drizzle-orm';
 
 import { HAND_OVER_UNDONE, LENT } from '../../common/movement-reasons';
 import { readableQuantity } from '../../common/readable-quantity';
@@ -34,10 +34,12 @@ import {
   type ShelfTake,
 } from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
+import { AVAILABLE } from '../stock/usable-stock';
 import type {
   HandOverDetailsDto,
   HandOverDto,
   HandOverNowDto,
+  HandOverNowPlacesDto,
   HandOverNowPlanDto,
   HandOverPickDto,
   UndoHandOverDto,
@@ -45,6 +47,8 @@ import type {
 import type {
   HandOverAskedLot,
   HandOverPile,
+  HandOverPlace,
+  HandOverPlaces,
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
@@ -150,6 +154,56 @@ export class HandOverService {
         await linesOf(tx, organizationId, record.id),
         fromLocationId,
         record.expectedBack,
+        seesPlaces,
+      );
+    });
+  }
+
+  /**
+   * Take from's places (ADR-099, S27a), as Ship from lists them (ADR-097,
+   * R5): every place of our own that holds some of the record, each with
+   * what Hand over would take there of each line, by the proposal itself
+   * (placesFor). The record's lines whatever its status: the dialog asks
+   * only while it is to hand over.
+   */
+  places(lentRecordId: string, seesPlaces: boolean): Promise<HandOverPlaces> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const [record] = await tx
+        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .from(lentRecords)
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            eq(lentRecords.id, lentRecordId),
+          ),
+        );
+      if (!record) throw new NotFoundException(NO_SUCH_RECORD());
+      return placesFor(
+        tx,
+        organizationId,
+        await linesOf(tx, organizationId, record.id),
+        record.expectedBack,
+        seesPlaces,
+      );
+    });
+  }
+
+  /**
+   * Take from's places for a record not yet raised (Q4b, S27a): the lines
+   * as the Lend dialog holds them, each item checked as a raise checks it,
+   * named by its item's id as `planNow` names them. Nothing is written.
+   */
+  placesNow(
+    input: HandOverNowPlacesDto,
+    seesPlaces: boolean,
+  ): Promise<HandOverPlaces> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const checked = await checkedLines(tx, organizationId, input.lines);
+      return placesFor(
+        tx,
+        organizationId,
+        await draftLinesOf(tx, organizationId, checked),
+        input.expectedBack,
         seesPlaces,
       );
     });
@@ -1009,6 +1063,190 @@ async function askedPiles(
     },
     taken: found.taken,
   };
+}
+
+/**
+ * Take from's places (ADR-099, S27a): each place of our own that holds
+ * some of the lines' items, never a holder's, with what it can hand over
+ * of each line.
+ *
+ * At a place marked available, and at each place above one, a site or a
+ * zone, the figure is the proposal's own total there (proposalOf, its
+ * shortfall taken from the line): free of the lots it never proposes,
+ * the expired and those that expire before the day back (S11a), with the
+ * lot asked for first (S18a). One piece of code, so Take from and the
+ * proposal it opens cannot disagree. A place is listed where the
+ * proposal finds any pile of the lines there, an expired lot's among
+ * them, so a place holding only expired goods is still offered for a
+ * hand-over by hand, as Ship from offers one.
+ *
+ * An exact place marked not available is listed last, its figure what a
+ * hand-over by hand could take there, every lot its proposal reads, up
+ * to the line: the dialog never chooses it itself.
+ *
+ * The one that hands over the most first, by the share of each line, so
+ * no unit outweighs another, then in path order, a site before the places
+ * inside it, as Ship from orders them. All arithmetic in SQL (ADR-025).
+ * Which of them the dialog shows, the nested rule, is the client's, as
+ * Ship from's is.
+ */
+async function placesFor(
+  tx: Transaction,
+  organizationId: string,
+  lines: Line[],
+  expectedBack: string,
+  seesPlaces: boolean,
+): Promise<HandOverPlaces> {
+  const org = sql`${organizationId}::uuid`;
+  const variants = sql.join(
+    lines.map((line) => sql`${line.variantId}::uuid`),
+    sql`, `,
+  );
+  const held = (available: SQL) => sql`
+    select distinct sl.location_id
+    from stock_levels sl
+    join locations loc
+      on loc.id = sl.location_id
+      and loc.organization_id = ${org}
+    where sl.organization_id = ${org}
+      and sl.variant_id in (${variants})
+      and sl.quantity > 0
+      and loc.holder is null
+      and ${available}
+  `;
+
+  // Exact places marked available that hold some, and every place above
+  // them; then exact places not available that hold some.
+  const { rows: candidates } = await tx.execute<{
+    location_id: string;
+    walked: boolean;
+  }>(sql`
+    with recursive up (id, depth) as (
+      select h.location_id, 0 from (${held(AVAILABLE)}) h
+      union all
+      select c.parent_id, up.depth + 1
+      from up
+      join locations c
+        on c.id = up.id
+        and c.organization_id = ${org}
+      where c.parent_id is not null
+        and up.depth < 10
+    )
+    select distinct up.id as location_id, true as walked from up
+    union
+    select h.location_id, false from (${held(sql`not ${AVAILABLE}`)}) h
+  `);
+
+  const rows: SQL[] = [];
+  for (const candidate of candidates) {
+    const proposed = await proposalOf(
+      tx,
+      organizationId,
+      lines,
+      candidate.location_id,
+      expectedBack,
+    );
+    if (!proposed.some(({ piles }) => piles.length)) continue;
+    proposed.forEach(({ line, shortBy, piles }, order) => {
+      // What each pile holds, summed by Postgres below (ADR-025).
+      const onHand = sql`array[${sql.join(
+        piles.map((pile) => sql`${pile.onHand}::numeric`),
+        sql`, `,
+      )}]::numeric[]`;
+      rows.push(
+        sql`(${candidate.location_id}::uuid, ${line.id}::uuid, ${order}::int, ${line.quantity}::numeric, ${shortBy}::numeric, ${onHand}, ${candidate.walked}::boolean)`,
+      );
+    });
+  }
+  if (!rows.length) {
+    return { lines: placesLines(lines), places: [] };
+  }
+
+  const { rows: figures } = await tx.execute<{
+    location_id: string;
+    line_id: string;
+    can_hand_over: string;
+    type: string;
+    has_places_inside: boolean;
+    walked: boolean;
+  }>(sql`
+    with recursive tree (id, names, depth) as (
+      select l.id, array[l.name::text], 0
+      from locations l
+      where l.organization_id = ${org}
+        and l.parent_id is null
+      union all
+      select c.id, tree.names || c.name::text, tree.depth + 1
+      from tree
+      join locations c
+        on c.parent_id = tree.id
+        and c.organization_id = ${org}
+      where tree.depth < 10
+    ),
+    found (place_id, line_id, line_order, quantity, short_by, on_hand, walked)
+      as (values ${sql.join(rows, sql`, `)}),
+    figures as (
+      select f.place_id, f.line_id, f.line_order, f.quantity, f.walked,
+        case
+          when f.walked then f.quantity - coalesce(f.short_by, 0)
+          else least(
+            f.quantity,
+            (select coalesce(sum(each), 0) from unnest(f.on_hand) as each)
+          )
+        end as can
+      from found f
+    )
+    select fg.place_id as location_id, fg.line_id,
+      fg.can::numeric(18, 4)::text as can_hand_over,
+      loc.type, fg.walked,
+      exists (
+        select 1 from locations c
+        where c.parent_id = fg.place_id
+          and c.organization_id = ${org}
+      ) as has_places_inside
+    from figures fg
+    join tree t on t.id = fg.place_id
+    join locations loc
+      on loc.id = fg.place_id
+      and loc.organization_id = ${org}
+    order by
+      fg.walked desc,
+      sum(fg.can / fg.quantity) over (partition by fg.place_id) desc,
+      t.names,
+      fg.place_id,
+      fg.line_order
+  `);
+
+  const seen = await placesSeen(
+    tx,
+    organizationId,
+    figures.map((row) => row.location_id),
+    seesPlaces,
+  );
+  // In the rows' order: the place that hands over the most first.
+  const places = new Map<string, HandOverPlace>();
+  for (const row of figures) {
+    const place = places.get(row.location_id) ?? {
+      locationId: row.location_id,
+      ...seen(row.location_id),
+      type: row.type,
+      hasPlacesInside: row.has_places_inside,
+      isAvailable: row.walked,
+      lines: [],
+    };
+    places.set(row.location_id, place);
+    place.lines.push({ lineId: row.line_id, canHandOver: row.can_hand_over });
+  }
+  return { lines: placesLines(lines), places: [...places.values()] };
+}
+
+/** The lines Take from's figures name, in the record's order. */
+function placesLines(lines: Line[]): HandOverPlaces['lines'] {
+  return lines.map((line) => ({
+    lineId: line.id,
+    sku: line.sku,
+    quantity: line.quantity,
+  }));
 }
 
 /** Two quantities added by Postgres (ADR-025). */

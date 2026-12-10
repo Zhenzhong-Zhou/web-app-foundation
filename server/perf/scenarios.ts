@@ -867,6 +867,13 @@ export function readScenarios(orgs: Org[]): Scenario[] {
       (org) =>
         `/lent-records/${org.loans.toHandOverId}/hand-over?fromLocationId=${org.siteId}`,
     ),
+    // Take from's places for the same record (S27a): every place that
+    // holds some of its eight lines, each with what the proposal takes
+    // there, worked out again at each of them.
+    read(
+      'GET /lent-records/:id/hand-over/places',
+      (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
+    ),
     // An item still with a holder (R10): its places, where the holder's
     // pile is worked out from the records, and its page, Where it stands.
     read(

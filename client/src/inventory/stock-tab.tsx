@@ -336,7 +336,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   const [movingToLot, setMovingToLot] = useState<Pile | null>(null);
   // Return to supplier… (ADR-098): the pile's lot, or its item.
   const [returning, setReturning] = useState<Pile | null>(null);
-  // Lend… (ADR-099, D7a): the pile's item filled in.
+  // Lend… (ADR-099, D7a): the pile's item filled in, its place asked for.
   const [lending, setLending] = useState<Pile | null>(null);
   const [countingIn, setCountingIn] = useState<CountInItem | null>(null);
   // Count it in… from Receive stock's Found in a count, at its place (R12).
@@ -1175,7 +1175,12 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
 
       {lending && (
         <LendDialog
-          item={{ variantId: lending.variantId, sku: lending.sku }}
+          item={{
+            variantId: lending.variantId,
+            sku: lending.sku,
+            // The row's place, asked for on the record (S30a).
+            placeId: lending.locationId,
+          }}
           onClose={() => setLending(null)}
         />
       )}

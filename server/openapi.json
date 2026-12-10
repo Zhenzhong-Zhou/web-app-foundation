@@ -11841,6 +11841,37 @@
         ]
       }
     },
+    "/v1/lent-records/hand-over-now/places": {
+      "post": {
+        "operationId": "LentRecordsController_handOverNowPlaces_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowPlacesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOverPlaces"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
     "/v1/lent-records/hand-over-now": {
       "post": {
         "operationId": "LentRecordsController_raiseAndHandOver_v1",
@@ -11975,6 +12006,36 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/hand-over/places": {
+      "get": {
+        "operationId": "LentRecordsController_handOverPlaces_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOverPlaces"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -31502,6 +31563,12 @@
               "null"
             ]
           },
+          "askedLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "handedOverAt": {
             "format": "date-time",
             "type": [
@@ -31592,6 +31659,7 @@
           "createdAt",
           "cancelledAt",
           "fromLocationId",
+          "askedLocationId",
           "handedOverAt",
           "handedOverByName",
           "receivedBy",
@@ -31677,6 +31745,10 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLineDto"
             }
+          },
+          "askedLocationId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -31925,6 +31997,132 @@
           "handOver"
         ]
       },
+      "HandOverNowPlacesDto": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          }
+        },
+        "required": [
+          "expectedBack",
+          "lines"
+        ]
+      },
+      "HandOverPlacesLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "quantity"
+        ]
+      },
+      "HandOverPlaceLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "canHandOver": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "canHandOver"
+        ]
+      },
+      "HandOverPlace": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "hasPlacesInside": {
+            "type": "boolean"
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlaceLine"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "type",
+          "hasPlacesInside",
+          "isAvailable",
+          "lines"
+        ]
+      },
+      "HandOverPlaces": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlacesLine"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlace"
+            }
+          }
+        },
+        "required": [
+          "lines",
+          "places"
+        ]
+      },
       "HandOverPickDto": {
         "type": "object",
         "properties": {
@@ -31992,6 +32190,10 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLineDto"
             }
+          },
+          "askedLocationId": {
+            "type": "string",
+            "format": "uuid"
           },
           "fromLocationId": {
             "type": "string",
@@ -32062,6 +32264,13 @@
             "items": {
               "$ref": "#/components/schemas/LentRecordLineDto"
             }
+          },
+          "askedLocationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

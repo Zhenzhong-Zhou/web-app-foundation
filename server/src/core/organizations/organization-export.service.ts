@@ -590,6 +590,11 @@ const GLOSSARY = [
       'asked_lot_id — in lent_record_lines.csv, the lot asked for where the lent record was raised from a lot’s page, by its id in lots.csv: proposed first at hand-over, never held. Empty for every other line.',
   }),
   t({
+    id: 'organization.export.glossary.askedPlace',
+    defaultMessage:
+      'asked_location_id — in lent_records.csv, the place asked for where the lent record was raised from a place’s row in Inventory, by its id in locations.csv: chosen at hand-over where it can hand over the whole record, never held. Empty for every other record.',
+  }),
+  t({
     id: 'organization.export.glossary.shipmentPlace',
     defaultMessage:
       'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',

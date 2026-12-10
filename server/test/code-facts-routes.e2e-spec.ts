@@ -336,6 +336,7 @@ const NO_FACTS = new Map<string, string>([
     'The day expected back and its History: lent stock is not usable whatever its day, so no fact reads it (ADR-099, R6)',
   ],
   ['LentRecordsController.handOverNowPlan', READS_ONLY],
+  ['LentRecordsController.handOverNowPlaces', READS_ONLY],
   ['LentRecordsController.raise', LENT_RECORD],
   ['LentRecordsController.update', LENT_RECORD],
   [

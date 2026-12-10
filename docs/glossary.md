@@ -292,6 +292,8 @@ something else.
 | Take it back first | Reprenez-le d’abord | 先取回 | A row at a holder's place has no Actions but this: only its record moves the goods (ADR-099, S5a). |
 | Free now | Libre maintenant | 当前可分配 | Beside each item when lending: what is free when the record is raised, never kept, where Free is Stock's figure (ADR-099, R2). |
 | Asked for: lot {lot} | Lot demandé : {lot} | 指定批次：{lot} | The lot a lent record's line was started from, proposed first at Hand over as if chosen by hand (ADR-099, D7a, S18a). |
+| Asked for: from {place} | Demandé : depuis {place} | 指定取货地点：{place} | The place a lent record was raised from, a place's row or a lot's row in Inventory: Take from chooses it where it hands over the whole record, marked "· asked for", and it holds nothing (ADR-099, S30a). |
+| Take from / hands over the most | Prendre à / remet le plus | 从哪里取货 / 可交出最多 | Hand over's place, listing only the places that hold some of the record, each with what it can hand over, the one that hands over the most first and chosen, as Ship from lists a sale's (ADR-099, S27a). |
 | Lent to them / Borrowed from them | Prêtés à ce partenaire / Empruntés à ce partenaire | 借给对方 / 向对方借入 | A partner's page, its section Lent and borrowed: the records Lent with it and Borrowed from it, five of each, See all in Lent and borrowed, Tout voir dans Prêts et emprunts, 在“借出与借入”中查看全部, opening the list kept to that partner (ADR-099, S22a). |
 | Held by: {partner} / From: {partner} | Détenu par : {partner} / Prêteur : {partner} | 持有方：{partner} / 出借方：{partner} | The chip of Lent and borrowed kept to one partner, on the Lent tab and on the Borrowed tab (ADR-099, S22a). |
 

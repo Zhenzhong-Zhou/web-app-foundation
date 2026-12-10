@@ -21,7 +21,7 @@ Un partenaire retiré n’est pas offert, et un jour déjà passé est refusé. 
 
 ## Remettre {#hand-over}
 
-1. Ouvrez le bon et appuyez sur **Remettre…**. Choisissez d’où partent les marchandises sous **Prendre à** : un site entier, lu « tout le site », ou un seul emplacement.
+1. Ouvrez le bon et appuyez sur **Remettre…**. **Prendre à** ne liste que les emplacements qui contiennent une partie du bon, chacun avec ce qu’il peut remettre de chaque article, comme Expédier depuis le fait pour une vente. Celui qui remet le plus vient en premier et est déjà choisi, marqué « remet le plus »; un site entier est lu « tout le site », et un emplacement non disponible vient en dernier, lu « (non disponible) », et n’est jamais choisi pour vous. Une ligne grise dit combien d’emplacements n’en contiennent rien. Là où aucun emplacement n’en contient, la fenêtre le dit et Remettre est désactivé.
 2. Chaque ligne propose ses lots et ses tablettes, la péremption la plus proche d’abord, comme Expédier. Un lot périmé n’est jamais proposé, ni un lot qui expire avant le jour du retour prévu, et chacun est nommé avec la raison. Là où trop peu de lots durent jusque-là, la ligne est proposée incomplète et dit combien durent; Remettre est refusé tant que le reste n’est pas choisi à la main.
 3. Appuyez sur **Choisir les lots à la main** pour prendre n’importe quel lot de n’importe quel emplacement, même périmé, pour l’envoyer en réparation ou en vérification. Un lot choisi à la main qui expire avant le retour prévu donne une seule ligne ambre, et la ligne du bon dit ensuite **Expire avant le retour prévu**. Il part quand même.
 4. Tapez **Reçu par**, le nom signé sur le bon, et appuyez sur **Remettre**. **Modifier** à côté corrige le nom plus tard.
@@ -29,6 +29,8 @@ Un partenaire retiré n’est pas offert, et un jour déjà passé est refusé. 
 La remise se fait en une fois et en entier. Elle est refusée là où la tablette contient moins, ou là où les marchandises sont réservées pour une vente confirmée ou délivrées à une fabrication, en nommant l’article, la quantité qui peut partir et ce qui bloque.
 
 Chaque lot passe de sa tablette à un emplacement fait pour celui qui détient les marchandises, lu « Chez » le nom du partenaire, ou « Chez notre personnel », et listé sous **Chez des tiers** dans les [Emplacements](/locations). Les marchandises restent à vous : En stock et la valeur du stock ne changent pas, et Inventaire les dit prêtées, une partie de ce qui est inutilisable; Utilisable et Libre baissent de ce qui est parti. Mouvements nomme le bon sur le déplacement de chaque lot.
+
+Depuis la ligne d’un emplacement ou d’un lot dans l’[Inventaire](/inventory), **Prêter…** garde cet emplacement sur le bon comme demandé, montré dans la fenêtre Prêter avec **Retirer**, et Modifier peut le retirer tant que le bon est À remettre. Remettre le choisit, marqué « demandé », là où il peut remettre tout le bon; sinon il choisit l’emplacement qui remet le plus, et une ligne grise dit pourquoi. Vous pouvez quand même en choisir un autre.
 
 Depuis la page d’un lot, **Prêter…** demande ce lot : la ligne du bon dit qu’il a été demandé, et Remettre le propose d’abord, comme s’il était choisi à la main, puis le reste de la ligne depuis d’autres lots.
 

@@ -1,0 +1,2 @@
+ALTER TABLE "lent_records" ADD COLUMN "asked_location_id" uuid;--> statement-breakpoint
+ALTER TABLE "lent_records" ADD CONSTRAINT "lent_records_asked_location_id_locations_id_fk" FOREIGN KEY ("asked_location_id") REFERENCES "public"."locations"("id") ON DELETE no action ON UPDATE no action;

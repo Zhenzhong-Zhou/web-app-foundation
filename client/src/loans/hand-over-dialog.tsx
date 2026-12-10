@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  ListItemText,
   MenuItem,
   Skeleton,
   Stack,
@@ -16,16 +17,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 
 import type {
   HandOverPile,
+  HandOverPlace,
+  HandOverPlaces,
   HandOverPlanLine,
   LentRecordDetail,
   LentRecordEnvelope,
   LentRecordHandOverEnvelope,
-  Location,
 } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
 import { DialogFooter } from '../components/dialog-footer';
@@ -43,13 +45,17 @@ import {
   formatDay,
   formatQuantity,
   NO_VALUE,
+  SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
 import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
+import { placesAbove } from '../locations/places-shown';
+import { leavesOf } from '../locations/tree';
 import { rem } from '../theme/rem';
+import { canHandOverAt, placesListed, startingPlace } from './take-from';
 import { holderName } from './words';
 
 const pileKey = (lineId: string, pile: HandOverPile) =>
@@ -66,6 +72,8 @@ export interface HandOverDraft {
   body: {
     expectedBack: string;
     lines: { variantId: string; quantity: string; askedLotId?: string }[];
+    /** The place asked for, where Lend… was opened from a row (S30a). */
+    askedLocationId?: string;
   } & Record<string, unknown>;
   items: Record<string, string>;
 }
@@ -74,26 +82,19 @@ export interface HandOverDraft {
 type DraftQuestion = Question & { attempt: number };
 
 /**
- * Where Hand over starts: the one site of our own, or the place it last
- * took from where it was undone (R3), else none until chosen.
- */
-function firstPlace(
-  record: LentRecordDetail | undefined,
-  places: Location[],
-): string {
-  if (record?.fromLocationId) return record.fromLocationId;
-  const sites = places.filter(
-    (place) => place.type === 'site' && place.isActive,
-  );
-  return sites.length === 1 ? sites[0]!.id : '';
-}
-
-/**
- * Hand over (ADR-099, R3; the v2 board's right): Take from, a site or a
- * place inside one, our own; each line's lots and shelves as the server
- * proposes them, earliest expiry first, never an expired lot nor one that
- * expires before the day expected back, each left out named with why
- * (S6a, S11a); a line the lots that last cannot cover proposed short,
+ * Hand over (ADR-099, R3; the v2 board's right): Take from, as Ship from
+ * lists a sale's places (S27a; the v8 board): only the places of our own
+ * that hold some of the record, each with what it hands over of each line,
+ * nested places that hand over the same shown once (places-shown.ts), the
+ * one that hands over the most first and chosen as it opens, a place not
+ * available last and never chosen by the dialog; one grey line counts the
+ * places not listed, and with none holding any, one alert, no list and
+ * Hand over off. The place asked for (S30a) is chosen where it hands over
+ * every line in full, else one grey line says why another is. Each
+ * line's lots and shelves as the server proposes them, earliest expiry
+ * first, never an expired lot nor one that expires before the day
+ * expected back, each left out named with why (S6a, S11a); a line the
+ * lots that last cannot cover proposed short,
  * saying how many last (S8a), and refused until the rest is chosen by
  * hand. Choose the lots by hand draws Ship's lot table over every pile
  * there, an expired lot and one that expires before the day back among
@@ -133,13 +134,72 @@ export function HandOverDialog({
   const can = useCan();
   const seesPlaces = can('locations.view');
   const pdf = usePdfLinks()(`/lent-records/${record?.id ?? ''}/pdf`);
-  const { locations, answered } = useLocations(seesPlaces);
+  const { locations } = useLocations(seesPlaces);
   const ours = locations.filter((place) => place.isActive);
   const pathOf = placePaths(locations);
+  const above = useMemo(() => placesAbove(locations), [locations]);
+  // The place asked for (S30a), where Lend… was opened from a row.
+  const askedId = record
+    ? record.askedLocationId
+    : (draft.body.askedLocationId ?? null);
+
+  // Take from's places (S27a), read before anything is chosen, for a
+  // reader who may see places: the record's, or a draft's lines by POST.
+  const recordPlaces = useResource<HandOverPlaces>(
+    record && seesPlaces ? `/lent-records/${record.id}/hand-over/places` : null,
+  );
+  const [placesAttempt, setPlacesAttempt] = useState(0);
+  const placesQuestion: DraftQuestion | null =
+    draft && seesPlaces
+      ? {
+          path: '/lent-records/hand-over-now/places',
+          body: JSON.stringify({
+            expectedBack: draft.body.expectedBack,
+            lines: draft.body.lines,
+          }),
+          attempt: placesAttempt,
+        }
+      : null;
+  const placesAnswer = useDebouncedRead<HandOverPlaces, DraftQuestion>(
+    placesQuestion,
+  );
+  const draftPlaces =
+    placesAnswer?.question.attempt === placesAttempt ? placesAnswer : null;
+  const placesRead = record
+    ? {
+        data: recordPlaces.data,
+        error: recordPlaces.error,
+        retry: () => void recordPlaces.reload(),
+      }
+    : {
+        data: draftPlaces?.value ?? null,
+        error:
+          draftPlaces && !draftPlaces.value
+            ? messageFor(draftPlaces.failure)
+            : null,
+        retry: () => setPlacesAttempt((count) => count + 1),
+      };
+  const held = placesRead.data;
+  const listed = useMemo(
+    () => (held ? placesListed(held.places, above, askedId) : []),
+    [held, above, askedId],
+  );
+  const start = held ? startingPlace(held, listed, askedId) : null;
+  // A read asked and not yet answered: the only time grey bars show (K2).
+  const readingPlaces = seesPlaces && !held && !placesRead.error;
+  const nothingAnywhere = !!held && held.places.length === 0;
+  // Of the places stock may sit in, those that hold none of the record.
+  const unlisted = held
+    ? leavesOf(locations).filter(
+        (place) =>
+          place.isAvailable &&
+          place.isActive &&
+          !held.places.some((each) => each.locationId === place.id),
+      ).length
+    : 0;
 
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
-  const fromLocationId =
-    chosenFrom ?? (answered ? firstPlace(record, ours) : '');
+  const fromLocationId = chosenFrom ?? start?.place?.locationId ?? '';
   const [receivedBy, setReceivedBy] = useState(record?.receivedBy ?? '');
   /** What is typed for each pile, once Choose the lots by hand is pressed. */
   const [byHand, setByHand] = useState<Record<string, string> | null>(null);
@@ -176,16 +236,20 @@ export function HandOverDialog({
   // record's are, so the refusal stays under its line with focus on it.
   const current =
     question && answer?.question.body === question.body ? answer : null;
-  const { data, loading, error, reload } = record
+  const { data, error, reload } = record
     ? recorded
     : {
         data: current?.value ?? null,
-        loading: !current || current.question.attempt !== attempt,
         error: current && !current.value ? messageFor(current.failure) : null,
         reload: async () => setAttempt((count) => count + 1),
       };
   const plan =
     data?.handOver.fromLocationId === fromLocationId ? data.handOver : null;
+  // The proposal asked for the place chosen, and not yet answered.
+  const readingPlan =
+    !!fromLocationId &&
+    !error &&
+    (record ? !plan : !current || current.question.attempt !== attempt);
 
   const {
     submitting,
@@ -345,6 +409,96 @@ export function HandOverDialog({
     });
   }
 
+  /**
+   * A place as Take from writes it: its path, a whole site's kind, and
+   * "(not available)" for one marked so (S27a).
+   */
+  function placeLabel(place: HandOverPlace): string {
+    const path = placeName(place);
+    const label = place.hasPlacesInside
+      ? intl.formatMessage(
+          {
+            id: 'orders.ship.wholePlace',
+            defaultMessage:
+              '{place} · {type, select, site {whole site} zone {whole zone} aisle {whole aisle} other {every place inside}}',
+          },
+          { place: path, type: place.type },
+        )
+      : path;
+    return place.isAvailable
+      ? label
+      : intl.formatMessage(
+          {
+            id: 'orders.return.notAvailable',
+            defaultMessage: '{name} (not available)',
+          },
+          { name: label },
+        );
+  }
+
+  /**
+   * A place in Take from's list: the place asked for marked so (S30a);
+   * else the first, where there is more than one, as the one that hands
+   * over the most.
+   */
+  function placeChoice(place: HandOverPlace, index: number): string {
+    if (place.locationId === askedId) {
+      return intl.formatMessage(
+        {
+          id: 'loans.handOver.askedPlace',
+          defaultMessage: '{place} · asked for',
+        },
+        { place: placeLabel(place) },
+      );
+    }
+    return index === 0 && listed.length > 1 && place.isAvailable
+      ? intl.formatMessage(
+          {
+            id: 'loans.handOver.handsOverMost',
+            defaultMessage: '{place} · hands over the most',
+          },
+          { place: placeLabel(place) },
+        )
+      : placeLabel(place);
+  }
+
+  /**
+   * What a place hands over of each line, the read's figures: the lines
+   * it holds some of, or every line's nothing where it holds only what
+   * the proposal never takes.
+   */
+  function placeFigures(place: HandOverPlace): string {
+    const lines = held?.lines ?? [];
+    const some = lines.filter(
+      (line) => !isZero(canHandOverAt(place, line.lineId) || '0'),
+    );
+    return (some.length ? some : lines)
+      .map((line) =>
+        intl.formatMessage(
+          {
+            id: 'loans.handOver.placeLine',
+            defaultMessage: '{item} {count} of {quantity}',
+          },
+          {
+            item: line.sku,
+            count: displayQuantity(canHandOverAt(place, line.lineId) || '0'),
+            quantity: displayQuantity(line.quantity),
+          },
+        ),
+      )
+      .join(SEPARATOR);
+  }
+
+  /** The place asked for and the one chosen instead, for its grey line. */
+  function askedWords(chosen: HandOverPlace) {
+    return {
+      place: (
+        <span translate="no">{(askedId && pathOf(askedId)) ?? NO_VALUE}</span>
+      ),
+      chosen: <span translate="no">{placeLabel(chosen)}</span>,
+    };
+  }
+
   // Each line's item, by the record's line, or a draft's by its item.
   const itemOf = (lineId: string) =>
     record
@@ -374,59 +528,16 @@ export function HandOverDialog({
               })}
         </DialogTitle>
         <DialogContent>
-          <Stack spacing={2.5}>
+          {/* Room above the first field, so Take from's label shows whole
+              (K1), as Add line's dialog has. */}
+          <Stack spacing={2.5} sx={{ pt: 1 }}>
             {refusal && !lineRefusal?.lineId && <FormError message={refusal} />}
             {lineRefusal && !lineRefusal.lineId && (
               <FormError message={lineRefusal.message} />
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              {seesPlaces ? (
-                <TextField
-                  id="hand-over-from"
-                  select
-                  fullWidth
-                  required
-                  autoFocus
-                  label={intl.formatMessage({
-                    id: 'loans.handOver.from',
-                    defaultMessage: 'Take from',
-                  })}
-                  value={fromLocationId}
-                  onChange={(event) => {
-                    setChosenFrom(event.target.value);
-                    setByHand(null);
-                    setHandErrors({});
-                    setLineRefusal(null);
-                  }}
-                  slotProps={{
-                    select: { displayEmpty: true },
-                    inputLabel: { shrink: true },
-                  }}
-                >
-                  <MenuItem value="" disabled>
-                    {intl.formatMessage({
-                      id: 'loans.handOver.chooseFrom',
-                      defaultMessage: 'Choose where the goods leave from',
-                    })}
-                  </MenuItem>
-                  {ours.map((place) => (
-                    <MenuItem key={place.id} value={place.id}>
-                      <span translate="no">
-                        {place.type === 'site'
-                          ? intl.formatMessage(
-                              {
-                                id: 'loans.handOver.wholeSite',
-                                defaultMessage: '{place} · the whole site',
-                              },
-                              { place: pathOf(place.id) ?? place.name },
-                            )
-                          : (pathOf(place.id) ?? place.name)}
-                      </span>
-                    </MenuItem>
-                  ))}
-                </TextField>
-              ) : (
+              {!seesPlaces ? (
                 <Alert severity="info" sx={{ flex: 1 }}>
                   {intl.formatMessage({
                     id: 'locations.site.unreadable',
@@ -434,6 +545,109 @@ export function HandOverDialog({
                       'You can’t see the organization’s locations, so you can’t choose one here.',
                   })}
                 </Alert>
+              ) : listed.length > 0 ? (
+                // As wide as Received by beside it, as a full-width field.
+                <Stack spacing={0.5} sx={{ width: '100%', minWidth: 0 }}>
+                  <TextField
+                    id="hand-over-from"
+                    select
+                    fullWidth
+                    required
+                    autoFocus
+                    label={intl.formatMessage({
+                      id: 'loans.handOver.from',
+                      defaultMessage: 'Take from',
+                    })}
+                    value={fromLocationId}
+                    onChange={(event) => {
+                      setChosenFrom(event.target.value);
+                      setByHand(null);
+                      setHandErrors({});
+                      setLineRefusal(null);
+                    }}
+                    slotProps={{
+                      select: {
+                        displayEmpty: true,
+                        // The box shows the place; its figures are in the list.
+                        renderValue: (value) => {
+                          const place = listed.find(
+                            (each) => each.locationId === value,
+                          );
+                          return place ? (
+                            <span translate="no">{placeLabel(place)}</span>
+                          ) : (
+                            intl.formatMessage({
+                              id: 'loans.handOver.chooseFrom',
+                              defaultMessage:
+                                'Choose where the goods leave from',
+                            })
+                          );
+                        },
+                      },
+                      inputLabel: { shrink: true },
+                    }}
+                  >
+                    {listed.map((place, index) => (
+                      <MenuItem
+                        key={place.locationId}
+                        value={place.locationId}
+                        // A long path wraps rather than being cut.
+                        sx={{ whiteSpace: 'normal' }}
+                      >
+                        <ListItemText
+                          primary={
+                            <span translate="no">
+                              {placeChoice(place, index)}
+                            </span>
+                          }
+                          secondary={placeFigures(place)}
+                        />
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  {unlisted > 0 && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {intl.formatMessage(
+                        {
+                          id: 'loans.handOver.unlisted',
+                          defaultMessage:
+                            '{count, plural, one {# other place holds nothing on this record, so it is not listed.} other {# other places hold nothing on this record, so they are not listed.}}',
+                        },
+                        { count: unlisted },
+                      )}
+                    </Typography>
+                  )}
+                  {chosenFrom === null && start?.asked && start.place && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {start.asked === 'part'
+                        ? intl.formatMessage(
+                            {
+                              id: 'loans.handOver.askedPlacePart',
+                              defaultMessage:
+                                '{place}, asked for, can hand over only part of this record. {chosen} is chosen instead.',
+                            },
+                            askedWords(start.place),
+                          )
+                        : intl.formatMessage(
+                            {
+                              id: 'loans.handOver.askedPlaceNothing',
+                              defaultMessage:
+                                '{place}, asked for, holds nothing on this record now. {chosen} is chosen instead.',
+                            },
+                            askedWords(start.place),
+                          )}
+                    </Typography>
+                  )}
+                </Stack>
+              ) : (
+                // Room beside Received by while the places are read.
+                <Stack sx={{ width: '100%' }} />
               )}
               <TextField
                 id="hand-over-received-by"
@@ -452,6 +666,32 @@ export function HandOverDialog({
               />
             </Stack>
 
+            {placesRead.error && (
+              <Alert
+                severity="error"
+                action={
+                  <Button color="inherit" onClick={placesRead.retry}>
+                    {intl.formatMessage({
+                      id: 'common.tryAgain',
+                      defaultMessage: 'Try again',
+                    })}
+                  </Button>
+                }
+              >
+                {placesRead.error}
+              </Alert>
+            )}
+
+            {nothingAnywhere && (
+              <Alert severity="warning">
+                {intl.formatMessage({
+                  id: 'loans.handOver.nothingAnywhere',
+                  defaultMessage:
+                    'Nothing on this record can be handed over: no place holds any of it.',
+                })}
+              </Alert>
+            )}
+
             {error && fromLocationId && (
               <Alert
                 severity="error"
@@ -468,7 +708,8 @@ export function HandOverDialog({
               </Alert>
             )}
 
-            {loading && !plan && (
+            {/* Grey only while a read was asked and has not answered (K2). */}
+            {(readingPlaces || readingPlan) && (
               <Skeleton variant="rounded" height={rem(160)} />
             )}
 

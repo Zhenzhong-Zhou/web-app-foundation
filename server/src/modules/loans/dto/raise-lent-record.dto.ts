@@ -95,4 +95,14 @@ export class RaiseLentRecordDto {
   @ValidateNested({ each: true })
   @Type(() => LentRecordLineDto)
   lines!: LentRecordLineDto[];
+
+  /**
+   * The place asked for (S30a), where Lend… starts from a place's row in
+   * Inventory or a lot's row under one: one of the organization's own
+   * places, never a holder's. It holds nothing; Hand over chooses it where
+   * it can hand over every line in full.
+   */
+  @IsOptional()
+  @IsUUID()
+  askedLocationId?: string;
 }

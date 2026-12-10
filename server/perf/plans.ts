@@ -1326,7 +1326,8 @@ async function buildProbes(
   // code, the next page; a record's page, the one partly back with six
   // lines and the one to hand over with eight; Hand over's proposal from
   // the whole site; Movements for one record; the lookup by a record's
-  // number and by a repairer's ticket; and the Borrowed tab's reads. As a
+  // number and by a repairer's ticket; and the Borrowed tab's reads. Take
+  // from's places for the record to hand over (S27a) too. As a
   // reader who may see places reads them.
   const { toHandOverId, lentId, borrowedId, siteId } = org.loans ?? {};
   if (!toHandOverId || !lentId || !borrowedId) {
@@ -1373,6 +1374,12 @@ async function buildProbes(
     {
       name: 'lent record: Hand over’s proposal, eight lines',
       run: () => handOvers.plan(toHandOverId, siteId, true),
+    },
+    {
+      // Take from's places (S27a): the proposal again at each place that
+      // holds some of the eight lines, so its cost is how many there are.
+      name: 'lent record: Take from’s places, eight lines',
+      run: () => handOvers.places(toHandOverId, true),
     },
     {
       name: 'movements: one lent record',

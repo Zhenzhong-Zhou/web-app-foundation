@@ -1285,6 +1285,15 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.askedLotId', defaultMessage: 'Lot asked for' }),
     read: 'reference',
   },
+  // The place a lent record asks its goods to leave from, where Lend…
+  // was opened (ADR-099, S30a).
+  askedLocationId: {
+    name: t({
+      id: 'audit.field.askedLocationId',
+      defaultMessage: 'Place asked for',
+    }),
+    read: 'reference',
+  },
   actorId: {
     name: t({ id: 'audit.field.actorId', defaultMessage: 'Person' }),
     read: 'reference',

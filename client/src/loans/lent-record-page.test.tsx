@@ -26,6 +26,7 @@ const TO_HAND_OVER: LentRecordDetail = {
   createdAt: '2026-11-27T18:00:00.000Z',
   cancelledAt: null,
   fromLocationId: null,
+  askedLocationId: null,
   handedOverAt: null,
   handedOverByName: null,
   receivedBy: null,
@@ -304,6 +305,24 @@ describe('LentRecordPage', () => {
       http.get('/api/v1/lent-records/lr-12', () =>
         HttpResponse.json({ lentRecord: handedOver ? LENT : TO_HAND_OVER }),
       ),
+      // Take from's places: Main Site, every line in full (S27a).
+      http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
+        HttpResponse.json({
+          lines: [{ lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' }],
+          places: [
+            {
+              locationId: 'location-a',
+              locationName: 'Main Site',
+              locationCode: 'MAIN',
+              locationPath: [],
+              type: 'site',
+              hasPlacesInside: false,
+              isAvailable: true,
+              lines: [{ lineId: 'line-1', canHandOver: '12.0000' }],
+            },
+          ],
+        }),
+      ),
       http.get('/api/v1/lent-records/lr-12/hand-over', () =>
         HttpResponse.json({ handOver: plan }),
       ),
@@ -318,9 +337,9 @@ describe('LentRecordPage', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Hand over · LN-000012',
     });
-    // The one site, Take from, where it starts.
+    // Take from, where it starts, the place that holds the goods chosen.
     expect(
-      within(dialog).getByRole('combobox', { name: /Take from/ }),
+      await within(dialog).findByRole('combobox', { name: /Take from/ }),
     ).toHaveFocus();
     const proposed = await within(dialog).findByRole('table');
     expect(proposed).toHaveTextContent('VC-0402');

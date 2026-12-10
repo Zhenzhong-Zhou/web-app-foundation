@@ -71,4 +71,12 @@ export class UpdateLentRecordDto {
   @ValidateNested({ each: true })
   @Type(() => LentRecordLineDto)
   lines?: LentRecordLineDto[];
+
+  /**
+   * The place asked for (S30a): another of the organization's own places,
+   * or null to remove it. Left out, it stays.
+   */
+  @IsOptional()
+  @IsUUID()
+  askedLocationId?: string | null;
 }

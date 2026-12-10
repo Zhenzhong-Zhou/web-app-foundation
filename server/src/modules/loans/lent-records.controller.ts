@@ -30,11 +30,13 @@ import {
   HandOverDetailsDto,
   HandOverDto,
   HandOverNowDto,
+  HandOverNowPlacesDto,
   HandOverNowPlanDto,
   HandOverPlanQueryDto,
   UndoHandOverDto,
 } from './dto/hand-over.dto';
 import type {
+  HandOverPlaces,
   LentRecordEnvelope,
   LentRecordHandOverEnvelope,
   LentRecordMoveDayEnvelope,
@@ -153,7 +155,14 @@ export class LentRecordsController {
       response.lentRecord.id,
     // Not the note, the contact or our own people's words: free text stays
     // on the record (ADR-018).
-    fields: ['partnerId', 'purpose', 'expectedBack', 'theirReference', 'lines'],
+    fields: [
+      'partnerId',
+      'purpose',
+      'expectedBack',
+      'theirReference',
+      'lines',
+      'askedLocationId',
+    ],
   })
   async raise(
     @Body() dto: RaiseLentRecordDto,
@@ -186,6 +195,23 @@ export class LentRecordsController {
   }
 
   /**
+   * Take from's places for Raise and hand over now (S27a): Take from's
+   * read for the lines the Lend dialog holds, before the record exists. A
+   * read, by POST for its lines, as the preview is; nothing is written.
+   * Each place's name for a reader with locations.view (96a).
+   */
+  @Post('hand-over-now/places')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async handOverNowPlaces(
+    @Body() dto: HandOverNowPlacesDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<HandOverPlaces> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return this.handOvers.placesNow(dto, held.has(PERMISSIONS.LOCATIONS_VIEW));
+  }
+
+  /**
    * Raise and hand over now (ADR-099, Q4b): raised and handed over in one
    * save, each with its own refusals, nothing kept where either refuses.
    * The read's own detail, as a raise answers.
@@ -206,6 +232,7 @@ export class LentRecordsController {
       'expectedBack',
       'theirReference',
       'lines',
+      'askedLocationId',
       'receivedBy',
     ],
   })
@@ -226,7 +253,14 @@ export class LentRecordsController {
     action: AUDIT_ACTIONS.LENT_RECORD_UPDATED,
     resourceType: 'lent_record',
     resourceId: (_response, request) => request.params.id,
-    fields: ['partnerId', 'purpose', 'expectedBack', 'theirReference', 'lines'],
+    fields: [
+      'partnerId',
+      'purpose',
+      'expectedBack',
+      'theirReference',
+      'lines',
+      'askedLocationId',
+    ],
   })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -254,6 +288,23 @@ export class LentRecordsController {
         held.has(PERMISSIONS.LOCATIONS_VIEW),
       ),
     };
+  }
+
+  /**
+   * Take from's places (ADR-099, S27a), as Ship from lists them: each
+   * place of our own that holds some of the record, with what Hand over
+   * would take there of each line, the one that hands over the most first.
+   * Under stock.move, as Hand over; each place's name for a reader with
+   * locations.view (96a).
+   */
+  @Get(':id/hand-over/places')
+  @RequirePermissions(PERMISSIONS.STOCK_MOVE)
+  async handOverPlaces(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestContext,
+  ): Promise<HandOverPlaces> {
+    const held = await this.permissions.heldBy(user.membershipId);
+    return this.handOvers.places(id, held.has(PERMISSIONS.LOCATIONS_VIEW));
   }
 
   /**

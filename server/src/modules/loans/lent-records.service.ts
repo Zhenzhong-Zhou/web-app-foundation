@@ -11,12 +11,14 @@ import type { Locale } from '../../common/locales';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
+import { assertOwnIds } from '../../database/own-ids';
 import {
   type CloseOutcome,
   type LentPurpose,
   lentRecordLines,
   lentRecords,
   type LentRecordStatus,
+  locations,
   lots,
   partners,
   productVariants,
@@ -24,6 +26,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
@@ -121,6 +124,7 @@ export class LentRecordsService {
         created_at: Date;
         cancelled_at: Date | null;
         from_location_id: string | null;
+        asked_location_id: string | null;
         handed_over_at: Date | null;
         handed_over_by_name: string | null;
         received_by: string | null;
@@ -132,7 +136,7 @@ export class LentRecordsService {
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           u.name as raised_by_name, r.created_at, r.cancelled_at,
-          r.from_location_id, r.handed_over_at,
+          r.from_location_id, r.asked_location_id, r.handed_over_at,
           hu.name as handed_over_by_name, r.received_by, r.undone_at,
           uu.name as undone_by_name, r.undo_reason
         from lent_records r
@@ -166,6 +170,7 @@ export class LentRecordsService {
         createdAt: new Date(row.created_at),
         cancelledAt: row.cancelled_at && new Date(row.cancelled_at),
         fromLocationId: row.from_location_id,
+        askedLocationId: row.asked_location_id,
         handedOverAt: row.handed_over_at && new Date(row.handed_over_at),
         handedOverByName: row.handed_over_by_name,
         receivedBy: row.received_by,
@@ -236,6 +241,8 @@ export class LentRecordsService {
   ): Promise<void> {
     const previous = await this.tenantDb.transaction(
       async (tx, organizationId) => {
+        // The place asked for, before the record is read (S30a).
+        await assertAskedPlace(tx, organizationId, input.askedLocationId);
         const row = await lockToHandOver(
           tx,
           organizationId,
@@ -276,6 +283,10 @@ export class LentRecordsService {
                 ? input.theirReference || null
                 : row.theirReference,
             note,
+            askedLocationId:
+              input.askedLocationId !== undefined
+                ? input.askedLocationId
+                : row.askedLocationId,
           })
           .where(
             and(
@@ -308,6 +319,9 @@ export class LentRecordsService {
       expectedBack: previous.row.expectedBack,
       theirReference: previous.row.theirReference,
       ...(input.lines ? { lines: previous.lines } : {}),
+      ...(input.askedLocationId !== undefined
+        ? { askedLocationId: previous.row.askedLocationId }
+        : {}),
     });
     this.logger.log(`Lent record ${previous.row.number} changed`);
   }
@@ -410,6 +424,7 @@ export async function raiseWithin(
   input: RaiseLentRecordDto,
   actorId: string,
 ): Promise<{ id: string; number: string }> {
+  await assertAskedPlace(tx, organizationId, input.askedLocationId);
   const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
   assertNoted(input.purpose, input.note);
   const lines = await checkedLines(tx, organizationId, input.lines);
@@ -436,12 +451,38 @@ export async function raiseWithin(
       expectedBack: input.expectedBack,
       theirReference: input.theirReference || null,
       note: input.note || null,
+      askedLocationId: input.askedLocationId ?? null,
       createdBy: actorId,
     })
     .returning({ id: lentRecords.id, number: lentRecords.number });
 
   await insertLines(tx, organizationId, row.id, lines);
   return row;
+}
+
+/**
+ * The place asked for (S30a), when one is sent: never a holder's place
+ * (409), in R1's own words, nor another organization's (400). A place not
+ * available may be asked for: a broken unit leaves from Quarantine.
+ */
+async function assertAskedPlace(
+  tx: Transaction,
+  organizationId: string,
+  askedLocationId: string | null | undefined,
+): Promise<void> {
+  if (!askedLocationId) return;
+  await refuseHolderPlaces(tx, organizationId, [askedLocationId]);
+  await assertOwnIds(
+    tx,
+    locations,
+    organizationId,
+    [askedLocationId],
+    t({
+      id: 'stock.unknownLocation',
+      defaultMessage:
+        'That location is not in this organization. Choose one from the list.',
+    }),
+  );
 }
 
 /**

@@ -6,10 +6,13 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   HandOverPile,
+  HandOverPlace,
+  HandOverPlaces,
   LentRecordDetail,
   LentRecordHandOver,
+  Location,
 } from '../api/types.gen';
-import { apiError } from '../test/handlers';
+import { apiError, LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { HandOverDialog } from './hand-over-dialog';
@@ -24,6 +27,7 @@ const RECORD = {
   expectedBack: '2099-12-19',
   receivedBy: null,
   fromLocationId: null,
+  askedLocationId: null,
   lines: [
     {
       id: 'line-1',
@@ -83,10 +87,53 @@ const SHORT: LentRecordHandOver = {
   ],
 };
 
-function renderDialog(plan: LentRecordHandOver, sent: unknown[]) {
+/** A place Take from lists, holding `count` of the record's 12. */
+const place = (
+  locationId: string,
+  count: string,
+  over: Partial<HandOverPlace> = {},
+): HandOverPlace => ({
+  locationId,
+  locationName: locationId,
+  locationCode: null,
+  locationPath: [],
+  type: 'shelf',
+  hasPlacesInside: false,
+  isAvailable: true,
+  lines: [{ lineId: 'line-1', canHandOver: count }],
+  ...over,
+});
+
+const placesOf = (...places: HandOverPlace[]): HandOverPlaces => ({
+  lines: [{ lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' }],
+  places,
+});
+
+/** Main Site, the one site of the default tree, holding all 12. */
+const AT_MAIN = placesOf(
+  place('location-a', '12.0000', { locationName: 'Main Site', type: 'site' }),
+);
+
+function renderDialog(
+  plan: LentRecordHandOver,
+  sent: unknown[],
+  places: HandOverPlaces = AT_MAIN,
+  record: LentRecordDetail = RECORD,
+) {
   server.use(
-    http.get('/api/v1/lent-records/lr-12/hand-over', () =>
-      HttpResponse.json({ handOver: plan }),
+    http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
+      HttpResponse.json(places),
+    ),
+    // The proposal for the place asked, as the server answers it.
+    http.get('/api/v1/lent-records/lr-12/hand-over', ({ request }) =>
+      HttpResponse.json({
+        handOver: {
+          ...plan,
+          fromLocationId: new URL(request.url).searchParams.get(
+            'fromLocationId',
+          ),
+        },
+      }),
     ),
     http.post('/api/v1/lent-records/lr-12/hand-over', async ({ request }) => {
       sent.push(await request.json());
@@ -96,7 +143,7 @@ function renderDialog(plan: LentRecordHandOver, sent: unknown[]) {
   return renderWithAuth(
     <MemoryRouter>
       <HandOverDialog
-        record={RECORD}
+        record={record}
         onClose={() => undefined}
         onHandedOver={() => Promise.resolve()}
       />
@@ -150,6 +197,189 @@ const ASKED: LentRecordHandOver = {
     },
   ],
 };
+
+/**
+ * Main Site › Shelf 1-A, Shelf 1-B and Quarantine, not available; Office ›
+ * Shelf O, which holds none of the record.
+ */
+const TREE: Location[] = [
+  LOCATIONS[0]!,
+  ...(
+    [
+      ['shelf-1a', 'Shelf 1-A', 'location-a', true],
+      ['shelf-1b', 'Shelf 1-B', 'location-a', true],
+      ['quarantine', 'Quarantine', 'location-a', false],
+      ['office', 'Office', null, true],
+      ['shelf-o', 'Shelf O', 'office', true],
+    ] as const
+  ).map(([id, name, parentId, isAvailable]): Location => ({
+    id,
+    type: parentId ? 'shelf' : 'site',
+    name,
+    code: null,
+    parentId,
+    isAvailable,
+    isActive: true,
+    holder: null,
+    address: null,
+  })),
+];
+
+/** The whole site hands over what Shelf 1-A does; Shelf 1-B 5; Quarantine 3. */
+const NESTED = placesOf(
+  place('location-a', '12.0000', {
+    locationName: 'Main Site',
+    type: 'site',
+    hasPlacesInside: true,
+  }),
+  place('shelf-1a', '12.0000', {
+    locationName: 'Shelf 1-A',
+    locationPath: ['Main Site'],
+  }),
+  place('shelf-1b', '5.0000', {
+    locationName: 'Shelf 1-B',
+    locationPath: ['Main Site'],
+  }),
+  place('quarantine', '3.0000', {
+    locationName: 'Quarantine',
+    locationPath: ['Main Site'],
+    isAvailable: false,
+  }),
+);
+
+const WHOLE: LentRecordHandOver = {
+  ...SHORT,
+  lines: [
+    {
+      ...SHORT.lines[0]!,
+      piles: [pile({ take: '12.0000' })],
+      shortBy: null,
+      lasting: '40.0000',
+      expiresBeforeDue: null,
+    },
+  ],
+};
+
+describe('HandOverDialog, Take from (S27a, S30a)', () => {
+  function withTree() {
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+  }
+
+  it('opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, nested ones once, the one not available last, and says how many are not listed', async () => {
+    const user = userEvent.setup();
+    withTree();
+    renderDialog(WHOLE, [], NESTED);
+
+    const dialog = await screen.findByRole('dialog');
+    const from = await within(dialog).findByRole('combobox', {
+      name: 'Take from',
+    });
+    expect(from).toHaveTextContent('Main Site › Shelf 1-A');
+    expect(await within(dialog).findByRole('table')).toHaveTextContent(
+      'VC-0402',
+    );
+    expect(dialog).toHaveTextContent(
+      '1 other place holds nothing on this record, so it is not listed.',
+    );
+
+    await user.click(from);
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Main Site › Shelf 1-A · hands over the mostVITC-100 12 of 12',
+      'Main Site › Shelf 1-BVITC-100 5 of 12',
+      'Main Site › Quarantine (not available)VITC-100 3 of 12',
+    ]);
+  });
+
+  it('with no place holding any, says so, with no list, no grey bars and Hand over off, though there are two sites (K2)', async () => {
+    withTree();
+    renderDialog(WHOLE, [], placesOf());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^Nothing on this record/),
+    ).toHaveTextContent(
+      'Nothing on this record can be handed over: no place holds any of it.',
+    );
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Take from' }),
+    ).toBeNull();
+    expect(dialog.querySelector('.MuiSkeleton-root')).toBeNull();
+    expect(
+      within(dialog).getByRole('button', { name: 'Hand over' }),
+    ).toBeDisabled();
+  });
+
+  it('chooses the place asked for where it hands over every line, marked so in the list', async () => {
+    const user = userEvent.setup();
+    withTree();
+    const sent: unknown[] = [];
+    renderDialog(
+      WHOLE,
+      sent,
+      placesOf(
+        place('shelf-1a', '12.0000', {
+          locationName: 'Shelf 1-A',
+          locationPath: ['Main Site'],
+        }),
+        place('shelf-1b', '12.0000', {
+          locationName: 'Shelf 1-B',
+          locationPath: ['Main Site'],
+        }),
+      ),
+      { ...RECORD, askedLocationId: 'shelf-1b' },
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const from = await within(dialog).findByRole('combobox', {
+      name: 'Take from',
+    });
+    expect(from).toHaveTextContent('Main Site › Shelf 1-B');
+    expect(dialog).not.toHaveTextContent('chosen instead');
+    await user.click(from);
+    expect(
+      (await screen.findAllByRole('option')).map((each) => each.textContent),
+    ).toContain('Main Site › Shelf 1-B · asked forVITC-100 12 of 12');
+    await user.keyboard('{Escape}');
+
+    await within(dialog).findByRole('table');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({ fromLocationId: 'shelf-1b' });
+  });
+
+  it('chooses the best place where the one asked for hands over only part, and says why in grey', async () => {
+    withTree();
+    renderDialog(WHOLE, [], NESTED, {
+      ...RECORD,
+      askedLocationId: 'shelf-1b',
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByRole('combobox', { name: 'Take from' }),
+    ).toHaveTextContent('Main Site › Shelf 1-A');
+    expect(dialog).toHaveTextContent(
+      'Main Site › Shelf 1-B, asked for, can hand over only part of this record. Main Site › Shelf 1-A is chosen instead.',
+    );
+  });
+
+  it('chooses the best place where the one asked for holds nothing now, and says why in grey', async () => {
+    withTree();
+    renderDialog(WHOLE, [], NESTED, {
+      ...RECORD,
+      askedLocationId: 'shelf-o',
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByRole('combobox', { name: 'Take from' }),
+    ).toHaveTextContent('Main Site › Shelf 1-A');
+    expect(dialog).toHaveTextContent(
+      'Office › Shelf O, asked for, holds nothing on this record now. Main Site › Shelf 1-A is chosen instead.',
+    );
+  });
+});
 
 describe('HandOverDialog', () => {
   it('proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)', async () => {
@@ -294,7 +524,9 @@ describe('HandOverDialog', () => {
     server.use(
       http.get('/api/v1/lent-records/lr-12/hand-over', () => {
         reads += 1;
-        return HttpResponse.json({ handOver: whole });
+        return HttpResponse.json({
+          handOver: { ...whole, fromLocationId: 'location-a' },
+        });
       }),
       http.post('/api/v1/lent-records/lr-12/hand-over', () =>
         apiError(

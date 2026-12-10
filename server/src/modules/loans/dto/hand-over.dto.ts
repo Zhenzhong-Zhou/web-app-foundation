@@ -96,6 +96,24 @@ export class HandOverNowPlanDto extends HandOverPlanQueryDto {
 }
 
 /**
+ * Take from's places before the record is raised (ADR-099, S27a): the
+ * lines as the Lend dialog holds them, and the day expected back the
+ * proposal holds their lots to.
+ */
+export class HandOverNowPlacesDto {
+  /** YYYY-MM-DD: the day expected back, as the Lend dialog has it. */
+  @IsCalendarDay()
+  expectedBack!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => LentRecordLineDto)
+  lines!: LentRecordLineDto[];
+}
+
+/**
  * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over in one
  * save, the record's fields with Hand over's. A line chosen by hand is
  * named by its item's id.

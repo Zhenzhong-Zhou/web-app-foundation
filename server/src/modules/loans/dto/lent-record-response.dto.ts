@@ -191,6 +191,12 @@ export class LentRecordDetail {
   cancelledAt!: Date | null;
   /** The place its goods were taken from, as Take from named it (R3). */
   fromLocationId!: string | null;
+  /**
+   * The place asked for (S30a): where Lend… was opened from, which Hand
+   * over chooses where it can hand over every line in full; null for
+   * none. Its name is read from Locations, for a reader who may see them.
+   */
+  askedLocationId!: string | null;
   /** When it was handed over, and by whom; kept once undone (E11). */
   handedOverAt!: Date | null;
   handedOverByName!: string | null;
@@ -322,6 +328,61 @@ export class LentRecordHandOver {
 
 export class LentRecordHandOverEnvelope {
   handOver!: LentRecordHandOver;
+}
+
+/** What one place can hand over of one line (S27a). */
+export class HandOverPlaceLine {
+  /** The record's line; before a record exists, its item's id (Q4b). */
+  lineId!: string;
+  /**
+   * At a place marked available, what Hand over's proposal takes there,
+   * its own total, so the list and the proposal never disagree; at one
+   * not available, what a hand-over by hand could take there. Never more
+   * than the line.
+   */
+  canHandOver!: string;
+}
+
+/**
+ * A place Take from lists (ADR-099, S27a): one of the organization's own
+ * that holds some of the record, never a holder's.
+ */
+export class HandOverPlace {
+  locationId!: string;
+  /** Its name, code and path for a reader with locations.view (96a). */
+  locationName!: string | null;
+  locationCode!: string | null;
+  /** The places above it, its site first, by name (57a). */
+  locationPath!: string[];
+  /** Its kind as a label: site, zone, aisle, shelf or bin. */
+  type!: string;
+  /** Has places inside it, which the proposal walks: a whole site or zone. */
+  hasPlacesInside!: boolean;
+  /**
+   * Marked not available (ADR-042): listed last, and never chosen by the
+   * dialog itself.
+   */
+  isAvailable!: boolean;
+  /** Each line of the record, in its order. */
+  lines!: HandOverPlaceLine[];
+}
+
+/** One line to hand over, as Take from's figures name it. */
+export class HandOverPlacesLine {
+  lineId!: string;
+  sku!: string;
+  /** How many the record lends. */
+  quantity!: string;
+}
+
+/**
+ * Take from's places (ADR-099, S27a), as Ship from lists them: every
+ * place that holds some of the record, an exact place or one above it,
+ * the one that hands over the most first, those not available last.
+ */
+export class HandOverPlaces {
+  lines!: HandOverPlacesLine[];
+  places!: HandOverPlace[];
 }
 
 /**

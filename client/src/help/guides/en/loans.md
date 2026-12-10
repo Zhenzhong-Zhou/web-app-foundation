@@ -21,7 +21,7 @@ A retired partner is not offered, and a day already past is refused. While the r
 
 ## Hand over {#hand-over}
 
-1. Open the record and press **Hand over…**. Choose where the goods leave from under **Take from**: a whole site, read as “the whole site”, or one place.
+1. Open the record and press **Hand over…**. **Take from** lists only the places that hold some of the record, each with how much of each item it can hand over, as Ship from does for a sale. The one that hands over the most comes first and is chosen already, marked “hands over the most”; a whole site is read “whole site”, and a place not available comes last, read “(not available)”, and is never chosen for you. One grey line says how many places hold nothing of it. Where no place holds any, the dialog says so and Hand over is off.
 2. Each line proposes its lots and shelves, earliest expiry first, as Ship does. An expired lot is never proposed, nor one that expires before the day expected back, and each is named with why. Where too few lots last until then, the line is proposed short and says how many last; Hand over is refused until the rest is chosen by hand.
 3. Press **Choose the lots by hand** to take any lot from any place, an expired one included, to send it for repair or to be checked. A lot chosen by hand that expires before the day expected back is one amber line, and the record’s line says **Expires before it is due back** afterwards. It still goes.
 4. Type **Received by**, the name signed on the paper, and press **Hand over**. **Change** beside it corrects the name later.
@@ -29,6 +29,8 @@ A retired partner is not offered, and a day already past is refused. While the r
 Hand over is once and whole. It is refused where the shelf holds less, or where the goods are held for a confirmed sale or issued to a run, naming the item, how many can go and what is in the way.
 
 Each lot moves from its shelf to a place made for whoever holds the goods, read “With” the partner’s name, or “With our own people”, and listed on [Locations](/locations) under **With others**. The goods are still yours: On hand and Stock value do not change, and Stock says them as lent, a part of what is not usable; Usable and Free fall by what left. Movements names the record on each lot’s move.
+
+From a place’s row or a lot’s row in [Inventory](/inventory), **Lend…** keeps that place on the record as asked for, shown in the Lend dialog with **Remove**, and Edit can remove it while the record is To hand over. Hand over chooses it, marked “asked for”, where it can hand over the whole record; otherwise it chooses the place that hands over the most, and one grey line says why. You can still choose another.
 
 From a lot’s page, **Lend…** asks for that lot: the record’s line says it was asked for, and Hand over proposes it first, as if chosen by hand, then the rest of the line from other lots.
 

@@ -27,11 +27,13 @@ import type {
   LentRecordEnvelope,
   StockCodePage,
 } from '../api/types.gen';
+import { useCan } from '../auth/permissions';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { PartnerPicker } from '../components/partner-picker';
 import { Reference } from '../components/reference';
 import { VariantPicker } from '../components/variant-picker';
+import { placePaths } from '../inventory/stock-places';
 import { api, withQuery } from '../lib/api';
 import type { LentPurpose } from '../lib/api-names';
 import { formatQuantity, itemName, NO_VALUE } from '../lib/format';
@@ -41,6 +43,7 @@ import {
   unreadableEntry,
   useFormCheck,
 } from '../lib/use-form-check';
+import { useLocations } from '../lib/use-locations';
 import { usePartners } from '../lib/use-partners';
 import { useResource } from '../lib/use-resource';
 import { useSubmit } from '../lib/use-submit';
@@ -67,6 +70,11 @@ export interface LentItem {
   variantId: string;
   sku: string;
   lot?: AskedLot;
+  /**
+   * The place of the row Lend… was opened from, a place's or a lot's
+   * under one, kept on the record as the place asked for (S30a).
+   */
+  placeId?: string;
 }
 
 interface Line {
@@ -142,6 +150,16 @@ export function LendDialog({
   const navigate = useNavigate();
   const { partners, answered } = usePartners(true);
   const { variants, answered: variantsAnswered, failed } = useVariants(true);
+  // The place asked for (S30a): the row's Lend… was opened from, or the
+  // record's; named from Locations for a reader who may see places.
+  const [askedPlace, setAskedPlace] = useState<string | null>(
+    (record ? record.askedLocationId : item?.placeId) ?? null,
+  );
+  const can = useCan();
+  const { locations } = useLocations(
+    can('locations.view') && askedPlace !== null,
+  );
+  const askedPlaceName = askedPlace && placePaths(locations)(askedPlace);
 
   const [ownPeople, setOwnPeople] = useState(
     record ? record.partnerId === null : false,
@@ -370,6 +388,7 @@ export function LendDialog({
       theirReference: theirReference.trim(),
       note: note.trim(),
       lines: sent,
+      ...(askedPlace && { askedLocationId: askedPlace }),
     };
   }
 
@@ -415,6 +434,8 @@ export function LendDialog({
           body: JSON.stringify({
             ...body,
             ...(ownPeople && { partnerId: null }),
+            // Removed, null; kept, the place it names (S30a).
+            askedLocationId: askedPlace,
           }),
         });
         return null;
@@ -680,6 +701,31 @@ export function LendDialog({
                 </Button>
               </Box>
             </Stack>
+
+            {/* The place asked for (S30a), as a lot asked for is shown. */}
+            {askedPlaceName && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography id="lend-asked-place">
+                  {intl.formatMessage(
+                    {
+                      id: 'loans.lend.askedPlace',
+                      defaultMessage: 'Asked for: from {place}',
+                    },
+                    { place: <span translate="no">{askedPlaceName}</span> },
+                  )}
+                </Typography>
+                <Button
+                  variant="text"
+                  aria-describedby="lend-asked-place"
+                  onClick={() => setAskedPlace(null)}
+                >
+                  {intl.formatMessage({
+                    id: 'loans.lend.askedLot.remove',
+                    defaultMessage: 'Remove',
+                  })}
+                </Button>
+              </Stack>
+            )}
 
             <TextField
               id={FIELD_ID.note}

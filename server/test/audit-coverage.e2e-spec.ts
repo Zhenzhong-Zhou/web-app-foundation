@@ -138,6 +138,10 @@ const NOT_AUDITED = new Map<string, string>([
     'Proposes the lots of a lent record not yet raised and stores nothing, its number untaken: a POST only because it carries the lines (ADR-099, Q4b)',
   ],
   [
+    'LentRecordsController.handOverNowPlaces',
+    'Lists the places that hold the lines of a lent record not yet raised and stores nothing, its number untaken: a POST only because it carries the lines (ADR-099, S27a)',
+  ],
+  [
     'ErrorsController.report',
     'Relays a browser’s error report to the tracker and stores nothing; public, so a fault before sign-in reaches it (ADR-084)',
   ],

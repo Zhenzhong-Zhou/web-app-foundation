@@ -47,6 +47,7 @@ const PLACE_FIELDS = new Set([
   'sendBackToId',
   'sourceLocationId',
   'parentId',
+  'askedLocationId',
 ]);
 
 /** A field named as a place's that is not one: a category's parent. */
@@ -546,6 +547,36 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
           byHand: [{ lineId: w.vitamin, locationId: w.held, quantity: '1' }],
         }),
     },
+    'POST /v1/lent-records body:askedLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/lent-records').send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1' }],
+          askedLocationId: w.held,
+        }),
+    },
+    'PATCH /v1/lent-records/{id} body:askedLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent
+          .patch(`/v1/lent-records/${randomUUID()}`)
+          .send({ askedLocationId: w.held }),
+    },
+    'POST /v1/lent-records/hand-over-now body:askedLocationId': {
+      words: 'locations.holder.movesByRecord',
+      call: (w) =>
+        w.org.agent.post('/v1/lent-records/hand-over-now').send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '1' }],
+          fromLocationId: w.main,
+          askedLocationId: w.held,
+        }),
+    },
     'POST /v1/borrowed-records body:lines[].locationId': {
       words: 'locations.holder.movesByRecord',
       call: (w) =>
@@ -634,6 +665,42 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       isAvailable: false,
       parentId: null,
     });
+  });
+
+  it('never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)', async () => {
+    const w = await world();
+    const raised = body<{
+      lentRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '2' }],
+        })
+        .expect(201),
+    ).lentRecord;
+
+    type Places = { places: { locationId: string; lines: unknown[] }[] };
+    const forRecord = body<Places>(
+      await w.org.agent
+        .get(`/v1/lent-records/${raised.id}/hand-over/places`)
+        .expect(200),
+    );
+    const forLines = body<Places>(
+      await w.org.agent
+        .post('/v1/lent-records/hand-over-now/places')
+        .send({
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: w.vitamin, quantity: '2' }],
+        })
+        .expect(200),
+    );
+    for (const read of [forRecord, forLines]) {
+      expect(read.places.map((place) => place.locationId)).toEqual([w.main]);
+    }
   });
 
   it('keeps such a place in Locations as its records made it: not renamed, given a code, retired or marked available', async () => {

@@ -4684,6 +4684,7 @@ export type LentRecordDetail = {
   createdAt: string;
   cancelledAt: string | null;
   fromLocationId: string | null;
+  askedLocationId: string | null;
   handedOverAt: string | null;
   handedOverByName: string | null;
   receivedBy: string | null;
@@ -4716,6 +4717,7 @@ export type RaiseLentRecordDto = {
   theirReference?: string;
   note?: string;
   lines: Array<LentRecordLineDto>;
+  askedLocationId?: string;
 };
 
 export type HandOverNowPlanDto = {
@@ -4771,6 +4773,38 @@ export type LentRecordHandOverEnvelope = {
   handOver: LentRecordHandOver;
 };
 
+export type HandOverNowPlacesDto = {
+  expectedBack: string;
+  lines: Array<LentRecordLineDto>;
+};
+
+export type HandOverPlacesLine = {
+  lineId: string;
+  sku: string;
+  quantity: string;
+};
+
+export type HandOverPlaceLine = {
+  lineId: string;
+  canHandOver: string;
+};
+
+export type HandOverPlace = {
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  type: string;
+  hasPlacesInside: boolean;
+  isAvailable: boolean;
+  lines: Array<HandOverPlaceLine>;
+};
+
+export type HandOverPlaces = {
+  lines: Array<HandOverPlacesLine>;
+  places: Array<HandOverPlace>;
+};
+
 export type HandOverPickDto = {
   lineId: string;
   lotId?: string;
@@ -4787,6 +4821,7 @@ export type HandOverNowDto = {
   theirReference?: string;
   note?: string;
   lines: Array<LentRecordLineDto>;
+  askedLocationId?: string;
   fromLocationId: string;
   receivedBy?: string;
   byHand?: Array<HandOverPickDto>;
@@ -4801,6 +4836,7 @@ export type UpdateLentRecordDto = {
   theirReference?: string;
   note?: string;
   lines?: Array<LentRecordLineDto>;
+  askedLocationId?: string | null;
 };
 
 export type HandOverDto = {
@@ -10427,6 +10463,20 @@ export type LentRecordsControllerHandOverNowPlanV1Responses = {
 export type LentRecordsControllerHandOverNowPlanV1Response =
   LentRecordsControllerHandOverNowPlanV1Responses[keyof LentRecordsControllerHandOverNowPlanV1Responses];
 
+export type LentRecordsControllerHandOverNowPlacesV1Data = {
+  body: HandOverNowPlacesDto;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now/places';
+};
+
+export type LentRecordsControllerHandOverNowPlacesV1Responses = {
+  200: HandOverPlaces;
+};
+
+export type LentRecordsControllerHandOverNowPlacesV1Response =
+  LentRecordsControllerHandOverNowPlacesV1Responses[keyof LentRecordsControllerHandOverNowPlacesV1Responses];
+
 export type LentRecordsControllerRaiseAndHandOverV1Data = {
   body: HandOverNowDto;
   headers?: {
@@ -10493,6 +10543,22 @@ export type LentRecordsControllerHandOverV1Responses = {
 
 export type LentRecordsControllerHandOverV1Response =
   LentRecordsControllerHandOverV1Responses[keyof LentRecordsControllerHandOverV1Responses];
+
+export type LentRecordsControllerHandOverPlacesV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over/places';
+};
+
+export type LentRecordsControllerHandOverPlacesV1Responses = {
+  200: HandOverPlaces;
+};
+
+export type LentRecordsControllerHandOverPlacesV1Response =
+  LentRecordsControllerHandOverPlacesV1Responses[keyof LentRecordsControllerHandOverPlacesV1Responses];
 
 export type LentRecordsControllerUndoHandOverV1Data = {
   body: UndoHandOverDto;

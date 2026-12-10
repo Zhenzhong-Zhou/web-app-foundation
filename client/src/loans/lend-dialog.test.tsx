@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 function renderDialog(item?: LentItem) {
-  return render(
+  return renderWithAuth(
     <MemoryRouter initialEntries={['/lent-records']}>
       <Routes>
         <Route
@@ -144,6 +144,84 @@ describe('LendDialog', () => {
     ]);
   });
 
+  it('from a Stock row, keeps its place as asked for, shown with Remove, and sends it; removed, sends none (S30a)', async () => {
+    const user = userEvent.setup();
+    const item = { variantId: 'variant-plain', sku: 'PLAIN-1' };
+    const view = renderWithAuth(
+      <MemoryRouter initialEntries={['/lent-records']}>
+        <Routes>
+          <Route
+            path="/lent-records"
+            element={
+              <LendDialog
+                item={{ ...item, placeId: 'location-a' }}
+                onClose={() => undefined}
+              />
+            }
+          />
+          <Route path="/lent-records/:id" element={<p>The record</p>} />
+        </Routes>
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    expect(await screen.findByText(/^Asked for: from/)).toHaveTextContent(
+      'Asked for: from Main Site (MAIN)',
+    );
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '2');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      expect.objectContaining({
+        lines: [{ variantId: 'variant-plain', quantity: '2' }],
+        askedLocationId: 'location-a',
+      }),
+    ]);
+    view.unmount();
+
+    // Removed: the record asks for no place.
+    sent = [];
+    renderWithAuth(
+      <MemoryRouter initialEntries={['/lent-records']}>
+        <Routes>
+          <Route
+            path="/lent-records"
+            element={
+              <LendDialog
+                item={{ ...item, placeId: 'location-a' }}
+                onClose={() => undefined}
+              />
+            }
+          />
+          <Route path="/lent-records/:id" element={<p>The record</p>} />
+        </Routes>
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+    await screen.findByText(/^Asked for: from/);
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.queryByText(/^Asked for: from/)).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '2');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      expect.not.objectContaining({ askedLocationId: expect.anything() }),
+    ]);
+  });
+
   it('sends our own people in their words, with no partner (Q3a)', async () => {
     const user = userEvent.setup();
     renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
@@ -238,7 +316,7 @@ describe('LendDialog', () => {
         },
       ],
     } as unknown as LentRecordDetail;
-    render(
+    renderWithAuth(
       <MemoryRouter>
         <LendDialog
           record={record}
@@ -269,6 +347,8 @@ describe('LendDialog', () => {
         theirReference: '',
         note: '',
         lines: [{ variantId: 'variant-plain', quantity: '9' }],
+        // No place asked for, said as it stands (S30a).
+        askedLocationId: null,
       },
     ]);
   });
@@ -307,7 +387,7 @@ describe('LendDialog', () => {
       ],
     } as unknown as LentRecordDetail;
     let saved = false;
-    render(
+    renderWithAuth(
       <MemoryRouter>
         <LendDialog
           record={record}
@@ -372,6 +452,26 @@ describe('LendDialog', () => {
       ],
     } as LentRecordHandOver;
     server.use(
+      // Take from's places for the lines held: Main Site, all of it.
+      http.post('/api/v1/lent-records/hand-over-now/places', () =>
+        HttpResponse.json({
+          lines: [
+            { lineId: 'variant-plain', sku: 'PLAIN-1', quantity: '2.0000' },
+          ],
+          places: [
+            {
+              locationId: 'location-a',
+              locationName: 'Main Site',
+              locationCode: 'MAIN',
+              locationPath: [],
+              type: 'site',
+              hasPlacesInside: false,
+              isAvailable: true,
+              lines: [{ lineId: 'variant-plain', canHandOver: '2.0000' }],
+            },
+          ],
+        }),
+      ),
       http.post(
         '/api/v1/lent-records/hand-over-now/preview',
         async ({ request }) => {
