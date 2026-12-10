@@ -52,10 +52,20 @@ import { lentPurposeWord } from './words';
 /** The fixed four, in the board's order (ADR-099, A7). */
 const PURPOSES: LentPurpose[] = ['try_or_use', 'show', 'repair', 'other'];
 
-/** The item a way in brings: a Stock row's, or a lot's page's. */
+/** A lot asked for, from a lot's page (D7a, S18a). */
+interface AskedLot {
+  id: string;
+  code: string;
+}
+
+/**
+ * The item a way in brings: a Stock row's, or a lot's page's, with that
+ * lot as asked for.
+ */
 export interface LentItem {
   variantId: string;
   sku: string;
+  lot?: AskedLot;
 }
 
 interface Line {
@@ -63,6 +73,8 @@ interface Line {
   variantId: string;
   sku: string;
   quantity: string;
+  /** The lot asked for, which Hand over proposes first; none for most. */
+  askedLot: AskedLot | null;
 }
 
 type Field =
@@ -87,6 +99,7 @@ const FIELD_ID: Record<Field, string> = {
 
 const itemId = (key: number) => `lend-item-${key}`;
 const quantityId = (key: number) => `lend-quantity-${key}`;
+const askedId = (key: number) => `lend-asked-${key}`;
 
 /** Days from the organization's today to a day, by the calendar alone. */
 function daysTo(day: string, today: string): number {
@@ -98,8 +111,9 @@ function daysTo(day: string, today: string): number {
  * Lend… (ADR-099, R2; the v2 board's middle): who holds the goods, a
  * partner or our own people in words (Q3a); why, the day expected back, a
  * contact, their reference and a note; and lines of an item and a
- * quantity, with what is free of each now beside it (D7a). No lot and no
- * shelf: Hand over chooses them. More than is free is one amber line,
+ * quantity, with what is free of each now beside it (D7a). No shelf, and
+ * no lot but the one asked for from a lot's page, which Hand over proposes
+ * first and the line can remove (S18a). More than is free is one amber line,
  * never a refusal, since what is on the shelf on the day of hand-over
  * decides. Nothing moves.
  *
@@ -150,6 +164,10 @@ export function LendDialog({
           variantId: line.variantId,
           sku: line.sku,
           quantity: formatQuantity(line.quantity),
+          askedLot:
+            line.askedLotId && line.askedLotCode
+              ? { id: line.askedLotId, code: line.askedLotCode }
+              : null,
         }))
       : [
           {
@@ -157,6 +175,7 @@ export function LendDialog({
             variantId: item?.variantId ?? '',
             sku: item?.sku ?? '',
             quantity: '',
+            askedLot: item?.lot ?? null,
           },
         ],
   );
@@ -233,6 +252,7 @@ export function LendDialog({
         variantId: '',
         sku: '',
         quantity: '',
+        askedLot: null,
       },
     ]);
     setNextKey((key) => key + 1);
@@ -290,7 +310,8 @@ export function LendDialog({
     // Each line's own: its item, once on the record (R2), and a quantity.
     const lineFound: Record<string, string> = {};
     const seen = new Set<string>();
-    const sent: { variantId: string; quantity: string }[] = [];
+    const sent: { variantId: string; quantity: string; askedLotId?: string }[] =
+      [];
     for (const line of lines) {
       if (!line.variantId) {
         lineFound[itemId(line.key)] = intl.formatMessage({
@@ -316,7 +337,11 @@ export function LendDialog({
           defaultMessage: 'Type a quantity.',
         });
       } else if (line.variantId) {
-        sent.push({ variantId: line.variantId, quantity: read.value });
+        sent.push({
+          variantId: line.variantId,
+          quantity: read.value,
+          ...(line.askedLot && { askedLotId: line.askedLot.id }),
+        });
       }
     }
     setLineErrors(lineFound);
@@ -704,7 +729,12 @@ function LineFields({
         value={line.variantId}
         onChange={(next) => {
           const chosen = variants.find((variant) => variant.id === next);
-          onChange({ variantId: next, sku: chosen?.sku ?? '' });
+          // A lot asked for is the item's: another item asks for none.
+          onChange({
+            variantId: next,
+            sku: chosen?.sku ?? '',
+            ...(next !== line.variantId && { askedLot: null }),
+          });
         }}
         required
         error={!!itemError}
@@ -765,6 +795,33 @@ function LineFields({
           </IconButton>
         )}
       </Box>
+      {line.askedLot && (
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ gridColumn: '1 / -1', alignItems: 'center' }}
+        >
+          <Typography id={askedId(line.key)}>
+            {intl.formatMessage(
+              {
+                id: 'loans.lend.askedLot',
+                defaultMessage: 'Asked for: lot {lot}',
+              },
+              { lot: <Reference>{line.askedLot.code}</Reference> },
+            )}
+          </Typography>
+          <Button
+            variant="text"
+            aria-describedby={askedId(line.key)}
+            onClick={() => onChange({ askedLot: null })}
+          >
+            {intl.formatMessage({
+              id: 'loans.lend.askedLot.remove',
+              defaultMessage: 'Remove',
+            })}
+          </Button>
+        </Stack>
+      )}
       {over && free && (
         <Alert
           id={`${quantityId(line.key)}-over`}

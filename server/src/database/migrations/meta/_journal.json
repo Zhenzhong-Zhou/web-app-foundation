@@ -771,6 +771,13 @@
       "when": 1796850997483,
       "tag": "0109_borrowed_records",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796864431909,
+      "tag": "0110_lent_asked_lot",
+      "breakpoints": true
     }
   ]
 }

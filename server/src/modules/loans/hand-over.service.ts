@@ -23,6 +23,8 @@ import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placedLotCandidates, untrackedByPlace } from '../stock/lot-allocation';
+import { notExpired } from '../stock/not-expired';
+import { pickPlaces } from '../stock/pick-places';
 import { placesSeen } from '../stock/place-paths';
 import {
   heldInTheWay,
@@ -39,10 +41,11 @@ import type {
   UndoHandOverDto,
 } from './dto/hand-over.dto';
 import type {
+  HandOverAskedLot,
   HandOverPile,
   LentRecordHandOver,
 } from './dto/lent-record-response.dto';
-import { daysToDue } from './due-back';
+import { daysToDue, expiresBeforeDue } from './due-back';
 import { NO_SUCH_RECORD } from './lent-records.service';
 
 /** The record locked, as Hand over, Take back and their undos read it. */
@@ -55,22 +58,28 @@ interface Line {
   sku: string;
   quantity: string;
   tracksLots: boolean;
+  /** The lot asked for from a lot's page (S18a); null for none. */
+  askedLotId: string | null;
 }
 
 /** What a hand-over takes from one shelf, for one of the record's lines. */
 type Take = ShelfTake & { lineId: string };
 
+/** A pile as the proposal works it out, before its place is named. */
+type PlannedPile = Omit<
+  HandOverPile,
+  'locationName' | 'locationCode' | 'locationPath'
+> & { taken: boolean };
+
 /** One line's proposal: its piles, which it takes, and what it lacks. */
 interface Proposed {
   line: Line;
-  piles: (Omit<
-    HandOverPile,
-    'locationName' | 'locationCode' | 'locationPath'
-  > & { taken: boolean })[];
+  piles: PlannedPile[];
   shortBy: string | null;
   lasting: string | null;
   expiresBeforeDue: string | null;
   expired: string | null;
+  askedLot: HandOverAskedLot | null;
 }
 
 /**
@@ -106,7 +115,8 @@ export class HandOverService {
    * before the day expected back, by the days from today to that day as a
    * customer's minimum shelf life. Each lot left out is named with why;
    * where the lots that last are too few, the line is proposed short and
-   * says how many last. Advice: Hand over works it out again.
+   * says how many last. A line's lot asked for comes first (S18a), as a
+   * lot chosen by hand. Advice: Hand over works it out again.
    */
   plan(
     lentRecordId: string,
@@ -618,9 +628,10 @@ async function linesOf(
     sku: string;
     quantity: string;
     tracks_lots: boolean;
+    asked_lot_id: string | null;
   }>(sql`
     select l.id, l.variant_id, l.sku, l.quantity::text as quantity,
-      v.tracks_lots
+      v.tracks_lots, l.asked_lot_id
     from lent_record_lines l
     join product_variants v
       on v.id = l.variant_id
@@ -635,6 +646,7 @@ async function linesOf(
     sku: row.sku,
     quantity: row.quantity,
     tracksLots: row.tracks_lots,
+    askedLotId: row.asked_lot_id,
   }));
 }
 
@@ -644,6 +656,12 @@ async function linesOf(
  * and those that expire before the day expected back named and left out,
  * that day's days as a customer's minimum shelf life; an untracked line's
  * shelves in path order. Both walk the places inside marked available.
+ *
+ * A line's lot asked for (S18a) is taken as a lot chosen by hand: first,
+ * for as much as it holds there, expired or expiring before the day back
+ * or not, each pile saying so; the rest of the line from the other lots by
+ * the same pick. What lasts is then the lot asked for and the other lots
+ * that last, so the line still says how many can go.
  */
 async function proposalOf(
   tx: Transaction,
@@ -665,27 +683,42 @@ async function proposalOf(
       quantity: line.quantity,
     };
     if (line.tracksLots) {
+      const asked = line.askedLotId
+        ? await askedPiles(tx, organizationId, line, fromLocationId, {
+            today,
+            days,
+          })
+        : null;
       const picked = await placedLotCandidates(tx, {
         ...from,
+        quantity: asked?.lot.rest ?? line.quantity,
+        ...(line.askedLotId && { exceptLotId: line.askedLotId }),
         // None once the day has passed: every lot not expired lasts.
         minDaysLeft: days > 0 ? days : null,
       });
       proposed.push({
         line,
-        piles: picked.candidates.map((candidate) => ({
-          lotId: candidate.lotId,
-          lotCode: candidate.code,
-          expiresAt: candidate.expiresAt,
-          expiry: candidate.expiry,
-          locationId: candidate.locationId,
-          onHand: candidate.onHand,
-          take: candidate.take,
-          taken: candidate.taken,
-          expired: candidate.expired,
-          expiresBeforeDue: candidate.shortDated,
-        })),
+        askedLot: asked?.lot ?? null,
+        piles: [
+          ...(asked?.piles ?? []),
+          ...picked.candidates.map((candidate) => ({
+            lotId: candidate.lotId,
+            lotCode: candidate.code,
+            expiresAt: candidate.expiresAt,
+            expiry: candidate.expiry,
+            locationId: candidate.locationId,
+            onHand: candidate.onHand,
+            take: candidate.take,
+            taken: candidate.taken,
+            expired: candidate.expired,
+            expiresBeforeDue: candidate.shortDated,
+            asked: false,
+          })),
+        ],
         shortBy: picked.shortBy,
-        lasting: picked.usable,
+        lasting: asked
+          ? await sum(tx, asked.taken, picked.usable)
+          : picked.usable,
         expiresBeforeDue: picked.shortDated,
         expired: picked.expired,
       });
@@ -704,15 +737,134 @@ async function proposalOf(
           taken: true,
           expired: false,
           expiresBeforeDue: false,
+          asked: false,
         })),
         shortBy,
         lasting: null,
         expiresBeforeDue: null,
         expired: null,
+        askedLot: null,
       });
     }
   }
   return proposed;
+}
+
+/**
+ * The lot a line asks for at the place chosen (S18a), as a lot chosen by
+ * hand is taken: its piles there and on the places inside marked
+ * available, in path order, the proposal's walk (pickPlaces), each taking
+ * what it holds until the line is met, expired or expiring before the day
+ * back or not, each pile saying which by the tests the proposal reads.
+ * With what it holds there, "0" where it is gone, and the rest of the
+ * line, which the other lots are proposed for. In SQL (ADR-025).
+ */
+async function askedPiles(
+  tx: Transaction,
+  organizationId: string,
+  line: Line,
+  fromLocationId: string,
+  { today, days }: { today: string; days: number },
+): Promise<{ piles: PlannedPile[]; lot: HandOverAskedLot; taken: string }> {
+  const org = sql`${organizationId}::uuid`;
+  const piles = sql`
+    select sl.lot_id, sl.location_id, p.place_order, sl.quantity
+    from stock_levels sl
+    join (${pickPlaces(organizationId, fromLocationId)}) p
+      on p.location_id = sl.location_id
+    where sl.organization_id = ${org}
+      and sl.variant_id = ${line.variantId}::uuid
+      and sl.lot_id = ${line.askedLotId}::uuid
+      and sl.quantity > 0
+  `;
+
+  const { rows } = await tx.execute<{
+    lot_id: string;
+    location_id: string;
+    code: string;
+    expires_at: string | null;
+    expiry: HandOverPile['expiry'];
+    on_hand: string;
+    take: string;
+    taken: boolean;
+    expired: boolean;
+    short_dated: boolean;
+  }>(sql`
+    with piles as (${piles}),
+    ordered as (
+      select pl.*,
+        coalesce(
+          sum(pl.quantity) over (
+            order by pl.place_order
+            rows between unbounded preceding and 1 preceding
+          ),
+          0
+        ) as before
+      from piles pl
+    )
+    select o.lot_id, o.location_id, lt.code, lt.expires_at, lt.expiry,
+      o.quantity::text as on_hand,
+      greatest(least(o.quantity, ${line.quantity}::numeric - o.before), 0)::text
+        as take,
+      least(o.quantity, ${line.quantity}::numeric - o.before) > 0 as taken,
+      not ${notExpired(today)} as expired,
+      ${expiresBeforeDue(today, days)} as short_dated
+    from ordered o
+    join lots lt on lt.id = o.lot_id and lt.organization_id = ${org}
+    order by o.place_order
+  `);
+
+  const [found] = (
+    await tx.execute<{
+      code: string;
+      held: string;
+      taken: string;
+      rest: string;
+    }>(sql`
+      with piles as (${piles}),
+      held as (select coalesce(sum(quantity), 0) as held from piles)
+      select lt.code,
+        h.held::numeric(18, 4)::text as held,
+        least(h.held, ${line.quantity}::numeric)::numeric(18, 4)::text
+          as taken,
+        greatest(${line.quantity}::numeric - h.held, 0)::numeric(18, 4)::text
+          as rest
+      from lots lt, held h
+      where lt.organization_id = ${org}
+        and lt.id = ${line.askedLotId}::uuid
+    `)
+  ).rows;
+
+  return {
+    piles: rows.map((row) => ({
+      lotId: row.lot_id,
+      lotCode: row.code,
+      expiresAt: row.expires_at,
+      expiry: row.expiry,
+      locationId: row.location_id,
+      onHand: row.on_hand,
+      take: row.take,
+      taken: row.taken,
+      expired: row.expired,
+      expiresBeforeDue: row.short_dated,
+      asked: true,
+    })),
+    lot: {
+      lotId: line.askedLotId!,
+      lotCode: found.code,
+      held: found.held,
+      rest: found.rest,
+    },
+    taken: found.taken,
+  };
+}
+
+/** Two quantities added by Postgres (ADR-025). */
+async function sum(tx: Transaction, a: string, b: string): Promise<string> {
+  const { rows } = await tx.execute<{ total: string }>(sql`
+    select (${a}::numeric + ${b}::numeric)::numeric(18, 4)::text as total
+  `);
+  return rows[0].total;
 }
 
 /**

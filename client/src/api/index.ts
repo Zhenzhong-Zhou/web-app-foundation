@@ -295,6 +295,7 @@ export {
   type GettingStarted,
   type GettingStartedSteps,
   type GiveBackDto,
+  type HandOverAskedLot,
   type HandOverDetailsDto,
   type HandOverDto,
   type HandOverPickDto,

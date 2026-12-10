@@ -80,6 +80,7 @@ erDiagram
     uuid variant_id FK
     text sku
     numeric(18,4) quantity
+    uuid asked_lot_id FK
   }
   lent_record_lots {
     uuid id PK
@@ -151,6 +152,7 @@ erDiagram
   lent_record_day_moves }o--|| users : "moved_by"
   lent_record_lines }o--|| lent_records : "lent_record_id"
   lent_record_lines }o--|| product_variants : "variant_id"
+  lent_record_lines }o--o| lots : "asked_lot_id"
   lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"
   lent_record_lots }o--o| lots : "lot_id"
   lent_record_lots }o--|| stock_movements : "movement_id"

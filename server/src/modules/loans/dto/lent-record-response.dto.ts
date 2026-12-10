@@ -61,6 +61,12 @@ export class LentRecordLine {
   description!: string;
   quantity!: string;
   /**
+   * The lot asked for, where Lend… started from a lot's page (D7a, S18a):
+   * Hand over proposes it first. It holds nothing. Null for none.
+   */
+  askedLotId!: string | null;
+  askedLotCode!: string | null;
+  /**
    * While the record is to hand over, what of the item is free now, as
    * Stock's Free: usable less what confirmed sales hold. More than this is
    * lent all the same (R2); what is on the shelf at hand-over decides. Null
@@ -224,8 +230,31 @@ export class HandOverPile {
    * Not expired, and expires before the day expected back (S6a, S11a):
    * named, never proposed, and allowed when chosen by hand, with the
    * warning. By shortDated, the test a customer's minimum shelf life uses.
+   * The lot asked for is proposed all the same, with that warning (S18a).
    */
   expiresBeforeDue!: boolean;
+  /**
+   * The lot the line asks for (S18a): proposed first, for as much as it
+   * holds there, as a lot chosen by hand, expired or not.
+   */
+  asked!: boolean;
+}
+
+/**
+ * The lot a line asks for, as Hand over found it at the place chosen
+ * (S18a): what it holds there, and what of the line the other lots are
+ * proposed for.
+ */
+export class HandOverAskedLot {
+  lotId!: string;
+  lotCode!: string;
+  /**
+   * What it holds at Take from and the places inside it marked available;
+   * "0" where it is no longer there.
+   */
+  held!: string;
+  /** What of the line the other lots are proposed for; "0" when none. */
+  rest!: string;
 }
 
 /** One line's proposal: its piles, and what it lacks. */
@@ -236,10 +265,13 @@ export class HandOverPlanLine {
   /** How many the record lends. */
   quantity!: string;
   tracksLots!: boolean;
+  /** The lot the line asks for, found at Take from; null for none. */
+  askedLot!: HandOverAskedLot | null;
   /**
-   * A tracked line's lots at Take from's shelves, those proposed first,
-   * then those that expire before the day expected back, then the
-   * expired; an untracked line's shelves the proposal takes from.
+   * A tracked line's lots at Take from's shelves, the lot asked for
+   * first, then those proposed, then those that expire before the day
+   * expected back, then the expired; an untracked line's shelves the
+   * proposal takes from.
    */
   piles!: HandOverPile[];
   /** What the proposal lacks of the line; null when it covers it. */

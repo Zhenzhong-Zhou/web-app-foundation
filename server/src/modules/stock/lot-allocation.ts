@@ -86,6 +86,12 @@ export interface CandidateQuery extends PickFrom {
    * another (#28).
    */
   preferRunId?: string;
+  /**
+   * A lot left out of the pick, taken already by its caller: a lent
+   * record's lot asked for, proposed first as a lot chosen by hand
+   * (ADR-099, S18a), the rest of its line from the other lots.
+   */
+  exceptLotId?: string;
 }
 
 /**
@@ -678,6 +684,9 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
   const atPlace = query.walk
     ? sql``
     : sql`and sl.location_id = ${query.locationId}::uuid`;
+  const except = query.exceptLotId
+    ? sql`and sl.lot_id <> ${query.exceptLotId}::uuid`
+    : sql``;
 
   return sql`
     select
@@ -692,6 +701,7 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
     where sl.organization_id = ${query.organizationId}::uuid
       and sl.variant_id = ${query.variantId}::uuid
       ${atPlace}
+      ${except}
       and sl.quantity > 0
       ${runFilter}
   `;

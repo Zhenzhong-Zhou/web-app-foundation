@@ -7044,6 +7044,23 @@ them: one for a partner, and one for our own people.
   partner still in use; with a borrowed record from it too, the message
   names that record as well. Take the goods back and give theirs back:
   it retires.
+- **MC-4628** *(D7a, S18a)* Lend… from a lot's page asks for that lot,
+  and Hand over proposes it first. As the demo Owner, open a lot that
+  holds 5 at a site while another lot of the same item expires sooner,
+  and press Lend…: the item is filled in and "Asked for: lot …" stands
+  under its line. Choose a customer, why, a day and 8, and Raise: the
+  record's line says "Asked for: lot …" and the lot still holds its 5.
+  Press Hand over…: that lot is first, "· asked for" beside it, taking
+  5, the other lot 3, and one grey line "…, asked for, has only 5 at ….
+  The other 3 are proposed from other lots."; Hand over moves both. With
+  a lot whose day is before the day back, it is proposed all the same
+  with the amber line "… expires on …, before it is due back on …. It
+  can still go."; choosing Take from where the lot is not, the usual
+  proposal and "…, asked for, is no longer at …. The lots above are
+  proposed in its place." Edit a record to hand over and press Remove
+  beside the lot asked for, then Save: the line no longer asks for it.
+  In Français: Lot demandé, · demandé, Retirer; in 中文: 指定批次,
+  · 指定, 移除.
 
 ## Regressions
 
@@ -10344,3 +10361,5 @@ first.
   view, Where it stands, a lot's page, Reorder, Start tracking lots,
   Movements, Numbering and retiring a partner: MC-4621 to MC-4627
   added.
+- 2026-12-09: ADR-099, Lend… from a lot's page, the lot asked for
+  proposed first at Hand over (S18a): MC-4628 added.

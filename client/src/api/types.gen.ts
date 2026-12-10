@@ -4608,6 +4608,8 @@ export type LentRecordLine = {
   sku: string;
   description: string;
   quantity: string;
+  askedLotId: string | null;
+  askedLotCode: string | null;
   freeNow: string | null;
   lots: Array<LentRecordLot>;
   back: string;
@@ -4694,6 +4696,7 @@ export type LentRecordEnvelope = {
 export type LentRecordLineDto = {
   variantId: string;
   quantity: string;
+  askedLotId?: string;
 };
 
 export type RaiseLentRecordDto = {
@@ -4718,6 +4721,13 @@ export type UpdateLentRecordDto = {
   lines?: Array<LentRecordLineDto>;
 };
 
+export type HandOverAskedLot = {
+  lotId: string;
+  lotCode: string;
+  held: string;
+  rest: string;
+};
+
 export type HandOverPile = {
   expiry: 'date' | 'unknown' | 'none' | null;
   lotId: string | null;
@@ -4731,6 +4741,7 @@ export type HandOverPile = {
   take: string;
   expired: boolean;
   expiresBeforeDue: boolean;
+  asked: boolean;
 };
 
 export type HandOverPlanLine = {
@@ -4739,6 +4750,7 @@ export type HandOverPlanLine = {
   sku: string;
   quantity: string;
   tracksLots: boolean;
+  askedLot: HandOverAskedLot | null;
   piles: Array<HandOverPile>;
   shortBy: string | null;
   lasting: string | null;

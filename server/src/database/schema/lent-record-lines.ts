@@ -10,6 +10,7 @@ import {
 
 import { primaryKey } from './columns';
 import { lentRecords } from './lent-records';
+import { lots } from './lots';
 import { organizations } from './organizations';
 import { productVariants } from './product-variants';
 
@@ -40,6 +41,17 @@ export const lentRecordLines = pgTable(
     sku: text('sku').notNull(),
 
     quantity: numeric('quantity', { precision: 18, scale: 4 }).notNull(),
+
+    /**
+     * The lot asked for, where Lend… started from a lot's page (ADR-099,
+     * D7a, S18a): Hand over proposes it first, as a lot chosen by hand. It
+     * holds nothing; other orders may still take that lot. One of the
+     * line's item's lots in the same organization, which the service
+     * checks; null for every other line. NO ACTION, as a lot is never
+     * deleted but with its organization, in the one statement that deletes
+     * the line too.
+     */
+    askedLotId: uuid('asked_lot_id').references(() => lots.id),
   },
   (t) => [
     check('lent_record_lines_quantity_positive_check', sql`${t.quantity} > 0`),

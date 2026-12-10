@@ -49,6 +49,7 @@ const pile = (over: Partial<HandOverPile>): HandOverPile => ({
   take: '0',
   expired: false,
   expiresBeforeDue: false,
+  asked: false,
   ...over,
 });
 
@@ -63,6 +64,7 @@ const SHORT: LentRecordHandOver = {
       sku: 'VITC-100',
       quantity: '12.0000',
       tracksLots: true,
+      askedLot: null,
       piles: [
         pile({ onHand: '5.0000', take: '5.0000' }),
         pile({
@@ -103,7 +105,105 @@ function renderDialog(plan: LentRecordHandOver, sent: unknown[]) {
   );
 }
 
+/**
+ * VC-0402 asked for from its lot's page (S18a): 5 of it at Main Site,
+ * expiring before the day back, proposed first all the same; the other 7
+ * from VC-0410.
+ */
+const ASKED: LentRecordHandOver = {
+  fromLocationId: 'location-a',
+  expectedBack: '2099-12-19',
+  lines: [
+    {
+      lineId: 'line-1',
+      variantId: 'variant-lotted',
+      sku: 'VITC-100',
+      quantity: '12.0000',
+      tracksLots: true,
+      askedLot: {
+        lotId: 'lot-402',
+        lotCode: 'VC-0402',
+        held: '5.0000',
+        rest: '7.0000',
+      },
+      piles: [
+        pile({
+          expiresAt: '2099-12-15',
+          onHand: '5.0000',
+          take: '5.0000',
+          asked: true,
+          expiresBeforeDue: true,
+        }),
+        pile({
+          lotId: 'lot-410',
+          lotCode: 'VC-0410',
+          locationId: 'shelf-1b',
+          locationName: 'Shelf 1-B',
+          onHand: '20.0000',
+          take: '7.0000',
+        }),
+      ],
+      shortBy: null,
+      lasting: '25.0000',
+      expiresBeforeDue: null,
+      expired: null,
+    },
+  ],
+};
+
 describe('HandOverDialog', () => {
+  it('proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderDialog(ASKED, sent);
+
+    const dialog = await screen.findByRole('dialog');
+    const rows = await within(dialog).findAllByRole('row');
+    expect(rows[1]).toHaveTextContent(/^VC-0402 · asked for/);
+    expect(rows[2]).toHaveTextContent(/^VC-0410/);
+    expect(rows[2]).not.toHaveTextContent('asked for');
+    expect(
+      within(dialog).getByText(
+        /expires on Dec 15, 2099, before it is due back/,
+      ),
+    ).toHaveTextContent(
+      'VC-0402 expires on Dec 15, 2099, before it is due back on Dec 19, 2099. It can still go.',
+    );
+    expect(dialog).not.toHaveTextContent('Not proposed');
+    expect(dialog).toHaveTextContent(
+      'VC-0402, asked for, has only 5 at Main Site. The other 7 are proposed from other lots.',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({ fromLocationId: 'location-a' });
+  });
+
+  it('says in grey that the lot asked for is no longer at Take from, the lots above proposed in its place (S18a)', async () => {
+    const [line] = ASKED.lines;
+    renderDialog(
+      {
+        ...ASKED,
+        lines: [
+          {
+            ...line!,
+            askedLot: { ...line!.askedLot!, held: '0.0000', rest: '12.0000' },
+            piles: [{ ...line!.piles[1]!, take: '12.0000' }],
+          },
+        ],
+      },
+      [],
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/is no longer at/),
+    ).toHaveTextContent(
+      'VC-0402, asked for, is no longer at Main Site. The lots above are proposed in its place.',
+    );
+    expect(dialog).not.toHaveTextContent('· asked for');
+  });
+
   it('names a lot left out as expiring before the day back, proposes the line short, and refuses Hand over at that line with nothing sent (S6a, S8a)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

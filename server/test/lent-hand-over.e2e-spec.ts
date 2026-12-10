@@ -57,6 +57,8 @@ interface LentRecord {
     id: string;
     sku: string;
     quantity: string;
+    askedLotId: string | null;
+    askedLotCode: string | null;
     freeNow: string | null;
     lots: RecordLot[];
   }[];
@@ -73,6 +75,7 @@ interface Pile {
   take: string;
   expired: boolean;
   expiresBeforeDue: boolean;
+  asked: boolean;
 }
 
 interface PlanLine {
@@ -80,6 +83,12 @@ interface PlanLine {
   sku: string;
   quantity: string;
   tracksLots: boolean;
+  askedLot: {
+    lotId: string;
+    lotCode: string;
+    held: string;
+    rest: string;
+  } | null;
   piles: Pile[];
   shortBy: string | null;
   lasting: string | null;
@@ -179,7 +188,7 @@ describe('Lent records handed over (e2e)', () => {
 
   async function raise(
     w: World,
-    lines: { variantId: string; quantity: string }[],
+    lines: { variantId: string; quantity: string; askedLotId?: string }[],
     changes: Record<string, unknown> = {},
   ) {
     return body<{ lentRecord: LentRecord }>(
@@ -936,5 +945,261 @@ describe('Lent records handed over (e2e)', () => {
       .post(`/v1/lent-records/${record.id}/hand-over`)
       .send({ fromLocationId: beta.main })
       .expect(400);
+  });
+
+  /** A line's piles as [lot, take, asked], for the lot asked for (S18a). */
+  function asked(line: PlanLine) {
+    return line.piles.map((pile) => [pile.lotCode, pile.take, pile.asked]);
+  }
+
+  it('proposes the lot asked for first, for as much as it holds there; where it holds less, the rest from the other lots by the usual pick, saying what it held (D7a, S18a)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const long = await lotIdOf(db, 'B-LONG');
+    const due = await lotIdOf(db, 'B-DUE');
+
+    const whole = await raise(w, [
+      { variantId: w.bottle, quantity: '6', askedLotId: long },
+    ]);
+    expect(whole.lines[0]).toMatchObject({
+      askedLotId: long,
+      askedLotCode: 'B-LONG',
+    });
+    const [line] = (await plan(w.org, whole.id, w.main)).lines;
+    expect(line.askedLot).toEqual({
+      lotId: long,
+      lotCode: 'B-LONG',
+      held: '20.0000',
+      rest: '0.0000',
+    });
+    expect(asked(line)).toEqual([
+      ['B-LONG', '6.0000', true],
+      ['B-DUE', '0.0000', false],
+      ['B-SHORT', '0', false],
+      ['B-OLD', '0', false],
+    ]);
+    expect(line).toMatchObject({ shortBy: null, lasting: '10.0000' });
+
+    // It holds 4 of 6: those first, the other 2 by the usual pick.
+    const short = await raise(w, [
+      { variantId: w.bottle, quantity: '6', askedLotId: due },
+    ]);
+    const [part] = (await plan(w.org, short.id, w.main)).lines;
+    expect(part.askedLot).toMatchObject({ held: '4.0000', rest: '2.0000' });
+    expect(asked(part)).toEqual([
+      ['B-DUE', '4.0000', true],
+      ['B-LONG', '2.0000', false],
+      ['B-SHORT', '0', false],
+      ['B-OLD', '0', false],
+    ]);
+
+    for (const record of [whole, short]) {
+      await w.org.agent
+        .post(`/v1/lent-records/${record.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(204);
+    }
+    expect(
+      (await read(w.org, whole.id)).lines[0].lots.map((lot) => [
+        lot.lotCode,
+        lot.quantity,
+      ]),
+    ).toEqual([['B-LONG', '6.0000']]);
+    expect(
+      (await read(w.org, short.id)).lines[0].lots.map((lot) => [
+        lot.lotCode,
+        lot.quantity,
+      ]),
+    ).toEqual([
+      ['B-DUE', '4.0000'],
+      ['B-LONG', '2.0000'],
+    ]);
+  });
+
+  it('proposes as usual where the lot asked for is no longer at the place chosen, saying it holds none there (S18a)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const long = await lotIdOf(db, 'B-LONG');
+    const record = await raise(w, [
+      { variantId: w.bottle, quantity: '3', askedLotId: long },
+    ]);
+
+    // B-LONG is on Shelf B alone.
+    const [line] = (await plan(w.org, record.id, w.shelfA)).lines;
+    expect(line.askedLot).toEqual({
+      lotId: long,
+      lotCode: 'B-LONG',
+      held: '0.0000',
+      rest: '3.0000',
+    });
+    expect(asked(line)).toEqual([
+      ['B-DUE', '3.0000', false],
+      ['B-SHORT', '0', false],
+      ['B-OLD', '0', false],
+    ]);
+    expect(line).toMatchObject({ shortBy: null, lasting: '4.0000' });
+
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.shelfA })
+      .expect(204);
+    expect(
+      (await read(w.org, record.id)).lines[0].lots.map((lot) => lot.lotCode),
+    ).toEqual(['B-DUE']);
+  });
+
+  it('proposes the lot asked for expired or expiring before the day back, as a lot chosen by hand, each pile saying so, and hands it over (S18a, S6a)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const short = await lotIdOf(db, 'B-SHORT');
+    const old = await lotIdOf(db, 'B-OLD');
+
+    const soon = await raise(w, [
+      { variantId: w.bottle, quantity: '6', askedLotId: short },
+    ]);
+    const [line] = (await plan(w.org, soon.id, w.main)).lines;
+    expect(line.piles[0]).toMatchObject({
+      lotCode: 'B-SHORT',
+      take: '5.0000',
+      asked: true,
+      expiresBeforeDue: true,
+      expired: false,
+    });
+    expect(asked(line).slice(1, 2)).toEqual([['B-DUE', '1.0000', false]]);
+    // Asked for, so not left out: only the expired is.
+    expect(line).toMatchObject({
+      shortBy: null,
+      expiresBeforeDue: null,
+      expired: '3.0000',
+    });
+
+    const lapsed = await raise(w, [
+      { variantId: w.bottle, quantity: '2', askedLotId: old },
+    ]);
+    const [gone] = (await plan(w.org, lapsed.id, w.main)).lines;
+    expect(gone.piles[0]).toMatchObject({
+      lotCode: 'B-OLD',
+      take: '2.0000',
+      asked: true,
+      expired: true,
+    });
+    expect(gone).toMatchObject({ shortBy: null, expired: null });
+
+    for (const record of [soon, lapsed]) {
+      await w.org.agent
+        .post(`/v1/lent-records/${record.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(204);
+    }
+    expect(
+      (await read(w.org, soon.id)).lines[0].lots.map((lot) => [
+        lot.lotCode,
+        lot.quantity,
+        lot.expiresBeforeDue,
+      ]),
+    ).toEqual([
+      ['B-SHORT', '5.0000', true],
+      ['B-DUE', '1.0000', false],
+    ]);
+    expect((await read(w.org, lapsed.id)).lines[0].lots).toMatchObject([
+      { lotCode: 'B-OLD', quantity: '2.0000', expired: true },
+    ]);
+  });
+
+  it('refuses the lot asked for where a confirmed sale holds it, as any lot (S18a, R3)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const long = await lotIdOf(db, 'B-LONG');
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const sale = await order(w.org.agent, 'sale', customer, w.bottle, '26');
+    const record = await raise(w, [
+      { variantId: w.bottle, quantity: '6', askedLotId: long },
+    ]);
+    const before = await piles(w.org);
+
+    const refused = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(message(refused)).toBe(
+      said('en', 'loans.handOver.held', {
+        sku: 'BOTTLE',
+        lots: ['B-LONG'],
+        tracked: 'yes',
+        takeable: '3',
+        held: '26',
+        orders: [sale.number],
+        count: 'one',
+      }),
+    );
+    expect(await piles(w.org)).toEqual(before);
+  });
+
+  it('keeps the lot asked for through Edit, removes it where Edit leaves it out, and refuses another organization’s lot or another item’s (S18a; ADR-003)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const long = await lotIdOf(db, 'B-LONG');
+    const record = await raise(w, [
+      { variantId: w.bottle, quantity: '6', askedLotId: long },
+    ]);
+
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({
+        lines: [{ variantId: w.bottle, quantity: '5', askedLotId: long }],
+      })
+      .expect(204);
+    expect((await read(w.org, record.id)).lines[0]).toMatchObject({
+      quantity: '5.0000',
+      askedLotId: long,
+      askedLotCode: 'B-LONG',
+    });
+
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ lines: [{ variantId: w.bottle, quantity: '5' }] })
+      .expect(204);
+    expect((await read(w.org, record.id)).lines[0]).toMatchObject({
+      askedLotId: null,
+      askedLotCode: null,
+    });
+    const [line] = (await plan(w.org, record.id, w.main)).lines;
+    expect(line.askedLot).toBeNull();
+    expect(line.piles.some((pile) => pile.asked)).toBe(false);
+    expect(line.piles[0]).toMatchObject({ lotCode: 'B-DUE', take: '4.0000' });
+
+    // Another item's lot, and another organization's, are not found.
+    const cap = await item(w.org.agent, 'CAP', true);
+    await receive(w.org.agent, cap, w.shelfA, '2', { code: 'C-ONE' });
+    const beta = await world('beta');
+    await receive(beta.org.agent, beta.bottle, beta.shelfA, '2', {
+      code: 'BETA-ONE',
+    });
+    for (const lotId of [
+      await lotIdOf(db, 'C-ONE'),
+      await lotIdOf(db, 'BETA-ONE'),
+    ]) {
+      const refused = await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [{ variantId: w.bottle, quantity: '1', askedLotId: lotId }],
+        })
+        .expect(400);
+      expect(message(refused)).toBe(
+        said('en', 'loans.suchAskedLot', { sku: 'BOTTLE' }),
+      );
+      await w.org.agent
+        .patch(`/v1/lent-records/${record.id}`)
+        .send({
+          lines: [{ variantId: w.bottle, quantity: '5', askedLotId: lotId }],
+        })
+        .expect(400);
+    }
+    expect((await read(w.org, record.id)).lines[0].askedLotId).toBeNull();
   });
 });

@@ -585,6 +585,11 @@ const GLOSSARY = [
       'reverses_movement_id — in stock_movements.csv, the movement this one undoes, by its id in the same file: goods a lent record closed as not coming back, brought back by its undo. Empty for every other movement.',
   }),
   t({
+    id: 'organization.export.glossary.askedLot',
+    defaultMessage:
+      'asked_lot_id — in lent_record_lines.csv, the lot asked for where the lent record was raised from a lot’s page, by its id in lots.csv: proposed first at hand-over, never held. Empty for every other line.',
+  }),
+  t({
     id: 'organization.export.glossary.shipmentPlace',
     defaultMessage:
       'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',

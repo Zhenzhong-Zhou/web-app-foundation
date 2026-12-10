@@ -38,6 +38,8 @@ export const REFERENCE_KINDS = {
   lotId: 'lot',
   // The lot a move between lots put the stock into (ADR-094, U1).
   toLotId: 'lot',
+  // The lot a lent record's line asks for (ADR-099, S18a).
+  askedLotId: 'lot',
   actorId: 'person',
   resourceId: 'record',
 } as const;

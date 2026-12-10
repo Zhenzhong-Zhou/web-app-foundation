@@ -794,6 +794,20 @@ function Lines({ record }: { record: LentRecordDetail }) {
                 <TableRow key={line.id}>
                   <TableCell>
                     <ItemCell line={line} />
+                    {toHandOver && line.askedLotCode && (
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary' }}
+                      >
+                        {intl.formatMessage(
+                          {
+                            id: 'loans.lend.askedLot',
+                            defaultMessage: 'Asked for: lot {lot}',
+                          },
+                          { lot: <Reference>{line.askedLotCode}</Reference> },
+                        )}
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell align="right">
                     {displayQuantity(line.quantity)}

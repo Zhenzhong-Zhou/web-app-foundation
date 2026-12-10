@@ -289,7 +289,7 @@ export function LotTracePage() {
   // Return to supplier… (ADR-098; the second board's ways in), focused
   // when an expired lot's "send it back to its supplier" led here (R9).
   const [returning, setReturning] = useState(false);
-  // Lend… (ADR-099, D7a): the lot's item filled in.
+  // Lend… (ADR-099, D7a): the lot's item filled in, the lot asked for (S18a).
   const [lending, setLending] = useState(false);
   const returnButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
@@ -699,7 +699,11 @@ export function LotTracePage() {
 
       {lending && (
         <LendDialog
-          item={{ variantId: trace.lot.variantId, sku: trace.lot.sku }}
+          item={{
+            variantId: trace.lot.variantId,
+            sku: trace.lot.sku,
+            lot: { id: trace.lot.id, code: trace.lot.code },
+          }}
           onClose={() => setLending(false)}
         />
       )}

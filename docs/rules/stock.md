@@ -203,6 +203,15 @@ file is kept is in the [README](README.md).
   [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"
+- **From a lot's page, the record's line keeps that lot as asked for.**
+  It holds nothing: no stock moves, and other orders may still take
+  that lot. It must be one of the line's item's lots in the
+  organization; Edit can remove it, and a change that leaves it out of
+  a line removes it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps the lot asked for through Edit, removes it where Edit leaves it out, and refuses another organization’s lot or another item’s (S18a; ADR-003)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "removes the lot asked for in Edit, the line sent without it (S18a)"
 - **Seeing a record is stock.view; raising, changing and cancelling
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
@@ -227,6 +236,20 @@ file is kept is in the [README](README.md).
   hand. The application never chooses a lot that expires while lent.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes a line short where too few lots last, says how many do, and refuses Hand over until the rest is chosen by hand, that lot then warned of on the record’s line (S8a)"
+- **A lot asked for is proposed first, as a lot chosen by hand,** for
+  as much as it holds at the place chosen and the places inside it
+  marked available, expired or expiring before the day back or not,
+  with the warning a lot chosen by hand gets; the rest of the line comes
+  from the other lots by the usual proposal. Where it holds less than
+  the line there, or nothing, one grey line says so. Stock held for a
+  confirmed sale is refused for it as for any lot.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes the lot asked for first, for as much as it holds there; where it holds less, the rest from the other lots by the usual pick, saying what it held (D7a, S18a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes as usual where the lot asked for is no longer at the place chosen, saying it holds none there (S18a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes the lot asked for expired or expiring before the day back, as a lot chosen by hand, each pile saying so, and hands it over (S18a, S6a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses the lot asked for where a confirmed sale holds it, as any lot (S18a, R3)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)" ·
+  [test](../../client/e2e/lend-from-a-lot.spec.ts) "a lot’s page, Lend…: the lot asked for, then Hand over proposes it first, the rest from another lot, and hands both over (S18a)"
 - **By hand, any lot and any place may go,** an expired lot or a place
   not available among them, such as a broken unit out for repair. A lot
   that expires before the day expected back is a warning, never a

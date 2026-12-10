@@ -30797,6 +30797,18 @@
           "quantity": {
             "type": "string"
           },
+          "askedLotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "askedLotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "freeNow": {
             "type": [
               "string",
@@ -30826,6 +30838,8 @@
           "sku",
           "description",
           "quantity",
+          "askedLotId",
+          "askedLotCode",
           "freeNow",
           "lots",
           "back",
@@ -31220,6 +31234,10 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "askedLotId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -31325,6 +31343,29 @@
           }
         }
       },
+      "HandOverAskedLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "held": {
+            "type": "string"
+          },
+          "rest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "held",
+          "rest"
+        ]
+      },
       "HandOverPile": {
         "type": "object",
         "properties": {
@@ -31390,6 +31431,9 @@
           },
           "expiresBeforeDue": {
             "type": "boolean"
+          },
+          "asked": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -31404,7 +31448,8 @@
           "onHand",
           "take",
           "expired",
-          "expiresBeforeDue"
+          "expiresBeforeDue",
+          "asked"
         ]
       },
       "HandOverPlanLine": {
@@ -31424,6 +31469,16 @@
           },
           "tracksLots": {
             "type": "boolean"
+          },
+          "askedLot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandOverAskedLot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "piles": {
             "type": "array",
@@ -31462,6 +31517,7 @@
           "sku",
           "quantity",
           "tracksLots",
+          "askedLot",
           "piles",
           "shortBy",
           "lasting",

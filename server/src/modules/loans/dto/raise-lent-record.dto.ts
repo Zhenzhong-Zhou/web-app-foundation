@@ -17,9 +17,9 @@ import { trim } from '../../../common/dto/trim';
 import { LENT_PURPOSES, type LentPurpose } from '../../../database/schema';
 
 /**
- * One item lent and how many (ADR-099, R2): no lot and no shelf, which
- * Hand over chooses (D7a). An item is on a record once, which the server
- * checks, naming its code.
+ * One item lent and how many (ADR-099, R2): no shelf, and no lot but the
+ * one asked for, which Hand over proposes first (D7a, S18a). An item is on
+ * a record once, which the server checks, naming its code.
  */
 export class LentRecordLineDto {
   @IsUUID()
@@ -28,6 +28,15 @@ export class LentRecordLineDto {
   @IsString()
   @IsPositiveDecimal()
   quantity!: string;
+
+  /**
+   * The lot asked for, where Lend… starts from a lot's page (S18a): one
+   * of the item's lots. It holds nothing. Left out, none is asked for; a
+   * change that leaves it out of a line removes it.
+   */
+  @IsOptional()
+  @IsUUID()
+  askedLotId?: string;
 }
 
 /**

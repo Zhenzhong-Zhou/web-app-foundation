@@ -79,6 +79,12 @@ function firstPlace(record: LentRecordDetail, places: Location[]): string {
  * them, the latter one amber line once chosen (E3). Received by, the name
  * signed on the paper (E4), and Print the paper.
  *
+ * A line's lot asked for, from a lot's page (S18a), comes first, "asked
+ * for" beside it, as a lot chosen by hand: one that expires before the day
+ * back is one amber line, never left out; where it holds less than the
+ * line, or nothing, at Take from, one grey line says so under the lots
+ * proposed for the rest.
+ *
  * Once and whole: a refusal, less on a shelf or stock held for a sale or
  * issued to a run, is said under the line it names, nothing moved, the
  * proposal read again and focus on that line. Focus on Take from as it
@@ -465,6 +471,15 @@ export function HandOverDialog({
                         due={plan.expectedBack}
                         chosen={byHand}
                       />
+                      {!byHand && line.askedLot && (
+                        <AskedLotNote
+                          line={line}
+                          site={
+                            ours.find((place) => place.id === fromLocationId)
+                              ?.name ?? NO_VALUE
+                          }
+                        />
+                      )}
                       {!byHand && line.shortBy !== null && (
                         <Alert severity="warning">
                           {shortWords(line, plan.expectedBack, intl)}
@@ -616,7 +631,24 @@ function Proposed({ line }: { line: HandOverPlanLine }) {
                 <TableCell>
                   <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
                     {pile.lotId && pile.lotCode ? (
-                      <LotLink id={pile.lotId} code={pile.lotCode} />
+                      <span>
+                        <LotLink id={pile.lotId} code={pile.lotCode} />
+                        {pile.asked && (
+                          <>
+                            {' '}
+                            <Typography
+                              component="span"
+                              variant="body2"
+                              sx={{ color: 'text.secondary' }}
+                            >
+                              {intl.formatMessage({
+                                id: 'loans.handOver.asked',
+                                defaultMessage: '· asked for',
+                              })}
+                            </Typography>
+                          </>
+                        )}
+                      </span>
                     ) : (
                       NO_VALUE
                     )}
@@ -645,7 +677,9 @@ function Proposed({ line }: { line: HandOverPlanLine }) {
 /**
  * Each lot left out and why (S6a, S11a), once each, while proposed; once
  * chosen by hand, one amber line for each lot chosen that expires before
- * the day back (E3), which can still go.
+ * the day back (E3), which can still go. The lot asked for is proposed as
+ * one chosen by hand (S18a), so it has that amber line, never "Not
+ * proposed".
  */
 function LineNotes({
   line,
@@ -658,9 +692,14 @@ function LineNotes({
 }) {
   const intl = useIntl();
   const seen = new Set<string>();
+  // Whether a pile's lot goes as chosen by hand: typed, or asked for.
+  const byHand = (pile: HandOverPlanLine['piles'][number]) =>
+    !!chosen || (pile.asked && !isZero(pile.take));
   const lots = line.piles.filter((pile) => {
     if (!pile.lotId || seen.has(pile.lotId)) return false;
-    if (chosen) {
+    if (!chosen && pile.asked) {
+      if (!byHand(pile) || !pile.expiresBeforeDue) return false;
+    } else if (chosen) {
       const typed = chosen[pileKey(line.lineId, pile)]?.trim();
       if (!typed || !pile.expiresBeforeDue) return false;
       const value = toApiDecimal(typed);
@@ -675,8 +714,8 @@ function LineNotes({
   return (
     <Stack spacing={1}>
       {lots.map((pile) => (
-        <Alert key={pile.lotId} severity={chosen ? 'warning' : 'info'}>
-          {chosen
+        <Alert key={pile.lotId} severity={byHand(pile) ? 'warning' : 'info'}>
+          {byHand(pile)
             ? intl.formatMessage(
                 {
                   id: 'loans.handOver.expiresBeforeDue',
@@ -713,5 +752,51 @@ function LineNotes({
         </Alert>
       ))}
     </Stack>
+  );
+}
+
+/**
+ * The lot asked for, where it does not cover the line at Take from
+ * (S18a): one grey line, saying it holds none there and the lots above
+ * are proposed in its place, or how many it holds and that the rest come
+ * from other lots. The server's figures, never the browser's sums.
+ */
+function AskedLotNote({
+  line,
+  site,
+}: {
+  line: HandOverPlanLine;
+  site: string;
+}) {
+  const intl = useIntl();
+  const asked = line.askedLot;
+  if (!asked || isZero(asked.rest)) return null;
+  const lot = <Reference>{asked.lotCode}</Reference>;
+  const place = <span translate="no">{site}</span>;
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      {isZero(asked.held)
+        ? intl.formatMessage(
+            {
+              id: 'loans.handOver.askedGone',
+              defaultMessage:
+                '{lot}, asked for, is no longer at {site}. The lots above are proposed in its place.',
+            },
+            { lot, site: place },
+          )
+        : intl.formatMessage(
+            {
+              id: 'loans.handOver.askedShort',
+              defaultMessage:
+                '{lot}, asked for, has only {held} at {site}. The other {rest} are proposed from other lots.',
+            },
+            {
+              lot,
+              site: place,
+              held: displayQuantity(asked.held),
+              rest: displayQuantity(asked.rest),
+            },
+          )}
+    </Typography>
   );
 }

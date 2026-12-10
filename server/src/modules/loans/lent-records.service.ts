@@ -17,6 +17,7 @@ import {
   lentRecordLines,
   lentRecords,
   type LentRecordStatus,
+  lots,
   partners,
   productVariants,
   type TakeBackCondition,
@@ -75,6 +76,7 @@ interface CheckedLine {
   variantId: string;
   sku: string;
   quantity: string;
+  askedLotId: string | null;
 }
 
 /**
@@ -459,7 +461,8 @@ async function assertLendable(
 
 /**
  * Each line's item, this organization's (400), with its code kept; an
- * item is on a record once (R2), the second line refused by its code.
+ * item is on a record once (R2), the second line refused by its code; a
+ * lot asked for, one of that item's (S18a).
  */
 async function checkedLines(
   tx: Transaction,
@@ -480,7 +483,7 @@ async function checkedLines(
     );
   const skus = new Map(found.map((variant) => [variant.id, variant.sku]));
   const seen = new Set<string>();
-  return lines.map((line) => {
+  const checked = lines.map((line) => {
     const sku = skus.get(line.variantId);
     if (sku === undefined) {
       throw new BadRequestException(
@@ -504,8 +507,58 @@ async function checkedLines(
       );
     }
     seen.add(line.variantId);
-    return { variantId: line.variantId, sku, quantity: line.quantity };
+    return {
+      variantId: line.variantId,
+      sku,
+      quantity: line.quantity,
+      askedLotId: line.askedLotId ?? null,
+    };
   });
+  await assertAskedLots(tx, organizationId, checked);
+  return checked;
+}
+
+/**
+ * Each lot asked for (S18a): one of its line's item's lots, in this
+ * organization (400), as a body's ids are held (own-ids.ts): another
+ * organization's lot, or another item's, is not found.
+ */
+async function assertAskedLots(
+  tx: Transaction,
+  organizationId: string,
+  lines: CheckedLine[],
+): Promise<void> {
+  const asked = lines.filter((line) => line.askedLotId !== null);
+  if (!asked.length) return;
+  const found = await tx
+    .select({ id: lots.id, variantId: lots.variantId })
+    .from(lots)
+    .where(
+      and(
+        eq(lots.organizationId, organizationId),
+        inArray(
+          lots.id,
+          asked.map((line) => line.askedLotId!),
+        ),
+      ),
+    );
+  const wrong = asked.find(
+    (line) =>
+      !found.some(
+        (lot) => lot.id === line.askedLotId && lot.variantId === line.variantId,
+      ),
+  );
+  if (!wrong) return;
+  throw new BadRequestException(
+    t(
+      {
+        id: 'loans.suchAskedLot',
+        defaultMessage:
+          'The lot asked for is not a lot of {sku} in this organization. Remove it, or start Lend… again from the lot’s page.',
+      },
+      { sku: wrong.sku },
+    ),
+  );
 }
 
 async function insertLines(
@@ -521,6 +574,7 @@ async function insertLines(
       variantId: line.variantId,
       sku: line.sku,
       quantity: line.quantity,
+      askedLotId: line.askedLotId,
     })),
   );
 }
@@ -530,11 +584,12 @@ async function sentLinesOf(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
-): Promise<{ variantId: string; quantity: string }[]> {
-  return tx
+): Promise<{ variantId: string; quantity: string; askedLotId?: string }[]> {
+  const rows = await tx
     .select({
       variantId: lentRecordLines.variantId,
       quantity: lentRecordLines.quantity,
+      askedLotId: lentRecordLines.askedLotId,
     })
     .from(lentRecordLines)
     .where(
@@ -544,6 +599,11 @@ async function sentLinesOf(
       ),
     )
     .orderBy(lentRecordLines.id);
+  // A lot asked for only where there is one, as a line is sent.
+  return rows.map(({ askedLotId, ...line }) => ({
+    ...line,
+    ...(askedLotId && { askedLotId }),
+  }));
 }
 
 /**
@@ -613,6 +673,8 @@ async function linesOf(
     product_name: string;
     variant_name: string | null;
     quantity: string;
+    asked_lot_id: string | null;
+    asked_lot_code: string | null;
     back: string;
     closed: string;
     still_with_them: string;
@@ -621,6 +683,7 @@ async function linesOf(
       ${names.productName} as product_name,
       ${names.variantName} as variant_name,
       lrl.quantity::text as quantity,
+      lrl.asked_lot_id, asked.code as asked_lot_code,
       coalesce(g.back, 0)::numeric(18, 4)::text as back,
       coalesce(g.closed, 0)::numeric(18, 4)::text as closed,
       coalesce(g.still, 0)::numeric(18, 4)::text as still_with_them
@@ -631,6 +694,9 @@ async function linesOf(
     join products
       on products.id = product_variants.product_id
       and products.organization_id = lrl.organization_id
+    left join lots asked
+      on asked.id = lrl.asked_lot_id
+      and asked.organization_id = lrl.organization_id
     left join (
       select f.line_id, sum(f.back) as back, sum(f.closed) as closed,
         sum(f.still) as still
@@ -654,6 +720,8 @@ async function linesOf(
     sku: row.sku,
     description: itemName(row.product_name, row.variant_name),
     quantity: row.quantity,
+    askedLotId: row.asked_lot_id,
+    askedLotCode: row.asked_lot_code,
     freeNow: withFree ? (free.get(row.variant_id) ?? '0.0000') : null,
     lots: lots.get(row.id) ?? [],
     back: row.back,

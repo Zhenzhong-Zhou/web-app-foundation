@@ -110,6 +110,39 @@ describe('LendDialog', () => {
     ]);
   });
 
+  it('from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)', async () => {
+    const user = userEvent.setup();
+    renderDialog({
+      variantId: 'variant-plain',
+      sku: 'PLAIN-1',
+      lot: { id: 'lot-402', code: 'VC-0402' },
+    });
+
+    expect(screen.getByText(/^Asked for: lot/)).toHaveTextContent(
+      'Asked for: lot VC-0402',
+    );
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await chooseWhy(user);
+    await user.type(screen.getByLabelText(/^Expected back/), '2099-12-19');
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '2');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        purpose: 'show',
+        expectedBack: '2099-12-19',
+        lines: [
+          { variantId: 'variant-plain', quantity: '2', askedLotId: 'lot-402' },
+        ],
+      },
+    ]);
+  });
+
   it('sends our own people in their words, with no partner (Q3a)', async () => {
     const user = userEvent.setup();
     renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
@@ -236,6 +269,67 @@ describe('LendDialog', () => {
         note: '',
         lines: [{ variantId: 'variant-plain', quantity: '9' }],
       },
+    ]);
+  });
+
+  it('removes the lot asked for in Edit, the line sent without it (S18a)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.patch('/api/v1/lent-records/lr-12', async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const record = {
+      id: 'lr-12',
+      number: 'LN-000012',
+      status: 'to_hand_over',
+      partnerId: 'acme',
+      partnerName: 'Acme Retail',
+      whoAndWhere: null,
+      purpose: 'show',
+      contact: null,
+      expectedBack: '2099-12-19',
+      theirReference: null,
+      note: null,
+      lines: [
+        {
+          id: 'line-1',
+          variantId: 'variant-plain',
+          productId: 'product-plain',
+          sku: 'PLAIN-1',
+          description: 'Plain Widget',
+          quantity: '12.0000',
+          askedLotId: 'lot-402',
+          askedLotCode: 'VC-0402',
+        },
+      ],
+    } as unknown as LentRecordDetail;
+    let saved = false;
+    render(
+      <MemoryRouter>
+        <LendDialog
+          record={record}
+          onClose={() => undefined}
+          onSaved={() => {
+            saved = true;
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/^Asked for: lot/)).toHaveTextContent(
+      'Asked for: lot VC-0402',
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.queryByText(/^Asked for: lot/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await expect.poll(() => saved).toBe(true);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        lines: [{ variantId: 'variant-plain', quantity: '12.0000' }],
+      }),
     ]);
   });
 });

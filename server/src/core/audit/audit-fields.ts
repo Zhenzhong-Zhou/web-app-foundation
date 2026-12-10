@@ -1279,6 +1279,12 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.toLotId', defaultMessage: 'To lot' }),
     read: 'reference',
   },
+  // The lot a lent record's line asks for, from a lot's page (ADR-099,
+  // S18a).
+  askedLotId: {
+    name: t({ id: 'audit.field.askedLotId', defaultMessage: 'Lot asked for' }),
+    read: 'reference',
+  },
   actorId: {
     name: t({ id: 'audit.field.actorId', defaultMessage: 'Person' }),
     read: 'reference',
