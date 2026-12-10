@@ -128,6 +128,13 @@ export const lentRecords = pgTable(
     /** Why it was undone: free text, kept here, never in the audit payload. */
     undoReason: text('undo_reason'),
 
+    /**
+     * The hourly check's claim (ADR-085's pattern; ADR-099, R14): set when
+     * the record is told as late, cleared once it is not, so each time it
+     * turns late is told once.
+     */
+    lateNotifiedAt: timestamp('late_notified_at', { withTimezone: true }),
+
     // Its status and fields change, so it needs updated_at, and the
     // trigger with it.
     ...timestamps,

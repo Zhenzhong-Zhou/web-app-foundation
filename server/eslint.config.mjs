@@ -176,6 +176,9 @@ export default tseslint.config(
       'src/modules/product-licences/licence-reminders.service.ts',
       // Every organization's reorder points, hourly, the same way (ADR-085).
       'src/modules/stock/low-stock-notices.service.ts',
+      // Every organization's lent and borrowed records, hourly, the same
+      // way (ADR-099, R14).
+      'src/modules/loans/late-notices.service.ts',
       // Every organization's kept facts, filled and compared hourly, the
       // same way (ADR-095).
       'src/modules/stock/code-facts-upkeep.service.ts',

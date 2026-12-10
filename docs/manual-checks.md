@@ -7280,6 +7280,18 @@ them: one for each of five partners, and one for our own people.
   the field nor the total. In Français « Valeur prêtée, au coût »; in
   中文 "借出货物价值（按成本）", and 暂估 beside it while a lot waits
   for a cost.
+- **MC-4641** *(ADR-099, R14)* A record turned late, in the bell. As
+  the demo Owner, start the server and wait a minute: the bell holds
+  "LN-… is late back", Northside Pharmacy, "Take it back, or move the
+  day.", and "BW-… is late to give back", Pacific Extracts, "Give it
+  back, or move the day."; each opens its record. Restart the server:
+  no second notice. On the lent record, Move the day… to a day ahead,
+  and nothing more is told until that day has passed. A member whose
+  role only sees stock is told nothing; one with Warehouse is. In Roles,
+  Receive, ship or transfer stock says "Also told when a lent record is
+  late back, or a borrowed one late to give back." In Français
+  « LN-… : en retard de retour »; in 中文 "LN-… 逾期未取回" and
+  "BW-… 逾期未归还".
 
 ## Regressions
 
@@ -10607,3 +10619,5 @@ first.
   #855): MC-4638 and MC-4639 added.
 - 2026-12-10: ADR-099, the value lent, at cost, on a lent record and as
   Lent's total, for whoever may see costs (R14; E9): MC-4640 added.
+- 2026-12-10: ADR-099, a lent or borrowed record turned late told in the
+  bell, by ADR-085's hourly check (R14): MC-4641 added.

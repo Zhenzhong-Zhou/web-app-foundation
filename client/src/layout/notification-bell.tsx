@@ -41,6 +41,14 @@ function linkFor(entry: Notification): string | null {
   if (entry.resourceType === 'reorder_points') {
     return '/inventory?tab=reorder&status=low';
   }
+  // Several records turned late name their tab, with Late chosen, as
+  // Home's late lines open it (ADR-099, R14).
+  if (entry.resourceType === 'lent_records') {
+    return '/lent-records?status=late';
+  }
+  if (entry.resourceType === 'borrowed_records') {
+    return '/lent-records?tab=borrowed&status=late';
+  }
   if (!entry.resourceId) return null;
 
   switch (entry.resourceType) {
@@ -54,6 +62,11 @@ function linkFor(entry: Notification): string | null {
     // Someone the reader invited has joined: their page on People (ADR-079).
     case 'user':
       return `/people/${entry.resourceId}`;
+    // A record turned late: its page (ADR-099, R14).
+    case 'lent_record':
+      return `/lent-records/${entry.resourceId}`;
+    case 'borrowed_record':
+      return `/borrowed-records/${entry.resourceId}`;
     default:
       return null;
   }

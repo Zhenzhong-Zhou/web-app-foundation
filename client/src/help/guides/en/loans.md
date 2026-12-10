@@ -58,6 +58,8 @@ Press **More**, then **Move the day…**. Choose the **New day expected back** a
 
 A record is late the day after its day expected back, not on it, counted in your organization’s days. **Late** on the list and Home’s panel of what is late count the same records, the longest late first.
 
+The day a record turns late, the next hourly check tells whoever may take back, give back or move the day in the bell, once until its day is moved or it is back: one record opens its page, several their tab with **Late** chosen. A borrowed record late to give back is told the same way.
+
 ## Undo {#undo}
 
 The **More** menu offers **Undo hand-over**, **Undo the last take-back** and **Undo the last close**. Each asks why first, names the movements it reverses and leaves stock as it was. A close’s undo puts back the value that left, with every correction a late cost has made since.

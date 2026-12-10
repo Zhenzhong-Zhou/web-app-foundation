@@ -424,6 +424,34 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
 
+## A record turned late, in the bell
+
+- **The day a lent record turns late back, or a borrowed one late to
+  give back, the hourly check tells it once:** late by the list's own
+  Late, in the organization's days, so the day after its day and never
+  on it. Each record is claimed on its row before anyone is told, so two
+  checks never tell it twice, and its claim clears once it is no longer
+  late, its day moved, taken or given back, closed or its hand-over
+  undone, so a later day passing is told again.
+  [ADR-085](../adr/0085-low-stock.md#decision--the-bell-once-each-time-an-item-falls-below-grouped) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a lent record late the day after its day, never on it, once, and again once its moved day passes too (R14, R6)" ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a borrowed record late to give back, in the reader’s language, and opens it (R14, R7)" ·
+  [Help](../../client/src/help/guides/en/loans.md#move-the-day-and-late-move-day) ·
+  MC-4641
+- **One notice a kind per person per check:** one record by its number
+  and who holds it, or whose it is, opening its page; several by how
+  many and their first two numbers, opening the tab with Late chosen.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "groups several turned late in one check into one notice a kind, naming the first numbers, opening the tab (R14)" ·
+  [test](../../client/src/layout/notification-bell.test.tsx) "opens each late notice where it leads: one record its page, several their tab with Late chosen (ADR-099, R14)" ·
+  MC-4641
+- **It goes to whoever may take back, give back or move the day,**
+  stock.move, never to one who only sees stock, nor to another
+  organization; the role editor says so beside that permission.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells whoever may take back or move the day, never one who only sees stock, nor another organization (R14, A3)" ·
+  MC-4641
+
 ## The value lent, at cost
 
 - **The value lent is what is still with the holder, at cost,** each

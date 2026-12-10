@@ -58,6 +58,8 @@ Appuyez sur **Plus**, puis **Déplacer la date…**. Choisissez la **Nouvelle da
 
 Un bon est en retard le lendemain de son retour prévu, pas le jour même, selon les jours de votre organisation. **En retard** dans la liste et le panneau de l’accueil pour ce qui est en retard comptent les mêmes bons, le plus grand retard en premier.
 
+Le jour où un bon passe en retard, la vérification horaire suivante avise dans la cloche qui peut reprendre, rendre ou déplacer la date, une seule fois tant que la date n’est pas déplacée ou que les marchandises ne sont pas revenues : un seul bon ouvre sa page, plusieurs ouvrent leur onglet avec **En retard** choisi. Un bon d’emprunt en retard à rendre est avisé de la même façon.
+
 ## Annuler {#undo}
 
 Le menu **Plus** offre **Annuler la remise**, **Annuler la dernière reprise** et **Annuler la dernière clôture**. Chacun demande d’abord pourquoi, nomme les mouvements qu’il renverse et laisse le stock comme il était. L’annulation d’une clôture rend la valeur partie, avec chaque correction qu’un coût tardif a faite depuis.

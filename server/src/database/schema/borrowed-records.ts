@@ -113,6 +113,13 @@ export const borrowedRecords = pgTable(
     }),
     cancelReason: text('cancel_reason'),
 
+    /**
+     * The hourly check's claim (ADR-085's pattern; ADR-099, R14): set when
+     * the record is told as late to give back, cleared once it is not, so
+     * each time it turns late is told once.
+     */
+    lateNotifiedAt: timestamp('late_notified_at', { withTimezone: true }),
+
     // Its status changes, so it needs updated_at, and the trigger with it.
     ...timestamps,
   },

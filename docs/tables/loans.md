@@ -58,6 +58,7 @@ erDiagram
     timestamptz cancelled_at
     uuid cancelled_by FK
     text cancel_reason
+    timestamptz late_notified_at
     timestamptz created_at
     timestamptz updated_at
   }
@@ -144,6 +145,7 @@ erDiagram
     timestamptz undone_at
     uuid undone_by FK
     text undo_reason
+    timestamptz late_notified_at
     timestamptz created_at
     timestamptz updated_at
   }

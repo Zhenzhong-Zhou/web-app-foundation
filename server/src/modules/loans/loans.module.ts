@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { DocumentsModule } from '../../core/documents/documents.module';
+import { NotificationsModule } from '../../core/notifications/notifications.module';
 import { StockModule } from '../stock/stock.module';
 import { BorrowedCorrectionsService } from './borrowed-corrections.service';
 import { BorrowedRecordDocumentsController } from './borrowed-record-documents.controller';
@@ -11,6 +12,8 @@ import { BorrowedRecordsController } from './borrowed-records.controller';
 import { BorrowedRecordsService } from './borrowed-records.service';
 import { CloseService } from './close.service';
 import { HandOverService } from './hand-over.service';
+import { LateNoticesService } from './late-notices.service';
+import { LateNoticesTimer } from './late-notices.timer';
 import { LentRecordDocumentsController } from './lent-record-documents.controller';
 import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordPrintService } from './lent-record-print.service';
@@ -27,8 +30,14 @@ import { TakeBackService } from './take-back.service';
   // For PermissionsService: whether the reader may see places (ADR-080);
   // for StockService: Hand over, Take back, Close and their undos write
   // movements (ADR-023); for DocumentsService: Goods on loan (R9) and
-  // Borrowed goods (R14).
-  imports: [AuthorizationModule, StockModule, DocumentsModule],
+  // Borrowed goods (R14); for NotificationsService: a record turned late,
+  // in the bell (R14).
+  imports: [
+    AuthorizationModule,
+    StockModule,
+    DocumentsModule,
+    NotificationsModule,
+  ],
   controllers: [
     LentRecordsController,
     LentRecordDocumentsController,
@@ -47,6 +56,8 @@ import { TakeBackService } from './take-back.service';
     BorrowedRecordListService,
     BorrowedCorrectionsService,
     BorrowedRecordPrintService,
+    LateNoticesService,
+    LateNoticesTimer,
   ],
 })
 export class LoansModule {}
