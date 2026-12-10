@@ -616,13 +616,15 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
     card(page, 'To receive').getByRole('button', { name: 'Drag To receive' }),
   ).toBeFocused();
   // The two of returns to suppliers wait there too, hidden until shown
-  // (ADR-098, S11a).
+  // (ADR-098, S11a), and the two of Lent and borrowed (ADR-099, S16a).
   const hidden = panel.getByRole('region', { name: 'Hidden tiles' });
   await expect(hidden.getByRole('listitem')).toHaveText([
     /^To ship/,
     /^Orders · Draft/,
     /^Returns to suppliers · To ship back/,
     /^Returns to suppliers · Waiting for the supplier/,
+    /^Lent and borrowed · Lent/,
+    /^Lent and borrowed · Borrowed/,
   ]);
 
   // The drafts shown, in their place after To receive, focus on their
@@ -644,10 +646,10 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
   await panel.getByRole('button', { name: 'Done' }).click();
   const write = await saved;
   expect(write.method()).toBe('PUT');
-  // Hidden as hidden in turn: the two of returns to suppliers by default,
-  // then To ship.
+  // Hidden as hidden in turn: the two of returns to suppliers and the two
+  // of Lent and borrowed by default, then To ship.
   expect(write.postDataJSON()).toMatchObject({
-    hidden: ['toShipBack', 'waitingForSupplier', 'toShip'],
+    hidden: ['toShipBack', 'waitingForSupplier', 'lent', 'borrowed', 'toShip'],
     recent: true,
   });
   await expect(panel).toBeHidden();

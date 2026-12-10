@@ -52,7 +52,7 @@ test('a lot’s page, Lend…: the lot asked for, then Hand over proposes it fir
   await page.getByRole('option', { name: 'For a show' }).click();
   await lend.getByLabel(/^Expected back/).fill(daysFromNow(30));
   await lend.getByRole('textbox', { name: 'Quantity' }).fill('8');
-  await lend.getByRole('button', { name: 'Raise' }).click();
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
 
   const title = page.getByRole('heading', { level: 1, name: /^LN-/ });
   await expect(title).toBeFocused();

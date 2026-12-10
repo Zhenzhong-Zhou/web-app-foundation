@@ -107,7 +107,11 @@ test('a Stock row’s Actions, Lend…: the item filled in, focus on Held by; Ca
   await page
     .getByRole('button', { name: /: show where E2E Bottle caps is$/ })
     .click();
-  const row = page.getByRole('row', { name: /^Main / });
+  // Found by the place's name as the row shows it: the name is a link to
+  // Movements at the place (#853), named for where it leads.
+  const row = page
+    .getByRole('row')
+    .filter({ has: page.getByText('Main', { exact: true }) });
   await row.getByRole('button', { name: /^Actions for / }).click();
   await page.getByRole('menuitem', { name: 'Lend…' }).click();
 
@@ -144,7 +148,7 @@ test('Lend, Raise: the record’s page with its number, focus on its title, noth
   await lend.getByRole('combobox', { name: 'Item' }).click();
   await page.getByRole('option', { name: /E2E-VITC/ }).click();
   await lend.getByRole('textbox', { name: 'Quantity' }).fill('4');
-  await lend.getByRole('button', { name: 'Raise' }).click();
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
 
   await expect(lend).toBeHidden();
   await expect(titleOf(page, 'LN-000001')).toBeFocused();
@@ -192,7 +196,7 @@ test('Lend, more than is free now: one amber line under the quantity, and Raise 
   // Said with the quantity, as a reader of the field hears it.
   await expect(quantity).toHaveAccessibleDescription(over);
 
-  await lend.getByRole('button', { name: 'Raise' }).click();
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
   await expect(titleOf(page, 'LN-000001')).toBeFocused();
 });
 
@@ -230,7 +234,7 @@ test('Lend, a day already past, an item twice, a retired partner: each refused a
   // A day already past, three days back whatever the organization's zone.
   const day = lend.getByLabel(/^Expected back/);
   await day.fill(daysFromNow(-3));
-  await lend.getByRole('button', { name: 'Raise' }).click();
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
   await expect(
     lend.getByText(saidOn('en', 'loans.lend.dayPast')),
   ).toBeVisible();
@@ -243,7 +247,7 @@ test('Lend, a day already past, an item twice, a retired partner: each refused a
   await second.click();
   await page.getByRole('option', { name: /E2E-VITC/ }).click();
   await lend.getByRole('textbox', { name: 'Quantity' }).nth(1).fill('1');
-  await lend.getByRole('button', { name: 'Raise' }).click();
+  await lend.getByRole('button', { name: 'Raise', exact: true }).click();
   await expect(
     lend.getByText(saidOn('en', 'loans.lend.itemTwice', { sku: 'E2E-VITC' })),
   ).toBeVisible();

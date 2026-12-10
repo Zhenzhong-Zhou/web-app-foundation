@@ -405,11 +405,13 @@ test('Stock, any row, Actions: an item’s, a lot’s and a place’s link, each
     'VC-SOON',
   ]);
 
-  // A lot's: what changes it, the lot itself, and its Movements.
+  // A lot's: what changes it, Lend… after Move… (ADR-099, D7a), the lot
+  // itself, and its Movements.
   expect(
     await offers(page, `Actions for lot VC-LATE at ${scene.shelfA.name}`),
   ).toEqual([
     'Move…',
+    'Lend…',
     'Ship out…',
     'Send sample…',
     'Correct the count…',
