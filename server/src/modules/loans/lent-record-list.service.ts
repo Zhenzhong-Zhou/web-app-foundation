@@ -252,10 +252,11 @@ async function countsOf(
 
 /**
  * The filters a list keeps besides its status and its day's quick
- * filters, so its counts follow them: the organization, why, the day
- * raised in the organization's days, and the search. A day is the moments
- * from its start to the next day's, in the organization's zone, worked out
- * by today.ts and never by `at time zone` (ADR-072).
+ * filters, so its counts follow them: the organization, why, the partner
+ * who holds the goods (S22a), the day raised in the organization's days,
+ * and the search. A day is the moments from its start to the next day's,
+ * in the organization's zone, worked out by today.ts and never by
+ * `at time zone` (ADR-072).
  */
 function keptBy(
   query: LentRecordFiltersDto,
@@ -266,6 +267,7 @@ function keptBy(
   return [
     sql`r.organization_id = ${org}`,
     query.purpose ? sql`r.purpose = ${query.purpose}` : undefined,
+    query.partnerId ? sql`r.partner_id = ${query.partnerId}::uuid` : undefined,
     query.from
       ? sql`r.created_at >= ${startOfDayIn(timeZone, query.from).toISOString()}::timestamptz`
       : undefined,

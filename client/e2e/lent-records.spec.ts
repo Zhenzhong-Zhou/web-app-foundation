@@ -18,7 +18,7 @@ import {
   lentRecord,
   takeBack,
 } from './support/loans';
-import { saidOn } from './support/said';
+import { saidBy, saidOn } from './support/said';
 import { receive } from './support/stock';
 
 /**
@@ -27,7 +27,8 @@ import { receive } from './support/stock';
  * Lend… to Print; then the behaviours decided since, which the as-built
  * adds to the table: Hand over's proposal leaving out a lot that expires
  * before the day back and proposing short where too few last (S6a, S8a,
- * S11a), and Move the day's amber line (S12a). Row 2's other way in, a
+ * S11a), Move the day's amber line (S12a), and Raise and hand over now
+ * (Q4b). Row 2's other way in, a
  * lot's page, is lend-from-a-lot.spec.ts's. Seeded through the API;
  * freshOrg, since numbers are read from LN-000001 and figures from the
  * organization's own stock.
@@ -872,4 +873,148 @@ test('Move the day…: a lot that expires before the new day is one amber line a
   await expect(
     page.getByText(saidOn('en', 'loans.expiresBeforeDue')),
   ).toBeVisible();
+});
+
+/** The Lend dialog filled for Pacific Labs, to try or use, one line. */
+async function fillLend(page: Page, sku: RegExp, quantity: string) {
+  const lend = page.getByRole('dialog', { name: 'Lend' });
+  await lend.getByRole('combobox', { name: 'Customer or supplier' }).click();
+  await page.getByRole('option', { name: /Pacific Labs/ }).click();
+  await lend.getByRole('combobox', { name: 'Why' }).click();
+  await page.getByRole('option', { name: 'To try or use' }).click();
+  await lend.getByLabel(/^Expected back/).fill(daysFromNow(30));
+  await lend.getByRole('combobox', { name: 'Item' }).click();
+  await page.getByRole('option', { name: sku }).click();
+  await lend.getByRole('textbox', { name: 'Quantity' }).fill(quantity);
+  return lend;
+}
+
+test('Lend, Raise and hand over now: the fields checked first; Hand over’s step for the lines held, focus on Take from; Cancel, the Lend dialog with every field kept; Hand over, the record Lent (Q4b)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  await signInAs(page, api);
+  await page.goto('/lent-records');
+  await page.getByRole('button', { name: 'Lend…' }).first().click();
+  const lend = page.getByRole('dialog', { name: 'Lend' });
+  const now = page.getByRole('dialog', { name: 'Raise and hand over now' });
+
+  // Checked as Raise checks: refused at its field, nothing asked.
+  await lend.getByRole('button', { name: 'Raise and hand over now' }).click();
+  await expect(
+    lend.getByText(saidOn('en', 'loans.lend.partnerMissing')),
+  ).toBeVisible();
+  await expect(now).toBeHidden();
+
+  await fillLend(page, /E2E-VITC/, '4');
+  await lend.getByRole('button', { name: 'Raise and hand over now' }).click();
+  await expect(now.getByRole('combobox', { name: 'Take from' })).toBeFocused();
+  await expect(now.getByRole('combobox', { name: 'Take from' })).toContainText(
+    'Main',
+  );
+  const lot = now.getByRole('row').filter({ hasText: 'VC-0410' });
+  await expect(lot.getByRole('cell').last()).toHaveText('4');
+  // No paper to print before the record exists.
+  await expect(now.getByRole('link', { name: /Print/ })).toHaveCount(0);
+
+  // Cancel: the Lend dialog, every field as it was typed.
+  await now.getByRole('button', { name: 'Cancel' }).click();
+  await expect(now).toBeHidden();
+  await expect(
+    lend.getByRole('combobox', { name: 'Customer or supplier' }),
+  ).toHaveValue(/Pacific Labs/);
+  await expect(lend.getByRole('combobox', { name: 'Why' })).toContainText(
+    'To try or use',
+  );
+  await expect(lend.getByLabel(/^Expected back/)).toHaveValue(daysFromNow(30));
+  await expect(lend.getByRole('combobox', { name: 'Item' })).toHaveValue(
+    /E2E-VITC/,
+  );
+  await expect(lend.getByRole('textbox', { name: 'Quantity' })).toHaveValue(
+    '4',
+  );
+  expect(
+    (
+      await created<{ counts: { all: number } }>(
+        await api.get('/v1/lent-records'),
+      )
+    ).counts.all,
+  ).toBe(0);
+
+  // Again, and Hand over: raised and handed over in one save.
+  await lend.getByRole('button', { name: 'Raise and hand over now' }).click();
+  await now.getByRole('textbox', { name: 'Received by' }).fill('Dana Ruiz');
+  await now.getByRole('button', { name: 'Hand over' }).click();
+  await expect(now).toBeHidden();
+  await expect(titleOf(page, 'LN-000001')).toBeFocused();
+  await expect(page.getByText('Lent', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Dana Ruiz').first()).toBeVisible();
+  expect(await figures(api, scene.vitamin)).toEqual({
+    onHand: '20.0000',
+    free: '16.0000',
+  });
+});
+
+test('Raise and hand over now, the hand-over refused at its line: no record kept, no number taken, no stock moved (Q4b)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  await signInAs(page, api);
+  await page.goto('/lent-records');
+  await page.getByRole('button', { name: 'Lend…' }).first().click();
+  const lendDialog = await fillLend(page, /E2E-CAP/, '10');
+  await lendDialog
+    .getByRole('button', { name: 'Raise and hand over now' })
+    .click();
+  const now = page.getByRole('dialog', { name: 'Raise and hand over now' });
+  const line = now.getByRole('heading', { level: 3, name: /E2E-CAP/ });
+  await expect(line).toBeVisible();
+
+  // Between the proposal and the save, 45 of the 50 are counted away.
+  const counted = await api.post('/v1/stock/movements', {
+    data: {
+      variantId: scene.caps.variantId,
+      fromLocationId: scene.main.id,
+      quantity: '45',
+      reason: 'adjustment',
+      reasonDetail: 'damaged',
+      note: 'E2E broken in the move',
+    },
+  });
+  expect(counted.ok(), await counted.text()).toBeTruthy();
+  await now.getByRole('button', { name: 'Hand over' }).click();
+
+  await expect(
+    now.getByText(
+      saidBy('en', 'loans.handOver.tooFewThere', {
+        count: '5',
+        sku: 'E2E-CAP',
+        place: 'Main',
+      }),
+    ),
+  ).toBeVisible();
+  await expect(line).toBeFocused();
+  await expect(now).toBeVisible();
+
+  // Nothing kept: no record, no stock moved, and the next raise takes
+  // the first number.
+  expect(
+    (
+      await created<{ counts: { all: number } }>(
+        await api.get('/v1/lent-records'),
+      )
+    ).counts.all,
+  ).toBe(0);
+  expect(await figures(api, scene.caps)).toEqual({
+    onHand: '5.0000',
+    free: '5.0000',
+  });
+  const raised = await lend(api, scene.partner, [
+    { product: scene.caps, quantity: '1' },
+  ]);
+  expect(raised.number).toBe('LN-000001');
 });

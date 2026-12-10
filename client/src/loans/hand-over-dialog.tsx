@@ -172,17 +172,15 @@ export function HandOverDialog({
   const answer = useDebouncedRead<LentRecordHandOverEnvelope, DraftQuestion>(
     question,
   );
+  // Its lines kept while they are asked again after a refusal, as a
+  // record's are, so the refusal stays under its line with focus on it.
   const current =
-    question &&
-    answer?.question.body === question.body &&
-    answer?.question.attempt === attempt
-      ? answer
-      : null;
+    question && answer?.question.body === question.body ? answer : null;
   const { data, loading, error, reload } = record
     ? recorded
     : {
         data: current?.value ?? null,
-        loading: !current,
+        loading: !current || current.question.attempt !== attempt,
         error: current && !current.value ? messageFor(current.failure) : null,
         reload: async () => setAttempt((count) => count + 1),
       };

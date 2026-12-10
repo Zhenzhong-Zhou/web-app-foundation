@@ -525,6 +525,11 @@ describe('Organization deletion (e2e)', () => {
       // said to be names and not members.
       expect(readme).toContain('picked_by、checked_by —— 在 shipments.csv 中');
       expect(readme).toContain('是名字，不是成员');
+      // Goods with another party: the two records and a holder's place
+      // (ADR-099, S24a).
+      expect(readme).toContain('在 lent_records.csv 中，每一张借出单');
+      expect(readme).toContain('在 borrowed_records.csv 中，每一张借入单');
+      expect(readme).toContain('holder、partner_id —— 在 locations.csv 中');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');

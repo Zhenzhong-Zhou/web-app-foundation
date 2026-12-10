@@ -1,5 +1,5 @@
 import { IntersectionType } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsOptional, IsUUID } from 'class-validator';
 
 import { IsCalendarDay } from '../../../common/dto/calendar-day';
 import { SearchQueryDto } from '../../../common/dto/search-query.dto';
@@ -22,7 +22,8 @@ export type LentDueFilter = (typeof LENT_DUE_FILTERS)[number];
 
 /**
  * Lent and borrowed, Lent's filters (ADR-099, R6, R8): Late or Due back
- * within 7 days, by status and by why, the day raised, and a search over
+ * within 7 days, by status and by why, by the partner who holds the goods
+ * (S22a), the day raised, and a search over
  * the number, the holder, an item's names and code and a lot's codes
  * (ADR-056). Paged by the cursor its sort's keys make (sorted-page.ts),
  * the longest late first.
@@ -41,6 +42,14 @@ export class LentRecordFiltersDto extends SearchQueryDto {
   @IsOptional()
   @IsIn(LENT_PURPOSES)
   purpose?: LentPurpose;
+
+  /**
+   * The partner who holds the goods (S22a): a partner's page's Lent to
+   * them, and its See all. Our own people are no partner, so never kept.
+   */
+  @IsOptional()
+  @IsUUID()
+  partnerId?: string;
 
   /**
    * The day raised, in the organization's days (ADR-072), from and to

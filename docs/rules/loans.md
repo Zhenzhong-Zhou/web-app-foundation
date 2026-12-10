@@ -5,8 +5,9 @@ party, as the code does it today: a lent record raised, changed and
 cancelled, handed over, taken back in parts, closed where what will not
 come back is written off, its day expected back moved, its late and
 Lent and borrowed's list with its filters, count and export, the paper
-that travels with the goods, and a borrowed record kept outside stock
-with its give-backs and its corrections, as ADR-099's branch built them.
+that travels with the goods, a borrowed record kept outside stock with
+its give-backs and its corrections, and a partner's page listing its
+records, as ADR-099's branch built them.
 The place that stands for whoever holds the goods, and how Stock,
 Movements and a lot's trace read goods lent, stay in
 [Stock's file](stock.md#a-place-that-stands-for-whoever-holds-goods).
@@ -88,7 +89,16 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "keeps nothing where the hand-over is refused: no record, no number taken, no stock moved (Q4b)" ·
   [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "refuses as a raise refuses, a day already past, before anything is handed over (Q4b, R2)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "raises and hands over in one save: the fields checked first, Hand over’s proposal for the lines held, Cancel back to the fields as they were, then one POST and the record (Q4b)" ·
-  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend)
+  [test](../../client/e2e/lent-records.spec.ts) "Lend, Raise and hand over now: the fields checked first; Hand over’s step for the lines held, focus on Take from; Cancel, the Lend dialog with every field kept; Hand over, the record Lent (Q4b)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Raise and hand over now, the hand-over refused at its line: no record kept, no number taken, no stock moved (Q4b)" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend) ·
+  MC-4633
+- **Before the record exists, a line is named by its item,** in Hand
+  over's proposal and in a lot chosen by hand, since an item is on a
+  record once: an item twice is refused in the proposal and in the save,
+  as a raise refuses it, and nothing is kept.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "refuses an item twice, in the proposal and in the save, as a raise refuses: a record holds an item on one line, so its item names the line before the record exists (Q4b, R2)"
 - **Seeing a record is stock.view; raising, changing and cancelling
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
@@ -169,7 +179,9 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **What each holder's place holds is what its records say is still with
   that holder,** what left less what is back less what is closed, walked over every record
-  by a test and by the demo's read-back.
+  by a test and by the demo's read-back. What such a place is, and how
+  Stock reads it, are
+  [Stock's rules](stock.md#a-place-that-stands-for-whoever-holds-goods).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)" ·
   [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
@@ -341,6 +353,16 @@ kept is in the [README](README.md).
   something back, worked out, never kept.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
   [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+- **The list keeps one partner who holds the goods,** a partner's
+  page's See all, in its rows, its counts and its export; its chip,
+  Held by: and the partner, sits under the filters and its × removes
+  it, and the address keeps it, so Back returns to it. Our own people
+  are no partner, so no page and no chip.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "keeps the records a partner holds, in the list, its counts and its export, as its page reads them: the first five of seven lent to it, late first, the heading’s count the rows See all shows; never another holder’s nor another organization’s (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner a partner’s page’s See all sets: its chip names who holds the goods, the read and Export take it, and its × removes it (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the partner that emptied it, by its own read, and Clear filters clears it (S22a)" ·
+  MC-4635
 - **The search finds a record** by its number, its holder, a partner by
   name or our own people by their words, an item on it, and a lot that
   left on it.
@@ -563,6 +585,12 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "lists the longest late first, then the soonest due, then the closed; Late and Due to give back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R7, R8, E2)" ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a record by its number or the owner’s, its owner, an item on it, a line’s words and its lot or serial, and exports what the filters keep as CSV, a line for each unit (R8, ADR-056, ADR-057)"
+- **The Borrowed tab keeps one partner borrowed from** as the Lent tab
+  keeps its holder, its chip From: and the partner.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "keeps the records borrowed from a partner, in the list, its counts and its export, as its page reads them: the first five of seven, late first, the heading’s count the rows See all shows; never another owner’s (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner borrowed from, as a partner’s page’s See all sets it, its chip naming them (S22a)" ·
+  MC-4635
 - **Home's tile Lent and borrowed · Borrowed** counts the borrowed
   records the tab shows with Borrowed chosen, the one filter it opens,
   and their late by the tab's own Late. Hidden until shown.
@@ -582,3 +610,24 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)" ·
   [test](../../server/test/borrowed-corrections.e2e-spec.ts) "is changed, moved, cancelled and a give-back undone with stock.move; lost or damaged undone with stock.adjust; never across organizations (A3)"
+
+## A partner's page
+
+- **A partner's page lists what it holds of ours and what of theirs is
+  here,** in a section Lent and borrowed before Price lists, for
+  whoever may see stock. Lent to them, the records Lent held by this
+  partner, and Borrowed from them, the records Borrowed from it, each
+  shown only with a record, and with neither, no section. Each lists
+  its first five in the list's order, the longest late first, each row
+  the list's own card; its heading counts them all, by the list's own
+  count, so See all in Lent and borrowed, which opens that tab filtered
+  to this partner and that status, shows as many rows, and Back returns
+  to the page.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section while the partner holds nothing of ours and nothing of theirs is here (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section, and asks for none, without stock.view (S22a)" ·
+  [test](../../client/e2e/lent-and-borrowed.spec.ts) "a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#what-other-screens-say-elsewhere) ·
+  MC-4634

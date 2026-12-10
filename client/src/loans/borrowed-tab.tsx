@@ -46,6 +46,7 @@ import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
   dayRangeProps,
+  id,
   oneOf,
   useAddressWrite,
   useListFilters,
@@ -55,6 +56,7 @@ import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
+import { usePartnerName } from './partner-filter';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
 import {
   borrowedPurposeWord,
@@ -94,13 +96,15 @@ type BorrowedFilter = (typeof BORROWED_FILTERS)[number];
 /**
  * The Borrowed tab's state in the address (ADR-091): the quick filter as
  * `status`, Home's tile opening `?tab=borrowed&status=borrowed` and its
- * late line `?tab=borrowed&status=late`; and the days recorded, `from`
- * and `to`, in the organization's days (ADR-072).
+ * late line `?tab=borrowed&status=late`; the days recorded, `from` and
+ * `to`, in the organization's days (ADR-072); and the partner borrowed
+ * from, `partnerId`, which a partner's page's See all sets (S22a).
  */
 const ADDRESS_FILTERS = {
   status: oneOf(BORROWED_FILTERS, 'all'),
   from: day,
   to: day,
+  partnerId: id,
 };
 
 function queryOf(filter: BorrowedFilter) {
@@ -129,11 +133,13 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
   const { text, setText, search } = useListSearch();
   const range = dayRangeProps(filters, setFilters, { from: 'from', to: 'to' });
   const filter = filters.status;
+  const { partnerId } = filters;
 
   const query = {
     ...queryOf(filter),
     from: filters.from,
     to: filters.to,
+    partnerId: partnerId || undefined,
     search: search || undefined,
   };
   const list = useKeysetList<BorrowedRecordSummary, BorrowedRecordPage>(
@@ -144,13 +150,27 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
   const { rowReturn } = useRowReturn();
   const rows = list.entries;
   const counts = list.first?.counts ?? null;
+  // Its chip's words, the partner named once a row or its read does.
+  const partnerName = usePartnerName(partnerId, rows);
+  const lender =
+    partnerId &&
+    intl.formatMessage(
+      { id: 'loans.list.fromChip', defaultMessage: 'From: {partner}' },
+      { partner: partnerName ?? '…' },
+    );
 
   const days =
     filters.from || filters.to ? rangeWords(range.value, intl) : null;
-  const anyFilter = filter !== 'all' || !!days || !!search;
+  const anyFilter = filter !== 'all' || !!days || !!search || !!lender;
   const showAll = () => {
     setText('');
-    writeAddress({ status: null, from: null, to: null, search: null });
+    writeAddress({
+      status: null,
+      from: null,
+      to: null,
+      partnerId: null,
+      search: null,
+    });
   };
 
   if (list.refused) {
@@ -172,6 +192,7 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
   }));
 
   const filtersOn = [
+    lender,
     filter !== 'all' && label(filter),
     days,
     search &&
@@ -233,6 +254,13 @@ export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
               { days },
             ),
         }}
+        narrowed={[
+          !!lender && {
+            id: 'partner',
+            label: lender,
+            onRemove: () => setFilters({ partnerId: '' }),
+          },
+        ]}
         onClear={() => writeAddress({ status: null, from: null, to: null })}
       />
 
@@ -480,15 +508,23 @@ function BorrowedStatus({ row }: { row: BorrowedRecordSummary }) {
   );
 }
 
-function BorrowedCard({
+/**
+ * A record as a card below 600 px: its number and whom it is from, its
+ * status and why, how many are still here and the day to give back. A
+ * partner's page lists its records by it too (S22a).
+ */
+export function BorrowedCard({
   row,
   back,
   words,
 }: {
   row: BorrowedRecordSummary;
   back: RowReturn;
-  words: ReturnType<typeof borrowedWords>;
+  /** The tab's words, read once for its rows; else its own. */
+  words?: ReturnType<typeof borrowedWords>;
 }) {
+  const intl = useIntl();
+  const shown = words ?? borrowedWords(intl);
   return (
     <Box
       component="li"
@@ -508,13 +544,13 @@ function BorrowedCard({
         <Box>
           <BorrowedStatus row={row} />
         </Box>
-        <CardLine label={words.why}>
+        <CardLine label={shown.why}>
           {borrowedPurposeWord(row.purpose)}
         </CardLine>
-        <CardLine label={words.still}>
+        <CardLine label={shown.still}>
           <StillHere row={row} />
         </CardLine>
-        <CardLine label={words.giveBackBy}>
+        <CardLine label={shown.giveBackBy}>
           <GiveBackBy row={row} />
         </CardLine>
       </Stack>

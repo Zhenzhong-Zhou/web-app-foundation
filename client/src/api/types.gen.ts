@@ -10313,6 +10313,7 @@ export type LentRecordsControllerListRecordsV1Data = {
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    partnerId?: string;
     from?: string;
     to?: string;
     cursor?: string;
@@ -10356,6 +10357,7 @@ export type LentRecordsControllerExportRecordsV1Data = {
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
     purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    partnerId?: string;
     from?: string;
     to?: string;
     cursor?: string;
@@ -10641,6 +10643,7 @@ export type BorrowedRecordsControllerListRecordsV1Data = {
     due?: 'late' | 'soon';
     status?: 'borrowed' | 'closed' | 'cancelled';
     purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    partnerId?: string;
     from?: string;
     to?: string;
     cursor?: string;
@@ -10684,6 +10687,7 @@ export type BorrowedRecordsControllerExportRecordsV1Data = {
     due?: 'late' | 'soon';
     status?: 'borrowed' | 'closed' | 'cancelled';
     purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    partnerId?: string;
     from?: string;
     to?: string;
     cursor?: string;

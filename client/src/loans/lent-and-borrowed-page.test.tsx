@@ -100,6 +100,7 @@ const BORROWED_COUNTS: BorrowedRecordCounts = {
 function answer(
   lent: LentRecordSummary[] = [LATE, TO_HAND_OVER],
   counts: LentRecordCounts = COUNTS,
+  borrowed: BorrowedRecordSummary[] = [BORROWED],
 ) {
   const asked: URL[] = [];
   server.use(
@@ -110,7 +111,7 @@ function answer(
     http.get('/api/v1/borrowed-records', ({ request }) => {
       asked.push(new URL(request.url));
       return HttpResponse.json({
-        entries: [BORROWED],
+        entries: borrowed,
         nextCursor: null,
         counts: BORROWED_COUNTS,
       });
@@ -254,6 +255,57 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
     ).toBeVisible();
   });
 
+  it('keeps the partner a partner’s page’s See all sets: its chip names who holds the goods, the read and Export take it, and its × removes it (S22a)', async () => {
+    const user = userEvent.setup();
+    const partnerId = '01930000-0000-7000-8000-00000000ac3e';
+    const asked = answer([{ ...LATE, partnerId }]);
+    renderAt(`/lent-records?partnerId=${partnerId}&status=lent`);
+
+    const chip = await screen.findByRole('button', {
+      name: 'Remove filter: Held by: Acme Retail',
+    });
+    expect(asked.at(-1)!.searchParams.get('partnerId')).toBe(partnerId);
+    expect(asked.at(-1)!.searchParams.get('status')).toBe('lent');
+    expect(
+      screen.getByRole('button', { name: 'Lent · 1 record' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(chip);
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('partnerId')).toBeNull(),
+    );
+    expect(screen.getByTestId('address').textContent).toBe('?status=lent');
+    expect(
+      screen.queryByRole('button', { name: /^Remove filter: Held by/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names the partner that emptied it, by its own read, and Clear filters clears it (S22a)', async () => {
+    const user = userEvent.setup();
+    const partnerId = '01930000-0000-7000-8000-00000000ac3e';
+    const asked = answer([], { ...COUNTS, closed: 0 });
+    server.use(
+      http.get(`/api/v1/partners/${partnerId}`, () =>
+        HttpResponse.json({ id: partnerId, name: 'Harbour Labs' }),
+      ),
+    );
+    renderAt(`/lent-records?partnerId=${partnerId}&status=closed`, [
+      'stock.view',
+      'partners.view',
+    ]);
+
+    expect(
+      await screen.findByText(
+        'No lent records match: Held by: Harbour Labs and Closed.',
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() =>
+      expect(asked.at(-1)!.searchParams.get('partnerId')).toBeNull(),
+    );
+    expect(screen.getByTestId('address').textContent).toBe('');
+  });
+
   it('names the filters that emptied it, and Clear filters clears them', async () => {
     const user = userEvent.setup();
     const asked = answer([], { ...COUNTS, soon: 0 });
@@ -295,6 +347,24 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
         name: 'Due to give back within 7 days · 0 records',
       }),
     ).toBeVisible();
+  });
+
+  it('keeps the partner borrowed from, as a partner’s page’s See all sets it, its chip naming them (S22a)', async () => {
+    const partnerId = '01930000-0000-7000-8000-0000000bac1f';
+    const asked = answer(undefined, undefined, [{ ...BORROWED, partnerId }]);
+    renderAt(
+      `/lent-records?tab=borrowed&partnerId=${partnerId}&status=borrowed`,
+    );
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Remove filter: From: Pacific Labs',
+      }),
+    ).toBeVisible();
+    const query = asked.at(-1)!;
+    expect(query.pathname).toBe('/api/v1/borrowed-records');
+    expect(query.searchParams.get('partnerId')).toBe(partnerId);
+    expect(query.searchParams.get('status')).toBe('borrowed');
   });
 
   it('leaves Lent’s filters behind when its tab is chosen', async () => {

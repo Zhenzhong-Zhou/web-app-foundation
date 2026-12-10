@@ -23,6 +23,7 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useResource } from '../lib/use-resource';
+import { PartnerLoans } from '../loans/partner-loans';
 import { PartnerPriceLists } from '../price-lists/partner-price-lists';
 import { AddressDialog } from './address-dialog';
 import { ContactDialog } from './contact-dialog';
@@ -394,6 +395,11 @@ export function PartnerDetailPage() {
           </Stack>
         )}
       />
+
+      {/* What it holds of ours and what of theirs is here (ADR-099,
+          S22a), with stock.view, before Price lists as the v7 board draws
+          it; nothing while it holds neither. */}
+      {can('stock.view') && <PartnerLoans partnerId={partner.id} />}
 
       {/* Needs the lists to name them; saving needs partners.update. */}
       {can('price_lists.view') && (

@@ -21,10 +21,11 @@ import { saidOn } from './support/said';
  * Lent and borrowed through the browser (ADR-099, R6 to R8, R10): rows 18
  * to 25 of the ADR's interaction table, each a test named for its row,
  * the list, Home's late line, a borrowed record and Stock's place that
- * reads With…; then Home's two late lines and a hidden tile's line, which
- * the as-built adds to the table (S16a). Seeded through the API, a record
- * made late in the e2e database; freshOrg, since the list's rows and
- * Home's counts are the organization's own.
+ * reads With…; then Home's two late lines and a hidden tile's line, and a
+ * partner's page listing its records with See all to the filtered tab,
+ * which the as-built adds to the table (S16a, S22a). Seeded through the
+ * API, a record made late in the e2e database; freshOrg, since the list's
+ * rows and Home's counts are the organization's own.
  */
 
 /** The list's record links, top to bottom. */
@@ -348,4 +349,97 @@ test('Home’s two late lines, lent and borrowed, each opening its tab with Late
       ),
     ).toBeVisible();
   }
+});
+
+test('a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const scene = await lendScene(api);
+  const harbour = await createPartner(api, { name: 'Harbour Labs' });
+  const onTime = await handOver(
+    api,
+    await lend(api, scene.partner, [{ product: scene.caps, quantity: '2' }]),
+    scene.main,
+  );
+  const late = await handOver(
+    api,
+    await lend(api, scene.partner, [{ product: scene.caps, quantity: '3' }]),
+    scene.main,
+  );
+  await lateInDatabase(late, 'lent', 2);
+  // Not with this partner, so neither its page nor See all lists it.
+  const elsewhere = await handOver(
+    api,
+    await lend(api, harbour, [{ product: scene.caps, quantity: '1' }]),
+    scene.main,
+  );
+  const borrowed = await borrow(api, scene.partner, scene.main);
+  await signInAs(page, api);
+  await page.goto(`/partners/${scene.partner.id}`);
+
+  const section = page.getByRole('region', { name: 'Lent and borrowed' });
+  await expect(
+    section.getByRole('heading', { level: 3, name: 'Lent to them · 2' }),
+  ).toBeVisible();
+  await expect(
+    section.getByRole('heading', { level: 3, name: 'Borrowed from them · 1' }),
+  ).toBeVisible();
+  // Late first, then by the day expected back.
+  await expect(section.getByRole('link', { name: /^LN-/ })).toHaveText([
+    late.number,
+    onTime.number,
+  ]);
+  await expect(
+    section.getByRole('link', { name: borrowed.number }),
+  ).toBeVisible();
+
+  // A row: the record's page; Back, this page, focus on that row's link.
+  await section.getByRole('link', { name: late.number }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: late.number }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/partners/${scene.partner.id}$`));
+  await expect(section.getByRole('link', { name: late.number })).toBeFocused();
+
+  // See all: the Lent tab filtered to this partner and Lent, as many rows
+  // as the heading counts; Back, this page.
+  await section
+    .getByRole('link', { name: 'See all in Lent and borrowed' })
+    .first()
+    .click();
+  await expect(page).toHaveURL(
+    new RegExp(`/lent-records\\?partnerId=${scene.partner.id}&status=lent$`),
+  );
+  await expect(
+    page.getByRole('button', {
+      name: 'Remove filter: Held by: Pacific Labs',
+    }),
+  ).toBeVisible();
+  await expect(quick(page, 'Lent')).toHaveAttribute('aria-pressed', 'true');
+  await expect(recordLinks(page)).toHaveText([late.number, onTime.number]);
+  await expect(page.getByRole('link', { name: elsewhere.number })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/partners/${scene.partner.id}$`));
+
+  // The Borrowed tab's, the same way.
+  await section
+    .getByRole('link', { name: 'See all in Lent and borrowed' })
+    .last()
+    .click();
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/lent-records\\?tab=borrowed&partnerId=${scene.partner.id}&status=borrowed$`,
+    ),
+  );
+  await expect(
+    page.getByRole('button', { name: 'Remove filter: From: Pacific Labs' }),
+  ).toBeVisible();
+  await expect(recordLinks(page)).toHaveText([borrowed.number]);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/partners/${scene.partner.id}$`));
 });

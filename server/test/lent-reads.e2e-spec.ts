@@ -307,6 +307,76 @@ describe('Lent records read (e2e)', () => {
     ]);
   });
 
+  it('keeps the records a partner holds, in the list, its counts and its export, as its page reads them: the first five of seven lent to it, late first, the heading’s count the rows See all shows; never another holder’s nor another organization’s (S22a)', async () => {
+    const w = await world();
+    const harbour = await createPartner(w.org.agent, { name: 'Harbour Labs' });
+    const days = [12, -4, 3, 9, -1, 20, 6];
+    const toAcme: { id: string; number: string }[] = [];
+    for (const due of days) {
+      toAcme.push(await lent(w, dayFrom(w.today, due)));
+    }
+    // To hand over, to another holder, and to our own people: none kept
+    // by Lent to them.
+    const raisedOnly = await raise(w, [{ variantId: w.stand, quantity: '1' }]);
+    await raise(w, [{ variantId: w.stand, quantity: '1' }], {
+      partnerId: harbour,
+    });
+    await raise(w, [{ variantId: w.stand, quantity: '1' }], {
+      whoAndWhere: 'Maria, sales car',
+    });
+    // By the day expected back, so the late lead: -4, -1, 3, 6, 9, 12, 20.
+    const inOrder = days
+      .map((due, index) => ({ due, number: toAcme[index].number }))
+      .sort((a, b) => a.due - b.due)
+      .map((each) => each.number);
+
+    const section = await list(
+      w.org,
+      `?partnerId=${w.acme}&status=lent&limit=5`,
+    );
+    expect(numbers(section)).toEqual(inOrder.slice(0, 5));
+    expect(section.entries[0]).toMatchObject({
+      partnerName: 'Acme Retail',
+      daysLate: 4,
+    });
+    expect(section.nextCursor).not.toBeNull();
+    expect(section.counts).toMatchObject({
+      lent: 7,
+      toHandOver: 1,
+      late: 2,
+      all: 8,
+    });
+
+    // See all: the list's own rows, as many as the heading's count.
+    const all = await list(w.org, `?partnerId=${w.acme}&status=lent`);
+    expect(numbers(all)).toEqual(inOrder);
+    expect(all.entries).toHaveLength(section.counts!.lent);
+    expect(
+      numbers(await list(w.org, `?partnerId=${w.acme}&status=to_hand_over`)),
+    ).toEqual([raisedOnly.number]);
+    expect((await list(w.org, `?partnerId=${harbour}`)).counts).toMatchObject({
+      all: 1,
+      lent: 0,
+      toHandOver: 1,
+    });
+
+    // The export keeps it too: a line each, the header aside.
+    const csv = await w.org.agent
+      .get(`/v1/lent-records/export?partnerId=${w.acme}&status=lent`)
+      .expect(200);
+    const lines = csv.text.trim().split(/\r?\n/);
+    expect(lines).toHaveLength(8);
+    expect(lines.slice(1).every((line) => line.includes('Acme Retail'))).toBe(
+      true,
+    );
+
+    await w.org.agent.get('/v1/lent-records?partnerId=acme').expect(400);
+    const beta = await world('beta');
+    expect((await list(beta.org, `?partnerId=${w.acme}`)).counts).toMatchObject(
+      { all: 0 },
+    );
+  });
+
   it('exports what the filters keep as CSV, a line for each unit, its status as the list says it (R8, ADR-057)', async () => {
     const w = await world();
     const late = await lent(w, dayFrom(w.today, -2));

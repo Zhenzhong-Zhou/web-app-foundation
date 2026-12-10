@@ -7175,6 +7175,37 @@ them: one for each of five partners, and one for our own people.
   it is refused at the line, and the Lent tab shows no new record; the
   next record raised takes the number the refused one would have. In
   Français: Établir et remettre maintenant; in 中文: 开单并立即交出.
+- **MC-4634** *(ADR-099, R14; S22a)* A partner's page lists what it
+  holds of ours and what of theirs is here. As the demo Owner, open
+  Partners, then Northside Pharmacy: after Contacts and before Price
+  lists, a section Lent and borrowed, with Lent to them · 1 and
+  LN-000001 as the list's card draws it, its number, Northside
+  Pharmacy, Partly back, To try or use, what is still with them, and
+  the day expected back, 3 days late, moved once; no Borrowed from them.
+  Press LN-000001: its page; press the browser's Back: Northside's page,
+  focus on LN-000001. Press See all in Lent and borrowed: the Lent tab,
+  Lent chosen, the chip "Held by: Northside Pharmacy" under the filters
+  and one record, as many as the heading counted; press Back at the
+  top: Northside's page again. Open Pacific Extracts: Borrowed from them
+  · 1, BW-000001 with 5 days late, and its See all opens the Borrowed
+  tab with Borrowed chosen and the chip "From: Pacific Extracts". Open
+  Harbour Health, whose record is still to hand over, and Kitsilano
+  Wellness Studio, whose record is closed: no section on either. As a
+  member whose role sees partners and not stock: no section on any. In
+  Français: Prêts et emprunts, Prêtés à ce partenaire, Empruntés à ce
+  partenaire, Tout voir dans Prêts et emprunts; in 中文: 借出与借入,
+  借给对方, 向对方借入, 在“借出与借入”中查看全部.
+- **MC-4635** *(S22a)* The list kept to one partner. From MC-4634's See
+  all, on the Lent tab with "Held by: Northside Pharmacy": choose All:
+  Northside's records alone, each quick filter counting them; press
+  Export: the file holds Northside's records alone. Choose Closed:
+  "No lent records match: Held by: Northside Pharmacy and Closed.";
+  press Clear filters: every record, and the address has no partnerId.
+  From See all again, remove the chip by its ×: every lent record, Lent
+  still chosen, and focus on the page's heading. On the Borrowed tab
+  the chip reads "From: Pacific Extracts" the same way. In Français:
+  « Détenu par : Northside Pharmacy », « Prêteur : … »; in 中文:
+  持有方：…, 出借方：….
 
 ## Regressions
 
@@ -10490,3 +10521,6 @@ first.
   has one.
 - 2026-12-10: ADR-099, Raise and hand over now, one save (Q4b, R14):
   MC-4633 added.
+- 2026-12-10: ADR-099, a partner's page listing its lent and borrowed
+  records, and Lent and borrowed kept to one partner by See all (R14;
+  S22a): MC-4634 and MC-4635 added.

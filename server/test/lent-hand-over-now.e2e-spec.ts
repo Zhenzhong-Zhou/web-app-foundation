@@ -287,6 +287,45 @@ describe('Lent records raised and handed over now (e2e)', () => {
     expect(raised.number).toBe('LN-000001');
   });
 
+  it('refuses an item twice, in the proposal and in the save, as a raise refuses: a record holds an item on one line, so its item names the line before the record exists (Q4b, R2)', async () => {
+    const w = await world();
+    const twice = record(w, {
+      lines: [
+        { variantId: w.bottle, quantity: '2' },
+        { variantId: w.bottle, quantity: '1' },
+      ],
+    });
+    const words = 'BOTTLE is on this record twice. Put all of it on one line.';
+
+    const preview = await w.org.agent
+      .post('/v1/lent-records/hand-over-now/preview')
+      .send({
+        fromLocationId: w.main,
+        expectedBack: twice.expectedBack,
+        lines: twice.lines,
+      })
+      .expect(400);
+    expect(body<{ message: string }>(preview).message).toBe(words);
+
+    const save = await w.org.agent
+      .post('/v1/lent-records/hand-over-now')
+      .send({ ...twice, fromLocationId: w.main })
+      .expect(400);
+    expect(body<{ message: string }>(save).message).toBe(words);
+    expect(await recordsOf(w)).toEqual([]);
+    expect(
+      await db
+        .select({ id: stockMovements.id })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.organizationId, w.org.organizationId),
+            eq(stockMovements.reason, 'transfer'),
+          ),
+        ),
+    ).toEqual([]);
+  });
+
   it('refuses as a raise refuses, a day already past, before anything is handed over (Q4b, R2)', async () => {
     const w = await world();
 

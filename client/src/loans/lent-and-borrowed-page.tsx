@@ -37,6 +37,7 @@ export function LentAndBorrowedPage() {
       status: null,
       from: null,
       to: null,
+      partnerId: null,
       search: null,
     });
 

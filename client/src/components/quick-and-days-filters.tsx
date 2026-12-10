@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl';
 import { WhenMenu } from '../inventory/when-menu';
 import type { DayRange } from '../lib/date-range';
 import { useCards } from '../lib/use-cards';
-import { FilterChips } from './filter-chips';
+import { FilterChips, type NarrowedChip } from './filter-chips';
 import { FilterRow, type QuickFilter, QuickFilterPill } from './filter-row';
 import { FiltersButton } from './filters-button';
 
@@ -17,13 +17,16 @@ import { FiltersButton } from './filters-button';
  * Returns' two tabs drew it by hand, kept as two on purpose until a third
  * list in this shape, Lent and borrowed's (ADR-099, R8), extracted it
  * (conventions.md, Duplication): each list gives its own quick filters,
- * its default, its days' words and its way to clear them.
+ * its default, its days' words and its way to clear them; and the chips
+ * of what a link narrowed that no button shows, first, as Lent and
+ * borrowed's partner a partner's page sets (S22a).
  */
 export function QuickAndDaysFilters({
   search,
   quick,
   chosen,
   days,
+  narrowed = [],
   onClear,
 }: {
   search: { value: string; onChange: (value: string) => void };
@@ -39,6 +42,8 @@ export function QuickAndDaysFilters({
     /** The chip's words while any day is set, "Raised: Nov 2026"; else null. */
     chip: string | null;
   };
+  /** What a link narrowed that no button shows, each removable by its ×. */
+  narrowed?: (NarrowedChip | false)[];
   /** Every quick filter and the days back to the default, in one write (#636). */
   onClear: () => void;
 }) {
@@ -90,6 +95,7 @@ export function QuickAndDaysFilters({
           sheet hides its field. */}
       <FilterChips
         chips={[
+          ...narrowed,
           phone &&
             chosen !== null && {
               id: 'quick',

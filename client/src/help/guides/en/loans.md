@@ -92,6 +92,7 @@ Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowe
 - **Start tracking lots…** puts the lent goods into the lot too, naming each record, which then names the lot.
 - **Trace a lot** finds who holds a lent lot, with the contact on its record. See [Trace a lot](/lots#trace).
 - **Partners** refuses to retire a partner who still holds goods lent or whose goods are still here, naming the records.
+- A partner’s page lists, under **Lent and borrowed**, the records **Lent to them** and **Borrowed from them**, the longest late first, five of each; **See all in Lent and borrowed** opens the list for that partner alone, and the chip under its filters removes it.
 
 ## Words you’ll meet {#words}
 

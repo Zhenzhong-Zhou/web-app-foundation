@@ -161,6 +161,12 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md) ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses to retire a partner still holding goods lent, or whose goods are still here, naming each record; retires it once each is settled (R10; #307’s 21)" ·
   MC-4627
+- **A partner's page lists those records** in a section Lent and
+  borrowed, for whoever may see stock, as
+  [Lent and borrowed's rules](loans.md#a-partners-page) say.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
+  MC-4634
 
 ## Addresses
 

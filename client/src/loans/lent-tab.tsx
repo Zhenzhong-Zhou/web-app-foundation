@@ -46,6 +46,7 @@ import { useKeysetList } from '../lib/use-keyset-list';
 import {
   day,
   dayRangeProps,
+  id,
   oneOf,
   useAddressWrite,
   useListFilters,
@@ -56,6 +57,7 @@ import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
 import { LendDialog } from './lend-dialog';
+import { usePartnerName } from './partner-filter';
 import { lendWord, lentPurposeWord, lentStatusWord } from './words';
 
 const PAGE_SIZE = 25;
@@ -90,13 +92,16 @@ const COUNT_OF: Record<LentFilter, keyof LentRecordCounts> = {
 /**
  * The Lent tab's state in the address (ADR-091): the quick filter as
  * `status`, Home's tile opening `?status=lent` and its late line
- * `?status=late`; and the days raised, `from` and `to`, both included,
- * in the organization's days (ADR-072). The search is useListSearch's.
+ * `?status=late`; the days raised, `from` and `to`, both included, in the
+ * organization's days (ADR-072); and the partner who holds the goods,
+ * `partnerId`, which a partner's page's See all sets (S22a). The search is
+ * useListSearch's.
  */
 const ADDRESS_FILTERS = {
   status: oneOf(LENT_FILTERS, 'all'),
   from: day,
   to: day,
+  partnerId: id,
 };
 
 /** Where Lend… would be, to a role without stock.move (#851). */
@@ -138,11 +143,13 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
   const { text, setText, search } = useListSearch();
   const range = dayRangeProps(filters, setFilters, { from: 'from', to: 'to' });
   const filter = filters.status;
+  const { partnerId } = filters;
 
   const query = {
     ...queryOf(filter),
     from: filters.from,
     to: filters.to,
+    partnerId: partnerId || undefined,
     search: search || undefined,
   };
   const list = useKeysetList<LentRecordSummary, LentRecordPage>(
@@ -153,14 +160,28 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
   const { rowReturn } = useRowReturn();
   const rows = list.entries;
   const counts = list.first?.counts ?? null;
+  // Its chip's words, the partner named once a row or its read does.
+  const partnerName = usePartnerName(partnerId, rows);
+  const heldBy =
+    partnerId &&
+    intl.formatMessage(
+      { id: 'loans.list.heldByChip', defaultMessage: 'Held by: {partner}' },
+      { partner: partnerName ?? '…' },
+    );
 
   const days =
     filters.from || filters.to ? rangeWords(range.value, intl) : null;
-  const anyFilter = filter !== 'all' || !!days || !!search;
+  const anyFilter = filter !== 'all' || !!days || !!search || !!heldBy;
   // Every filter and the search in one write (#636).
   const showAll = () => {
     setText('');
-    writeAddress({ status: null, from: null, to: null, search: null });
+    writeAddress({
+      status: null,
+      from: null,
+      to: null,
+      partnerId: null,
+      search: null,
+    });
   };
 
   if (list.refused) {
@@ -181,6 +202,7 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
 
   // What no result names: each filter on (ADR-093's states).
   const filtersOn = [
+    heldBy,
     filter !== 'all' && label(filter),
     days,
     search &&
@@ -240,6 +262,13 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
               { days },
             ),
         }}
+        narrowed={[
+          !!heldBy && {
+            id: 'partner',
+            label: heldBy,
+            onRemove: () => setFilters({ partnerId: '' }),
+          },
+        ]}
         onClear={() => writeAddress({ status: null, from: null, to: null })}
       />
 
@@ -521,9 +550,10 @@ function LentStatus({ row }: { row: LentRecordSummary }) {
 /**
  * A record as a card below 600 px (v1's fourth board): its number and how
  * late, whoever holds it and why, then how many are still with them and
- * the day expected back.
+ * the day expected back. A partner's page lists its records by it too
+ * (S22a), never a layout of its own.
  */
-function LentCard({
+export function LentCard({
   row,
   back,
   words,
@@ -531,8 +561,11 @@ function LentCard({
   row: LentRecordSummary;
   /** Its way back from a link followed in it (useRowReturn). */
   back: RowReturn;
-  words: ReturnType<typeof lentWords>;
+  /** The tab's words, read once for its rows; else its own. */
+  words?: ReturnType<typeof lentWords>;
 }) {
+  const intl = useIntl();
+  const shown = words ?? lentWords(intl);
   return (
     <Box
       component="li"
@@ -552,11 +585,11 @@ function LentCard({
         <Box>
           <LentStatus row={row} />
         </Box>
-        <CardLine label={words.why}>{lentPurposeWord(row.purpose)}</CardLine>
-        <CardLine label={words.still}>
+        <CardLine label={shown.why}>{lentPurposeWord(row.purpose)}</CardLine>
+        <CardLine label={shown.still}>
           <StillWithThem row={row} />
         </CardLine>
-        <CardLine label={words.expectedBack}>
+        <CardLine label={shown.expectedBack}>
           <ExpectedBack row={row} />
         </CardLine>
       </Stack>

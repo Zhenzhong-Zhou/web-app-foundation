@@ -246,10 +246,11 @@ async function countsOf(
 
 /**
  * The filters a list keeps besides its status and its day's quick
- * filters, so its counts follow them: the organization, why, the day
- * recorded in the organization's days, and the search. A day is the
- * moments from its start to the next day's, in the organization's zone,
- * worked out by today.ts and never by `at time zone` (ADR-072).
+ * filters, so its counts follow them: the organization, why, the partner
+ * borrowed from (S22a), the day recorded in the organization's days, and
+ * the search. A day is the moments from its start to the next day's, in
+ * the organization's zone, worked out by today.ts and never by
+ * `at time zone` (ADR-072).
  */
 function keptBy(
   query: BorrowedRecordFiltersDto,
@@ -260,6 +261,7 @@ function keptBy(
   return [
     sql`b.organization_id = ${org}`,
     query.purpose ? sql`b.purpose = ${query.purpose}` : undefined,
+    query.partnerId ? sql`b.partner_id = ${query.partnerId}::uuid` : undefined,
     query.from
       ? sql`b.created_at >= ${startOfDayIn(timeZone, query.from).toISOString()}::timestamptz`
       : undefined,

@@ -280,6 +280,7 @@ something else.
 | Held by | Détenu par | 持有方 | Who has the goods lent: a partner, or our own people, Our own people, Notre personnel, 本公司人员, said in a few words of who and where, Who and where, Qui et où, 谁、在哪里. |
 | Expected back / Give back by | Retour prévu / À rendre le | 预计取回日 / 应归还日 | The day lent goods are due, and the day borrowed goods are. Late is the day after it, in the organization's days; En retard, 逾期. Chinese never says 到期 for either day: 到期 is a lot's expiry, which the catalogue words 有效期至 and 过期 (ADR-099). |
 | To hand over / Lent / Partly back / Closed / Cancelled | À remettre / Prêté / Repris en partie / Clôturé / Annulé | 待交出 / 借出中 / 部分取回 / 已结清 / 已取消 | A lent record's status. A borrowed record reads Borrowed, Emprunté, 借入中, then Closed and Cancelled. Lent, 借出中, is also the part of not usable that is with a holder. |
+| Raise and hand over now | Établir et remettre maintenant | 开单并立即交出 | The Lend dialog's second way to save: once its fields check, Hand over's step for the lines it holds, then one save that raises the record and hands it over, nothing kept where the hand-over is refused (ADR-099, Q4b). |
 | Hand over / Received by | Remettre / Reçu par | 交出 / 接收人 | Where lots and shelves are chosen and the goods leave for the holder; Received by is the name signed on the paper, typed as signed (ADR-099, R3, E4). Never Ship or Ship out, which are an order's and Inventory's. |
 | Take back / Still with them | Reprendre / Encore chez eux | 取回 / 仍在对方处 | Goods lent coming back, in parts, each Good or Damaged, Bon or Endommagé, 完好 or 损坏; what is left with the holder is lent less back less closed, worked out. Chinese says 取回, never 收回, which revokes an invitation (members.invited.revoke) and is what a credit that cannot be collected is called (ADR-099, R4). Never Returned or Came back, which are a customer's goods. |
 | Close what will not come back… | Clôturer ce qui ne reviendra pas… | 结清未取回的… | Goods lost or damaged, written off at cost, or handed out as a sample, so a record is never left open; its undo brings the value back (ADR-099, R5). Chinese 结清, 丢失，核销, 损坏，核销, 已送出，作为样品. |
@@ -290,6 +291,8 @@ something else.
 | Take it back first | Reprenez-le d’abord | 先取回 | A row at a holder's place has no Actions but this: only its record moves the goods (ADR-099, S5a). |
 | Free now | Libre maintenant | 当前可分配 | Beside each item when lending: what is free when the record is raised, never kept, where Free is Stock's figure (ADR-099, R2). |
 | Asked for: lot {lot} | Lot demandé : {lot} | 指定批次：{lot} | The lot a lent record's line was started from, proposed first at Hand over as if chosen by hand (ADR-099, D7a, S18a). |
+| Lent to them / Borrowed from them | Prêtés à ce partenaire / Empruntés à ce partenaire | 借给对方 / 向对方借入 | A partner's page, its section Lent and borrowed: the records Lent with it and Borrowed from it, five of each, See all in Lent and borrowed, Tout voir dans Prêts et emprunts, 在“借出与借入”中查看全部, opening the list kept to that partner (ADR-099, S22a). |
+| Held by: {partner} / From: {partner} | Détenu par : {partner} / Prêteur : {partner} | 持有方：{partner} / 出借方：{partner} | The chip of Lent and borrowed kept to one partner, on the Lent tab and on the Borrowed tab (ADR-099, S22a). |
 
 ### Money and settings
 

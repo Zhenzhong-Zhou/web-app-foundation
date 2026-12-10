@@ -617,6 +617,59 @@ describe('Borrowed records (e2e)', () => {
     ]);
   });
 
+  it('keeps the records borrowed from a partner, in the list, its counts and its export, as its page reads them: the first five of seven, late first, the heading’s count the rows See all shows; never another owner’s (S22a)', async () => {
+    const w = await world();
+    const acme = await createPartner(w.org.agent, { name: 'Acme Retail' });
+    const days = [12, -4, 3, 9, -1, 20, 6];
+    const fromLabs: BorrowedRecord[] = [];
+    for (const due of days) {
+      const borrowed = await record(w);
+      await setDue(borrowed.id, dayFrom(w.today, due));
+      fromLabs.push(borrowed);
+    }
+    const cancelled = await record(w);
+    await w.org.agent
+      .post(`/v1/borrowed-records/${cancelled.id}/cancel`)
+      .send({ reason: 'Recorded twice' })
+      .expect(204);
+    await record(w, { partnerId: acme });
+    const inOrder = days
+      .map((due, index) => ({ due, id: fromLabs[index].id }))
+      .sort((a, b) => a.due - b.due)
+      .map((each) => each.id);
+    const ids = (page: Page) => page.entries.map((entry) => entry.id);
+
+    const section = await list(
+      w.org,
+      `?partnerId=${w.labs}&status=borrowed&limit=5`,
+    );
+    expect(ids(section)).toEqual(inOrder.slice(0, 5));
+    expect(section.entries[0]).toMatchObject({ daysLate: 4 });
+    expect(section.nextCursor).not.toBeNull();
+    expect(section.counts).toMatchObject({
+      borrowed: 7,
+      cancelled: 1,
+      late: 2,
+      all: 8,
+    });
+
+    const all = await list(w.org, `?partnerId=${w.labs}&status=borrowed`);
+    expect(ids(all)).toEqual(inOrder);
+    expect(all.entries).toHaveLength(section.counts!.borrowed);
+    expect((await list(w.org, `?partnerId=${acme}`)).counts).toMatchObject({
+      all: 1,
+      borrowed: 1,
+    });
+
+    // Two units a record, so two lines each, the header aside.
+    const csv = await w.org.agent
+      .get(`/v1/borrowed-records/export?partnerId=${w.labs}&status=borrowed`)
+      .expect(200);
+    expect(csv.text.trim().split(/\r?\n/)).toHaveLength(1 + 7 * 2);
+
+    await w.org.agent.get('/v1/borrowed-records?partnerId=labs').expect(400);
+  });
+
   it('counts Home’s Borrowed by the one filter it opens, the Borrowed tab with Borrowed chosen, and its late by the tab’s Late; hidden until shown (S16a)', async () => {
     const w = await world();
     const late = await record(w);
