@@ -24,6 +24,11 @@ that changes one of those rules updates it (ADR-087).
 - **What is with a holder is `recordLots`' alone,** lent less back less
   closed, worked out in SQL and never kept; the record, Take back, Close
   and `holdersApart` read it (ADR-099 R4, R5, E10).
+- **Take from's figures are Hand over's proposal,** `proposalOf` at each
+  place (`placesFor`), stopping at what sales leave free (`freeOfHolds`),
+  never a second sum; a holder's place in neither (ADR-099 S27a, K21).
+- **Take-backs and closes count only what stands:** one undone is kept
+  for History, and `recordLots` and every sum leave it out (S29a, K8).
 - **Undo close writes one movement for each it reverses,** naming it in
   `reverses_movement_id`, whose unique index is the backstop for two sent
   at once; the value that left comes back with `valueAway` (ADR-099 S13a,
