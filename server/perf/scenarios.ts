@@ -96,6 +96,8 @@ export interface Org {
     lentNext: string;
     lentVariantId: string;
     lentProductId: string;
+    /** A partner holding goods lent: its page's Lent and borrowed. */
+    lentPartnerId: string;
   };
 }
 
@@ -336,6 +338,7 @@ async function findLoans(
   // codes' places and its page read the holder's piles (R10, step 18).
   const { lentRecord } = await session.json<{
     lentRecord: {
+      partnerId: string | null;
       lines: { variantId: string; productId: string; stillWithThem: string }[];
     };
   }>('GET', `/lent-records/${named.lentId}`);
@@ -348,6 +351,23 @@ async function findLoans(
     );
   }
 
+  // A partner's page reads the records it holds (S22a, review 22): the
+  // partner of the record partly back, else of the first lent record a
+  // partner holds.
+  const lentPartnerId =
+    lentRecord.partnerId ??
+    (
+      await session.json<{ entries: { partnerId: string | null }[] }>(
+        'GET',
+        '/lent-records?status=lent&limit=100',
+      )
+    ).entries.find((entry) => entry.partnerId)?.partnerId;
+  if (!lentPartnerId) {
+    throw new Error(
+      `${session.label}: no partner holds goods lent. Was it seeded with seed:volume?`,
+    );
+  }
+
   return {
     toHandOverId: named.toHandOverId,
     lentId: named.lentId,
@@ -355,6 +375,7 @@ async function findLoans(
     lentNext: nextCursor,
     lentVariantId: withThem.variantId,
     lentProductId: withThem.productId,
+    lentPartnerId,
   };
 }
 
@@ -873,6 +894,24 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     read(
       'GET /lent-records/:id/hand-over/places',
       (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
+    ),
+    // A partner's page (S22a, reviews 16 and 22): its records lent, then
+    // those still to hand over, first five each, with no value lent; and
+    // what of theirs is here.
+    read(
+      "GET /lent-records?partnerId (a partner's page)",
+      (org) =>
+        `/lent-records?partnerId=${org.loans.lentPartnerId}&status=lent&limit=5&withoutValue=true`,
+    ),
+    read(
+      "GET /lent-records?partnerId&status=to_hand_over (a partner's page)",
+      (org) =>
+        `/lent-records?partnerId=${org.loans.lentPartnerId}&status=to_hand_over&limit=5&withoutValue=true`,
+    ),
+    read(
+      "GET /borrowed-records?partnerId (a partner's page)",
+      (org) =>
+        `/borrowed-records?partnerId=${org.loans.lentPartnerId}&status=borrowed&limit=5`,
     ),
     // Lend's item list (S33a): every item's on hand at places of our own,
     // read once as the dialog opens.
