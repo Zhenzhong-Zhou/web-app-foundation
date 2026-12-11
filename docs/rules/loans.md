@@ -432,6 +432,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a take-back undone and a close undone with when, who and why, and every figure that counts them reads as before each, the record closed by each and open again (S29a, K8)" ·
   [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed or given another item (review 2, 2nd 5)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a lent line an undone close names at Edit, refused when removed (review 2’s close half, 2nd 28)" ·
   [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a borrowed line an undone give-back names at Edit: refused when removed or given another item, kept by its id (review 2, 2nd 5, C3)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "keeps a line History names in Edit: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)" ·
   [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "keeps a line History names in Edit: what it is read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, C3, S46a, S47a)" ·

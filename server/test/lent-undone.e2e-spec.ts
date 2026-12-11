@@ -443,6 +443,44 @@ describe('What was undone on a lent record (e2e)', () => {
     ]);
   });
 
+  it('keeps a lent line an undone close names at Edit, refused when removed (review 2’s close half, 2nd 28)', async () => {
+    const w = await world();
+    const banner = await item(w.org.agent, 'BANNER');
+    const raised = await raise(w, '6');
+    const [line] = raised.lines;
+    await handOver(w, raised.id, 'Li Wei');
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/close`)
+      .send({
+        piles: [
+          {
+            lineId: line.id,
+            quantity: '1',
+            outcome: 'lost',
+            note: 'Not found after the show',
+          },
+        ],
+      })
+      .expect(204);
+    const [close] = (await read(w.org, raised.id)).closes;
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/undo-close`)
+      .send({ closeId: close.id, reason: 'Found it in the van' })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/undo-hand-over`)
+      .send({ reason: 'Wrong shelf' })
+      .expect(204);
+
+    const refused = await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({ lines: [{ variantId: banner, quantity: '1' }] })
+      .expect(409);
+    expect((refused.body as { message: string }).message).toBe(
+      'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+    );
+  });
+
   it('keeps a borrowed line an undone give-back names at Edit: refused when removed or given another item, kept by its id (review 2, 2nd 5, C3)', async () => {
     const w = await world();
     const banner = await item(w.org.agent, 'BANNER');
