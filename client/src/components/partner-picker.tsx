@@ -70,6 +70,10 @@ type Part = 'own' | 'first' | 'others' | 'fold';
  * partner chosen is in the first group is `standingOf`, the picker's own
  * grouping, for a form's quiet line (`notYetLine`).
  *
+ * `refused`, where the form's read of the partners was refused (a
+ * reader who may not see them), is said in place of "No matching
+ * partners" and of a failed search, saying what to do instead (review 36).
+ *
  * `error` marks it refused by a form that checks itself (#310): invalid,
  * with `helperText` the refusal's words, read with it.
  *
@@ -93,6 +97,7 @@ export function PartnerPicker({
   helperText,
   error = false,
   autoFocus = false,
+  refused,
 }: {
   id: string;
   label: string;
@@ -115,6 +120,8 @@ export function PartnerPicker({
   error?: boolean;
   /** The dialog's first field, where typing starts once it opens (#313). */
   autoFocus?: boolean;
+  /** What to do instead, where the partners' read was refused. */
+  refused?: string;
 }) {
   const intl = useIntl();
   const { shown, searching, waiting, autocomplete } = usePickerSearch<
@@ -122,14 +129,18 @@ export function PartnerPicker({
     Choice
   >('/partners', options, {
     loading,
-    noMatches: intl.formatMessage({
-      id: 'components.partnerPicker.noMatches',
-      defaultMessage: 'No matching partners',
-    }),
-    failed: intl.formatMessage({
-      id: 'components.partnerPicker.failed',
-      defaultMessage: 'Could not load the partners.',
-    }),
+    noMatches:
+      refused ??
+      intl.formatMessage({
+        id: 'components.partnerPicker.noMatches',
+        defaultMessage: 'No matching partners',
+      }),
+    failed:
+      refused ??
+      intl.formatMessage({
+        id: 'components.partnerPicker.failed',
+        defaultMessage: 'Could not load the partners.',
+      }),
   });
   // The others opened in place, until the list closes.
   const [opened, setOpened] = useState(false);

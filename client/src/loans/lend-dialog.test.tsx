@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
+import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { LendDialog, type LentItem } from './lend-dialog';
@@ -146,6 +147,29 @@ describe('LendDialog', () => {
 
     expect(await screen.findByText('3 each')).toBeVisible();
     expect(screen.queryByText(/held for confirmed orders/)).toBeNull();
+  });
+
+  it('says who can raise it where the partners are refused, Our own people still there to choose (review 36)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        apiError(403, 'You don’t have permission to do this.'),
+      ),
+    );
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Customer or supplier' }),
+    );
+    expect(
+      await screen.findByText(
+        'You can’t see customers and suppliers. Someone who can see them can raise this, or choose Our own people.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText('No matching partners')).toBeNull();
+    expect(
+      screen.getByRole('radio', { name: /^Our own people/ }),
+    ).toBeEnabled();
   });
 
   it('from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)', async () => {

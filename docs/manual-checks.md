@@ -7424,6 +7424,16 @@ them: one for each of five partners, and one for our own people.
   free." An item no sale holds shows no such line. In Français « 538 sont
   réservés pour des commandes confirmées, donc ils ne sont pas libres. »;
   in 中文 "538 已为已确认的订单预留，所以不可分配。".
+- **MC-4652** *(ADR-099, review 36)* A reader who may not see partners
+  is told who can raise a record. As the demo Warehouse role, Lend… and
+  open Customer or supplier: in place of "No matching partners", "You
+  can’t see customers and suppliers. Someone who can see them can raise
+  this, or choose Our own people."; Our own people can still be chosen.
+  Record borrowed's From says the same, without "or choose Our own
+  people". As the Owner, both list the partners as before. In Français
+  « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
+  qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
+  in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
 
 ## Regressions
 
@@ -10779,3 +10789,5 @@ first.
   over's button, which stays off, with Edit the record beside Cancel
   (K31's dialog half): MC-4649 changed. Lend says how many confirmed
   orders hold (review 43's 15): MC-4651 added.
+- 2026-12-10: ADR-099, the holder's picker says who can raise a record
+  where the partners are refused (review 36): MC-4652 added.

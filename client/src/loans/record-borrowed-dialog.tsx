@@ -45,6 +45,7 @@ import { useSubmit } from '../lib/use-submit';
 import { useVariants } from '../lib/use-variants';
 import { leavesOf } from '../locations/tree';
 import { readQuantity } from '../supplier-returns/raise-body';
+import { partnersRefused } from './partners-refused';
 import { borrowedPurposeWord } from './words';
 
 /** The fixed four, in the board's order (ADR-099, E12). */
@@ -118,7 +119,7 @@ export function RecordBorrowedDialog({
   const intl = useIntl();
   const navigate = useNavigate();
   const seesPlaces = useCan()('locations.view');
-  const { partners, answered } = usePartners(true);
+  const { partners, answered, failure } = usePartners(true);
   const { variants, answered: variantsAnswered, failed } = useVariants(true);
   const { locations } = useLocations(seesPlaces);
   const places = useMemo(
@@ -487,6 +488,7 @@ export function RecordBorrowedDialog({
                     options={owners}
                     loading={!answered}
                     first="supplier"
+                    refused={partnersRefused(failure, intl, false)}
                     value={partnerId}
                     onChange={(next) => {
                       setPartnerId(next);

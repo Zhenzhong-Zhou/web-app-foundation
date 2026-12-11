@@ -1574,6 +1574,7 @@
   "loans.partner.borrowedFrom": "向对方借入",
   "loans.partner.lentTo": "借给对方",
   "loans.partner.seeAll": "在“借出与借入”中查看全部",
+  "loans.partnersRefused": "你看不到客户和供应商。请让能看到的同事来开这张单{ownPeople, select, yes {，或者选择“本公司人员”。} other {。}}",
   "loans.purpose.other": "其他",
   "loans.purpose.repair": "送修",
   "loans.purpose.show": "参展",

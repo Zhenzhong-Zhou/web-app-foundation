@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { BorrowedRecordDetail } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
+import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
@@ -52,6 +53,24 @@ function renderDialog() {
 }
 
 describe('RecordBorrowedDialog', () => {
+  it('says who can record it where the partners are refused (review 36)', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/v1/partners', () =>
+        apiError(403, 'You don’t have permission to do this.'),
+      ),
+    );
+    renderDialog();
+
+    await user.click(screen.getByRole('combobox', { name: 'From' }));
+    expect(
+      await screen.findByText(
+        'You can’t see customers and suppliers. Someone who can see them can raise this.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText('No matching partners')).toBeNull();
+  });
+
   it('opens on From, and refuses no owner, no why, no day to give back, a line with nothing said and no quantity, each at its field, nothing sent (R7; ADR-099’s table)', async () => {
     const user = userEvent.setup();
     renderDialog();

@@ -1574,6 +1574,7 @@
   "loans.partner.borrowedFrom": "Borrowed from them",
   "loans.partner.lentTo": "Lent to them",
   "loans.partner.seeAll": "See all in Lent and borrowed",
+  "loans.partnersRefused": "You can’t see customers and suppliers. Someone who can see them can raise this{ownPeople, select, yes {, or choose Our own people.} other {.}}",
   "loans.purpose.other": "Other",
   "loans.purpose.repair": "For repair",
   "loans.purpose.show": "For a show",

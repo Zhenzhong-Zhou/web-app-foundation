@@ -1574,6 +1574,7 @@
   "loans.partner.borrowedFrom": "Empruntés à ce partenaire",
   "loans.partner.lentTo": "Prêtés à ce partenaire",
   "loans.partner.seeAll": "Tout voir dans Prêts et emprunts",
+  "loans.partnersRefused": "Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un qui peut les voir peut établir ce bon{ownPeople, select, yes {, ou choisissez Notre personnel.} other {.}}",
   "loans.purpose.other": "Autre",
   "loans.purpose.repair": "Pour réparation",
   "loans.purpose.show": "Pour un salon",
