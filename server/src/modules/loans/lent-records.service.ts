@@ -9,7 +9,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import { readableQuantity } from '../../common/readable-quantity';
-import { recordPrevious } from '../../core/audit/audit-context';
+import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
@@ -347,11 +347,13 @@ export class LentRecordsService {
             ),
           );
 
-        if (lines) {
-          await replaceLines(tx, organizationId, row.id, input.lines!, lines);
-        }
-
-        return { row, lines: before };
+        if (!lines) return { row, lines: null };
+        await replaceLines(tx, organizationId, row.id, input.lines!, lines);
+        const after = await sentLinesOf(tx, organizationId, row.id);
+        return {
+          row,
+          lines: sameLines(before, after) ? null : { before, after },
+        };
       },
     );
 
@@ -361,12 +363,22 @@ export class LentRecordsService {
       partnerId: previous.row.partnerId,
       purpose: previous.row.purpose,
       expectedBack: previous.row.expectedBack,
-      theirReference: previous.row.theirReference,
-      ...(input.lines ? { lines: previous.lines } : {}),
+      // None, as Edit sends it, cleared: the same to a person (C1).
+      theirReference:
+        previous.row.theirReference ??
+        (input.theirReference === '' ? '' : null),
       ...(input.askedLocationId !== undefined
         ? { askedLocationId: previous.row.askedLocationId }
         : {}),
     });
+    // The lines as a person sees them, before and after, only where they
+    // differ (C1): a line's id is not what a person sees, so a Save that
+    // keeps every line writes no Lines change.
+    if (previous.lines) {
+      recordContext({
+        lines: { from: previous.lines.before, to: previous.lines.after },
+      });
+    }
     this.logger.log(`Lent record ${previous.row.number} changed`);
   }
 
@@ -778,7 +790,25 @@ async function replaceLines(
   }
 }
 
-/** A record's lines as they were sent, for the audit's previous values. */
+/**
+ * Whether two reads of a record's lines say the same to a person: each
+ * item, how many and the lot asked for, whatever their order or ids. An
+ * item is on a record once (R2), so its id orders them.
+ */
+function sameLines(
+  before: Awaited<ReturnType<typeof sentLinesOf>>,
+  after: Awaited<ReturnType<typeof sentLinesOf>>,
+): boolean {
+  const seen = (lines: typeof before) =>
+    JSON.stringify(
+      [...lines].sort((one, other) =>
+        one.variantId.localeCompare(other.variantId),
+      ),
+    );
+  return seen(before) === seen(after);
+}
+
+/** A record's lines as a person sees them, for the audit's from and to. */
 async function sentLinesOf(
   tx: Transaction,
   organizationId: string,

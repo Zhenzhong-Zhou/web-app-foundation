@@ -264,12 +264,13 @@ export class LentRecordsController {
     action: AUDIT_ACTIONS.LENT_RECORD_UPDATED,
     resourceType: 'lent_record',
     resourceId: (_response, request) => request.params.id,
+    // The lines are the service's to record, as a person sees them before
+    // and after, never the body's with its ids (C1).
     fields: [
       'partnerId',
       'purpose',
       'expectedBack',
       'theirReference',
-      'lines',
       'askedLocationId',
     ],
   })

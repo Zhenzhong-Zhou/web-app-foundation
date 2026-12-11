@@ -26,6 +26,7 @@ import { lendToHolder } from './utils/holders';
 import { resetDatabase } from './utils/reset-db';
 
 interface Line {
+  id: string;
   variantId: string;
   sku: string;
   description: string;
@@ -467,6 +468,71 @@ describe('Lent records (e2e)', () => {
       },
     });
     expect(JSON.stringify(entry.payload)).not.toContain('Maria');
+  });
+
+  it('writes no Lines change for a Save that changes nothing, nor for a note alone, the lines compared on what a person sees and never their ids (C1)', async () => {
+    const w = await world();
+    const lent = await raise(w);
+    const updates = async () =>
+      db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.action, 'lent_record.updated'),
+            eq(auditLog.resourceId, lent.id),
+          ),
+        );
+    // Everything Edit sends, each line with its id, as the dialog does.
+    const asEdit = (changes: Record<string, unknown> = {}) => ({
+      partnerId: lent.partnerId,
+      purpose: lent.purpose,
+      expectedBack: lent.expectedBack,
+      theirReference: lent.theirReference ?? '',
+      contact: lent.contact ?? '',
+      note: lent.note ?? '',
+      lines: lent.lines.map((line) => ({
+        id: line.id,
+        variantId: line.variantId,
+        quantity: line.quantity.replace(/\.?0+$/, ''),
+      })),
+      ...changes,
+    });
+
+    await w.org.agent
+      .patch(`/v1/lent-records/${lent.id}`)
+      .send(asEdit())
+      .expect(204);
+    await w.org.agent
+      .patch(`/v1/lent-records/${lent.id}`)
+      .send(asEdit({ note: 'Back by the morning van.' }))
+      .expect(204);
+    expect(await updates()).toEqual([]);
+
+    // A quantity changed is a change, as the page writes it.
+    const [first, ...rest] = asEdit().lines;
+    await w.org.agent
+      .patch(`/v1/lent-records/${lent.id}`)
+      .send(asEdit({ lines: [{ ...first, quantity: '5' }, ...rest] }))
+      .expect(204);
+    const [entry] = await updates();
+    type Side = { variantId: { id: string }; quantity: string }[];
+    const { from, to } = (entry.payload as { lines: { from: Side; to: Side } })
+      .lines;
+    const read = (side: Side) =>
+      side.map((line) => [line.variantId.id, line.quantity]).sort();
+    expect(read(from)).toEqual(
+      asEdit()
+        .lines.map((line) => [line.variantId, line.quantity])
+        .sort(),
+    );
+    expect(read(to)).toEqual(
+      [
+        [first.variantId, '5'],
+        ...rest.map((line) => [line.variantId, line.quantity]),
+      ].sort(),
+    );
+    expect(JSON.stringify(entry.payload)).not.toContain(first.id);
   });
 
   it('cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)', async () => {

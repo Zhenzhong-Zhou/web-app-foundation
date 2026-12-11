@@ -7537,6 +7537,12 @@ them: one for each of five partners, and one for our own people.
   sentence. Last, with every usable lot of a lot-tracked item held, Lend
   3 of its expired lot from the lot's page: Hand over proposes the
   expired lot, with its amber line, and hands it over.
+- **MC-4667** *(ADR-099, cloud review 1)* A Save that changes nothing
+  leaves History as it was. As the demo Owner, open a lent record To
+  hand over with no reference, press Edit and Save with nothing changed:
+  History gains no line. Edit again and change only the note: still none.
+  Change a line's quantity: one line, "Lines: … → …", each side as the
+  page writes it.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10949,3 +10955,5 @@ first.
 - 2026-12-11: ADR-099, holds never make a place By hand only, a place
   short of what holds leave says its own shortfall, and an expired lot
   asked for goes past the holds (second review 1 to 3): MC-4666 added.
+- 2026-12-11: ADR-099, an Edit that changes nothing writes no History
+  line (cloud review 1): MC-4667 added.
