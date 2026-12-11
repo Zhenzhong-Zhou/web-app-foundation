@@ -33,11 +33,8 @@ updated with the rule it states (ADR-087).
 - **Usable stock is one rule,** `usable-stock.ts`: its readers take
   `usableByLocation`, `usableByItem`, `onHandByUse` or `usableInLot`,
   never a copy (ADR-045, ADR-085, ADR-093).
-- **A code's figures are one read,** `codeFigures` (`code-figures.ts`);
-  never a screen's own sum (ADR-093). Its parts are unioned and grouped
-  by item, never joined, stock summed per place before the place is
-  joined; held is `least(usable, still needed)`, an order's lines and
-  the guard read `holdsSql`.
+- **A code's figures are one read,** `codeFigures`, shaped as its
+  header says; never a screen's own sum; held is `holdsSql`'s (ADR-093).
 - **Kept facts are `keepCodeFacts`' alone** (`code-facts.ts`, ADR-095),
   a save's or fill's (`code-facts-upkeep.ts`) last statement,
   `lockCodes` its first; the rest `workedOutFacts`, the same rule; read
@@ -56,6 +53,9 @@ updated with the rule it states (ADR-087).
   documents, Held's sales and the usable lots without places, each by
   its figure's rule; Where it stands reads them, each part gated by its
   permission (ADR-080).
+- **Undo close names each movement it reverses** in
+  `reverses_movement_id`; `comesBack` and `movementsReversed`
+  (`valuation.ts`) bring its value back by it (ADR-099 S13a).
 - **A movement keeps its SKU as text,** its reference the server's,
   never the client's; an adjustment needs a note, every movement its
   actor (ADR-023, ADR-042).

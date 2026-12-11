@@ -24,10 +24,11 @@ that changes one of those rules updates it (ADR-087).
 - **What is with a holder is `recordLots`' alone,** lent less back less
   closed, worked out in SQL and never kept; the record, Take back, Close
   and `holdersApart` read it (ADR-099 R4, R5, E10).
-- **An undo writes one movement for each it reverses,** naming it in
+- **Undo close writes one movement for each it reverses,** naming it in
   `reverses_movement_id`, whose unique index is the backstop for two sent
   at once; the value that left comes back with `valueAway` (ADR-099 S13a,
-  ADR-098).
+  ADR-098). Undo hand-over and Undo take-back are transfers back, and
+  name none.
 - **A lot "expires before the day back" is `shortDated`** with the days
   from today to that day (`due-back.ts`), the one test a customer's
   minimum shelf life uses, never a copy (ADR-099 S6a, S11a, ADR-097).
