@@ -40,7 +40,7 @@ On 11 December 2026:
   on loan; two number series; lent as a part of Not usable ([#646]);
   and four riders. It is one ADR with branch 4, consignment, which has
   its own playback. Built on 9 to 11 December by its brief, versions 1
-  to 22, in the ignored `tmp/adr-099-out-and-back/`: 120 commits and
+  to 22, in the ignored `tmp/adr-099-out-and-back/`: 122 commits and
   its as-built, pull request [#883]. Fifteen migrations, 0102 to 0116,
   and the API revision from 8 to 9. Building settled what two walks of
   the built screens asked: Take from lists the places that hold the
@@ -51,9 +51,14 @@ On 11 December 2026:
   more in the fixes, two of them bugs and one a must fix, all mended;
   filed [#871] to [#882]. One read is a known miss: Take from's places
   at large, 508 ms against 300, [#882], by 12 December (Dates). The
-  full verify passed on its retry. **Left:** the pictures in [#883]'s
-  table, the merge and what follows it (Still to do, by hand).
-  **Next:** [#882], then branch 4.
+  full verify passed on its retry. CI's burn-in then found the rail's
+  last link under its foot at 1440 × 900, which the Mac could not see
+  under its own product name: the links stand closer, the suite builds
+  under the default name everywhere, and the rail has room for no more
+  links until one Settings page ([#513]), which a unit test holds.
+  **Left:** the merge and what follows it (Still to do, by hand).
+  **Next:** [#882], then branch 4; a branch that adds a rail link
+  builds [#513] first.
 - **The shared pieces a phone meets** ([#543], [#564], [#170],
   [#160]), with
   [ADR-090's amendment](adr/0090-the-design-language.md): planned on 8
@@ -1160,8 +1165,8 @@ On 11 December 2026:
 
 ## Still to do, by hand
 
-- **Before and after [#883]'s merge,** still to do: its 21 pairs of
-  pictures each in its cell, and its checks read; MC-4601 to MC-4671
+- **Before and after [#883]'s merge,** still to do: its checks read
+  green after the rail's two commits; MC-4601 to MC-4671
   walked once on the branch in English and 中文, the demo account's
   language set back to English after the pictures; the merge, as a
   merge commit; `main`'s CI and Deploy read green, the deploy running

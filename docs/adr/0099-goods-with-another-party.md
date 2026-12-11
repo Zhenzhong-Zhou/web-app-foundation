@@ -535,12 +535,12 @@ what the page is for and offers Lend….
 
 Built on 9 to 11 December 2026 (Vancouver) on `adr-099-out-and-back`,
 from `main` at 88597ce5, by its brief, versions 1 to 22, in the ignored
-`tmp/adr-099-out-and-back/`: 120 commits and this as-built, pull
-request #883. Fifteen migrations, 0102 to 0116, and the API revision
+`tmp/adr-099-out-and-back/`: 122 commits and this as-built, pull
+request #883, the last two after CI's burn-in on it. Fifteen migrations, 0102 to 0116, and the API revision
 from 8 to 9 (S14a). The new module `loans` joins this ADR's areas.
 Every decision above stands except where this amendment says
 otherwise. A choice made while building has a letter of its own, S1a
-to S64a; a finding of the first reviews is "review N", of the second
+to S68a; a finding of the first reviews is "review N", of the second
 review "second review N", of the cloud review "cloud review CN"; K1 to
 K34 are what the steps left for the reviews.
 
@@ -595,8 +595,11 @@ K34 are what the steps left for the reviews.
 | S59a, S64a | Take from's places read ships as a known miss, #882 |
 | S60a | A partner's See all opens All |
 | S62a | A borrowed Edit that changes nothing writes no History |
+| S65a | One person in two organizations stays as ADR-077 deferred it |
+| S67a | The rail's links stand 1 px apart and its headings 4 px under the group above, so every link stays above its foot at 1440 × 900 with Lent and borrowed; a unit test counts the links, 22 at most |
+| S68a | The browser suite builds under the default product name on the Mac as on CI |
 | S25a, S31a, S36a, S37a, S43a, S49a, S53a, S54a | How the work was checked, reviewed and fixed, below |
-| S28a, S35a, S48a, S50a, S52a, S63a | Left, each with its issue, below |
+| S28a, S35a, S48a, S50a, S52a, S63a, S66a | Left, each with its issue, below |
 
 ### Where it differs from the decisions and the boards
 
@@ -644,6 +647,11 @@ K34 are what the steps left for the reviews.
   the record is cancelled and raised again.
 - **A partner's See all** opens every status: the list's filter holds
   one (S60a; #873).
+- **Locations' With others rows** are plain text, with no figure and
+  no link, and a holder with nothing now stays listed (S66a; #873).
+- **The rail has room for no more links** at 1440 × 900 under a foot
+  of two lines, 12 px to spare: a 23rd waits for one Settings page
+  (#513), and `client/src/layout/side-nav.test.tsx` counts them.
 - **Hand over's table by hand on a phone** runs off the screen (#880).
 - **A lot's trace** reads "Received by 1 partner" where only the
   organization's own people received it (#881).
@@ -689,6 +697,13 @@ issues: #277, #308, #622, #697, #706, #851 and #873.
 - **The cloud review** takes at most 500 files and 8,000 lines, so it
   read the fixes' range, 145 files, in a throwaway worktree with the
   generated files as at the review's commit.
+- **CI's burn-in** on the pull request failed the rail at 1440 × 900 in
+  both colour schemes: Settings' last link 17 px under the foot, which
+  CI's default name takes to two lines. The Mac's runs had passed under
+  the maintainer's shorter name, and failed the same way with the name
+  left empty. The two commits after it (S67a, S68a) were checked on the
+  Mac by the rail's test in both schemes, the layout's unit tests and
+  `scripts/verify.sh --quick`, then by CI.
 
 ### How it was built
 
