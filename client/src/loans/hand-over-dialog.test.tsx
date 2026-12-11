@@ -939,6 +939,26 @@ describe('HandOverDialog', () => {
       within(dialog).getAllByRole('alert', { name: 'Error' }),
     ).toHaveLength(1);
   });
+
+  it('says a refusal at the dialog’s top where the line it names is not one shown, never nowhere (2nd 20)', async () => {
+    const user = userEvent.setup();
+    const words =
+      'Only 1 of VITC-9 can go from Main Site. Edit the record to 1 first, or wait for stock.';
+    renderDialog(WHOLE, []);
+    server.use(
+      http.post('/api/v1/lent-records/lr-12/hand-over', () =>
+        apiError(409, words, 'loan_line_refused', { lineId: 'line-gone' }),
+      ),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('table');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    expect(
+      await within(dialog).findByRole('alert', { name: 'Error' }),
+    ).toHaveTextContent(words);
+  });
 });
 
 describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {

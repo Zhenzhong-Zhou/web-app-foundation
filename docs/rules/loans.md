@@ -294,7 +294,8 @@ kept is in the [README](README.md).
   refusal, and Take back's, Close's, Give back's and Lost or damaged's
   at a row, names its line, and its lot where one is refused, by their
   ids, so the dialog says it at that row whatever the words say:
-  VITC-1000's refusal is never placed at VITC-100. Raise and hand over
+  VITC-1000's refusal is never placed at VITC-100; where the line it
+  names is not one the dialog shows, at the dialog's top. Raise and hand over
   now has no record yet, so its refusals name none: lots that do not add
   up read "What you chose for {sku} adds up to {sum}, not {quantity}.
   Choose the other {rest}, or lend {sum}.", and a lot of another item
@@ -308,6 +309,7 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal at the dialog’s top where the line it names is not one shown, never nowhere (2nd 20)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line and the lot it refuses by their ids at Take back and Close, and the line at Give back and Lost or damaged here (review 11, 2nd 14)" ·
   [test](../../client/src/loans/close-dialog.test.tsx) "says a refusal at the row its line and lot name, never above, as Hand over and Take back do (review 11, 2nd 14)" ·
   [test](../../client/src/loans/settle-dialog.test.tsx) "says a refusal at the row its line names, never above, as Hand over and Take back do (review 11, 2nd 14)"

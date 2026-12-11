@@ -429,9 +429,10 @@ export function HandOverDialog({
         });
         return null;
       } catch (caught) {
-        // Nothing moved: the shelves read again, the refusal at its line.
+        // Nothing moved: the shelves read again, the refusal at its line
+        // where that line is shown, else at the dialog's top (2nd 20).
         const lineId = lineRefused(caught)?.lineId;
-        if (lineId) {
+        if (lineId && plan.lines.some((line) => line.lineId === lineId)) {
           setLineRefusal({ lineId, message: messageFor(caught) });
           focusLine(lineId);
         }
