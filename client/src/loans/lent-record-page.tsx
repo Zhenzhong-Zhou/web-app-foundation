@@ -66,7 +66,6 @@ import { TakeBackDialog } from './take-back-dialog';
 import { ValueLentAmount } from './value-lent';
 import { holderName, lentPurposeWord, lentStatusWord } from './words';
 
-/** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
 /** The items' figures, heads in the table and labels on a phone's card. */
 const LINE_WORDS = defineMessages({
   quantity: { id: 'inventory.quantity', defaultMessage: 'Quantity' },
@@ -77,6 +76,7 @@ const LINE_WORDS = defineMessages({
   still: { id: 'loans.stillWithThem', defaultMessage: 'Still with them' },
 });
 
+/** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
 const NO_LEND = defineMessages({
   ask: {
     id: 'loans.noLend.ask',

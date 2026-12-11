@@ -280,7 +280,8 @@ export class LentRecordsService {
 
   /**
    * Changes a record while it is to hand over (R2): each field sent
-   * replaces what it has, and lines sent replace every line. Held to the
+   * replaces what it has, and lines sent replace its lines, each sent with
+   * its id changed in place so what its parts name stays (review 2). Held to the
    * rules of a raise, where they can tell: a day expected back changed to
    * one before today, and a partner changed to a retired one, are refused;
    * one kept as it was is not, so a record whose day has passed can still
@@ -1205,9 +1206,9 @@ async function closesOf(
 }
 
 /**
- * Each hand-over undone and since handed over again, the last first
- * (S29a): History alone. The record's own last one, while undone, is on
- * the record itself.
+ * Each hand-over undone, the last first (S29a): History alone, read from
+ * the one table that keeps them (S41a), the record's own columns holding
+ * only the hand-over that stands.
  */
 async function undoneHandOversOf(
   tx: Transaction,
