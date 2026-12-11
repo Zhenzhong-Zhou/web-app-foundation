@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, gt, isNotNull } from 'drizzle-orm';
 
+import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { isUniqueViolation } from '../../database/errors';
 import { addresses, locations, stockLevels } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -332,13 +333,16 @@ export class LocationsService {
 
     if (held && chosen !== null) {
       throw new ConflictException(
-        t(
-          {
-            id: 'locations.parentHoldsStock',
-            defaultMessage:
-              '{name} holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.',
-          },
-          { name: chosen },
+        withCode(
+          t(
+            {
+              id: 'locations.parentHoldsStock',
+              defaultMessage:
+                '{name} holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.',
+            },
+            { name: chosen },
+          ),
+          ERROR_CODES.parentHoldsStock,
         ),
       );
     }

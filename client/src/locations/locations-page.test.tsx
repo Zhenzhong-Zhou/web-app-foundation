@@ -2,10 +2,10 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Location } from '../api/types.gen';
-import { HOLDER_PLACES } from '../test/handlers';
+import { apiError, HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { LocationsPage } from './locations-page';
@@ -59,6 +59,49 @@ describe('LocationsPage', () => {
     ).toHaveTextContent(
       'Richmond will stop holding stock directly. Anything already there has to move to another location first.',
     );
+  });
+
+  // #855's refusal at the field it refuses, focus on it (K10).
+  it('says at Inside that the location chosen holds stock, focus on Inside', async () => {
+    const SHELF: Location = {
+      ...SITE,
+      id: 'loc-shelf',
+      type: 'shelf',
+      name: 'Overflow',
+      code: null,
+    };
+    server.use(
+      http.get('/api/v1/locations', () => HttpResponse.json([SITE, SHELF])),
+      http.patch('/api/v1/locations/loc-shelf', () =>
+        apiError(
+          409,
+          'Richmond (RICH) holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.',
+          'parent_holds_stock',
+        ),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter>
+        <LocationsPage />
+      </MemoryRouter>,
+      { permissions: ['locations.view', 'locations.update'] },
+    );
+    const user = userEvent.setup();
+
+    await user.click(
+      (await screen.findAllByRole('button', { name: 'Edit' }))[1]!,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Overflow' });
+    await user.click(within(dialog).getByRole('combobox', { name: /Inside/ }));
+    await user.click(await screen.findByRole('option', { name: /Richmond/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    const inside = within(dialog).getByRole('combobox', { name: /Inside/ });
+    await vi.waitFor(() => expect(inside).toHaveFocus());
+    expect(inside).toHaveAccessibleDescription(
+      /^Richmond \(RICH\) holds stock, so no location can go inside it\./,
+    );
+    expect(within(dialog).queryByRole('alert')).toBeNull();
   });
 
   // Made by a lent record and kept by it (ADR-099, R1): apart from the

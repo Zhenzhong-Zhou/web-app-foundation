@@ -14,7 +14,8 @@ import { useIntl } from 'react-intl';
 import type { Location } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
-import { api } from '../lib/api';
+import { useFocusRefused } from '../components/use-focus-refused';
+import { api, hasCode } from '../lib/api';
 import { useSubmit } from '../lib/use-submit';
 
 /**
@@ -74,7 +75,7 @@ export function EditLocationDialog({
     isActive: location?.isActive ?? true,
   });
 
-  const { submitting, error, reset, submit } = useSubmit(
+  const { submitting, error, errorCode, reset, submit } = useSubmit(
     async () => {
       close();
       await onSaved();
@@ -86,6 +87,11 @@ export function EditLocationDialog({
       }),
     },
   );
+
+  // Inside names a place that holds stock (#855): said at Inside, the
+  // field it refuses, with focus on it (K10).
+  const insideRefused = hasCode(errorCode, 'parent_holds_stock');
+  useFocusRefused('edit-location-parent', insideRefused);
 
   function close() {
     reset();
@@ -141,7 +147,7 @@ export function EditLocationDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            {error && <FormError message={error} />}
+            {error && !insideRefused && <FormError message={error} />}
 
             <TextField
               id="edit-location-name"
@@ -177,12 +183,21 @@ export function EditLocationDialog({
               select
               fullWidth
               value={form.parentId}
-              onChange={update('parentId')}
-              helperText={intl.formatMessage({
-                id: 'locations.edit.inside.help',
-                defaultMessage:
-                  'Its own descendants are not listed — moving a location inside itself would detach the subtree.',
-              })}
+              onChange={(event) => {
+                // A field's refusal goes once it is changed (#764).
+                if (insideRefused) reset();
+                update('parentId')(event);
+              }}
+              error={insideRefused}
+              helperText={
+                insideRefused
+                  ? error
+                  : intl.formatMessage({
+                      id: 'locations.edit.inside.help',
+                      defaultMessage:
+                        'Its own descendants are not listed — moving a location inside itself would detach the subtree.',
+                    })
+              }
             >
               <MenuItem value="">
                 {intl.formatMessage({

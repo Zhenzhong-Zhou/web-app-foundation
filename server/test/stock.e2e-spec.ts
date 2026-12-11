@@ -559,6 +559,10 @@ describe('Stock (e2e)', () => {
             .send({ parentId: locationId })
             .expect(409);
           expect(body<{ message: string }>(refused).message).toBe(message);
+          // Its code, so Edit says it at Inside, the field it refuses (K10).
+          expect(body<{ code: string }>(refused).code).toBe(
+            'parent_holds_stock',
+          );
         }
       });
 

@@ -7278,9 +7278,11 @@ them: one for each of five partners, and one for our own people.
 - **MC-4639** *(ADR-099, R14; #855)* Edit location names the place
   chosen for Inside when it holds stock. As the demo Owner, on Locations
   press Edit on Shelf 1-B, choose Inside: Shelf 1-A (1A), which holds
-  stock, and press Save: refused, "Shelf 1-A (1A) holds stock, so no
-  location can go inside it. Choose another for Inside, or move its
-  stock to another location first.", and nothing changed. Add inside on
+  stock, and press Save: refused under Inside, in red, with focus on
+  Inside, "Shelf 1-A (1A) holds stock, so no location can go inside it.
+  Choose another for Inside, or move its stock to another location
+  first.", nothing above the fields, and nothing changed; choose another
+  for Inside: the refusal goes (K10). Add inside on
   Shelf 1-A still says the place on the screen holds stock. In
   Français: « Shelf 1-A (1A) contient du stock, donc aucun emplacement
   ne peut y être placé. … »; in 中文: "Shelf 1-A (1A) 存有库存，其中不能再
@@ -10875,3 +10877,5 @@ first.
   holder (review 7, K5): MC-4658 added.
 - 2026-12-10: ADR-099, Raise and hand over now's short shelf says to
   lend less (review 9, K7): MC-4659 added.
+- 2026-12-10: ADR-099, Edit location says #855's refusal at Inside
+  (review 12, K10): MC-4639 changed.

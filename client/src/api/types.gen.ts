@@ -5414,6 +5414,7 @@ export const ErrorCode = {
   SUPPLIER_RETURN_NUMBER_NEEDED: 'supplier_return_number_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
   LOAN_LINE_REFUSED: 'loan_line_refused',
+  PARENT_HOLDS_STOCK: 'parent_holds_stock',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

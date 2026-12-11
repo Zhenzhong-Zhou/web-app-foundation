@@ -251,6 +251,12 @@ export const ERROR_CODES = {
    * finding a code in the message's words.
    */
   loanLineRefused: 'loan_line_refused',
+  /**
+   * Edit location's Inside names a place that holds stock, so nothing can
+   * go inside it (#855): the dialog says the message at Inside, the field
+   * it refuses, with focus on it (ADR-099, review 12, K10).
+   */
+  parentHoldsStock: 'parent_holds_stock',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
