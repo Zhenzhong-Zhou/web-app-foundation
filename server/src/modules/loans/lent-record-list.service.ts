@@ -226,7 +226,7 @@ export class LentRecordListService {
         }),
         nextCursor,
         counts: query.cursor ? null : await countsOf(tx, kept, today),
-        ...(seesCosts
+        ...(seesCosts && query.withoutValue !== 'true'
           ? {
               valueLent: query.cursor
                 ? null

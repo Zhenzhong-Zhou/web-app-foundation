@@ -1,5 +1,5 @@
 import { IntersectionType } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsUUID } from 'class-validator';
+import { IsBooleanString, IsIn, IsOptional, IsUUID } from 'class-validator';
 
 import { IsCalendarDay } from '../../../common/dto/calendar-day';
 import { SearchQueryDto } from '../../../common/dto/search-query.dto';
@@ -67,4 +67,13 @@ export class LentRecordFiltersDto extends SearchQueryDto {
 export class ListLentRecordsDto extends IntersectionType(
   LentRecordFiltersDto,
   SortedPageQueryDto,
-) {}
+) {
+  /**
+   * 'true' for a read that never shows the value lent, as a partner's
+   * page (review 16): its statement is left out, as for a reader without
+   * costs.view.
+   */
+  @IsOptional()
+  @IsBooleanString()
+  withoutValue?: string;
+}

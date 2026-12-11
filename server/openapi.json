@@ -11477,6 +11477,14 @@
         "operationId": "LentRecordsController_listRecords_v1",
         "parameters": [
           {
+            "name": "withoutValue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "search",
             "required": false,
             "in": "query",
@@ -11650,6 +11658,14 @@
       "get": {
         "operationId": "LentRecordsController_exportRecords_v1",
         "parameters": [
+          {
+            "name": "withoutValue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "search",
             "required": false,

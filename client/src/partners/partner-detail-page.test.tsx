@@ -234,10 +234,12 @@ describe('PartnerDetailPage, Lent and borrowed', () => {
     const lentRead = asked.find(
       (url) => url.pathname === '/api/v1/lent-records',
     )!;
+    // Its value lent is never shown here, so never asked (review 16).
     expect(Object.fromEntries(lentRead.searchParams)).toEqual({
       partnerId: 'partner-1',
       status: 'lent',
       limit: '5',
+      withoutValue: 'true',
     });
     const borrowedRead = asked.find(
       (url) => url.pathname === '/api/v1/borrowed-records',

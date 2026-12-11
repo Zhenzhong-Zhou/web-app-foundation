@@ -1344,6 +1344,12 @@ async function buildProbes(
       run: () => lentList.list({}),
     },
     {
+      // For a reader with costs.view (R14, E9; review 16): the total
+      // every first page adds.
+      name: 'lent records: the first page, with the value lent',
+      run: () => lentList.list({}, true),
+    },
+    {
       name: 'lent records: late',
       run: () => lentList.list({ due: 'late' }),
     },

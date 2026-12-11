@@ -10410,6 +10410,7 @@ export type LentRecordsControllerListRecordsV1Data = {
   body?: never;
   path?: never;
   query?: {
+    withoutValue?: string;
     search?: string;
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
@@ -10468,6 +10469,7 @@ export type LentRecordsControllerExportRecordsV1Data = {
   };
   path?: never;
   query?: {
+    withoutValue?: string;
     search?: string;
     due?: 'late' | 'soon';
     status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';

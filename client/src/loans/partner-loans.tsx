@@ -37,6 +37,8 @@ export function PartnerLoans({ partnerId }: { partnerId: string }) {
       partnerId,
       status: 'lent',
       limit: String(SHOWN),
+      // The section shows no value lent, so its statement is not asked.
+      withoutValue: 'true',
     }),
   );
   const borrowed = useResource<BorrowedRecordPage>(

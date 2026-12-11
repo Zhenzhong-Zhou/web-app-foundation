@@ -296,6 +296,17 @@ describe('The value lent, at cost (e2e)', () => {
     expect((await list(none.org.agent)).valueLent).toBeNull();
   });
 
+  it('is left out where the read asks for none, as a partner’s page, which never shows it, though the reader may see costs (review 16)', async () => {
+    const w = await world();
+    await buy(w.s, w.stand, '10', cad('5.00'));
+    await lent(w, w.acme, '4');
+
+    expect((await list(w.org.agent)).valueLent).not.toBeNull();
+    expect(
+      await list(w.org.agent, { partnerId: w.acme, withoutValue: 'true' }),
+    ).not.toHaveProperty('valueLent');
+  });
+
   it('is left out for a reader without costs.view, on the record, the list and Raise and hand over now’s answer (R14, ADR-048)', async () => {
     const w = await world();
     await buy(w.s, w.stand, '10', cad('5.00'));
