@@ -220,9 +220,14 @@ export const handlers = [
  * which would make a test pass while the real message never rendered.
  * `code` for a refusal that carries one (conventions.md, "Error codes").
  */
-export function apiError(status: number, message: string, code?: string) {
+export function apiError(
+  status: number,
+  message: string,
+  code?: string,
+  details?: Record<string, unknown>,
+) {
   return HttpResponse.json(
-    { statusCode: status, message, requestId: 'test-request', code },
+    { statusCode: status, message, requestId: 'test-request', code, details },
     { status },
   );
 }

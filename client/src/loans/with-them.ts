@@ -4,6 +4,7 @@ import type {
   LentRecordLot,
 } from '../api/types.gen';
 import { isZero } from '../lib/decimal';
+import { lineRefused } from './line-refused';
 
 /**
  * One lot of a line still with the holder, or an item without lots: what
@@ -29,16 +30,16 @@ export function rowsWithThem(record: LentRecordDetail): WithThemRow[] {
 }
 
 /**
- * The row a server's refusal names, by its lot's code or else its item's,
- * as Hand over places one: the refusals carry no line id. Null when none.
+ * The row a server's refusal is about, by the line and lot its code
+ * carries (lineRefused, review 11): that lot of that line, else the line's
+ * first row. Null when it names none.
  */
-export function rowNamed(
+export function rowRefused(
   rows: WithThemRow[],
-  message: string,
+  caught: unknown,
 ): WithThemRow | null {
-  return (
-    rows.find((row) => row.lot.lotCode && message.includes(row.lot.lotCode)) ??
-    rows.find((row) => message.includes(row.line.sku)) ??
-    null
-  );
+  const at = lineRefused(caught);
+  if (!at) return null;
+  const ofLine = rows.filter((row) => row.line.id === at.lineId);
+  return ofLine.find((row) => row.lot.lotId === at.lotId) ?? ofLine[0] ?? null;
 }

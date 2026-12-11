@@ -243,6 +243,14 @@ export const ERROR_CODES = {
    * give, and the dialog marks Expires.
    */
   outputExpiryRefused: 'output_expiry_refused',
+  /**
+   * A refusal about one line of a lent or borrowed record (ADR-099, review
+   * 11), at Hand over, Take back, Close, Give back or Lost or damaged:
+   * nothing moved, `details.lineId` is the line, and `details.lotId` the
+   * lot where one is refused, so the dialog says it at that row, never by
+   * finding a code in the message's words.
+   */
+  loanLineRefused: 'loan_line_refused',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -276,7 +284,10 @@ export interface ErrorDetails {
    */
   lotId?: string;
   lotCode?: string;
-  /** The order line a refusal is about (ADR-097, R8, R14). */
+  /**
+   * The line a refusal is about: an order's (ADR-097, R8, R14), or a lent
+   * or borrowed record's (ADR-099, review 11).
+   */
   lineId?: string;
 }
 

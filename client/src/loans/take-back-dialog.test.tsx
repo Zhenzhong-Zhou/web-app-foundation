@@ -196,6 +196,8 @@ describe('TakeBackDialog', () => {
         apiError(
           409,
           'Only 2 of lot VC-0402 are still with them. Take back no more than that.',
+          'loan_line_refused',
+          { lineId: 'line-1', lotId: 'lot-402' },
         ),
       ),
     );

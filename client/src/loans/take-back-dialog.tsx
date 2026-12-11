@@ -28,7 +28,7 @@ import { leavesOf } from '../locations/tree';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
 import { RowHeading } from './row-heading';
-import { rowNamed, rowsWithThem, type WithThemRow } from './with-them';
+import { rowRefused, rowsWithThem, type WithThemRow } from './with-them';
 
 interface Typed {
   quantity: string;
@@ -229,7 +229,7 @@ export function TakeBackDialog({
         });
       } catch (caught) {
         // Nothing moved: the refusal at the row it names, else above.
-        const row = rowNamed(rows, messageFor(caught));
+        const row = rowRefused(rows, caught);
         if (row) {
           fields.refuse(fieldId(row, 'quantity'), messageFor(caught));
           setAtRow(true);

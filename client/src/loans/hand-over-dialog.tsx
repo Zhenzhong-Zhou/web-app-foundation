@@ -56,6 +56,7 @@ import { useSubmit } from '../lib/use-submit';
 import { placesAbove } from '../locations/places-shown';
 import { leavesOf } from '../locations/tree';
 import { rem } from '../theme/rem';
+import { lineRefused } from './line-refused';
 import {
   byHandAt,
   canHandOverAt,
@@ -302,18 +303,6 @@ export function HandOverDialog({
     setByHand(typedFrom(plan.lines));
   }
 
-  /** The line a refusal names, by its code or one of its lots'. */
-  function lineNamed(message: string): string | null {
-    const line = plan?.lines.find(
-      (each) =>
-        message.includes(each.sku) ||
-        each.piles.some(
-          (pile) => pile.lotCode && message.includes(pile.lotCode),
-        ),
-    );
-    return line?.lineId ?? null;
-  }
-
   function focusLine(lineId: string | null) {
     // After the line's words are drawn.
     setTimeout(() => {
@@ -409,10 +398,9 @@ export function HandOverDialog({
         return null;
       } catch (caught) {
         // Nothing moved: the shelves read again, the refusal at its line.
-        const message = messageFor(caught);
-        const lineId = lineNamed(message);
+        const lineId = lineRefused(caught)?.lineId;
         if (lineId) {
-          setLineRefusal({ lineId, message });
+          setLineRefusal({ lineId, message: messageFor(caught) });
           focusLine(lineId);
         }
         void reload();

@@ -7388,6 +7388,14 @@ them: one for each of five partners, and one for our own people.
   then Edit and remove the line: the same refusal. In Français « … ne
   peut pas être retiré : l’historique garde une étape annulée pour cet
   article. … »; in 中文 "… 不能移除：历史里有它已撤回的步骤。…".
+- **MC-4648** *(ADR-099, R3; review 11)* A refusal at the right line,
+  whatever the codes. As the demo Owner, make two items, VITC-100 with
+  10 on a shelf and VITC-1000 with 2, and Lend 5 of the first and 6 of
+  the second. Hand over…: the refusal "Only 2 of VITC-1000 can go from
+  …" shows under VITC-1000's line, focus there, never under VITC-100's.
+  Edit to 2, Hand over, then Take back… 3 of VITC-1000 with the dialog's
+  check passed by a second tab's take-back: the refusal shows at
+  VITC-1000's row.
 
 ## Regressions
 
@@ -10732,3 +10740,5 @@ first.
   (review 1): MC-4646 added.
 - 2026-12-10: ADR-099, Edit keeps a lent or borrowed line by its id, and
   refuses to remove one a step undone names (review 2): MC-4647 added.
+- 2026-12-10: ADR-099, a loans refusal at a row names that row by its
+  ids, never by a code in its words (review 11): MC-4648 added.

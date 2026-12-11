@@ -704,6 +704,83 @@ describe('Lent records handed over (e2e)', () => {
     ).toEqual([]);
   });
 
+  it('names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)', async () => {
+    const w = await world();
+    const short = await item(w.org.agent, 'VITC-100');
+    const long = await item(w.org.agent, 'VITC-1000');
+    await receive(w.org.agent, short, w.shelfA, '10');
+    await receive(w.org.agent, long, w.shelfA, '2');
+    const lines = [
+      { variantId: short, quantity: '5' },
+      { variantId: long, quantity: '6' },
+    ];
+    type Refusal = {
+      code?: string;
+      details?: { lineId?: string; lotId?: string };
+    };
+
+    const record = await raise(w, lines);
+    const shortLine = record.lines.find((one) => one.sku === 'VITC-100')!;
+    const longLine = record.lines.find((one) => one.sku === 'VITC-1000')!;
+    const refused = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(message(refused)).toContain('VITC-1000');
+    expect(body<Refusal>(refused)).toMatchObject({
+      code: 'loan_line_refused',
+      details: { lineId: longLine.id },
+    });
+
+    // Before the record exists, its lines are its items (planNow).
+    const now = await w.org.agent
+      .post('/v1/lent-records/hand-over-now')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 10),
+        lines,
+        fromLocationId: w.main,
+      })
+      .expect(409);
+    expect(body<Refusal>(now)).toMatchObject({
+      code: 'loan_line_refused',
+      details: { lineId: long },
+    });
+
+    // Handed over at 2 of VITC-1000, then too many taken back.
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({
+        lines: [
+          { id: shortLine.id, variantId: short, quantity: '5' },
+          { id: longLine.id, variantId: long, quantity: '2' },
+        ],
+      })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    const over = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: longLine.id,
+            quantity: '3',
+            condition: 'good',
+            toLocationId: w.shelfA,
+          },
+        ],
+      })
+      .expect(409);
+    expect(body<Refusal>(over)).toMatchObject({
+      code: 'loan_line_refused',
+      details: { lineId: longLine.id },
+    });
+  });
+
   it('lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)', async () => {
     const w = await world();
     await receive(w.org.agent, w.bottle, w.quarantine, '2', {

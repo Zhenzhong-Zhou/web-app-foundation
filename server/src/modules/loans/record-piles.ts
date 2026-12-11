@@ -86,14 +86,21 @@ export async function lotNotLent<P extends LinePile>(
 /**
  * The first lot, or item without lots, the piles ask more of than is
  * still with the holder, the piles of one summed, compared in SQL
- * (ADR-025): its code, its lot's and how many are; null when none does.
+ * (ADR-025): its line and lot, its code, its lot's and how many are;
+ * null when none does.
  */
 export async function overWithThem(
   tx: Transaction,
   organizationId: string,
   lentRecordId: string,
   piles: LinePile[],
-): Promise<{ sku: string; lot_code: string | null; still: string } | null> {
+): Promise<{
+  line_id: string;
+  lot_id: string | null;
+  sku: string;
+  lot_code: string | null;
+  still: string;
+} | null> {
   const values = sql.join(
     piles.map(
       (pile) =>
@@ -102,11 +109,13 @@ export async function overWithThem(
     sql`, `,
   );
   const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string | null;
     sku: string;
     lot_code: string | null;
     still: string;
   }>(sql`
-    select l.sku, lt.code as lot_code,
+    select p.line_id, p.lot_id, l.sku, lt.code as lot_code,
       coalesce(f.still, 0)::numeric(18, 4)::text as still
     from (values ${values}) as p(line_id, lot_id, quantity)
     join lent_record_lines l

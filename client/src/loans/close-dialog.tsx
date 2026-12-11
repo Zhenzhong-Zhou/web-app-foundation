@@ -26,7 +26,7 @@ import { useSubmit } from '../lib/use-submit';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
 import { RowHeading } from './row-heading';
-import { rowNamed, rowsWithThem, type WithThemRow } from './with-them';
+import { rowRefused, rowsWithThem, type WithThemRow } from './with-them';
 
 /** The three ends, in the board's order: written off, then handed out. */
 const OUTCOMES: CloseOutcome[] = ['lost', 'damaged', 'handed_out'];
@@ -201,7 +201,7 @@ export function CloseDialog({
         });
       } catch (caught) {
         // Nothing moved: the refusal at the row it names, else above.
-        const row = rowNamed(rows, messageFor(caught));
+        const row = rowRefused(rows, caught);
         if (row) {
           fields.refuse(fieldId(row, 'quantity'), messageFor(caught));
           setAtRow(true);

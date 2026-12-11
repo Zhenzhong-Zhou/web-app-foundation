@@ -28,6 +28,7 @@ import { t } from '../../i18n/translate';
 import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { itemName, namesIn } from '../stock/item-name';
+import { atLine } from './at-line';
 import type {
   BorrowedRecordDayMove,
   BorrowedRecordDetail,
@@ -570,8 +571,12 @@ async function assertStillHere(
   borrowedRecordId: string,
   parts: BorrowedPartDto[],
 ): Promise<void> {
-  const { rows } = await tx.execute<{ said: string; still_here: string }>(sql`
-    select h.said, h.still_here::numeric(18, 4)::text as still_here
+  const { rows } = await tx.execute<{
+    id: string;
+    said: string;
+    still_here: string;
+  }>(sql`
+    select h.id, h.said, h.still_here::numeric(18, 4)::text as still_here
     from (${stillHereOf(organizationId, borrowedRecordId)}) h
     join (values ${sql.join(
       parts.map(
@@ -588,13 +593,16 @@ async function assertStillHere(
   if (!over) return;
   const count = readableQuantity(over.still_here);
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.borrowed.moreThanHere',
-        defaultMessage:
-          'Only {count} of {what} {count, select, 1 {is} other {are}} still here. Choose no more than that.',
-      },
-      { count, what: over.said },
+    atLine(
+      t(
+        {
+          id: 'loans.borrowed.moreThanHere',
+          defaultMessage:
+            'Only {count} of {what} {count, select, 1 {is} other {are}} still here. Choose no more than that.',
+        },
+        { count, what: over.said },
+      ),
+      over.id,
     ),
   );
 }

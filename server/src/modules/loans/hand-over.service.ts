@@ -36,6 +36,7 @@ import {
 } from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
 import { AVAILABLE, SET_APART } from '../stock/usable-stock';
+import { atLine, atLineNamed } from './at-line';
 import type {
   HandOverDetailsDto,
   HandOverDto,
@@ -331,13 +332,21 @@ export class HandOverService {
         // refused by the hand-over as a line not on the record.
         lineId: lineOf.get(pick.lineId) ?? pick.lineId,
       }));
-      return this.handOverWithin(
-        tx,
-        organizationId,
-        raised.id,
-        { ...input, byHand: byHand.length ? byHand : undefined },
-        actorId,
-      );
+      try {
+        return await this.handOverWithin(
+          tx,
+          organizationId,
+          raised.id,
+          { ...input, byHand: byHand.length ? byHand : undefined },
+          actorId,
+        );
+      } catch (caught) {
+        // The dialog names these lines by their items (planNow).
+        throw atLineNamed(
+          caught,
+          new Map(lines.map((line) => [line.id, line.variantId])),
+        );
+      }
     });
     this.handedOver(done, input);
     return { id: done.row.id };
@@ -1396,34 +1405,40 @@ async function proposalShort(
 
   if (proposed.expiresBeforeDue !== null) {
     return new ConflictException(
-      t(
-        {
-          id: 'loans.handOver.tooFewLast',
-          defaultMessage:
-            '{sku}: only {count} of {quantity} last until {due}. Choose the other {rest} by hand.',
-        },
-        {
-          sku: line.sku,
-          count,
-          quantity: readableQuantity(line.quantity),
-          due: calendarDay(expectedBack),
-          rest: readableQuantity(proposed.shortBy ?? '0'),
-        },
+      atLine(
+        t(
+          {
+            id: 'loans.handOver.tooFewLast',
+            defaultMessage:
+              '{sku}: only {count} of {quantity} last until {due}. Choose the other {rest} by hand.',
+          },
+          {
+            sku: line.sku,
+            count,
+            quantity: readableQuantity(line.quantity),
+            due: calendarDay(expectedBack),
+            rest: readableQuantity(proposed.shortBy ?? '0'),
+          },
+        ),
+        line.id,
       ),
     );
   }
   return new ConflictException(
-    t(
-      {
-        id: 'loans.handOver.tooFewThere',
-        defaultMessage:
-          'Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.',
-      },
-      {
-        sku: line.sku,
-        count,
-        place: await placeNamed(tx, organizationId, fromLocationId),
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.handOver.tooFewThere',
+          defaultMessage:
+            'Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.',
+        },
+        {
+          sku: line.sku,
+          count,
+          place: await placeNamed(tx, organizationId, fromLocationId),
+        },
+      ),
+      line.id,
     ),
   );
 }
@@ -1492,13 +1507,17 @@ async function namedTakes(
       : pick.lot_id === null;
     if (!lotRight) {
       throw new BadRequestException(
-        t(
-          {
-            id: 'loans.handOver.lotOfItem',
-            defaultMessage:
-              '{tracked, select, yes {Choose one of the lots of {sku} for each shelf it leaves.} other {{sku} has no lots, so choose its shelves without one.}}',
-          },
-          { sku: line.sku, tracked: line.tracksLots ? 'yes' : 'no' },
+        atLine(
+          t(
+            {
+              id: 'loans.handOver.lotOfItem',
+              defaultMessage:
+                '{tracked, select, yes {Choose one of the lots of {sku} for each shelf it leaves.} other {{sku} has no lots, so choose its shelves without one.}}',
+            },
+            { sku: line.sku, tracked: line.tracksLots ? 'yes' : 'no' },
+          ),
+          line.id,
+          pick.lot_id,
         ),
       );
     }
@@ -1518,11 +1537,12 @@ async function namedTakes(
     picks.some((pick) => pick.lineId === line.id),
   );
   const { rows: off } = await tx.execute<{
+    line_id: string;
     sku: string;
     picked: string;
     quantity: string;
   }>(sql`
-    select l.sku, coalesce(sum(p.quantity), 0)::numeric(18, 4)::text as picked,
+    select l.id as line_id, l.sku, coalesce(sum(p.quantity), 0)::numeric(18, 4)::text as picked,
       l.quantity::text as quantity
     from lent_record_lines l
     left join (values ${values}) as p(line_id, lot_id, location_id, quantity)
@@ -1539,18 +1559,21 @@ async function namedTakes(
   const [notCovered] = off;
   if (notCovered) {
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.handOver.notCovered',
-          defaultMessage:
-            'The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.',
-        },
-        {
-          sku: notCovered.sku,
-          picked: readableQuantity(notCovered.picked),
-          quantity: readableQuantity(notCovered.quantity),
-          number: row.number,
-        },
+      atLine(
+        t(
+          {
+            id: 'loans.handOver.notCovered',
+            defaultMessage:
+              'The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.',
+          },
+          {
+            sku: notCovered.sku,
+            picked: readableQuantity(notCovered.picked),
+            quantity: readableQuantity(notCovered.quantity),
+            number: row.number,
+          },
+        ),
+        notCovered.line_id,
       ),
     );
   }
@@ -1565,19 +1588,29 @@ async function assertShelves(
 ): Promise<void> {
   const short = await shelfShort(tx, organizationId, takes);
   if (!short) return;
+  const take = takeOf(
+    takes,
+    short.sku,
+    (one) =>
+      one.lotCode === short.lot_code && one.locationId === short.location_id,
+  );
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.handOver.shelfShort',
-        defaultMessage:
-          '{place} holds {onHand} of {tracked, select, yes {lot {lot}} other {{sku}}}, not {quantity}. Choose the lots again; nothing moved.',
-      },
-      {
-        ...what(short.sku, short.lot_code),
-        place: await placeNamed(tx, organizationId, short.location_id),
-        onHand: readableQuantity(short.on_hand),
-        quantity: readableQuantity(short.quantity),
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.handOver.shelfShort',
+          defaultMessage:
+            '{place} holds {onHand} of {tracked, select, yes {lot {lot}} other {{sku}}}, not {quantity}. Choose the lots again; nothing moved.',
+        },
+        {
+          ...what(short.sku, short.lot_code),
+          place: await placeNamed(tx, organizationId, short.location_id),
+          onHand: readableQuantity(short.on_hand),
+          quantity: readableQuantity(short.quantity),
+        },
+      ),
+      take.lineId,
+      take.lotId,
     ),
   );
 }
@@ -1595,19 +1628,23 @@ async function assertNotIssued(
   const issued = await issuedInTheWay(tx, organizationId, takes, today);
   if (!issued) return;
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.handOver.issued',
-        defaultMessage:
-          'Only {takeable} of {sku} can go from {place}: {issued} {issued, select, 1 {is} other {are}} issued to run {run}. Choose another shelf, or close the run first.',
-      },
-      {
-        sku: issued.sku,
-        place: await placeNamed(tx, organizationId, issued.location_id),
-        issued: readableQuantity(issued.issued),
-        takeable: readableQuantity(issued.takeable),
-        run: issued.run,
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.handOver.issued',
+          defaultMessage:
+            'Only {takeable} of {sku} can go from {place}: {issued} {issued, select, 1 {is} other {are}} issued to run {run}. Choose another shelf, or close the run first.',
+        },
+        {
+          sku: issued.sku,
+          place: await placeNamed(tx, organizationId, issued.location_id),
+          issued: readableQuantity(issued.issued),
+          takeable: readableQuantity(issued.takeable),
+          run: issued.run,
+        },
+      ),
+      takeOf(takes, issued.sku, (one) => one.locationId === issued.location_id)
+        .lineId,
     ),
   );
 }
@@ -1626,24 +1663,48 @@ async function assertNotHeld(
 ): Promise<void> {
   const held = await heldInTheWay(tx, organizationId, takes, today);
   if (!held) return;
+  // A lot where one alone is in the way.
+  const take = takeOf(
+    takes,
+    held.sku,
+    (one) => held.lots.length === 1 && one.lotCode === held.lots[0],
+  );
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.handOver.held',
-        defaultMessage:
-          'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the record to what can go.}}',
-      },
-      {
-        sku: held.sku,
-        lots: held.lots,
-        tracked: held.lots.length ? 'yes' : 'no',
-        takeable: readableQuantity(held.takeable),
-        held: readableQuantity(held.held),
-        orders: held.orders,
-        count: held.orders.length === 1 ? 'one' : 'other',
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.handOver.held',
+          defaultMessage:
+            'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the record to what can go.}}',
+        },
+        {
+          sku: held.sku,
+          lots: held.lots,
+          tracked: held.lots.length ? 'yes' : 'no',
+          takeable: readableQuantity(held.takeable),
+          held: readableQuantity(held.held),
+          orders: held.orders,
+          count: held.orders.length === 1 ? 'one' : 'other',
+        },
+      ),
+      take.lineId,
+      held.lots.length === 1 ? take.lotId : null,
     ),
   );
+}
+
+/**
+ * The take a shared check's refusal is about, by its code, which is one
+ * line's on a record (R2), and the first that also meets `more`; else that
+ * code's first take. Its line, and its lot, place the refusal (review 11).
+ */
+function takeOf(
+  takes: Take[],
+  sku: string,
+  more: (take: Take) => boolean,
+): Take {
+  const ofCode = takes.filter((take) => take.sku === sku);
+  return ofCode.find(more) ?? ofCode[0];
 }
 
 /**

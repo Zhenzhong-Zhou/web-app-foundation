@@ -33802,7 +33802,8 @@
           "checked_by_needed",
           "checked_by_same_person",
           "supplier_return_number_needed",
-          "output_expiry_refused"
+          "output_expiry_refused",
+          "loan_line_refused"
         ]
       },
       "ApiVocabulary": {

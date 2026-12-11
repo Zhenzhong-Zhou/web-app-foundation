@@ -18,6 +18,7 @@ import { holderPlace } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { StockService } from '../stock/stock.service';
+import { atLine } from './at-line';
 import type { CloseDto, ClosePileDto, UndoCloseDto } from './dto/close.dto';
 import { type Locked, lockRecord } from './hand-over.service';
 import {
@@ -313,13 +314,17 @@ function heldToLine(
   }
   if (pile.outcome !== 'handed_out' && !pile.note) {
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.close.noteNeeded',
-          defaultMessage:
-            'Say what happened to the {outcome, select, lost {lost} other {damaged}} {sku}.',
-        },
-        { sku: line.sku, outcome: pile.outcome },
+      atLine(
+        t(
+          {
+            id: 'loans.close.noteNeeded',
+            defaultMessage:
+              'Say what happened to the {outcome, select, lost {lost} other {damaged}} {sku}.',
+          },
+          { sku: line.sku, outcome: pile.outcome },
+        ),
+        line.id,
+        pile.lotId,
       ),
     );
   }
@@ -339,17 +344,21 @@ async function assertLotsLent(
   const pile = await lotNotLent(tx, organizationId, row.id, piles);
   if (!pile) return;
   throw new BadRequestException(
-    t(
-      {
-        id: 'loans.close.lotOfLine',
-        defaultMessage:
-          '{tracked, select, yes {Say which lot of {sku} will not come back: one of those {number} lent.} other {{sku} has no lots, so close it without one.}}',
-      },
-      {
-        sku: pile.line.sku,
-        number: row.number,
-        tracked: pile.line.tracksLots ? 'yes' : 'no',
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.close.lotOfLine',
+          defaultMessage:
+            '{tracked, select, yes {Say which lot of {sku} will not come back: one of those {number} lent.} other {{sku} has no lots, so close it without one.}}',
+        },
+        {
+          sku: pile.line.sku,
+          number: row.number,
+          tracked: pile.line.tracksLots ? 'yes' : 'no',
+        },
+      ),
+      pile.line.id,
+      pile.lotId,
     ),
   );
 }
@@ -368,18 +377,22 @@ async function assertWithThem(
   if (!over) return;
   const count = readableQuantity(over.still);
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.close.moreThanWithThem',
-        defaultMessage:
-          'Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} still with them. Close no more than that.',
-      },
-      {
-        count,
-        sku: over.sku,
-        lot: over.lot_code ?? '',
-        tracked: over.lot_code ? 'yes' : 'no',
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.close.moreThanWithThem',
+          defaultMessage:
+            'Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} still with them. Close no more than that.',
+        },
+        {
+          count,
+          sku: over.sku,
+          lot: over.lot_code ?? '',
+          tracked: over.lot_code ? 'yes' : 'no',
+        },
+      ),
+      over.line_id,
+      over.lot_id,
     ),
   );
 }

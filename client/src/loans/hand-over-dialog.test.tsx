@@ -643,6 +643,8 @@ describe('HandOverDialog', () => {
         apiError(
           409,
           'Only 4 of VC-0402 can go: 8 are held for SO-000031. Ship that order first, or choose another lot.',
+          'loan_line_refused',
+          { lineId: 'line-1', lotId: 'lot-402' },
         ),
       ),
     );
@@ -663,5 +665,90 @@ describe('HandOverDialog', () => {
       within(dialog).getAllByRole('alert', { name: 'Error' }),
     ).toHaveLength(1);
     await expect.poll(() => reads).toBeGreaterThan(0);
+  });
+
+  it('says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const whole = {
+      shortBy: null,
+      lasting: '40.0000',
+      expiresBeforeDue: null,
+    };
+    const two: LentRecordHandOver = {
+      ...SHORT,
+      lines: [
+        { ...SHORT.lines[0]!, ...whole, piles: [pile({ take: '12.0000' })] },
+        {
+          ...SHORT.lines[0]!,
+          ...whole,
+          lineId: 'line-2',
+          variantId: 'variant-long',
+          sku: 'VITC-1000',
+          quantity: '2.0000',
+          piles: [
+            pile({ lotId: 'lot-900', lotCode: 'VC-0900', take: '2.0000' }),
+          ],
+        },
+      ],
+    };
+    const record = {
+      ...RECORD,
+      lines: [
+        ...RECORD.lines,
+        {
+          id: 'line-2',
+          variantId: 'variant-long',
+          productId: 'product-long',
+          sku: 'VITC-1000',
+          description: 'Vitamin C 1000 mg',
+          quantity: '2.0000',
+        },
+      ],
+    } as unknown as LentRecordDetail;
+    const both = [
+      { lineId: 'line-1', canHandOver: '12.0000', byHand: '12.0000' },
+      { lineId: 'line-2', canHandOver: '2.0000', byHand: '2.0000' },
+    ];
+    renderDialog(
+      two,
+      sent,
+      {
+        lines: [
+          { lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' },
+          { lineId: 'line-2', sku: 'VITC-1000', quantity: '2.0000' },
+        ],
+        places: [
+          place('location-a', '12.0000', {
+            locationName: 'Main Site',
+            type: 'site',
+            lines: both,
+          }),
+        ],
+      },
+      record,
+    );
+    server.use(
+      http.post('/api/v1/lent-records/lr-12/hand-over', () =>
+        apiError(
+          409,
+          'Only 1 of VITC-1000 can go from Main Site. Edit the record to 1 first, or wait for stock.',
+          'loan_line_refused',
+          { lineId: 'line-2' },
+        ),
+      ),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findAllByRole('table');
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+
+    const line = within(dialog).getByRole('heading', {
+      name: /VITC-1000 · 2 to hand over/,
+    });
+    await expect.poll(() => line.matches(':focus')).toBe(true);
+    expect(
+      within(dialog).getAllByRole('alert', { name: 'Error' }),
+    ).toHaveLength(1);
   });
 });

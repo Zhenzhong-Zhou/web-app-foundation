@@ -21,6 +21,7 @@ import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placeNamed, shelfShort } from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
+import { atLine } from './at-line';
 import type {
   TakeBackDto,
   TakeBackPileDto,
@@ -339,12 +340,16 @@ function heldToLine(
   }
   if (pile.condition === 'damaged' && !pile.note) {
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.takeBack.damagedNeedsNote',
-          defaultMessage: 'Say what is wrong with the damaged {sku}.',
-        },
-        { sku: line.sku },
+      atLine(
+        t(
+          {
+            id: 'loans.takeBack.damagedNeedsNote',
+            defaultMessage: 'Say what is wrong with the damaged {sku}.',
+          },
+          { sku: line.sku },
+        ),
+        line.id,
+        pile.lotId,
       ),
     );
   }
@@ -365,17 +370,21 @@ async function assertLotsLent(
   const pile = await lotNotLent(tx, organizationId, row.id, piles);
   if (pile) {
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.takeBack.lotOfLine',
-          defaultMessage:
-            '{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}',
-        },
-        {
-          sku: pile.line.sku,
-          number: row.number,
-          tracked: pile.line.tracksLots ? 'yes' : 'no',
-        },
+      atLine(
+        t(
+          {
+            id: 'loans.takeBack.lotOfLine',
+            defaultMessage:
+              '{tracked, select, yes {Say which lot of {sku} is taken back: one of those {number} lent.} other {{sku} has no lots, so take it back without one.}}',
+          },
+          {
+            sku: pile.line.sku,
+            number: row.number,
+            tracked: pile.line.tracksLots ? 'yes' : 'no',
+          },
+        ),
+        pile.line.id,
+        pile.lotId,
       ),
     );
   }
@@ -396,18 +405,22 @@ async function assertWithThem(
   if (!over) return;
   const count = readableQuantity(over.still);
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.takeBack.moreThanWithThem',
-        defaultMessage:
-          'Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} still with them. Take back no more than that.',
-      },
-      {
-        count,
-        sku: over.sku,
-        lot: over.lot_code ?? '',
-        tracked: over.lot_code ? 'yes' : 'no',
-      },
+    atLine(
+      t(
+        {
+          id: 'loans.takeBack.moreThanWithThem',
+          defaultMessage:
+            'Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} still with them. Take back no more than that.',
+        },
+        {
+          count,
+          sku: over.sku,
+          lot: over.lot_code ?? '',
+          tracked: over.lot_code ? 'yes' : 'no',
+        },
+      ),
+      over.line_id,
+      over.lot_id,
     ),
   );
 }

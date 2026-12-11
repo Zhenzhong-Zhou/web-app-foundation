@@ -5395,6 +5395,7 @@ export const ErrorCode = {
   CHECKED_BY_SAME_PERSON: 'checked_by_same_person',
   SUPPLIER_RETURN_NUMBER_NEEDED: 'supplier_return_number_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
+  LOAN_LINE_REFUSED: 'loan_line_refused',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

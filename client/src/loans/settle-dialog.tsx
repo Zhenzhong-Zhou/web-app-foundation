@@ -29,6 +29,7 @@ import {
 import { useSubmit } from '../lib/use-submit';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
+import { lineRefused } from './line-refused';
 
 /** What the dialog records: goods going home, or lost or damaged here. */
 export type Settling = 'giveBack' | 'lostOrDamaged';
@@ -195,14 +196,10 @@ export function SettleDialog({
         );
       } catch (caught) {
         // Nothing saved: the refusal at the row it names, else above.
-        const message = messageFor(caught);
-        const index = rows.findIndex(
-          (line) =>
-            (line.sku && message.includes(line.sku)) ||
-            message.includes(line.description),
-        );
+        const at = lineRefused(caught);
+        const index = rows.findIndex((line) => line.id === at?.lineId);
         if (index !== -1) {
-          fields.refuse(quantityId(index), message);
+          fields.refuse(quantityId(index), messageFor(caught));
           setAtRow(true);
         }
         throw caught;
