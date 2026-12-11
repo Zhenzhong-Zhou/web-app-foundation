@@ -412,8 +412,12 @@ saved."; once the static site is back, its version file names another
 build, and the tab loads it at its next page. A rollback takes no
 migration back: the older release runs on the newer schema, which
 ADR-081's rule for migrations (add, never take away, in one deploy) keeps
-working. The next push to `main` that passes CI deploys both forward
-again.
+working. Rolled back past goods with another party (ADR-099), the older
+release reads a place that stands for whoever holds goods lent as a site
+of ours that is not available, and would let stock be moved out of it:
+no one moves stock from a place named for a partner or our own people
+until the deploy goes forward again. The next push to `main` that passes
+CI deploys both forward again.
 
 ## Old files after a deploy (ADR-081)
 
