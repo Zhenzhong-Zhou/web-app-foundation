@@ -908,14 +908,15 @@ test('Stock, a lot’s Actions, Move to another lot…: Quantity, the lot it goe
   await expect(actions).toBeFocused();
 
   // From the keyboard alone, from where Cancel left it: the menu, down to
-  // Move to another lot…, its sixth choice (stock.spec.ts lists them).
+  // Move to another lot…, its seventh choice, Lend… since ADR-099
+  // (stock.spec.ts lists them).
   await page.keyboard.press('Enter');
   const choice = page.getByRole('menuitem', {
     name: 'Move to another lot…',
     exact: true,
   });
   await expect(page.getByRole('menuitem').first()).toBeFocused();
-  for (let step = 0; step < 5; step += 1) {
+  for (let step = 0; step < 6; step += 1) {
     await page.keyboard.press('ArrowDown');
   }
   await expect(choice).toBeFocused();

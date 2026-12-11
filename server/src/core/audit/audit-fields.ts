@@ -1,4 +1,8 @@
 import {
+  BORROWED_PURPOSE_WORDS,
+  LENT_PURPOSE_WORDS,
+} from '../../common/lent-record-words';
+import {
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
 } from '../../common/movement-reasons';
@@ -475,6 +479,38 @@ export const AUDIT_FIELDS = {
     name: t({ id: 'audit.field.collectedBy', defaultMessage: 'Collected by' }),
     read: 'text',
   },
+  // What came back damaged on a lent record's take-back (ADR-099, E1),
+  // each code and how many, beside Items.
+  damaged: {
+    name: t({ id: 'audit.field.damaged', defaultMessage: 'Damaged' }),
+    read: 'text',
+  },
+  // What a lent record's close wrote off as lost, or handed out as a
+  // sample (ADR-099, R5), each code and how many, beside Items; damaged
+  // is the field above.
+  lost: {
+    name: t({ id: 'audit.field.lost', defaultMessage: 'Lost' }),
+    read: 'text',
+  },
+  handedOut: {
+    name: t({ id: 'audit.field.handedOut', defaultMessage: 'Handed out' }),
+    read: 'text',
+  },
+  // How many of a code are still with a lent record's holder, put into
+  // the start lot as the code's lot tracking starts (ADR-099, S2a).
+  stillWithThem: {
+    name: t({
+      id: 'audit.field.stillWithThem',
+      defaultMessage: 'Still with them',
+    }),
+    read: 'text',
+  },
+  // Who received goods lent, the name on the signed paper (ADR-099, E4),
+  // as typed, as Picked by is.
+  receivedBy: {
+    name: t({ id: 'audit.field.receivedBy', defaultMessage: 'Received by' }),
+    read: 'text',
+  },
   taxRegistrationNumber: {
     name: t({
       id: 'audit.field.taxRegistrationNumber',
@@ -554,6 +590,42 @@ export const AUDIT_FIELDS = {
   expectedAt: {
     name: t({ id: 'audit.field.expectedAt', defaultMessage: 'Expected' }),
     read: 'day',
+  },
+  // A borrowed record's day to give back (ADR-099, R7).
+  giveBackBy: {
+    name: t({ id: 'audit.field.giveBackBy', defaultMessage: 'Give back by' }),
+    read: 'day',
+  },
+  // The day the owner of borrowed goods lost or damaged here was told
+  // (ADR-099, R7, E6).
+  ownerToldOn: {
+    name: t({
+      id: 'audit.field.ownerToldOn',
+      defaultMessage: 'Owner told on',
+    }),
+    read: 'day',
+  },
+  // A lent record's day expected back (ADR-099, R6).
+  expectedBack: {
+    name: t({
+      id: 'audit.field.expectedBack',
+      defaultMessage: 'Expected back',
+    }),
+    read: 'day',
+  },
+  // Why goods are lent (ADR-099, R2), or borrowed (R7): the two sets'
+  // codes apart but Other, which both say alike.
+  purpose: {
+    name: t({ id: 'audit.field.purpose', defaultMessage: 'Why' }),
+    read: { set: { ...LENT_PURPOSE_WORDS, ...BORROWED_PURPOSE_WORDS } },
+  },
+  // The holder's own number for a lent record, a repair shop's ticket.
+  theirReference: {
+    name: t({
+      id: 'audit.field.theirReference',
+      defaultMessage: 'Their reference',
+    }),
+    read: 'text',
   },
   expiresAt: {
     name: t({ id: 'audit.field.expiresAt', defaultMessage: 'Expires' }),
@@ -1036,6 +1108,18 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // The lent and borrowed series' settings in a numbering change (ADR-099).
+  lentRecord: {
+    name: t({ id: 'audit.field.lentRecord', defaultMessage: 'Lent records' }),
+    read: 'text',
+  },
+  borrowedRecord: {
+    name: t({
+      id: 'audit.field.borrowedRecord',
+      defaultMessage: 'Borrowed records',
+    }),
+    read: 'text',
+  },
   // The supplier's own number for a return to them (ADR-098).
   supplierReturnNumber: {
     name: t({
@@ -1193,6 +1277,21 @@ export const AUDIT_FIELDS = {
   // left (ADR-094, U1).
   toLotId: {
     name: t({ id: 'audit.field.toLotId', defaultMessage: 'To lot' }),
+    read: 'reference',
+  },
+  // The lot a lent record's line asks for, from a lot's page (ADR-099,
+  // S18a).
+  askedLotId: {
+    name: t({ id: 'audit.field.askedLotId', defaultMessage: 'Lot asked for' }),
+    read: 'reference',
+  },
+  // The place a lent record asks its goods to leave from, where Lend…
+  // was opened (ADR-099, S30a).
+  askedLocationId: {
+    name: t({
+      id: 'audit.field.askedLocationId',
+      defaultMessage: 'Place asked for',
+    }),
     read: 'reference',
   },
   actorId: {

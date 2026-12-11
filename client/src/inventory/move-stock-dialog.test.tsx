@@ -30,6 +30,7 @@ const ROW: StockPile = {
   quantity: '12',
   emptiedOn: null,
   issuedToRun: null,
+  lentOn: [],
 };
 
 // stock.takeableSkuTakenHeld, as the server words it, with the demo's codes.
@@ -89,6 +90,7 @@ describe('MoveStockDialog, the pile it moves from', () => {
     code: null,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   }));
 
@@ -148,6 +150,7 @@ describe('MoveStockDialog, moving', () => {
       parentId: null,
       isAvailable,
       isActive: true,
+      holder: null,
       address: null,
     });
     const places = [

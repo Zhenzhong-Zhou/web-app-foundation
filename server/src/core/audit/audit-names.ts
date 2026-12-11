@@ -356,6 +356,90 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.supplierReturnCancelled',
     defaultMessage: 'Supplier return cancelled',
   }),
+  'lent_record.created': t({
+    id: 'audit.action.lentRecordCreated',
+    defaultMessage: 'Lent record raised',
+  }),
+  'lent_record.updated': t({
+    id: 'audit.action.lentRecordUpdated',
+    defaultMessage: 'Lent record changed',
+  }),
+  'lent_record.cancelled': t({
+    id: 'audit.action.lentRecordCancelled',
+    defaultMessage: 'Lent record cancelled',
+  }),
+  'lent_record.handed_over': t({
+    id: 'audit.action.lentRecordHandedOver',
+    defaultMessage: 'Lent record handed over',
+  }),
+  'lent_record.raised_and_handed_over': t({
+    id: 'audit.action.lentRecordRaisedAndHandedOver',
+    defaultMessage: 'Lent record raised and handed over',
+  }),
+  'lent_record.hand_over_undone': t({
+    id: 'audit.action.lentRecordHandOverUndone',
+    defaultMessage: 'Hand-over undone',
+  }),
+  'lent_record.hand_over_updated': t({
+    id: 'audit.action.lentRecordHandOverUpdated',
+    defaultMessage: 'Received by changed',
+  }),
+  'lent_record.taken_back': t({
+    id: 'audit.action.lentRecordTakenBack',
+    defaultMessage: 'Taken back',
+  }),
+  'lent_record.take_back_undone': t({
+    id: 'audit.action.lentRecordTakeBackUndone',
+    defaultMessage: 'Take-back undone',
+  }),
+  'lent_record.lots_started': t({
+    id: 'audit.action.lentRecordLotsStarted',
+    defaultMessage: 'Lot tracking started',
+  }),
+  'lent_record.goods_closed': t({
+    id: 'audit.action.lentRecordGoodsClosed',
+    defaultMessage: 'Closed what will not come back',
+  }),
+  'lent_record.close_undone': t({
+    id: 'audit.action.lentRecordCloseUndone',
+    defaultMessage: 'Close undone',
+  }),
+  'lent_record.day_moved': t({
+    id: 'audit.action.lentRecordDayMoved',
+    defaultMessage: 'Day expected back moved',
+  }),
+  'borrowed_record.created': t({
+    id: 'audit.action.borrowedRecordCreated',
+    defaultMessage: 'Borrowed goods recorded',
+  }),
+  'borrowed_record.given_back': t({
+    id: 'audit.action.borrowedRecordGivenBack',
+    defaultMessage: 'Given back',
+  }),
+  'borrowed_record.lost_or_damaged': t({
+    id: 'audit.action.borrowedRecordLostOrDamaged',
+    defaultMessage: 'Lost or damaged here',
+  }),
+  'borrowed_record.updated': t({
+    id: 'audit.action.borrowedRecordUpdated',
+    defaultMessage: 'Borrowed record changed',
+  }),
+  'borrowed_record.day_moved': t({
+    id: 'audit.action.borrowedRecordDayMoved',
+    defaultMessage: 'Day to give back moved',
+  }),
+  'borrowed_record.cancelled': t({
+    id: 'audit.action.borrowedRecordCancelled',
+    defaultMessage: 'Borrowed record cancelled',
+  }),
+  'borrowed_record.give_back_undone': t({
+    id: 'audit.action.borrowedRecordGiveBackUndone',
+    defaultMessage: 'Give-back undone',
+  }),
+  'borrowed_record.lost_or_damaged_undone': t({
+    id: 'audit.action.borrowedRecordLostOrDamagedUndone',
+    defaultMessage: 'Lost or damaged undone',
+  }),
   'supplier_return.created': t({
     id: 'audit.action.supplierReturnCreated',
     defaultMessage: 'Supplier return raised',
@@ -462,6 +546,14 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
     id: 'audit.type.supplierReturn',
     defaultMessage: 'Supplier return',
   }),
+  lent_record: t({
+    id: 'audit.type.lentRecord',
+    defaultMessage: 'Lent record',
+  }),
+  borrowed_record: t({
+    id: 'audit.type.borrowedRecord',
+    defaultMessage: 'Borrowed record',
+  }),
   organization: t({
     id: 'audit.type.organization',
     defaultMessage: 'Organization',
@@ -500,6 +592,14 @@ export const RESOURCE_TYPE_NAMES: Record<string, Translatable> = {
   supplier_returns: t({
     id: 'audit.type.supplierReturns',
     defaultMessage: 'Returns to suppliers',
+  }),
+  lent_records: t({
+    id: 'audit.type.lentRecords',
+    defaultMessage: 'Lent records',
+  }),
+  borrowed_records: t({
+    id: 'audit.type.borrowedRecords',
+    defaultMessage: 'Borrowed records',
   }),
   inventory: t({ id: 'audit.type.inventory', defaultMessage: 'Inventory' }),
   reorder_points: t({

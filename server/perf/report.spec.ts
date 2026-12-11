@@ -63,6 +63,29 @@ describe('known misses', () => {
       expect(knownMiss.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
+
+  it('holds Take from’s places read as known, #882, through 12 December at up to 600 ms, then fails it (S59a)', () => {
+    const places = scenarios.find(
+      (scenario) => scenario.name === 'GET /lent-records/:id/hand-over/places',
+    );
+    expect(places?.knownMiss).toEqual({
+      issue: '#882',
+      until: '2026-12-12',
+      ceilingMs: 600,
+    });
+    const miss = places!.knownMiss!;
+    // 11 December's p95 at large, then the day after the end date, and
+    // past the ceiling.
+    expect(verdictOf({ p95: 508, errors: 0 }, 300, miss, '2026-12-11')).toBe(
+      'known',
+    );
+    expect(verdictOf({ p95: 508, errors: 0 }, 300, miss, '2026-12-13')).toBe(
+      'fail',
+    );
+    expect(verdictOf({ p95: 601, errors: 0 }, 300, miss, '2026-12-11')).toBe(
+      'fail',
+    );
+  });
 });
 
 describe('verdictLabel', () => {

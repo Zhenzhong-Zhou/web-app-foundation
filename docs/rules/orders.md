@@ -170,10 +170,15 @@ authorization and its credit note are in
 
 - **A purchase says which of our sites it is delivered to:** the one
   site when there is only one, none when someone chose none, and with
-  several none until one is chosen. The purchase order prints the site's
-  address, or the registered address while there is none.
+  several none until one is chosen. A place that stands for whoever holds
+  goods lent is no site of ours, so it is never offered nor counted. The
+  purchase order prints the site's address, or the registered address
+  while there is none.
   [ADR-071](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-october-2026--where-goods-go-and-what-every-page-says) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/orders.e2e-spec.ts) "is the only site when there is one, and chosen among several" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
+  [test](../../client/src/orders/create-order-page.test.tsx) "starts at the one site of our own once goods are lent, offering no place that stands for whoever holds them" ·
   MC-2507 ·
   MC-2509
 - **Only a purchase has one, and only a site of this organization still
@@ -984,19 +989,20 @@ its test and its manual check.
   [test](../../server/test/languages.e2e-spec.ts) "prints a packing slip in the partner pair, else the organization pair, fixed as the box leaves"
 - **In two languages, a label prints in each and its value once, and
   every date reads YYYY-MM-DD,** on the packing slip, the purchase order,
-  the return authorization and the supplier return: "Shipped / 发货日期 2026-11-30", "Carrier
+  the return authorization, the supplier return, Goods on loan and
+  Borrowed goods: "Shipped / 发货日期 2026-11-30", "Carrier
   / 承运商: UPS", "Raised by / 经办人" and the name once, the lots'
   Expires as "2028-07-17". A colon stays only where the first language's
   phrase has one, the first language's way, "承运商 / Carrier：UPS" with
   Chinese first, and a tracking number too long for its line moves to the
   next whole. In one language each prints as before.
   [ADR-054, amended](../adr/0054-languages.md#amendment-december-2026--a-value-printed-once-on-a-document-in-two-languages-747-adr-097) ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the seven once, its dates as YYYY-MM-DD" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "keeps a colon once where the phrase has one, the first language’s way, and none where it has none" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints a sentence as a label and its values, Credits and Voids staying with the label" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "says the shared parts once: the tax number, a tax, the total and the page, Page once in French and English" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "draws the label quieter than its value, and keeps a value whole but what was typed" ·
-  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the seven as before, in English and in Chinese" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each of the nine as before, in English and in Chinese" ·
   MC-R124
 
 ## Orders' list

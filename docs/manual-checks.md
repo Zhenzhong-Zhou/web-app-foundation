@@ -205,6 +205,33 @@ credit note **CN-20418** for 64.80 of the 72.00 expected, "Restocking fee of
 confirmed and not received, so Receive has four tracked lines to take, each
 item already kept in the place its stock sits in (MC-4412).
 
+For goods with another party (ADR-099, R11), the seed reads each back and
+stops if one is gone. **PO-DEMO-20** bought four items of their own, all on
+Main's **Shelf**: the elderberry gummies **GUM-ELD-30**, 300, lot
+**GE-2609**; the vitamin C gummies **GUM-VC-60**, 200, in **GV-2609**, 80,
+expiring in 100 days, and **GV-2611**, 120; and the equipment
+**DISPLAY-STAND**, 6, and **EQ-SEALER-01**, 2. Every lot expires after the
+90 days Expiring soon counts, so its figures stay as they were. Seven lent
+records stand on them: **LN-000001**, 40 gummies and 2 stands with
+**Northside Pharmacy**, due 3 days ago after its day moved once, 25
+gummies back Good and 3 Damaged into Returns, so Partly back, and the only
+lent record late; **LN-000002**, the sealer for repair at **Okanagan
+Capsule Works**, their number **REP-4471**; **LN-000003**, 24 gummies and 2
+stands with Priya, our own people at a trade show booth; **LN-000004**, 24
+of vitamin C for **Harbour Health**, still to hand over, the lot GV-2611
+asked for; **LN-000005**, 20 of GV-2609 with **Granville Island
+Apothecary**, due in 130 days, the lot's day in 100, so Hand over did not
+propose it; **LN-000006**, closed, 10 gummies for **Kitsilano Wellness
+Studio**, 6 back, 3 handed out as samples and 1 lost; and **LN-000007**,
+cancelled, for **Davie Village Pharmacy**. Three borrowed records, in
+words, kept in the Blending room: **BW-000001**, a moisture analyser and
+calibration weights from **Pacific Extracts**, their number **Loan 7731**,
+due 5 days ago, the only borrowed record late; **BW-000002**, a label
+printer and rolls of labels from **Burnaby Herbal Exchange**, its day moved
+once, 2 rolls given back in two parts and 1 lost; and **BW-000003**,
+cancelled, from **Fraser Valley Labels**. Home's two tiles, shown, read
+"4 · 1 late" and "2 · 1 late".
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -3647,8 +3674,9 @@ await fetch(`${api}/v1/files/product-image`, {
   keeps the goods: the box says nothing needs to be sent back, and there
   is no label. Close or cancel one whose goods were coming back and print
   it again: no box points to a label, and there is none.
-- **MC-2512** *(ADR-071)* Every page's foot. On each of the seven
-  documents, the supplier return's (ADR-098) among them, the foot of
+- **MC-2512** *(ADR-071)* Every page's foot. On each of the eight
+  documents, the supplier return's (ADR-098) and Goods on loan
+  (ADR-099) among them, the foot of
   every page says what it is and its number, as Purchase
   order · PO-000045, and Page 1 of 2; for a customer in two languages,
   Page / 页码 1 / 2 (#747). Add lines to an order until its
@@ -4999,13 +5027,13 @@ as [`docs/runbooks/render.md`, "Deploys"](runbooks/render.md#deploys-adr-081), h
   next deploy on, coming back to the Orders tab shows New version beside
   Help (MC-3401), Inventory from the rail loads in full, and Help's foot
   names the commit `/api/health` names (MC-3405). A deploy that raises the
-  API revision, as ADR-098's supplier returns do from 7 to 8, the top
-  bar's search and Recently opened gaining a kind: leave a third tab on
-  Home with Recently opened showing before the push. Back in it once the
-  static site is out, the amber banner asks it to reload (MC-3404);
-  Reload, once: Home, its Recently opened, and the top bar's search
-  finding a supplier return by its number, and no banner, and switching
-  away and back asks nothing more.
+  API revision, as ADR-099's lent records do from 8 to 9, the top
+  bar's search, Recently opened and Movements' document gaining a kind:
+  leave a third tab on Home with Recently opened showing before the
+  push. Back in it once the static site is out, the amber banner asks
+  it to reload (MC-3404); Reload, once: Home, its Recently opened, and
+  the top bar's search finding a lent record by its number, and no
+  banner, and switching away and back asks nothing more.
 - **MC-3425** *(ADR-081)* Deploy by hand. Once merged, since GitHub offers
   Run workflow only for a workflow on the default branch: Actions → Deploy
   → Run workflow, on `main`. Its first step names the commit already live
@@ -6702,6 +6730,872 @@ site, after a deploy that changes the setting, the route or the relay.
   opens with no Expected date; typed whole instead, it opens with it. In
   Français « Saisissez la date en entier, ou laissez-la vide. »; in
   中文 请填写完整的日期，或留空。
+
+## 46. Goods with another party (ADR-099)
+
+The demo's lent records hold goods at a place made for whoever holds
+them: one for each of five partners, and one for our own people.
+
+- **MC-4601** *(ADR-099, R1)* Locations lists the places made for goods
+  lent apart. As the demo Owner, open Locations: below the tree, a
+  heading With others, the line "A lent record makes these places the
+  first time goods go to whoever holds them. Their goods move only on
+  that record, in Lent and borrowed.", and a row for each, "With" its
+  partner's name, and With our own people. None has Edit, Address or Add
+  inside, and none is in the tree above. Edit Main and open Inside:
+  neither is offered. In Français: Chez des tiers, Chez
+  {partner}, Chez notre personnel; in 中文: 在对方处, 在 {partner} 处,
+  在本公司人员处.
+- **MC-4602** *(R1, #631)* No picker offers them; the two filters do,
+  apart. As the demo Owner, open each place picker and find neither
+  "With" place, nor the partner's name alone: Receive stock's Into, a
+  Stock row's Move… To and Count it in, an order's Receive, Ship from,
+  Take a return's Put it in (on the order and on an RMA), New order's
+  and Edit's Deliver to, Raise RMA's and an RMA's Send back to, Plan a
+  run's Made at, Release's Pick components from. Open Stock's Location
+  filter: our places under each warehouse, then With others last, with
+  both. Choose the partner's: the address keeps it, the chip reads "With
+  {partner}", and the line above the list "Showing what is with
+  {partner}. Free and Held count every place, since a sale is not held
+  on a shelf."; Receive stock then opens with Into empty. Movements'
+  Location filter has the same group, its chip "Location: With our own
+  people" once that is chosen.
+- **MC-4603** *(S3a)* A place made for goods lent is no site of our
+  own. Register a new organization, add one site, Main, and lend goods
+  from it to a partner: Raise an order, Buying, and Deliver to still
+  starts at Main, with Not chosen and Main the only choices.
+- **MC-4604** *(S16a)* Home's Lent and borrowed · Lent waits hidden. As
+  the demo Owner, open Customise Home: Lent and borrowed · Lent is listed
+  after Waiting for the supplier, hidden. Show it and press Done: the
+  tile's figure is the list's with Lent chosen, "4 · 1 late" in the demo,
+  LN-000004, still to hand over, not counted; in an organization with
+  nothing lent it reads "Nothing lent". In Français: Prêts et emprunts · Prêté, « Rien de
+  prêté »; in 中文: 借出与借入 · 借出中, 没有借出中的货. Hide it again.
+- **MC-4605** *(R10)* Movements says what a lent record's moves did.
+  With a record handed over, taken back in part, and that take-back
+  undone, open Movements: the hand-over reads Moved: lent, the
+  take-back Moved: taken back, its undo Moved: take-back undone, each
+  From → to naming the holder's place; a close undone reads Corrected:
+  close undone. Export: the Reason column says the same. In 中文: 借出,
+  已取回, 已撤回取回, 已撤回结清.
+- **MC-4606** *(R10, S14a)* The top bar's search, Recently opened and
+  Movements know a lent record. With the demo's LN-000002, lent to
+  Okanagan Capsule Works, the holder's own number REP-4471 kept on it,
+  and LN-000003, lent to our own people: type the first's LN- number in the top bar's search. Under
+  Lent records, the number, Okanagan Capsule Works on its second line, and Show all
+  in Lent and borrowed, which opens the list with the number searched;
+  REP-4471 finds it too, and the second's number has the words
+  saying who of our people holds it. Open the first, then Home:
+  Recently opened's first row reads Okanagan Capsule Works, "LN-… · Lent record",
+  and opens the record. On Movements, the hand-over's For is the
+  record's number, a link to its page. A role without See what is on
+  hand and where finds no lent record. In Français: Bons de prêt, Bon de
+  prêt; in 中文: 借出单.
+- **MC-4607** *(R7, R10, S16a)* The top bar's search, Recently opened
+  and Home know a borrowed record. With the demo's BW-000001, borrowed
+  from Pacific Extracts, its own number Loan 7731 kept on it: type its BW- number in the top
+  bar's search. Under Borrowed records, the number, Pacific Extracts on its
+  second line, and Show all in Lent and borrowed, which opens its
+  Borrowed tab with the number searched; Loan 7731 finds it too. Open it, then
+  Home: Recently opened's first row reads Pacific Extracts, "BW-… · Borrowed
+  record". Open Customise Home: Lent and
+  borrowed · Borrowed is listed after Lent and borrowed · Lent, hidden;
+  shown, its figure is the Borrowed tab's with Borrowed chosen, "2 · 1
+  late" in the demo; in an organization with nothing borrowed it reads
+  "Nothing borrowed". A role
+  without See what is on hand and where finds no borrowed record. In
+  Français: Bons d’emprunt, Bon d’emprunt, Emprunté, « Rien
+  d’emprunté »; in 中文: 借入单, 借入中, 没有借入的货.
+- **MC-4608** *(R9, E5)* Goods on loan, the paper that travels with lent
+  goods, opened by Print on the record's page. As
+  the demo Owner, raise a record for a partner with an address, For a
+  show, with their reference, a contact and a note, an item by lot and
+  one without, and press Print: a new tab opens Goods on loan
+  and its LN- number, the day it was raised and Your reference; From,
+  the organization; Held by, the partner at its address and the
+  contact; Why, For a show; Expected back, the day; each item with its
+  code in grey under it and how many, with its unit, and no lot yet;
+  the note; the boxed line "These goods remain the property of …
+  They are lent, not sold, and are to be given back by the day above.";
+  Handed over by and Received by, each with Name in print, Signature and
+  Date; no price anywhere. Hand it over with Received by typed, and open
+  it again: From names the site the goods left from, at its address, a
+  row for each lot with its expiry and Lent, and the name typed on
+  Received by's line. Take part back, and open it again: Back and Still
+  with you beside each row. A cancelled record reads CANCELLED, with no
+  boxed line and no signing block. Set the partner's documents to 中文
+  then English: each label in both, 借出单 / Goods on loan, 持有方 /
+  Held by, 仍在贵处 / Still with you, each value once, every date like
+  2026-12-05; a record held by our own people prints their words under
+  Held by, in the organization's document language. A role with See
+  what is on hand and where alone opens it; a role without gets a page
+  saying so, with Back to the lent record; an unknown id's page reads
+  "This lent record doesn't exist". In Français: Marchandises prêtées,
+  Prêteur, Détenu par, Retour prévu, Repris, Encore chez vous.
+- **MC-4609** *(R6, R8)* Lent and borrowed lists the records, the
+  longest late first. As the demo Owner, the side menu's Lent and
+  borrowed sits after Returns; a role without See what is on hand and
+  where has none. It opens on Lent: Number, Held by, Why, Still with
+  them, Expected back and Status, a late record's day with "3 days late"
+  in red and, once its day moved, "moved twice" under it; a record part
+  back reads Partly back; one with our own people, "Our own people ·"
+  and their words; one to hand over, "8 each to hand over"; units never
+  added, "5 each, 2 items". The quick filters All, Late, Due back within
+  7 days, To hand over, Lent, Closed and Cancelled each say how many
+  records; press Late: the late ones alone, the address `?status=late`,
+  kept after opening a row and pressing Back, the row in view. Search an
+  item's code, a lot or the holder; choose Raised's days: a chip
+  "Raised: …", its × clears it. Export downloads what the filters keep.
+  Under the list, "2 records", or "Showing 25 of 40 records" with Show
+  25 more. Choose Borrowed: the filters are left behind; From, Why,
+  Still here, Give back by and Status, its quick filters Late and Due to
+  give back within 7 days. With nothing lent: "Nothing is lent yet.
+  When goods go to a customer, a show or a repair shop, record them
+  here, and you will see what is late."; a filter with none, "No lent
+  records match: Late." and Clear filters. At 390 px each record is a
+  card, the filters behind Filters. In Français: Prêts et emprunts,
+  Prêtés, Empruntés, Détenu par, Encore chez eux, « 3 jours de
+  retard »; in 中文: 借出与借入, 借出, 借入, 持有方, 仍在对方处, 逾期
+  3 天, 已改期 2 次, 7 天内应取回.
+- **MC-4610** *(R6, S16a)* Home's panel of what is late counts late
+  lent and borrowed records. With a lent record late and a borrowed
+  record late, open Home: the red panel reads "1 lent record late back"
+  and "1 borrowed record late to give back", each its own line; the
+  first opens Lent and borrowed with Late chosen, the second its
+  Borrowed tab with Late chosen, and Back returns Home. Show both tiles
+  in Customise Home: they read "4 · 1 late" and "2 · 1 late" in the demo,
+  and each opens its tab with its status chosen. Hide them again: under the panel, "Lent and borrowed ·
+  Lent is hidden; its 1 late record still shows here", and the same for
+  Borrowed. In 中文: 1 张逾期未取回的借出单, 1 张逾期未归还的借入单.
+- **MC-4611** *(R2; ADR-099's table, rows 1 to 5)* Lend raises a record
+  of items and quantities, and nothing moves. As the demo Owner, open
+  Lent and borrowed and press Lend…: the dialog opens with focus on Held
+  by's first choice, A customer or supplier; Escape returns focus to
+  Lend…. Choose a customer, For a show, a day ten days ahead ("In 10
+  days" under it), a contact and an item: Free now beside it reads
+  Stock's Free for that item. Type more than that: one amber line, "Only
+  … are free now. It can still be raised: what is on the shelf at
+  hand-over decides." Press Raise: the record's page opens with focus on
+  its LN- number, the message "Raised LN-…. Nothing has moved yet.",
+  and Stock's figures for the item are unchanged. Press Lend… again and
+  press Raise with nothing chosen, a day already past and the same item
+  on two lines: "Choose who holds the goods." under the customer, with
+  focus there; "Choose today or a later day." under Expected back; "… is
+  on this record already. Put all of it on one line." under the second
+  item; nothing raised. A retired partner is not offered. Choose "Our
+  own people, at a show or on the road": Who and where, required, in
+  its place. In Stock, a code opened, a row's Actions offers Lend…
+  after Move…, and a lot's page has Lend…: each opens the dialog with
+  the item filled in, Cancel returning to the row or the button. A role
+  without Move stock sees no Lend…; the list's empty state says "Your
+  role does not include lending goods." and whom to ask. In Français:
+  Prêter…, Un client ou un fournisseur, Libre maintenant, Établir; in
+  中文: 借出…, 客户或供应商, 当前可分配, 开借出单.
+- **MC-4612** *(R2, R3, R8)* A lent record's page. To hand over: its
+  number with To hand over, the holder as a link to the partner, why and
+  who raised it when; Held by, Why, Expected back, Contact and Their
+  reference; each item with how many and Free now, "More than is free
+  now" where it is; History, "Raised · …"; History, Print, Cancel
+  record, Edit and Hand over…. Edit opens the Lend dialog with the
+  record's fields, "Edit LN-…", and saves them. Cancel record asks
+  "Cancel LN-…?", Keep the record or Cancel record; cancelled, the page
+  reads Cancelled with no Print. Handed over: Lent, and once past its
+  day "3 days late" beside the number as on the list; Handed over with
+  the day and who, Received by with Change, which corrects it; each lot
+  a row with its expiry, Lent, Back, Closed and Still with them, a lot
+  that expires before the day back with the amber chip "Expires before
+  it is due back"; History newest first, each day moved with its
+  reason, each take-back and close. A role with See what is on hand and
+  where alone sees no Edit, Cancel or Hand over…, and "Your role does
+  not include lending goods or handing them over." with whom to ask. An
+  unknown id reads "This lent record doesn't exist" with a link to Lent
+  and borrowed. In 中文: 待交出, 持有方, 预计取回日, 接收人, 历史.
+- **MC-4613** *(R3, S6a, S8a, S11a, S27a, S32a, S34a, E3, E4; the
+  table's rows 6 to 8)* Hand over chooses the lots and shelves. On a
+  record to hand over, press Hand over…: focus on Take from, the place
+  that hands over the most chosen already, its lots proposed, with no
+  grey bars once it has opened; open Take from: only the places that
+  hold some of the record, each with "{item} {count} of {quantity}" for
+  what it can hand over, the first "· hands over the most"; of two that
+  hand over as much, the shelf before its site; a site read "… · whole
+  site" where two or more shelves inside it hold some; then under By
+  hand only a place holding only expired lots, or lots that do not last
+  until the day back, and a place not available as "… (not available)",
+  each "{item} {count}, by hand only"; and under the list "Only places
+  that hold these goods are listed. {count} others hold none."; Escape
+  returns focus to Hand over…. Lend an item no place
+  holds and press Hand over…: "Nothing on this record can be handed
+  over: no place holds any of it.", no list and Hand over off. Take
+  from's label shows whole, not cut at the dialog's top. Each line
+  lists the lots proposed, earliest expiry first, with their shelf, On
+  the shelf and Take; a lot that expires before the day expected back
+  reads "Not proposed: … expires …, before it is due back on ….", an
+  expired lot "Not proposed: … has expired. …". Where too few last:
+  "Only 5 of 12 last until …. Choose the other 7 by hand.", and Hand
+  over is refused at that line, focus on it, nothing moved. Press Choose
+  the lots by hand: Ship's lot table, every lot there, expired ones
+  too; type a quantity for a lot that expires before the day back: one
+  amber line, "… expires on …, before it is due back on …. It can still
+  go." Type Received by and press Hand over: the page reads Lent, focus
+  on its number, "Handed over LN-…. The goods are now with …."; Stock
+  shows the shelf lower and the holder's place higher, On hand
+  unchanged. With stock held for a confirmed sale, Hand over is refused
+  under the line it names, saying how many can go and the order in the
+  way, nothing moved. Print the paper opens Goods on loan in a new tab.
+  In 中文: 交出…, 从哪里取货, · 可交出最多, 可交出 …，共 …, （不可发货）,
+  手动选择批次, 未建议：… 有效期至 …，早于预计取回日 …。, 取回前过期.
+- **MC-4614** *(R4, E1; the table's rows 10 to 12)* Take back records
+  what is back. On a lent record, press Take back…: a row for each lot
+  still with the holder, "… · lot … · 4 still with them", focus on the
+  first "How many are back"; Escape returns focus to Take back…. Type
+  more than is still with them and press Take back: "Only 4 are still
+  with them. Take back no more than that." under it, with focus there,
+  nothing moved. Type 3 and choose Damaged: Put it changes to the place
+  marked not available, "Not available, so it cannot be shipped by
+  mistake.", and What is wrong is required. Leave another row empty and
+  press Take back: the page reads Partly back with focus on its number,
+  "Taken back on LN-….", Back and Still with them changed, History
+  "Took back 3 of …, damaged"; Stock shows the 3 at that place and the
+  holder's place lower, On hand unchanged. Take back the rest: the
+  record reads Closed. In 中文: 取回…, 这次取回多少, 完好, 损坏, 放到.
+- **MC-4615** *(R3, R4, E11; the table's rows 9 and 13)* The undos,
+  under More. On a lent record partly back, press More: Move the day…,
+  Close what will not come back…, Undo the last take-back with its day
+  and what it moved beneath it, and Undo hand-over greyed, "Not once
+  goods are back", still reached by the arrow keys. Choose Undo the last
+  take-back: it asks Why first; Undo with nothing typed says "Say why it
+  is undone." under it. Type a reason and undo: the page's figures read
+  as before the take-back, focus on its number, "Take-back undone. The
+  goods are with … again." On a record lent with nothing back, Undo
+  hand-over asks Why, and the record reads To hand over with each lot on
+  its shelf again. In 中文: 更多, 撤回上次取回, 撤回交出,
+  已有货取回后不能撤回.
+- **MC-4616** *(R5; the table's rows 14 and 15)* Close what will not
+  come back. As the demo Owner, on a lent record, More, then Close what
+  will not come back…: a row for each lot still with the holder, focus
+  on the first quantity; Escape returns focus to More. Type 1 and press
+  Close: "Choose what happened to it."; choose Lost, written off: "Say
+  what happened, such as “Lost in transit”." under What happened.
+  Type it and close: the page reads Closed 1 on that lot, focus on its
+  number; Stock's On hand and Stock value fall by 1 at its cost;
+  Movements names the record. More, then Undo the last close, with a
+  reason: the 1 is with the holder again and Stock value as before.
+  Handed out, as a sample needs no note. A role with Move stock but not
+  Correct counts sees no Close and no Undo the last close, and "Your
+  role does not include closing goods that will not come back." with
+  whom to ask; one with See what is on hand alone sees neither Take
+  back… nor More, and "Your role does not include taking goods back or
+  moving their day." In 中文: 结清未取回的…, 丢失，核销, 已送出，作为样品,
+  撤回上次结清.
+- **MC-4617** *(R6, S12a; the table's row 16)* Move the day. On a lent
+  record with a lot that expires in a few weeks, More, then Move the
+  day…: focus on New day expected back, "Expected back on … until now."
+  under it. Choose a day after the lot's expiry: at once one amber line,
+  "… expires on …, before the new day back, ….", and nothing refused.
+  Press Move the day with no Why: "Say why the day moves, …" under it;
+  type one and save: the page's Expected back reads the new day, "moved
+  once" under it, the late chip read again, History "Expected back
+  moved from … to …: “…”". A day already past or the day it has is
+  refused under the day. In 中文: 改期…, 新的预计取回日, 有效期至 …，早于新的预计取回日 ….
+- **MC-4618** *(R7, A6, E6; the table's rows 21 and 22)* Record
+  borrowed goods. On Lent and borrowed's Borrowed tab, press Record
+  borrowed goods…: focus on From; Escape returns focus to the button.
+  Press Record with nothing typed: "Choose whose goods they are.", "Choose
+  why the goods are here." and "Choose the day to give the goods back."
+  each under its field, focus on From, nothing saved. A retired partner
+  is not offered. Choose a supplier, To use, a day next month; type
+  "Moisture analyser, model MA-50" under What, 1, and "SN 48-2231" under
+  Lot or serial; Kept at offers our own places, none made for goods lent.
+  Add another line, choose An item of yours and an item, and 2. Record:
+  the record's page opens at its BW- number, "Recorded BW-…. Nothing has
+  entered stock."; Stock's On hand and Stock value for that item are as
+  before. The browser's Back returns to the list. A role with See what is
+  on hand alone sees no Record borrowed goods…, and, while nothing is
+  borrowed, "Your role does not include recording borrowed goods." with
+  whom to ask. In 中文: 登记借入…, 出借方, 存放位置, 批次或序列号, 到货时的状况.
+- **MC-4619** *(R7; the table's row 23)* A borrowed record's page and
+  Give back. Open the record from MC-4618: its number, Borrowed, the
+  owner as a link, why and who recorded it; Give back by, Condition on
+  arrival, Their reference and Contact; the table "What, Borrowed, Given
+  back, Lost or damaged, Still here", "SN 48-2231 · kept at Main › …"
+  under the analyser, and "Not yours: not in Stock, On hand or Stock
+  value." Press Give back…: a row for each line still here, focus on the
+  first "How many go back". Type 3 on the item's row and press Give back:
+  "Only 2 are still here. Choose no more than that." under it, nothing
+  saved. Type 1: the page reads Given back 1, focus on its number,
+  History "Gave back 1 of …". Give back the rest: the record reads
+  Closed, and Give back… is gone. A record past its day reads "… days
+  late" in its header. In 中文: 归还…, 这次归还多少, 已归还, 仍在我方.
+- **MC-4620** *(R7, E6, A3; the table's row 24)* Lost or damaged here.
+  As the demo Owner, on a borrowed record, More, then Lost or damaged
+  here…: a row for each line still here, focus on the first How many.
+  Type 1 and press Save: "Say what happened, …" under What happened and
+  "Choose the day … was told." under Owner told on, nothing saved; a day
+  after today is refused too. Type what happened and today: the page
+  reads Lost or damaged 1, History "Lost or damaged here, 1 of …: “…”;
+  owner told …". A role with Move stock but not Correct counts sees no
+  Lost or damaged here… under More, and "Your role does not include
+  recording borrowed goods lost or damaged here." with whom to ask; one with See what is on hand alone
+  sees no Give back… either, and "Your role does not include giving
+  borrowed goods back." In 中文: 在我方丢失或损坏…, 发生了什么, 告知物主的日期.
+- **MC-4621** *(R10, D3a, S5a, F61; #646)* Stock reads lent goods as
+  with the holder. As the demo Owner, with a record lent to a partner,
+  open Stock and the lent item's row: under On hand on a phone, and on
+  its Where it stands, "… not usable: …, … lent", each part with its
+  quantity. Open its places: the holder's reads "With {partner}", "Lent
+  on LN-…" beneath it as a link to the record, never "Not usable: a
+  place not available"; its lots' button reads "… show the lots with
+  {partner}, lent on LN-…", and each lot's row has no Actions but "Take
+  it back on LN-… first", the number a link to the record unless the
+  row's own "Lent on LN-…" links it already: one link to a record a row.
+  The Lot view and the item's By place and lot read the
+  same; our own people's place reads "With our own people" and "LN-… ·
+  {who and where}". Edit lot details on that lot, from another place's
+  row: "… with {partner}, lent on LN-…", never "at With …". In 中文: 在
+  {partner} 处, 借出单 LN-…, 请先在 LN-… 上取回, 借出中.
+- **MC-4622** *(R10)* A recall finds who holds a lent lot. Open a lent
+  lot's page: Where it is now reads "With {partner}", "Lent on LN-…" as a
+  link, and "Contact on LN-…: {contact}" where the record keeps one.
+- **MC-4623** *(S4a, S7a)* Reorder names lent stock it leaves out. The
+  demo has no reorder point on a lent item: on Inventory's Reorder press
+  Add reorder point for GUM-VC-60, lent on LN-000005, and save any point.
+  Open Reorder and the item's row: beside "… left out as expired", "… left out as lent, the first due
+  back {day}"; with that day past, "… left out as lent, late back since
+  {day}". Its Usable and Position are as before the loan's day changed.
+  In 中文: 已排除借出库存 …，最早预计 … 取回; 已排除借出库存 …，自 … 起逾期未取回.
+- **MC-4624** *(S5a)* A lot that expires while lent is still expired
+  stock. With the demo's record whose lot expires before its day back,
+  once that lot has expired: Home's Expiring soon counts it among the
+  expired, Stock's Expired lists the item, and its lot's row, With
+  {partner}, says "Take it back on LN-… first", the number a link to
+  the record, with no Actions (review 37).
+- **MC-4625** *(S2a, F61)* Start tracking lots names goods lent. On an
+  item not tracked by lot with some lent, open Start tracking lots…:
+  each place "… at {place}", the holder's "… with {partner}, lent on
+  LN-…", and "The goods lent on LN-… go into it too, and each record
+  will name the lot." Cancel. In 中文: 借出单 LN-… 上的货也放进这个批次，单上记为该批次。
+- **MC-4626** *(R10)* Movements and the top bar find a lent record. In
+  Movements' Find an item, lot or order, type a lent record's number:
+  under Lent records, "LN-… · {holder} · Lent"; choose it: the chip
+  "Lent record: LN-…", only its moves, In and Out. Choose the holder's
+  place in Location with one item chosen: "In, Out and Balance count
+  what is with {partner} alone." The top bar's search says a lent or
+  borrowed record's status after its holder. Settings, Numbering lists
+  Lent records (LN-) and Borrowed records (BW-) after Supplier returns.
+- **MC-4627** *(R10; #307's 21)* A partner holding goods is not retired.
+  On a partner with a record lent to it, Edit, turn off In use and Save:
+  "{partner} still holds goods lent on LN-…: take them back, or close
+  what will not come back, on each record. Then retire {partner}.", the
+  partner still in use; with a borrowed record from it too, the message
+  names that record as well. Take the goods back and give theirs back:
+  it retires.
+- **MC-4628** *(D7a, S18a)* Lend… from a lot's page asks for that lot,
+  and Hand over proposes it first. As the demo Owner, open a lot that
+  holds 5 at a site while another lot of the same item expires sooner,
+  and press Lend…: the item is filled in and "Asked for: lot …" stands
+  under its line. Choose a customer, why, a day and 8, and Raise: the
+  record's line says "Asked for: lot …" and the lot still holds its 5.
+  Press Hand over…: that lot is first, "· asked for" beside it, taking
+  5, the other lot 3, and one grey line "…, asked for, has only 5 at ….
+  The other 3 are proposed from other lots."; Hand over moves both. With
+  a lot whose day is before the day back, it is proposed all the same
+  with the amber line "… expires on …, before it is due back on …. It
+  can still go."; choosing Take from where the lot is not, the usual
+  proposal and "…, asked for, is no longer at …. The lots above are
+  proposed in its place." Edit a record to hand over and press Remove
+  beside the lot asked for, then Save: the line no longer asks for it.
+  In Français: Lot demandé, · demandé, Retirer; in 中文: 指定批次,
+  · 指定, 移除.
+- **MC-4629** *(R7; S19a; the v5 board's part ③)* A borrowed record's
+  Edit…. As the demo Owner, on a borrowed record with nothing given
+  back, More: Edit…, Move the day…, Lost or damaged here… and Cancel
+  record…. Choose Edit…: "Edit BW-…", every field filled in but Give
+  back by, which is not there. Change the owner, a line's How many and
+  add a line, and Save: "Borrowed record saved.", the page reads the
+  change, focus on its number. Give back 1, then Edit… again: one line
+  says only the contact, their reference and the note can change, and
+  only those three are there, focus on Their reference; change the note
+  and Save. Give back the rest: More offers no Edit…. In 中文: 修改…,
+  借入单已保存。
+- **MC-4630** *(R7, E8; S19a)* Move the day… and Cancel record… on a
+  borrowed record. On a borrowed record late to give back, More, then
+  Move the day…: focus on New day to give back, "To give back by …
+  until now." under it. Press Move the day with nothing: "Choose the
+  new day to give back." and "Say why the day moves, …", nothing saved;
+  choose a day next week and a why, and save: the late chip goes, "moved
+  once" under Give back by, History "Give back by moved from … to …:
+  “…”", and Home's Borrowed tile and the tab's Late each count one less.
+  With something given back, More shows Cancel record… greyed, "Not
+  after anything is given back", and pressing it does nothing. Undo
+  that give-back (MC-4631), then Cancel record…: "Cancel BW-…?"; press
+  Cancel record with no Why: "Say why it is cancelled.", nothing saved;
+  type one: the record reads Cancelled, History "Cancelled: “…”", no
+  Give back… and no More, and the Borrowed tab lists it under Cancelled.
+  In 中文: 改期…, 新的应归还日, 取消借入单…, 已有归还后不能取消.
+- **MC-4631** *(R7; S19a)* The borrowed record's two undos. On a
+  borrowed record with two give-backs and one part lost or damaged,
+  More: "Undo the last give-back" with the last give-back's day and what
+  under it, and "Undo lost or damaged" with its own. Choose Undo the last
+  give-back and press it with no Why: "Say why it is undone.", nothing
+  saved; type one: Given back and Still here read as before it, History
+  "Give-back undone, …: “…”", focus on the record's number, and More now
+  names the give-back before it. On a record closed by its last
+  give-back, the undo reads it Borrowed again and it is back on Home's
+  Borrowed tile. Undo lost or damaged reads Lost or damaged as before
+  it. A role with Move stock but not Correct counts sees no Undo lost or
+  damaged. In 中文: 撤回上次归还, 撤回丢失或损坏, 已撤回归还.
+- **MC-4632** *(ADR-099, R11)* Help for Lent and borrowed, and the
+  lines in Inventory's guide. As the demo Owner, open Lent and borrowed
+  and press Help: its own guide, Lent and borrowed, opens, naming Lent
+  and Borrowed in its first paragraph, with Lend goods, Hand over, Take
+  goods back, Close what will not come back, Move the day, and late,
+  Undo, Borrowed goods, Read the list, What other screens say, Words
+  you'll meet and If something is refused. Every word in bold is on the
+  screen under that name: Lend…, Held by, Customer or supplier, Who and
+  where, To try or use, Expected back, Free now, Raise, Hand over…, Take
+  from, Choose the lots by hand, Received by, Take back…, Condition,
+  Close what will not come back…, Lost, written off, Move the day…,
+  Undo hand-over, Record borrowed goods…, Give back…, Lost or damaged
+  here…, Owner told on, Late. Press its links:
+  Inventory, Locations, Trace a lot and Partners open at their guides.
+  With nothing lent, and then with nothing borrowed, as a new
+  organization, each empty state has Learn more beside its button: the
+  first opens Help at Lend goods, the second at Borrowed goods. On
+  Inventory, Help's Read the stock says goods lent read With the holder
+  and their row has no actions, only a line naming the record to take
+  them back on, a link to it; Move, ship or correct
+  lists Lend… in a place's and a lot's row and what it does; Reorder
+  points says an item may turn low while its goods are out and the row
+  says how many it left out as lent; If something is refused says goods
+  lent move only on their record. In Français the guides are Prêts et
+  emprunts and Inventaire, with a no-break space before each colon; in
+  中文 借出与借入 and 库存. Read the glossary's Lent and borrowed section
+  against each language's page: 借出单 and 借入单, 取回 for lent goods
+  and 归还 for borrowed, never 收回, and 预计取回日 and 应归还日 for the
+  days, never 到期.
+- **MC-4633** *(ADR-099, Q4b, R14)* Raise and hand over now, one save.
+  As the demo Owner, open Lent and borrowed and press Lend…; press Raise
+  and hand over now with nothing chosen: "Choose who holds the goods."
+  under the customer, as Raise says it, and nothing else happens.
+  Choose a customer, For a show, a day ten days ahead and an item with
+  stock at the one site, and press Raise and hand over now again: the
+  dialog reads Raise and hand over now, with focus on Take from, the
+  site already chosen, each line named by its item with the lots
+  proposed earliest expiry first, Choose the lots by hand, Received by,
+  and no Print the paper. Press Cancel: the Lend dialog is back with
+  every field as typed. Press Raise and hand over now, type Received
+  by and press Hand over: the record's page opens reading Lent, its
+  lots and Received by on it, the message "Handed over LN-…. The goods
+  are now with …", and Stock reads the item With the customer. In the
+  Activity log the record has one line, "Lent record raised and handed
+  over". Lend again with more than the site holds and press Hand over:
+  it is refused at the line, and the Lent tab shows no new record; the
+  next record raised takes the number the refused one would have. In
+  Français: Établir et remettre maintenant; in 中文: 开单并立即交出.
+- **MC-4634** *(ADR-099, R14; S22a)* A partner's page lists what it
+  holds of ours and what of theirs is here. As the demo Owner, open
+  Partners, then Northside Pharmacy: after Contacts and before Price
+  lists, a section Lent and borrowed, with Lent to them · 1 and
+  LN-000001 as the list's card draws it, its number, Northside
+  Pharmacy, Partly back, To try or use, what is still with them, and
+  the day expected back, 3 days late, moved once; no Borrowed from them.
+  Press LN-000001: its page; press the browser's Back: Northside's page,
+  focus on LN-000001. Press See all in Lent and borrowed: the Lent tab,
+  Lent chosen, the chip "Held by: Northside Pharmacy" under the filters
+  and one record, as many as the heading counted; press Back at the
+  top: Northside's page again. Open Pacific Extracts: Borrowed from them
+  · 1, BW-000001 with 5 days late, and its See all opens the Borrowed
+  tab with Borrowed chosen and the chip "From: Pacific Extracts". Open
+  Harbour Health, whose record is still to hand over: Lent to them · 1,
+  its card with its To hand over chip, and See all opens the list for
+  Harbour Health with All chosen (review 22). Open Kitsilano Wellness
+  Studio, whose record is closed: no section. At 1440 px a card is at
+  most about 480 px wide, each value near its label (K19). As a
+  member whose role sees partners and not stock: no section on any. In
+  Français: Prêts et emprunts, Prêtés à ce partenaire, Empruntés à ce
+  partenaire, Tout voir dans Prêts et emprunts; in 中文: 借出与借入,
+  借给对方, 向对方借入, 在“借出与借入”中查看全部.
+- **MC-4635** *(S22a)* The list kept to one partner. From MC-4634's See
+  all, on the Lent tab with "Held by: Northside Pharmacy": choose All:
+  Northside's records alone, each quick filter counting them; press
+  Export: the file holds Northside's records alone. Choose Closed:
+  "No lent records match: Held by: Northside Pharmacy and Closed.";
+  press Clear filters: every record, and the address has no partnerId.
+  From See all again, remove the chip by its ×: every lent record, Lent
+  still chosen, and focus on the page's heading. On the Borrowed tab
+  the chip reads "From: Pacific Extracts" the same way. In Français:
+  « Détenu par : Northside Pharmacy », « Prêteur : … »; in 中文:
+  持有方：…, 出借方：….
+- **MC-4636** *(ADR-099, R14)* Borrowed goods, the paper that goes back
+  with borrowed goods, opened by Print on the record's page. As the demo
+  Owner, open Lent and borrowed, Borrowed, then BW-000001 from Pacific
+  Extracts, and press Print: a new tab opens Borrowed goods and
+  BW-000001, the day it was recorded and Your reference Loan 7731; From,
+  Pacific Extracts at its address and the contact, Sam Okafor; Held by,
+  the organization at the Blending room's site; Why, To use; Give back
+  by, the day; Condition on arrival, as typed; a row for the moisture
+  analyser with SN 48-2231 under Lot or serial and one for the
+  calibration weights, each with Borrowed 1 and no unit; the boxed line
+  "These goods remain the property of Pacific Extracts. They are lent to
+  …, not sold, and are to be given back by the day above."; Given back
+  by and Received by, each with Name in print, Signature and Date; no
+  price anywhere. Download PDF saves BW-000001.pdf. Open BW-000002 from
+  Burnaby Herbal Exchange and print it: Given back and Still with us
+  beside each row, the labels 4 borrowed, 2 given back, 1 still with us,
+  the lost roll neither, and nothing of what happened to it. BW-000003,
+  cancelled, offers no Print, and its address /api/v1/borrowed-records/…
+  /pdf reads CANCELLED, with no boxed line and no signing block. Set
+  Pacific Extracts' documents to 中文 then English: each label in both,
+  借入单 / Borrowed goods, 借出方 / From, 仍在我方 / Still with us, 归还人
+  / Given back by, each value once, every date like 2026-12-05. A role
+  with See what is on hand and where alone opens it; a role without gets
+  a page saying so, with Back to the borrowed record.
+- **MC-4637** *(ADR-099, R14; S16a)* Home's Help for the two tiles of
+  Lent and borrowed. As the demo Owner, on Home press Help: Where each
+  tile leads lists Lent and borrowed · Lent, the Lent tab, and Lent and
+  borrowed · Borrowed, the Borrowed tab, both hidden until shown in
+  Customise Home, and its link opens Lent and borrowed. Show both in
+  Customise Home and press each: the tab and status the guide names.
+  What is late names Late on each tab, with the two buttons as Home
+  writes them, "1 lent record late back" and "1 borrowed record late to
+  give back". In Français: Prêts et emprunts · Prêté and · Emprunté, a
+  no-break space before each colon; in 中文: 借出与借入 · 借出中 and ·
+  借入中, and 逾期 on each tab.
+- **MC-4638** *(ADR-099, R14; #853)* A place's name, a link to what
+  moved there. As the demo Owner, on Inventory open an item held at
+  Richmond warehouse › Ambient › Aisle 1 › Shelf 1-A (1A): the place's
+  name is a link beside its Movements link. Press the name: Movements
+  opens with the Location chip for Shelf 1-A and no item chip, every
+  item that moved there, and Back returns to Inventory with the item
+  still open. The same from the item's page, under By place and lot,
+  and from one of its lots' page, under Where it is now. On Locations,
+  Shelf 1-A's name is a link to the same, while Richmond warehouse,
+  Ambient and Aisle 1, which hold places, not stock, are text. With a
+  screen reader each link reads by the words it shows, "Richmond
+  warehouse › Ambient › Aisle 1 › Shelf 1-A (1A)" (on Locations "Shelf
+  1-A"), then its description, "Movements at Richmond warehouse ›
+  Ambient › Aisle 1 › Shelf 1-A (1A)", which is also its tooltip on
+  hover and on focus (K28); a goods-with-another-party place,
+  "With …", stays as its records name it. A role without See what is on
+  hand and where sees Locations' names as text. In Français « Mouvements
+  à … »; in 中文 "… 的库存变动".
+- **MC-4639** *(ADR-099, R14; #855)* Edit location names the place
+  chosen for Inside when it holds stock. As the demo Owner, on Locations
+  press Edit on Shelf 1-B, choose Inside: Shelf 1-A (1A), which holds
+  stock, and press Save: refused under Inside, in red, with focus on
+  Inside, "Shelf 1-A (1A) holds stock, so no location can go inside it.
+  Choose another for Inside, or move its stock to another location
+  first.", nothing above the fields, and nothing changed; choose another
+  for Inside: the refusal goes (K10). Add inside on
+  Shelf 1-A still says the place on the screen holds stock. In
+  Français: « Shelf 1-A (1A) contient du stock, donc aucun emplacement
+  ne peut y être placé. … »; in 中文: "Shelf 1-A (1A) 存有库存，其中不能再
+  放入存放地点。请为“上级存放地点”另选一处，或先将其库存移至另一个存放地
+  点。".
+- **MC-4640** *(ADR-099, R14; E9)* The value lent, at cost. As the
+  demo Owner, open Lent and borrowed, Lent: under the list, "Value lent,
+  at cost, of what is still with them on every record listed:" and an
+  amount in CA$. Press Late: the amount changes to the late records'
+  alone. Open the late record held by Northside Pharmacy: Value lent, at
+  cost, under Received by, is the 12 gummies still with them at their
+  lot's unit cost on Stock value, plus the 2 display stands at theirs,
+  equipment, which Stock value leaves out, to the cent. Take one gummy
+  back, and it falls by one gummy's cost. A record to hand over, closed or cancelled
+  shows none. A role without See costs, such as Warehouse, sees neither
+  the field nor the total. In Français « Valeur prêtée, au coût »; in
+  中文 "借出货物价值（按成本）", and 暂估 beside it while a lot waits
+  for a cost.
+- **MC-4641** *(ADR-099, R14)* A record turned late, in the bell. As
+  the demo Owner, start the server and wait a minute: the bell holds
+  "LN-… is late back", Northside Pharmacy, "Take it back, or move the
+  day.", and "BW-… is late to give back", Pacific Extracts, "Give it
+  back, or move the day."; each opens its record. Restart the server:
+  no second notice. On the lent record, Move the day… to a day ahead,
+  and nothing more is told until that day has passed. A member whose
+  role only sees stock is told nothing; one with Warehouse is. In Roles,
+  Receive, ship or transfer stock says "Also told when a lent record is
+  late back, or a borrowed one late to give back." In Français
+  « LN-… : en retard de retour »; in 中文 "LN-… 逾期未取回" and
+  "BW-… 逾期未归还".
+- **MC-4642** *(ADR-099, S30a)* Lend… from a place's row keeps that
+  place. As the demo Owner, in Inventory open an item held at two
+  places, and from the second place's row choose Actions, Lend…: under
+  the lines "Asked for: from {place}" with Remove. Choose a customer,
+  why, a day and a quantity that place holds, and Raise; press Hand
+  over…: Take from has that place chosen, "· asked for" beside it in
+  the list, though the other place holds as much. Edit the record: the
+  same line stands, and Remove then Save asks for no place. Lend again
+  from that row with more than it holds: at Hand over the place that
+  hands over the most is chosen, and one grey line reads "…, asked for,
+  can hand over only part of this record. … is chosen instead."; once
+  that place is empty, "…, asked for, holds nothing on this record now.
+  … is chosen instead." Lend from a row at a place not available: "…,
+  asked for, can be taken from by hand only. … is chosen instead;
+  choose … in the list to pick its lots yourself." (review 33). Take
+  from can still be changed. In the Activity
+  log the record's line names "Place asked for". In Français
+  « Demandé : depuis … », « · demandé »; in 中文 指定取货地点：…, · 指定.
+- **MC-4643** *(ADR-099, S29a; K8, K22)* A lent record's History keeps
+  what was undone. As the demo Owner, on a lent record take back part,
+  then More, Undo the last take-back with a why: History keeps "Took back
+  … · {name} · undone" in grey where it was, and above it "Take-back
+  undone, {what}: “{why}” · {name}"; Back, Still with them, the status
+  and Value lent read as before the take-back, and so do the list's row,
+  the partner's page and Home's tile. Close part, undo it with a why:
+  "Closed … · undone" in grey, "Close undone, …: “…” · …" above it.
+  Raise a record, hand it over, Undo hand-over with a why, then hand it
+  over again: History keeps "Handed over … · undone" in grey with
+  "Hand-over undone: “…” · …" above it, and the second "Handed over"
+  newest, in black. Cancel a record to hand over: "Cancelled · {name}".
+  On a borrowed record, a give-back undone reads "Gave back … · undone"
+  in grey the same way. In the Activity log each loans action's
+  quantity reads as the page writes it, "BOTTLE-A60 20", never
+  "20.0000". In Français « · annulé », « Reprise annulée, … », « Clôture
+  annulée, … », « Annulé · … »; in 中文 · 已撤回, 已撤回取回，…, 已撤回结清，…,
+  已取消 · ….
+- **MC-4644** *(ADR-099, S32a)* Goods kept for display leave by hand,
+  and a line splits across two shelves. As the demo Owner, receive 3 of
+  a lot-tracked item at a place with a lot already expired, and nothing
+  else of it anywhere. Lend 2 of it and Raise, then Hand over…: Take
+  from reads "Choose where the goods leave from", one grey line "No lot
+  can be proposed for this record. Choose a place and pick the lots by
+  hand.", no grey bars, Hand over off. Open Take from: under By hand
+  only, the place with "{item} 3, by hand only"; choose it: Choose the
+  lots by hand opens at once, every Take field empty (K27), the lot with
+  its Expired chip; type 2: one
+  amber line, "{lot} has expired. Hand it over only if that is
+  intended, such as for display." (Français « {lot} est expiré. Ne le
+  remettez que si c’est voulu, par exemple pour l’exposition. »; 中文
+  "{lot} 已过期。只有确实要借出它（例如用于展示）时才交出。"); Hand over:
+  the record reads Lent, the lot with the holder. Now put 50
+  of an item on each of two shelves of one site, lend 50, and press
+  Hand over…: the first shelf chosen, the second after it, then "… ·
+  whole site", each "50 of 50"; choose the whole site, Choose the lots
+  by hand, type 30 on one shelf and 20 on the other, and Hand over: 20
+  and 30 are left on them. On a sale, Ship from's line reads "Only
+  places that hold what this order still has to ship are listed.
+  {count} others hold none." In Français « À la main seulement », « …,
+  à la main seulement »; in 中文 仅可手动选择, "这里只列出有货的存放地点；另外 …
+  处没有这张单上的物品。".
+- **MC-4645** *(ADR-099, S33a)* Lend's item list says what is on hand.
+  As the demo Owner, press Lend… and open Item: each row ends with
+  "{count} on hand", what is at places of our own, usable or not, and
+  never what is with a holder; the type is only each group's heading;
+  in each group the items with none come after the rest, in grey that
+  still reads clearly, never dimmed, and can still be chosen. Choose an
+  item whose stock is all expired or at a place not available: Free now
+  reads 0, and one grey line under the line "{count} more on hand but
+  not usable: expired, or at a place not available." A screen reader
+  reads the figure with the item's name. Typing still finds any item.
+  On a sale's Add line, Item still ends each row with its type. In
+  Français « … en stock »; in 中文 现有 ….
+- **MC-4646** *(ADR-099, R1; review 1)* Ship back never takes goods
+  lent. As the demo Owner, receive 10 of a lot-tracked item on a
+  purchase at one shelf, lend 3 of that lot and hand them over, then
+  open Return to supplier… on the purchase: the lot lists our shelf
+  alone, never the holder. Raise a return of 5 of the lot and press
+  Ship back…: one shelf proposed, ours, with 5, and on hand 7; press
+  Ship back: 2 are left on the shelf, and the record still has 3 with
+  the holder.
+- **MC-4647** *(ADR-099, S29a; review 2)* Edit never takes a step undone
+  out of History. As the demo Owner, Lend 6 of an item, Hand over, Take
+  back 2, Undo the last take-back, then Undo hand-over. Edit, change the
+  quantity to 5 and Save: History still shows the take-back, greyed with
+  "undone". Edit again, remove the line, add another item and Save:
+  refused, "{item} can’t be removed: History holds a step for it that
+  was undone. Change its quantity, or cancel this record and start a new
+  one.", nothing changed. On a borrowed record, Give back… 1, undo it,
+  then Edit and remove the line: the same refusal. In Français « … ne
+  peut pas être retiré : l’historique garde une étape annulée pour cet
+  article. … »; in 中文 "… 不能移除：历史里有它已撤回的步骤。…".
+- **MC-4648** *(ADR-099, R3; review 11)* A refusal at the right line,
+  whatever the codes. As the demo Owner, make two items, VITC-100 with
+  10 on a shelf and VITC-1000 with 2, and Lend 5 of the first and 6 of
+  the second. Hand over…: the refusal "Only 2 of VITC-1000 can go from
+  …" shows under VITC-1000's line, focus there, never under VITC-100's.
+  Edit to 2, Hand over, then Take back… 3 of VITC-1000 with the dialog's
+  check passed by a second tab's take-back: the refusal shows at
+  VITC-1000's row.
+- **MC-4649** *(ADR-099, K31, S39a)* Stock held for a confirmed sale
+  is said before Hand over, not after. As the demo Owner, receive 50 of
+  an item on one shelf, confirm a sale of 40, then Lend 20 of it and
+  press Hand over…: Take from reads "… 10 of 20", the proposal takes 10,
+  and before the button, in amber under the line, "Only 10 of {item} can
+  go: 40 are held for {order}. Ship that order first, or edit the record
+  to what can go.", the order a link that opens it in a new tab, the
+  dialog left as it was, Hand over off and
+  Edit the record beside Cancel, which opens Edit. As a role that moves
+  stock but may not open orders, the line names no order: "… 40 are held
+  for confirmed orders. Ship those orders first, …", and the refusal
+  after the button says the same. Raise and
+  hand over now with 20: the same, ending "or lend what can go", with no
+  Edit the record. Edit the record to 10: it hands over. With every usable one held,
+  an expired lot, or one on a shelf not available, still leaves by
+  hand. In Français « … ou modifiez le bon pour ce qui peut partir. »,
+  « … ou prêtez ce qui peut partir. »; in 中文 "… 或把借出单改为能交出的数量。",
+  "… 或只借出能交出的数量。".
+- **MC-4650** *(ADR-099, R1; review 57)* A holder's place by its
+  holder's name, in the reader's language. As the demo Owner, lend
+  something to our own people and something to a partner, then rename
+  that partner. In Français, open Movements for the item: To reads
+  "Notre personnel" and the partner's new name; Export: the CSV says the
+  same. In 中文, To reads 本公司人员. Still in Français, Stock's rows by
+  place, the Lot view and its Export, the lot's Trace and an item's
+  Start tracking lots question name the two places the same way.
+- **MC-4651** *(ADR-099, review 43's 15, K31)* Lend says why less is
+  free than is on hand. As the demo Owner, Lend… and choose an item a
+  confirmed sale holds some of (the demo's item with 538 held): under
+  it, in grey, "538 are held for confirmed orders, so they are not
+  free." An item no sale holds shows no such line. In Français « 538 sont
+  réservés pour des commandes confirmées, donc ils ne sont pas libres. »;
+  in 中文 "538 已为已确认的订单预留，所以不可分配。".
+- **MC-4652** *(ADR-099, review 36)* A reader who may not see partners
+  is told who can raise a record. As the demo Warehouse role, Lend… and
+  open Customer or supplier: in place of "No matching partners", "You
+  can’t see customers and suppliers. Someone who can see them can raise
+  this, or choose Our own people."; Our own people can still be chosen.
+  Record borrowed's From says the same, without "or choose Our own
+  people". As the Owner, both list the partners as before. In Français
+  « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
+  qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
+  in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
+- **MC-4654** *(ADR-099, review 35)* A record's items on a phone. At
+  390 px, open a lent record that is Lent: each item is a card, its
+  name, then each lot with its chips and Lent, Back, Closed and Still
+  with them, each beside its label; nothing scrolls sideways, at Larger
+  text too. A screen reader names the cards' list "What is lent", as the
+  table. A record To hand over raised from a lot's page says "Asked for:
+  lot …" on its card, as the table does. A borrowed record: each line a
+  card with Borrowed, Given
+  back, Lost or damaged and Still here. From 600 px both are tables as
+  before. In 中文 the labels read 借出, 已取回, 已结清, 仍在对方处.
+- **MC-4655** *(ADR-099, review 40)* A record's card under a finger. On
+  a phone or a tablet (touch), open Lent and borrowed: each record's
+  number is a fingertip tall, easy to tap, and its card's grey labels
+  (Why, Still with them, Expected back) read at the size of its values;
+  the same on Borrowed and on a partner's page. With a mouse, the list
+  is as before.
+- **MC-4656** *(ADR-099, review 5, K3)* A record's number kept whole.
+  At 1440 px with Help open, Lent and borrowed's Number column reads
+  "LN-000001" on one line, never "LN-" over "000001"; the same on
+  Borrowed, on the cards and on a partner's page. Undo hand-over…'s
+  line "… and LN-000001 is to hand over again." never breaks the number.
+- **MC-4657** *(ADR-099, review 6, K4)* A late record's header. Open a
+  late lent record and a late borrowed record: "3 days late" is a red
+  chip beside the status chip, under the title, as an order's "Partly
+  received" sits; on a record that is not late, nothing is drawn there.
+  The browser’s console shows no warning of a `<div>` inside a `<p>`.
+- **MC-4658** *(ADR-099, review 7, K5)* A holder's place's Movements
+  link, by its holder. As the demo Owner, open Inventory, a lot-tracked
+  item lent to Acme Retail, and its places: with a screen reader the
+  holder's row's Movements link reads "Movements of {item} with Acme
+  Retail", and for goods with our own people "Movements of {item} with
+  our own people", never "at …"; a place of our own still reads
+  "Movements of {item} at {place}". In 中文 "{item} 在 Acme Retail 处的库存变动"
+  and "{item} 在本公司人员处的库存变动"; in Français « Mouvements de {item}
+  chez Acme Retail ».
+- **MC-4659** *(ADR-099, review 9, K7)* Raise and hand over now on a
+  short shelf. As the demo Owner, put 10 of an item on one shelf, Lend
+  12 of it and press Raise and hand over now: under the line, "{item} is
+  2 short here. Lend less, choose another place, or wait for stock.";
+  sent anyway after a second tab took some, the refusal reads "Only … of
+  {item} can go from {place}. Lend … instead, or wait for stock.", never
+  "Edit the record". A record raised first keeps "Edit the record first".
+  In 中文 "这里的 {item} 还差 2。请减少数量、换一个地点，或等到货。"; in
+  Français « Il manque 2 de {item} ici. Prêtez moins, choisissez un autre
+  lieu, ou attendez du stock. »
+- **MC-4660** *(ADR-099, review 27, K24)* An item list that opens
+  upward. In a window about 640 px tall, Lend… and open Item: the list
+  opens upward where there is no room below, and stops above Item's
+  label, which stays whole; with room below it opens below, as before.
+  The same in Record borrowed and in any other dialog's item list.
+- **MC-4661** *(ADR-099, review 29, K26)* A heading in a list of
+  choices. With a screen reader, open Hand over's Take from where a
+  place is by hand only, then Stock's and Movements' Location filter:
+  "By hand only", each warehouse's name and "With others" are never read
+  as a choice, the arrow keys pass them by, and each choice under one is
+  read with it, a shelf with its warehouse's name.
+- **MC-4662** *(ADR-099, review 61)* A closed borrowed record says what
+  to do next. As the demo Owner, give back the rest of a borrowed
+  record, then in a second tab still open on it press Give back…: it is
+  refused "BW-… is closed: nothing of it is still here. Undo its last
+  step to change it." In 中文 "BW-… 已结清，没有仍在我方的货。要改动，请先撤回它的最后一步。";
+  in Français « … Annulez sa dernière étape pour le modifier. »
+- **MC-4663** *(ADR-099, review 43's 11)* Damaged stays in its warehouse.
+  As the demo Owner, with two warehouses each holding a place not
+  available, Take back… on a record lent from Main and choose Damaged:
+  Put it proposes Main's place not available, never the other
+  warehouse's; where Main has none, nothing is proposed and the place
+  must be chosen.
+- **MC-4664** *(ADR-099, review 43's 26)* Choose the lots by hand fills
+  in what a person would type. On Hand over… press Choose the lots by
+  hand: each Take box the proposal fills reads "24", as the table read,
+  never "24.0000"; in Français a part reads "2,5".
+- **MC-4665** *(ADR-099, review 54)* Free now for an item of a large
+  product. On a volume database, Lend… and choose a variant of a
+  product with more than 100 codes, one far down its list: Free now
+  reads Stock's Free for it, never "0" where Stock says more; while it
+  cannot be read it reads "—".
+- **MC-4666** *(ADR-099, second review 1 to 3)* Holds never make a
+  place By hand only. As the demo Owner, receive 20 of an item on one
+  shelf, confirm a sale of 20, Lend 5 and press Hand over…: the shelf is
+  chosen, its row reads "{item} 0 of 5", not under By hand only and not
+  "hands over the most", and before the button the amber line "Only 0
+  of {item} can go: 20 are held for {order}. …", Hand over off. Then put
+  4 of a second item on a shelf of Main and 46 at another site, confirm
+  a sale of 40 and Lend 20 from Main's shelf: the line reads "{item} is
+  16 short here. …" with the other site named under it, not the held
+  sentence. Last, with every usable lot of a lot-tracked item held, Lend
+  3 of its expired lot from the lot's page: Hand over proposes the
+  expired lot, with its amber line, and hands it over.
+- **MC-4667** *(ADR-099, cloud review 1)* A Save that changes nothing
+  leaves History as it was. As the demo Owner, open a lent record To
+  hand over with no reference, press Edit and Save with nothing changed:
+  History gains no line. Edit again and change only the note: still none.
+  Change a line's quantity: one line, "Lines: … → …", each side as the
+  page writes it. The same on a borrowed record with no reference: Edit…
+  and Save with nothing changed, then with only the note, add no line
+  (S62a).
+- **MC-4668** *(ADR-099, second review 4)* Choose the lots by hand says
+  how many are chosen. As the demo Owner, Lend 4 of a lot-tracked item,
+  press Raise and hand over now, then Choose the lots by hand: under the
+  line, in grey, "4 of 4 chosen"; type 3 in place of 4: "3 of 4 chosen"
+  and Hand over is off; type 5: "5 of 4 chosen", still off; back to 4:
+  on, and it hands over. The same on a record's Hand over. In Français
+  « 3 sur 4 choisis »; in 中文 "已选 3，共 4".
+- **MC-4669** *(ADR-099, second review 5, cloud review 3)* A line History
+  names keeps its item. As the demo Owner, lend two items, hand over,
+  take some of the first back, undo that take-back, then undo the
+  hand-over, and press Edit: the first line's Item is read-only, its
+  Remove greyed yet reached by Tab, and beside the line "{item} can’t be
+  removed: History holds a step for it that was undone. Change its
+  quantity, or cancel this record and start a new one."; its quantity
+  still changes. The same on a borrowed record whose give-back was
+  undone, the line's words read-only too. In Français « … ne peut pas
+  être retiré : … »; in 中文 "… 不能移除：…".
+- **MC-4670** *(ADR-099, second review 26)* A recall reaches our own
+  people. As the demo Owner, lend a lot-tracked item to our own people,
+  "Maria, sales car", hand it over, then Close what will not come back
+  with 1 handed out, as a sample. Open the lot's Trace: Who received it
+  lists "Our own people · Maria, sales car" as text, never "No recipient
+  recorded", and its Export names the same. In Français « Notre
+  personnel · Maria, sales car ».
+- **MC-4671** *(ADR-099, S61a)* Edit in two tabs. As the demo Owner,
+  open a lent record To hand over with two lines in two tabs; in the
+  first, Edit, remove the second line and Save; in the second, Edit and
+  Save: it is refused, "This line is no longer on LN-…. Open the record
+  again to see it as it is now.", and nothing is added back. In Français
+  « Cette ligne n’est plus sur LN-…. … »; in 中文 "这一行已不在 LN-… 上。…".
+- **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
+  is when the record's goods sit at two sites. As the demo Owner, put 5
+  of an item at Main and 7 at another site, Lend 12 and press Hand
+  over…: under the line's "… is 7 short here." one grey line, "One
+  hand-over takes from one site. {the other site} holds the rest: move
+  it here first, or lend what is here and raise a second record." A
+  second item with none at the place chosen reads "None of {item} is at
+  {place}." in place of an empty table, also after Choose the lots by
+  hand. Help's Hand over section ends its first step with the same
+  advice, in English, Français and 中文.
 
 ## Regressions
 
@@ -9977,3 +10871,161 @@ first.
 - 2026-12-08: ADR-090's second review (finding 5), Save's refusal on
   Your account shows just above the name, under Language: MC-1579
   extended.
+- 2026-12-09: ADR-099, goods with another party: one read of places for
+  every picker, the two Location filters' With others, Locations' With
+  others, and a site of our own: section 46, MC-4601 to MC-4603.
+- 2026-12-09: ADR-099's reads: Home's Lent and borrowed, and Movements'
+  words for a lent record's moves: section 46, MC-4604 and MC-4605.
+- 2026-12-09: ADR-099, a lent record in the top bar's search, Recently
+  opened and Movements' For: MC-4606 added; MC-4604 is now Home's tile
+  Lent and borrowed · Lent; MC-3424's raise is now 8 to 9.
+- 2026-12-09: ADR-099, borrowed records in the top bar's search,
+  Recently opened and Home's tile Lent and borrowed · Borrowed: MC-4607
+  added.
+- 2026-12-09: ADR-099, Goods on loan, a lent record's paper: MC-4608
+  added; MC-2512 counts eight documents.
+- 2026-12-09: ADR-099, Lent and borrowed's list and Home's late lines:
+  MC-4609 and MC-4610 added; MC-4606 and MC-4607 now offer Show all.
+- 2026-12-09: ADR-099, Lend, a lent record's page and Hand over:
+  MC-4611 to MC-4613 added; MC-4608 now opens the paper by Print.
+- 2026-12-09: ADR-099, Take back, Close, Move the day and the undos:
+  MC-4614 to MC-4617 added.
+- 2026-12-09: ADR-099, Record borrowed goods, a borrowed record's page,
+  Give back and Lost or damaged here: MC-4618 to MC-4620 added.
+- 2026-12-09: ADR-099, lent goods where stock reads them: Stock, the Lot
+  view, Where it stands, a lot's page, Reorder, Start tracking lots,
+  Movements, Numbering and retiring a partner: MC-4621 to MC-4627
+  added.
+- 2026-12-09: ADR-099, Lend… from a lot's page, the lot asked for
+  proposed first at Hand over (S18a): MC-4628 added.
+- 2026-12-09: ADR-099, a borrowed record's corrections, Edit…, Move
+  the day…, Cancel record… and the two undos (S19a): MC-4629 to MC-4631
+  added; MC-4620 now finds More with the corrections in it.
+- 2026-12-09: ADR-099's seeds: the demo's seven lent records and three
+  borrowed ones, in the header and named by MC-4601, MC-4604, MC-4606,
+  MC-4607 and MC-4610.
+- 2026-12-10: ADR-099, Help for Lent and borrowed and its lines in
+  Inventory's guide, the glossary's words and the rules file for the
+  records: MC-4632 added. MC-4610 moved to its place after MC-4609, and
+  MC-4623 names the demo item to give a reorder point, since no lent item
+  has one.
+- 2026-12-10: ADR-099, Raise and hand over now, one save (Q4b, R14):
+  MC-4633 added.
+- 2026-12-10: ADR-099, a partner's page listing its lent and borrowed
+  records, and Lent and borrowed kept to one partner by See all (R14;
+  S22a): MC-4634 and MC-4635 added.
+- 2026-12-10: ADR-099, Borrowed goods, a borrowed record's paper, and
+  Home's Help for the two tiles of Lent and borrowed (R14): MC-4636 and
+  MC-4637 added.
+- 2026-12-10: ADR-099, a place's name a link to Movements at it on
+  Inventory, an item's page, a lot's page and Locations (R14; #853), and
+  Edit location's refusal naming the place chosen for Inside (R14;
+  #855): MC-4638 and MC-4639 added.
+- 2026-12-10: ADR-099, the value lent, at cost, on a lent record and as
+  Lent's total, for whoever may see costs (R14; E9): MC-4640 added.
+- 2026-12-10: ADR-099, a lent or borrowed record turned late told in the
+  bell, by ADR-085's hourly check (R14): MC-4641 added.
+- 2026-12-10: ADR-099, Take from lists what holds the goods, and the
+  place Lend… was opened from asked for (S27a, S30a): MC-4613 reworded,
+  MC-4642 added.
+- 2026-12-10: ADR-099, a lent record's History keeps a step undone, and
+  the Activity log's quantities as the page writes them (S29a; K8,
+  K22): MC-4643 added.
+- 2026-12-10: ADR-099, Take from's three kinds of row, Lend's item list
+  saying what is on hand, and the sentence under Take from's and Ship
+  from's lists (S32a, S33a, S34a): MC-4613 reworded, MC-4644 and
+  MC-4645 added.
+- 2026-12-10: ADR-099, Ship back to a supplier neither lists nor
+  proposes goods lent, and counts what is on hand to send without them
+  (review 1): MC-4646 added.
+- 2026-12-10: ADR-099, Edit keeps a lent or borrowed line by its id, and
+  refuses to remove one a step undone names (review 2): MC-4647 added.
+- 2026-12-10: ADR-099, a loans refusal at a row names that row by its
+  ids, never by a code in its words (review 11): MC-4648 added.
+- 2026-12-10: ADR-099, Hand over's proposal stops at what confirmed
+  sales leave free, and says why the rest is short (K31, S39a): MC-4649
+  added.
+- 2026-12-10: ADR-099, a holder's place named by its holder in
+  Movements, its export and the refusals (review 57): MC-4650 added.
+- 2026-12-10: ADR-099, stock held for a confirmed sale said before Hand
+  over's button, which stays off, with Edit the record beside Cancel
+  (K31's dialog half): MC-4649 changed. Lend says how many confirmed
+  orders hold (review 43's 15): MC-4651 added.
+- 2026-12-10: ADR-099, the holder's picker says who can raise a record
+  where the partners are refused (review 36): MC-4652 added.
+- 2026-12-10: ADR-099, Hand over names the site that holds the rest,
+  and says an item has none at the place chosen (review 38, K30):
+  MC-4653 added.
+- 2026-12-10: ADR-099, a place's link named by the words it shows, and
+  described "Movements at …" (review 31, K28): MC-4638 changed.
+- 2026-12-10: ADR-099, a partner's page lists a record still To hand
+  over, and its cards are at most 480 px wide (review 22, K19): MC-4634
+  changed.
+- 2026-12-10: ADR-099, an expired lot chosen by hand has one amber line
+  (review 28, K25): MC-4644 changed.
+- 2026-12-10: ADR-099, a record's items as cards on a phone (review
+  35): MC-4654 added.
+- 2026-12-10: ADR-099, a record's link 44 px tall and its card's labels
+  16 px on touch (review 40): MC-4655 added.
+- 2026-12-10: ADR-099, a record's number kept whole in the lists and in
+  Undo hand-over (review 5, K3): MC-4656 added.
+- 2026-12-10: ADR-099, the late chip beside the status in a record's
+  header (review 6, K4): MC-4657 added.
+- 2026-12-10: ADR-099, a holder's place's Movements link named by its
+  holder (review 7, K5): MC-4658 added.
+- 2026-12-10: ADR-099, Raise and hand over now's short shelf says to
+  lend less (review 9, K7): MC-4659 added.
+- 2026-12-10: ADR-099, Edit location says #855's refusal at Inside
+  (review 12, K10): MC-4639 changed.
+- 2026-12-10: ADR-099, an item list opened upward stops above its
+  field's label (review 27, K24): MC-4660 added.
+- 2026-12-10: ADR-099, a heading in Take from and the Location filters
+  is never an option (review 29, K26): MC-4661 added.
+- 2026-12-10: ADR-099, a place by hand only opens every Take field empty
+  (review 30, K27): MC-4644 changed.
+- 2026-12-10: ADR-099, a place asked for that is by hand only says so
+  (review 33): the place asked for's check changed.
+- 2026-12-10: ADR-099, a lent row says which record to take it back on,
+  a link (review 37): Stock's lent rows' checks changed.
+- 2026-12-10: ADR-099, a closed borrowed record's refusal says to undo
+  its last step (review 61): MC-4662 added.
+- 2026-12-10: ADR-099, Take back's Damaged proposes a place in the
+  goods' own warehouse (review 43's 11): MC-4663 added.
+- 2026-12-10: ADR-099, Choose the lots by hand fills in "24", not
+  "24.0000" (review 43's 26): MC-4664 added.
+- 2026-12-10: ADR-099, Lend's Free now asks by the code, never "0" past
+  100 codes (review 54): MC-4665 added.
+- 2026-12-11: ADR-099, holds never make a place By hand only, a place
+  short of what holds leave says its own shortfall, and an expired lot
+  asked for goes past the holds (second review 1 to 3): MC-4666 added.
+- 2026-12-11: ADR-099, an Edit that changes nothing writes no History
+  line (cloud review 1): MC-4667 added.
+- 2026-12-11: ADR-099, Choose the lots by hand says how many of each
+  line are chosen, Hand over off until each adds up, and Raise and hand
+  over now's refusals name no record (second review 4): MC-4668 added.
+- 2026-12-11: ADR-099, a line History names keeps its item on both sides,
+  Edit showing it read-only with Remove off (second review 5, cloud
+  review 3): MC-4669 added.
+- 2026-12-11: ADR-099, held orders are named only to a reader who may
+  open orders, others reading "confirmed orders" (second review 19,
+  S55a): MC-4649 changed.
+- 2026-12-11: ADR-099, a holder's place named by whom it stands for in
+  Stock's places, the Lot view and its export, a lot's trace and Start
+  tracking lots (second review 6 and 27): MC-4650 changed.
+- 2026-12-11: ADR-099, a held order's link opens in a new tab (second
+  review 7): MC-4649 changed.
+- 2026-12-11: ADR-099, each choice under a list's heading is read with it
+  (second review 9): MC-4661 changed.
+- 2026-12-11: ADR-099, a lent row's "Take it back on {number} first" in
+  every check that names it (second review 12): MC-4621 and MC-4632
+  changed.
+- 2026-12-11: ADR-099, a lent record's phone cards are named and say the
+  lot asked for (second review 18): MC-4654 changed.
+- 2026-12-11: ADR-099, a lent row holds one link to its record (second
+  review 22): MC-4621 changed.
+- 2026-12-11: ADR-099, a recall names our own people where they handed
+  goods out (second review 26): MC-4670 added.
+- 2026-12-11: ADR-099, lent Edit refuses a line the record no longer has
+  (S61a): MC-4671 added.
+- 2026-12-11: ADR-099, a borrowed Edit that changes nothing writes no
+  History line (S62a): MC-4667 changed.

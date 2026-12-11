@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 import { API_REVISION } from '../api/revision.gen';
+import type { Location } from '../api/types.gen';
 import { BUILD } from '../version/build';
 
 /**
@@ -42,7 +43,7 @@ export const VARIANTS = [
   },
 ];
 
-export const LOCATIONS = [
+export const LOCATIONS: Location[] = [
   {
     id: 'location-a',
     type: 'site',
@@ -51,6 +52,38 @@ export const LOCATIONS = [
     parentId: null,
     isAvailable: true,
     isActive: true,
+    holder: null,
+    address: null,
+  },
+];
+
+/**
+ * The places that stand for whoever holds goods lent (ADR-099, R1), as
+ * the server makes them: a site each, with no code, not available, a
+ * partner's named for the partner and our own people's in English. Served
+ * beside LOCATIONS by a test that shows no picker offers them.
+ */
+export const HOLDER_PLACES: Location[] = [
+  {
+    id: '00000000-0000-4000-8000-0000000000a1',
+    type: 'site',
+    name: 'Acme Retail',
+    code: null,
+    parentId: null,
+    isAvailable: false,
+    isActive: true,
+    holder: 'partner',
+    address: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000a2',
+    type: 'site',
+    name: 'Our own people',
+    code: null,
+    parentId: null,
+    isAvailable: false,
+    isActive: true,
+    holder: 'own_people',
     address: null,
   },
 ];
@@ -64,6 +97,9 @@ export const NUMBERING = {
   purchaseOrder: series('PO-'),
   // A return to a supplier, SR-000001 (ADR-098).
   supplierReturn: series('SR-'),
+  // Goods lent and borrowed, LN-000001 and BW-000001 (ADR-099, R2).
+  lentRecord: series('LN-'),
+  borrowedRecord: series('BW-'),
   // A lot made for us, L-2026-10-17-1 today (ADR-094).
   lot: {
     prefix: 'L-{YYYY}-{MM}-{DD}-',
@@ -101,6 +137,10 @@ export const handlers = [
   http.post(`${BASE}/recent`, () => new HttpResponse(null, { status: 204 })),
   http.get(`${BASE}/recent`, () => HttpResponse.json({ recent: [] })),
   http.get(`${BASE}/products/variants`, () => HttpResponse.json(VARIANTS)),
+  // What Lend's item list says is on hand (S33a): none of either.
+  http.get(`${BASE}/lent-records/items-on-hand`, () =>
+    HttpResponse.json({ items: [] }),
+  ),
   // The items Add reorder point's picker marks (#538): none.
   http.get(`${BASE}/stock/reorder-points/items`, () =>
     HttpResponse.json({ variantIds: [] }),
@@ -180,9 +220,14 @@ export const handlers = [
  * which would make a test pass while the real message never rendered.
  * `code` for a refusal that carries one (conventions.md, "Error codes").
  */
-export function apiError(status: number, message: string, code?: string) {
+export function apiError(
+  status: number,
+  message: string,
+  code?: string,
+  details?: Record<string, unknown>,
+) {
   return HttpResponse.json(
-    { statusCode: status, message, requestId: 'test-request', code },
+    { statusCode: status, message, requestId: 'test-request', code, details },
     { status },
   );
 }

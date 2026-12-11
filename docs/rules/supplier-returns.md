@@ -229,14 +229,20 @@ document follows, a label in each language and a value once, is
   raising and changing already hold.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
   no test
-- **A supplier return's ship back may take any lot from any place,** an
-  expired lot and a place marked not available among them, since that
-  is their way out; never usable stock a confirmed sale holds, by the
-  figures a hand-out reads, nor stock a released run was issued at its
-  place, at any place. Each refusal names the item or its lots, how
-  many can go and the orders or the run in the way, and nothing moves.
+- **A supplier return's ship back may take any lot from any place of
+  ours,** an expired lot and a place marked not available among them,
+  since that is their way out; never usable stock a confirmed sale
+  holds, by the figures a hand-out reads, nor stock a released run was
+  issued at its place, at any place. Each refusal names the item or its
+  lots, how many can go and the orders or the run in the way, and
+  nothing moves. Goods lent, at the place that stands for their holder,
+  are not ours to send: Ship back neither lists nor proposes them, a
+  lot's places on Return to supplier leave them out, and what is on
+  hand to send counts without them.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "lets an expired lot and a place not available go, and refuses usable stock a confirmed sale holds, naming the order" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "never proposes or lists a holder’s pile for a ship back to a supplier, so one sent with no places leaves from our own shelf (review 1)" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses stock a released run was issued at its place" ·
   MC-4402
 - **Carrier, tracking number and Collected by are optional,** up to the
@@ -322,16 +328,20 @@ document follows, a label in each language and a value once, is
   lose to a sale,** so the line goes once its goods are set apart. For
   each lot, or the item where it has no lots, it is the smallest of what
   this return holds; what all the open returns hold of it together, less
-  what sits at places not available, never below zero; and what is
+  what is set apart at places not available, never below zero, goods
+  lent to another party at the place that stands for them not counted
+  as set apart; and what is
   usable at places marked available, by the usable rule: not expired,
   and none of what a released run at that place was issued. The open
   returns are
   counted together, so two never each count the same stock set apart as
-  their own. An item without lots cannot say whose stock a place not
-  available holds, so all of it counts as set apart for its open returns.
+  their own. An item without lots cannot say whose stock a place where
+  goods are set apart holds, so all of it counts as set apart for its
+  open returns.
   Each place's line says what could go from there, at most that figure.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "says the smallest of what it holds, what the open returns hold less what is set apart, and what sits available and not expired, lot by lot" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "never takes goods lent, at the place that stands for their holder, as set apart for a return (2nd 11; ADR-099, review 47)" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes all of an item without lots at places not available as set apart for its open returns" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "counts none of what a released run was issued at a place as could still be picked, by the usable rule" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
@@ -664,7 +674,8 @@ purchase's line is below.
   purchase and the supplier's reference for it; From, the organization
   at the site the goods leave from, the one site above every shelf its
   ship back left from, else the organization's one site, else its
-  registered address; To, the supplier at its address; a row for each
+  registered address, a place that stands for whoever holds goods lent
+  never one of them; To, the supplier at its address; a row for each
   lot, or for an item without lots, with the item's names and its code,
   the lot, the supplier's lot, the expiry, the quantity with its unit,
   the reason and the answer wanted; the carrier and tracking number once
@@ -685,6 +696,8 @@ purchase's line is below.
   [test](../../server/test/documents.e2e-spec.ts) "prints in the supplier’s two languages, its items named in each, and refuses one a required name is missing for" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps a tracking number and a carrier of 100 characters on the paper (#785)" ·
   [test](../../server/src/modules/supplier-returns/supplier-return-document.spec.ts) "keeps them on the paper in two languages too (#785)" ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "keeps the one site of our own as New order’s Deliver to, a new RMA’s Send back to and a supplier return paper’s, once goods are lent (S3a)" ·
   [Help](../../client/src/help/guides/en/returns.md#ship-the-goods-back-ship-back) ·
   MC-4405
 

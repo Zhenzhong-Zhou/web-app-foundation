@@ -196,6 +196,76 @@ describe('NotificationBell', () => {
     ).toBeVisible();
   });
 
+  // One record opens its page; several their tab with Late chosen.
+  it('opens each late notice where it leads: one record its page, several their tab with Late chosen (ADR-099, R14)', async () => {
+    const cases = [
+      ['lent_record', 'r-1', 'LN-000012 is late back', '/lent-records/r-1'],
+      [
+        'borrowed_record',
+        'b-1',
+        'BW-000003 is late to give back',
+        '/borrowed-records/b-1',
+      ],
+      [
+        'lent_records',
+        null,
+        '4 lent records are late back',
+        '/lent-records?status=late',
+      ],
+      [
+        'borrowed_records',
+        null,
+        '2 borrowed records are late to give back',
+        '/lent-records?tab=borrowed&status=late',
+      ],
+    ] as const;
+    function Address() {
+      const { pathname, search } = useLocation();
+      return <p>{`At ${pathname}${search}`}</p>;
+    }
+    server.use(
+      http.post(
+        '/api/v1/notifications/n-1/read',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const user = userEvent.setup();
+
+    for (const [resourceType, resourceId, title, address] of cases) {
+      serveOneEntry({
+        type: resourceType.startsWith('lent')
+          ? 'lent_record.late'
+          : 'borrowed_record.late',
+        title,
+        body: 'Acme Retail. Take it back, or move the day.',
+        resourceType,
+        resourceId,
+      });
+      const { unmount } = renderWithAuth(
+        <MemoryRouter>
+          <NotificationBell />
+          <Routes>
+            <Route path="/" element={null} />
+            <Route path="/lent-records/*" element={<Address />} />
+            <Route path="/borrowed-records/*" element={<Address />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Notifications, 1 unread' }),
+      );
+      await user.click(
+        await screen.findByRole('menuitem', {
+          name: (name) => name.startsWith(title),
+        }),
+      );
+
+      expect(await screen.findByText(`At ${address}`)).toBeVisible();
+      unmount();
+    }
+  });
+
   // Above the list rather than in it: in a menu, Tab closed it and the
   // arrows passed Mark all read by (#196).
   it('reaches Mark all read from the keyboard, its menu holding only the entries', async () => {

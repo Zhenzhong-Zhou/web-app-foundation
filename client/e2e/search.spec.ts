@@ -230,9 +230,7 @@ test('The top bar, text nothing matches as typed: the close matches, under their
   ).toBeVisible();
   await expect(
     listbox.getByRole('option', {
-      name: new RegExp(
-        `^Focus 60ct · ${saidOn('en', 'search.kindOne', { kind: 'item' })}`,
-      ),
+      name: new RegExp(`^Focus 60ct · ${saidOn('en', 'search.kindOne.item')}`),
     }),
   ).toBeVisible();
   // One heading for them all, the kinds' own gone.

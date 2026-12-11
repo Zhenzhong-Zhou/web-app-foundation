@@ -4,7 +4,7 @@ import { useIntl } from 'react-intl';
 
 import type { VariantOption } from '../api/types.gen';
 import type { ProductType } from '../lib/api-names';
-import { itemName, SEPARATOR } from '../lib/format';
+import { displayQuantity, itemName, SEPARATOR } from '../lib/format';
 import { usePickerSearch } from '../lib/use-picker-search';
 import { PRODUCT_TYPES, productTypeLabel } from '../products/product-types';
 
@@ -45,6 +45,25 @@ const TYPES_FIRST: Record<
  * type: a blend made in house is a material, and a run makes it too.
  */
 const BY_RECIPE = (option: VariantOption) => (option.hasActiveRecipe ? 0 : 1);
+
+/**
+ * The list's gap from its field when it opens upward: the floated label
+ * stands about half its height above the field's edge, so the list stops
+ * above it (K24); below the field, none.
+ */
+const ABOVE_THE_LABEL = {
+  name: 'offset',
+  options: {
+    offset: ({ placement }: { placement: string }) =>
+      placement.startsWith('top') ? [0, 10] : [0, 0],
+  },
+};
+
+/**
+ * The list's settings, made once: a new array each render would have
+ * Popper.js set the list up again on every keystroke (2nd 21).
+ */
+const LIST_SLOT = { popper: { modifiers: [ABOVE_THE_LABEL] } };
 
 /**
  * Choosing a variant by typing rather than scrolling, behind every item
@@ -89,11 +108,13 @@ export function VariantPicker({
   onChange,
   required = false,
   disabled = false,
+  readOnly = false,
   helperText,
   error = false,
   autoFocus = false,
   task,
   marked,
+  onHand,
 }: {
   id: string;
   label: string;
@@ -106,6 +127,11 @@ export function VariantPicker({
   onChange: (variantId: string) => void;
   required?: boolean;
   disabled?: boolean;
+  /**
+   * Shown, reached by the keyboard and read, but not changed: an item a
+   * line keeps, as a lent or borrowed line History names (2nd 5, S47a).
+   */
+  readOnly?: boolean;
   /** Said under it, and read with it (`aria-describedby`). */
   helperText?: ReactNode;
   /** A refusal of what was picked, said in `helperText` (WCAG 3.3.1). */
@@ -120,6 +146,14 @@ export function VariantPicker({
    * point".
    */
   marked?: { ids: ReadonlySet<string>; words: string };
+  /**
+   * What is on hand of each item, by its id, said at the end of its row in
+   * place of its type, which the group's heading already says; in each
+   * group the items with some first, then those with none, in the
+   * secondary colour and still there to choose (ADR-099, S33a). Lend's
+   * alone: every other list stays as it is.
+   */
+  onHand?: ReadonlyMap<string, string>;
 }) {
   const intl = useIntl();
   const selected = options.find((option) => option.id === value) ?? null;
@@ -167,14 +201,22 @@ export function VariantPicker({
             defaultMessage: 'Other items',
           }),
         ];
+  // With what is on hand, an item with none after those with some.
+  const none = (option: VariantOption) =>
+    onHand && !onHand.has(option.id) ? 1 : 0;
   // A stable sort, so each group keeps the order it was given.
-  const grouped = [...shown].sort((a, b) => groupOf(a) - groupOf(b));
+  const grouped = [...shown].sort(
+    (a, b) => groupOf(a) - groupOf(b) || none(a) - none(b),
+  );
 
   return (
     <Autocomplete
       {...autocomplete}
       noOptionsText={failed ? catalogueFailed : autocomplete.noOptionsText}
       id={id}
+      // Below the field where there is room; flipped up where there is
+      // not, it stops above the field's floated label, never over it (K24).
+      slotProps={LIST_SLOT}
       options={grouped}
       groupBy={(option) => headings[groupOf(option)]}
       value={selected}
@@ -191,7 +233,13 @@ export function VariantPicker({
           translate="no"
           sx={{ flexWrap: 'wrap', columnGap: 2 }}
         >
-          <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+          <Box
+            sx={{
+              flex: '1 1 auto',
+              minWidth: 0,
+              ...(none(option) && { color: 'text.secondary' }),
+            }}
+          >
             {itemName(option.productName, option.variantName)}
             {SEPARATOR}
             <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -204,7 +252,15 @@ export function VariantPicker({
             translate="yes"
             sx={{ color: 'text.secondary' }}
           >
-            {productTypeLabel(option.type, intl)}
+            {onHand
+              ? intl.formatMessage(
+                  {
+                    id: 'components.variantPicker.onHand',
+                    defaultMessage: '{count} on hand',
+                  },
+                  { count: displayQuantity(onHand.get(option.id) ?? '0') },
+                )
+              : productTypeLabel(option.type, intl)}
           </Typography>
           {marked?.ids.has(option.id) && (
             <Typography
@@ -220,6 +276,7 @@ export function VariantPicker({
       )}
       isOptionEqualToValue={(option, current) => option.id === current.id}
       disabled={disabled}
+      readOnly={readOnly}
       fullWidth
       renderInput={(params) => (
         <TextField

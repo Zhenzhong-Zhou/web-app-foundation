@@ -5,17 +5,20 @@ import {
 } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 
+import type { Locale } from '../../common/locales';
 import { recordContext } from '../../core/audit/audit-context';
 import type { ProductType } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { lentOnPlaces, pileKey } from '../loans/lent-on';
+import { lentGoodsIntoLot } from '../loans/lots-started';
 import { keepCodeFacts, lockCodes } from './code-facts';
 import type {
   LotTrackingQuestion,
   LotTrackingStarted,
 } from './dto/lot-tracking-response.dto';
 import type { StartLotTrackingDto } from './dto/start-lot-tracking.dto';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import { TRACKING_STARTED } from './start-lot';
 import { expiryOf, StockService, type Tx } from './stock.service';
 
@@ -64,16 +67,25 @@ export class LotTrackingService {
     productId: string,
     variantId: string,
     sight: { runs: boolean },
+    /** The reader's, a holder's place named in it (2nd 27). */
+    locale: Locale | null,
   ): Promise<LotTrackingQuestion> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const code = await codeToStart(tx, organizationId, productId, variantId);
-      const places = await placesOf(tx, organizationId, variantId);
+      const places = await placesOf(tx, organizationId, variantId, locale);
       const paths = await pathsOf(
         tx,
         organizationId,
         places.map((place) => place.location_id),
       );
       const runs = await runsOf(tx, organizationId, variantId);
+      // The lent goods at a holder's place go into the lot too, each
+      // record naming it after (ADR-099, S2a, F61).
+      const lent = await lentOnPlaces(
+        tx,
+        organizationId,
+        places.map((place) => place.location_id),
+      );
 
       return {
         variantId,
@@ -85,6 +97,7 @@ export class LotTrackingService {
           locationCode: place.location_code,
           locationPath: paths.get(place.location_id) ?? [],
           quantity: place.quantity,
+          lentOn: lent.get(pileKey(place.location_id, variantId, null)) ?? [],
         })),
         runCount: runs.length,
         runs: sight.runs ? runs : null,
@@ -98,8 +111,10 @@ export class LotTrackingService {
    * the supplier's lot and the expiry when known, by a `lots_started` lot
    * change at each place, and the code's whole cost history goes with it:
    * its pool and every value row take the lot's id, their values and dates
-   * untouched (3a). With nothing on hand, nothing else is written; stock
-   * coming back from before is put in a lot then (Q4a).
+   * untouched (3a). Goods lent with no lot go into it at the holder's
+   * place, and each lent record names the lot (ADR-099, S2a). With
+   * nothing on hand, nothing else is written; stock coming back from
+   * before is put in a lot then (Q4a).
    *
    * The code's row is locked `for update` first, and every movement reads
    * it `for share` (recordWithin), so no movement of the code is half way
@@ -135,7 +150,7 @@ export class LotTrackingService {
           and organization_id = ${organizationId}::uuid
       `);
 
-      const places = await placesOf(tx, organizationId, variantId);
+      const places = await placesOf(tx, organizationId, variantId, null);
       if (places.length === 0) {
         await keepCodeFacts(tx, organizationId, [variantId]);
         return { lot: null };
@@ -188,6 +203,11 @@ export class LotTrackingService {
           actorId,
         );
       }
+
+      // Goods lent with no lot went into the lot where they are, at the
+      // holder's place, as at every place: each lent record names it now
+      // (ADR-099, S2a).
+      await lentGoodsIntoLot(tx, organizationId, variantId, lot, actorId);
 
       await keepCodeFacts(tx, organizationId, [variantId]);
 
@@ -258,17 +278,20 @@ async function codeToStart(
 }
 
 /**
- * The places holding the code's stock, by name, with all of it beside
- * each: before its tracking starts none of it is in a lot.
+ * The places holding the code's stock, by name, a holder's by whom it
+ * stands for in `locale` (2nd 27), with all of it beside each: before its
+ * tracking starts none of it is in a lot.
  */
 async function placesOf(
   tx: Tx,
   organizationId: string,
   variantId: string,
+  locale: Locale | null,
 ): Promise<PlaceRow[]> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<PlaceRow>(sql`
-    select sl.location_id, l.name as location_name,
+    select sl.location_id,
+           ${placeNameSql(sql.raw('l'), locale)} as location_name,
            l.code as location_code, sl.quantity,
            sum(sl.quantity) over () as on_hand
     from stock_levels sl

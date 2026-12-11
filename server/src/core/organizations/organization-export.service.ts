@@ -580,6 +580,21 @@ const GLOSSARY = [
       'from_location_id, to_location_id, reason — in stock_movements.csv, where stock left, where it arrived, and why. A lot change, reason lot_change, stays at one place and moves stock from lot_id into to_lot_id, lot_id empty when lot tracking started.',
   }),
   t({
+    id: 'organization.export.glossary.reverses',
+    defaultMessage:
+      'reverses_movement_id — in stock_movements.csv, the movement this one undoes, by its id in the same file: goods a lent record closed as not coming back, brought back by its undo. Empty for every other movement.',
+  }),
+  t({
+    id: 'organization.export.glossary.askedLot',
+    defaultMessage:
+      'asked_lot_id — in lent_record_lines.csv, the lot asked for where the lent record was raised from a lot’s page, by its id in lots.csv: proposed first at hand-over, never held. Empty for every other line.',
+  }),
+  t({
+    id: 'organization.export.glossary.askedPlace',
+    defaultMessage:
+      'asked_location_id — in lent_records.csv, the place asked for where the lent record was raised from a place’s row in Inventory, by its id in locations.csv: chosen at hand-over where it can hand over the whole record, never held. Empty for every other record.',
+  }),
+  t({
     id: 'organization.export.glossary.shipmentPlace',
     defaultMessage:
       'from_location_id — in shipments.csv, the place chosen to ship from: a shelf, or a site or zone whose shelves the goods were picked from. The shelf each lot left is the from_location_id of its row in stock_movements.csv whose reference_id is the shipment.',
@@ -598,6 +613,21 @@ const GLOSSARY = [
     id: 'organization.export.glossary.supplierReturns',
     defaultMessage:
       'In supplier_returns.csv, each return of goods to a supplier: number, its own SR- number; partner_id, the supplier; order_id, the purchase it goes back against, empty for stock that came with none; supplier_return_number, the supplier’s own number for it; status, open, sent, closed or cancelled. Its lines are in supplier_return_lines.csv: variant_id and sku, the item; order_line_id, the purchase line; reason, damaged, wrong_item, too_many, expired_or_quality, recalled or other; answer_wanted and answer, credit, replace or none; unit_price and currency, the price for the credit expected, as raised. A tracked line’s lots are in supplier_return_lots.csv, and the supplier’s answer in money in supplier_return_credits.csv, one row a currency: kind, credit_note, refund or off_invoice; reference, credit_date and amount, before tax.',
+  }),
+  t({
+    id: 'organization.export.glossary.holderPlaces',
+    defaultMessage:
+      'holder, partner_id — in locations.csv, a place that stands for whoever holds goods lent: holder is partner, with partner_id the partner, or own_people for the organization’s own people; empty for every place of the organization’s own. Such a place is a site, never available, and its goods move only on a lent record.',
+  }),
+  t({
+    id: 'organization.export.glossary.lentRecords',
+    defaultMessage:
+      'In lent_records.csv, each lent record, goods of the organization’s with another party for a while: number, its own LN- number; partner_id, the partner who holds the goods, or who_and_where, our own people’s words where no partner does; purpose, try_or_use, show, repair or other; expected_back, the day expected back; status, to_hand_over, lent, closed or cancelled; from_location_id, handed_over_at, handed_over_by and received_by, its hand-over standing and the name signed on the paper, empty while it is to hand over; each hand-over undone is in lent_record_undone_hand_overs.csv: handed_over_at, handed_over_by and received_by as they stood, with undone_at, undone_by and undo_reason. Its lines are in lent_record_lines.csv: variant_id, sku and quantity; what left, by lot, in lent_record_lots.csv, each with its movement_id in stock_movements.csv. Each take-back is in lent_record_take_backs.csv, with undone_at, undone_by and undo_reason where it was undone, kept so History shows it, its lots and their condition, good or damaged, in lent_record_take_back_lots.csv; each close in lent_record_closes.csv, with the same three where it was undone, its lots and their outcome, lost, damaged or handed_out, in lent_record_close_lots.csv; each day moved in lent_record_day_moves.csv: from_day, to_day and reason.',
+  }),
+  t({
+    id: 'organization.export.glossary.borrowedRecords',
+    defaultMessage:
+      'In borrowed_records.csv, each borrowed record, another party’s goods kept here, never in stock: number, its own BW- number; partner_id, the owner; purpose, to_use, repair_or_test, to_show or other; give_back_by, the day to give them back; condition_on_arrival, how they arrived; status, borrowed, closed or cancelled, with cancelled_at, cancelled_by and cancel_reason. Its lines are in borrowed_record_lines.csv: an item, variant_id and sku, or description in words, with lot_or_serial, location_id, where it is kept, and quantity. Each give-back or loss is in borrowed_record_settlements.csv, outcome given_back or lost_or_damaged, with what_happened and owner_told_on, and undone_at, undone_by and undo_reason where it was undone, kept so History shows it; its quantities by line in borrowed_record_settlement_lines.csv; each day moved in borrowed_record_day_moves.csv.',
   }),
   t({
     id: 'organization.export.glossary.audit',

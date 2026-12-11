@@ -11,6 +11,7 @@ import { OrganizationDeletionTimer } from './core/auth/organization-deletion.tim
 import { PasswordLeakService } from './core/auth/password-leak.service';
 import { FilesPurgeTimer } from './core/files/files-purge.timer';
 import { InvitationsSweepTimer } from './core/invitations/invitations-sweep.timer';
+import { LateNoticesTimer } from './modules/loans/late-notices.timer';
 import { LicenceRemindersTimer } from './modules/product-licences/licence-reminders.timer';
 import { CodeFactsTimer } from './modules/stock/code-facts.timer';
 import { LowStockNoticesTimer } from './modules/stock/low-stock-notices.timer';
@@ -58,6 +59,7 @@ async function bootstrap() {
     FilesPurgeTimer,
     LicenceRemindersTimer,
     LowStockNoticesTimer,
+    LateNoticesTimer,
     OrganizationDeletionTimer,
     AccountDeletionTimer,
     InvitationsSweepTimer,

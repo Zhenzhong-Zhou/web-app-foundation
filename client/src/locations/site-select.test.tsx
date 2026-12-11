@@ -14,6 +14,7 @@ function location(over: Partial<Location>): Location {
     parentId: null,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
     ...over,
   };

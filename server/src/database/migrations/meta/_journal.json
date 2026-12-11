@@ -715,6 +715,111 @@
       "when": 1796597700585,
       "tag": "0101_drop_order_lines_open_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796834878815,
+      "tag": "0102_location_holder",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796839713883,
+      "tag": "0103_lent_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796841662648,
+      "tag": "0104_lent_hand_over",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796843522947,
+      "tag": "0105_lent_take_back",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796845744477,
+      "tag": "0106_lent_close",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796847556733,
+      "tag": "0107_lent_day_moves",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796849606291,
+      "tag": "0108_recent_lent_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796850997483,
+      "tag": "0109_borrowed_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796864431909,
+      "tag": "0110_lent_asked_lot",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796865531878,
+      "tag": "0111_borrowed_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796924533787,
+      "tag": "0112_loans_late_notified",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796928843742,
+      "tag": "0113_lent_asked_place",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796931310371,
+      "tag": "0114_lent_undone_hand_overs",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796952320157,
+      "tag": "0115_line_parts_restrict",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796954414873,
+      "tag": "0116_lent_undone_in_one_place",
+      "breakpoints": true
     }
   ]
 }

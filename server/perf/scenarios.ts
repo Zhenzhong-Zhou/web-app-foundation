@@ -83,6 +83,22 @@ export interface Org {
     openId: string;
     mostLinesOrderId: string;
   };
+  /**
+   * Goods with another party (ADR-099, R11), named in the manifest: a lent
+   * record to hand over with eight lines, one partly back with six, and a
+   * borrowed one partly given back; the Lent list's second page; and an
+   * item still with a holder, whose places and page work its lent piles out.
+   */
+  loans: {
+    toHandOverId: string;
+    lentId: string;
+    borrowedId: string;
+    lentNext: string;
+    lentVariantId: string;
+    lentProductId: string;
+    /** A partner holding goods lent: its page's Lent and borrowed. */
+    lentPartnerId: string;
+  };
 }
 
 /** A sale to ship and what a shipment of it would ask for. */
@@ -144,12 +160,18 @@ export async function discover(
         isAvailable: boolean;
         type: string;
         parentId: string | null;
+        holder: unknown;
       }[]
     >('GET', '/locations'),
   ]);
 
+  // A site of our own (ADR-099, S3a): a holder's place is a site with no
+  // parent too, and the goods are never shipped, lent or handed over from it.
   const site = locations.find(
-    (location) => location.type === 'site' && location.parentId === null,
+    (location) =>
+      location.type === 'site' &&
+      location.parentId === null &&
+      location.holder === null,
   );
   if (!site) {
     throw new Error(
@@ -252,6 +274,7 @@ export async function discover(
 
   const shipCases = await findShipCases(session);
   const supplierReturns = await findSupplierReturns(session);
+  const loans = await findLoans(session, anchors);
 
   // Two weeks after seeding, the newcomer's Home is anyone's: still timed,
   // but no longer what its name says.
@@ -280,6 +303,79 @@ export async function discover(
     siteId: site.id,
     shipCases,
     supplierReturns,
+    loans,
+  };
+}
+
+/**
+ * Goods with another party, found and not assumed (ADR-099, R11): the
+ * records the manifest names, and the Lent list's second page, whose
+ * cursor Show more sends. A volume seeded before the records has none:
+ * perf names it and stops. Untimed.
+ */
+async function findLoans(
+  session: Session,
+  anchors: Anchors,
+): Promise<Org['loans']> {
+  const named = anchors.loans;
+  if (!named?.toHandOverId || !named.lentId || !named.borrowedId) {
+    throw new Error(
+      `${session.label} has no lent or borrowed record named in its manifest. Was it seeded with seed:volume since ADR-099, which writes them?`,
+    );
+  }
+
+  const { nextCursor } = await session.json<{ nextCursor: string | null }>(
+    'GET',
+    '/lent-records',
+  );
+  if (!nextCursor) {
+    throw new Error(
+      `${session.label}: the Lent list has one page. Was it seeded with seed:volume?`,
+    );
+  }
+
+  // An item of the record partly back that is still with its holder: its
+  // codes' places and its page read the holder's piles (R10, step 18).
+  const { lentRecord } = await session.json<{
+    lentRecord: {
+      partnerId: string | null;
+      lines: { variantId: string; productId: string; stillWithThem: string }[];
+    };
+  }>('GET', `/lent-records/${named.lentId}`);
+  const withThem = lentRecord.lines.find(
+    (line) => toUnits(line.stillWithThem) > 0n,
+  );
+  if (!withThem) {
+    throw new Error(
+      `${session.label}: the lent record partly back has nothing still with its holder. Was it seeded with seed:volume?`,
+    );
+  }
+
+  // A partner's page reads the records it holds (S22a, review 22): the
+  // partner of the record partly back, else of the first lent record a
+  // partner holds.
+  const lentPartnerId =
+    lentRecord.partnerId ??
+    (
+      await session.json<{ entries: { partnerId: string | null }[] }>(
+        'GET',
+        '/lent-records?status=lent&limit=100',
+      )
+    ).entries.find((entry) => entry.partnerId)?.partnerId;
+  if (!lentPartnerId) {
+    throw new Error(
+      `${session.label}: no partner holds goods lent. Was it seeded with seed:volume?`,
+    );
+  }
+
+  return {
+    toHandOverId: named.toHandOverId,
+    lentId: named.lentId,
+    borrowedId: named.borrowedId,
+    lentNext: nextCursor,
+    lentVariantId: withThem.variantId,
+    lentProductId: withThem.productId,
+    lentPartnerId,
   };
 }
 
@@ -764,6 +860,100 @@ export function readScenarios(orgs: Org[]): Scenario[] {
       'GET /stock/movements?variantId&from&until',
       (org) =>
         `/stock/movements?variantId=${org.hot[0].variantId}&${lastMonthInstants()}`,
+    ),
+    // Lent and borrowed (ADR-099, R6, R8, R11): the Lent tab as it opens,
+    // with its counts; its quick filter of the day (Late) and a status; a
+    // find by a lot's code, which every arm of the search tries; and the
+    // second page, by the cursor the sort's keys make.
+    read('GET /lent-records', () => '/lent-records'),
+    read('GET /lent-records?due=late', () => '/lent-records?due=late'),
+    read('GET /lent-records?status=lent', () => '/lent-records?status=lent'),
+    read('GET /lent-records?search', () => '/lent-records?search=LV-00001'),
+    read(
+      'GET /lent-records, page 2',
+      (org) => `/lent-records?cursor=${org.loans.lentNext}`,
+    ),
+    // A record's page: the one partly back with six lines, where each
+    // line's lots are worked out, and the one to hand over with eight.
+    read('GET /lent-records/:id', (org) => `/lent-records/${org.loans.lentId}`),
+    read(
+      'GET /lent-records/:id (to hand over)',
+      (org) => `/lent-records/${org.loans.toHandOverId}`,
+    ),
+    // Hand over's proposal for the eight-line record, from the whole site:
+    // each line's lots, earliest expiry first, never one that expires
+    // before the day back (R3, S6a, S11a).
+    read(
+      'GET /lent-records/:id/hand-over',
+      (org) =>
+        `/lent-records/${org.loans.toHandOverId}/hand-over?fromLocationId=${org.siteId}`,
+    ),
+    // Take from's places for the same record (S27a): every place that
+    // holds some of its eight lines, each with what the proposal takes
+    // there, worked out again at each of them. Missed since its first
+    // timing, 11 December 2026 at large, 508 ms of 300 (S42a); known
+    // until #882's set-based read, due before branch 4's build (S59a).
+    {
+      ...read(
+        'GET /lent-records/:id/hand-over/places',
+        (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
+      ),
+      knownMiss: { issue: '#882', until: '2026-12-12', ceilingMs: 600 },
+    },
+    // A partner's page (S22a, reviews 16 and 22): its records lent, then
+    // those still to hand over, first five each, with no value lent; and
+    // what of theirs is here.
+    read(
+      "GET /lent-records?partnerId (a partner's page)",
+      (org) =>
+        `/lent-records?partnerId=${org.loans.lentPartnerId}&status=lent&limit=5&withoutValue=true`,
+    ),
+    read(
+      "GET /lent-records?partnerId&status=to_hand_over (a partner's page)",
+      (org) =>
+        `/lent-records?partnerId=${org.loans.lentPartnerId}&status=to_hand_over&limit=5&withoutValue=true`,
+    ),
+    read(
+      "GET /borrowed-records?partnerId (a partner's page)",
+      (org) =>
+        `/borrowed-records?partnerId=${org.loans.lentPartnerId}&status=borrowed&limit=5`,
+    ),
+    // Lend's item list (S33a): every item's on hand at places of our own,
+    // read once as the dialog opens.
+    read(
+      'GET /lent-records/items-on-hand',
+      () => '/lent-records/items-on-hand',
+    ),
+    // An item still with a holder (R10): its places, where the holder's
+    // pile is worked out from the records, and its page, Where it stands.
+    read(
+      'GET /stock/by-code/:variantId/places (lent out)',
+      (org) => `/stock/by-code/${org.loans.lentVariantId}/places`,
+    ),
+    read(
+      'GET /products/:id/stock (lent out)',
+      (org) => `/products/${org.loans.lentProductId}/stock`,
+    ),
+    // Movements for one record, by the movements' reference index (R10).
+    read(
+      'GET /stock/movements?lentRecordId',
+      (org) => `/stock/movements?lentRecordId=${org.loans.lentId}`,
+    ),
+    // The lookup by a lent record's number and by the ticket a repairer
+    // gave, which has no trigram index (R10).
+    read('GET /lookup?q=lent number', () => '/lookup?q=LN-000012'),
+    read('GET /lookup?q=lent reference', () => '/lookup?q=REP-4004'),
+    // Borrowed, the other tab (R7, R8): as it opens, Late, a find by a
+    // word of a line's description, and a record partly given back.
+    read('GET /borrowed-records', () => '/borrowed-records'),
+    read('GET /borrowed-records?due=late', () => '/borrowed-records?due=late'),
+    read(
+      'GET /borrowed-records?search',
+      () => '/borrowed-records?search=analyser',
+    ),
+    read(
+      'GET /borrowed-records/:id',
+      (org) => `/borrowed-records/${org.loans.borrowedId}`,
     ),
   ];
 

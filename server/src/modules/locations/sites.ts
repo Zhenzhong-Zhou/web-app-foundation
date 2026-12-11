@@ -3,7 +3,15 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  type AnyColumn,
+  desc,
+  eq,
+  isNull,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 
 import { locations, shipments } from '../../database/schema';
 import { t } from '../../i18n/translate';
@@ -74,9 +82,22 @@ export async function assertSite(
 }
 
 /**
- * The organization's one active site, or null when it has none or
- * several: what a document is given when nobody chose. With several,
- * guessing would send goods to the wrong building.
+ * A site of our own (ADR-099, S3a): a place no holder stands for, the
+ * one check every "the one site" read makes, so goods lent never take a
+ * default from the building they sit in. The new column empty, never
+ * `partner_id`: ADR-030 meant that one also for a contract
+ * manufacturer's or a warehouse's building, which can be a site of our
+ * own. `holder` is the column as the query names it, an alias's in raw
+ * SQL.
+ */
+export function ofOurOwn(holder: AnyColumn | SQL = locations.holder): SQL {
+  return sql`${holder} is null`;
+}
+
+/**
+ * The organization's one active site of its own, or null when it has
+ * none or several: what a document is given when nobody chose. With
+ * several, guessing would send goods to the wrong building.
  */
 export async function onlySite(
   tx: Tx,
@@ -90,6 +111,7 @@ export async function onlySite(
         eq(locations.organizationId, organizationId),
         eq(locations.type, 'site'),
         eq(locations.isActive, true),
+        ofOurOwn(),
       ),
     )
     .limit(2);
@@ -99,7 +121,8 @@ export async function onlySite(
 
 /**
  * A site chosen earlier, carried onto a new document while it is still an
- * active site; null once it is retired, for the caller to choose again.
+ * active site of our own; null once it is retired, for the caller to
+ * choose again.
  */
 export async function siteStillInUse(
   tx: Tx,
@@ -117,6 +140,7 @@ export async function siteStillInUse(
         eq(locations.id, locationId),
         eq(locations.type, 'site'),
         eq(locations.isActive, true),
+        ofOurOwn(),
       ),
     );
 
@@ -124,9 +148,10 @@ export async function siteStillInUse(
 }
 
 /**
- * The site an order's goods last left from: the site above the location of
- * its latest shipment that still stands, when that site is still in use.
- * Null when nothing shipped, or nothing above it is a site.
+ * The site an order's goods last left from: the site of our own above the
+ * location of its latest shipment that still stands (siteAbove), when that
+ * site is still in use. Null when nothing shipped, or nothing above it is
+ * a site.
  */
 export async function siteShippedFrom(
   tx: Tx,
@@ -152,9 +177,10 @@ export async function siteShippedFrom(
 }
 
 /**
- * The site a place is in: the nearest site at or above it, retired or not.
- * Null when nothing above it is a site. A packing slip prints it as where
- * the goods left (#672); an RMA starts from it.
+ * The site a place is in: the nearest site of our own at or above it,
+ * retired or not. Null when nothing above it is a site, or for a holder's
+ * place, which is a site of no building of ours. A packing slip prints it
+ * as where the goods left (#672); an RMA starts from it.
  *
  * Raw SQL with every table aliased, since the walk up the tree refers to
  * its own rows (engineering.md, Server).
@@ -165,20 +191,20 @@ export async function siteAbove(
   locationId: string,
 ): Promise<{ id: string; isActive: boolean } | null> {
   const result = await tx.execute<{ id: string; is_active: boolean }>(sql`
-    with recursive up (id, parent_id, type, is_active, depth) as (
-      select l.id, l.parent_id, l.type, l.is_active, 0
+    with recursive up (id, parent_id, type, is_active, holder, depth) as (
+      select l.id, l.parent_id, l.type, l.is_active, l.holder, 0
       from locations l
       where l.organization_id = ${organizationId}::uuid
         and l.id = ${locationId}::uuid
       union all
-      select p.id, p.parent_id, p.type, p.is_active, up.depth + 1
+      select p.id, p.parent_id, p.type, p.is_active, p.holder, up.depth + 1
       from up
       join locations p on p.id = up.parent_id
       where up.type <> 'site' and up.depth < 10
     )
     select up.id, up.is_active
     from up
-    where up.type = 'site'
+    where up.type = 'site' and ${ofOurOwn(sql.raw('up.holder'))}
     order by up.depth
     limit 1
   `);

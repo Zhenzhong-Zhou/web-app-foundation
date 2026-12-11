@@ -11,6 +11,7 @@ import {
   writeCategories,
 } from './write-categories';
 import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
+import { type LoanAnchors, writeLoans } from './write-loans';
 import {
   contractManufacturerFor,
   marksFor,
@@ -34,6 +35,8 @@ export interface Anchors {
   traceLotId: string | null;
   /** A pool that has had many late costs, for the plan check (ADR-098). */
   latePool: LatePool;
+  /** The site goods are lent from, and a record of each kind (ADR-099). */
+  loans: LoanAnchors & { siteId: string };
 }
 
 /**
@@ -366,6 +369,36 @@ export class OrganizationWriter {
     );
     this.received = [];
 
+    // Goods with another party (ADR-099, R11): lent and borrowed records
+    // in every state by position, of what is free and not expired at the
+    // year's end, so no sale is left short by a hand-over. After the
+    // returns, which took what they needed first; one the server refuses
+    // is counted, not a fault. Dated afterwards (seed-volume.ts).
+    const loans = await writeLoans(
+      this.services,
+      this.items
+        .filter(
+          (item) => item.type === 'good' && free(item) - item.expired >= 40,
+        )
+        .map((item) => ({
+          variantId: item.variantId,
+          homeBinId: item.homeBinId,
+          free: free(item) - item.expired,
+        })),
+      { customers: this.customers, suppliers: this.suppliers },
+      { siteId: this.siteId, keptAtId: this.aisleBinIds[0] },
+      {
+        lent: this.volume.lentRecords,
+        borrowed: this.volume.borrowedRecords,
+      },
+      this.actorId,
+      this.today,
+    );
+    this.calls += loans.calls;
+    this.logger.log(
+      `Lent and borrowed: ${loans.lent} lent records and ${loans.borrowed} borrowed${loans.refused > 0 ? `, ${loans.refused} refused` : ''}`,
+    );
+
     // A pool that has had many late costs, last of all (ADR-098, R4).
     const latePool = await writeLatePool(
       this.services,
@@ -385,6 +418,7 @@ export class OrganizationWriter {
       taxCodeId: this.taxCodeId,
       traceLotId: this.traceLotId,
       latePool,
+      loans: { ...loans.anchors, siteId: this.siteId },
     };
   }
 

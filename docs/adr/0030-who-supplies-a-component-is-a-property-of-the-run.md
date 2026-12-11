@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-15
 areas: [boms, locations, production-orders]
+amended-by: [ADR-099]
 ---
 
 # ADR-030 — Who supplies a component is a property of the run
@@ -95,3 +96,12 @@ Our books only ever hold half of an outsourced batch. That is correct, and it
 means finished-good cost for those runs arrives inside the price on the
 manufacturer's invoice rather than being rolled up from components. Cost rollup
 is open, and this is one of the reasons it is not simple.
+
+## Amendment (December 2026) — the first places with a partner (ADR-099)
+
+`locations.partner_id` was written for a contract manufacturer's site,
+and nothing set or read it. ADR-099 uses it first: the application
+makes one site for each partner who holds lent goods, marked by a new
+column and by `partner_id`, never typed and never offered in a picker.
+A site typed by hand and marked as a partner's, this ADR's own case,
+still has no screen, and is deferred there with its trigger.

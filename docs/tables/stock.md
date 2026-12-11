@@ -80,6 +80,7 @@ erDiagram
     text reference_type
     uuid reference_id
     text note
+    uuid reverses_movement_id FK
     uuid actor_id FK
     timestamptz created_at
   }
@@ -130,6 +131,7 @@ erDiagram
   stock_movements }o--o| lots : "to_lot_id"
   stock_movements }o--o| locations : "from_location_id"
   stock_movements }o--o| locations : "to_location_id"
+  stock_movements }o--o| stock_movements : "reverses_movement_id"
   stock_movements }o--|| users : "actor_id"
   stock_valuations }o--|| product_variants : "variant_id"
   stock_valuations }o--o| lots : "lot_id"

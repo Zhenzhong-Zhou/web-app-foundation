@@ -22,7 +22,6 @@ import type {
   IssuePlan,
   IssuePlanLine,
   LicenceCheck,
-  Location,
   RunDetail,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
@@ -42,6 +41,7 @@ import {
   SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
+import { useLocations } from '../lib/use-locations';
 import { useSubmit } from '../lib/use-submit';
 import { leavesOf } from '../locations/tree';
 import { displayWithUnit } from '../products/units';
@@ -101,9 +101,10 @@ export function ReleaseRunDialog({
 }) {
   const intl = useIntl();
   const [sourceLocationId, setSource] = useState('');
-  // Every location, parents and retired ones too, so each place offered
-  // reads as its path (#666).
-  const [tree, setTree] = useState<Location[]>([]);
+  // Every location of our own, parents and retired ones too, so each
+  // place offered reads as its path (#666), read when the dialog opens by
+  // the one read of places (#631).
+  const { locations: tree } = useLocations(open);
   const pathOf = useMemo(() => placePaths(tree), [tree]);
   // Stock sits only at a leaf (ADR-024), and retained or quarantined stock
   // is not raw material (ADR-042).
@@ -298,22 +299,6 @@ export function ReleaseRunDialog({
       }),
     },
   );
-
-  useEffect(() => {
-    if (!open) return;
-
-    let ignore = false;
-
-    void api<Location[]>('/locations')
-      .then((rows) => {
-        if (!ignore) setTree(rows);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      ignore = true;
-    };
-  }, [open]);
 
   function close() {
     setSource('');

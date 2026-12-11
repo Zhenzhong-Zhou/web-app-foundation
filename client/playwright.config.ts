@@ -59,6 +59,14 @@ const EVERY_ENGINE =
  */
 const CLIENT_SETTINGS = {
   VITE_API_TARGET: 'http://localhost:3100',
+  // The default product name in every language, web-app-foundation,
+  // whatever ../.env names it, so a run on the Mac lays out as CI's: a
+  // shorter name kept the rail's foot to one line there, and #883's rail
+  // passed on the Mac and failed on CI. Empty is the default
+  // (vite.config.ts); one for each language the app speaks.
+  VITE_APP_NAME: '',
+  VITE_APP_NAME_ZH_HANS: '',
+  VITE_APP_NAME_FR_CA: '',
   // A © line, so the screens before sign-in are checked with their
   // footer, as on Render (ADR-082); ../.env's own, where it sets one.
   VITE_COPYRIGHT_HOLDER:

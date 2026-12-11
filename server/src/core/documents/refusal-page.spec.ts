@@ -91,10 +91,15 @@ describe('the refused document’s page (ADR-071, amended)', () => {
     ]);
   });
 
-  // Two kinds of return, each by its own name (ADR-098), in each language.
-  it('names a return authorization and a supplier return apart', () => {
+  // Two kinds of return, each by its own name (ADR-098), and a lent and a
+  // borrowed record (ADR-099, review 15, K13), in each language.
+  it('names a return authorization and a supplier return apart, and a lent and a borrowed record', () => {
     const titleOf = (
-      page: '/return-authorizations/:id' | '/supplier-returns/:id',
+      page:
+        | '/return-authorizations/:id'
+        | '/supplier-returns/:id'
+        | '/lent-records/:id'
+        | '/borrowed-records/:id',
       locale: 'en' | 'fr-CA' | 'zh-Hans',
     ) =>
       /<h1>([^<]*)<\/h1>/.exec(
@@ -132,6 +137,20 @@ describe('the refused document’s page (ADR-071, amended)', () => {
     expect(titleOf('/supplier-returns/:id', 'zh-Hans')).toBe(
       '此供应商退货不存在',
     );
+    expect(titleOf('/lent-records/:id', 'en')).toBe(
+      'This lent record doesn’t exist',
+    );
+    expect(titleOf('/borrowed-records/:id', 'en')).toBe(
+      'This borrowed record doesn’t exist',
+    );
+    expect(titleOf('/lent-records/:id', 'fr-CA')).toBe(
+      'Ce bon de prêt n’existe pas',
+    );
+    expect(titleOf('/borrowed-records/:id', 'fr-CA')).toBe(
+      'Ce bon d’emprunt n’existe pas',
+    );
+    expect(titleOf('/lent-records/:id', 'zh-Hans')).toBe('此借出单不存在');
+    expect(titleOf('/borrowed-records/:id', 'zh-Hans')).toBe('此借入单不存在');
   });
 
   it('shows a failure’s reference, and says what to do rather than its message', () => {

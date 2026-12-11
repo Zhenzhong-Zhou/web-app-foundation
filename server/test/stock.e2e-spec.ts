@@ -524,6 +524,48 @@ describe('Stock (e2e)', () => {
         }
       });
 
+      it('names the parent chosen on Edit as the place that holds stock, not the place edited (#855)', async () => {
+        const { agent, variant, locationId } = await setup('alpha');
+        await agent
+          .patch(`/v1/locations/${locationId}`)
+          .send({ code: 'M1' })
+          .expect(204);
+        await agent
+          .post('/v1/stock/movements')
+          .send(receipt(variant.id, locationId, '40'))
+          .expect(201);
+        const edited = await createLocation(agent, { name: 'Overflow' });
+
+        // Edit's Inside lists it as "Main (M1)", and the refusal names it
+        // so, in each language.
+        const refusals: [string, string][] = [
+          [
+            'en',
+            'Main (M1) holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.',
+          ],
+          [
+            'fr-CA',
+            'Main (M1) contient du stock, donc aucun emplacement ne peut y être placé. Choisissez-en un autre pour « Dans », ou déplacez d’abord son stock vers un autre emplacement.',
+          ],
+          [
+            'zh-Hans',
+            'Main (M1) 存有库存，其中不能再放入存放地点。请为“上级存放地点”另选一处，或先将其库存移至另一个存放地点。',
+          ],
+        ];
+        for (const [language, message] of refusals) {
+          const refused = await agent
+            .patch(`/v1/locations/${edited}`)
+            .set('Accept-Language', language)
+            .send({ parentId: locationId })
+            .expect(409);
+          expect(body<{ message: string }>(refused).message).toBe(message);
+          // Its code, so Edit says it at Inside, the field it refuses (K10).
+          expect(body<{ code: string }>(refused).code).toBe(
+            'parent_holds_stock',
+          );
+        }
+      });
+
       it('allows a child once the stock is gone', async () => {
         const { agent, variant, locationId } = await setup('alpha');
 

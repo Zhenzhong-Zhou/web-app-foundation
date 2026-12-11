@@ -1,0 +1,952 @@
+# Lent and borrowed
+
+What the app allows, refuses and works out for goods with another
+party, as the code does it today: a lent record raised, changed and
+cancelled, handed over, taken back in parts, closed where what will not
+come back is written off, its day expected back moved, its late and
+Lent and borrowed's list with its filters, count and export, the paper
+that travels with the goods, a borrowed record kept outside stock with
+its give-backs, its corrections and its own paper, and a partner's page
+listing its records, as ADR-099's branch built them.
+The place that stands for whoever holds the goods, and how Stock,
+Movements and a lot's trace read goods lent, stay in
+[Stock's file](stock.md#a-place-that-stands-for-whoever-holds-goods).
+Each rule links the ADR that decided it, the test that proves it, the
+Help section where a person meets it, and the manual check that walks
+it by hand. Why a rule is so is in its ADR; how to do a task is in the
+[Help guide](../../client/src/help/guides/en/loans.md). How this file is
+kept is in the [README](README.md).
+
+## A lent record, raised
+
+- **A lent record names who holds the goods, why, and items with how
+  many, and moves nothing.** Held by a partner, or by the
+  organization's own people, named in a few words of who and where;
+  why is one of To try or use, For a show, For repair or Other, and
+  Other needs the note to say why; a contact, the day expected back,
+  their reference and a note beside. Each line is an item and a
+  quantity, no lot and no shelf, and an item is on a record once.
+  It takes the next number of its own series, LN- and six digits by
+  default, and a refused one gives its number back; a borrowed record
+  has a series of its own, BW-. It reads To hand over, and stock, its
+  value and every count stay as they were.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--two-series-for-lent-and-borrowed-records-adr-099) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)" ·
+  [test](../../server/test/numbering.e2e-spec.ts) "reads both series, and refuses a prefix another series could print the same as" ·
+  [test](../../server/test/numbering.e2e-spec.ts) "reads the last lent record, and refuses a number one carries" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend)
+- **More than is free is lent all the same.** The record says beside
+  each line what is free of the item now, Stock's Free, usable less
+  what confirmed sales hold, while it is to hand over; what is on the
+  shelf at hand-over decides. Lend says the same under the item, and
+  where confirmed orders hold some, how many, so they are not free.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says under the item how many confirmed orders hold, so they are not free (review 43’s 15, K31)"
+- **Lend's item list says what is on hand of each item,** at places of
+  the organization's own, usable or not, and never what is with a
+  holder, in place of the type its group already names. In each group
+  the items with some come first, then those with none, in grey that
+  still reads clearly and can still be chosen; typing still finds any
+  item. Once an item is chosen, where some of it is not usable, one
+  grey line says how many more are on hand and why: expired, or at a
+  place not available. Every other item list stays as it was.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "reads what is on hand of each item at places of our own for Lend, usable or not, never at a holder’s place nor another organization’s (S33a)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says in its item list what is on hand of each item, those with none after the rest and still there to choose, and once one is chosen how much of it is not usable (S33a)" ·
+  [test](../../client/src/orders/add-order-line-dialog.test.tsx) "says each item’s type at the end of its row, never what is on hand" ·
+  [test](../../client/e2e/lent-records.spec.ts) "goods kept for display, their only lot expired: Lend says what is on hand and that none is usable, Raise, then Hand over chooses no place and they leave by hand from their place under By hand only, with the expired lot’s warning (S32a, S33a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend)
+- **Refused, each saying what to do:** a retired partner; an item
+  twice, naming its code; a day expected back before today, in the
+  organization's days; a partner and our own people both, or our own
+  people with no words; Other with no note. Nothing is saved.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "refuses a retired partner, an item twice, a day already past, the holder both ways or neither, and Other with no note, each saying what to do, saving nothing (R2)"
+- **It is changed or cancelled only while it is to hand over.** A
+  change replaces what it sends, the lines whole, by the raise's rules;
+  a day kept as it was, already past, is not refused. Once handed over,
+  a change and a cancel are refused, saying what to do instead. History
+  keeps a change of what a person sees: a Save that changes nothing, or
+  only the note, adds no line to it, the lines compared on their items,
+  how many and the lot asked for, never on their ids. A line sent with an
+  id the record no longer has, removed in another tab, is refused, "This
+  line is no longer on {number}. Open the record again to see it as it is
+  now.", as borrowed Edit refuses one.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "changes a record to hand over, its lines replaced whole, and moves nothing; a day kept as it was is not refused (R2)" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "writes no Lines change for a Save that changes nothing, nor for a note alone, the lines compared on what a person sees and never their ids (C1)" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "refuses a line id the record no longer has, as borrowed Edit does, saving nothing (S61a, 2nd 17)" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)"
+- **Lend… raises one from Lent and borrowed, a Stock row's Actions or a
+  lot's page,** the last two with the item filled in, and a role without
+  stock.move sees none of them and is told whom to ask. The dialog
+  checks itself: a holder or why missing, a day already past and an
+  item twice are refused at their fields before anything is sent, more
+  than is free is one amber line, and a retired partner is never
+  offered. Where a reader may not see partners, the partner picker says
+  "You can’t see customers and suppliers. Someone who can see them can
+  raise this, or choose Our own people." in place of "No matching
+  partners", Our own people still there to choose; Record borrowed's
+  ends after "raise this", having no Our own people.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says who can raise it where the partners are refused, Our own people still there to choose (review 36)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "says who can record it where the partners are refused (review 36)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"
+- **From a lot's page, the record's line keeps that lot as asked for.**
+  It holds nothing: no stock moves, and other orders may still take
+  that lot. It must be one of the line's item's lots in the
+  organization; Edit can remove it, and a change that leaves it out of
+  a line removes it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps the lot asked for through Edit, removes it where Edit leaves it out, and refuses another organization’s lot or another item’s (S18a; ADR-003)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "removes the lot asked for in Edit, the line sent without it (S18a)"
+- **From a place's row in Inventory, the record keeps that place as
+  asked for,** a place's row or a lot's row under one, and Raise and
+  hand over now keeps it too. It holds nothing. It must be one of the
+  organization's own places, a place not available among them, never a
+  holder's place, which is refused before the record is read; Edit can
+  change or remove it while the record is to hand over.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "keeps the place asked for, removes it in Edit while to hand over, and refuses one not of our own before the record is read (S30a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "keeps the place asked for on Raise and hand over now, the goods taken from where Take from says" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "from a Stock row, keeps its place as asked for, shown with Remove, and sends it; removed, sends none (S30a)"
+- **Raise and hand over now saves a raise and its hand-over as one.**
+  Once the Lend dialog's fields check, Hand over's step follows in the
+  same dialog: its proposal for the lines held there, each line named
+  by its item, and Choose the lots by hand. One save raises the record
+  and hands it over in one transaction, each with its own refusals, so
+  a refused hand-over keeps no record, takes no number and moves
+  nothing. There is no paper to print until the record exists, and
+  Cancel goes back to the record's fields as they were.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "proposes before the record exists what Hand over proposes once it does, each line by its item, and writes nothing (Q4b, R3)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "raises and hands over in one save: the record Lent with its number and Received by, each lot at the holder’s place as a transfer naming it, a line chosen by hand by its item, one entry in the log (Q4b, R2, R3)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "keeps nothing where the hand-over is refused: no record, no number taken, no stock moved (Q4b)" ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "refuses as a raise refuses, a day already past, before anything is handed over (Q4b, R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "raises and hands over in one save: the fields checked first, Hand over’s proposal for the lines held, Cancel back to the fields as they were, then one POST and the record (Q4b)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Lend, Raise and hand over now: the fields checked first; Hand over’s step for the lines held, focus on Take from; Cancel, the Lend dialog with every field kept; Hand over, the record Lent (Q4b)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Raise and hand over now, the hand-over refused at its line: no record kept, no number taken, no stock moved (Q4b)" ·
+  [Help](../../client/src/help/guides/en/loans.md#lend-goods-lend) ·
+  MC-4633
+- **Before the record exists, a line is named by its item,** in Hand
+  over's proposal and in a lot chosen by hand, since an item is on a
+  record once: an item twice is refused in the proposal and in the save,
+  as a raise refuses it, and nothing is kept.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-now.e2e-spec.ts) "refuses an item twice, in the proposal and in the save, as a raise refuses: a record holds an item on one line, so its item names the line before the record exists (Q4b, R2)"
+- **Seeing a record is stock.view; raising, changing and cancelling
+  one, stock.move.** No permission of its own.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
+
+## A lent record, handed over
+
+- **Hand over proposes each line's lots and shelves from the place
+  chosen,** and the places inside it marked available, earliest expiry
+  first, as an order's Ship proposes them. It never proposes an expired
+  lot, nor a lot that expires before the day expected back: the test a
+  customer's minimum shelf life uses, with the days from the
+  organization's today to that day, so a lot whose printed day is the day
+  expected back is proposed. Each lot left out is named with why. Once
+  the day expected back has passed, only the expired are left out.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes each line’s lots from a site, earliest expiry first, naming the expired lot and the one that expires before the day expected back, the lot whose day is that day proposed (R3, S6a, S11a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over)
+- **Where too few lots last until the day expected back, the line is
+  proposed short** and says how many last; Hand over is refused, "only
+  {count} of {quantity} last until {due}", until the rest is chosen by
+  hand. The application never chooses a lot that expires while lent.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes a line short where too few lots last, says how many do, and refuses Hand over until the rest is chosen by hand, that lot then warned of on the record’s line (S8a)"
+- **The proposal takes no more of an item than confirmed sales leave
+  free,** by the hold's own rule: a sale holds stock by item, not by
+  shelf, so what can go is the item's usable stock less every hold, at
+  every place. The rest of the line is short for that reason, beside
+  expired and expiring before the day back, with how many can go, how
+  many are held and the orders that would go short; a place's figure in
+  Take from is the proposal's, so it falls with it, to 0 where sales
+  hold the item in full, the place still one the lots are proposed from:
+  holds never make a place By hand only. Where the place itself holds
+  less than the holds leave free, the line says the place's own
+  shortfall, as any short place, and not the holds'. An expired lot
+  asked for is no stock a sale may be promised, so it goes past the
+  holds, the line's other lots within them. Otherwise Hand over is
+  refused in the words the shared check uses after the button, "Only
+  {takeable} of {sku} can go: {held} are held for {orders}. Ship that
+  order first, or edit the record to what can go.", Raise and hand over
+  now's ending "or lend what can go". The dialog says it before the
+  button, under the line, and Hand over stays off while it shows, with
+  Edit the record beside Cancel; each order is a link for a reader who
+  may open orders, opening it in a new tab, as Ship's does, so what is
+  typed in the dialog stays. To a reader who may not, the server sends no order's
+  number or id, and the line and the refusal say "held for confirmed
+  orders". By hand, an expired lot or a lot
+  at a place not available is no stock a sale may be promised, so no
+  hold stops it: the shared check counts only usable stock at places
+  marked available. Raise still warns, never refuses.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps a shelf whose item sales hold in full a place the lots are proposed from, its figure 0, the held line said before the button, never By hand only (2nd 1)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "says a place’s own shortfall, not the holds’, where the place holds less than sales leave free (2nd 2)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes an expired lot asked for past the holds, though sales hold every usable unit, and hands it over (2nd 3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the orders that hold stock only to a reader who may open orders; to others the line and the refusal say confirmed orders (2nd 19, S55a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says confirmed orders, naming none, for a reader who may not open orders, to whom the server sends none (2nd 19, S55a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "lists the places of an item sales hold in full as any, each 0 of the line, chooses the first and says why before the button, never By hand only (2nd 1)"
+- **A lot asked for is proposed first, as a lot chosen by hand,** for
+  as much as it holds at the place chosen and the places inside it
+  marked available, expired or expiring before the day back or not,
+  with the warning a lot chosen by hand gets; the rest of the line comes
+  from the other lots by the usual proposal. Where it holds less than
+  the line there, or nothing, one grey line says so. Stock held for a
+  confirmed sale is refused for it as for any lot.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes the lot asked for first, for as much as it holds there; where it holds less, the rest from the other lots by the usual pick, saying what it held (D7a, S18a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes as usual where the lot asked for is no longer at the place chosen, saying it holds none there (S18a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes the lot asked for expired or expiring before the day back, as a lot chosen by hand, each pile saying so, and hands it over (S18a, S6a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses the lot asked for where a confirmed sale holds it, as any lot (S18a, R3)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)" ·
+  [test](../../client/e2e/lend-from-a-lot.spec.ts) "a lot’s page, Lend…: the lot asked for, then Hand over proposes it first, the rest from another lot, and hands both over (S18a)"
+- **Take from lists only the places of our own that hold some of the
+  record,** as Ship from lists a sale's, in three kinds. First the
+  places the lots are proposed from, each figure the proposal's own
+  total there, so the list and the proposal never disagree: the one
+  that hands over the most first, of places that hand over the same
+  the more exact first; a zone only where it hands over more than any
+  one exact place inside it, of nested places that hand over the same
+  the highest alone. In that same run, a site as "whole site" where two
+  or more places inside it hold some, by the proposal or by hand, so a
+  line can be split by hand across its shelves. Last, under By hand
+  only, each place that holds some but nothing the proposal may take,
+  its lots expired or not lasting until the day back, or the place not
+  available, for those three reasons alone and never for what confirmed
+  sales hold, its figure what Choose the lots by hand lists there; the
+  dialog never chooses one, and choosing one opens Choose the lots by
+  hand at once, every field empty, nothing filled in for the person.
+  Never a holder's place. The first place the lots are
+  proposed from is chosen as the dialog opens; with places by hand
+  alone none is, and one grey line says no lot can be proposed. Only
+  where no place of our own holds any of the record does the dialog
+  say nothing can be handed over, with Hand over off. One grey line
+  says first that only places holding these goods are listed, then how
+  many others hold none. The figures are the proposal's, so what
+  confirmed sales hold is left out of them as it is of the proposal.
+  One hand-over takes from one site: where a line is short at the place
+  chosen and another site holds the rest, one grey line under it says
+  "One hand-over takes from one site. {site} holds the rest: move it
+  here first, or lend what is here and raise a second record.", and
+  Help's Hand over says the same; an item with nothing at the place
+  chosen reads "None of {sku} is at {place}." in place of an empty
+  table.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists only the places that hold some of the record, the one that hands over the most first, of equals the more exact, then those by hand only, and never one that holds none (S27a, S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at each place marked available what the proposal read there hands over, a site, a shelf and a short one alike (S27a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at a place not available, by hand only, every pile Choose the lots by hand lists there, expired or not (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists a place by hand only for an expired lot alone, a lot that does not last until the day back, and a place not available; with those alone, no place the lots are proposed from (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists a site as a whole where two or more places inside it hold some, of equals after them, and none where one does; from it every pile is there to choose by hand (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists no place where none of our own holds any of the record, for the dialog’s alert (S32a)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under a line short here that another site holds the rest, and what to do" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says an item has none at the place chosen, in place of an empty table" ·
+  [test](../../client/src/loans/take-from.test.ts) "lists every exact place, a place above only where it hands over more, and of nested places handing over the same the highest alone" ·
+  [test](../../client/src/loans/take-from.test.ts) "lists a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (S32a)" ·
+  [test](../../client/src/loans/take-from.test.ts) "starts at the first listed, never at one the goods leave by hand only, and with those alone at none" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, the whole site, then By hand only, and says first what is listed" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens every Take field empty at a place by hand only, though the proposal would take some there: nothing is filled in for the person (review 30, K27)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "with places by hand only alone, chooses none, says why in grey, with no grey bars and Hand over off (S32a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "with no place holding any, says so, with no list, no grey bars and Hand over off, though there are two sites (K2)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Take from lists what holds the goods: from Lent and borrowed, Hand over opens with the place that hands over the most chosen and its lots proposed, each place with its figures (S27a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "goods kept for display, their only lot expired: Lend says what is on hand and that none is usable, Raise, then Hand over chooses no place and they leave by hand from their place under By hand only, with the expired lot’s warning (S32a, S33a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "a line of 50 split 30 and 20 across two shelves by hand, through Take from’s whole site, listed after the shelves that each hand over as much (S32a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over)
+- **The place asked for is chosen where it hands over the whole
+  record,** marked "asked for" in Take from; otherwise the place that
+  hands over the most is, and one grey line says why: the place asked
+  for can hand over only part of the record, its goods leave it by hand
+  only, which the line says with how to choose it, or holds nothing of
+  it now.
+  Take from stays a choice.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../client/src/loans/take-from.test.ts) "says why the place asked for is not chosen: it hands over only part, or nothing now" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says the place asked for can be taken from by hand only, where it is so, and what to do (review 33)" ·
+  [test](../../client/src/loans/take-from.test.ts) "starts at the place asked for where it hands over every line in full, never where the goods leave by hand only" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the place asked for where it hands over every line, marked so in the list" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the best place where the one asked for hands over only part, and says why in grey" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the best place where the one asked for holds nothing now, and says why in grey" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Lend… from a place’s row in Inventory keeps that place: Raise, then Hand over has it chosen and marked asked for, though another hands over as much (S30a)"
+- **By hand, any lot and any place may go,** an expired lot or a place
+  not available among them, such as a broken unit out for repair. A lot
+  that expires before the day expected back is a warning, never a
+  refusal: the proposal says so of each lot, and once handed over the
+  record's line says so, worked out from the lot's expiry and the day
+  expected back each time it is read, never kept, so a new day changes
+  it. An expired lot with a figure typed on it is one amber line too,
+  that it has expired and goes only if that is intended (K25).
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)"
+- **Hand over is once and whole.** Each lot moves from its shelf to the
+  place that stands for the holder, made the first time goods go to
+  them, as a move that names the record; On hand and Stock value stay to
+  the cent, and Usable and Free fall by what left. The record reads Lent,
+  with Received by, the name signed on the paper, which can be corrected
+  after.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "hands over once and whole: the shelf falls and the holder’s place rises, On hand and Stock value stay to the cent, Usable and Free fall by what left, each lot a transfer naming the record; Received by kept and corrected (R3, E4)"
+- **Refused before anything moves,** each saying how much can go and
+  what is in the way: less at the place chosen than the record lends,
+  saying to edit the record first; a shelf holding less than chosen;
+  stock held for a confirmed sale, naming the orders, or issued to a run
+  at that place, by the figures a ship back reads; lots chosen by hand
+  that are not the item's, or that do not add up to the line. Each such
+  refusal, and Take back's, Close's, Give back's and Lost or damaged's
+  at a row, names its line, and its lot where one is refused, by their
+  ids, so the dialog says it at that row whatever the words say:
+  VITC-1000's refusal is never placed at VITC-100; where the line it
+  names is not one the dialog shows, at the dialog's top. Raise and hand over
+  now has no record yet, so its refusals name none: lots that do not add
+  up read "What you chose for {sku} adds up to {sum}, not {quantity}.
+  Choose the other {rest}, or lend {sum}.", and a lot of another item
+  "Lot {lot} belongs to {otherSku}, not {sku}. Choose a lot of {sku} for
+  this line.", and lots for an item none of its lines lends "{sku} is not
+  one of the items you are lending. Remove its lots, or add a line for
+  it." Choose the lots by hand says under each line "{sum} of
+  {quantity} chosen" as figures are typed, and Hand over stays off until
+  every line adds up, so these refusals are rarely met.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses at the line, nothing moved: stock held for a confirmed sale, naming it and how many can go; less than the record lends; a shelf holding less; lots chosen by hand that are not the item’s or do not add up (R3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now lots chosen for an item not among the lines, naming the item and no record (S61a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal at the dialog’s top where the line it names is not one shown, never nowhere (2nd 20)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line and the lot it refuses by their ids at Take back and Close, and the line at Give back and Lost or damaged here (review 11, 2nd 14)" ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "says a refusal at the row its line and lot name, never above, as Hand over and Take back do (review 11, 2nd 14)" ·
+  [test](../../client/src/loans/settle-dialog.test.tsx) "says a refusal at the row its line names, never above, as Hand over and Take back do (review 11, 2nd 14)"
+- **Undo hand-over puts each lot back on the shelf it left,** by the
+  movements the hand-over wrote, named by their ids, never matched by
+  their times; the record is to hand over again, with no hand-over of its
+  own, and the one undone is kept in History with who undid it, when and
+  why. It needs a reason, and is refused where
+  nothing is handed over; once anything is back, saying to take the rest
+  back or undo each take-back first; once anything is closed, saying to
+  take the rest back or undo the close first; and once lot tracking has started
+  for an item that left with no lot, saying to take the goods back.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "undoes a hand-over by the movements it wrote, each lot back on the shelf it left, the record to hand over again; refused where nothing stands to undo (E11; #825’s 31)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **What each holder's place holds is what its records say is still with
+  that holder,** what left less what is back less what is closed, walked over every record
+  by a test and by the demo's read-back. What such a place is, and how
+  Stock reads it, are
+  [Stock's rules](stock.md#a-place-that-stands-for-whoever-holds-goods).
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "walks every record: the stock at each holder’s place is what its records say is still with them (R1, E10)" ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
+- **Proposing, handing over, correcting Received by and undoing are
+  stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "is proposed, handed over, corrected and undone with stock.move alone, and never across organizations (A3)"
+
+## A lent record, taken back
+
+- **Goods come back in parts, a take-back each time:** for each line,
+  or each lot of it, how many, Good or Damaged, and the shelf, any place
+  of our own, a place not available among them. Each lot moves from the
+  place that stands for the holder to that shelf, as a move that names
+  the record; On hand and Stock value stay to the cent, and Usable rises
+  by what is back on a shelf marked available. Damaged needs what is
+  wrong, kept on the take-back and the move, never in History.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)" ·
+  [Help](../../client/src/help/guides/en/loans.md#take-goods-back-take-back)
+- **Still with them is what left less what is back,** worked out each
+  time, by lot and by line; the record closes itself when nothing is
+  still with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back in parts: of 10 lent, 6 good to Shelf A and 2 damaged to Quarantine leave 2 still with them, each a transfer naming the record, On hand and Stock value to the cent; 3 more refused; the last 2 close it (R4, E1)"
+- **Refused at its line, nothing moved:** more of a lot, or of an item
+  without lots, than is still with them, saying how many are; a lot the
+  record did not lend of that item, or one for an item without lots; a
+  line not on the record; Damaged with nothing said of what is wrong;
+  a shelf of another organization, or that stands for a holder; and a
+  record not lent, saying why.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "refuses a line not on the record, Damaged with nothing said, a lot it did not lend, a lot for an item without lots, more of a lot than is with them, another organization’s place and a record not handed over, nothing moved (R4)"
+- **Take back… checks itself before anything is sent,** a row for each
+  lot still with the holder: more than is still with them is refused at
+  its quantity, saying how many are, as are a place not chosen and
+  Damaged with nothing said of what is wrong. Damaged proposes the first
+  place not available at the site the goods were taken from, never
+  another warehouse's, so it cannot be shipped by mistake; Good the place
+  the goods were taken from, or the one place available. A row left
+  empty stays with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "opens on the first quantity, a row for each lot still with them; more than is with them refused at its field, and Damaged with nothing said, nothing sent (R4; the table’s rows 10 and 12)" ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes the shelf for Good and the place not available for Damaged, and sends each row typed, the rest left with them (R4, E1; the table’s row 11)" ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes for Damaged a place not available at the site the goods left from, never another warehouse’s (review 43’s 11)"
+- **The record is locked before each save,** so two take-backs sent at
+  once never take back the same unit twice: the second reads what the
+  first left.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "locks the record first, so two take-backs sent at once leave the figures right (E7)"
+- **Undo the last take-back sends its goods to the holder's place
+  again,** by the movements it wrote, named by their ids, each from the
+  shelf it reached, in the lot the record names; a record it closed is
+  lent again, and the take-back is kept with who undid it, when and
+  why. It needs a reason, and names the take-back the page showed as
+  the last: one not the last is refused, so one recorded meanwhile is
+  never undone by mistake. Refused where none stands, and where the
+  shelf no longer holds what it put there.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "undoes the last take-back by the movements it wrote, its goods to the holder’s place again and a record it closed lent again; refuses one not the last, none, a shelf holding less, and Undo hand-over while anything is back (E11; #825’s 31)"
+- **Each undo asks why first,** refused at its field without one: Undo
+  hand-over, greyed under More with its reason once anything is back or
+  closed; Undo the last take-back and Undo the last close, each naming
+  what it moved, a closed record's too. An undo can itself be done again,
+  so none asks "are you sure".
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "offers Take back… and, under More, Move the day…, Close what will not come back…, Undo the last take-back naming it and Undo hand-over greyed once anything is back; an undo asks why first and lands at the title (R4, R5; the table’s rows 9 and 13)"
+- **Nothing undone leaves History:** a hand-over, a take-back or a close
+  that was undone stays where it was, greyed with "undone" after it, and
+  its undo is a line of its own with what it moved, why and who, as a
+  borrowed record's give-back undone is; a hand-over undone and then
+  handed over again keeps its line, with who received it. A cancel names
+  who cancelled. Nothing that counts take-backs or closes counts an
+  undone one: Back, Closed and Still with them, the status, the paper,
+  Value lent, the list, the partner's page, Home's tile and late read as
+  before it. Edit keeps each line it is sent by its id, so what was
+  undone on it stays; removing a line a step undone names, or giving it
+  another item or other words, is refused, "{item} can’t be removed:
+  History holds a step for it that was undone. Change its quantity, or
+  cancel this record and start a new one.", on a lent record and a
+  borrowed one alike, so History never names another item. Edit shows
+  such a line's item read-only and its Remove off, still reached by the
+  keyboard, with that sentence beside the line.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a take-back undone and a close undone with when, who and why, and every figure that counts them reads as before each, the record closed by each and open again (S29a, K8)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed or given another item (review 2, 2nd 5)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a lent line an undone close names at Edit, refused when removed (review 2’s close half, 2nd 28)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a borrowed line an undone give-back names at Edit: refused when removed or given another item, kept by its id (review 2, 2nd 5, C3)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "keeps a line History names in Edit: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "keeps a line History names in Edit: what it is read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, C3, S46a, S47a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "Edit keeps a line History names: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps each hand-over undone, the last first, once handed over again and once cancelled, with who received it and why; a cancel names who (S29a)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)" ·
+  [test](../../client/e2e/lent-records.spec.ts) "a take-back undone with a why stays in History, greyed with undone after it, its undo a line of its own with what, why and who (S29a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#undo-undo) ·
+  MC-4643
+- **The Activity log writes each quantity as the page writes one,** 6
+  and never 6.0000, for every action on a lent or a borrowed record,
+  what a change to a record's lines replaced included.
+  [test](../../server/test/lent-undone.e2e-spec.ts) "writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)"
+- **An item lent with no lot whose lot tracking starts** goes into the
+  start lot at the holder's place, as at every place, and each record
+  handed over names that lot for what left, what is back and what is
+  closed; one with
+  some of it still with the holder gains a line in its History, Lot
+  tracking started, with the code, how many are still with them and
+  the lot. Take back then asks for that lot, and the last take-back
+  before the start is undone in it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)"
+- **Taking back and undoing are stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-take-back.e2e-spec.ts) "is taken back and undone with stock.move alone, and never across organizations (A3)"
+
+## A lent record, closed
+
+- **What will not come back is closed, never left open:** for each line,
+  or each lot of it, how many and how it ended. Lost or damaged is a
+  correction out of the place that stands for the holder, its detail
+  lost or damaged and what happened required; handed out is a sample out
+  of it, what happened optional. Each names the record, never the
+  partner, and leaves at its pool's average, as any stock that leaves.
+  What happened is kept on the close and the move, never in History.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes 1 of 4 lent as lost at its pool’s average, 104.50 of 110.00, and its undo brings back what left, 110.00: the undo’s movement the mirror of the close’s, naming it (R5, S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "brings back what left when 10 more came in at 7.00 between: 180.00, not the day’s average; 3 then taken back leave it there (R5)" ·
+  [Help](../../client/src/help/guides/en/loans.md#close-what-will-not-come-back-close)
+- **A sample may leave a holder's place, which is not available,** the
+  one exception to "a place not available is never the source of a
+  sample": the goods already left the building on the record. No other
+  move reaches it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)"
+- **Still with them is what left less what is back less what is
+  closed;** the record closes itself when nothing is still with them.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **Refused at its line, nothing moved:** more of a lot, or of an item
+  without lots, than is still with them, saying how many are; a lot the
+  record did not lend of that item, or one for an item without lots; a
+  line not on the record; lost or damaged with nothing said of what
+  happened; and a record not lent, saying why. The record is locked
+  before each save, as for a take-back.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
+- **Close what will not come back… checks itself before anything is
+  sent,** a row for each lot still with the holder: more than is still
+  with them, what happened not chosen, and lost or damaged with nothing
+  said, each at its field. It and its undo are shown only to a role
+  with stock.adjust; one with stock.move alone is told whom to ask.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "refuses more than is still with them, no choice of what happened and lost with nothing said, each at its field; then sends lost and handed out (R5; the table’s rows 14 and 15)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "shows no Close to a role without stock.adjust, and no Take back… or More without stock.move, each saying whom to ask (A3, #851)"
+- **Undo a close brings back what it took to the holder's place,** one
+  movement for each the close made, the same item, lot and quantity, the
+  places swapped, each naming the one it reverses by its id, never
+  matched by their times; so it comes back at the value that left, with
+  every late cost given since, whichever came first, the cost, the close
+  or the undo. A record the close closed is lent again, and the close is
+  kept with who undid it, when and why. It needs a reason, and names the
+  close: one undone already, or another record's, is refused. A movement
+  is reversed at most once and never by itself, held by the database,
+  two undos sent at once included.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes 1 of 4 lent as lost at its pool’s average, 104.50 of 110.00, and its undo brings back what left, 110.00: the undo’s movement the mirror of the close’s, naming it (R5, S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the cost, then the close, then its undo: the 1 leaves at 5.00 and comes back at it" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the close, then the cost, then its undo: the 1 away carries 5.00 of the 50.00 and its undo brings 5.00 back" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "the close, then its undo, then the cost: the cost follows the unit the undo brought back" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "closes, undoes and closes again, each undo reversing its own close; the database takes a movement reversed once and never by itself (S13a)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "undoes a close once when two undos are sent at once, refusing the other, the pool where it was (S13a, E7)"
+- **A close made before the item's lot tracking started** names the
+  start lot from the start on, as what left does, and its undo brings
+  the goods back into that lot at the holder's place.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "undoes a close made before the item’s lot tracking started back into the start lot at the holder’s place, the close naming that lot (S2a, R5)"
+- **A recall reaches the holder of goods handed out,** through the
+  record the sample names: a lot's trace lists them among whoever
+  received it, and Movements names them as the sample's recipient; a
+  close undone is no longer a recipient. Our own people are named
+  "Our own people · {their words}", in the reader's language, as text,
+  never "No recipient recorded". Goods still lent are at the holder's
+  place, which Where it is now names.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)"
+- **Closing and its undo are stock.adjust,** the right that corrects a
+  count, never stock.move alone.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "is closed and undone with stock.adjust, never with stock.move alone, and never across organizations (A3)"
+
+## Lent records, listed and late
+
+- **Late is a lent record past its day expected back,** in the
+  organization's days: late the day after that day, never on it, and
+  the days late counted from it. Only a lent record is late: one to hand
+  over, closed or cancelled never is. Due back within 7 days is a lent
+  record due today or in the 7 days after.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)" ·
+  [Help](../../client/src/help/guides/en/loans.md#read-the-list-list)
+- **The list puts the longest late first,** then the rest lent, the
+  soonest due first, then those to hand over, by their day, then the
+  closed and cancelled, the latest raised first. Each quick filter, Late,
+  Due back within 7 days and each status, counts with why, the day
+  raised and the search kept. Partly back is a lent record with
+  something back, worked out, never kept.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "lists the longest late first, then the soonest due, then to hand over and the ended; Late and Due back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R6, R8, E2)"
+- **The list keeps one partner who holds the goods,** a partner's
+  page's See all, in its rows, its counts and its export; its chip,
+  Held by: and the partner, sits under the filters and its × removes
+  it, and the address keeps it, so Back returns to it. Our own people
+  are no partner, so no page and no chip.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "keeps the records a partner holds, in the list, its counts and its export, as its page reads them: the first five of seven lent to it, late first, the heading’s count the rows See all shows; never another holder’s nor another organization’s (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner a partner’s page’s See all sets: its chip names who holds the goods, the read and Export take it, and its × removes it (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "names the partner that emptied it, by its own read, and Clear filters clears it (S22a)" ·
+  MC-4635
+- **The search finds a record** by its number, its holder, a partner by
+  name or our own people by their words, an item on it, and a lot that
+  left on it.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a record by its number, its holder, an item on it and a lot that left on it (R8, ADR-056)"
+- **The export is the list's records,** a line for each unit its lines
+  lend in, since quantities in two units are not added.
+  [ADR-057](../adr/0057-lists-by-date-range-sorted-where-it-helps-exported-as-csv.md) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "exports what the filters keep as CSV, a line for each unit, its status as the list says it (R8, ADR-057)"
+- **Move the day moves a lent record's day expected back,** with why,
+  each move kept in its History with the days before and after, and the
+  list says how often it moved. A record not lent, a day before today
+  and the day it already has are refused, nothing written. Why stays on
+  the record, never in the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "moves the day with its reason, kept in History and counted, late cleared, the day before in the audit and the reason out of it; a record not lent, a day before today and the same day refused, nothing written (R6, E8)"
+- **Move the day warns, never refuses,** for each lot still with the
+  holder that is not expired and expires before the new day, by the
+  test Hand over's proposal reads, in its preview, as the new day is
+  chosen; the save keeps the day and answers nothing, the page reading
+  the record again. A lot already expired, and one whose day is the new
+  day, get none.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads, and the save answers nothing; an expired lot and a lot whose day is the new day get none (S12a, review 58)"
+- **Move the day… shows the warning as one amber line a lot** as soon
+  as the new day is chosen, and still saves; a day already past, the day
+  it has and why missing are refused at their fields, nothing sent.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "shows one amber line for each lot that expires before the new day as soon as it is chosen, and still saves with why (S12a; the table’s row 16)" ·
+  [test](../../client/src/loans/move-day-dialog.test.tsx) "refuses a day already past, the day it has and no why at their fields, nothing sent (R6)"
+- **Home's tile Lent and borrowed · Lent** counts the lent records the
+  list shows with Lent chosen, the one filter it opens, and their late
+  by the list's own Late; a record to hand over is not counted, since
+  the list has a filter of its own for it. Hidden until shown; its late
+  records still a line in Home's panel, which opens the list with Late
+  chosen, as the Borrowed tile's do its tab.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--expected-back-moved-with-a-reason-and-late-r6-e2-e8) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "counts Home’s Lent by the one filter it opens, the list with Lent chosen, and its late by the list’s Late; hidden until shown (S16a)" ·
+  [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
+  MC-4610
+- **Movements words a record's moves by what they did,** Moved: lent,
+  Moved: taken back, and each undo's, and filters by the record. A lot's
+  Where it is now names, at the holder's place, each record its goods
+  are on, with the holder, the contact, the day expected back and how
+  many.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "reads a record’s moves in Movements by the record, in its words, and its holder and contact at the holder’s place on a lot’s page; the Activity log names the record (R10)"
+- **Movements names a record's move For the record,** a link to its
+  page, for every reader of Movements; the top bar's search finds a
+  record by its number or the holder's own, and Recently opened
+  remembers one, named by its holder.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "names the lent record as the document of each of its moves, and its export’s For, for a reader of Movements with stock.view alone" ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "remembers a lent record opened, named by its number and its holder, for whoever may still see it (A3)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "reads a lent record’s move For the record, a link to its page (ADR-099)" ·
+  [test](../../client/src/home/recent-card.test.tsx) "holds a lent record opened, its holder first, its number and kind after" ·
+  MC-4606
+- **The list, its search in the top bar and Recently opened are
+  stock.view; Move the day is stock.move.**
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "is listed with stock.view, the day moved with stock.move alone, and never across organizations (A3)" ·
+  [test](../../server/test/lent-reads.e2e-spec.ts) "finds a lent record by ours or the holder’s number, its holder beside it, a partner or our own people’s words, only with stock.view and never across organizations (A3)"
+
+## A record turned late, in the bell
+
+- **The day a lent record turns late back, or a borrowed one late to
+  give back, the hourly check tells it once:** late by the list's own
+  Late, in the organization's days, so the day after its day and never
+  on it. Each record is claimed on its row before anyone is told, so two
+  checks never tell it twice, and its claim clears once it is no longer
+  late, its day moved, taken or given back, closed or its hand-over
+  undone, so a later day passing is told again.
+  [ADR-085](../adr/0085-low-stock.md#decision--the-bell-once-each-time-an-item-falls-below-grouped) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a lent record late the day after its day, never on it, once, and again once its moved day passes too (R14, R6)" ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a borrowed record late to give back, in the reader’s language, and opens it (R14, R7)" ·
+  [Help](../../client/src/help/guides/en/loans.md#move-the-day-and-late-move-day) ·
+  MC-4641
+- **One notice a kind per person per check:** one record by its number
+  and who holds it, or whose it is, opening its page; several by how
+  many and their first two numbers, opening the tab with Late chosen.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "groups several turned late in one check into one notice a kind, naming the first numbers, opening the tab (R14)" ·
+  [test](../../client/src/layout/notification-bell.test.tsx) "opens each late notice where it leads: one record its page, several their tab with Late chosen (ADR-099, R14)" ·
+  MC-4641
+- **It goes to whoever may take back, give back or move the day,**
+  stock.move, never to one who only sees stock, nor to another
+  organization; the role editor says so beside that permission.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells whoever may take back or move the day, never one who only sees stock, nor another organization (R14, A3)" ·
+  MC-4641
+
+## The value lent, at cost
+
+- **The value lent is what is still with the holder, at cost,** each
+  lot at its pool's cost now, the cost Stock value reads, equipment
+  included, which Stock value leaves out (ADR-092): summed, then rounded
+  once to the base currency's places. A record to hand over, closed or cancelled has nothing with a
+  holder, so has none; nor has an organization with no base currency.
+  It is Provisional while any of those pools waits for a cost, by the
+  one rule Stock value reads.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "is what is still with the holder at its pool’s cost, 4 of 20 at 5.50 to the cent, falling as goods come back and nothing before hand-over or once closed (R14, E9)" ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "counts equipment lent at its cost too, which Stock value leaves out (R14, E9; ADR-092)" ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "says it is provisional while the lent stock waits for a cost, and is absent without a base currency (R14, ADR-048)" ·
+  [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
+  MC-4640
+- **Lent's total is the value lent of every record the filters keep,**
+  never the page's alone, read with the first page as its counts are,
+  and it follows each filter, the partner and the search.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "totals every record the list’s filters keep, never the page’s alone, and follows a filter (R14, E9)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "shows the list’s total value lent, at cost, as the server sends it for every record kept, Provisional while some waits for a cost, and none where the read leaves it out (R14, E9)" ·
+  MC-4640
+- **Only whoever may see costs reads it,** on the record, as the list's
+  total, and in Raise and hand over now's answer; for anyone else the
+  read leaves it out, and the export never has it.
+  [ADR-048](../adr/0048-cost.md) ·
+  [test](../../server/test/lent-value.e2e-spec.ts) "is left out for a reader without costs.view, on the record, the list and Raise and hand over now’s answer (R14, ADR-048)" ·
+  [test](../../client/src/loans/lent-record-page.test.tsx) "shows the value lent, at cost, as the server sends it to a reader with costs.view, Provisional while some waits for a cost, and nothing where the read leaves it out (R14, E9)" ·
+  MC-4640
+
+## A lent record's paper, Goods on loan
+
+- **A lent record prints a paper to travel with the goods and be
+  signed:** its number and the day it was raised, the holder's own
+  reference, From, the organization at the site the goods leave from,
+  Held by, the partner at its address or our own people in their words,
+  and the contact; why and the day expected back; the note; a line
+  that the goods remain the organization's, lent and not sold, to be
+  given back by that day; and Handed over by and Received by, each a
+  name in print, a signature and a date, the name typed at Hand over on
+  Received by's line. To hand over, it lists each item and how many,
+  From the organization's one site; once handed over, each lot that
+  left, its expiry and how many, From the site Take from is in, and no
+  warning of a lot that expires before the day expected back; once
+  anything is back or closed, Back and Still with you beside each lot,
+  a lot closed being neither. Cancelled, it prints CANCELLED, with
+  neither the line nor the signing block.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
+  [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--a-ninth-document-goods-on-loan-adr-099) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: items alone before hand-over, their lots after, Back and Still with you once anything is back or closed, and a cancelled one as cancelled (R9, E5)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [Help](../../client/src/help/guides/en/loans.md#hand-over-hand-over) ·
+  MC-4608
+- **It has no price, so whoever may see the record may print it,** with
+  `stock.view`; another organization's is not found. It prints in the
+  holder's document languages, a label in each and its value once, or
+  the organization's for our own people, an item missing a required name
+  refused as on a purchase order. A refused link answers with a page
+  whose way back is the record.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-paper-that-says-the-goods-are-still-ours-r9-e5) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R9, A3)" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the holder’s two languages, its items named in each, our own people’s in the organization’s, and refuses one a required name is missing for (R9, ADR-054)" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
+  MC-4608
+
+## Borrowed records
+
+- **Another party's goods kept here are a record outside stock.** It
+  names whose they are, a partner in use, why, To use, To repair or test,
+  To show or Other with a note, the day to give them back, today or
+  later, their reference, their condition on arrival and a contact; and
+  each thing, an item of ours or a few words, how many, its lot or
+  serial as printed, and the place it is kept, a place of our own. No
+  movement, On hand, value or count changes as it is recorded, given
+  back, or lost or damaged here. It is numbered from its own series,
+  BW-.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "records another party’s goods numbered BW-, an item or words with its lot or serial and its place, and no stock row, count or value changes as it is recorded, given back in parts and lost or damaged here, closed at none still here (R7, E6, Q2a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed)
+- **Recording one is refused, saving nothing,** for Other with no note,
+  a line with an item and words or neither, a day to give back already
+  past, a partner retired or of another organization, an item or a place
+  of another organization, and a holder's place to keep them at.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "refuses Other with no note, an item and words or neither, a day already past, a retired partner, another organization’s partner, item or place, and a line twice or not on the record, each saying what to do, saving nothing (R7)" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)"
+- **Give back and Lost or damaged here take a part of each line,** no
+  more than is still here, each line once; Lost or damaged here says
+  what happened and the day the owner was told, today or before. Still
+  here is borrowed less both, and the record closes itself at none,
+  after which both are refused. What happened stays on the record,
+  never in the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "records another party’s goods numbered BW-, an item or words with its lot or serial and its place, and no stock row, count or value changes as it is recorded, given back in parts and lost or damaged here, closed at none still here (R7, E6, Q2a)"
+- **Record borrowed goods… checks itself before anything is sent:** no
+  owner, no why, no day to give back or one already past, Other with no
+  note, and a line with nothing said of what it is, no quantity or no
+  place it is kept, each refused at its field. A line is a few words or
+  an item of ours; Kept at offers our own places, the one place chosen
+  where there is one; a retired partner is never offered. After Record,
+  the record's page opens at its number. It is on the Borrowed tab, in
+  its header and its empty state, for whoever moves stock; a role
+  without that right is told whom to ask.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "opens on From, and refuses no owner, no why, no day to give back, a line with nothing said and no quantity, each at its field, nothing sent (R7; ADR-099’s table)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "records a thing in words and an item of yours, each with how many, its lot or serial and the one place, and opens the record (R7, A6, E6; the table’s Record row)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "says whom to ask in its place, while nothing is borrowed, to a role without stock.move (#851)"
+- **Give back… and Lost or damaged here… check themselves,** a row for
+  each line still here: more than is still here is refused at its
+  quantity, saying how many are, and a row left empty stays here; Lost
+  or damaged here also needs what happened and the day the owner was
+  told, today or before. Give back… is for whoever moves stock, Lost or
+  damaged here…, under More, for whoever corrects counts; a role without
+  either is told whom to ask. After each, the page reads the record again
+  at its number.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "gives back part of a line, more than is still here refused at its quantity and nothing sent, then reads the record again at its title (R7; the table’s Give back row)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "records goods lost or damaged here under More, asking what happened and the day the owner was told, each refused at its field first (R7, E6; the table’s Lost or damaged row)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "offers no Give back… without stock.move and no Lost or damaged here without stock.adjust, each saying whom to ask (A3, #851)"
+- **Edit… changes a borrowed record while it is borrowed.** While
+  nothing stands given back or lost, whose, why, the condition on
+  arrival, their reference, the contact, the note and the lines, held to
+  Record's rules; a line kept keeps its id, so its undone parts still
+  name it. Once something stands given back or lost, the contact, their
+  reference and the note alone, the rest refused saying to undo it
+  first; closed or cancelled, nothing. The day to give back changes by
+  Move the day… alone. The condition, the contact and the note stay out
+  of the Activity log, the lines named as items; a Save that changes
+  nothing, or only the note, adds no line to History, an empty reference
+  and none being the same.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "changes every field and the lines while nothing stands given back or lost, a line kept by its id; after a give-back, the contact, their reference and the note alone; closed, nothing; and no stock row, count or value changes (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "writes no History line for a Save that changes nothing, nor for a note alone, a record with no reference among them (S62a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "refuses a line changed after a part is lost or damaged, in its own words (S19a)"
+- **Move the day… moves the day to give back** to today or later, never
+  the day it has, with why kept in History and how often it moved on the
+  list; refused once the record is closed or cancelled. Late, Home's
+  Borrowed tile and the tab's Late follow the new day.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "moves the day to give back with why, counted on the list and kept in History; a day past, the same day, or a record closed or cancelled refused; late, Home’s tile and the tab’s Late follow the new day (R7 as R6, E8; S19a)"
+- **Cancel record… asks why, and only while nothing stands given back
+  or lost:** after a give-back it is refused with "Something has been
+  given back on {record}. Undo it first.", after lost or damaged in its
+  own words. A cancelled record stays on record with who, when and why,
+  leaves the Borrowed tile and the Borrowed filter for Cancelled, and
+  refuses Give back, Lost or damaged here, Edit, Move the day and a
+  second cancel. Why stays out of the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "cancels with why while nothing stands given back or lost: refused after a give-back in the board’s words, allowed once it is undone; a cancelled record is out of the tile and the tab’s Borrowed, and refuses a give-back, a move and a second cancel (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "refuses a cancel after a part lost or damaged here, in its own words (S19a)"
+- **Undo the last give-back and Undo lost or damaged each ask why.** A
+  give-back is undone only while it is the last standing, the one the
+  page showed; lost or damaged, the part the page showed, while it
+  stands. Each puts its goods back in Still here and a closed record
+  back to Borrowed, keeps the part with who undid it, when and why, and
+  is refused once undone; two undos sent at once undo it once. Why stays
+  out of the Activity log.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes the last give-back only, with why, Still here and the status as before it, a closed record borrowed again and back on the tile; an earlier one, one undone and none refused (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes lost or damaged with why, its goods here again and a closed record borrowed again; a give-back after it does not stop it; one undone refused (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "undoes one give-back once when two undos are sent at once (S19a)"
+- **A borrowed record's More holds its corrections,** as the v5 board
+  draws it: Edit… and Move the day… while borrowed; Undo the last
+  give-back and Undo lost or damaged, each naming the day and what it
+  undoes, on a closed record too; and Cancel record…, greyed with "Not
+  after anything is given back" once something stands given back or
+  lost. Each undo and Cancel record… ask why at its field before
+  anything is sent; Move the day… refuses no day, a day past or the day
+  it has, and no why, at their fields. Edit… opens filled in, without
+  Give back by, and once something stands given back or lost offers the
+  contact, their reference and the note alone, saying why. After each,
+  the page reads the record again at its number, History naming the
+  move, the undo or the cancel with why. Undo lost or damaged is for
+  whoever corrects counts, the rest for whoever moves stock.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "offers under More Edit…, Move the day…, Undo the last give-back naming what it undoes and Cancel record… greyed with its reason; Undo lost or damaged only with stock.adjust (S19a; the v5 board)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "moves the day to give back, the day and why refused at their fields first, nothing sent, then reads the record again with the move in History (R7 as R6; S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "undoes the last give-back asking why first, naming it, then reads the record again with the undo in History (S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "edits only the contact, their reference and the note once something is given back, saying why, the rest left out of what is sent (S19a)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "edits a record with nothing given back, its fields filled in and no day to give back, each line sent with its id and a new one without (S19a)" ·
+  [test](../../client/e2e/borrowed-corrections.spec.ts) "a borrowed record’s More: the last give-back undone with why, the day moved, then the record cancelled with why (S19a)" ·
+  MC-4629 · MC-4630 · MC-4631
+- **Late is a borrowed record past its day to give back,** as a lent
+  record is: late the day after, never on it, and only while something
+  is still here. The Borrowed tab's list puts the longest late first,
+  then the soonest due, then the closed and the cancelled; Late, Due to give back within 7
+  days and each status count with why, the day recorded and the search
+  kept. The search finds a record by its number or the owner's, the
+  owner, an item on it, a line's words and its lot or serial; the export
+  is a line for each unit, lines of words with none.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "lists the longest late first, then the soonest due, then the closed; Late and Due to give back within 7 days by the organization’s days, late the day after its day and never on it, each quick filter counted with the others kept (R7, R8, E2)" ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a record by its number or the owner’s, its owner, an item on it, a line’s words and its lot or serial, and exports what the filters keep as CSV, a line for each unit (R8, ADR-056, ADR-057)"
+- **The Borrowed tab keeps one partner borrowed from** as the Lent tab
+  keeps its holder, its chip From: and the partner.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "keeps the records borrowed from a partner, in the list, its counts and its export, as its page reads them: the first five of seven, late first, the heading’s count the rows See all shows; never another owner’s (S22a)" ·
+  [test](../../client/src/loans/lent-and-borrowed-page.test.tsx) "keeps the partner borrowed from, as a partner’s page’s See all sets it, its chip naming them (S22a)" ·
+  MC-4635
+- **Home's tile Lent and borrowed · Borrowed** counts the borrowed
+  records the tab shows with Borrowed chosen, the one filter it opens,
+  and their late by the tab's own Late. Hidden until shown.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "counts Home’s Borrowed by the one filter it opens, the Borrowed tab with Borrowed chosen, and its late by the tab’s Late; hidden until shown (S16a)"
+- **The top bar's search finds one by its number or the owner's,**
+  Recently opened remembers one, and the Activity log names one, each by
+  its owner and its number.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "finds a borrowed record by ours or the owner’s number, its owner beside it, only with stock.view and never across organizations (A3)" ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "remembers a borrowed record opened, named by its number and its owner, for whoever may still see it; the Activity log names it the same way (A3)" ·
+  [test](../../client/src/home/recent-card.test.tsx) "holds a borrowed record opened, its owner first, its number and kind after" ·
+  MC-4607
+- **Seeing them is stock.view; recording, giving back, Edit…, Move the
+  day…, Cancel record… and Undo the last give-back, stock.move; Lost or
+  damaged here and its undo, stock.adjust,** as a lent record's close.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
+  [test](../../server/test/borrowed-records.e2e-spec.ts) "is read with stock.view, recorded and given back with stock.move, lost or damaged with stock.adjust, and never across organizations (A3)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "is changed, moved, cancelled and a give-back undone with stock.move; lost or damaged undone with stock.adjust; never across organizations (A3)"
+
+## A borrowed record's paper, Borrowed goods
+
+- **A borrowed record prints a paper to go back with the goods and be
+  signed:** its number and the day it was recorded, the owner's own
+  reference, From, the owner at its address, and the contact; Held by,
+  the organization at the site its goods are kept at, the one site above
+  every line's place, else the organization's one site, else the
+  registered address; why and the day to give back; the condition on
+  arrival, as typed; each line, an item by its names and code or a line
+  in words as typed, its lot or serial and how many were borrowed, with
+  no unit for words; the note; a line that the goods remain the owner's,
+  lent to the organization and not sold, to be given back by that day;
+  and Given back by and Received by, each a name in print, a signature
+  and a date, both written by hand. Once anything is given back, or lost
+  or damaged here, Given back and Still with us stand beside each line,
+  what is lost or damaged being neither, and what happened is never on
+  it. Cancelled, it prints CANCELLED, with neither the line nor the
+  signing block, and its page offers no Print.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, Given back and Still with us once anything is given back or lost, and a cancelled one as cancelled (R14)" ·
+  [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../client/e2e/lent-and-borrowed.spec.ts) "a borrowed record’s Print opens its paper in a new tab (review 14, K12)" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed) ·
+  MC-4636
+- **It has no price, so whoever may see the record may print it,** with
+  `stock.view`; another organization's is not found. It prints in the
+  owner's document languages, a label in each and its value once, an
+  item missing a required name refused as on a purchase order, a line in
+  words never. A refused link answers with a page whose way back is the
+  record.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../server/test/documents.e2e-spec.ts) "draws one for whoever may see the record, and another organization’s not at all (R14, A3)" ·
+  [test](../../server/test/documents.e2e-spec.ts) "prints in the owner’s two languages, its items named in each and a line in words as typed, and refuses one a required name is missing for (R14, ADR-054)" ·
+  [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
+  [test](../../client/src/loans/borrowed-record-page.test.tsx) "reads a borrowed record: late in its header, whose and why, its condition on arrival, each line with Borrowed, Given back, Lost or damaged and Still here, where it is kept, none of it ours, History, and its paper to print with stock.view alone (R7, E6, R14; v1’s fifth board)" ·
+  MC-4636
+
+## A partner's page
+
+- **A partner's page lists what it holds of ours and what of theirs is
+  here,** in a section Lent and borrowed before Price lists, for
+  whoever may see stock. Lent to them, the records Lent held by this
+  partner, then those raised for it and still To hand over, each with
+  its chip, and Borrowed from them, the records Borrowed from it, each
+  shown only with a record, and with neither, no section. Each lists
+  its first five in the list's order, the longest late first, each row
+  the list's own card; its heading counts them all, by the list's own
+  count, so See all in Lent and borrowed, which opens that tab filtered
+  to this partner and that status, shows as many rows, and Back returns
+  to the page. With records To hand over, See all opens the partner's
+  records whatever their status. A read that fails is said where its
+  records would be, with Try again, those To hand over's under the
+  records lent.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "says a failed read of the records still To hand over, with Try again, under those lent (2nd 8)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists a record still To hand over after those lent, with its chip, counted in the heading (review 22, K19)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows the section for a record still To hand over alone (review 22)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section while the partner holds nothing of ours and nothing of theirs is here (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section, and asks for none, without stock.view (S22a)" ·
+  [test](../../client/e2e/lent-and-borrowed.spec.ts) "a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)" ·
+  [Help](../../client/src/help/guides/en/loans.md#what-other-screens-say-elsewhere) ·
+  MC-4634

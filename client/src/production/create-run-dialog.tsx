@@ -9,15 +9,10 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useEffect, useMemo, useState } from 'react';
+import { type SubmitEvent, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 
-import type {
-  Location,
-  RunDetail,
-  RunPreview,
-  RunPreviewLine,
-} from '../api/types.gen';
+import type { RunDetail, RunPreview, RunPreviewLine } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { PartnerPicker } from '../components/partner-picker';
@@ -32,6 +27,7 @@ import {
 } from '../lib/format';
 import { useDebouncedRead } from '../lib/use-debounced-read';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
+import { useLocations } from '../lib/use-locations';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useVariants } from '../lib/use-variants';
@@ -92,9 +88,13 @@ export function CreateRunDialog({
   // Set when the quantity is typed with a thousands separator (ADR-054).
   const [quantityError, setQuantityError] = useState<string | null>(null);
   const { variants, answered, failed } = useVariants(open);
-  // Every location, parents and retired ones too, so each place offered
-  // reads as its path; stock sits only at an active leaf (ADR-024, #666).
-  const [tree, setTree] = useState<Location[]>([]);
+  // Every location of our own, parents and retired ones too, so each place
+  // offered reads as its path; stock sits only at an active leaf (ADR-024,
+  // #666). Read when the dialog opens rather than at page load: a location
+  // created a moment ago is exactly the one someone is here to use. A
+  // place that stands for whoever holds goods lent is never a run's
+  // (ADR-099, R1).
+  const { locations: tree } = useLocations(open);
   const pathOf = useMemo(() => placePaths(tree), [tree]);
   const locations = leavesOf(tree).filter((row) => row.isActive);
   const { partners, answered: partnersAnswered } = usePartners(
@@ -128,25 +128,6 @@ export function CreateRunDialog({
       }),
     },
   );
-
-  // Loaded when the dialog opens rather than at page load: a variant or a
-  // location created a moment ago is exactly the one someone is here to use
-  // (the variants and partners through their hooks, above).
-  useEffect(() => {
-    if (!open) return;
-
-    let ignore = false;
-
-    void api<Location[]>('/locations')
-      .then((locationRows) => {
-        if (!ignore) setTree(locationRows);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      ignore = true;
-    };
-  }, [open]);
 
   function close() {
     setForm(EMPTY);

@@ -28,7 +28,64 @@ export const KIND_LABELS: Record<LookupKind, MessageDescriptor> =
       id: 'search.kind.supplierReturn',
       defaultMessage: 'Supplier returns',
     },
+    lentRecord: {
+      id: 'search.kind.lentRecord',
+      defaultMessage: 'Lent records',
+    },
+    borrowedRecord: {
+      id: 'search.kind.borrowedRecord',
+      defaultMessage: 'Borrowed records',
+    },
   });
+
+/**
+ * Each kind as one of it, beside a result under Close matches, whose
+ * heading no longer names it: "MCS-001 · Lot" (#654). Keyed by the kind,
+ * so a kind the server adds fails the build until it is named here
+ * (#825's 54).
+ */
+export const KIND_ONE: Record<LookupKind, MessageDescriptor> = defineMessages({
+  order: { id: 'search.kindOne.order', defaultMessage: 'Order' },
+  invoice: { id: 'search.kindOne.invoice', defaultMessage: 'Invoice' },
+  creditNote: {
+    id: 'search.kindOne.creditNote',
+    defaultMessage: 'Credit note',
+  },
+  lot: { id: 'search.kindOne.lot', defaultMessage: 'Lot' },
+  item: { id: 'search.kindOne.item', defaultMessage: 'Item' },
+  partner: { id: 'search.kindOne.partner', defaultMessage: 'Partner' },
+  productionRun: {
+    id: 'search.kindOne.productionRun',
+    defaultMessage: 'Production run',
+  },
+  returnAuthorization: {
+    id: 'search.kindOne.returnAuthorization',
+    defaultMessage: 'Return',
+  },
+  supplierReturn: {
+    id: 'search.kindOne.supplierReturn',
+    defaultMessage: 'Supplier return',
+  },
+  lentRecord: {
+    id: 'search.kindOne.lentRecord',
+    defaultMessage: 'Lent record',
+  },
+  borrowedRecord: {
+    id: 'search.kindOne.borrowedRecord',
+    defaultMessage: 'Borrowed record',
+  },
+});
+
+/**
+ * Whether this build knows the kind (ADR-099, S14a). A server deployed
+ * after the tab opened may find a kind the tab has never heard of: the
+ * box leaves that group out rather than crash on its missing words, as
+ * Home leaves out a tile kind it does not know (isKnownCard), so the next
+ * kind needs no new API revision for the lookup.
+ */
+export function isKnownKind(kind: string): kind is LookupKind {
+  return Object.hasOwn(KIND_LABELS, kind);
+}
 
 /**
  * What each kind's "Show all" names: the page it opens, as the menu names
@@ -39,6 +96,8 @@ export const LIST_LABELS: Record<LookupKind, MessageDescriptor> = {
   ...KIND_LABELS,
   lot: NAV_LABELS.inventory,
   productionRun: NAV_LABELS.production,
+  lentRecord: NAV_LABELS.lentAndBorrowed,
+  borrowedRecord: NAV_LABELS.lentAndBorrowed,
 };
 
 /** Where a result opens. */
@@ -62,6 +121,10 @@ export function pathOf(kind: LookupKind, result: LookupResult): string {
       return `/return-authorizations/${result.id}`;
     case 'supplierReturn':
       return `/supplier-returns/${result.id}`;
+    case 'lentRecord':
+      return `/lent-records/${result.id}`;
+    case 'borrowedRecord':
+      return `/borrowed-records/${result.id}`;
   }
 }
 
@@ -94,5 +157,10 @@ export function listOf(kind: LookupKind, query: string): string | null {
     // Returns, To suppliers (ADR-098, R8).
     case 'supplierReturn':
       return `/return-authorizations?tab=suppliers&${search}`;
+    // Lent and borrowed, each on its own tab (ADR-099, R8).
+    case 'lentRecord':
+      return `/lent-records?${search}`;
+    case 'borrowedRecord':
+      return `/lent-records?tab=borrowed&${search}`;
   }
 }

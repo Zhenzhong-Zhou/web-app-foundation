@@ -9,7 +9,8 @@ import { useIntl } from 'react-intl';
  * follows each filter; without it, while there are more, nothing.
  * Codes on Stock and Reorder, lots on the Lot view, items on Items (the
  * glossary's words), and items and lots on Stock value, each row an item
- * without lots or one of its lots (`pool`, ADR-094's amendment, R6). No
+ * without lots or one of its lots (`pool`, ADR-094's amendment, R6), and
+ * records on Lent and borrowed (ADR-099, R8). No
  * column of row numbers (R1a): a row's place
  * changes with each sort and filter, and its code is what stays.
  */
@@ -23,7 +24,7 @@ export function ShowingLine({
   total: number | null | undefined;
   /** Whether there are more to show. */
   more: boolean;
-  of: 'code' | 'lot' | 'item' | 'pool';
+  of: 'code' | 'lot' | 'item' | 'pool' | 'record';
 }) {
   const intl = useIntl();
 
@@ -36,7 +37,7 @@ export function ShowingLine({
             {
               id: 'components.showing',
               defaultMessage:
-                '{of, select, lot {Showing {shown} of {total, plural, one {# lot} other {# lots}}} item {Showing {shown} of {total, plural, one {# item} other {# items}}} pool {Showing {shown} of {total, plural, one {# item or lot} other {# items and lots}}} other {Showing {shown} of {total, plural, one {# code} other {# codes}}}}',
+                '{of, select, lot {Showing {shown} of {total, plural, one {# lot} other {# lots}}} item {Showing {shown} of {total, plural, one {# item} other {# items}}} pool {Showing {shown} of {total, plural, one {# item or lot} other {# items and lots}}} record {Showing {shown} of {total, plural, one {# record} other {# records}}} other {Showing {shown} of {total, plural, one {# code} other {# codes}}}}',
             },
             { of, shown, total },
           )
@@ -44,7 +45,7 @@ export function ShowingLine({
             {
               id: 'components.shown',
               defaultMessage:
-                '{of, select, lot {{count, plural, one {# lot} other {# lots}}} item {{count, plural, one {# item} other {# items}}} pool {{count, plural, one {# item or lot} other {# items and lots}}} other {{count, plural, one {# code} other {# codes}}}}',
+                '{of, select, lot {{count, plural, one {# lot} other {# lots}}} item {{count, plural, one {# item} other {# items}}} pool {{count, plural, one {# item or lot} other {# items and lots}}} record {{count, plural, one {# record} other {# records}}} other {{count, plural, one {# code} other {# codes}}}}',
             },
             { of, count: shown },
           )}

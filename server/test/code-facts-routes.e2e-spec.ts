@@ -64,6 +64,34 @@ const KEEPS_FACTS = new Map<string, string>([
     'Each lot back on the shelf it left: usable stock, expiry and listed rise (R4)',
   ],
   [
+    'LentRecordsController.handOver',
+    'Each lot to the holder’s place: usable stock and expiry fall, held for no one; every code locked before its holds are read (ADR-099, R3)',
+  ],
+  [
+    'LentRecordsController.raiseAndHandOver',
+    'Raised and handed over in one save: as Hand over, each lot to the holder’s place, usable stock and expiry fall; every code locked before its holds are read (ADR-099, Q4b)',
+  ],
+  [
+    'LentRecordsController.undoHandOver',
+    'Each lot back on the shelf it left: usable stock and expiry rise (E11)',
+  ],
+  [
+    'LentRecordsController.takeBack',
+    'Each lot from the holder’s place to its shelf: usable stock and expiry rise where it is marked available (R4)',
+  ],
+  [
+    'LentRecordsController.undoTakeBack',
+    'Its goods to the holder’s place again: usable stock and expiry fall (E11)',
+  ],
+  [
+    'LentRecordsController.close',
+    'Each pile out of the holder’s place: on hand falls, usable unchanged (R5)',
+  ],
+  [
+    'LentRecordsController.undoClose',
+    'What the close took back at the holder’s place: on hand rises, usable unchanged (R5)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],
@@ -142,8 +170,12 @@ const RMA =
   'A return authorization: its replacement is a draft sale, its receipt the return’s route';
 const SUPPLIER_RETURN =
   'A supplier return raised, changed or cancelled: nothing moves until Ship back (ADR-098)';
+const LENT_RECORD =
+  'A lent record raised, changed or cancelled: nothing moves until Hand over (ADR-099, R2)';
 const SUPPLIER_ANSWER =
   'A supplier’s answer, recorded or removed: a record, no payables, nothing moves (ADR-098, R5)';
+const BORROWED_RECORD =
+  'Another party’s goods here, a record outside stock: no stock row, count or value changes (ADR-099, R7)';
 const ITEM_TEXT =
   'An item’s names, images, translations or category: no fact reads them';
 const SETTING = 'An organization’s setting no fact reads';
@@ -289,6 +321,27 @@ const NO_FACTS = new Map<string, string>([
   [
     'ShipmentsController.updateDetails',
     'A shipment’s carrier and tracking number: text no fact reads (ADR-097, S15a)',
+  ],
+  ['BorrowedRecordsController.cancel', BORROWED_RECORD],
+  ['BorrowedRecordsController.giveBack', BORROWED_RECORD],
+  ['BorrowedRecordsController.lostOrDamaged', BORROWED_RECORD],
+  ['BorrowedRecordsController.moveDay', BORROWED_RECORD],
+  ['BorrowedRecordsController.record', BORROWED_RECORD],
+  ['BorrowedRecordsController.undoGiveBack', BORROWED_RECORD],
+  ['BorrowedRecordsController.undoLostOrDamaged', BORROWED_RECORD],
+  ['BorrowedRecordsController.update', BORROWED_RECORD],
+  ['LentRecordsController.cancel', LENT_RECORD],
+  [
+    'LentRecordsController.moveDay',
+    'The day expected back and its History: lent stock is not usable whatever its day, so no fact reads it (ADR-099, R6)',
+  ],
+  ['LentRecordsController.handOverNowPlan', READS_ONLY],
+  ['LentRecordsController.handOverNowPlaces', READS_ONLY],
+  ['LentRecordsController.raise', LENT_RECORD],
+  ['LentRecordsController.update', LENT_RECORD],
+  [
+    'LentRecordsController.updateHandOver',
+    'Received by: text no fact reads (ADR-099, E4)',
   ],
   ['SupplierReturnsController.cancel', SUPPLIER_RETURN],
   ['SupplierReturnsController.previewCredit', READS_ONLY],

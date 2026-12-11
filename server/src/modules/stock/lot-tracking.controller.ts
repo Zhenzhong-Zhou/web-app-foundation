@@ -16,6 +16,8 @@ import type { RequestContext } from '../../core/auth/request-context';
 import { PERMISSIONS } from '../../core/authorization/permissions';
 import { PermissionsService } from '../../core/authorization/permissions.service';
 import { RequirePermissions } from '../../core/authorization/require-permissions.decorator';
+import { AcceptLanguage } from '../../i18n/accept-language.decorator';
+import { localeOf } from '../../i18n/translate';
 import type {
   LotTrackingQuestion,
   LotTrackingStarted,
@@ -46,13 +48,17 @@ export class LotTrackingController {
     @Param('id', ParseUUIDPipe) productId: string,
     @Param('variantId', ParseUUIDPipe) variantId: string,
     @CurrentUser() user: RequestContext,
+    @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LotTrackingQuestion> {
     // A run by its reference only for a reader who may see runs, as
     // Movements and Where it stands name them (ADR-080); the count for all.
     const held = await this.permissions.heldBy(user.membershipId);
-    return this.lotTracking.question(productId, variantId, {
-      runs: held.has(PERMISSIONS.PRODUCTION_VIEW),
-    });
+    return this.lotTracking.question(
+      productId,
+      variantId,
+      { runs: held.has(PERMISSIONS.PRODUCTION_VIEW) },
+      localeOf(acceptLanguage),
+    );
   }
 
   /** The one write: the code tracks lots, its stock and cost in one lot. */

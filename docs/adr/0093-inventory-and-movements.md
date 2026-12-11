@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-14
 areas: [products, stock, ui]
 amends: [ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091, ADR-092]
-amended-by: [ADR-094, ADR-095]
+amended-by: [ADR-094, ADR-095, ADR-099]
 ---
 
 # ADR-093 — Inventory and Movements: one row per code, where it stands on the item's page, and a stock card (amends ADR-044, ADR-045, ADR-051, ADR-057, ADR-085, ADR-090, ADR-091 and ADR-092)
@@ -1441,3 +1441,16 @@ above:
 - **The one read for a code's figures stays the one rule** (R20): a
   kept row is written from it, by one function, and a list still adds
   up nothing of its own.
+
+## Amendment (December 2026) — lent, a fourth reason on hand is not usable (ADR-099)
+
+- **On hand that is not usable has four reasons** (R1): expired,
+  issued to a run, at a place not available, and lent, stock at a
+  place that stands for whoever holds it (ADR-099). Usable and the
+  four add up to on hand, and the line gives each part's quantity
+  (#646).
+- **Usable is unchanged,** so the kept counts' rule keeps its version
+  (ADR-095): the split by reason is worked out when a page reads it.
+- **Movements reads a hand-over and a take-back as a move that names
+  its record and its holder,** counted in neither In nor Out, and its
+  find box takes a record's number.

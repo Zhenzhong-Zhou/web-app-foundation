@@ -18,6 +18,7 @@ function place(id: string, parentId: string | null = null): Location {
     parentId,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   };
 }

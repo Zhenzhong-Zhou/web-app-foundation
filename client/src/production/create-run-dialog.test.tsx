@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { partnerRow } from '../test/factories';
-import { apiError } from '../test/handlers';
+import { apiError, HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { CreateRunDialog } from './create-run-dialog';
@@ -33,6 +33,7 @@ const PLACES = [
   type: place.parentId ? 'bin' : 'warehouse',
   isActive: place.id !== 'loc-old',
   isAvailable: place.id !== 'loc-qc',
+  holder: null,
 }));
 
 describe('CreateRunDialog', () => {
@@ -55,6 +56,7 @@ describe('CreateRunDialog', () => {
             type: 'bin',
             parentId: null,
             isActive: true,
+            holder: null,
           },
         ]),
       ),
@@ -131,6 +133,7 @@ describe('CreateRunDialog', () => {
             type: 'bin',
             parentId: null,
             isActive: true,
+            holder: null,
           },
         ]),
       ),
@@ -274,6 +277,7 @@ describe('CreateRunDialog', () => {
             type: 'bin',
             parentId: null,
             isActive: true,
+            holder: null,
           },
         ]),
       ),
@@ -343,6 +347,7 @@ describe('CreateRunDialog', () => {
             type: 'bin',
             parentId: null,
             isActive: true,
+            holder: null,
           },
         ]),
       ),
@@ -423,6 +428,7 @@ describe('CreateRunDialog', () => {
             type: 'bin',
             parentId: null,
             isActive: true,
+            holder: null,
           },
         ]),
       ),
@@ -461,11 +467,15 @@ describe('CreateRunDialog', () => {
    * Made at offers only a place that can hold stock, an active leaf
    * (ADR-024), each as its path, as Receive stock does (#666).
    */
-  it('offers only active places that hold stock, each as its path', async () => {
+  // Never a place that stands for whoever holds goods lent: a site with
+  // nothing inside, it would read as a leaf (ADR-099, R1).
+  it('offers only active places of our own that hold stock, each as its path', async () => {
     const user = userEvent.setup();
     server.use(
       http.get('/api/v1/products/variants', () => HttpResponse.json([VARIANT])),
-      http.get('/api/v1/locations', () => HttpResponse.json(PLACES)),
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([...PLACES, ...HOLDER_PLACES]),
+      ),
       http.get('/api/v1/partners', () => HttpResponse.json([])),
     );
 

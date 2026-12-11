@@ -48,6 +48,16 @@ export class ListMovementsDto extends KeysetQueryDto {
   @IsUUID()
   supplierReturnId?: string;
 
+  /**
+   * A lent record's movements (ADR-099, R10): its hand-over, take-backs,
+   * closes and each undo, every one naming the record, which Movements'
+   * find box reaches by the record's number. Seen with stock.view, as
+   * the record is (A3).
+   */
+  @IsOptional()
+  @IsUUID()
+  lentRecordId?: string;
+
   @IsOptional()
   @IsIn([...MOVEMENT_REASONS])
   reason?: (typeof MOVEMENT_REASONS)[number];

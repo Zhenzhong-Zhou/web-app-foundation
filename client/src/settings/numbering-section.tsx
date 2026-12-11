@@ -53,13 +53,16 @@ import { rem } from '../theme/rem';
 
 /**
  * The series in the order their rows show, a supplier return's beside an
- * authorization's (ADR-098, the sixth board), lot codes last.
+ * authorization's (ADR-098, the sixth board), lent and borrowed records
+ * after them (ADR-099, R2), lot codes last.
  */
 const SERIES = [
   'invoice',
   'creditNote',
   'returnAuthorization',
   'supplierReturn',
+  'lentRecord',
+  'borrowedRecord',
   'saleOrder',
   'purchaseOrder',
   'lot',
@@ -77,6 +80,8 @@ const LETTERS: Record<SeriesKey, string> = {
   creditNote: 'CN',
   returnAuthorization: 'RMA',
   supplierReturn: 'SR',
+  lentRecord: 'LN',
+  borrowedRecord: 'BW',
   saleOrder: 'SO',
   purchaseOrder: 'PO',
   lot: 'L',
@@ -106,6 +111,14 @@ const SERIES_NAME = defineMessages({
   supplierReturn: {
     id: 'settings.numbering.supplierReturn',
     defaultMessage: 'Supplier returns',
+  },
+  lentRecord: {
+    id: 'settings.numbering.lentRecord',
+    defaultMessage: 'Lent records',
+  },
+  borrowedRecord: {
+    id: 'settings.numbering.borrowedRecord',
+    defaultMessage: 'Borrowed records',
   },
   saleOrder: {
     id: 'settings.numbering.saleOrder',

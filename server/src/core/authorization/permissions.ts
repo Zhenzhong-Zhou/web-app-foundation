@@ -506,14 +506,16 @@ export const NEVER_OFFERED: readonly Permission[] = [
 ];
 
 /**
- * Who is told (ADR-080). Four notifications go to whoever holds a
+ * Who is told (ADR-080). Five notifications go to whoever holds a
  * permission, so a made role changes who that is: named here once, for
  * the services that send them (licence-reminders.service.ts,
  * order-lines.service.ts, production-close.service.ts,
- * low-stock-notices.service.ts) and for the line each of those
- * permissions has in the editor (PERMISSION_NOTES). An item fallen low
- * goes to whoever may order it, or plan its run, by how it is
- * replenished (ADR-085), and only with TOLD_LOW_NEEDS held too.
+ * low-stock-notices.service.ts, late-notices.service.ts) and for the line
+ * each of those permissions has in the editor (PERMISSION_NOTES). An item
+ * fallen low goes to whoever may order it, or plan its run, by how it is
+ * replenished (ADR-085), and only with TOLD_LOW_NEEDS held too. A lent or
+ * borrowed record turned late goes to whoever may take it back, give it
+ * back or move its day (ADR-099, R14).
  */
 export const TOLD = {
   licenceExpiring: [
@@ -524,6 +526,7 @@ export const TOLD = {
   variance: [PERMISSIONS.PRODUCTION_COMPLETE],
   lowBought: [PERMISSIONS.ORDERS_CREATE],
   lowMade: [PERMISSIONS.PRODUCTION_CREATE],
+  late: [PERMISSIONS.STOCK_MOVE],
 } as const satisfies Record<string, readonly Permission[]>;
 
 /**
@@ -556,6 +559,11 @@ const TOLD_NOTES: Record<keyof typeof TOLD, Translatable> = {
     id: 'permissions.note.lowMade',
     defaultMessage:
       'Also told when a made item falls below its reorder point, if the role can see stock too.',
+  }),
+  late: t({
+    id: 'permissions.note.late',
+    defaultMessage:
+      'Also told when a lent record is late back, or a borrowed one late to give back.',
   }),
 };
 

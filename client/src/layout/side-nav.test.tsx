@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { renderWithAuth } from '../test/render-with-auth';
+import { NAV_GROUPS } from './navigation';
 import { SideNav } from './side-nav';
 
 function renderNav(permissions: string[]) {
@@ -78,6 +79,46 @@ describe('the menu', () => {
     expect(
       screen.queryByRole('link', { name: 'Returns' }),
     ).not.toBeInTheDocument();
+  });
+
+  // After Returns, for whoever sees stock (ADR-099, R8).
+  it('offers Lent and borrowed after Returns to whoever may see stock, and leaves it out otherwise', () => {
+    const { unmount } = renderWithAuth(
+      <MemoryRouter>
+        <SideNav />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'orders.view'] },
+    );
+    const main = screen.getByRole('navigation', { name: 'Main' });
+    const links = [...main.querySelectorAll('a')].map(
+      (link) => link.textContent,
+    );
+    expect(links.slice(links.indexOf('Returns'))).toEqual([
+      'Returns',
+      'Lent and borrowed',
+    ]);
+    expect(
+      screen.getByRole('link', { name: 'Lent and borrowed' }),
+    ).toHaveAttribute('href', '/lent-records');
+    unmount();
+
+    renderNav(['orders.view']);
+    expect(
+      screen.queryByRole('link', { name: 'Lent and borrowed' }),
+    ).not.toBeInTheDocument();
+  });
+
+  // The open rail at a MacBook's 1440 × 900 holds 22 links above a foot
+  // of two lines, as the default name gives it, with 12 px to spare
+  // (ADR-082; ADR-099, S67a): the browser test "the rail at 1440 × 900"
+  // measures it, and this count says so in seconds, on any machine. One
+  // Settings page (#513) takes Settings' six links down to one.
+  it('holds no more links than the open rail has room for at 1440 × 900', () => {
+    const links = NAV_GROUPS.flatMap((group) => group.items);
+    expect(
+      links.length,
+      'The rail has no room for another link at 1440 × 900: build one Settings page (#513) first',
+    ).toBeLessThanOrEqual(22);
   });
 
   it('leaves Members and Roles out with no organization, which grants nothing (#169)', () => {

@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-04
 areas: [home, organizations, ui]
 amends: [ADR-051, ADR-055, ADR-057, ADR-058, ADR-069, ADR-079, ADR-090]
-amended-by: [ADR-092, ADR-093, ADR-098]
+amended-by: [ADR-092, ADR-093, ADR-098, ADR-099]
 ---
 
 # ADR-091 — Home, redesigned: a few large tiles that open their lists (amends ADR-051, ADR-055, ADR-057, ADR-058, ADR-069, ADR-079 and ADR-090)
@@ -800,3 +800,10 @@ month.
 - **One tile, one filter, one count:** ADR-098's first board drew a
   single tile counting both statuses, which no list's filter gives; the
   canvas row "Orders v12" draws the two.
+
+## Amendment (December 2026) — late records in what is late (ADR-099)
+
+Home's panel of what is late counts lent and borrowed records past
+their day, by the read their list's Late filter uses, so the two
+figures are one. A tile for lent records, hidden until shown, is one
+of ADR-099's parts that may drop.

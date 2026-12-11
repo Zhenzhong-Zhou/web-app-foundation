@@ -49,6 +49,7 @@ import {
   registerOrganization,
   roleIdNamed,
 } from './utils/fixtures';
+import { lendToHolder } from './utils/holders';
 import { expectMailBrand } from './utils/mail-brand';
 import { RecordingMailService } from './utils/recording-mail';
 import { authedAgent } from './utils/request';
@@ -125,7 +126,9 @@ describe('Organization deletion (e2e)', () => {
   /** An organization with records in many tables, and a file. */
   async function busy(slug: string): Promise<Org> {
     const org = await registerOrganization(app, slug);
-    const { shipmentId, orderId, shelf } = await shippedSale(org.agent);
+    const { shipmentId, orderId, shelf, partnerId } = await shippedSale(
+      org.agent,
+    );
     await org.agent.post('/v1/invoices').send({ shipmentId }).expect(201);
     // A pick list for what is still to ship, in its two tables (ADR-097).
     await org.agent
@@ -141,6 +144,94 @@ describe('Organization deletion (e2e)', () => {
     await org.agent
       .post(`/v1/stock/reorder-points/${vitamin}`)
       .send({ source: 'bought', reorderPoint: '2000', rule: 'just_enough' })
+      .expect(204);
+    // Goods lent to the customer, at the place that stands for them
+    // (ADR-099, F56): the first location to name a partner, which
+    // restricts the partner's delete while it stands.
+    await org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: vitamin,
+        toLocationId: shelf,
+        quantity: '10',
+        reason: 'receipt',
+      })
+      .expect(201);
+    await lendToHolder(app, org, {
+      variantId: vitamin,
+      fromLocationId: shelf,
+      quantity: '3',
+      partnerId,
+    });
+    // A lent record handed over, part of it closed as lost and the close
+    // undone (ADR-099, R5; S13a): the undo's movement names the close's,
+    // and both go in the one statement that deletes the organization.
+    const record = body<{
+      lentRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId,
+          purpose: 'repair',
+          expectedBack: '2099-12-31',
+          lines: [{ variantId: vitamin, quantity: '2' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: shelf })
+      .expect(204);
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/close`)
+      .send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '1',
+            outcome: 'lost',
+            note: 'Lost in transit',
+          },
+        ],
+      })
+      .expect(204);
+    const [close] = body<{ lentRecord: { closes: { id: string }[] } }>(
+      await org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+    ).lentRecord.closes;
+    await org.agent
+      .post(`/v1/lent-records/${record.id}/undo-close`)
+      .send({ closeId: close.id, reason: 'Found it' })
+      .expect(204);
+    // Another party's goods kept here, part given back and part lost
+    // (ADR-099, R7): its partner and its shelf both restrict their delete.
+    const borrowed = body<{
+      borrowedRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await org.agent
+        .post('/v1/borrowed-records')
+        .send({
+          partnerId,
+          purpose: 'to_use',
+          giveBackBy: '2099-12-31',
+          lines: [
+            { variantId: vitamin, quantity: '2', locationId: shelf },
+            { description: 'Analyser', quantity: '1', locationId: shelf },
+          ],
+        })
+        .expect(201),
+    ).borrowedRecord;
+    await org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/give-back`)
+      .send({ lines: [{ lineId: borrowed.lines[0].id, quantity: '1' }] })
+      .expect(204);
+    await org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/lost-or-damaged`)
+      .send({
+        lines: [{ lineId: borrowed.lines[1].id, quantity: '1' }],
+        whatHappened: 'Dropped',
+        ownerToldOn: '2020-01-01',
+      })
       .expect(204);
     // A category under another, holding an item (ADR-092): the keys among
     // them refuse a delete, so closing must still take them all.
@@ -434,6 +525,15 @@ describe('Organization deletion (e2e)', () => {
       // said to be names and not members.
       expect(readme).toContain('picked_by、checked_by —— 在 shipments.csv 中');
       expect(readme).toContain('是名字，不是成员');
+      // Goods with another party: the two records and a holder's place
+      // (ADR-099, S24a).
+      expect(readme).toContain('在 lent_records.csv 中，每一张借出单');
+      expect(readme).toContain('在 borrowed_records.csv 中，每一张借入单');
+      // A give-back undone keeps its row, said so (ADR-070; review 60).
+      expect(readme).toContain(
+        '撤回时还有 undone_at、undone_by 和 undo_reason',
+      );
+      expect(readme).toContain('holder、partner_id —— 在 locations.csv 中');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
       const organization = zip.get('organization.csv')!.toString('utf8');
@@ -861,6 +961,27 @@ describe('Organization deletion (e2e)', () => {
       expect((await rowsOf(alpha.organizationId)).get('code_fact_fills')).toBe(
         1,
       );
+      // A partner's holder's place, holding stock (ADR-099, F56).
+      const [lent] = (
+        await db.execute<{ quantity: string }>(sql`
+          select sl.quantity::text as quantity
+          from stock_levels sl
+          join locations l on l.id = sl.location_id
+          where l.organization_id = ${alpha.organizationId}::uuid
+            and l.holder = 'partner' and l.partner_id is not null
+        `)
+      ).rows;
+      expect(lent).toEqual({ quantity: '5.0000' });
+      // A close undone, its movement naming the close's (S13a).
+      const [undone] = (
+        await db.execute<{ count: string }>(sql`
+          select count(*)::text as count
+          from stock_movements
+          where organization_id = ${alpha.organizationId}::uuid
+            and reverses_movement_id is not null
+        `)
+      ).rows;
+      expect(undone).toEqual({ count: '1' });
 
       await setDay(alpha.organizationId, LONG_AGO);
       expect(await service().completeDue()).toEqual({

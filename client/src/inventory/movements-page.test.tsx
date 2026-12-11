@@ -20,6 +20,7 @@ import type {
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { movement } from '../test/factories';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { MovementsPage } from './movements-page';
@@ -33,6 +34,7 @@ const LOT = '33333333-3333-4333-8333-333333333333';
 const ORDER = '44444444-4444-4444-8444-444444444444';
 const PARTNER = '55555555-5555-4555-8555-555555555555';
 const SUPPLIER_RETURN = '66666666-6666-4666-8666-666666666666';
+const LENT_RECORD = '77777777-7777-4777-8777-777777777777';
 
 const SHELF_A2: Location = {
   id: SHELF,
@@ -42,6 +44,7 @@ const SHELF_A2: Location = {
   parentId: 'site-main',
   isAvailable: true,
   isActive: true,
+  holder: null,
   address: null,
 };
 const MAIN: Location = {
@@ -665,6 +668,37 @@ describe('MovementsPage', () => {
     },
   );
 
+  // ADR-099, R10: a hand-over is For its lent record, a link to its page.
+  it('reads a lent record’s move For the record, a link to its page (ADR-099)', async () => {
+    const row = await rowFor(
+      movement({
+        document: { kind: 'lentRecord', id: 'lr-1', number: 'LN-000001' },
+      }),
+    );
+
+    expect(
+      within(cellUnder(row, 'For')).getByRole('link', { name: 'LN-000001' }),
+    ).toHaveAttribute('href', '/lent-records/lr-1');
+  });
+
+  // ADR-099, S14a: a server deployed after the tab opened may name a
+  // document of a kind this tab does not know; it opened a run's page.
+  it('says the number of a document of a kind this tab does not know, with no link', async () => {
+    const row = await rowFor(
+      movement({
+        document: {
+          kind: 'consignment' as 'order',
+          id: 'cs-1',
+          number: 'CS-000001',
+        },
+      }),
+    );
+
+    const forCell = cellUnder(row, 'For');
+    expect(forCell).toHaveTextContent(/^CS-000001$/);
+    expect(within(forCell).queryByRole('link')).toBeNull();
+  });
+
   // ADR-094, D2: the lot's expiry as every screen words it, one not
   // known yet "Expiry to add", never left out as one that does not expire.
   it('says Expiry to add under a lot whose expiry is not known yet', async () => {
@@ -1060,6 +1094,63 @@ describe('MovementsPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    // ADR-099, R10: a lent record by ours or the holder's number, with
+    // its holder and where it stands; chosen, its movements, In and Out
+    // kept.
+    it('finds a lent record, its holder and where it stands; chosen, its chip, In and Out kept', async () => {
+      const user = userEvent.setup();
+      const asked = answer([
+        movement({
+          variantId: ITEM,
+          reason: 'transfer',
+          document: {
+            kind: 'lentRecord',
+            id: LENT_RECORD,
+            number: 'LN-000012',
+          },
+        }),
+      ]);
+      found([
+        {
+          kind: 'lentRecord',
+          results: [
+            result({
+              id: LENT_RECORD,
+              title: 'LN-000012',
+              detail: 'Acme Retail',
+              status: 'lent',
+            }),
+          ],
+        },
+      ]);
+      renderAt('/movements');
+
+      await user.type(
+        await screen.findByRole('combobox', { name: FIND }),
+        'LN-000012',
+      );
+      expect(await offered()).toEqual({
+        options: ['LN-000012 · Acme Retail · Lent'],
+        headings: ['Lent records'],
+      });
+      await user.keyboard('{Enter}');
+
+      expect(
+        new URLSearchParams(addressOf().textContent ?? '').get('lentRecordId'),
+      ).toBe(LENT_RECORD);
+      expect(
+        await screen.findByRole('button', {
+          name: 'Remove filter: Lent record: LN-000012',
+        }),
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(asked.at(-1)!.get('lentRecordId')).toBe(LENT_RECORD),
+      );
+      expect(
+        screen.getByRole('columnheader', { name: 'Out' }),
+      ).toBeInTheDocument();
+    });
+
     // 126's polish: an exact match leaves the close ones out, a typo's.
     it('offers only the exact matches while any match exactly', async () => {
       const user = userEvent.setup();
@@ -1258,6 +1349,67 @@ describe('MovementsPage', () => {
         }),
       ).toBeVisible();
     });
+  });
+
+  // A place that stands for whoever holds goods lent, in a group of its
+  // own, its chip read with its holder (ADR-099, R1).
+  it('offers the places that stand for whoever holds goods lent in the Location filter, under With others', async () => {
+    const asked = answer([]);
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([MAIN, SHELF_A2, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt('/movements');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('combobox', { name: 'Location' }));
+    const listbox = await screen.findByRole('listbox');
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Everywhere',
+      'Shelf A2 (A2)',
+      'With Acme Retail',
+      'With our own people',
+    ]);
+    // Each group under its heading, our warehouse then With others, a
+    // heading drawn and never an option (K26).
+    expect(listbox).toHaveTextContent(
+      /Main warehouseShelf A2 \(A2\)With others/,
+    );
+
+    await user.click(
+      within(listbox).getByRole('option', { name: 'With our own people' }),
+    );
+    await waitFor(() =>
+      expect(asked.at(-1)?.get('locationId')).toBe(HOLDER_PLACES[1].id),
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: 'Remove filter: Location: With our own people',
+      }),
+    ).toBeVisible();
+  });
+
+  // ADR-099, R10: a holder's place mid-sentence, never "count With Acme
+  // Retail alone".
+  it('says what a holder’s place counts in words a sentence takes', async () => {
+    answer([movement()]);
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([MAIN, SHELF_A2, ...HOLDER_PLACES]),
+      ),
+    );
+    renderAt(`/movements?variantId=${ITEM}&locationId=${HOLDER_PLACES[0].id}`);
+
+    expect(
+      await screen.findByText(
+        'In, Out and Balance count what is with Acme Retail alone.',
+      ),
+    ).toBeVisible();
   });
 
   it('reads a place a reader may not see as Everywhere, never asking it', async () => {

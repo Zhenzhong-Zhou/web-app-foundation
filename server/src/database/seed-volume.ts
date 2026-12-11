@@ -27,6 +27,7 @@ import {
 import { Random } from './volume/random';
 import { manifestPath, type Scale, SCALES, VOLUMES } from './volume/scale';
 import { servicesOf } from './volume/services';
+import { dateLoans } from './volume/write-loans';
 import { type Anchors, OrganizationWriter } from './volume/write-organization';
 import { type TeamAnchors, writeTeam } from './volume/write-team';
 
@@ -73,6 +74,9 @@ const COUNTED = [
   'credit_notes',
   'supplier_returns',
   'supplier_return_lines',
+  'lent_records',
+  'lent_record_lines',
+  'borrowed_records',
   'stock_levels',
   'stock_movements',
   'stock_valuations',
@@ -231,6 +235,13 @@ async function seedVolume(): Promise<void> {
     const anchors = results.map(
       (result) => (result as PromiseFulfilledResult<Anchors>).value,
     );
+
+    // Goods with another party dated across the year, some of them late
+    // (ADR-099, R11): none could be written past, so it is done here.
+    const today = new Date().toISOString().slice(0, 10);
+    for (const account of accounts) {
+      await dateLoans(db, account.organizationId, today);
+    }
 
     // Last, so they join after the year the Owner made: the team, then
     // the newcomer, the last of all to join.

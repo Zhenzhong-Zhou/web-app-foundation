@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { LicenceCheck, RunDetail } from '../api/types.gen';
-import { apiError } from '../test/handlers';
+import { apiError, HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { ReleaseRunDialog } from './release-run-dialog';
@@ -66,6 +66,7 @@ function serve(licenceCheck: LicenceCheck) {
           parentId: null,
           isAvailable: true,
           isActive: true,
+          holder: null,
         },
       ]),
     ),
@@ -194,12 +195,14 @@ describe('ReleaseRunDialog licence', () => {
  * its path, as Receive stock does (#666).
  */
 describe('ReleaseRunDialog places', () => {
-  it('offers only active, available places that hold stock, each as its path', async () => {
+  // Never a place that stands for whoever holds goods lent, by the one
+  // read of places as well as by its being not available (ADR-099, R1).
+  it('offers only active, available places of our own that hold stock, each as its path', async () => {
     const user = userEvent.setup();
     server.use(
       http.get('/api/v1/locations', () =>
-        HttpResponse.json(
-          [
+        HttpResponse.json([
+          ...[
             {
               id: 'loc-hq',
               name: 'Headquarters Office',
@@ -234,8 +237,10 @@ describe('ReleaseRunDialog places', () => {
             ...place,
             isActive: place.id !== 'loc-old',
             isAvailable: place.id !== 'loc-qc',
+            holder: null,
           })),
-        ),
+          ...HOLDER_PLACES,
+        ]),
       ),
     );
 
@@ -505,6 +510,7 @@ describe('ReleaseRunDialog lots', () => {
             parentId: null,
             isAvailable: true,
             isActive: true,
+            holder: null,
           })),
         ),
       ),

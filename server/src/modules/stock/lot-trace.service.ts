@@ -12,12 +12,13 @@ import type {
 } from '../../database/schema';
 import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
-import { t } from '../../i18n/translate';
-import type { LotSourceKind } from './dto/lot-trace-response.dto';
+import { t, translate } from '../../i18n/translate';
+import { recordLots } from '../loans/record-lots';
+import type { LotLentOn, LotSourceKind } from './dto/lot-trace-response.dto';
 import { codeThen } from './former-codes';
 import { itemName, namesIn } from './item-name';
 import { formerCodeFound, lotMatches, lotRank } from './lot-search';
-import { pathsOf } from './place-paths';
+import { OWN_PEOPLE_PLACE, pathsOf } from './place-paths';
 import type { Tx } from './stock.service';
 import { usableInLot } from './usable-stock';
 import { shipmentsReversed } from './valuation';
@@ -113,6 +114,7 @@ export class LotTraceService {
         organizationId,
         [lotId, ...onward.map((related) => related.lotId)],
         seesPlaces,
+        locale,
       );
 
       /**
@@ -122,10 +124,12 @@ export class LotTraceService {
        * moved under another code, is exactly who a recall has to reach,
        * though the first lot's own movements never mention them.
        */
-      const recipients = await this.recipients(tx, organizationId, [
-        lotId,
-        ...downstream.map((related) => related.lotId),
-      ]);
+      const recipients = await this.recipients(
+        tx,
+        organizationId,
+        [lotId, ...downstream.map((related) => related.lotId)],
+        locale,
+      );
 
       /**
        * What went back to its supplier (ADR-098, R8), of this lot and of
@@ -336,6 +340,7 @@ export class LotTraceService {
     organizationId: string,
     lotIds: string[],
     seesPlaces: boolean,
+    locale: Locale,
   ) {
     const today = todayIn(requestTimeZone());
     const rows = (
@@ -350,7 +355,7 @@ export class LotTraceService {
           u.quantity <> 0 as is_here,
           coalesce(sum(u.usable) over (partition by u.lot_id), 0)::text as usable,
           coalesce(sum(u.not_usable) over (partition by u.lot_id), 0)::text as not_usable
-        from (${usableInLot(organizationId, today, lotIds)}) u
+        from (${usableInLot(organizationId, today, lotIds, locale)}) u
         order by u.location_name
       `)
     ).rows as {
@@ -373,6 +378,7 @@ export class LotTraceService {
           here.map((row) => row.location_id),
         )
       : new Map<string, string[]>();
+    const lent = await lentOnOf(tx, organizationId, lotIds);
 
     return (lotId: string) => {
       const its = rows.filter((row) => row.lot_id === lotId);
@@ -386,6 +392,7 @@ export class LotTraceService {
             locationPath: pathOf.get(row.location_id) ?? [],
             isAvailable: row.is_available,
             quantity: row.quantity,
+            lentOn: lent.get(`${lotId}:${row.location_id}`) ?? [],
           })),
         // The same on each of its rows; nothing anywhere, none.
         usable: its[0]?.usable ?? '0',
@@ -634,10 +641,13 @@ export class LotTraceService {
    * Everyone who received any of these lots, and what came back.
    *
    * A shipment reaches its customer through its order; a sample through the
-   * recipient it was checked against (ADR-042); a return through its order. A
-   * shipment or sample with no recipient on record is kept, with the partner
-   * left empty: a recall has to know how much went somewhere it cannot name.
-   * A voided shipment is left out: it was recorded, but nothing left. Each
+   * recipient it was checked against (ADR-042), or, for goods lent and closed
+   * as handed out, through the lent record it names, its holder (ADR-099,
+   * R5, F54); a return through its order. A shipment or sample with no
+   * recipient on record is kept, with the partner left empty: a recall has
+   * to know how much went somewhere it cannot name. A voided shipment is
+   * left out: it was recorded, but nothing left; so is a sample whose close
+   * was undone, a movement naming it as the one it reverses (S13a). Each
    * says the day it first left for them, as a recall letter needs.
    *
    * A row is one partner, order, lot and SKU, and the code the lot had
@@ -648,7 +658,17 @@ export class LotTraceService {
    * the lot on its order before it, as shipmentsReversed names them, not
    * by its own (review 76); by its own where none shipped.
    */
-  private async recipients(tx: Tx, organizationId: string, lotIds: string[]) {
+  private async recipients(
+    tx: Tx,
+    organizationId: string,
+    lotIds: string[],
+    /** The reader's, our own people named in it (2nd 26). */
+    locale: Locale,
+  ) {
+    // Goods our own people handed out reach them, by the words on their
+    // record, as a recall must (2nd 26; docs/rules/loans.md).
+    const ownPeople = `${translate(OWN_PEOPLE_PLACE, locale)} · `;
+    const ownWords = sql`case when lr.partner_id is null then lr.who_and_where end`;
     const ids = sql.join(
       lotIds.map((id) => sql`${id}::uuid`),
       sql`, `,
@@ -658,7 +678,7 @@ export class LotTraceService {
       await tx.execute(sql`
         select
           p.id as partner_id,
-          p.name as partner_name,
+          coalesce(p.name, ${ownPeople}::text || ${ownWords}) as partner_name,
           o.id as order_id,
           o.number as order_number,
           o.reference as order_reference,
@@ -712,10 +732,16 @@ export class LotTraceService {
         left join orders o
           on o.id = coalesce(s.order_id, r.order_id)
           and o.organization_id = ${organizationId}::uuid
+        -- Goods lent and closed as handed out: the record's holder (F54).
+        left join lent_records lr
+          on sm.reference_type = 'lent_record'
+          and lr.id = sm.reference_id
+          and lr.organization_id = ${organizationId}::uuid
         left join partners p
           on p.id = coalesce(
             o.partner_id,
-            case when sm.reference_type = 'partner' then sm.reference_id end
+            case when sm.reference_type = 'partner' then sm.reference_id end,
+            lr.partner_id
           )
           and p.organization_id = ${organizationId}::uuid
         where sm.organization_id = ${organizationId}::uuid
@@ -725,9 +751,17 @@ export class LotTraceService {
           -- receive anything. True for samples and returns, which have no
           -- shipment row to join.
           and s.voided_at is null
-        group by p.id, p.name, o.id, o.number, o.reference, o.is_sample,
+          -- Nor did a sample whose close was undone (ADR-099, S13a).
+          and not exists (
+            select 1
+            from stock_movements undoing
+            where undoing.reverses_movement_id = sm.id
+              and undoing.organization_id = ${organizationId}::uuid
+          )
+        group by p.id, p.name, ${ownWords}, o.id, o.number, o.reference,
+          o.is_sample,
           l.id, l.code, l.supplier_lot, l.is_assigned, m.code_then, sm.sku
-        order by p.name nulls last, o.number nulls last, l.code,
+        order by 2 nulls last, o.number nulls last, l.code,
           min(sm.created_at)
       `)
     ).rows as {
@@ -839,4 +873,78 @@ export class LotTraceService {
       leftOn: row.left_at ? dayIn(timeZone, row.left_at) : null,
     }));
   }
+}
+
+/**
+ * The lent records each traced lot's goods are still with a holder on
+ * (ADR-099, R10), keyed by the lot and the holder's place, each with the
+ * holder, the contact, the day expected back and how many: still with
+ * them by the record's one figure (recordLots), the place by its holder
+ * (a partner's, or our own people's). Read for the records that lent the
+ * lot alone.
+ */
+async function lentOnOf(
+  tx: Tx,
+  organizationId: string,
+  lotIds: string[],
+): Promise<Map<string, LotLentOn[]>> {
+  const lots = new Map<string, LotLentOn[]>();
+  if (lotIds.length === 0) return lots;
+  const org = sql`${organizationId}::uuid`;
+  const ids = sql`array[${sql.join(
+    lotIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]`;
+  const { rows } = await tx.execute<{
+    lot_id: string;
+    location_id: string;
+    lent_record_id: string;
+    number: string;
+    partner_id: string | null;
+    holder_name: string;
+    contact: string | null;
+    expected_back: string;
+    quantity: string;
+  }>(sql`
+    select x.lot_id, hp.id as location_id, r.id as lent_record_id,
+      r.number, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
+      r.expected_back::text as expected_back,
+      x.still::numeric(18, 4)::text as quantity
+    from lent_records r
+    left join partners p
+      on p.id = r.partner_id and p.organization_id = ${org}
+    join locations hp
+      on hp.organization_id = ${org}
+      and (case when r.partner_id is null then hp.holder = 'own_people'
+        else hp.holder = 'partner' and hp.partner_id = r.partner_id end)
+    cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+    where r.organization_id = ${org}
+      and r.status = 'lent'
+      and r.id = any(array(
+        select l.lent_record_id from lent_record_lots rl
+        join lent_record_lines l
+          on l.id = rl.lent_record_line_id
+          and l.organization_id = ${org}
+        where rl.organization_id = ${org}
+          and rl.lot_id = any(${ids})
+      ))
+      and x.lot_id = any(${ids})
+      and x.still > 0
+    order by r.expected_back, r.number
+  `);
+  for (const row of rows) {
+    const key = `${row.lot_id}:${row.location_id}`;
+    const on = lots.get(key) ?? [];
+    on.push({
+      lentRecordId: row.lent_record_id,
+      number: row.number,
+      partnerId: row.partner_id,
+      holderName: row.holder_name,
+      contact: row.contact,
+      expectedBack: row.expected_back,
+      quantity: row.quantity,
+    });
+    lots.set(key, on);
+  }
+  return lots;
 }

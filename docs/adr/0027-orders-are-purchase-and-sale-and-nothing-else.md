@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-09-10
 areas: [orders]
-amended-by: [ADR-098]
+amended-by: [ADR-098, ADR-099]
 ---
 
 # ADR-027 — Orders are purchase and sale, and nothing else
@@ -150,3 +150,14 @@ staggered deliveries and not before.
   a line to be replaced reopens a closed purchase, since some of what it
   was closed on is to come again. The undo leaves it open; a person
   closes it.
+
+## Amendment (December 2026) — consignment decided as stock at another party's place (ADR-099)
+
+This ADR left consignment out as an ownership question, one that
+changes what a `stock_levels` row means. ADR-099 decides its outward
+half without changing that meaning: goods at a store, like goods lent,
+sit at a place that stands for whoever holds them and stay the
+organization's own, so no row means anything new and no third kind of
+order is added. Consignment itself is that ADR's second branch. Goods
+someone else owns and the organization holds, consignment in, are
+deferred there with their trigger.

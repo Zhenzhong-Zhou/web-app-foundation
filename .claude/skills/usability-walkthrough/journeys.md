@@ -196,6 +196,39 @@ credit (ADR-098).
   then a phone, 390 × 844; the first-week buyer on a laptop, 1366 × 768,
   where the rail first shows, then a desktop, 1920 × 1080.
 
+## lend
+
+Goods that go out for a while and are owed back, from raising the record
+to taking the goods back or closing what will not come (ADR-099).
+
+- **Starts on:** the demo's Lent and borrowed page, or Home.
+- **Personas:** the warehouse worker, customer service, the senior who
+  reads only Chinese.
+- **Tasks:** find which lent record is late and who holds its goods; lend
+  two units of an item to a customer for a show, with a day back and a
+  contact, and see that stock has not moved; hand it over, choosing a lot
+  by hand that expires before the day back and reading the amber line;
+  print the paper that goes with the goods; take part of it back, one
+  damaged, onto a place marked not available; move the day back with a
+  reason; close what will not come back as lost, and undo that close; find
+  where an item's lent units are from Inventory, and why one lent lot's
+  row offers only "Take it back first"; and record goods borrowed from a
+  supplier, give part back and record the rest lost here.
+- **For the warehouse worker:** handing over with the lots and shelves,
+  printing the paper, taking back in parts with the damaged shelf, and the
+  undo of a take-back; the record and its day back are customer service's,
+  and the worker says where they looked to learn what is late.
+- **For customer service:** raising the record, finding what is late,
+  moving the day with a reason, closing what will not come back, and
+  recording borrowed goods; and says whether Lent and borrowed's filters
+  said enough to choose from.
+- **For the senior:** by reading alone: which record is late and who holds
+  it, what Stock says of a lent item beside On hand, and why its lent row
+  has no actions; then the Borrowed tab's late record, in 中文.
+- **Sizes:** the warehouse worker on a tablet held sideways, 1180 × 820,
+  then a phone, 390 × 844; customer service on a laptop, 1366 × 768; the
+  senior on a phone, 390 × 844.
+
 ## trace
 
 - **Starts on:** the lookup in the top bar.

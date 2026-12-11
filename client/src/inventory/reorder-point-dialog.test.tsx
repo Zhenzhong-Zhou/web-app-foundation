@@ -42,6 +42,9 @@ const DETAIL: ReorderPointDetail = {
   usable: [],
   expired: '0.0000',
   issued: '0.0000',
+  lent: '0.0000',
+  lentFirstDueBack: null,
+  lentLate: false,
   coming: [],
   stillNeeded: [],
 };

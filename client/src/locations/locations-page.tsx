@@ -1,4 +1,12 @@
-import { Alert, Box, Button, Paper, Skeleton, Stack } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Paper,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -7,12 +15,14 @@ import { useCan } from '../auth/permissions';
 import { EmptyState } from '../components/empty-state';
 import { PageHeader } from '../components/page-header';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
+import { placePaths } from '../inventory/stock-places';
 import { openDialog } from '../lib/open-dialog';
 import { treeOf } from '../lib/tree';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useResource } from '../lib/use-resource';
 import { CreateLocationDialog } from './create-location-dialog';
 import { EditLocationDialog } from './edit-location-dialog';
+import { holderPlaceName, ofOurOwn } from './holders';
 import { LocationNode } from './location-node';
 import { SiteAddressDialog } from './site-address-dialog';
 
@@ -44,8 +54,14 @@ export function LocationsPage() {
   const canCreate = can('locations.create');
   const showSkeleton = useDelayedFlag(loading);
 
-  const childrenOf = treeOf(items ?? []);
+  // Our own places as their tree; the places that stand for whoever holds
+  // goods lent apart, made by their records, never edited here (ADR-099).
+  const ours = (items ?? []).filter(ofOurOwn);
+  const withOthers = (items ?? []).filter((location) => !ofOurOwn(location));
+  const childrenOf = treeOf(ours);
   const roots = childrenOf(null);
+  // Movements is stock.view's: without it, no place is a link (#853).
+  const movements = can('stock.view') ? placePaths(ours) : null;
 
   if (refused) {
     return (
@@ -105,6 +121,7 @@ export function LocationsPage() {
                 location={location}
                 childrenOf={childrenOf}
                 depth={0}
+                movements={movements}
                 canCreate={canCreate}
                 canEdit={canEdit}
                 onEdit={setEditing}
@@ -127,6 +144,41 @@ export function LocationsPage() {
         )}
       </Paper>
 
+      {/* No Edit, Retire, Address or Add inside: the server refuses each,
+          since only a lent record moves goods there (ADR-099, R1). */}
+      {withOthers.length > 0 && (
+        <Stack component="section" aria-labelledby="with-others" spacing={1}>
+          <Typography id="with-others" variant="h6" component="h2">
+            {intl.formatMessage({
+              id: 'locations.withOthers',
+              defaultMessage: 'With others',
+            })}
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {intl.formatMessage({
+              id: 'locations.withOthers.help',
+              defaultMessage:
+                'A lent record makes these places the first time goods go to whoever holds them. Their goods move only on that record, in Lent and borrowed.',
+            })}
+          </Typography>
+          <Paper variant="outlined">
+            {withOthers.map((location, index) => (
+              <Typography
+                key={location.id}
+                sx={{
+                  py: 1.5,
+                  px: 2,
+                  borderTop: index === 0 ? undefined : '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                {holderPlaceName(location, intl)}
+              </Typography>
+            ))}
+          </Paper>
+        </Stack>
+      )}
+
       <CreateLocationDialog
         open={creating}
         parent={creatingUnder}
@@ -143,7 +195,7 @@ export function LocationsPage() {
       <EditLocationDialog
         key={editing?.id}
         location={editing}
-        locations={items ?? []}
+        locations={ours}
         onClose={() => setEditing(null)}
         onSaved={reload}
       />

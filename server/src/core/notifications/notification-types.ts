@@ -13,6 +13,10 @@ export const NOTIFICATION_TYPES = {
   LICENCE_EXPIRING: 'licence.expiring',
   /** One item or several fell below their reorder point (ADR-085). */
   STOCK_LOW: 'stock.low',
+  /** A lent record, or several, turned late back (ADR-099, R14). */
+  LENT_RECORD_LATE: 'lent_record.late',
+  /** A borrowed record, or several, turned late to give back (ADR-099, R14). */
+  BORROWED_RECORD_LATE: 'borrowed_record.late',
   /** Somebody signed in. The strongest takeover signal there is. */
   SESSION_CREATED: 'account.session_created',
   PASSWORD_CHANGED: 'account.password_changed',

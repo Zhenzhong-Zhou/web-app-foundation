@@ -405,11 +405,13 @@ test('Stock, any row, Actions: an item’s, a lot’s and a place’s link, each
     'VC-SOON',
   ]);
 
-  // A lot's: what changes it, the lot itself, and its Movements.
+  // A lot's: what changes it, Lend… after Move… (ADR-099, D7a), the lot
+  // itself, and its Movements.
   expect(
     await offers(page, `Actions for lot VC-LATE at ${scene.shelfA.name}`),
   ).toEqual([
     'Move…',
+    'Lend…',
     'Ship out…',
     'Send sample…',
     'Correct the count…',
@@ -1243,8 +1245,11 @@ const drawn = (page: Page, whole: string) =>
     .locator(`[data-whole="${whole}"]`)
     .first()
     .evaluate((path) => {
-      // The span drawn, then its cut text where it is cut.
-      const box = path.querySelector(':scope > span:not([aria-hidden])')!;
+      // The box drawn, a link to Movements at the place for a reader who
+      // may see stock (#853), then its cut text where it is cut.
+      const box = path.querySelector(
+        ':scope > :is(span, a):not([aria-hidden])',
+      )!;
       const shown = box.querySelector('[aria-hidden="true"]');
       return (shown ?? box).textContent;
     });
@@ -1306,14 +1311,17 @@ test('Stock, on a phone, a place deep in its warehouse: its path cut in its midd
     .poll(() => drawn(page, whole))
     .toBe('E2E Main warehouse on the river › … › E2E Shelf A2');
 
-  const box = page.locator(`[data-whole="${whole}"] [tabindex="0"]`);
+  // A link to Movements at the place (#853), which takes focus of its own.
+  // Named by the path, described and tipped by where it leads (K28).
+  const box = page.getByRole('link', { name: whole, exact: true });
+  await expect(box).toHaveAccessibleDescription(`Movements at ${whole}`);
   await box.hover();
-  await expect(page.getByRole('tooltip')).toHaveText(whole);
+  await expect(page.getByRole('tooltip')).toHaveText(`Movements at ${whole}`);
   await page.mouse.move(0, 0);
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 
   // By the keyboard, as a person reaches it: the places button, then Tab
-  // until the path, which takes focus because it is cut.
+  // until the path, a link.
   await placesOf(page, 'E2E Rosehip').focus();
   for (let presses = 0; presses < 10; presses += 1) {
     if (await box.evaluate((element) => element === document.activeElement))
@@ -1321,7 +1329,7 @@ test('Stock, on a phone, a place deep in its warehouse: its path cut in its midd
     await page.keyboard.press('Tab');
   }
   await expect(box).toBeFocused();
-  await expect(page.getByRole('tooltip')).toHaveText(whole);
+  await expect(page.getByRole('tooltip')).toHaveText(`Movements at ${whole}`);
 });
 
 // A browser scrolls a focused control into its box only when it is wholly

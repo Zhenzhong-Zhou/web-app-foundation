@@ -1,6 +1,60 @@
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 
+import { DEFAULT_LOCALE, type Locale } from '../../common/locales';
 import type { Transaction } from '../../database/database.module';
+import { t, type Translatable, translate } from '../../i18n/translate';
+
+/** Our own people's place, named as a place is (ADR-099, review 57). */
+export const OWN_PEOPLE_PLACE = t({
+  id: 'locations.holder.ownPeoplePlace',
+  defaultMessage: 'Our own people',
+});
+
+/**
+ * A place's name as a person reads it (ADR-099, review 57), on the place
+ * aliased `place`: one that stands for a holder by whom it stands for,
+ * our own people's in the reader's language and a partner's by the
+ * partner's name today, never the words stored when it was made; every
+ * other place by its own name. Null `locale` is the base language, as
+ * namesIn reads it.
+ */
+export function placeNameSql(place: SQL, locale: Locale | null): SQL<string> {
+  const ownPeople = translate(OWN_PEOPLE_PLACE, locale ?? DEFAULT_LOCALE);
+  return sql<string>`case ${place}.holder
+    when 'own_people' then ${ownPeople}::text
+    when 'partner' then coalesce((
+      select hp.name from partners hp
+      where hp.id = ${place}.partner_id
+        and hp.organization_id = ${place}.organization_id
+    ), ${place}.name)
+    else ${place}.name
+  end`;
+}
+
+/**
+ * A place as a refusal names it, in the language the refusal is read in:
+ * its path and name, or whom a holder's place stands for (review 57).
+ */
+export async function placeInRefusal(
+  tx: Transaction,
+  organizationId: string,
+  locationId: string,
+): Promise<string | Translatable> {
+  const { rows } = await tx.execute<{ holder: string | null; name: string }>(
+    sql`
+      select l.holder, ${placeNameSql(sql.raw('l'), null)} as name
+      from locations l
+      where l.organization_id = ${organizationId}::uuid
+        and l.id = ${locationId}::uuid
+    `,
+  );
+  const [place] = rows;
+  if (place?.holder === 'own_people') return OWN_PEOPLE_PLACE;
+  if (place?.holder) return place.name;
+  const seen = await placesSeen(tx, organizationId, [locationId], true);
+  const { locationName, locationPath } = seen(locationId);
+  return [...locationPath, locationName ?? ''].join(' › ');
+}
 
 /**
  * The places above each place given, by name, its warehouse or site first

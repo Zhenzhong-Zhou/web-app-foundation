@@ -1,5 +1,5 @@
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
-import { Button, Menu, MenuItem } from '@mui/material';
+import { Button, ListItemText, Menu, MenuItem } from '@mui/material';
 import { useId, useState } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -9,6 +9,14 @@ import { openDialog } from '../lib/open-dialog';
 export interface MoreAction {
   label: string;
   onSelect: () => void;
+  /** A line beneath it, saying what it acts on: "Dec 8, 3 of VC-0402". */
+  detail?: string;
+  /**
+   * Why it cannot be done here, said beneath it: greyed, `aria-disabled`,
+   * still reached by the keyboard, and does nothing, as a row's Actions
+   * says it (the design language's Rows).
+   */
+  unavailable?: string;
 }
 
 /**
@@ -59,8 +67,9 @@ export function MoreMenu({
         open={!!anchor}
         onClose={() => setAnchor(null)}
         slotProps={{
-          // Named by the button that opens it (ADR-091's review).
-          list: { 'aria-labelledby': buttonId },
+          // Named by the button that opens it (ADR-091's review); a greyed
+          // choice still reached by the arrows, so its reason is heard.
+          list: { 'aria-labelledby': buttonId, disabledItemsFocusable: true },
           transition: {
             onExited: () => {
               const button = document.getElementById(buttonId);
@@ -74,17 +83,38 @@ export function MoreMenu({
           },
         }}
       >
-        {actions.map((action) => (
-          <MenuItem
-            key={action.label}
-            onClick={() => {
-              setPending(action);
-              setAnchor(null);
-            }}
-          >
-            {action.label}
-          </MenuItem>
-        ))}
+        {actions.map((action) =>
+          action.unavailable ? (
+            <MenuItem
+              key={action.label}
+              aria-disabled
+              onClick={() => undefined}
+              sx={{ color: 'text.disabled', cursor: 'default' }}
+            >
+              <ListItemText
+                primary={action.label}
+                secondary={action.unavailable}
+              />
+            </MenuItem>
+          ) : (
+            <MenuItem
+              key={action.label}
+              onClick={() => {
+                setPending(action);
+                setAnchor(null);
+              }}
+            >
+              {action.detail ? (
+                <ListItemText
+                  primary={action.label}
+                  secondary={action.detail}
+                />
+              ) : (
+                action.label
+              )}
+            </MenuItem>
+          ),
+        )}
       </Menu>
     </>
   );

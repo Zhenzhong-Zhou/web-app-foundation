@@ -86,6 +86,40 @@ export class LotBalance {
   locationPath!: string[];
   isAvailable!: boolean;
   quantity!: string;
+  /**
+   * At a holder's place, the lent records its goods of this lot are on,
+   * each with how many are still with the holder (ADR-099, R10), so a
+   * recall sees who holds them and whom to call; empty at every other
+   * place.
+   */
+  lentOn!: LotLentOn[];
+}
+
+/**
+ * Goods on a pile at a holder's place, still with the holder on one lent
+ * record (ADR-099, R10): Stock's piles and Start tracking lots, which show
+ * no contact, so carry none (ADR-063; review 59).
+ */
+export class PileLentOn {
+  lentRecordId!: string;
+  number!: string;
+  /** The partner holding them; null for our own people. */
+  partnerId!: string | null;
+  /** The partner's name, or our own people's words. */
+  holderName!: string;
+  /** YYYY-MM-DD (ADR-052). */
+  expectedBack!: string;
+  /** How many of this lot are still with them on this record. */
+  quantity!: string;
+}
+
+/**
+ * Goods of a lot, or of an item without lots, still with a holder, on one
+ * lent record (ADR-099, R10), as a lot's trace names them.
+ */
+export class LotLentOn extends PileLentOn {
+  /** Whom to call about the goods, as the record has it. */
+  contact!: string | null;
 }
 
 /**

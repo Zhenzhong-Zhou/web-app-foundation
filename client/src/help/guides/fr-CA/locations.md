@@ -2,6 +2,8 @@
 
 Les emplacements sont les endroits où le stock est gardé, d’un site entier jusqu’à un casier. Ils forment un arbre, et le stock se trouve seulement dans un emplacement qui n’en contient aucun autre.
 
+Le nom d’un emplacement qui contient du stock est un lien, pour qui peut voir le stock : il ouvre tous les mouvements à cet endroit dans [Mouvements](/movements).
+
 ## Ajouter un emplacement {#add}
 
 1. Appuyez sur **Ajouter un emplacement** pour un emplacement au niveau supérieur, comme un site, ou sur **Ajouter à l’intérieur** sur un emplacement pour en ajouter un dedans.
@@ -37,5 +39,6 @@ Appuyez sur **Adresse** sur un site pour dire où il se trouve. Les bons de comm
 - On ne peut pas ajouter un emplacement dans un emplacement qui contient du stock. Déplacez d’abord son stock vers un autre emplacement.
 - Un code déjà utilisé dans le même emplacement est refusé. Choisissez-en un autre.
 - Un emplacement ne peut pas être déplacé à l’intérieur de lui-même ni de ce qu’il contient.
+- Dans **Modifier**, un emplacement choisi pour **Dans** qui contient du stock est refusé, par son nom. Choisissez-en un autre, ou déplacez d’abord son stock vers un autre emplacement.
 
 Voir aussi [Inventaire](/inventory) et [Mouvements](/movements).

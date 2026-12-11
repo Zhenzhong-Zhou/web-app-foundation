@@ -1,14 +1,18 @@
 import type {
   AuditLink,
   Bom,
+  BorrowedRecordSummary,
+  ClosePileDto,
   CostsControllerStockValuationV1Data,
   HomeCard,
   HomeResponse,
   Invitation,
   InvoiceSummary,
+  LentRecordSummary,
   LookupResponse,
   Lot,
   LotCostEntry,
+  MovementDocument,
   NumberingSeries,
   OrderSummary,
   OrganizationProfile,
@@ -29,6 +33,7 @@ import type {
   SupplierReturnCredit,
   SupplierReturnDetail,
   SupplierReturnLine,
+  TakeBackPileDto,
 } from '../api/types.gen';
 
 /**
@@ -86,6 +91,9 @@ export type LicenceStatusAtRelease = NonNullable<
 
 /** Kinds of record the top bar's lookup finds (ADR-056). */
 export type LookupKind = LookupResponse['groups'][number]['kind'];
+
+/** Which page a movement's document opens (55a), on Movements. */
+export type MovementDocumentKind = MovementDocument['kind'];
 
 /**
  * Why stock moved, as Movements' Reason filter takes it (ADR-023): every
@@ -183,6 +191,27 @@ export type RunStatus = RunDetail['status'];
 
 /** A supplier return's four statuses (ADR-098): open, sent, closed, cancelled. */
 export type SupplierReturnStatus = SupplierReturnDetail['status'];
+
+/**
+ * A lent record's four statuses (ADR-099, R2): to hand over, lent, closed,
+ * cancelled; Partly back is Lent with something back, worked out.
+ */
+export type LentRecordStatus = LentRecordSummary['status'];
+
+/** Why goods are lent: the fixed four (ADR-099, A7). */
+export type LentPurpose = LentRecordSummary['purpose'];
+
+/** How goods taken back are (ADR-099, R4, E1): good, or damaged. */
+export type TakeBackCondition = TakeBackPileDto['condition'];
+
+/** What became of goods that will not come back (ADR-099, R5). */
+export type CloseOutcome = ClosePileDto['outcome'];
+
+/** A borrowed record's two statuses (ADR-099, R7): borrowed, closed. */
+export type BorrowedRecordStatus = BorrowedRecordSummary['status'];
+
+/** Why another party's goods are here: the fixed four (ADR-099, E12). */
+export type BorrowedPurpose = BorrowedRecordSummary['purpose'];
 
 /** Why a supplier return's line goes back: the fixed six (ADR-098, A4). */
 export type SupplierReturnReason = SupplierReturnLine['reason'];

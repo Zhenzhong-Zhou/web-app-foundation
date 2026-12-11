@@ -55,7 +55,12 @@ import {
   MESSAGE_FOOT_VAR,
   usePinnedFoot,
 } from '../layout/foot-room';
-import { displayQuantity, itemName, NO_VALUE } from '../lib/format';
+import {
+  displayQuantity,
+  fieldQuantity,
+  itemName,
+  NO_VALUE,
+} from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import { openDialog } from '../lib/open-dialog';
 import { useCards } from '../lib/use-cards';
@@ -79,12 +84,7 @@ import {
   type ReorderOpening,
   ReorderPointDialog,
 } from './reorder-point-dialog';
-import {
-  atOrBelowZero,
-  choiceOf,
-  fieldQuantity,
-  plansRun,
-} from './reorder-points';
+import { atOrBelowZero, choiceOf, plansRun } from './reorder-points';
 import { LeftLine, ReorderStatusChip } from './reorder-status';
 import { keepTicks, ticksOf } from './reorder-ticks';
 

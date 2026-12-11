@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-16
 areas: [invoices, orders, documents]
 amends: [ADR-046, ADR-054, ADR-055, ADR-070]
-amended-by: [ADR-051, ADR-072, ADR-073, ADR-080, ADR-097, ADR-098]
+amended-by: [ADR-051, ADR-072, ADR-073, ADR-080, ADR-097, ADR-098, ADR-099]
 ---
 
 # ADR-071 — Documents as PDF, drawn on the server (amends ADR-046, ADR-054, ADR-055 and ADR-070)
@@ -613,3 +613,27 @@ document a customer or a supplier is given, so it prints in the
 partner's document languages as the purchase order does, a label in
 each and its value once. It has no prices, and its foot is the signing
 block the packing slip has, for whoever collects the goods.
+
+## Amendment (December 2026) — a ninth document, Goods on loan (ADR-099)
+
+The renderer draws a ninth document, the paper that travels with lent
+goods (ADR-099). It is given to whoever holds the goods, so it prints
+in that partner's document languages, a label in each and its value
+once, or in the organization's where the holder is its own people. It
+has no prices; it says the goods remain the organization's property
+and the day they are expected back; and its foot is a signing block
+for Handed over by and Received by. Printed again after goods have
+come back, it also says what is back and what is still with the
+holder.
+
+## Amendment (December 2026) — a tenth document, Borrowed goods (ADR-099)
+
+The renderer draws a tenth, the paper that goes with another party's
+goods when they are given back, built with ADR-099 (#883). It mirrors
+Goods on loan: From is the owner and Held by the organization; why,
+the day to give back and the goods' condition on arrival; each line
+with its lot or serial; a line that the goods are the owner's; and a
+signing block for Given back by and Received by. Once anything is
+given back, Given back and Still with us stand beside each line, so
+the paper is also the owner's statement. It has no prices, since the
+goods were never the organization's.

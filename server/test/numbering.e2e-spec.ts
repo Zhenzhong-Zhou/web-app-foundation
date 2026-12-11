@@ -53,6 +53,11 @@ interface Numbering {
     next: Record<string, number>;
     last: string | null;
   };
+  lentRecord: Series & { next: Record<string, number>; last: string | null };
+  borrowedRecord: Series & {
+    next: Record<string, number>;
+    last: string | null;
+  };
   documentsInDateOrder: boolean;
   today: string;
 }
@@ -121,7 +126,14 @@ describe('Numbering (e2e)', () => {
   function save(
     org: Org,
     changes: Partial<
-      Record<keyof typeof DEFAULTS | 'lot' | 'supplierReturn', Series>
+      Record<
+        | keyof typeof DEFAULTS
+        | 'lot'
+        | 'supplierReturn'
+        | 'lentRecord'
+        | 'borrowedRecord',
+        Series
+      >
     > & {
       documentsInDateOrder?: boolean;
     },
@@ -299,7 +311,7 @@ describe('Numbering (e2e)', () => {
         .select()
         .from(documentNumbering)
         .where(eq(documentNumbering.organizationId, org.organizationId));
-      expect(rows).toHaveLength(7);
+      expect(rows).toHaveLength(9);
       // Lot codes made here, L-2026-11-21-1, again from 1 each day (ADR-094).
       expect(rows.find((row) => row.documentType === 'lot')).toMatchObject({
         prefix: 'L-{YYYY}-{MM}-{DD}-',
@@ -310,6 +322,13 @@ describe('Numbering (e2e)', () => {
       expect(
         rows.find((row) => row.documentType === 'supplier_return'),
       ).toMatchObject({ prefix: 'SR-', digits: 6, reset: 'never' });
+      // Lent and borrowed records, LN-000001 and BW-000001 (ADR-099).
+      expect(
+        rows.find((row) => row.documentType === 'lent_record'),
+      ).toMatchObject({ prefix: 'LN-', digits: 6, reset: 'never' });
+      expect(
+        rows.find((row) => row.documentType === 'borrowed_record'),
+      ).toMatchObject({ prefix: 'BW-', digits: 6, reset: 'never' });
 
       const shown = await numbering(org);
       expect(shown.invoice).toMatchObject({
@@ -513,6 +532,74 @@ describe('Numbering (e2e)', () => {
         supplierReturn: { prefix: 'RTV-', digits: 4, reset: 'never' },
       }).expect(204);
       expect((await numbering(org)).supplierReturn.prefix).toBe('RTV-');
+    });
+  });
+
+  describe('lent and borrowed records (ADR-099)', () => {
+    it('reads both series, and refuses a prefix another series could print the same as', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const shown = await numbering(org);
+      expect(shown.lentRecord).toMatchObject({
+        prefix: 'LN-',
+        digits: 6,
+        reset: 'never',
+        last: null,
+      });
+      expect(shown.borrowedRecord).toMatchObject({
+        prefix: 'BW-',
+        digits: 6,
+        reset: 'never',
+        last: null,
+      });
+
+      const same = await save(org, {
+        borrowedRecord: { prefix: 'LN-', digits: 6, reset: 'never' },
+      }).expect(409);
+      expect(body<Refusal>(same)).toMatchObject({
+        code: 'numbering_prefix_shared',
+        details: { series: ['lentRecord', 'borrowedRecord'] },
+        message:
+          'Lent records and borrowed records would print the same numbers. Give each its own prefix.',
+      });
+
+      // A tab opened before they were numbered sends neither: each stays.
+      await save(org, {
+        lentRecord: { prefix: 'LOAN-', digits: 4, reset: 'never' },
+      }).expect(204);
+      await save(org, {}).expect(204);
+      expect((await numbering(org)).lentRecord.prefix).toBe('LOAN-');
+    });
+
+    it('reads the last lent record, and refuses a number one carries', async () => {
+      const org = await registerOrganization(app, 'alpha');
+      const variantId = await createVariant(org.agent, {
+        type: 'good',
+        name: 'Vitamin C',
+        variant: { sku: 'VITC-100' },
+      });
+      await org.agent
+        .post('/v1/lent-records')
+        .send({
+          whoAndWhere: 'Maria, sales car',
+          purpose: 'show',
+          expectedBack: (await numbering(org)).today,
+          lines: [{ variantId, quantity: '1' }],
+        })
+        .expect(201);
+      expect((await numbering(org)).lentRecord).toMatchObject({
+        last: 'LN-000001',
+        next: { never: 2 },
+      });
+
+      const again = await save(org, {
+        lentRecord: { prefix: 'LN-', digits: 6, reset: 'never', next: 1 },
+      }).expect(409);
+      expect(body<Refusal>(again)).toMatchObject({
+        code: 'numbering_number_taken',
+        details: { series: ['lentRecord'], lowest: 2 },
+        message:
+          'LN-000001 is already a lent record. Under LN-, the next number must be 2 or more.',
+      });
     });
   });
 

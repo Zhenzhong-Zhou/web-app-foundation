@@ -712,7 +712,9 @@ How this file is kept is in the [README](README.md).
   or a purchase's price list, Receive, a reorder point and Movements'
   filter put no type first: every type under its name, in Items' tabs'
   order, since a wholesaler buys products too. Each item says its type at
-  the end of its row, or under it where the field is narrow.
+  the end of its row, or under it where the field is narrow; Lend's alone
+  says there what is on hand, the items with none after the rest in each
+  group ([lent and borrowed](loans.md)).
   [ADR-092](../adr/0092-items.md#decision--pickers-put-the-tasks-types-first) ·
   [test](../../client/src/components/variant-picker.test.tsx) "lists a sale’s products and samples first, each under its name, and every other item under Other items" ·
   [test](../../client/src/components/variant-picker.test.tsx) "lists a recipe’s raw materials and packaging first" ·
@@ -720,6 +722,7 @@ How this file is kept is in the [README](README.md).
   [test](../../client/src/components/variant-picker.test.tsx) "groups a purchase by every type, none first" ·
   [test](../../client/src/components/variant-picker.test.tsx) "groups by every type, none first, given no task" ·
   [test](../../client/src/components/variant-picker.test.tsx) "says each item’s type beside it, under Other items too" ·
+  [test](../../client/src/orders/add-order-line-dialog.test.tsx) "says each item’s type at the end of its row, never what is on hand" ·
   partly tested ·
   MC-215
 - **A picker says it is loading while the catalogue or a search is on its

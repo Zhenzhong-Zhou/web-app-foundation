@@ -22,14 +22,15 @@ export function orderSeries(direction: OrderDirection): DocumentType {
  * Writes a series' default for an organization that has none: one
  * registered by the release still serving while the deploy that added the
  * series went on, which wrote the series it knew alone. The lot codes
- * (ADR-094) and supplier returns (ADR-098) came so; every other
+ * (ADR-094), supplier returns (ADR-098) and lent and borrowed records
+ * (ADR-099) came so; every other
  * organization has its row, from the series' migration or its
  * registration, and this writes nothing.
  */
 export async function openSeries(
   tx: Transaction,
   organizationId: string,
-  documentType: 'lot' | 'supplier_return',
+  documentType: 'lot' | 'supplier_return' | 'lent_record' | 'borrowed_record',
 ): Promise<void> {
   await tx
     .insert(documentNumbering)

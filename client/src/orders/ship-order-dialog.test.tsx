@@ -60,6 +60,7 @@ function place(
     parentId,
     isAvailable: true,
     isActive: true,
+    holder: null,
     address: null,
   };
 }
@@ -355,7 +356,7 @@ describe('ShipOrderDialog', () => {
     );
     expect(
       screen.getByText(
-        '1 other place holds nothing this order still has to ship, so it is not listed.',
+        'Only places that hold what this order still has to ship are listed. 1 other holds none.',
       ),
     ).toBeInTheDocument();
 

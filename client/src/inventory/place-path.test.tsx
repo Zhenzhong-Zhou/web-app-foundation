@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PlacePath } from './place-path';
@@ -153,6 +154,39 @@ describe('PlacePath (ADR-090, amended November 2026; 93a, #639)', () => {
     await vi.waitFor(
       () => expect(screen.getByRole('tooltip')).toHaveTextContent(WHOLE),
       { timeout: 300 },
+    );
+  });
+
+  it('given the place, is a link to Movements at that place, whole or cut, named by the path it shows and described by where it leads (#853, K28)', () => {
+    room(WHOLE.length * 8);
+    const followed = vi.fn();
+    const { unmount } = render(
+      <MemoryRouter>
+        <PlacePath place={DEEP} movementsAt="place-1" onFollow={followed} />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: WHOLE });
+    expect(link).toHaveAccessibleDescription(`Movements at ${WHOLE}`);
+    expect(link).toHaveAttribute('href', '/movements?locationId=place-1');
+    expect(link).toHaveTextContent(WHOLE);
+    // A link takes focus of its own: no tabindex added.
+    expect(link).not.toHaveAttribute('tabindex');
+    fireEvent.click(link);
+    expect(followed).toHaveBeenCalledOnce();
+    unmount();
+
+    // Cut, it still leads there, and its name is still the whole path.
+    room(100);
+    render(
+      <MemoryRouter>
+        <PlacePath place={DEEP} movementsAt="place-1" />
+      </MemoryRouter>,
+    );
+    const cut = screen.getByRole('link', { name: WHOLE });
+    expect(cut).toHaveAccessibleDescription(`Movements at ${WHOLE}`);
+    expect(cut).toHaveAttribute('href', '/movements?locationId=place-1');
+    expect(cut.querySelector('[aria-hidden="true"]')).toHaveTextContent(
+      'Main warehouse › … › Shelf 1-B (1B)',
     );
   });
 });

@@ -191,6 +191,7 @@ describe('ProductionOrderDetailPage', () => {
             parentId: null,
             isAvailable: true,
             isActive: true,
+            holder: null,
           },
         ]),
       ),

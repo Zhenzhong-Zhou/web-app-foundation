@@ -79,6 +79,14 @@ rule, so the review judges each notice.
 
 - [Invoices](invoices.md): invoices, credit notes and the pro forma, the
   pilot, written from the code and the tests on 27 October 2026.
+- [Lent and borrowed](loans.md): goods with another party, a lent record
+  raised, handed over, taken back in parts and closed where what will not
+  come back is written off, its day expected back moved and its late,
+  Lent and borrowed's list, the paper that travels with the goods, and a
+  borrowed record kept outside stock with its give-backs and its
+  corrections, written from the code and the tests on 10 December 2026 by
+  ADR-099's rules file; the place that stands for whoever holds the goods
+  and how Stock reads goods lent stay in Stock's.
 - [Orders](orders.md): purchases and sales, from raising or duplicating
   one with its lines, prices and totals to confirming, closing and
   cancelling it, closing a line short, how much has come, receiving a

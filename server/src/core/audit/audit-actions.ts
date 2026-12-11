@@ -192,6 +192,64 @@ export const AUDIT_ACTIONS = {
   SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
   /** An answer recorded wrongly, removed; the return waits again. */
   SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
+  /** Raised, nothing moved (ADR-099, R2); carries its holder and lines. */
+  LENT_RECORD_CREATED: 'lent_record.created',
+  /** Its holder, why, day, reference or lines, while to hand over (R2). */
+  LENT_RECORD_UPDATED: 'lent_record.updated',
+  LENT_RECORD_CANCELLED: 'lent_record.cancelled',
+  /** Its goods to the holder's place (R3); carries what left and where from. */
+  LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
+  /**
+   * Raise and hand over now, one save (Q4b): the raise's holder and lines
+   * with what left and where from.
+   */
+  LENT_RECORD_RAISED_AND_HANDED_OVER: 'lent_record.raised_and_handed_over',
+  /** A hand-over recorded by mistake, undone (E11); the reason stays out. */
+  LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
+  /** Received by, corrected (E4). */
+  LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
+  /** Goods back from the holder (R4); carries what came back, and damaged. */
+  LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
+  /** The last take-back undone (E11); the reason stays out. */
+  LENT_RECORD_TAKE_BACK_UNDONE: 'lent_record.take_back_undone',
+  /**
+   * Lot tracking started for an item lent with no lot (S2a): the goods
+   * still with the holder are now in the start lot. Written by Start
+   * tracking lots, one for each record it changes, in its transaction.
+   */
+  LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
+  /**
+   * What will not come back closed (R5): carries what, and how it ended,
+   * lost, damaged or handed out; what happened stays out.
+   */
+  LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
+  /** A close undone (R5); the reason stays out. */
+  LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
+  /** The day expected back moved (R6, E8): from and to; the reason stays out. */
+  LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  /** Another party's goods recorded (ADR-099, R7); carries what, as items. */
+  BORROWED_RECORD_CREATED: 'borrowed_record.created',
+  /** A part given back to its owner (R7); carries what, and closed if so. */
+  BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
+  /**
+   * A part lost or damaged here (R7, E6): carries what and the day the
+   * owner was told; what happened stays out.
+   */
+  BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
+  /**
+   * Its owner, why, reference or lines changed (S19a); carries the lines
+   * as items; the condition, the contact and the note stay out.
+   */
+  BORROWED_RECORD_UPDATED: 'borrowed_record.updated',
+  /** The day to give back moved (S19a): from and to; the reason stays out. */
+  BORROWED_RECORD_DAY_MOVED: 'borrowed_record.day_moved',
+  /** Recorded by mistake, cancelled (S19a); the reason stays out. */
+  BORROWED_RECORD_CANCELLED: 'borrowed_record.cancelled',
+  /** The last give-back undone (S19a); the reason stays out. */
+  BORROWED_RECORD_GIVE_BACK_UNDONE: 'borrowed_record.give_back_undone',
+  /** A part lost or damaged here undone (S19a); the reason stays out. */
+  BORROWED_RECORD_LOST_OR_DAMAGED_UNDONE:
+    'borrowed_record.lost_or_damaged_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',

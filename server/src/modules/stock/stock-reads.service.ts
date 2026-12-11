@@ -262,9 +262,11 @@ export class StockReadsService {
     query: ListMovementsDto,
     locale: Locale | null,
     sight: MovementSight,
+    /** A holder's place's language, where `locale` is a CSV's null. */
+    placeLocale: Locale | null = locale,
   ): Promise<MovementPage> {
     return this.tenantDb.transaction((tx, organizationId) =>
-      movementPage(tx, organizationId, query, locale, sight),
+      movementPage(tx, organizationId, query, locale, sight, placeLocale),
     );
   }
 

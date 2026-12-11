@@ -12,6 +12,7 @@ import { useIntl } from 'react-intl';
 import type { Lot, StockCodePlaces } from '../api/types.gen';
 import { SEPARATOR } from '../lib/format';
 import { useResource } from '../lib/use-resource';
+import { withHolderOn } from '../loans/lent-on';
 import { displayWithUnit } from '../products/units';
 import { ExpiryChoice } from './expiry-choice';
 import { lotExpiry } from './lot-expiry';
@@ -384,7 +385,7 @@ function CodeLine({
   const piles = (data?.places ?? []).flatMap((place) =>
     place.lots
       .filter((pile) => pile.lotId === lot.id)
-      .map((pile) => ({ place, quantity: pile.quantity })),
+      .map((pile) => ({ place, quantity: pile.quantity, lentOn: pile.lentOn })),
   );
   let where: ReactNode = null;
   if (data && !piles.length) {
@@ -395,16 +396,23 @@ function CodeLine({
   } else if (piles.length && piles.every((pile) => pile.place.locationName)) {
     where = intl.formatList(
       piles.map((pile) =>
-        intl.formatMessage(
-          {
-            id: 'inventory.lot.atPlace',
-            defaultMessage: '{quantity} at {place}',
-          },
-          {
-            quantity: displayWithUnit(pile.quantity, unitOfMeasure, intl),
-            place: placeName(pile.place),
-          },
-        ),
+        // A holder's place its own way, never "at With …" (ADR-099, F61).
+        pile.lentOn.length > 0
+          ? withHolderOn(
+              displayWithUnit(pile.quantity, unitOfMeasure, intl),
+              pile.lentOn,
+              intl,
+            )
+          : intl.formatMessage(
+              {
+                id: 'inventory.lot.atPlace',
+                defaultMessage: '{quantity} at {place}',
+              },
+              {
+                quantity: displayWithUnit(pile.quantity, unitOfMeasure, intl),
+                place: placeName(pile.place),
+              },
+            ),
       ),
     );
   }

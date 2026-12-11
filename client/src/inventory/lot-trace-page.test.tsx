@@ -61,6 +61,7 @@ const TRACE: LotTrace = {
       locationPath: ['Main warehouse', 'Zone A'],
       isAvailable: true,
       quantity: '48.0000',
+      lentOn: [],
     },
     {
       locationId: 'loc-2',
@@ -69,6 +70,7 @@ const TRACE: LotTrace = {
       locationPath: ['Main warehouse'],
       isAvailable: false,
       quantity: '2.0000',
+      lentOn: [],
     },
   ],
   usable: '48.0000',
@@ -253,22 +255,32 @@ describe('LotTracePage', () => {
   });
 
   // Where it is now (#639; ADR-093, 96a): each place by its whole path,
-  // its warehouse first, for a reader who may see places; for one who may
-  // not, the two sums the server sends and no Location column.
-  it('names each place where it is now by its whole path, or sums it for a reader without places', async () => {
+  // its warehouse first, for a reader who may see places, a link to what
+  // moved on that shelf (#853); for one who may not, the two sums the
+  // server sends and no Location column.
+  it('names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)', async () => {
     const { unmount } = renderTrace(['stock.view', 'locations.view']);
 
-    expect(
-      await screen.findByRole('cell', {
-        name: 'Main warehouse › Zone A › Shelf A (A)',
-      }),
-    ).toBeVisible();
+    const shelf = await screen.findByRole('link', {
+      name: 'Main warehouse › Zone A › Shelf A (A)',
+    });
+    // Named by what it shows, described by where it leads (K28).
+    expect(shelf).toHaveAccessibleDescription(
+      'Movements at Main warehouse › Zone A › Shelf A (A)',
+    );
+    // Everything that moved there, not this lot alone.
+    expect(shelf).toHaveAttribute('href', '/movements?locationId=loc-1');
     expect(screen.queryByText(PLACES_HIDDEN)).not.toBeInTheDocument();
     expect(
       screen.getByRole('cell', {
         name: 'Main warehouse › Quarantine Not available',
       }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('link', {
+        name: 'Main warehouse › Quarantine',
+      }),
+    ).toHaveAttribute('href', '/movements?locationId=loc-2');
     unmount();
 
     renderTrace(['stock.view']);
@@ -286,6 +298,50 @@ describe('LotTracePage', () => {
     expect(screen.queryByText(/Shelf A|Quarantine/)).not.toBeInTheDocument();
     // Why, once, where the places would be (review 3, 115).
     expect(screen.getAllByText(PLACES_HIDDEN)).toHaveLength(1);
+  });
+
+  // ADR-099, R10: a recall sees who holds the lent goods, on which
+  // records, and whom to call.
+  it('names a holder’s place as with the holder, each record it is lent on a link, and whom to call on each', async () => {
+    renderTraced(
+      {
+        ...TRACE,
+        balances: [
+          TRACE.balances[0]!,
+          {
+            locationId: 'held-acme',
+            locationName: 'Acme Retail',
+            locationCode: null,
+            locationPath: [],
+            isAvailable: false,
+            quantity: '4.0000',
+            lentOn: [
+              {
+                lentRecordId: 'record-12',
+                number: 'LN-000012',
+                partnerId: 'partner-acme',
+                holderName: 'Acme Retail',
+                contact: 'Li Wei · 604-555-0142',
+                expectedBack: '2026-12-14',
+                quantity: '4.0000',
+              },
+            ],
+          },
+        ],
+      },
+      ['stock.view', 'locations.view'],
+    );
+
+    const cell = (await screen.findByText('With Acme Retail')).closest(
+      'td',
+    ) as HTMLElement;
+    expect(cell).toHaveTextContent(
+      'With Acme RetailLent on LN-000012Contact on LN-000012: Li Wei · 604-555-0142',
+    );
+    expect(
+      within(cell).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/record-12');
+    expect(screen.queryByText(/at With/)).not.toBeInTheDocument();
   });
 
   // Step 15's gap (S9): what moved on under another code is still on
@@ -691,6 +747,29 @@ describe('LotTracePage, ADR-094', () => {
     expect(
       screen.getByRole('heading', { name: 'Who received it' }),
     ).toHaveFocus();
+  });
+
+  it('names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)', async () => {
+    const unnamed = MOVED.recipients.find((row) => !row.partnerId)!;
+    renderTraced(
+      {
+        ...MOVED,
+        recipients: [
+          { ...unnamed, partnerName: 'Our own people · Maria, sales car' },
+        ],
+      },
+      ['stock.view', 'partners.view'],
+    );
+
+    const table = await screen.findByRole('table', { name: 'Who received it' });
+    expect(table).toHaveTextContent('Our own people · Maria, sales car');
+    expect(table).not.toHaveTextContent('No recipient recorded');
+    expect(
+      within(table).queryByRole('link', { name: /Our own people/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /no recipient recorded/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('says above when nothing has left, and when no recipient was recorded at all', async () => {

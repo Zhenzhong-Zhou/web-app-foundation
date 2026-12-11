@@ -1,12 +1,13 @@
 import { Dialog, DialogContent, DialogTitle, Stack } from '@mui/material';
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
-import type { Location, ReturnAuthorizationDetail } from '../api/types.gen';
+import type { ReturnAuthorizationDetail } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
 import { api, messageFor } from '../lib/api';
+import { useLocations } from '../lib/use-locations';
 import { useSubmit } from '../lib/use-submit';
 import { SiteSelect } from '../locations/site-select';
 
@@ -39,27 +40,11 @@ export function SendBackToDialog({
 }) {
   const intl = useIntl();
   const [siteId, setSiteId] = useState(rma.sendBackTo?.id ?? '');
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  // The RMA's page has no locations of its own; read when first opened.
-  useEffect(() => {
-    if (!open || !canSeeLocations) return;
-
-    let ignore = false;
-
-    void api<Location[]>('/locations')
-      .then((rows) => {
-        if (!ignore) setLocations(rows);
-      })
-      .catch((caught: unknown) => {
-        if (!ignore) setLoadError(messageFor(caught));
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [open, canSeeLocations]);
+  // The RMA's page has no locations of its own; read when opened, by the
+  // one read of places (#631), which leaves out those that stand for
+  // whoever holds goods lent (ADR-099, R1).
+  const { locations, failure } = useLocations(open && canSeeLocations);
+  const loadError = failure ? messageFor(failure) : null;
 
   const { submitting, error, reset, submit } = useSubmit(
     async () => {

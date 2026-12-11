@@ -1,5 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { WITH_HOLDER } from '../stock/usable-stock';
+
 /** An id as SQL, cast to uuid: the module's queries' one spelling. */
 export const uuid = (id: string): SQL => sql`${id}::uuid`;
 
@@ -29,15 +31,21 @@ export function needSql(org: SQL, returns: SQL): SQL {
 }
 
 /**
- * On hand of an item, or of one of its lots, every place together, usable
- * or not: a scalar, `numeric(18, 4)`. What a return with no purchase is
- * held to, what Ship back says is short, and what the raise dialog shows
- * of a lot (ADR-098, R2, R3). `lotId` null for an item without lots.
+ * On hand of an item, or of one of its lots, every place of ours together,
+ * usable or not, but what is with a holder, which leaves on its record
+ * alone (ADR-099, R1; review 1): a scalar, `numeric(18, 4)`. What a return
+ * with no purchase is held to, what Ship back says is short, and what the
+ * raise dialog shows of a lot (ADR-098, R2, R3). `lotId` null for an item
+ * without lots.
  */
 export function onHandOf(org: SQL, variantId: SQL, lotId: SQL): SQL {
   return sql`(
     select coalesce(sum(sl.quantity), 0)::numeric(18, 4)
     from stock_levels sl
+    join locations loc
+      on loc.id = sl.location_id
+      and loc.organization_id = ${org}
+      and not ${WITH_HOLDER}
     where sl.organization_id = ${org}
       and sl.variant_id = ${variantId}
       and sl.lot_id is not distinct from ${lotId}

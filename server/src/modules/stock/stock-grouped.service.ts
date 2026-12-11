@@ -30,6 +30,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
 import { NO_LOT } from '../costs/open-needs-cost';
+import { lentOnPlaces, pileKey } from '../loans/lent-on';
 import { inCategoryOrBelow } from '../products/category-tree';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
@@ -61,6 +62,7 @@ import type {
   StockLotSort,
   StockPlacesDto,
 } from './dto/list-stock-grouped.dto';
+import type { PileLentOn } from './dto/lot-trace-response.dto';
 import type {
   IssuedRun,
   StockCodeCounts,
@@ -75,7 +77,7 @@ import { latestFormerCode } from './former-codes';
 import { namesIn, productNameOrder } from './item-name';
 import { lotMatches } from './lot-search';
 import { openRunIssued } from './open-run';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import {
   quickFiltersOf,
   stockRowsOf,
@@ -864,6 +866,11 @@ export class StockGroupedService {
     query: ListStockByLotDto,
     locale: Locale | null,
     seesPlaces: boolean,
+    /**
+     * The language a holder's place is named in (2nd 6): the reader's,
+     * where `locale` is null for a CSV's base item names.
+     */
+    placeLocale: Locale | null = locale,
   ): Promise<StockLotPage> {
     const limit = query.limit ?? PAGE_SIZE;
 
@@ -930,7 +937,7 @@ export class StockGroupedService {
           order by ${sql.join(orderOf(parts), sql`, `)}
           limit ${limit + 1}
         )
-        select ${pileColumns(organizationId, locale)}
+        select ${pileColumns(organizationId, locale, placeLocale)}
         from ${stockRowsOf({ includeEmpty: 'true' }, organizationId, today)}
         and ${stockLevels.id} in (select k.id from k)
         order by ${sql.join(orderOf(parts), sql`, `)}
@@ -961,10 +968,15 @@ export class StockGroupedService {
             page.entries.map((row) => row.location_id),
           )
         : new Map<string, string[]>();
+      const lent = await lentOnPlaces(
+        tx,
+        organizationId,
+        page.entries.map((row) => row.location_id),
+      );
 
       return {
         entries: page.entries.map((row) => ({
-          ...pileOf(row, seesPlaces, timeZone),
+          ...pileOf(row, seesPlaces, timeZone, lent),
           productId: row.product_id,
           type: row.type,
           coverFileId: row.cover_file_id,
@@ -1276,6 +1288,11 @@ export async function placesOf(
         rows.map((row) => row.location_id),
       )
     : new Map<string, string[]>();
+  const lent = await lentOnPlaces(
+    tx,
+    organizationId,
+    rows.map((row) => row.location_id),
+  );
 
   const placed = new Map<string, StockPlace[]>();
   for (const row of rows) {
@@ -1294,7 +1311,7 @@ export async function placesOf(
       };
       places.push(place);
     }
-    place.lots.push(pileOf(row, seesPlaces, timeZone));
+    place.lots.push(pileOf(row, seesPlaces, timeZone, lent));
   }
   return placed;
 }
@@ -1324,7 +1341,11 @@ async function countsOpening(
  * lot, over stock_levels, product_variants, products, locations and lots
  * by their tables, as the places and the Lot view join them.
  */
-function pileColumns(organizationId: string, locale: Locale | null): SQL {
+function pileColumns(
+  organizationId: string,
+  locale: Locale | null,
+  placeLocale: Locale | null = locale,
+): SQL {
   const shown = namesIn(locale, organizationId);
 
   return sql`
@@ -1338,7 +1359,9 @@ function pileColumns(organizationId: string, locale: Locale | null): SQL {
     ${shown.variantName} as variant_name,
     ${productVariants.unitOfMeasure} as unit_of_measure,
     ${stockLevels.locationId} as location_id,
-    ${locations.name} as location_name,
+    -- A holder's place by whom it stands for, in the reader's or the
+    -- file's language (ADR-099, review 57; 2nd 6, 27).
+    ${placeNameSql(sql.raw('"locations"'), placeLocale)} as location_name,
     ${locations.code} as location_code,
     ${locations.isAvailable} as is_available,
     ${stockLevels.lotId} as lot_id,
@@ -1373,8 +1396,16 @@ function pileColumns(organizationId: string, locale: Locale | null): SQL {
   `;
 }
 
-/** A pile as the API sends it, its place's name for a reader who may see it. */
-function pileOf(row: PileRow, seesPlaces: boolean, timeZone: string) {
+/**
+ * A pile as the API sends it, its place's name for a reader who may see
+ * it, and the lent records its goods are on at a holder's place.
+ */
+function pileOf(
+  row: PileRow,
+  seesPlaces: boolean,
+  timeZone: string,
+  lent: Map<string, PileLentOn[]>,
+) {
   return {
     id: row.id,
     variantId: row.variant_id,
@@ -1395,6 +1426,8 @@ function pileOf(row: PileRow, seesPlaces: boolean, timeZone: string) {
     quantity: row.quantity,
     emptiedOn: row.emptied_at ? dayIn(timeZone, row.emptied_at) : null,
     issuedToRun: row.issued_to_run,
+    lentOn:
+      lent.get(pileKey(row.location_id, row.variant_id, row.lot_id)) ?? [],
   };
 }
 

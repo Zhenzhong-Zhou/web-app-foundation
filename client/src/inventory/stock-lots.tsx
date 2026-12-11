@@ -21,6 +21,8 @@ import type { StockLotSort } from '../lib/api-names';
 import { itemName, NO_VALUE } from '../lib/format';
 import type { SortOrder } from '../lib/use-list-sort';
 import type { RowReturn } from '../lib/use-row-return';
+import { withHolder } from '../loans/lent-on';
+import { LentOnLine } from '../loans/lent-on-line';
 import { NameAndCode } from '../products/name-and-code';
 import { displayWithUnit } from '../products/units';
 import { EmptiedLine } from './emptied-line';
@@ -140,8 +142,13 @@ export function StockLots({
                   />
                   <EmptiedLine pile={row} />
                   {/* Without places, why it is not usable, never where
-                      (A6). */}
-                  {!seesPlaces && !row.isAvailable && <NotUsable />}
+                      (A6); with a holder, the record it is lent on. */}
+                  {!seesPlaces &&
+                    (row.lentOn.length > 0 ? (
+                      <LentOnLine records={row.lentOn} />
+                    ) : (
+                      !row.isAvailable && <NotUsable />
+                    ))}
                 </TableCell>
                 <TableCell>
                   <ExpiryChip
@@ -158,7 +165,7 @@ export function StockLots({
                   {displayWithUnit(row.quantity, row.unitOfMeasure, intl)}
                 </TableCell>
                 <TableCell padding="checkbox">
-                  <PileActions pile={row} handlers={handlers} />
+                  <PileActions pile={row} handlers={handlers} lentOnBeside />
                 </TableCell>
               </TableRow>
             ))}
@@ -211,7 +218,7 @@ export function StockLots({
                     expiry={row.lotExpiry}
                   />
                   <Box sx={{ flex: 1 }} />
-                  <PileActions pile={row} handlers={handlers} />
+                  <PileActions pile={row} handlers={handlers} lentOnBeside />
                 </Stack>
                 <FormerCodeLine code={row.lotFormerCode} />
                 <SupplierLotLine
@@ -220,6 +227,8 @@ export function StockLots({
                 />
                 {seesPlaces ? (
                   <Where row={row} index={index} />
+                ) : row.lentOn.length > 0 ? (
+                  <LentOnLine records={row.lentOn} />
                 ) : (
                   !row.isAvailable && <NotUsable />
                 )}
@@ -232,13 +241,22 @@ export function StockLots({
   );
 }
 
-/** The place, "1 of 2 places" when its lot is in several, and why not usable. */
+/**
+ * The place, "1 of 2 places" when its lot is in several, and why not
+ * usable; a holder's place as its records name it, each a link (ADR-099,
+ * R10).
+ */
 function Where({ row, index }: { row: StockLotRow; index: number }) {
   const intl = useIntl();
+  const lent = row.lentOn.length > 0;
 
   return (
     <Stack sx={{ minWidth: 0 }}>
-      <PlacePath place={row} />
+      {lent ? (
+        <span>{withHolder(row.lentOn, intl)}</span>
+      ) : (
+        <PlacePath place={row} />
+      )}
       {row.places > 1 && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {intl.formatMessage(
@@ -250,7 +268,11 @@ function Where({ row, index }: { row: StockLotRow; index: number }) {
           )}
         </Typography>
       )}
-      {!row.isAvailable && <NotUsable />}
+      {lent ? (
+        <LentOnLine records={row.lentOn} />
+      ) : (
+        !row.isAvailable && <NotUsable />
+      )}
     </Stack>
   );
 }

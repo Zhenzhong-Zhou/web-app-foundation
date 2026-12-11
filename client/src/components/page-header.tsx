@@ -32,7 +32,7 @@ const BUTTON_HEIGHT = 40;
 const TOUCH_HEIGHT = 44;
 
 /** A status chip beside the title: its words, and its tone's colour. */
-interface HeaderStatus {
+export interface HeaderStatus {
   label: string;
   color: ChipProps['color'];
 }

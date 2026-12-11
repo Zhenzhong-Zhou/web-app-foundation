@@ -23,10 +23,12 @@ import {
 } from '../../common/search';
 import type { Permission } from '../../core/authorization/permissions';
 import {
+  borrowedRecords,
   creditNotes,
   documentNumbering,
   type DocumentType,
   invoices,
+  lentRecords,
   type LotExpiry,
   lots,
   type OrderDirection,
@@ -65,7 +67,9 @@ export type LookupKind =
   | 'partner'
   | 'productionRun'
   | 'returnAuthorization'
-  | 'supplierReturn';
+  | 'supplierReturn'
+  | 'lentRecord'
+  | 'borrowedRecord';
 
 /** One record found. The client builds its address from kind and id. */
 export interface LookupResult {
@@ -130,11 +134,16 @@ const KINDS: { kind: LookupKind; permission: Permission }[] = [
   { kind: 'returnAuthorization', permission: 'return_authorizations.view' },
   // Seen with the orders, no permission of its own (ADR-098, 8a).
   { kind: 'supplierReturn', permission: 'orders.view' },
+  // Seen with the stock, no permission of its own (ADR-099, A3).
+  { kind: 'lentRecord', permission: 'stock.view' },
+  { kind: 'borrowedRecord', permission: 'stock.view' },
 ];
 
 /**
  * Which kind a series' numbers open (ADR-073): a query starting with a
- * series' prefix, as the organization set it, puts that kind first.
+ * series' prefix, as the organization set it, puts that kind first. Every
+ * series' records are searched now, the loans' since ADR-099, so a new
+ * series fails to compile until it names its kind here.
  */
 const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   invoice: 'invoice',
@@ -144,6 +153,8 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   purchase_order: 'order',
   lot: 'lot',
   supplier_return: 'supplierReturn',
+  lent_record: 'lentRecord',
+  borrowed_record: 'borrowedRecord',
 };
 
 /** A prefix's text before its date, and the kind it names. */
@@ -283,12 +294,11 @@ export class LookupService {
         })
         .from(documentNumbering)
         .where(eq(documentNumbering.organizationId, organizationId));
-      const shaped = prefixes
-        .map(({ documentType, prefix }) => ({
-          start: literalStart(prefix).toLowerCase(),
-          kind: KIND_OF_SERIES[documentType],
-        }))
-        .filter(({ start }) => start.length > 0);
+      const shaped = prefixes.flatMap(({ documentType, prefix }): Shaped[] => {
+        const kind = KIND_OF_SERIES[documentType];
+        const start = literalStart(prefix).toLowerCase();
+        return start.length > 0 ? [{ start, kind }] : [];
+      });
 
       return { groups: ordered(groups, terms, shaped) };
     });
@@ -764,6 +774,123 @@ export class LookupService {
                   : or(
                       codeMatches(supplierReturns.number, terms),
                       codeMatches(supplierReturns.supplierReturnNumber, terms),
+                    ),
+              ),
+            )
+            .orderBy(byPosition)
+            .limit(limit);
+
+      // Ours or the holder's own number for it, a repair shop's ticket
+      // (ADR-099, R2), the holder on the second line: a partner, or our
+      // own people's words (Q3a).
+      case 'lentRecord':
+        return (exclude, close, limit) =>
+          tx
+            .select({
+              kind: tag(kind),
+              position: positionBy(
+                close
+                  ? desc(
+                      sql`greatest(${closeness(lentRecords.number, terms)}, ${closeness(lentRecords.theirReference, terms)})`,
+                    )
+                  : sql`least(${matchRank(lentRecords.number, terms)}, ${matchRank(lentRecords.theirReference, terms)})`,
+                desc(lentRecords.id),
+              ),
+              id: lentRecords.id,
+              title: lentRecords.number,
+              variantName: NONE.variantName,
+              detail: sql<
+                string | null
+              >`coalesce(${partners.name}, ${lentRecords.whoAndWhere})`,
+              status: lentRecords.status,
+              direction: NONE.direction,
+              fulfillment: NONE.fulfillment,
+              expiresAt: NONE.expiresAt,
+              expiry: NONE.expiry,
+              supplierLot: NONE.supplierLot,
+              isAssigned: NONE.isAssigned,
+              formerCode: NONE.formerCode,
+              productId: NONE.productId,
+              coverFileId: NONE.coverFileId,
+              type: NONE.type,
+            })
+            .from(lentRecords)
+            .leftJoin(
+              partners,
+              and(
+                eq(partners.id, lentRecords.partnerId),
+                eq(partners.organizationId, organizationId),
+              ),
+            )
+            .where(
+              and(
+                eq(lentRecords.organizationId, organizationId),
+                excluding(lentRecords.id, exclude),
+                close
+                  ? or(
+                      closeMatches(lentRecords.number, terms),
+                      closeMatches(lentRecords.theirReference, terms),
+                    )
+                  : or(
+                      codeMatches(lentRecords.number, terms),
+                      codeMatches(lentRecords.theirReference, terms),
+                    ),
+              ),
+            )
+            .orderBy(byPosition)
+            .limit(limit);
+
+      // Ours or the owner's own number for the loan (ADR-099, R7), the
+      // owner on the second line.
+      case 'borrowedRecord':
+        return (exclude, close, limit) =>
+          tx
+            .select({
+              kind: tag(kind),
+              position: positionBy(
+                close
+                  ? desc(
+                      sql`greatest(${closeness(borrowedRecords.number, terms)}, ${closeness(borrowedRecords.theirReference, terms)})`,
+                    )
+                  : sql`least(${matchRank(borrowedRecords.number, terms)}, ${matchRank(borrowedRecords.theirReference, terms)})`,
+                desc(borrowedRecords.id),
+              ),
+              id: borrowedRecords.id,
+              title: borrowedRecords.number,
+              variantName: NONE.variantName,
+              detail: partners.name,
+              status: borrowedRecords.status,
+              direction: NONE.direction,
+              fulfillment: NONE.fulfillment,
+              expiresAt: NONE.expiresAt,
+              expiry: NONE.expiry,
+              supplierLot: NONE.supplierLot,
+              isAssigned: NONE.isAssigned,
+              formerCode: NONE.formerCode,
+              productId: NONE.productId,
+              coverFileId: NONE.coverFileId,
+              type: NONE.type,
+            })
+            .from(borrowedRecords)
+            .innerJoin(
+              partners,
+              and(
+                eq(partners.id, borrowedRecords.partnerId),
+                eq(partners.organizationId, organizationId),
+              ),
+            )
+            .where(
+              and(
+                eq(borrowedRecords.organizationId, organizationId),
+                excluding(borrowedRecords.id, exclude),
+                close
+                  ? or(
+                      closeMatches(borrowedRecords.number, terms),
+                      closeMatches(borrowedRecords.theirReference, terms),
+                    )
+                  : or(
+                      codeMatches(borrowedRecords.number, terms),
+                      codeMatches(borrowedRecords.theirReference, terms),
                     ),
               ),
             )

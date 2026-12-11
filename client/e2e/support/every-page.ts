@@ -46,6 +46,8 @@ export async function everyPage(api: APIRequestContext): Promise<PageToOpen[]> {
     '/credit-notes/:id': `/credit-notes/${ids.creditNoteId}`,
     '/return-authorizations/:id': `/return-authorizations/${ids.rmaId}`,
     '/supplier-returns/:id': `/supplier-returns/${ids.supplierReturnId}`,
+    '/lent-records/:id': `/lent-records/${ids.lentRecordId}`,
+    '/borrowed-records/:id': `/borrowed-records/${ids.borrowedRecordId}`,
     '/production/:id': `/production/${ids.runId}`,
     '/settings/roles/:id': `/settings/roles/${ids.roleId}`,
     '/settings/roles/:id/edit': `/settings/roles/${ids.roleId}/edit`,
@@ -83,7 +85,8 @@ function signedInRoutes(): { path: string; narrower: boolean }[] {
 
 /**
  * A record for each page that opens one: an order, invoiced, issued,
- * credited and returned; a lot; a run; a price list; and the Owner on People.
+ * credited and returned; a lot; a run; a price list; a record lent and one
+ * borrowed; and the Owner on People.
  */
 async function seedEveryPage(api: APIRequestContext) {
   const { user } = await created<{ user: { id: string } }>(
@@ -215,6 +218,34 @@ async function seedEveryPage(api: APIRequestContext) {
     }),
   );
 
+  // A record lent to the partner and one borrowed from it (ADR-099).
+  const { lentRecord } = await created<{ lentRecord: { id: string } }>(
+    await api.post('/v1/lent-records', {
+      data: {
+        partnerId: partner.id,
+        purpose: 'show',
+        expectedBack: daysFromNow(10),
+        lines: [{ variantId: product.variantId, quantity: '2' }],
+      },
+    }),
+  );
+  const { borrowedRecord } = await created<{ borrowedRecord: { id: string } }>(
+    await api.post('/v1/borrowed-records', {
+      data: {
+        partnerId: partner.id,
+        purpose: 'to_use',
+        giveBackBy: daysFromNow(10),
+        lines: [
+          {
+            description: 'Moisture analyser, model MA-50',
+            quantity: '1',
+            locationId: location.id,
+          },
+        ],
+      },
+    }),
+  );
+
   const { productionOrder } = await created<{
     productionOrder: { id: string };
   }>(
@@ -251,6 +282,8 @@ async function seedEveryPage(api: APIRequestContext) {
     creditNoteId: creditNote.id,
     rmaId: returnAuthorization.id,
     supplierReturnId: supplierReturn.id,
+    lentRecordId: lentRecord.id,
+    borrowedRecordId: borrowedRecord.id,
     runId: productionOrder.id,
     priceListId: priceList.id,
   };

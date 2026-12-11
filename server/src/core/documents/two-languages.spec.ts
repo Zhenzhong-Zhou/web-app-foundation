@@ -9,6 +9,10 @@ import type { InvoiceDetail } from '../../modules/invoices/dto/invoice-response.
 import { invoiceDocument } from '../../modules/invoices/invoice-document';
 import type { ProForma } from '../../modules/invoices/pro-forma.service';
 import { proFormaDocument } from '../../modules/invoices/pro-forma-document';
+import { borrowedRecordDocument } from '../../modules/loans/borrowed-record-document';
+import type { BorrowedRecordPrint } from '../../modules/loans/borrowed-record-print.service';
+import { lentRecordDocument } from '../../modules/loans/lent-record-document';
+import type { LentRecordPrint } from '../../modules/loans/lent-record-print.service';
 import type { PackingSlip } from '../../modules/orders/dto/shipment-response.dto';
 import { packingSlipDocument } from '../../modules/orders/packing-slip-document';
 import { purchaseOrderDocument } from '../../modules/orders/purchase-order-document';
@@ -21,9 +25,10 @@ import { type DocumentText, documentText } from './document-text';
 import { pageFooter } from './sheet';
 
 /**
- * The seven documents, each drawn from the values a customer or a
- * supplier reads, chosen so that none is printed anywhere else on its
- * paper: what "a value printed once" is checked against (#747).
+ * The nine documents, each drawn from the values a customer, a
+ * supplier, whoever holds goods lent or whoever lent goods reads, chosen
+ * so that none is printed anywhere else on its paper: what "a value
+ * printed once" is checked against (#747).
  */
 const ADDRESS = {
   line1: '100 Main St',
@@ -305,6 +310,86 @@ const supplierReturn: SupplierReturnPrint = {
   ],
 };
 
+/** Handed over, part of it back, its paper with every field (ADR-099, R9). */
+const goodsOnLoan: LentRecordPrint = {
+  number: 'LN-000012',
+  status: 'lent',
+  createdAt: new Date('2026-11-28T18:00:00Z'),
+  handedOver: true,
+  settledInPart: true,
+  purpose: 'show',
+  expectedBack: '2026-12-16',
+  theirReference: 'REP-4471',
+  contact: 'Li Wei · 604-555-0142',
+  note: 'Bring back the case too',
+  receivedBy: 'W. Li',
+  language: 'en',
+  secondLanguage: null,
+  seller: SELLER,
+  shipFrom: { name: 'Main', address: ADDRESS },
+  holderName: 'Acme Retail',
+  holderAddress: { ...ADDRESS, line1: '88 Harbour Road' },
+  whoAndWhere: null,
+  lines: [
+    {
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 tablets',
+      secondDescription: null,
+      unitOfMeasure: 'each',
+      lotCode: 'VC-0402',
+      expiresAt: '2027-03-01',
+      quantity: '12.0000',
+      back: '8.0000',
+      stillWithThem: '4.0000',
+    },
+  ],
+};
+
+/**
+ * Part of it given back, its paper with every field: an item and a line
+ * in words (ADR-099, R14).
+ */
+const goodsBorrowed: BorrowedRecordPrint = {
+  number: 'BW-000003',
+  status: 'borrowed',
+  createdAt: new Date('2026-11-20T18:00:00Z'),
+  settledInPart: true,
+  purpose: 'to_use',
+  giveBackBy: '2027-01-15',
+  theirReference: 'Loan 7731',
+  contact: 'Dr. Chen · 604-555-0177',
+  conditionOnArrival: 'Good, with its case and power cord',
+  note: 'Calibrate before it goes back',
+  language: 'en',
+  secondLanguage: null,
+  seller: SELLER,
+  keptAt: { name: 'Main', address: ADDRESS },
+  ownerName: 'Pacific Labs',
+  ownerAddress: { ...ADDRESS, line1: '7 Quay Street' },
+  lines: [
+    {
+      sku: 'VITC-100',
+      description: 'Vitamin C 500 mg, 100 tablets',
+      secondDescription: null,
+      unitOfMeasure: 'each',
+      lotOrSerial: 'L-5520',
+      quantity: '6.0000',
+      givenBack: '2.0000',
+      stillHere: '4.0000',
+    },
+    {
+      sku: null,
+      description: 'Moisture analyser, model MA-50',
+      secondDescription: null,
+      unitOfMeasure: null,
+      lotOrSerial: 'SN 48-2231',
+      quantity: '1.0000',
+      givenBack: '0.0000',
+      stillHere: '1.0000',
+    },
+  ],
+};
+
 const DOCUMENTS = {
   'packing slip': (doc: DocumentText) => packingSlipDocument(slip, doc),
   invoice: (doc: DocumentText) => invoiceDocument(invoice, doc),
@@ -316,6 +401,9 @@ const DOCUMENTS = {
     returnAuthorizationDocument(returnAuthorization, doc),
   'supplier return': (doc: DocumentText) =>
     supplierReturnDocument(supplierReturn, doc),
+  'goods on loan': (doc: DocumentText) => lentRecordDocument(goodsOnLoan, doc),
+  'goods borrowed': (doc: DocumentText) =>
+    borrowedRecordDocument(goodsBorrowed, doc),
 };
 type Name = keyof typeof DOCUMENTS;
 const NAMES = Object.keys(DOCUMENTS) as Name[];
@@ -365,7 +453,7 @@ describe('a document in one language', () => {
    * language's way included: each file under __text__/ was written from the
    * documents as they were before it, and a change never rewrites one.
    */
-  it('prints each of the seven as before, in English and in Chinese', async () => {
+  it('prints each of the nine as before, in English and in Chinese', async () => {
     for (const name of NAMES) {
       for (const language of ['en', 'zh-Hans'] as const) {
         const file = `${name.replaceAll(' ', '-')}.${language}.txt`;
@@ -457,12 +545,33 @@ describe('a document in two languages', () => {
       '3312 8840 119',
       'Seals broken on arrival',
     ],
+    'goods on loan': [
+      '2026-11-28',
+      'REP-4471',
+      'Li Wei · 604-555-0142',
+      '2026-12-16',
+      'VC-0402',
+      '2027-03-01',
+      'Bring back the case too',
+      'W. Li',
+    ],
+    'goods borrowed': [
+      '2026-11-20',
+      'Loan 7731',
+      'Dr. Chen · 604-555-0177',
+      '2027-01-15',
+      'Good, with its case and power cord',
+      'L-5520',
+      'SN 48-2231',
+      'Moisture analyser, model MA-50',
+      'Calibrate before it goes back',
+    ],
   };
 
   const timesIn = (words: string, value: string) =>
     words.split(value).length - 1;
 
-  it('prints each value of the seven once, its dates as YYYY-MM-DD', () => {
+  it('prints each value of the nine once, its dates as YYYY-MM-DD', () => {
     for (const name of NAMES) {
       for (const doc of [englishChinese, chineseEnglish]) {
         // A value's spaces do not break: counted as the spaces they show.
@@ -541,6 +650,31 @@ describe('a document in two languages', () => {
       expect.arrayContaining([
         '供应商退货编号 / Supplier’s return number PX-RMA-8821',
         '运单号 / Tracking：3312\u00a08840\u00a0119',
+      ]),
+    );
+    // Goods on loan's labels in both, why in both, the figures once.
+    expect(runs('goods on loan', englishChinese)).toEqual(
+      expect.arrayContaining([
+        'Goods on loan / 借出单',
+        'Your reference / 贵方编号 REP-4471',
+        'HELD BY / 持有方',
+        'For a show / 参展',
+        'Still with you / 仍在贵处',
+        'These goods remain the property of Acme Naturals. They are lent, not sold, and are to be given back by the day above.',
+        '以上货物仍归 Acme Naturals 所有，为借出而非出售，请于上述日期前归还。',
+      ]),
+    );
+    // Borrowed goods' too: the owner's line names both parties once each.
+    expect(runs('goods borrowed', englishChinese)).toEqual(
+      expect.arrayContaining([
+        'Borrowed goods / 借入单',
+        'Your reference / 贵方编号 Loan\u00a07731',
+        'FROM / 借出方',
+        'To use / 使用',
+        'Still with us / 仍在我方',
+        'GIVEN BACK BY / 归还人',
+        'These goods remain the property of Pacific Labs. They are lent to Acme Naturals, not sold, and are to be given back by the day above.',
+        '以上货物仍归 Pacific Labs 所有，为借给 Acme Naturals 而非出售，应于上述日期前归还。',
       ]),
     );
   });

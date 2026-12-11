@@ -794,13 +794,13 @@ export type MoveRoleDto = {
 
 export type AuditLink = {
   kind:
+    | 'partner'
     | 'location'
     | 'role'
     | 'invoice'
     | 'lot'
     | 'order'
     | 'product'
-    | 'partner'
     | 'product_category'
     | 'tax_code'
     | 'price_list'
@@ -1876,7 +1876,7 @@ export type RecordedMovementEnvelope = {
 };
 
 export type MovementDocument = {
-  kind: 'run' | 'order' | 'supplierReturn';
+  kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord';
   id: string;
   number: string | null;
 };
@@ -2022,6 +2022,7 @@ export type StockCodeRow = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
   held: string;
   free: string;
   short: string;
@@ -2058,6 +2059,15 @@ export type IssuedRun = {
   quantityPlanned: string;
 };
 
+export type PileLentOn = {
+  lentRecordId: string;
+  number: string;
+  partnerId: string | null;
+  holderName: string;
+  expectedBack: string;
+  quantity: string;
+};
+
 export type StockPile = {
   lotExpiry: 'date' | 'unknown' | 'none' | null;
   id: string;
@@ -2078,6 +2088,7 @@ export type StockPile = {
   quantity: string;
   emptiedOn: string | null;
   issuedToRun: IssuedRun | null;
+  lentOn: Array<PileLentOn>;
 };
 
 export type StockPlace = {
@@ -2114,6 +2125,7 @@ export type StockLotRow = {
   quantity: string;
   emptiedOn: string | null;
   issuedToRun: IssuedRun | null;
+  lentOn: Array<PileLentOn>;
   productId: string;
   type: 'sample' | 'good' | 'material' | 'packaging' | 'supply' | 'equipment';
   coverFileId: string | null;
@@ -2169,6 +2181,16 @@ export type TracedLot = {
   formerCodes: Array<LotFormerCode>;
 };
 
+export type LotLentOn = {
+  lentRecordId: string;
+  number: string;
+  partnerId: string | null;
+  holderName: string;
+  expectedBack: string;
+  quantity: string;
+  contact: string | null;
+};
+
 export type LotBalance = {
   locationId: string;
   locationName: string | null;
@@ -2176,6 +2198,7 @@ export type LotBalance = {
   locationPath: Array<string>;
   isAvailable: boolean;
   quantity: string;
+  lentOn: Array<LotLentOn>;
 };
 
 export type MovedOnLot = {
@@ -2356,6 +2379,9 @@ export type ReorderPointDetail = {
   usable: Array<UsableStock>;
   expired: string;
   issued: string;
+  lent: string;
+  lentFirstDueBack: string | null;
+  lentLate: boolean;
   coming: Array<ComingSupply>;
   stillNeeded: Array<StillNeeded>;
 };
@@ -2428,6 +2454,7 @@ export type CodeStanding = {
   expired: string;
   issued: string;
   unavailable: string;
+  lent: string;
   held: string;
   free: string;
   stillNeeded: string;
@@ -2460,6 +2487,7 @@ export type LotTrackingPlace = {
   locationCode: string | null;
   locationPath: Array<string>;
   quantity: string;
+  lentOn: Array<PileLentOn>;
 };
 
 export type LotTrackingRun = {
@@ -2519,11 +2547,13 @@ export type LookupResult = {
 
 export type LookupGroup = {
   kind:
+    | 'partner'
     | 'invoice'
     | 'lot'
     | 'order'
-    | 'partner'
     | 'supplierReturn'
+    | 'lentRecord'
+    | 'borrowedRecord'
     | 'creditNote'
     | 'returnAuthorization'
     | 'item'
@@ -2599,7 +2629,9 @@ export type Welcome = {
 
 export type HomeCard = {
   kind:
+    | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2619,7 +2651,9 @@ export type HomeCard = {
 
 export type HomeDefaultLayout = {
   order: Array<
+    | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2633,7 +2667,9 @@ export type HomeDefaultLayout = {
     | 'licences'
   >;
   hidden: Array<
+    | 'lent'
     | 'production'
+    | 'borrowed'
     | 'expiring'
     | 'toShip'
     | 'toReceive'
@@ -2670,6 +2706,8 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lent'
+    | 'borrowed'
     | 'production'
     | 'licences'
   >;
@@ -2684,6 +2722,8 @@ export type HomeLayoutDto = {
     | 'returnsOpen'
     | 'toShipBack'
     | 'waitingForSupplier'
+    | 'lent'
+    | 'borrowed'
     | 'production'
     | 'licences'
   >;
@@ -2693,14 +2733,16 @@ export type HomeLayoutDto = {
 export type RecentEntry = {
   kind:
     | 'run'
+    | 'partner'
     | 'invoice'
     | 'lot'
+    | 'return'
     | 'order'
     | 'product'
-    | 'partner'
-    | 'return'
     | 'priceList'
-    | 'supplierReturn';
+    | 'supplierReturn'
+    | 'lentRecord'
+    | 'borrowedRecord';
   id: string;
   title: string | null;
   detail: string | null;
@@ -2721,7 +2763,9 @@ export type RecordOpenedDto = {
     | 'run'
     | 'return'
     | 'priceList'
-    | 'supplierReturn';
+    | 'supplierReturn'
+    | 'lentRecord'
+    | 'borrowedRecord';
   id: string;
 };
 
@@ -2735,6 +2779,7 @@ export type SiteAddress = {
 };
 
 export type Location = {
+  holder: 'partner' | 'own_people' | null;
   id: string;
   type: string;
   name: string;
@@ -2796,6 +2841,8 @@ export type Numbering = {
   purchaseOrder: NumberingSeries;
   lot: NumberingSeries;
   supplierReturn: NumberingSeries;
+  lentRecord: NumberingSeries;
+  borrowedRecord: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2819,6 +2866,8 @@ export type UpdateNumberingDto = {
   purchaseOrder: NumberingSeriesDto;
   lot?: NumberingSeriesDto;
   supplierReturn?: NumberingSeriesDto;
+  lentRecord?: NumberingSeriesDto;
+  borrowedRecord?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -4509,6 +4558,600 @@ export type RecordSupplierAnswerDto = {
   credits?: Array<SupplierCreditDto>;
 };
 
+export type LentRecordQuantity = {
+  unitOfMeasure: string;
+  quantity: string;
+  stillWithThem: string;
+};
+
+export type LentRecordSummary = {
+  id: string;
+  number: string;
+  status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
+  partlyBack: boolean;
+  partnerId: string | null;
+  partnerName: string | null;
+  whoAndWhere: string | null;
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  expectedBack: string;
+  daysLate: number | null;
+  dayMoves: number;
+  quantities: Array<LentRecordQuantity>;
+  lineCount: number;
+  raisedOn: string;
+  createdAt: string;
+};
+
+export type LentRecordCounts = {
+  late: number;
+  soon: number;
+  toHandOver: number;
+  lent: number;
+  closed: number;
+  cancelled: number;
+  all: number;
+};
+
+export type LentRecordValue = {
+  currency: string;
+  amount: string;
+  provisional: boolean;
+};
+
+export type LentRecordPage = {
+  entries: Array<LentRecordSummary>;
+  nextCursor: string | null;
+  counts: LentRecordCounts | null;
+  valueLent?: LentRecordValue | null;
+};
+
+export type LentItemOnHand = {
+  variantId: string;
+  onHand: string;
+  notUsable: string;
+};
+
+export type LentItemsOnHand = {
+  items: Array<LentItemOnHand>;
+};
+
+export type LentRecordLot = {
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  quantity: string;
+  back: string;
+  closed: string;
+  stillWithThem: string;
+  expired: boolean;
+  expiresBeforeDue: boolean;
+};
+
+export type LentRecordLine = {
+  id: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  description: string;
+  quantity: string;
+  askedLotId: string | null;
+  askedLotCode: string | null;
+  freeNow: string | null;
+  lots: Array<LentRecordLot>;
+  back: string;
+  closed: string;
+  stillWithThem: string;
+};
+
+export type LentRecordTakeBackPile = {
+  condition: 'good' | 'damaged';
+  lineId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  quantity: string;
+  note: string | null;
+  toLocationId: string;
+};
+
+export type LentRecordTakeBack = {
+  id: string;
+  takenAt: string;
+  takenByName: string;
+  piles: Array<LentRecordTakeBackPile>;
+};
+
+export type LentRecordClosePile = {
+  outcome: 'lost' | 'damaged' | 'handed_out';
+  lineId: string;
+  sku: string;
+  lotId: string | null;
+  lotCode: string | null;
+  quantity: string;
+  note: string | null;
+};
+
+export type LentRecordClose = {
+  id: string;
+  closedAt: string;
+  closedByName: string;
+  piles: Array<LentRecordClosePile>;
+};
+
+export type LentRecordUndoneHandOver = {
+  handedOverAt: string;
+  handedOverByName: string;
+  receivedBy: string | null;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
+export type LentRecordUndoneTakeBack = {
+  id: string;
+  takenAt: string;
+  takenByName: string;
+  piles: Array<LentRecordTakeBackPile>;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
+export type LentRecordUndoneClose = {
+  id: string;
+  closedAt: string;
+  closedByName: string;
+  piles: Array<LentRecordClosePile>;
+  undoneAt: string;
+  undoneByName: string;
+  undoReason: string;
+};
+
+export type LentRecordDayMove = {
+  fromDay: string;
+  toDay: string;
+  reason: string;
+  movedByName: string;
+  movedAt: string;
+};
+
+export type LentRecordDetail = {
+  id: string;
+  number: string;
+  status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
+  partnerId: string | null;
+  partnerName: string | null;
+  whoAndWhere: string | null;
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  contact: string | null;
+  expectedBack: string;
+  daysLate: number | null;
+  theirReference: string | null;
+  note: string | null;
+  raisedByName: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+  fromLocationId: string | null;
+  askedLocationId: string | null;
+  handedOverAt: string | null;
+  handedOverByName: string | null;
+  receivedBy: string | null;
+  lines: Array<LentRecordLine>;
+  takeBacks: Array<LentRecordTakeBack>;
+  closes: Array<LentRecordClose>;
+  undoneHandOvers: Array<LentRecordUndoneHandOver>;
+  undoneTakeBacks: Array<LentRecordUndoneTakeBack>;
+  undoneCloses: Array<LentRecordUndoneClose>;
+  dayMoves: Array<LentRecordDayMove>;
+  valueLent?: LentRecordValue | null;
+};
+
+export type LentRecordEnvelope = {
+  lentRecord: LentRecordDetail;
+};
+
+export type LentRecordLineDto = {
+  variantId: string;
+  quantity: string;
+  askedLotId?: string;
+};
+
+export type RaiseLentRecordDto = {
+  partnerId?: string;
+  whoAndWhere?: string;
+  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack: string;
+  theirReference?: string;
+  note?: string;
+  lines: Array<LentRecordLineDto>;
+  askedLocationId?: string;
+};
+
+export type HandOverNowPlanDto = {
+  expectedBack: string;
+  lines: Array<LentRecordLineDto>;
+  fromLocationId: string;
+};
+
+export type HandOverAskedLot = {
+  lotId: string;
+  lotCode: string;
+  held: string;
+  rest: string;
+};
+
+export type HandOverPile = {
+  expiry: 'date' | 'unknown' | 'none' | null;
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  onHand: string;
+  take: string;
+  expired: boolean;
+  expiresBeforeDue: boolean;
+  asked: boolean;
+};
+
+export type HandOverHeldOrder = {
+  id: string;
+  number: string;
+};
+
+export type HandOverHeld = {
+  takeable: string;
+  held: string;
+  orders: Array<HandOverHeldOrder>;
+};
+
+export type HandOverPlanLine = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  quantity: string;
+  tracksLots: boolean;
+  askedLot: HandOverAskedLot | null;
+  piles: Array<HandOverPile>;
+  shortBy: string | null;
+  lasting: string | null;
+  expiresBeforeDue: string | null;
+  expired: string | null;
+  heldForSales: HandOverHeld | null;
+};
+
+export type LentRecordHandOver = {
+  fromLocationId: string;
+  expectedBack: string;
+  lines: Array<HandOverPlanLine>;
+};
+
+export type LentRecordHandOverEnvelope = {
+  handOver: LentRecordHandOver;
+};
+
+export type HandOverNowPlacesDto = {
+  expectedBack: string;
+  lines: Array<LentRecordLineDto>;
+};
+
+export type HandOverPlacesLine = {
+  lineId: string;
+  sku: string;
+  quantity: string;
+};
+
+export type HandOverPlaceLine = {
+  lineId: string;
+  canHandOver: string;
+  byHand: string;
+};
+
+export type HandOverPlace = {
+  locationId: string;
+  locationName: string | null;
+  locationCode: string | null;
+  locationPath: Array<string>;
+  type: string;
+  hasPlacesInside: boolean;
+  isAvailable: boolean;
+  byHandOnly: boolean;
+  lines: Array<HandOverPlaceLine>;
+};
+
+export type HandOverPlaces = {
+  lines: Array<HandOverPlacesLine>;
+  places: Array<HandOverPlace>;
+};
+
+export type HandOverPickDto = {
+  lineId: string;
+  lotId?: string;
+  locationId: string;
+  quantity: string;
+};
+
+export type HandOverNowDto = {
+  partnerId?: string;
+  whoAndWhere?: string;
+  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack: string;
+  theirReference?: string;
+  note?: string;
+  lines: Array<LentRecordLineDto>;
+  askedLocationId?: string;
+  fromLocationId: string;
+  receivedBy?: string;
+  byHand?: Array<HandOverPickDto>;
+};
+
+export type LentRecordEditLineDto = {
+  variantId: string;
+  quantity: string;
+  askedLotId?: string;
+  id?: string;
+};
+
+export type UpdateLentRecordDto = {
+  partnerId?: string | null;
+  whoAndWhere?: string;
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+  contact?: string;
+  expectedBack?: string;
+  theirReference?: string;
+  note?: string;
+  lines?: Array<LentRecordEditLineDto>;
+  askedLocationId?: string | null;
+};
+
+export type HandOverDto = {
+  fromLocationId: string;
+  byHand?: Array<HandOverPickDto>;
+  receivedBy?: string;
+};
+
+export type HandOverDetailsDto = {
+  receivedBy?: string;
+};
+
+export type UndoHandOverDto = {
+  reason: string;
+};
+
+export type TakeBackPileDto = {
+  lineId: string;
+  lotId?: string;
+  quantity: string;
+  condition: 'good' | 'damaged';
+  note?: string;
+  toLocationId: string;
+};
+
+export type TakeBackDto = {
+  piles: Array<TakeBackPileDto>;
+};
+
+export type UndoTakeBackDto = {
+  takeBackId: string;
+  reason: string;
+};
+
+export type ClosePileDto = {
+  lineId: string;
+  lotId?: string;
+  quantity: string;
+  outcome: 'lost' | 'damaged' | 'handed_out';
+  note?: string;
+};
+
+export type CloseDto = {
+  piles: Array<ClosePileDto>;
+};
+
+export type UndoCloseDto = {
+  closeId: string;
+  reason: string;
+};
+
+export type MoveDayWarning = {
+  lineId: string;
+  sku: string;
+  lotId: string;
+  lotCode: string;
+  expiresAt: string;
+  stillWithThem: string;
+};
+
+export type LentRecordMoveDay = {
+  expectedBack: string;
+  warnings: Array<MoveDayWarning>;
+};
+
+export type LentRecordMoveDayEnvelope = {
+  moveDay: LentRecordMoveDay;
+};
+
+export type MoveDayDto = {
+  expectedBack: string;
+  reason: string;
+};
+
+export type BorrowedRecordQuantity = {
+  unitOfMeasure: string | null;
+  quantity: string;
+  stillHere: string;
+};
+
+export type BorrowedRecordSummary = {
+  status: 'borrowed' | 'closed' | 'cancelled';
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  id: string;
+  number: string;
+  partnerId: string;
+  partnerName: string;
+  giveBackBy: string;
+  daysLate: number | null;
+  dayMoves: number;
+  quantities: Array<BorrowedRecordQuantity>;
+  lineCount: number;
+  recordedOn: string;
+  createdAt: string;
+};
+
+export type BorrowedRecordCounts = {
+  late: number;
+  soon: number;
+  borrowed: number;
+  closed: number;
+  cancelled: number;
+  all: number;
+};
+
+export type BorrowedRecordPage = {
+  entries: Array<BorrowedRecordSummary>;
+  nextCursor: string | null;
+  counts: BorrowedRecordCounts | null;
+};
+
+export type BorrowedRecordLine = {
+  id: string;
+  variantId: string | null;
+  productId: string | null;
+  sku: string | null;
+  description: string;
+  lotOrSerial: string | null;
+  locationId: string;
+  quantity: string;
+  givenBack: string;
+  lostOrDamaged: string;
+  stillHere: string;
+};
+
+export type BorrowedRecordSettlementLine = {
+  lineId: string;
+  quantity: string;
+};
+
+export type BorrowedRecordSettlement = {
+  outcome: 'given_back' | 'lost_or_damaged';
+  id: string;
+  whatHappened: string | null;
+  ownerToldOn: string | null;
+  recordedAt: string;
+  recordedByName: string;
+  lines: Array<BorrowedRecordSettlementLine>;
+  undoneAt: string | null;
+  undoneByName: string | null;
+  undoReason: string | null;
+};
+
+export type BorrowedRecordDayMove = {
+  fromDay: string;
+  toDay: string;
+  reason: string;
+  movedByName: string;
+  movedAt: string;
+};
+
+export type BorrowedRecordDetail = {
+  status: 'borrowed' | 'closed' | 'cancelled';
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  id: string;
+  number: string;
+  partnerId: string;
+  partnerName: string;
+  contact: string | null;
+  giveBackBy: string;
+  daysLate: number | null;
+  theirReference: string | null;
+  conditionOnArrival: string | null;
+  note: string | null;
+  recordedByName: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
+  cancelReason: string | null;
+  lines: Array<BorrowedRecordLine>;
+  settlements: Array<BorrowedRecordSettlement>;
+  dayMoves: Array<BorrowedRecordDayMove>;
+};
+
+export type BorrowedRecordEnvelope = {
+  borrowedRecord: BorrowedRecordDetail;
+};
+
+export type BorrowedRecordLineDto = {
+  variantId?: string;
+  description?: string;
+  quantity: string;
+  lotOrSerial?: string;
+  locationId: string;
+};
+
+export type RecordBorrowedDto = {
+  partnerId: string;
+  purpose: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  contact?: string;
+  giveBackBy: string;
+  theirReference?: string;
+  conditionOnArrival?: string;
+  note?: string;
+  lines: Array<BorrowedRecordLineDto>;
+};
+
+export type BorrowedPartDto = {
+  lineId: string;
+  quantity: string;
+};
+
+export type GiveBackDto = {
+  lines: Array<BorrowedPartDto>;
+};
+
+export type LostOrDamagedDto = {
+  lines: Array<BorrowedPartDto>;
+  whatHappened: string;
+  ownerToldOn: string;
+};
+
+export type BorrowedRecordEditLineDto = {
+  variantId?: string;
+  description?: string;
+  quantity: string;
+  lotOrSerial?: string;
+  locationId: string;
+  id?: string;
+};
+
+export type UpdateBorrowedRecordDto = {
+  partnerId?: string;
+  purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+  contact?: string;
+  theirReference?: string;
+  conditionOnArrival?: string;
+  note?: string;
+  lines?: Array<BorrowedRecordEditLineDto>;
+};
+
+export type MoveGiveBackDayDto = {
+  giveBackBy: string;
+  reason: string;
+};
+
+export type CancelBorrowedRecordDto = {
+  reason: string;
+};
+
+export type UndoSettlementDto = {
+  settlementId: string;
+  reason: string;
+};
+
 export type Health = {
   status: string;
   uptime: number;
@@ -4694,6 +5337,28 @@ export const AuditAction = {
   SUPPLIER_RETURN_SHIPMENT_UPDATED: 'supplier_return.shipment_updated',
   SUPPLIER_RETURN_ANSWERED: 'supplier_return.answered',
   SUPPLIER_RETURN_ANSWER_REMOVED: 'supplier_return.answer_removed',
+  LENT_RECORD_CREATED: 'lent_record.created',
+  LENT_RECORD_UPDATED: 'lent_record.updated',
+  LENT_RECORD_CANCELLED: 'lent_record.cancelled',
+  LENT_RECORD_HANDED_OVER: 'lent_record.handed_over',
+  LENT_RECORD_RAISED_AND_HANDED_OVER: 'lent_record.raised_and_handed_over',
+  LENT_RECORD_HAND_OVER_UNDONE: 'lent_record.hand_over_undone',
+  LENT_RECORD_HAND_OVER_UPDATED: 'lent_record.hand_over_updated',
+  LENT_RECORD_TAKEN_BACK: 'lent_record.taken_back',
+  LENT_RECORD_TAKE_BACK_UNDONE: 'lent_record.take_back_undone',
+  LENT_RECORD_LOTS_STARTED: 'lent_record.lots_started',
+  LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
+  LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
+  LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  BORROWED_RECORD_CREATED: 'borrowed_record.created',
+  BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
+  BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
+  BORROWED_RECORD_UPDATED: 'borrowed_record.updated',
+  BORROWED_RECORD_DAY_MOVED: 'borrowed_record.day_moved',
+  BORROWED_RECORD_CANCELLED: 'borrowed_record.cancelled',
+  BORROWED_RECORD_GIVE_BACK_UNDONE: 'borrowed_record.give_back_undone',
+  BORROWED_RECORD_LOST_OR_DAMAGED_UNDONE:
+    'borrowed_record.lost_or_damaged_undone',
   PRICE_LIST_CREATED: 'price_list.created',
   PRICE_LIST_UPDATED: 'price_list.updated',
   PRICE_LIST_ITEM_SET: 'price_list.item_set',
@@ -4748,6 +5413,8 @@ export const ErrorCode = {
   CHECKED_BY_SAME_PERSON: 'checked_by_same_person',
   SUPPLIER_RETURN_NUMBER_NEEDED: 'supplier_return_number_needed',
   OUTPUT_EXPIRY_REFUSED: 'output_expiry_refused',
+  LOAN_LINE_REFUSED: 'loan_line_refused',
+  PARENT_HOLDS_STOCK: 'parent_holds_stock',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -5383,6 +6050,27 @@ export type AuditControllerListV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5512,6 +6200,27 @@ export type AuditControllerExportAuditV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5853,6 +6562,27 @@ export type WorkControllerActivityV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -5982,6 +6712,27 @@ export type WorkControllerExportActivityV1Data = {
       | 'supplier_return.shipment_updated'
       | 'supplier_return.answered'
       | 'supplier_return.answer_removed'
+      | 'lent_record.created'
+      | 'lent_record.updated'
+      | 'lent_record.cancelled'
+      | 'lent_record.handed_over'
+      | 'lent_record.raised_and_handed_over'
+      | 'lent_record.hand_over_undone'
+      | 'lent_record.hand_over_updated'
+      | 'lent_record.taken_back'
+      | 'lent_record.take_back_undone'
+      | 'lent_record.lots_started'
+      | 'lent_record.goods_closed'
+      | 'lent_record.close_undone'
+      | 'lent_record.day_moved'
+      | 'borrowed_record.created'
+      | 'borrowed_record.given_back'
+      | 'borrowed_record.lost_or_damaged'
+      | 'borrowed_record.updated'
+      | 'borrowed_record.day_moved'
+      | 'borrowed_record.cancelled'
+      | 'borrowed_record.give_back_undone'
+      | 'borrowed_record.lost_or_damaged_undone'
       | 'price_list.created'
       | 'price_list.updated'
       | 'price_list.item_set'
@@ -6965,6 +7716,7 @@ export type StockControllerListMovementsV1Data = {
     locationId?: string;
     orderId?: string;
     supplierReturnId?: string;
+    lentRecordId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -7018,6 +7770,7 @@ export type StockControllerExportMovementsV1Data = {
     locationId?: string;
     orderId?: string;
     supplierReturnId?: string;
+    lentRecordId?: string;
     reason?:
       | 'receipt'
       | 'shipment'
@@ -7572,6 +8325,9 @@ export type WhereItStandsControllerReadV1Response =
 
 export type LotTrackingControllerQuestionV1Data = {
   body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
   path: {
     id: string;
     variantId: string;
@@ -9667,6 +10423,597 @@ export type SupplierReturnDocumentsControllerPdfV1Responses = {
 
 export type SupplierReturnDocumentsControllerPdfV1Response =
   SupplierReturnDocumentsControllerPdfV1Responses[keyof SupplierReturnDocumentsControllerPdfV1Responses];
+
+export type LentRecordsControllerListRecordsV1Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    withoutValue?: string;
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
+    purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    partnerId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/lent-records';
+};
+
+export type LentRecordsControllerListRecordsV1Responses = {
+  200: LentRecordPage;
+};
+
+export type LentRecordsControllerListRecordsV1Response =
+  LentRecordsControllerListRecordsV1Responses[keyof LentRecordsControllerListRecordsV1Responses];
+
+export type LentRecordsControllerRaiseV1Data = {
+  body: RaiseLentRecordDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records';
+};
+
+export type LentRecordsControllerRaiseV1Responses = {
+  201: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerRaiseV1Response =
+  LentRecordsControllerRaiseV1Responses[keyof LentRecordsControllerRaiseV1Responses];
+
+export type LentRecordsControllerItemsOnHandV1Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/items-on-hand';
+};
+
+export type LentRecordsControllerItemsOnHandV1Responses = {
+  200: LentItemsOnHand;
+};
+
+export type LentRecordsControllerItemsOnHandV1Response =
+  LentRecordsControllerItemsOnHandV1Responses[keyof LentRecordsControllerItemsOnHandV1Responses];
+
+export type LentRecordsControllerExportRecordsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    withoutValue?: string;
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'to_hand_over' | 'lent' | 'closed' | 'cancelled';
+    purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
+    partnerId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/lent-records/export';
+};
+
+export type LentRecordsControllerExportRecordsV1Responses = {
+  200: unknown;
+};
+
+export type LentRecordsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}';
+};
+
+export type LentRecordsControllerGetV1Responses = {
+  200: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerGetV1Response =
+  LentRecordsControllerGetV1Responses[keyof LentRecordsControllerGetV1Responses];
+
+export type LentRecordsControllerUpdateV1Data = {
+  body: UpdateLentRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}';
+};
+
+export type LentRecordsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUpdateV1Response =
+  LentRecordsControllerUpdateV1Responses[keyof LentRecordsControllerUpdateV1Responses];
+
+export type LentRecordsControllerHandOverNowPlanV1Data = {
+  body: HandOverNowPlanDto;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now/preview';
+};
+
+export type LentRecordsControllerHandOverNowPlanV1Responses = {
+  200: LentRecordHandOverEnvelope;
+};
+
+export type LentRecordsControllerHandOverNowPlanV1Response =
+  LentRecordsControllerHandOverNowPlanV1Responses[keyof LentRecordsControllerHandOverNowPlanV1Responses];
+
+export type LentRecordsControllerHandOverNowPlacesV1Data = {
+  body: HandOverNowPlacesDto;
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now/places';
+};
+
+export type LentRecordsControllerHandOverNowPlacesV1Responses = {
+  200: HandOverPlaces;
+};
+
+export type LentRecordsControllerHandOverNowPlacesV1Response =
+  LentRecordsControllerHandOverNowPlacesV1Responses[keyof LentRecordsControllerHandOverNowPlacesV1Responses];
+
+export type LentRecordsControllerRaiseAndHandOverV1Data = {
+  body: HandOverNowDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/lent-records/hand-over-now';
+};
+
+export type LentRecordsControllerRaiseAndHandOverV1Responses = {
+  201: LentRecordEnvelope;
+};
+
+export type LentRecordsControllerRaiseAndHandOverV1Response =
+  LentRecordsControllerRaiseAndHandOverV1Responses[keyof LentRecordsControllerRaiseAndHandOverV1Responses];
+
+export type LentRecordsControllerHandOverPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query: {
+    fromLocationId: string;
+  };
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerHandOverPlanV1Responses = {
+  200: LentRecordHandOverEnvelope;
+};
+
+export type LentRecordsControllerHandOverPlanV1Response =
+  LentRecordsControllerHandOverPlanV1Responses[keyof LentRecordsControllerHandOverPlanV1Responses];
+
+export type LentRecordsControllerUpdateHandOverV1Data = {
+  body: HandOverDetailsDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerUpdateHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUpdateHandOverV1Response =
+  LentRecordsControllerUpdateHandOverV1Responses[keyof LentRecordsControllerUpdateHandOverV1Responses];
+
+export type LentRecordsControllerHandOverV1Data = {
+  body: HandOverDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over';
+};
+
+export type LentRecordsControllerHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerHandOverV1Response =
+  LentRecordsControllerHandOverV1Responses[keyof LentRecordsControllerHandOverV1Responses];
+
+export type LentRecordsControllerHandOverPlacesV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/hand-over/places';
+};
+
+export type LentRecordsControllerHandOverPlacesV1Responses = {
+  200: HandOverPlaces;
+};
+
+export type LentRecordsControllerHandOverPlacesV1Response =
+  LentRecordsControllerHandOverPlacesV1Responses[keyof LentRecordsControllerHandOverPlacesV1Responses];
+
+export type LentRecordsControllerUndoHandOverV1Data = {
+  body: UndoHandOverDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-hand-over';
+};
+
+export type LentRecordsControllerUndoHandOverV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoHandOverV1Response =
+  LentRecordsControllerUndoHandOverV1Responses[keyof LentRecordsControllerUndoHandOverV1Responses];
+
+export type LentRecordsControllerTakeBackV1Data = {
+  body: TakeBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/take-back';
+};
+
+export type LentRecordsControllerTakeBackV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerTakeBackV1Response =
+  LentRecordsControllerTakeBackV1Responses[keyof LentRecordsControllerTakeBackV1Responses];
+
+export type LentRecordsControllerUndoTakeBackV1Data = {
+  body: UndoTakeBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-take-back';
+};
+
+export type LentRecordsControllerUndoTakeBackV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoTakeBackV1Response =
+  LentRecordsControllerUndoTakeBackV1Responses[keyof LentRecordsControllerUndoTakeBackV1Responses];
+
+export type LentRecordsControllerCloseV1Data = {
+  body: CloseDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/close';
+};
+
+export type LentRecordsControllerCloseV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerCloseV1Response =
+  LentRecordsControllerCloseV1Responses[keyof LentRecordsControllerCloseV1Responses];
+
+export type LentRecordsControllerUndoCloseV1Data = {
+  body: UndoCloseDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/undo-close';
+};
+
+export type LentRecordsControllerUndoCloseV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerUndoCloseV1Response =
+  LentRecordsControllerUndoCloseV1Responses[keyof LentRecordsControllerUndoCloseV1Responses];
+
+export type LentRecordsControllerMoveDayPreviewV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query: {
+    expectedBack: string;
+  };
+  url: '/v1/lent-records/{id}/move-day';
+};
+
+export type LentRecordsControllerMoveDayPreviewV1Responses = {
+  200: LentRecordMoveDayEnvelope;
+};
+
+export type LentRecordsControllerMoveDayPreviewV1Response =
+  LentRecordsControllerMoveDayPreviewV1Responses[keyof LentRecordsControllerMoveDayPreviewV1Responses];
+
+export type LentRecordsControllerMoveDayV1Data = {
+  body: MoveDayDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/move-day';
+};
+
+export type LentRecordsControllerMoveDayV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerMoveDayV1Response =
+  LentRecordsControllerMoveDayV1Responses[keyof LentRecordsControllerMoveDayV1Responses];
+
+export type LentRecordsControllerCancelV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/cancel';
+};
+
+export type LentRecordsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type LentRecordsControllerCancelV1Response =
+  LentRecordsControllerCancelV1Responses[keyof LentRecordsControllerCancelV1Responses];
+
+export type LentRecordDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/lent-records/{id}/pdf';
+};
+
+export type LentRecordDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type LentRecordDocumentsControllerPdfV1Response =
+  LentRecordDocumentsControllerPdfV1Responses[keyof LentRecordDocumentsControllerPdfV1Responses];
+
+export type BorrowedRecordsControllerListRecordsV1Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'borrowed' | 'closed' | 'cancelled';
+    purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    partnerId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/borrowed-records';
+};
+
+export type BorrowedRecordsControllerListRecordsV1Responses = {
+  200: BorrowedRecordPage;
+};
+
+export type BorrowedRecordsControllerListRecordsV1Response =
+  BorrowedRecordsControllerListRecordsV1Responses[keyof BorrowedRecordsControllerListRecordsV1Responses];
+
+export type BorrowedRecordsControllerRecordV1Data = {
+  body: RecordBorrowedDto;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: never;
+  url: '/v1/borrowed-records';
+};
+
+export type BorrowedRecordsControllerRecordV1Responses = {
+  201: BorrowedRecordEnvelope;
+};
+
+export type BorrowedRecordsControllerRecordV1Response =
+  BorrowedRecordsControllerRecordV1Responses[keyof BorrowedRecordsControllerRecordV1Responses];
+
+export type BorrowedRecordsControllerExportRecordsV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path?: never;
+  query?: {
+    search?: string;
+    due?: 'late' | 'soon';
+    status?: 'borrowed' | 'closed' | 'cancelled';
+    purpose?: 'to_use' | 'repair_or_test' | 'to_show' | 'other';
+    partnerId?: string;
+    from?: string;
+    to?: string;
+    cursor?: string;
+    limit?: number;
+  };
+  url: '/v1/borrowed-records/export';
+};
+
+export type BorrowedRecordsControllerExportRecordsV1Responses = {
+  200: unknown;
+};
+
+export type BorrowedRecordsControllerGetV1Data = {
+  body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}';
+};
+
+export type BorrowedRecordsControllerGetV1Responses = {
+  200: BorrowedRecordEnvelope;
+};
+
+export type BorrowedRecordsControllerGetV1Response =
+  BorrowedRecordsControllerGetV1Responses[keyof BorrowedRecordsControllerGetV1Responses];
+
+export type BorrowedRecordsControllerUpdateV1Data = {
+  body: UpdateBorrowedRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}';
+};
+
+export type BorrowedRecordsControllerUpdateV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUpdateV1Response =
+  BorrowedRecordsControllerUpdateV1Responses[keyof BorrowedRecordsControllerUpdateV1Responses];
+
+export type BorrowedRecordsControllerGiveBackV1Data = {
+  body: GiveBackDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/give-back';
+};
+
+export type BorrowedRecordsControllerGiveBackV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerGiveBackV1Response =
+  BorrowedRecordsControllerGiveBackV1Responses[keyof BorrowedRecordsControllerGiveBackV1Responses];
+
+export type BorrowedRecordsControllerLostOrDamagedV1Data = {
+  body: LostOrDamagedDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/lost-or-damaged';
+};
+
+export type BorrowedRecordsControllerLostOrDamagedV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerLostOrDamagedV1Response =
+  BorrowedRecordsControllerLostOrDamagedV1Responses[keyof BorrowedRecordsControllerLostOrDamagedV1Responses];
+
+export type BorrowedRecordsControllerMoveDayV1Data = {
+  body: MoveGiveBackDayDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/move-day';
+};
+
+export type BorrowedRecordsControllerMoveDayV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerMoveDayV1Response =
+  BorrowedRecordsControllerMoveDayV1Responses[keyof BorrowedRecordsControllerMoveDayV1Responses];
+
+export type BorrowedRecordsControllerCancelV1Data = {
+  body: CancelBorrowedRecordDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/cancel';
+};
+
+export type BorrowedRecordsControllerCancelV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerCancelV1Response =
+  BorrowedRecordsControllerCancelV1Responses[keyof BorrowedRecordsControllerCancelV1Responses];
+
+export type BorrowedRecordsControllerUndoGiveBackV1Data = {
+  body: UndoSettlementDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/undo-give-back';
+};
+
+export type BorrowedRecordsControllerUndoGiveBackV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUndoGiveBackV1Response =
+  BorrowedRecordsControllerUndoGiveBackV1Responses[keyof BorrowedRecordsControllerUndoGiveBackV1Responses];
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Data = {
+  body: UndoSettlementDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/borrowed-records/{id}/undo-lost-or-damaged';
+};
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Responses = {
+  204: void;
+};
+
+export type BorrowedRecordsControllerUndoLostOrDamagedV1Response =
+  BorrowedRecordsControllerUndoLostOrDamagedV1Responses[keyof BorrowedRecordsControllerUndoLostOrDamagedV1Responses];
+
+export type BorrowedRecordDocumentsControllerPdfV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    download?: '1';
+    locale?: 'en' | 'fr-CA' | 'zh-Hans';
+  };
+  url: '/v1/borrowed-records/{id}/pdf';
+};
+
+export type BorrowedRecordDocumentsControllerPdfV1Responses = {
+  200: Blob | File;
+};
+
+export type BorrowedRecordDocumentsControllerPdfV1Response =
+  BorrowedRecordDocumentsControllerPdfV1Responses[keyof BorrowedRecordDocumentsControllerPdfV1Responses];
 
 export type HealthControllerCheckData = {
   body?: never;

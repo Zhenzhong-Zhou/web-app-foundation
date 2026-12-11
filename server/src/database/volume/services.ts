@@ -7,6 +7,13 @@ import { ExchangeRatesService } from '../../modules/costs/exchange-rates.service
 import { CreditNotesService } from '../../modules/invoices/credit-notes.service';
 import { InvoiceDraftsService } from '../../modules/invoices/invoice-drafts.service';
 import { InvoiceIssuingService } from '../../modules/invoices/invoice-issuing.service';
+import { BorrowedCorrectionsService } from '../../modules/loans/borrowed-corrections.service';
+import { BorrowedRecordsService } from '../../modules/loans/borrowed-records.service';
+import { CloseService } from '../../modules/loans/close.service';
+import { HandOverService } from '../../modules/loans/hand-over.service';
+import { LentRecordsService } from '../../modules/loans/lent-records.service';
+import { MoveDayService } from '../../modules/loans/move-day.service';
+import { TakeBackService } from '../../modules/loans/take-back.service';
 import { LocationsService } from '../../modules/locations/locations.service';
 import { OrderLifecycleService } from '../../modules/orders/order-lifecycle.service';
 import { OrderReceiptsService } from '../../modules/orders/order-receipts.service';
@@ -70,6 +77,13 @@ export interface Services {
   supplierReturns: SupplierReturnsService;
   shipBacks: ShipBackService;
   supplierAnswers: SupplierAnswersService;
+  lentRecords: LentRecordsService;
+  handOvers: HandOverService;
+  takeBacks: TakeBackService;
+  closes: CloseService;
+  dayMoves: MoveDayService;
+  borrowedRecords: BorrowedRecordsService;
+  borrowedCorrections: BorrowedCorrectionsService;
   reorderPoints: ReorderPointsService;
 }
 
@@ -105,6 +119,13 @@ export function servicesOf(app: INestApplicationContext): Services {
     supplierReturns: app.get(SupplierReturnsService),
     shipBacks: app.get(ShipBackService),
     supplierAnswers: app.get(SupplierAnswersService),
+    lentRecords: app.get(LentRecordsService),
+    handOvers: app.get(HandOverService),
+    takeBacks: app.get(TakeBackService),
+    closes: app.get(CloseService),
+    dayMoves: app.get(MoveDayService),
+    borrowedRecords: app.get(BorrowedRecordsService),
+    borrowedCorrections: app.get(BorrowedCorrectionsService),
     reorderPoints: app.get(ReorderPointsService),
   };
 }

@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl';
 import type { LookupResult, VariantOption } from '../api/types.gen';
 import type { OrderStatus, SupplierReturnStatus } from '../lib/api-names';
 import { itemName } from '../lib/format';
+import { recordStatusWord } from '../loans/words';
 import { fulfillmentLabel, orderStatusLabel } from '../orders/status';
 import { KIND_LABELS } from '../search/lookup-kinds';
 import { lookupLongEnough } from '../search/lookup-minimum';
@@ -15,9 +16,10 @@ import { wasCode } from './was-code';
 
 /**
  * The kinds Movements filters by: a supplier return by either number
- * (ADR-098, R8), never a run or a customer's return (126).
+ * (ADR-098, R8), a lent record by ours or the holder's (ADR-099, R10),
+ * never a run or a customer's return (126).
  */
-const FINDS = ['item', 'lot', 'order', 'supplierReturn'] as const;
+const FINDS = ['item', 'lot', 'order', 'supplierReturn', 'lentRecord'] as const;
 type Find = (typeof FINDS)[number];
 
 interface Option {
@@ -29,7 +31,8 @@ interface Option {
 export type FoundFilter =
   | { variantId: string; lotId: string }
   | { orderId: string }
-  | { supplierReturnId: string };
+  | { supplierReturnId: string }
+  | { lentRecordId: string };
 
 const SEPARATOR = ' · ';
 
@@ -137,6 +140,17 @@ export function MovementFinder({
         .filter(Boolean)
         .join(SEPARATOR);
     }
+    // Its number, its holder and where it stands, "LN-000012 · Acme
+    // Retail · Lent", as the top bar's search names it.
+    if (kind === 'lentRecord') {
+      return [
+        result.title,
+        result.detail,
+        recordStatusWord('lentRecord', result.status),
+      ]
+        .filter(Boolean)
+        .join(SEPARATOR);
+    }
     const direction = result.direction ?? 'purchase';
     const state = result.fulfillment
       ? fulfillmentLabel(result.fulfillment, direction)
@@ -150,6 +164,7 @@ export function MovementFinder({
     lookup.clear();
     if (kind === 'order') onFind({ orderId: result.id });
     else if (kind === 'supplierReturn') onFind({ supplierReturnId: result.id });
+    else if (kind === 'lentRecord') onFind({ lentRecordId: result.id });
     else if (kind === 'item') onFind({ variantId: result.id, lotId: '' });
     else
       onFind({ variantId: itemOf(result.detail)?.id ?? '', lotId: result.id });

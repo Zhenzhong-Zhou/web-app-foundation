@@ -16,11 +16,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
+import { type SubmitEvent, useId, useRef, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import type { Location, Partner, VariantOption } from '../api/types.gen';
+import type { Partner, VariantOption } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
 import { chosenCardSx } from '../components/chosen-card';
 import { CurrencyField } from '../components/currency-field';
@@ -30,17 +30,22 @@ import { PartnerPicker } from '../components/partner-picker';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { VariantPicker } from '../components/variant-picker';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
-import { fieldQuantity } from '../inventory/reorder-points';
 import { forgetTicks } from '../inventory/reorder-ticks';
 import { api, isRevisionRefusal } from '../lib/api';
 import type { OrderDirection } from '../lib/api-names';
-import { BLANK_LINE, groupedNumberMessage, toApiDecimal } from '../lib/format';
+import {
+  BLANK_LINE,
+  fieldQuantity,
+  groupedNumberMessage,
+  toApiDecimal,
+} from '../lib/format';
 import { FIRST_FOR } from '../lib/partner-kinds';
 import {
   type FieldMessages,
   unreadableEntry,
   useFormCheck,
 } from '../lib/use-form-check';
+import { useLocations } from '../lib/use-locations';
 import { usePartners } from '../lib/use-partners';
 import { useSubmit } from '../lib/use-submit';
 import { useUnsavedChanges } from '../lib/use-unsaved-changes';
@@ -234,12 +239,20 @@ export function CreateOrderPage() {
     if (filled.length) setLines(filled);
   }
 
+  // Apart from the partners and products: without them the field is not
+  // offered, and the server still delivers to the one site there is. Asked
+  // only by whoever may see locations, which Sales may not (ADR-080); the
+  // order's Edit then says why Deliver to cannot be chosen. Silent if it
+  // fails.
+  const { locations } = useLocations(canSeeLocations);
+
   /**
    * Where a purchase is delivered (ADR-071, amended). Null until someone
    * picks, when the organization's one site stands in, as the server would
-   * choose it; with several, nothing is guessed.
+   * choose it; with several, nothing is guessed. Our own sites alone, by
+   * the one read of places: a place that stands for whoever holds goods
+   * lent is none (ADR-099, S3a).
    */
-  const [locations, setLocations] = useState<Location[]>([]);
   const [deliverTo, setDeliverTo] = useState<string | null>(null);
   const activeSites = locations.filter(
     (location) => location.type === 'site' && location.isActive,
@@ -290,26 +303,6 @@ export function CreateOrderPage() {
           }),
     },
   );
-
-  // Apart from the partners and products: without them the field is not
-  // offered, and the server still delivers to the one site there is. Asked
-  // only by whoever may see locations, which Sales may not (ADR-080); the
-  // order's Edit then says why Deliver to cannot be chosen.
-  useEffect(() => {
-    if (!canSeeLocations) return;
-
-    let ignore = false;
-
-    void api<Location[]>('/locations')
-      .then((rows) => {
-        if (!ignore) setLocations(rows);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      ignore = true;
-    };
-  }, [canSeeLocations]);
 
   /**
    * Retired partners are filtered out here, as they are from a sample's

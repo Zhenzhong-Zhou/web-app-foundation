@@ -2,6 +2,7 @@
 status: accepted
 date: 2026-09-23
 areas: [locations, orders, stock]
+amended-by: [ADR-099]
 ---
 
 # ADR-042 — Samples, and stock that is not for sending
@@ -62,3 +63,15 @@ press samples and archive rails in clothing map onto the same four cases
 unchanged, and only location names differ. Deferred: filtering samples out
 of sales reports (the flag is there to do it), and a returns flow for the
 existing `return` reason.
+
+## Amendment (December 2026) — one exception for a place not available, and borrowed goods stay out (ADR-099)
+
+- **A place not available may be the source of a sample or a
+  correction when a lent record closes what will not come back.** The
+  goods left the building on that record, and its close is their way
+  out of stock. Ship out and Send a sample refuse such a place as
+  before.
+- **Stock lent is not usable for a reason of its own,** lent, beside
+  a place not available.
+- **"Anything not in inventory stays out of it" holds for borrowed
+  goods:** ADR-099 records them outside stock.

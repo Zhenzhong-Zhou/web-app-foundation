@@ -299,6 +299,13 @@ Use these rather than writing the thing again. The client's are under
   code's figures, which Inventory, Where it stands and Reorder share),
   `stock/code-lines.ts` (the lines behind them: Coming's documents,
   Held's sales, the usable lots),
+  `stock/shelves-taken.ts` (what a document takes from named shelves,
+  read against a shelf holding less, a run's issue and what sales hold:
+  `shelfShort`, `issuedInTheWay`, `heldInTheWay`, and `freeOfHolds`, what
+  can go past the holds, which Ship back and Hand over share),
+  `locations/holder-places.ts` (a holder's place found or made by
+  `holderPlace`, and refused by `refuseHolderPlaces` before any other
+  rule about a place; named by `placeNameSql` in `stock/place-paths.ts`),
   `stock/reorder-status.ts` (`statusOf`, the one rule for a code's
   status), `orders/order-line-pricing.ts` (`pricedCurrencies`,
   `assertOneSaleCurrency`), `orders/lot-items.ts` (what a shipment or
@@ -1194,7 +1201,14 @@ Use these rather than writing the thing again on a page:
   page: "Expired 4 days ago" beside its title (#479).
 - **`displayQuantity`** for a quantity people read: no padding zeros, grouped.
   **`formatQuantity`** for a quantity in a field, which must stay what
-  `toApiDecimal` accepts.
+  `toApiDecimal` accepts; **`fieldQuantity`** for one the app fills into a
+  field for a person to change, without padding zeros and never grouped
+  (ADR-099, review 43's 26).
+- **`SelectHeading`** (`theme/select-heading.tsx`) for a heading among a
+  Select's choices, never an option, as an Autocomplete's group heading
+  is; each choice under it names the heading's `id` in
+  `aria-describedby`, so it is read with its heading (ADR-099, K26,
+  second review 9).
 - **`useTab`** and **`DetailLayout`** for a record with three or more sections
   of different kinds: tabs kept in the address, a summary beside them. Fewer
   sections stay one page.
@@ -1206,6 +1220,11 @@ Use these rather than writing the thing again on a page:
 - **`FilterChips`** under it: what a link narrowed or ordered that no button
   shows, each chip's × undoing it, focus then on the chip left or the page's
   heading (#505's 57).
+- **`QuickAndDaysFilters`** for a list filtered by one quick filter at a
+  time and a range of days, as Returns' tabs and Lent and borrowed's: the
+  filter row, a phone's Filters button, the days' chip and what a link
+  narrowed, each list giving its filters, its default and its words
+  (ADR-099, R8).
 - **`SelectField`** for a select with an empty choice: the choice named in
   words ("Everywhere", "All categories") and shown in the box, never a blank
   box (#274). The other selects move to it as their screens are next changed.
@@ -1272,6 +1291,11 @@ Use these rather than writing the thing again on a page:
   that stays says, beside the button or under the field it saved: a status
   region there before the save, brought into view (ADR-090, amended
   December 2026, R4).
+- **`MoreMenu`** for a record page's acts it offers less often than its
+  buttons, under one outlined More: a choice's `detail` says beneath it
+  what it acts on, "Dec 8, 3 of VC-0402", and its `unavailable` why it
+  cannot be done here, greyed and still reached by the keyboard, as a
+  row's Actions says it (ADR-098, ADR-099). Nothing to offer, no button.
 - **`ActionsMenu`** for a row's actions: a button reading Actions with a
   small down arrow after it, named for its row, "Actions for VITC-100", opening a menu of what the reader
   may do there, each choice run once the menu has closed; nothing to
@@ -1423,7 +1447,10 @@ Internet Explorer, and any browser's IE mode, is not supported.
 - The product's name is VITE_APP_NAME in the repository's .env, with one
   per language as `VITE_APP_NAME_<TAG>` (`VITE_APP_NAME_ZH_HANS`,
   `VITE_APP_NAME_FR_CA`), each falling back to it. A tab's title comes
-  from `lib/tab-title.ts`, in the reader's language (ADR-082).
+  from `lib/tab-title.ts`, in the reader's language (ADR-082). The
+  browser suite builds under the default name whatever .env holds, so a
+  run on the Mac lays out as CI's (#883); a new language adds its own
+  name there too, in `client/playwright.config.ts`.
 
 ## Versions
 

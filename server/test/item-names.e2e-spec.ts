@@ -32,6 +32,8 @@ interface World {
   scoopId: string;
   orderId: string;
   lineId: string;
+  /** The sale's customer, whose goods are borrowed too (ADR-099, R7). */
+  partnerId: string;
   /** A purchase of the item, part received. */
   purchaseId: string;
   shelf: string;
@@ -74,6 +76,28 @@ interface Named {
 }
 interface Items {
   items: Line[];
+}
+
+/** The item lent to our own people for a show (ADR-099, R2). */
+function lentRecordOf(world: World) {
+  return {
+    whoAndWhere: 'Maria, sales car',
+    purpose: 'show',
+    expectedBack: '2099-12-31',
+    lines: [{ variantId: world.variantId, quantity: '1' }],
+  };
+}
+
+/** One of the customer's units of the item, borrowed (ADR-099, R7). */
+function borrowedRecordOf(world: World) {
+  return {
+    partnerId: world.partnerId,
+    purpose: 'to_show',
+    giveBackBy: '2099-12-31',
+    lines: [
+      { variantId: world.variantId, quantity: '1', locationId: world.shelf },
+    ],
+  };
 }
 
 /** One of the item's lot back to the purchase's supplier (ADR-098). */
@@ -402,6 +426,103 @@ const NAMED_READS: NamedRead[] = [
           `/v1/supplier-returns/${raised.id}`,
         )
       ).supplierReturn.lines[0].description;
+    },
+  },
+  {
+    // A lent record's lines (ADR-099, R2), raised and read.
+    operation: 'POST /v1/lent-records',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ lentRecord: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/lent-records')
+          .set('Accept-Language', language)
+          .send(lentRecordOf(world))
+          .expect(201),
+      ).lentRecord.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/lent-records/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const raised = body<{ lentRecord: { id: string } }>(
+        await world.agent
+          .post('/v1/lent-records')
+          .send(lentRecordOf(world))
+          .expect(201),
+      ).lentRecord;
+      return (
+        await read<{ lentRecord: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/lent-records/${raised.id}`,
+        )
+      ).lentRecord.lines[0].description;
+    },
+  },
+  {
+    // Raised and handed over in one save (ADR-099, Q4b), the lot chosen by
+    // hand by its line's item, as it expires before the day back.
+    operation: 'POST /v1/lent-records/hand-over-now',
+    of: 'item',
+    ask: async (world, language) => {
+      const lent = body<{ lentRecord: { id: string; lines: Line[] } }>(
+        await world.agent
+          .post('/v1/lent-records/hand-over-now')
+          .set('Accept-Language', language)
+          .send({
+            ...lentRecordOf(world),
+            fromLocationId: world.shelf,
+            byHand: [
+              {
+                lineId: world.variantId,
+                lotId: world.lotId,
+                locationId: world.shelf,
+                quantity: '1',
+              },
+            ],
+          })
+          .expect(201),
+      ).lentRecord;
+      // Its stock back on the shelf, for the reads after.
+      await world.agent
+        .post(`/v1/lent-records/${lent.id}/undo-hand-over`)
+        .send({ reason: 'Recorded by mistake' })
+        .expect(204);
+      await world.agent.post(`/v1/lent-records/${lent.id}/cancel`).expect(204);
+      return lent.lines[0].description;
+    },
+  },
+  {
+    // A borrowed record's lines (ADR-099, R7), recorded and read.
+    operation: 'POST /v1/borrowed-records',
+    of: 'item',
+    ask: async (world, language) =>
+      body<{ borrowedRecord: { lines: Line[] } }>(
+        await world.agent
+          .post('/v1/borrowed-records')
+          .set('Accept-Language', language)
+          .send(borrowedRecordOf(world))
+          .expect(201),
+      ).borrowedRecord.lines[0].description,
+  },
+  {
+    operation: 'GET /v1/borrowed-records/{id}',
+    of: 'item',
+    ask: async (world, language) => {
+      const recorded = body<{ borrowedRecord: { id: string } }>(
+        await world.agent
+          .post('/v1/borrowed-records')
+          .send(borrowedRecordOf(world))
+          .expect(201),
+      ).borrowedRecord;
+      return (
+        await read<{ borrowedRecord: { lines: Line[] } }>(
+          world,
+          language,
+          `/v1/borrowed-records/${recorded.id}`,
+        )
+      ).borrowedRecord.lines[0].description;
     },
   },
   {
@@ -824,11 +945,12 @@ describe('Names in the reader’s language (e2e)', () => {
     ).entries[0].lotId;
 
     // A sale, shipped, and one back.
+    const partnerId = await createPartner(agent, { name: 'Northside' });
     const order = body<{ order: { id: string; lines: { id: string }[] } }>(
       await agent
         .post('/v1/orders')
         .send({
-          partnerId: await createPartner(agent, { name: 'Northside' }),
+          partnerId,
           direction: 'sale',
           lines: [
             {
@@ -934,6 +1056,7 @@ describe('Names in the reader’s language (e2e)', () => {
       scoopId,
       orderId: order.id,
       lineId,
+      partnerId,
       purchaseId: purchase.id,
       shelf,
       lotId,

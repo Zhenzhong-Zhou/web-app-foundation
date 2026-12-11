@@ -35,13 +35,21 @@ import type { LookupKind, SupplierReturnStatus } from '../lib/api-names';
 import { SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
-import { RECENT_PATHS, type RecentEntry } from '../lib/recent';
+import { isKnownRecent, RECENT_PATHS, type RecentEntry } from '../lib/recent';
 import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
+import { recordStatusWord } from '../loans/words';
 import { productTypeIcon, typeAfter } from '../products/product-types';
 import { supplierReturnStatusWord } from '../supplier-returns/words';
 import { rem } from '../theme/rem';
-import { KIND_LABELS, LIST_LABELS, listOf, pathOf } from './lookup-kinds';
+import {
+  isKnownKind,
+  KIND_LABELS,
+  KIND_ONE,
+  LIST_LABELS,
+  listOf,
+  pathOf,
+} from './lookup-kinds';
 import { lookupLongEnough } from './lookup-minimum';
 import { MoreBelowPaper } from './more-below-paper';
 import { useLookup } from './use-lookup';
@@ -208,7 +216,9 @@ function LookupField({
     api<{ recent: RecentEntry[] }>(`/recent?limit=${RECENT_IN_SEARCH}`)
       .then((response) =>
         setRecent(
-          response.recent.map((entry) => ({ type: 'recent', entry }) as Option),
+          response.recent
+            .filter(isKnownRecent)
+            .map((entry) => ({ type: 'recent', entry }) as Option),
         ),
       )
       .catch(() => setRecent([]));
@@ -386,6 +396,20 @@ function LookupField({
                             )}
                           </>
                         )}
+                      {/* A lent or borrowed record's, where it stands
+                          (ADR-099, R10); a status this build does not know
+                          says nothing. */}
+                      {(option.kind === 'lentRecord' ||
+                        option.kind === 'borrowedRecord') &&
+                        recordStatusWord(option.kind, option.result.status) && (
+                          <>
+                            {SEPARATOR}
+                            {recordStatusWord(
+                              option.kind,
+                              option.result.status,
+                            )}
+                          </>
+                        )}
                     </Typography>
                   )
                 )}
@@ -434,9 +458,11 @@ function LookupField({
  * "Show all"; otherwise the close ones, a typo's, which the box heads
  * Close matches as one group, with no "Show all", since close matches are
  * the lookup's alone and a list opened for them would find nothing
- * (#311). The rule Movements' find box has (`movement-finder.tsx`).
+ * (#311). The rule Movements' find box has (`movement-finder.tsx`). A
+ * kind this build does not know is left out (isKnownKind).
  */
-function optionsOf(groups: LookupGroup[], query: string): Option[] {
+function optionsOf(answer: LookupGroup[], query: string): Option[] {
+  const groups = answer.filter(({ kind }) => isKnownKind(kind));
   const exact = groups.some(({ results }) =>
     results.some((result) => !result.close),
   );
@@ -460,15 +486,7 @@ function optionsOf(groups: LookupGroup[], query: string): Option[] {
 function Beside({ kind, result }: { kind: LookupKind; result: LookupResult }) {
   const intl = useIntl();
   const words = [
-    result.close &&
-      intl.formatMessage(
-        {
-          id: 'search.kindOne',
-          defaultMessage:
-            '{kind, select, order {Order} invoice {Invoice} creditNote {Credit note} lot {Lot} item {Item} partner {Partner} productionRun {Production run} returnAuthorization {Return} supplierReturn {Supplier return} other {Record}}',
-        },
-        { kind },
-      ),
+    result.close && intl.formatMessage(KIND_ONE[kind]),
     result.formerCode && wasCode(result.formerCode, intl),
   ].filter(Boolean);
   if (words.length === 0) return null;

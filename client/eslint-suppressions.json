@@ -305,14 +305,9 @@
       "count": 2
     }
   },
-  "src/orders/create-order-page.tsx": {
-    "foundation/no-effect-in-component": {
-      "count": 1
-    }
-  },
   "src/orders/order-detail-page.tsx": {
     "foundation/no-effect-in-component": {
-      "count": 3
+      "count": 2
     }
   },
   "src/orders/pro-forma-dialog.tsx": {
@@ -351,11 +346,6 @@
       "count": 1
     }
   },
-  "src/production/create-run-dialog.tsx": {
-    "foundation/no-effect-in-component": {
-      "count": 1
-    }
-  },
   "src/production/record-output-dialog.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
@@ -363,7 +353,7 @@
   },
   "src/production/release-run-dialog.tsx": {
     "foundation/no-effect-in-component": {
-      "count": 2
+      "count": 1
     },
     "foundation/no-subtitle2": {
       "count": 1
@@ -429,11 +419,6 @@
     }
   },
   "src/rmas/rma-detail-page.tsx": {
-    "foundation/no-effect-in-component": {
-      "count": 1
-    }
-  },
-  "src/rmas/send-back-to-dialog.tsx": {
     "foundation/no-effect-in-component": {
       "count": 1
     }

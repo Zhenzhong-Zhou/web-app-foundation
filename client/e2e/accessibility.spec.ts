@@ -24,6 +24,7 @@ import { numberingChangedSevenWays } from './support/audit';
 import { shownCards } from './support/customise-home';
 import { printedDemoSale, shippedTwoBoxes } from './support/demo-sale';
 import { dragByKeyboard } from './support/drag';
+import { lateInDatabase } from './support/loans';
 import { confirmEmailInDatabase } from './support/mail';
 import { releasedRun } from './support/stock';
 import { deploy } from './support/version';
@@ -79,6 +80,10 @@ interface More {
   supplierReturnId?: string;
   /** A return authorization on `orderId` (#671). */
   rmaId?: string;
+  /** A lent record of the seed's item (ADR-099). */
+  lentRecordId?: string;
+  /** A borrowed record kept at the seed's place (ADR-099, R7). */
+  borrowedRecordId?: string;
 }
 
 interface Seed {
@@ -289,6 +294,78 @@ async function authorizedSale(api: APIRequestContext): Promise<More> {
     }),
   );
   return { orderId, rmaId: returnAuthorization.id };
+}
+
+/**
+ * A lent record of the seed's item to its partner (ADR-099): raised, due
+ * back in 10 days, which its lot outlasts; handed over by the proposal
+ * where asked; and late where asked, its day set back in the database.
+ * Due back in 30 days, the lot expires before it: its place is by hand
+ * only, so Hand over chooses none and says why (S6a, S32a).
+ */
+async function lentRecordOf(
+  api: APIRequestContext,
+  seed: Seed,
+  moment: 'raised' | 'outlasted' | 'lent' | 'late' = 'raised',
+): Promise<More> {
+  const { lentRecord } = await created<{ lentRecord: { id: string } }>(
+    await api.post('/v1/lent-records', {
+      data: {
+        partnerId: seed.partnerId,
+        purpose: 'show',
+        expectedBack: daysFromNow(moment === 'outlasted' ? 30 : 10),
+        contact: 'Dana Ruiz, 604 555 0134',
+        lines: [{ variantId: seed.variantId, quantity: '4' }],
+      },
+    }),
+  );
+  if (moment === 'lent' || moment === 'late') {
+    const handed = await api.post(
+      `/v1/lent-records/${lentRecord.id}/hand-over`,
+      { data: { fromLocationId: seed.locationId, receivedBy: 'Dana Ruiz' } },
+    );
+    expect(handed.status(), await handed.text()).toBe(204);
+  }
+  if (moment === 'late') await lateInDatabase(lentRecord, 'lent', 3);
+  return { lentRecordId: lentRecord.id };
+}
+
+/**
+ * A borrowed record of two units kept at the seed's place, from its
+ * partner, late by three days (ADR-099, R7).
+ */
+async function borrowedRecordOf(
+  api: APIRequestContext,
+  seed: Seed,
+): Promise<More> {
+  const { borrowedRecord } = await created<{
+    borrowedRecord: { id: string };
+  }>(
+    await api.post('/v1/borrowed-records', {
+      data: {
+        partnerId: seed.partnerId,
+        purpose: 'repair_or_test',
+        giveBackBy: daysFromNow(10),
+        conditionOnArrival: 'Good, with its case and power cord.',
+        lines: [
+          {
+            description: 'Moisture analyser, model MA-50',
+            quantity: '2',
+            lotOrSerial: 'SN 40-2291',
+            locationId: seed.locationId,
+          },
+        ],
+      },
+    }),
+  );
+  await lateInDatabase(borrowedRecord, 'borrowed', 3);
+  return { borrowedRecordId: borrowedRecord.id };
+}
+
+/** A record's More, then one of its items. */
+async function fromMore(page: Page, item: string): Promise<void> {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: item }).click();
 }
 
 const SCREENS: Screen[] = [
@@ -697,8 +774,9 @@ const SCREENS: Screen[] = [
   },
   {
     // A MacBook's window, 1440 × 900: every link above the rail's foot,
-    // with nothing fading into it, under the build's own name too, as CI
-    // has it, which takes the foot to two lines. At a laptop's 1280 × 800
+    // with nothing fading into it, under the default name, which every run
+    // builds (playwright.config.ts) and which takes the foot to two
+    // lines. At a laptop's 1280 × 800
     // the foot is pinned in view without scrolling the rail, and the links
     // run on under it, fading into it, until the rail is scrolled to their
     // end (ADR-082).
@@ -1189,6 +1267,166 @@ const SCREENS: Screen[] = [
         .getByRole('dialog')
         .getByRole('radiogroup', { name: 'Where the goods came from' }),
   },
+  ...([null, 390] as const).map((width) => ({
+    // Lent and borrowed, Lent (ADR-099, R8): a record late, as a row, and
+    // at a phone's width as a card under its Filters button.
+    name: `lent and borrowed, Lent${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/lent-records',
+    more: (api: APIRequestContext, seed: Seed) =>
+      lentRecordOf(api, seed, 'late'),
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'LN-000001' }),
+  })),
+  {
+    // Nothing lent yet: what the page is for, and Lend… (ADR-099).
+    name: 'lent and borrowed, nothing lent yet',
+    path: () => '/lent-records',
+    ready: (page) =>
+      page.getByRole('main').getByRole('button', { name: 'Lend…' }).last(),
+  },
+  {
+    // Lend… (ADR-099, R2; rows 1 to 5): Held by, why, the day and a line.
+    name: 'lent and borrowed, Lend…',
+    path: () => '/lent-records',
+    open: async (page) => {
+      // In the header; an empty list offers it a second time.
+      await page.getByRole('button', { name: 'Lend…' }).first().click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Lend' })
+        .getByRole('radio', { name: 'A customer or supplier' }),
+  },
+  {
+    // Lent and borrowed, Borrowed (ADR-099, R7, R8): a record late.
+    name: 'lent and borrowed, Borrowed',
+    path: () => '/lent-records?tab=borrowed',
+    more: borrowedRecordOf,
+    ready: (page) => page.getByRole('link', { name: 'BW-000001' }),
+  },
+  {
+    // Record borrowed goods… (ADR-099, R7; row 21).
+    name: 'lent and borrowed, Record borrowed goods…',
+    path: () => '/lent-records?tab=borrowed',
+    open: async (page) => {
+      await page
+        .getByRole('button', { name: 'Record borrowed goods…' })
+        .first()
+        .click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Record borrowed goods' })
+        .getByRole('combobox', { name: 'From' }),
+  },
+  {
+    // A lent record to hand over (ADR-099, R2): Edit, Cancel and Hand over….
+    name: 'a lent record, to hand over',
+    path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api, seed) => lentRecordOf(api, seed),
+    ready: (page) => page.getByRole('button', { name: 'Hand over…' }),
+  },
+  {
+    // Hand over… (ADR-099, R3; S6a, S32a): the one lot expires before the
+    // day back, so its place is under By hand only, none is chosen, and
+    // one grey line says why.
+    name: 'a lent record, Hand over…, no lot to propose, none chosen',
+    path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api, seed) => lentRecordOf(api, seed, 'outlasted'),
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Hand over…' }).click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog')
+        .getByText(
+          'No lot can be proposed for this record. Choose a place and pick the lots by hand.',
+        ),
+  },
+  {
+    // A lent record late (ADR-099, R6, R8): its lots, the late chip,
+    // Received by and Take back….
+    name: 'a lent record, lent and late',
+    path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api, seed) => lentRecordOf(api, seed, 'late'),
+    ready: (page) => page.getByRole('button', { name: 'Take back…' }),
+  },
+  ...(
+    [
+      {
+        // Take back… (ADR-099, R4; rows 10 to 12).
+        name: 'a lent record, Take back…',
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'Take back…' }).click();
+        },
+        ready: (page: Page) =>
+          page
+            .getByRole('dialog')
+            .getByRole('textbox', { name: 'How many are back' }),
+      },
+      {
+        // Close what will not come back… (ADR-099, R5; rows 14, 15).
+        name: 'a lent record, Close what will not come back…',
+        open: (page: Page) => fromMore(page, 'Close what will not come back…'),
+        ready: (page: Page) =>
+          page
+            .getByRole('dialog')
+            .getByRole('textbox', { name: 'How many will not come back' }),
+      },
+      {
+        // Move the day… (ADR-099, R6; row 16).
+        name: 'a lent record, Move the day…',
+        open: (page: Page) => fromMore(page, 'Move the day…'),
+        ready: (page: Page) =>
+          page.getByRole('dialog').getByRole('textbox', { name: 'Why' }),
+      },
+    ] as const
+  ).map(({ name, open, ready }) => ({
+    name,
+    path: (seed: Seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api: APIRequestContext, seed: Seed) =>
+      lentRecordOf(api, seed, 'lent'),
+    open,
+    ready,
+  })),
+  ...(
+    [
+      {
+        // A borrowed record late (ADR-099, R7): its lines, Give back….
+        name: 'a borrowed record, late',
+        open: undefined,
+        ready: (page: Page) => page.getByRole('button', { name: 'Give back…' }),
+      },
+      {
+        // Give back… (ADR-099, R7; row 23).
+        name: 'a borrowed record, Give back…',
+        open: async (page: Page) => {
+          await page.getByRole('button', { name: 'Give back…' }).click();
+        },
+        ready: (page: Page) =>
+          page
+            .getByRole('dialog')
+            .getByRole('textbox', { name: 'How many go back' }),
+      },
+      {
+        // Lost or damaged here… (ADR-099, R7; row 24).
+        name: 'a borrowed record, Lost or damaged here…',
+        open: (page: Page) => fromMore(page, 'Lost or damaged here…'),
+        ready: (page: Page) =>
+          page
+            .getByRole('dialog')
+            .getByRole('textbox', { name: 'What happened' }),
+      },
+    ] as const
+  ).map(({ name, open, ready }) => ({
+    name,
+    path: (seed: Seed) => `/borrowed-records/${seed.more.borrowedRecordId}`,
+    more: borrowedRecordOf,
+    open,
+    ready,
+  })),
   {
     // Return to supplier… from a purchase (ADR-098, R1): what it received,
     // by lot, its places and the credit expected as the preview sends it.

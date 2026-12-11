@@ -58,6 +58,20 @@ describe('AddOrderLineDialog', () => {
     ).toBeInTheDocument();
   });
 
+  // What is on hand is Lend's alone (ADR-099, S33a): an order's line
+  // still says each item's type, in the catalogue's order.
+  it('says each item’s type at the end of its row, never what is on hand', async () => {
+    render(dialog(true));
+    await openItems();
+
+    expect(
+      (await screen.findAllByRole('option')).map((each) => each.textContent),
+    ).toEqual([
+      'Plain Widget · PLAIN-1Products',
+      'Tracked Supplement (60ct) · LOTTED-1Products',
+    ]);
+  });
+
   // One line per variant: the server refuses a duplicate with a 409.
   it('leaves out items already on the order', async () => {
     const onOrder = {

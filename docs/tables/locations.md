@@ -13,6 +13,7 @@ erDiagram
     text name
     text code
     uuid partner_id FK
+    text holder
     boolean is_available
     boolean is_active
     timestamptz created_at

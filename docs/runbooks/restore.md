@@ -16,7 +16,11 @@ issue or a commit.** If one leaks, change it (sections 1 and 6).
 
 These are the times each `cron` line is set for, off the hour and the half
 hour, when GitHub's scheduler is busiest. GitHub can still start a run hours
-later, so they are not yet the hours the runs really start (#723).
+later, so they are not yet the hours the runs really start (#723). From 3 to
+8 December 2026 none was dropped and each started 2 to 14 hours late; two
+backups were 29 hours 5 minutes apart, so the data that may be lost has
+reached 29 hours, past ADR-053's 24. A backup by hand before anything risky
+closes the gap (section 2).
 
 The drill restores the newest backup, so a drill meant to prove a deploy
 (a new Postgres extension, a new kind of migration) needs a backup taken

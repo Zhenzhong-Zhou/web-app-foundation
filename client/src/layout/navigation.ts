@@ -5,6 +5,7 @@ import AssignmentReturnOutlined from '@mui/icons-material/AssignmentReturnOutlin
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
+import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
 import ContactsOutlined from '@mui/icons-material/ContactsOutlined';
 import CurrencyExchangeOutlined from '@mui/icons-material/CurrencyExchangeOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
@@ -69,6 +70,10 @@ const labels = defineMessages({
   orders: { id: 'layout.nav.orders', defaultMessage: 'Orders' },
   invoices: { id: 'layout.nav.invoices', defaultMessage: 'Invoices' },
   returns: { id: 'layout.nav.returns', defaultMessage: 'Returns' },
+  lentAndBorrowed: {
+    id: 'layout.nav.lentAndBorrowed',
+    defaultMessage: 'Lent and borrowed',
+  },
   production: { id: 'layout.nav.production', defaultMessage: 'Production' },
   people: { id: 'layout.nav.people', defaultMessage: 'People' },
   licences: { id: 'layout.nav.licences', defaultMessage: 'Licences' },
@@ -145,6 +150,14 @@ export const NAV_GROUPS: NavGroup[] = [
         to: '/return-authorizations',
         icon: AssignmentReturnOutlined,
         permission: ['return_authorizations.view', 'orders.view'],
+      },
+      // Goods with another party and theirs with us, after Returns
+      // (ADR-099, R8; v2's first board): read by whoever sees stock.
+      {
+        label: labels.lentAndBorrowed,
+        to: '/lent-records',
+        icon: CompareArrowsOutlined,
+        permission: 'stock.view',
       },
       {
         label: labels.production,

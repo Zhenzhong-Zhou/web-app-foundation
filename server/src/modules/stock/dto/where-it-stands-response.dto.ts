@@ -94,11 +94,14 @@ export class CodeStanding {
   isActive!: boolean;
   onHand!: string;
   usable!: string;
-  /** Expired, issued and unavailable together. */
+  /** Expired, issued, unavailable and lent together. */
   notUsable!: string;
   expired!: string;
   issued!: string;
+  /** At a place not available, a holder's place aside (ADR-042). */
   unavailable!: string;
+  /** At a place that stands for a holder, on a lent record (ADR-099, D3a). */
+  lent!: string;
   held!: string;
   /** Usable less held, never below 0: what can still be promised. */
   free!: string;

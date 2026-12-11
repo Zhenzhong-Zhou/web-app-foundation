@@ -37,6 +37,7 @@ import { api, ApiError, hasCode, messageFor, withQuery } from '../lib/api';
 import type { ReorderRule, ReorderSource } from '../lib/api-names';
 import {
   displayQuantity,
+  fieldQuantity,
   groupedNumberMessage,
   itemName,
   toApiDecimal,
@@ -54,12 +55,7 @@ import { displayWithUnit, unitLabel } from '../products/units';
 import { rem } from '../theme/rem';
 import { PositionBar } from './position-bar';
 import { RemoveReorderPointDialog } from './remove-reorder-point-dialog';
-import {
-  aboveZero,
-  atOrBelowZero,
-  fieldQuantity,
-  pastFourPlaces,
-} from './reorder-points';
+import { aboveZero, atOrBelowZero, pastFourPlaces } from './reorder-points';
 
 /** The item a point is for, as the list's row and the Stock row both name it. */
 export type ReorderItem = Pick<

@@ -19,6 +19,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
+import { lateBorrowed, lateLent } from '../loans/due-back';
+import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
   expiredLicence,
@@ -258,7 +260,9 @@ export class HomeService {
  * Getting started (ADR-058): each step ticked by what the organization
  * holds, read in one query, never stored; only Skip (the team step) and
  * Dismiss (the card) are, on the organization. `complete` once steps 1
- * to 6 are done and the team is added or skipped.
+ * to 6 are done and the team is added or skipped. A location is one of
+ * our own: a holder's place, made by a lent record, ticks nothing
+ * (ADR-099, S3a).
  *
  * The receipt, invoice, product and partner steps read the largest tables
  * it touches. As an EXISTS, the planner may price a sequential scan that
@@ -292,7 +296,8 @@ async function organizationOf(
         and exists (select 1 from addresses a
                     where a.owner_organization_id = o.id)) as organization,
       exists (select 1 from locations l
-              where l.organization_id = o.id) as location,
+              where l.organization_id = o.id
+                and ${ofOurOwn(sql.raw('l.holder'))}) as location,
       (select p.id from products p
        where p.organization_id = o.id
        order by p.name
@@ -396,8 +401,16 @@ async function totalsOf(
     ...(kinds.some(isSupplierReturnKind)
       ? [supplierReturnTotals(organizationId)]
       : []),
+    ...(kinds.includes('lent') ? [lentTotals(organizationId, today)] : []),
+    ...(kinds.includes('borrowed')
+      ? [borrowedTotals(organizationId, today)]
+      : []),
     ...kinds.flatMap((kind) =>
-      isOrderKind(kind) || isSupplierReturnKind(kind) || kind === 'lowStock'
+      isOrderKind(kind) ||
+      isSupplierReturnKind(kind) ||
+      kind === 'lowStock' ||
+      kind === 'lent' ||
+      kind === 'borrowed'
         ? []
         : [totalOf(kind, organizationId, today, expiringWithin, kept)],
     ),
@@ -407,6 +420,38 @@ async function totalsOf(
     await counted(lowStockTotals(organizationId, today, kept));
   }
   return totals;
+}
+
+/**
+ * The branch of totalsOf() for Lent (ADR-099, S16a): the lent records the
+ * Lent tab lists with Lent chosen, handed over and not closed, and the
+ * late among them by that tab's own Late (lateLent), on the records'
+ * status index. One filter of the list, as every tile opens.
+ */
+function lentTotals(organizationId: string, today: string): SQL {
+  return sql`
+    select 'lent'::text as kind, count(*)::int as count,
+      count(*) filter (where ${lateLent(today)})::int as late
+    from lent_records r
+    where r.organization_id = ${organizationId}::uuid
+      and r.status = 'lent'
+  `;
+}
+
+/**
+ * The branch of totalsOf() for Borrowed (ADR-099, S16a): the borrowed
+ * records the Borrowed tab lists with Borrowed chosen, something of them
+ * still here, and the late among them by that tab's own Late
+ * (lateBorrowed), on the records' status index.
+ */
+function borrowedTotals(organizationId: string, today: string): SQL {
+  return sql`
+    select 'borrowed'::text as kind, count(*)::int as count,
+      count(*) filter (where ${lateBorrowed(today)})::int as late
+    from borrowed_records b
+    where b.organization_id = ${organizationId}::uuid
+      and b.status = 'borrowed'
+  `;
 }
 
 /**
@@ -483,7 +528,10 @@ function supplierReturnTotals(organizationId: string): SQL {
  * lateness applies, under the same conditions as its list's filter.
  */
 function totalOf(
-  kind: Exclude<HomeKind, OrderKind | SupplierReturnKind | 'lowStock'>,
+  kind: Exclude<
+    HomeKind,
+    OrderKind | SupplierReturnKind | 'lowStock' | 'lent' | 'borrowed'
+  >,
   organizationId: string,
   today: string,
   expiringWithin: number,

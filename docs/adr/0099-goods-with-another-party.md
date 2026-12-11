@@ -1,0 +1,719 @@
+---
+status: accepted
+date: 2026-12-09
+areas: [loans, locations, partners, stock]
+amends: [ADR-027, ADR-030, ADR-042, ADR-071, ADR-073, ADR-091, ADR-093]
+---
+
+# ADR-099 — Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock (amends ADR-027, ADR-030, ADR-042, ADR-071, ADR-073, ADR-091, ADR-093)
+
+## Context
+
+Goods that leave for a while and are owed back have no record. A unit
+lent to a customer to try, a case taken to a show, a machine sent for
+repair: each leaves today by Move to a place someone made for it, or
+by Ship out, which takes it out of stock for good. Nothing says who
+holds it, when it is due, or that it is late. Goods borrowed from
+someone else have no record either, and a count would take them for
+the organization's own.
+
+December's plan (1 and 2 December 2026) builds this as its third
+branch, `adr-099-out-and-back`, and consignment at a retail store as
+its fourth, under one ADR and one canvas row (D2b): both are stock at
+another party's place, which stays the organization's own. This ADR
+decides the model and branch 3 whole. Branch 4 is outlined at its
+end, and has its own playback before it is built, as Movements had
+under ADR-093.
+
+ADR-030 gave `locations` a `partner_id` for a contract manufacturer's
+site, and D2b named it as the model. Nothing has ever written or read
+that column: no route, screen or seed sets it. So the place this ADR
+needs is built here, not found.
+
+### Requirements, as confirmed
+
+The maintainer confirmed these on 9 December 2026, before drafting,
+with the assumptions and what is not included; answered Q1a, Q2a, Q3a
+and Q4b; took the improvements E1 to E12 (D1a, D2a), each checked
+against what production systems do with goods at a customer's and
+against ISO 9001's clause on property that belongs to others; then
+D3a to D5a on what the check found, the canvas row's words (D6), and
+D7a, raised by the maintainer from the second board: whoever asks for
+goods knows the item, not the lot. A step is the brief's.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | Another party's place: made by the application the first time goods go to a partner, never typed; with no partner, one place for the organization's own people (Q3a). Its stock stays the organization's, On hand and in Stock value at the same cost; never usable, held or promised; no place picker offers it, and no route but a record's own moves stock into or out of it | A server test: after a hand-over On hand and Stock value are unchanged to the cent, Usable and Free lower by the quantity. One test names every route that takes a place and shows each refusing this one. A test walks every record: the stock at each such place is what its records say is still with them (E10) | 5, 6, 8 |
+| R2 | A lent record is raised from the side menu's page, or from a Stock row or a lot's page with the item filled in (D7a): who holds it, why (to try or use, for a show, for repair, other), a contact, the day expected back, their reference, a note; lines of an item and a quantity, with what is free now beside each. No lot and no shelf. Nothing moves; it can be edited or cancelled; it has a number from its own series. Raise and hand over now does both (Q4b, may drop) | Server tests raise, edit and cancel one; a retired partner, an item twice and a day already past are refused, each saying what to do; more than is free is a warning, never a refusal; stock and every count are unchanged | 7, 15, 23 |
+| R3 | Hand over is where lots and shelves are chosen (D7a): proposed earliest expiry first from a site, an expired lot never proposed, changed by hand where needed; then each lot moves from its shelf to the other party's place, once and whole, as a move that names the record. Stock held for a confirmed sale or issued to a run is refused; by hand, an expired lot or a place not available may go; a lot that expires before the day expected back is one amber line (E3). Received by is typed as signed (E4). Undo hand-over puts each lot back, while nothing is back or closed (E11) | Server and browser tests: the shelf falls, the other party's place rises, On hand and value stay; held stock is refused with how much may go; the undo leaves stock as it was | 8, 15 |
+| R4 | Take back, in parts: how many of each line, each with its condition, Good or Damaged with a note (E1), onto which shelf, a place not available proposed for Damaged. The record says how many are still with them and closes itself at none. Undo the last take-back (E11). The record is locked before each save (E7) | Tests: 10 lent, 6 back to Main, 2 back to Quarantine, 2 still with them; taking back 3 is refused; two take-backs sent at once leave the figures right | 9, 16 |
+| R5 | What will not come back is closed, never left open: lost or damaged, a correction at the pool's cost, or handed out, a sample; each names the record. Its undo brings back the value that left | Tried to the cent below; tests in each order of a late cost, a close and its undo: the pool ends where it would be had nothing left | 10, 16 |
+| R6 | Expected back, and late: days late in the organization's days; the day is moved with a reason, each change in History and counted (E8); the list's Late and Due back within 7 days (E2), the longest late first; Home's panel of what is late counts them | A test with a set clock: late the day after its day, not on it; a moved day clears it; Home's count is the list's | 11, 14, 16 |
+| R7 | Borrowed (Q2a): another party's goods here, a record outside stock: from whom, why (E12), what, how many, lot or serial in words, where kept, its condition on arrival (E6), the day to give back; Give back in parts; Lost or damaged here, with the day the owner was told (E6); late as R6 | Tests: no stock row, count or value changes; late and closed as a lent record is | 12, 17 |
+| R8 | The list and the record's page: tabs Lent and Borrowed; number, who, why, quantities, expected back, days late, status; quick filters that say what they count, search, day range, count and CSV; cards below 600 px; the page's lines with lent, back, closed and still with them, and History | Each row of the interaction table is a browser test; the five states drawn where they differ | 11, 14, 19 |
+| R9 | A paper to travel with the goods and be signed, Goods on loan: number, dates, From and Held by, why, each item, lot, expiry and quantity, the day expected back, a line that the goods stay the organization's property, Handed over by and Received by; no prices; in the holder's document languages. Printed again later it also says what is back and what is still with them (E5) | A document test of each field; Print on the page before and after hand-over; a refused link answers with the readable page | 13 |
+| R10 | It reads right everywhere its need arises: Stock's rows, its place filter and its not-usable line, with lent a part of its own (D3a, #646); the Lot view; Where it stands; Movements (its words, the Reason filter, the find box, the export, the stock card); a lot's page and trace; Stock value; the partner's page and retiring a partner who holds goods; Locations; every place picker; Home; the top bar's search and Recently opened; the Activity log; Numbering; roles; the organization's export and deletion | Each place is a row of the inventory step's list, with its test or its manual check | 4, 11, 18 |
+| R11 | Help, a rules file, the manual checks, three languages, the demo and volume seeds, the timed reads, and a walkthrough journey for goods lent | The full verify passes; the reviews walk the journey | 20, 21, 22, 30 |
+| R12 | The docs: this ADR and its seven amendments, the handoff, the restore runbook's line on how far apart two backups have been (#723, D5a), the glossary's words | The docs' verify passes; the index lists ADR-099 | 1, 22 |
+| R13 | The riders that must ride (D4a): one reader of places for the five screens that read them by hand (#631, #282, #714's 90); the two unchecked places for a record kind in search and Recently opened, and an undo that names what it reverses (#825's 54 and 31); the not-usable line with each part's quantity (#646); what retiring a partner stops, written down (#307's 21) | Each named in the pull request with the commit that did it | 6, 10, 11, 18 |
+| R14 | What may drop, built in this order after everything else, the last the first to drop: Raise and hand over now; the partner's page saying what it holds; the borrowed record's paper; a Home tile, hidden until shown; Edit location's message (#855); place names as links on the screens this branch changes (#853); the value lent, at cost (E9); the bell's notice when a record turns late | Each is built whole or left whole; one left is marked deferred in the as-built, with its issue | 23 to 26 |
+
+Assumptions, confirmed with them:
+
+- **A1.** Ownership never changes in branch 3, so a lent record has
+  no price and no invoice.
+- **A2.** One day expected back a record, not one a line.
+- **A3.** No new permission (below).
+- **A4, as D3a changed it.** Stock with another party is On hand and
+  not usable, under a reason of its own, lent, beside expired, issued
+  to a run and at a place not available. An item may turn Low when
+  lent: it is not there to sell.
+- **A5.** The migrations add tables and a column, and widen the two
+  document-type checks; no movement reason is added.
+- **A6.** A borrowed line names an item, or a few words where it is
+  none.
+- **A7.** The four reasons are fixed; an organization's own list is
+  deferred.
+- **A8.** Planned on 9 December, built on 10 and 11, its reviews and
+  merge on 12 December, the branch's last planned day.
+- **A9.** Branch 4 has its own playback before its build.
+
+Not included:
+
+- **N1.** Sold while lent, a holder who keeps and buys: branch 4, by
+  the piece consignment's "reported sold" uses. Until then, take
+  back, then sell.
+- **N2.** Consignment in, and borrowed goods as stock of another
+  owner.
+- **N3.** Serial numbers: a lent machine is followed by lot or by
+  count.
+- **N4.** Money on a loan: a deposit, a fee, a repair's cost.
+- **N5.** Emails to the holder, and emailing the paper.
+- **N6.** Lent stock counted as Coming.
+- **N7.** A pick list for a hand-over, and a hand-over in parts.
+- **N8.** Reports and a calendar.
+- **N9.** A repair that comes back as another unit.
+- **N10.** The count sheet's list of another party's place: branch 5.
+- **N11.** Marking a site typed by hand as a partner's, such as a
+  contract manufacturer's plant.
+
+### Checked before drafting
+
+Read: the file `scripts/adr-check.mjs` wrote in
+`tmp/adr-099-out-and-back/`, for the areas stock, locations, partners,
+costs, documents, numbering and home (103 open issues, 64 with their
+text and comments); the Deferred lines of those areas' ADRs; ADR-051's
+Watch; and Open decisions. The file was searched for this branch,
+this ADR and its subjects as a trigger, and for the files the branch
+changes. It was not read whole: 21 issues were, the rest by their
+opening and by search, which the as-built says again.
+
+- **Fired, and taken here:**
+  - **ADR-030's site of a partner,** a column nothing used: R1.
+  - **ADR-027's deferred consignment, and ADR-098's N7:** this ADR,
+    branch 4 for consignment itself.
+  - **ADR-036's "events that are absences":** a late record is one,
+    and ADR-085's timer exists to notice it. R14's bell notice.
+  - **#646, #631 with #282 and #714's 90, #825's 54 and 31, and
+    #307's 21:** R13.
+  - **#855 and #853:** R14.
+- **Built right from the start, with no rider:** the Late chip on a
+  record's page as on its list (#479); counts that say what they
+  count (#609); who may, and whom to ask (#510, #851); forms that
+  check themselves (#541); names beside codes (#296); cards below
+  600 px (#159).
+- **Not fired, and left:**
+  - **ADR-093's whole site as a place (#409), its count by place and
+    its filters by who and by partner; ADR-094's lot status;
+    ADR-085's point per location; ADR-073's series per site; ADR-026's
+    partner's page of what was bought and sold (#300).**
+  - **Open decisions, "Counting a shelf":** branch 5.
+  - **Open decisions, "Partner sites collide with our own":** the
+    place made here has no code, so the index it names is not met.
+  - **#702, #703, #704, #707, #709, #711, #697, #852, #504, #164,
+    #705, #828, #699, #641, #640, #611 and #649's 37 and 38:** screens
+    and lines this branch does not change.
+- **Found while checking:**
+  - **Out is taken twice:** Reorder's status and Home's count for out
+    of stock, and the stock card's Out. Returned and Came back are a
+    customer's goods, Send back to a return authorization's site,
+    Ship back a supplier return's, Ship out Inventory's. The plan's
+    title, out and expected back, is no screen's word.
+  - **Value is kept by item or lot, never by place**
+    (`valuation_pools`), so a move to another party's place changes
+    no money.
+  - **A place marked not available cannot be the source of a shipment
+    or a sample** (ADR-042, in the stock service): a close as handed
+    out leaves from such a place, so the rule gains one exception.
+  - **No ISO standard sets a lending workflow.** The references are
+    production systems' practice, ISO 9001's clause 8.5.3 for
+    borrowed goods, and the accounting rule that goods at another
+    party's stay in the owner's inventory until sold.
+
+## Decision — a place that stands for whoever holds the goods (R1, Q3a)
+
+Goods with another party sit at a place of their own in the locations
+tree: a site the application makes, one for each partner the first
+time goods go to them, and one for the organization's own people,
+used when a record names no partner (a show, a sales car). A new
+column on `locations` says which of the two a place is, null for
+every ordinary place, and a partner's place carries `partner_id`,
+ADR-030's column, used for the first time. The place has no code, is
+marked not available, and reads "With" and the partner's name, or
+With our own people.
+
+- **Its stock is the organization's own:** On hand, in Stock value at
+  the same cost, in a lot's trace and in a recall.
+- **It is never usable,** by ADR-042's rule for a place not
+  available: not held for a sale, not offered by Ship from, a pick
+  list or a release, and not counted in Left.
+- **Only a record moves stock in or out of it.** Move, Receive,
+  Correct the count, Count it in, Ship out, Send sample, a run's
+  place, Deliver to and Send back to each refuse it on the server,
+  and no picker offers it. Locations lists these places apart, with
+  no Edit, Retire or Add inside.
+- **The two figures cannot drift:** what the records say is still
+  with a holder, and the stock at that holder's place, are held equal
+  by a test that walks every record (E10).
+
+Open decisions' "What a site is for" warned against a label a query
+filters on. This column is that label for one purpose, decided here:
+the pickers leave such a place out, and the not-usable line reads it.
+
+## Decision — a lent record names items; the lot is chosen when the goods leave (R2, R3, D7a, Q4b)
+
+A lent record has two moments, as a supplier return has. It is
+raised, and nothing moves; then it is handed over, and stock moves to
+the holder's place. The first board drew the lot at the raise. The
+maintainer's reading of it was right: whoever asks for goods knows
+the item, and the warehouse chooses the lot. So:
+
+- **Raising names items and quantities,** with who holds them, why, a
+  contact, the day expected back, their reference and a note. Beside
+  each item it says what is free now. More than that is one amber
+  line, never a refusal, since what is on the shelf on the day of
+  hand-over decides. A raised record holds no stock.
+- **The main way in is the side menu's Lent and borrowed** and its
+  Lend… button. Lend… in a Stock row's Actions and on a lot's page
+  fills the item in; from a lot's page, that lot is proposed first.
+- **Hand over chooses lots and shelves.** From the site chosen, the
+  application proposes each line's lots earliest expiry first, as an
+  order's Ship does (ADR-097), never an expired one. The person may
+  choose by hand, and then an expired lot or a place not available
+  may go: a broken unit leaves quarantine for repair this way.
+- **Hand over is once and whole.** Where less is there than was
+  raised, it is refused at that line, saying how much can go; the
+  record is edited first.
+- **Stock held for a confirmed sale or issued to a run is refused,**
+  by the figures a hand-out and a ship back read (ADR-045, ADR-098):
+  a plain Move into quarantine leaves the orders after it short, and
+  a hand-over must not. The refusal names the item, how many can go
+  and the orders or the run in the way.
+- **Received by** is the name signed on the paper, typed at
+  hand-over and corrected after, as Picked by is (ADR-097).
+- **Raise and hand over now** adds the lot step to the raise dialog
+  and saves both in one transaction. It may drop.
+
+Its statuses are four: To hand over; Lent; Closed, once nothing is
+still with the holder; and Cancelled, only from To hand over. Partly
+back is worked out, a lent record with something back, as an order's
+Partly received is. The record is numbered by a series of its own.
+
+## Decision — take back in parts, and every posting can be undone (R4, E1, E7, E11)
+
+Goods come back on several days, so Take back records each return: for
+each line how many, their condition, Good or Damaged with what is
+wrong, and the shelf, a place not available proposed for Damaged.
+Each lot moves back from the holder's place as a move that names the
+record. Still with them is lent less back less closed, worked out by
+the server.
+
+- **Undo hand-over** puts each lot back on the shelf it left and the
+  record back to To hand over, while nothing is back or closed.
+- **Undo the last take-back** sends that take-back's goods to the
+  holder's place again, so a wrong number is recorded again.
+- **Each undo names the movements it reverses** (#825's 31), never
+  matched by the order of their times.
+- **A save takes the record's row locked first,** so two take-backs
+  sent at once, or a take-back and a close, cannot count the same
+  unit twice.
+
+Both undos are moves between places, so neither changes a value.
+
+## Decision — what will not come back is closed, at the value that left (R5)
+
+A record never stays open on goods that are gone. Close what will not
+come back… asks, for each line's rest, which of two it is:
+
+- **Lost or damaged:** a correction out of the holder's place, its
+  detail Lost or Damaged and its note required, as Correct the count
+  writes one.
+- **Handed out:** a sample out of the holder's place, as Send a
+  sample writes one, its recipient the holder. A show's giveaways are
+  this.
+
+Each names the record, and leaves at its pool's cost (ADR-048).
+Closing needs `stock.adjust`, the right that corrects a count.
+ADR-042 refuses a place not available as the source of a sample; a
+record's close is its one exception, since the goods already left the
+building on a record.
+
+Tried to the cent before it was written, an item without lots, 10
+received at 5.00 and 10 more at 6.00, 4 of them lent:
+
+| Event | Units | Stock value |
+| --- | --- | --- |
+| Both receipts | 20 | 110.00 |
+| 4 handed over | 20 | 110.00 |
+| 1 of them closed as lost, at 5.50 | 19 | 104.50 |
+| The undo | 20 | 110.00 |
+| Or: 10 more received at 7.00 before the undo | 29 | 174.50 |
+| Then the undo | 30 | 180.00 |
+| 3 taken back | 30 | 180.00 |
+
+The undo brings back the value that left, 5.50, not the day's
+average, which would give 180.52 in the last case: 180.00 is what the
+pool holds had nothing gone. A cost set late follows a closed unit as
+it follows any stock that left, and the undo brings back what the
+close took with every correction since, by the rule ADR-098 wrote for
+Undo ship back: with 10 received at no price, 1 closed as lost and
+the cost then set at 5.00, the 1 takes 5.00 of the 50.00, and its
+undo brings 5.00 back.
+
+## Decision — lent is a part of Not usable, each part with its quantity (D3a, #646)
+
+A code's on hand splits into usable and four reasons it is not:
+expired, issued to a run, at a place not available, and lent. Stock
+at a holder's place counts under lent and never under the third. The
+line gives each part's quantity, "37 not usable: 24 expired, 1 at a
+place not available, 12 lent", which #646 asked of it before this
+ADR. The split is worked out when a page reads it, and usable is
+unchanged, so the kept counts' rule keeps its version (ADR-095).
+
+## Decision — expected back, moved with a reason, and late (R6, E2, E8)
+
+A lent record has one day expected back. It is late from the day
+after, counted in the organization's days (ADR-072), and says "3 days
+late" on its list, its card and its own page (#479). Move the day…
+asks for a reason; each change is in History, and the list says how
+often it moved. The list's quick filters are Late and Due back within
+7 days, each saying what it counts, the longest late first. Home's
+panel of what is late counts late records, lent and borrowed, by the
+same read as the list's filter.
+
+## Decision — borrowed goods are a record outside stock (R7, Q2a, E6, E12)
+
+Another party's goods kept here never enter stock: no movement, no On
+hand, no value. ADR-042 decided that what was never the
+organization's stays out of the ledger, and a zero-cost receipt would
+pull an item's average down. A borrowed record says from whom, why
+(to use, to repair or test, to show, other), what, as an item or a
+few words, how many, a lot or serial in words, where it is kept, its
+condition on arrival and the day to give it back. Give back records
+each part going home. Lost or damaged here records what happened and
+the day the owner was told.
+
+That is what ISO 9001's clause 8.5.3 asks for property that belongs
+to a customer or a supplier: it is identified, its condition
+verified, it is kept safe, and its owner is told of a loss or
+damage. Large systems go further and keep such goods as stock of
+another owner at no value; that is deferred with consignment in,
+which has the same shape.
+
+## Decision — a paper that says the goods are still ours (R9, E5)
+
+Goods on loan is the ninth document the renderer draws (ADR-071,
+amended). It carries the record's number and date, From and Held by
+with their addresses and the contact, why, the day expected back,
+each item with its lot, expiry and quantity, one line saying that the
+goods remain the organization's property and are lent, not sold, and
+a signing block for Handed over by and Received by. It has no prices,
+so whoever may see the record may print it. It prints in the holder's
+document languages, a label in each and its value once. Before
+hand-over it lists items alone; after, their lots; and once anything
+is back, Back and Still with you beside each line, so one paper is
+also the holder's statement.
+
+## Decision — two series, and the words (Q1a, D6)
+
+A lent record takes `LN-` and six digits, a borrowed one `BW-` and
+six digits, each a series of its own with no reset (ADR-073,
+amended).
+
+The words are the canvas rows': Lent and borrowed for the page, Lent
+and Borrowed its tabs; Lend…, Raise, Hand over, Take back…, Close
+what will not come back…, Move the day…, and the two undos; To hand
+over, Lent, Partly back, Closed, Cancelled; Held by, Expected back,
+Still with them, Received by; Record borrowed goods… and Give back….
+In Chinese, 借出 and 借入, 交出, 取回, 归还 for what the organization
+gives back, 结清, 改期. Each was chosen against a word the application
+already has: never Out, Returned, Came back, Send back or Ship out;
+never 收回, which revokes an invitation, nor 到期, which is a lot's
+expiry. The glossary takes them with the step that writes the
+messages.
+
+## Decision — no new permission (A3)
+
+Seeing the records is `stock.view`. Raising, changing, cancelling,
+handing over, taking back, moving the day and their undos are
+`stock.move`, whoever moves stock. Closing what will not come back,
+and its undo, are `stock.adjust`. A borrowed record follows the same
+three. A role without a right does not see its control, and the
+nearest line says whom to ask (#851).
+
+## Decision — what may drop, and when (R14, D4a)
+
+R14's parts are built after everything else and before the reviews,
+in the order given. Any not reached when the branch's last planned
+day comes, 12 December 2026, is left whole, and the as-built marks it
+deferred with its issue.
+
+## Decision — branch 4, consignment, on the same model (D2b)
+
+Goods at a retail store are stock at that partner's place, the
+organization's own until sold. Its four moves are the ones production
+systems name: sent to the store with no invoice; reported sold, a
+sale shipped from the store's place and invoiced; returned after a
+sale, credited; and taken back unsold. A lent unit its holder keeps
+and buys is the second move. Branch 4's playback decides the rest and
+amends this ADR.
+
+## Decision — how it behaves
+
+Its boards are the canvas's rows "借出与借入 第一版 · Lent and
+borrowed v1", five of them: the flow and its words, the Lend dialog,
+the record's page with Take back and Close, the list with Home, Stock,
+Movements and a lot's page, and Borrowed with the paper; and "第二版 ·
+v2", one board that corrects v1's second for D7a: the side menu
+first, items at the raise, lots at Hand over.
+
+| Where | You do | What happens | You land | Back |
+| --- | --- | --- | --- | --- |
+| Lent and borrowed, Lent | Press Lend… | The dialog opens, empty | The dialog, focus on Held by | Cancel or Escape: the list, focus on Lend… |
+| A Stock row's Actions, or a lot's page | Lend… | The dialog opens with the item filled in | The dialog, focus on Held by | Cancel: the page and its row |
+| Lend | Press Raise | The record is raised with its number; stock is unchanged; the message says nothing has moved yet | The record's page, focus on its title | The browser's Back: the list |
+| Lend | Ask for more than is free now | One amber line under the quantity; Raise still works | The same dialog | — |
+| Lend | Choose a day already past, a retired partner or an item twice | Refused at its field, nothing saved | The same dialog, focus on that field | — |
+| The record's page, To hand over | Hand over… | The dialog opens, each line's lots and shelves proposed | The dialog, focus on Take from | Cancel or Escape: the page, focus on Hand over… |
+| Hand over | Press Hand over | Each lot moves to the holder's place; the record reads Lent | The record's page | The browser's Back: the list |
+| Hand over | Press Hand over with less on the shelf, or with stock held | Refused at that line, nothing moved; it says how much can go and what to do | The same dialog, focus on that line | — |
+| The record's page, Lent | More, then Undo hand-over | Asks why; each lot goes back on its shelf | The record's page, To hand over | — |
+| The record's page, Lent | Take back… | The dialog opens with each line still with them | The dialog, focus on the first quantity | Cancel or Escape: the page, focus on Take back… |
+| Take back | Press Take back | The goods move to the shelves named; the figures change; at none still with them the record closes | The record's page | — |
+| Take back | Ask for more than is still with them | Refused at its field, saying how many are | The same dialog, focus on that quantity | — |
+| The record's page | More, then Undo the last take-back | Asks why; its goods go back to the holder's place | The record's page, its figures as before | — |
+| The record's page | More, then Close what will not come back… | The dialog asks lost or damaged, or handed out, with a note | The dialog | Cancel or Escape: the page |
+| Close what will not come back | Press Close | The rest leaves stock at its cost; at none still with them the record closes | The record's page | — |
+| The record's page | More, then Move the day… | Asks the new day and why; History gains a line | The record's page, its late chip read again | Cancel: the page |
+| The record's page | Print | The PDF opens in a new tab | The PDF | Close the tab |
+| Lent and borrowed | Press Late | The list shows the late records, the longest first; the address keeps the filter | The list | Back: the list as it was |
+| Lent and borrowed | Open a row | The record's page | The record's page | Back: the list as it was, its scroll and focus on that row |
+| Home's panel of what is late | Open its line for lent records | The list, Late chosen | The list | Back: Home |
+| Lent and borrowed, Borrowed | Press Record borrowed goods… | The dialog opens | The dialog, focus on From | Cancel or Escape: the list |
+| Record borrowed goods | Press Record | The record is saved with its number; stock is unchanged | The borrowed record's page | The browser's Back: the list |
+| A borrowed record's page | Give back… | Asks how many of each line | The dialog | Cancel: the page |
+| A borrowed record's page | More, then Lost or damaged here | Asks how many, what happened and the day the owner was told | The dialog | Cancel: the page |
+| Stock, a code opened | Open a place that reads With… | The record that holds those goods | The record's page | Back: Stock, the row still open |
+
+Each row is a browser test. The five states of the list, the record's
+page and the Hand over dialog are drawn only where they differ from
+the design language's States section; the list's empty state says
+what the page is for and offers Lend….
+
+## Considered and not done
+
+- **Stock that leaves and comes back, a movement out and one in.** It
+  reads simply and is wrong twice: the goods are still owned, so
+  Stock value would fall while they are away, and what comes back
+  would land at another day's cost.
+- **One place for everything lent,** the holders read from the
+  records alone. No picker to guard, but "what does Acme hold" would
+  be a sum over records with nothing in stock to check it against,
+  and a count sheet could not list one holder's goods.
+- **The lot chosen at the raise (D7b).** The first board drew it; it
+  asks the person who knows least about lots to choose one.
+- **One moment only (Q4c).** It loses the paper printed before the
+  goods leave, and the request made before the warehouse acts.
+- **Borrowed goods in stock at no value (Q2b).** It touches value,
+  usable stock and the kept counts, about two more days, and is
+  consignment in's foundation, which December leaves out.
+- **Every record names a partner (Q3b).** A show's organizer would
+  become a partner nobody buys from or sells to.
+- **A new movement reason for lent goods.** A reason's facts sit in
+  about twelve places (#825's 52). A move that names its record says
+  the same, and Movements words it by its action.
+- **Lent inside "at a place not available" (D3b).** A reader would
+  take goods at a customer's for quarantine.
+- **A scheduler outside GitHub for the backups (D5b).** It needs a
+  token kept at a third party, and nobody looks after it from
+  January.
+
+## Deferred — each with what brings it in
+
+- **Sold while lent, and consignment out.** Trigger: branch 4.
+- **Consignment in, and borrowed goods as stock of another owner.**
+  Trigger: borrowed goods that must be moved between shelves, used in
+  a run or counted on a sheet; or the first supplier's goods held and
+  paid for when sold.
+- **Serial numbers.** Trigger: the first lent equipment that must be
+  told apart unit by unit.
+- **An approval before a hand-over, or before a close above a
+  value.** Trigger: an auditor, or a paying customer, asking, as for
+  ADR-093's second person on a large correction.
+- **A right to ask for goods without the right to move stock.**
+  Trigger: the first person without `stock.move` who must raise a
+  record.
+- **Photos of the goods' condition.** Trigger: files that attach to a
+  record.
+- **An organization's own reasons, a default period, and its own
+  terms on the paper.** Trigger: the first one that asks.
+- **Reminders by email, and emailing the paper.** Trigger: an invoice
+  emailed to a customer, which settles mail to a typed address.
+- **Lent stock due back counted as Coming.** Trigger: a buyer who
+  reorders while enough is due back.
+- **A hand-over in parts, and a pick list for it.** Trigger: the
+  first record whose goods leave on two days.
+- **Money on a loan:** a deposit, a fee, a repair's cost added to the
+  item's. Trigger: payables.
+- **A site typed by hand marked as a partner's.** Trigger: the first
+  contract manufacturer whose stock must be told from the
+  organization's own sites.
+- **The holder's statement confirmed at a count.** Trigger: branch
+  5's count sheet.
+- **A scheduler outside GitHub for the scheduled runs (#723).**
+  Trigger: the first real customer's data.
+
+## Consequences
+
+- **A new module, `loans`,** with tables for lent and borrowed
+  records and their lines, take-backs and closes; each carries the
+  organization, so each is in its export and goes with its deletion.
+  Its area label is made with its first step, and this ADR's `areas`
+  gains it in the as-built.
+- **One column on `locations`, and two checks widened,** the
+  numbering's document types in two tables. Each migration is
+  followed by `npm run migrate:all`, then each volume database.
+- **`npm run api` adds routes, a part to a code's figures, a field to
+  a location and two record kinds** to search and Recently opened.
+  The as-built says whether the API revision rises.
+- **The stock service's rule for a place not available gains one
+  exception,** a record's close, and every route that takes a place
+  refuses another party's. `docs/rules/stock.md` takes both, and the
+  new module gets a rules file of its own.
+- **Every write is audited,** a reason and a note out of the payload.
+- **The seeds grow:** the demo gains a lent record late, one partly
+  back, one for repair at a supplier, one with our own people, and a
+  borrowed record; the volume seed gains records and their moves. The
+  list, the record's page and Hand over are timed at large beside two
+  controls, on a quiet Mac, and Stock's and Movements' reads are
+  timed again.
+- **The reviews walk the journey that reads stock, and a new one for
+  goods lent,** named in the brief from the walkthrough skill's list;
+  the cloud review is run once on this branch, for its stock logic.
+- **The build order,** each a commit or a few, the brief's steps: (1)
+  this ADR, its seven amendments, the handoff and the runbook's line;
+  (2) the dependencies; (3) the pictures before; (4) the inventory of
+  every route and picker that takes a place, every reader of the
+  not-usable split, and every place a record kind is listed; (5)
+  another party's place on the server; (6) one reader of places on
+  the client, the pickers and Locations; (7) the tables, the two
+  series, and raising, changing and cancelling; (8) Hand over, its
+  undo and the test that walks every record; (9) Take back and its
+  undo; (10) the close, its undo and the cost's tests; (11) the
+  reads, with `npm run api`; (12) Borrowed on the server; (13) the
+  paper; (14) the list on the client, and Home's panel; (15) Lend,
+  the record's page and Hand over; (16) Take back, Close, Move the
+  day and the undos; (17) Borrowed on the client; (18) everywhere
+  else it reads; (19) the browser tests; (20) the seeds; (21) the
+  timed step; (22) Help, the rules, the glossary, the manual checks
+  and the journey; (23) to (26) what may drop; (27) the pictures
+  after; (28) the maintainer's look; (29) the dependencies again;
+  (30) the reviews; (31) the as-built; (32) the merge and what
+  follows it.
+
+## Amendment (December 2026) — as built (#883)
+
+Built on 9 to 11 December 2026 (Vancouver) on `adr-099-out-and-back`,
+from `main` at 88597ce5, by its brief, versions 1 to 22, in the ignored
+`tmp/adr-099-out-and-back/`: 122 commits and this as-built, pull
+request #883, the last two after CI's burn-in on it. Fifteen migrations, 0102 to 0116, and the API revision
+from 8 to 9 (S14a). The new module `loans` joins this ADR's areas.
+Every decision above stands except where this amendment says
+otherwise. A choice made while building has a letter of its own, S1a
+to S68a; a finding of the first reviews is "review N", of the second
+review "second review N", of the cloud review "cloud review CN"; K1 to
+K34 are what the steps left for the reviews.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and changed | Locations lists the holders' places under With others (S26a). A holder's place is named by its holder in the reader's language wherever the server reads it, Movements, its export, the Lot view's CSV and the refusals among them (review 57, second review 6). "Set apart" and "with a holder" are named once in `usable-stock.ts`, since a reader that meant the first read both and Ship back proposed a holder's pile (reviews 1 and 47) |
+| R2 | Met, and added to | Lend… sits on a place's or a lot's row, never the item's, and keeps that place and that lot as asked for, holding nothing (S18a, S30a). Lend's item list says what is on hand on each row (S33a). A line that History names keeps its item and cannot be removed (S46a, S47a) |
+| R3 | Met, and changed | Take from lists only places that hold the goods, with how much each can hand over, the best chosen (S27a), in three kinds of row (S32a). Stock held for a confirmed sale is said before the button, which stays off (S39a), with order numbers only for a reader who may open orders (S55a). By hand, each line says how much is chosen, and Hand over waits until each adds up (second review 4). A refusal names its line and lot by code, not by its words (review 11). One hand-over takes from one site (S35a) |
+| R4 | Met | Edit can no longer erase an undone step: the parts' keys to their line are `restrict` (0115, review 2) |
+| R5 | Met, and changed | Close offers Lost, Damaged and Handed out. Only Undo close names the movements it reverses, in `reverses_movement_id` (S13a); Undo hand-over and Undo the last take-back are moves back between the same places, which name their record (review 46) |
+| R6 | Met, and added to | Home's panel of what is late counts late lent and borrowed records in two lines; two tiles, Lent and borrowed · Lent and · Borrowed, each opening one filter, are hidden until shown (S1a, S16a) |
+| R7 | Met, and added to | A borrowed record's Edit, Cancel, Move the day, Undo the last give-back and Undo lost or damaged, each asking why (S19a); its list has a Lost or damaged column |
+| R8 | Met, and added to | The list filters by partner; a lent record's History keeps every step that was undone, marked undone, with its undo and why beside it (S29a; 0114, 0116). Edit that changes nothing writes no History (cloud review C1, S62a) |
+| R9 | Met, and changed | The two signing blocks are stacked, as #739's shared piece prints them, where the first board drew them side by side (S44a). A borrowed record has its paper too, Borrowed goods (ADR-071, amended) |
+| R10 | Met | A partner's page lists its open records (S22a). Place names are links where this branch changed a screen (#853) |
+| R11 | Met | Manual checks MC-4601 to MC-4671; the journey `lend`. Timed at large on `foundation_perf_large_099` (S21a), seeded with loans in 173.2 minutes; one read is a known miss, below |
+| R12 | Met | With this amendment |
+| R13 | Met | Each in the pull request: #631, #282, #714, #825, #646 and #307 are "Part of", with #479 and #851 |
+| R14 | Met, none dropped | Raise and hand over now, the partner's page, the borrowed paper, Home's tiles, #855, #853, the value lent at cost and the bell's notice |
+
+### Choices made while building
+
+| Choice | What was chosen |
+| --- | --- |
+| S1a, S15a, S16a | Home: two tiles, Lent and borrowed · Lent and · Borrowed, each opening one filter, hidden until shown, and the late records as two lines of the panel of what is late; a third tile, for To hand over, deferred |
+| S2a | Move to another lot is refused at a holder's place; Start tracking lots puts lent goods in the start lot and writes it onto what the record says left |
+| S3a | One check for a site of the organization's own, on the new column, for every one-site default and Getting started |
+| S4a, S7a | Reorder's opened row names lent stock left out and the first day it is due back, or late back since |
+| S5a | A lot that expires while lent counts as expired, its row linking the record |
+| S6a, S11a | Hand over leaves out a lot that expires before the day expected back, by `shortDated`, ADR-097's one test; a lot whose printed day is that day is proposed |
+| S8a | Where too few lots last, the line is proposed short and the rest chosen by hand |
+| S9a, S26a, S45a, S57a, S61a | The words of the canvas rows v3 to v12 and their notes |
+| S10a, S20a | Each timed round recorded the busiest processes; the editor's Playwright test server was stopped first |
+| S12a | Move the day… shows one amber line for each lot still with the holder that expires before the new day, and never refuses |
+| S13a | `stock_movements.reverses_movement_id`: nullable, never the movement itself, unique where set, written by Undo close alone |
+| S14a | The API revision 9; a record kind a reader does not know is left out of the lookup and Recently opened, and Movements prints its document as text |
+| S17a | The two coverage tests fixed before the steps went on |
+| S18a, S30a | The lot and the place a record was raised from are kept as asked for, hold nothing, and are proposed first at Hand over |
+| S19a | The borrowed record's corrections, each asking why and in History |
+| S21a, S42a | The fresh large volume in a database of its own; one timed round at large after the last fixes |
+| S22a | A partner's page lists its open records, Lent to them and Borrowed from them, up to five each, the late first |
+| S23a, S24a | A holder's place's rules stay in `docs/rules/stock.md`; the export's README names the loans tables |
+| S27a, S32a, S34a | Take from as Ship from: places that hold the goods, a site whole where two places inside it hold some, and By hand only for stock the proposal may not take; the sentence under it, and under Ship from, says first what is listed |
+| S29a, S41a | Nothing undone leaves a lent record's History; an undone hand-over is kept in one table |
+| S33a | Lend's item list shows what is on hand, the empty items last and still chosen |
+| S39a, S55a | Held stock said before Hand over's button, a third reason a line is short; held orders named only to a reader with `orders.view` |
+| S40a | A role that may not see partners keeps its permissions; the picker says so and who can |
+| S44a | The papers' signing blocks stacked |
+| S46a, S47a | A line History names keeps its item; its Remove is off, with the reason beside it |
+| S59a, S64a | Take from's places read ships as a known miss, #882 |
+| S60a | A partner's See all opens All |
+| S62a | A borrowed Edit that changes nothing writes no History |
+| S65a | One person in two organizations stays as ADR-077 deferred it |
+| S67a | The rail's links stand 1 px apart and its headings 4 px under the group above, so every link stays above its foot at 1440 × 900 with Lent and borrowed; a unit test counts the links, 22 at most |
+| S68a | The browser suite builds under the default product name on the Mac as on CI |
+| S25a, S31a, S36a, S37a, S43a, S49a, S53a, S54a | How the work was checked, reviewed and fixed, below |
+| S28a, S35a, S48a, S50a, S52a, S63a, S66a | Left, each with its issue, below |
+
+### Where it differs from the decisions and the boards
+
+- **Each undo naming what it reverses** is Undo close's alone (review
+  46). The two moves back name their record and need no link to a
+  movement; a link for every undo is not built.
+- **Home** has two tiles (S16a), where the board drew one tile with
+  two lines, since a tile opens one filter whose rows are its count.
+- **Close what will not come back…** offers three answers, Lost,
+  Damaged and Handed out, where the board drew two.
+- **Take from** is not the first boards' choice of a site: the rows
+  "借出与借入 第八版 · Lent and borrowed v8" and "第九版 · v9" draw it
+  as built, and "第十版 · v10" stock held for a confirmed sale.
+- **The value lent** is what is still with the holder at today's pool
+  cost, equipment counted, for a reader with `costs.view`.
+- **The bell** tells whoever may move stock, one notice for each kind;
+  the first check after a deploy tells every record already late, once.
+- **A place's link** is named by the place it shows; "Movements at
+  {place}" is its description (review 31).
+- **The canvas rows "借出与借入 第三版 · v3" to "第十二版 · v12"** draw
+  what building and the reviews settled, each beside what came before.
+  A green note beside a board holds its words as built.
+
+### Known limits, each with its home
+
+- **Take from's places read** reads 508 ms at p95 at large, against
+  300, working the proposal out once for each place, 261 statements. It
+  is a known miss (ADR-082): #882, until 12 December 2026, ceiling 600
+  ms. Its fix is one set-based read, as `orders/ship-from.ts` has, the
+  figures still the proposal's.
+- **The lookup by a lent record's number** reads 230 ms at p95 at
+  large, against 300. The time is the close-match pass over orders,
+  lots and items, not the lent records (review 17); a trigram index was
+  tried and gave nothing. Watch: past 250 ms, skip the close pass when
+  the exact pass finds an exact match.
+- **The plan check explains a close-match probe at 0.6,** not the 0.3
+  the service sets, and so under-reports it (#872).
+- **Lend's on-hand read** reads 162 ms at p95 at large, from stock
+  levels, since the kept counts hold no on-hand figure; the list with
+  the value lent 90 ms. Both inside their budgets.
+- **One hand-over takes from one site** (S35a); goods at two sites need
+  a Move first, or two records. Help says so.
+- **Our own people** is one typed field, a name and a place (#871).
+- **A typed description on a line History names** cannot be corrected;
+  the record is cancelled and raised again.
+- **A partner's See all** opens every status: the list's filter holds
+  one (S60a; #873).
+- **Locations' With others rows** are plain text, with no figure and
+  no link, and a holder with nothing now stays listed (S66a; #873).
+- **The rail has room for no more links** at 1440 × 900 under a foot
+  of two lines, 12 px to spare: a 23rd waits for one Settings page
+  (#513), and `client/src/layout/side-nav.test.tsx` counts them.
+- **Hand over's table by hand on a phone** runs off the screen (#880).
+- **A lot's trace** reads "Received by 1 partner" where only the
+  organization's own people received it (#881).
+- **Ship back's held refusal** says to choose another lot, which helps
+  only where it is set apart (#878).
+- **An export's audit record keeps the words typed in its search**
+  (#879).
+- **Migration 0106** checks its key and index on `stock_movements` in
+  the migration itself: harmless at production's size, a `NOT VALID`
+  first at real volume.
+- **The late notices wait while the free web service sleeps,** as every
+  hourly job does.
+- **37 of the branch's 56 foreign keys have no index,** all on small
+  tables: listed on #277.
+
+### The reviews
+
+Five reviews on 10 December, at 1bbe8ba7, found 76, with K1 to K29
+checked: two bugs (Ship back proposing a holder's pile, and Edit
+erasing undone steps), and four majors from the panel on this branch's
+screens. They were fixed in two runs, 48 commits, each with a test that
+failed first. The second review and the cloud review, on 11 December,
+read those fixes: the second found 1 must fix (an item held in full
+read as By hand only), 14 should fix and 14 worth considering, the
+cloud review 6, two of them new (C1 and C4). The last prompt fixed
+them, 36 commits. Filed: #871 to #882. Comments went on seven older
+issues: #277, #308, #622, #697, #706, #851 and #873.
+
+### Checked
+
+- **The full verify passed** after the last commit, on its one retry,
+  in 37.6 minutes: the first run stopped at two Linux WebKit specs
+  whose page never passed the app's logo, and which had passed an hour
+  before on the same code. Server 2,026 end-to-end tests, Chromium 852,
+  the coverage specs 52.
+- **The panel walked** `stock` and `lend`, six walkers, every task
+  finished.
+- **Timed at large,** the Mac quiet and both controls level with step
+  21's: step 21's 99 reads within their budgets; after the last fixes,
+  Hand over's proposal 65 ms, Lend's on-hand list 162, the list 90, a
+  partner's page 15, the lookup 230, and Take from's places 508, the
+  known miss.
+- **The cloud review** takes at most 500 files and 8,000 lines, so it
+  read the fixes' range, 145 files, in a throwaway worktree with the
+  generated files as at the review's commit.
+- **CI's burn-in** on the pull request failed the rail at 1440 × 900 in
+  both colour schemes: Settings' last link 17 px under the foot, which
+  CI's default name takes to two lines. The Mac's runs had passed under
+  the maintainer's shorter name, and failed the same way with the name
+  left empty. The two commits after it (S67a, S68a) were checked on the
+  Mac by the rail's test in both schemes, the layout's unit tests and
+  `scripts/verify.sh --quick`, then by CI.
+
+### How it was built
+
+The building steps, 2 to 29 and 33 to 41, ran about 15 hours by the
+loop's clock, on Opus and Sonnet by the table in `docs/engineering.md`;
+the large seed, 173.2 minutes, was the maintainer's. Steps 37 to 41
+were added while building: 37 to run the whole suites before the
+reviews, 38, 39 and 41 for what the maintainer's two walks of the built
+screens found (S27a to S34a), and 40 for nine browser tests left behind
+the product since steps 11, 15, 23 and 25, which no step's own checks
+ran. The reviews' fixes ran in three prompts. Twice a
+commit went in before its verify passed, each mended at once; a check
+that refuses it waits for the pull request of S38a.

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, gt, isNotNull } from 'drizzle-orm';
 
+import { ERROR_CODES, withCode } from '../../common/error-codes';
 import { isUniqueViolation } from '../../database/errors';
 import { addresses, locations, stockLevels } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -16,6 +17,7 @@ import type { CreateLocationDto } from './dto/create-location.dto';
 import type { Location, SiteAddress } from './dto/location-response.dto';
 import type { SiteAddressDto } from './dto/site-address.dto';
 import type { UpdateLocationDto } from './dto/update-location.dto';
+import { refuseHolderPlaceChange } from './holder-places';
 import { assertAddressable } from './sites';
 
 /** A tree this deep is a data-entry mistake, not a warehouse. */
@@ -57,6 +59,7 @@ export class LocationsService {
    */
   async setAddress(locationId: string, input: SiteAddressDto): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      await refuseHolderPlaceChange(tx, organizationId, [locationId]);
       await assertAddressable(tx, organizationId, locationId);
 
       const fields = {
@@ -109,6 +112,7 @@ export class LocationsService {
    */
   async removeAddress(locationId: string): Promise<void> {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      await refuseHolderPlaceChange(tx, organizationId, [locationId]);
       await assertAddressable(tx, organizationId, locationId);
       await tx
         .delete(addresses)
@@ -124,6 +128,11 @@ export class LocationsService {
 
   async create(input: CreateLocationDto): Promise<Location> {
     if (input.parentId) {
+      // A holder's place holds no other places (ADR-099, R1).
+      const { parentId } = input;
+      await this.tenantDb.transaction((tx, organizationId) =>
+        refuseHolderPlaceChange(tx, organizationId, [parentId]),
+      );
       await this.assertCanBeParent(input.parentId);
 
       // Checked on create as well as on reparent: a chain built downward can
@@ -177,6 +186,12 @@ export class LocationsService {
    */
   async update(locationId: string, input: UpdateLocationDto) {
     await this.tenantDb.transaction(async (tx, organizationId) => {
+      // A holder's place is kept by its records, and holds no other places
+      // (ADR-099, R1): neither the place edited nor its new parent.
+      await refuseHolderPlaceChange(tx, organizationId, [
+        locationId,
+        input.parentId,
+      ]);
       const here = and(
         eq(locations.organizationId, organizationId),
         eq(locations.id, locationId),
@@ -200,7 +215,9 @@ export class LocationsService {
         input.parentId !== existing.parentId
       ) {
         if (input.parentId !== null) {
-          await this.assertCanBeParent(input.parentId);
+          // The place on the screen is the one edited, so a refusal names
+          // the parent chosen (#855).
+          await this.assertCanBeParent(input.parentId, 'chosen');
 
           // The database's check constraint catches a location parented to
           // itself. A → B → A needs walking the chain, which no constraint can
@@ -258,14 +275,19 @@ export class LocationsService {
    * A location that can take children: this organization's — scoped, so a
    * parent in another organization is simply not found (400, as any id in a
    * body) — and holding no stock, since stock sits only at leaves (ADR-024).
+   * On Add inside the parent is the place on the screen; on Edit it is the
+   * one chosen for Inside, which its refusal names (#855).
    */
-  private async assertCanBeParent(parentId: string): Promise<void> {
-    const [parent] = await this.tenantDb.select(
+  private async assertCanBeParent(
+    parentId: string,
+    parent: 'shown' | 'chosen' = 'shown',
+  ): Promise<void> {
+    const [row] = await this.tenantDb.select(
       locations,
       eq(locations.id, parentId),
     );
 
-    if (!parent)
+    if (!row)
       throw new BadRequestException(
         t({
           id: 'locations.unknownParentLocation',
@@ -273,7 +295,15 @@ export class LocationsService {
         }),
       );
 
-    await this.assertHoldsNoStock(parentId);
+    await this.assertHoldsNoStock(
+      parentId,
+      // As Inside lists it, "Shelf 3 (A-01-03)".
+      parent === 'chosen'
+        ? row.code
+          ? `${row.name} (${row.code})`
+          : row.name
+        : null,
+    );
   }
 
   /**
@@ -285,8 +315,14 @@ export class LocationsService {
    * Zero-quantity rows do not block: a shelf that once held something and now
    * holds nothing is a leaf that can gain children. The stock has to move down
    * first, which is a movement with an actor and a reason.
+   *
+   * `chosen` is the parent chosen on Edit, as its refusal names it; null on
+   * Add inside, whose refusal is about the place on the screen (#855).
    */
-  private async assertHoldsNoStock(locationId: string): Promise<void> {
+  private async assertHoldsNoStock(
+    locationId: string,
+    chosen: string | null,
+  ): Promise<void> {
     const [held] = await this.tenantDb.select(
       stockLevels,
       and(
@@ -295,6 +331,21 @@ export class LocationsService {
       ),
     );
 
+    if (held && chosen !== null) {
+      throw new ConflictException(
+        withCode(
+          t(
+            {
+              id: 'locations.parentHoldsStock',
+              defaultMessage:
+                '{name} holds stock, so no location can go inside it. Choose another for Inside, or move its stock to another location first.',
+            },
+            { name: chosen },
+          ),
+          ERROR_CODES.parentHoldsStock,
+        ),
+      );
+    }
     if (held) {
       throw new ConflictException(
         t({
@@ -379,6 +430,7 @@ function locationOf(
     parentId: row.parentId,
     isAvailable: row.isAvailable,
     isActive: row.isActive,
+    holder: row.holder,
     address,
   };
 }

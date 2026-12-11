@@ -1,6 +1,8 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import type { Locale } from '../../common/locales';
 import { notExpired, shortDated } from './not-expired';
+import { placeNameSql } from './place-paths';
 
 /**
  * The rule's two tests, each written once: a lot not expired, notExpired,
@@ -9,6 +11,18 @@ import { notExpired, shortDated } from './not-expired';
  * place picked from reads too (pick-places.ts; ADR-097, S12).
  */
 export const AVAILABLE = sql`loc.is_available`;
+
+/**
+ * A place not available has two uses (review 47), each named once here,
+ * on the place aliased `loc`: goods of ours set apart, a quarantine shelf
+ * or a retention bin (ADR-042), which may still be moved, shipped back to
+ * a supplier or counted; and goods with a holder, at the place that
+ * stands for whoever holds them (ADR-099, R1), which only their record
+ * moves. A holder's place is never available, by the table's check, so a
+ * reader that means set apart reads SET_APART, never `not AVAILABLE`.
+ */
+export const SET_APART = sql`(not loc.is_available and loc.holder is null)`;
+export const WITH_HOLDER = sql`(loc.holder is not null)`;
 
 /**
  * The one rule for usable stock (ADR-085; ADR-093, R20): every figure
@@ -135,6 +149,8 @@ export function usableInLot(
   organizationId: string,
   today: string,
   lotIds: string[],
+  /** The reader's, a holder's place named in it (2nd 27). */
+  locale: Locale | null,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
   const usable = sql`${AVAILABLE} and ${notExpired(today)}`;
@@ -143,7 +159,7 @@ export function usableInLot(
     select
       sl.lot_id,
       sl.location_id,
-      loc.name as location_name,
+      ${placeNameSql(sql.raw('loc'), locale)} as location_name,
       loc.code as location_code,
       loc.is_available,
       sl.quantity,
@@ -185,11 +201,12 @@ export function usableByItem(
 /**
  * On hand per item at every place, split by the one rule (ADR-093, R1):
  * usable, and the not usable by why, expired or issued to a run at a
- * place marked available, or at a place not available (ADR-042). The
- * four add up to on hand. Rows `variant_id, on_hand, usable, expired,
- * issued, unavailable`, for the items in `variants` with stock anywhere;
- * its two halves unioned and grouped by item, never joined, as
- * codeFigures' parts are.
+ * place marked available, at a place not available (ADR-042), or lent,
+ * at a place that stands for a holder (ADR-099, D3a), never under the
+ * third. The five add up to on hand. Rows `variant_id, on_hand, usable,
+ * expired, issued, unavailable, lent`, for the items in `variants` with
+ * stock anywhere; its two halves unioned and grouped by item, never
+ * joined, as codeFigures' parts are.
  */
 export function onHandByUse(
   organizationId: string,
@@ -203,7 +220,8 @@ export function onHandByUse(
       sum(h.usable) as usable,
       sum(h.expired) as expired,
       sum(h.issued) as issued,
-      sum(h.unavailable) as unavailable
+      sum(h.unavailable) as unavailable,
+      sum(h.lent) as lent
     from (
       select
         oh.variant_id,
@@ -211,10 +229,11 @@ export function onHandByUse(
         0::numeric as usable,
         0::numeric as expired,
         0::numeric as issued,
-        oh.unavailable
+        oh.unavailable,
+        oh.lent
       from (${onHandByItem(organizationId, variants)}) oh
       union all
-      select a.variant_id, 0, a.usable, a.expired, a.issued, 0
+      select a.variant_id, 0, a.usable, a.expired, a.issued, 0, 0
       from (${usableByLocation(organizationId, today, variants)}) a
     ) h
     group by h.variant_id
@@ -252,10 +271,13 @@ export function expiredByItem(
 
 /**
  * On hand per item at every place, usable or not, and the part of it at
- * places not available (ADR-042): onHandByUse's first half, and alone
- * what a list sorted by On hand reads (ADR-093, 29a) and what Movements'
- * balance is worked back from (41a). Rows `variant_id, on_hand,
- * unavailable`, for the items in `variants` with stock anywhere.
+ * places not available (ADR-042), less what of that is lent, at a place
+ * that stands for a holder, which is its own part (ADR-099, D3a; such a
+ * place is never available, by its check): onHandByUse's first half, and
+ * alone what a list sorted by On hand reads (ADR-093, 29a) and what
+ * Movements' balance is worked back from (41a). Rows `variant_id,
+ * on_hand, unavailable, lent`, for the items in `variants` with stock
+ * anywhere.
  */
 export function onHandByItem(
   organizationId: string,
@@ -272,8 +294,9 @@ export function onHandByItem(
     select
       s.variant_id,
       sum(s.quantity) as on_hand,
-      coalesce(sum(s.quantity) filter (where not loc.is_available), 0)
-        as unavailable
+      coalesce(sum(s.quantity) filter (where ${SET_APART}), 0)
+        as unavailable,
+      coalesce(sum(s.quantity) filter (where ${WITH_HOLDER}), 0) as lent
     from (
       select sl.variant_id, sl.location_id, sum(sl.quantity) as quantity
       from stock_levels sl

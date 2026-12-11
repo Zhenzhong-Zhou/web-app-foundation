@@ -86,6 +86,18 @@ export interface CandidateQuery extends PickFrom {
    * another (#28).
    */
   preferRunId?: string;
+  /**
+   * A lot left out of the pick, taken already by its caller: a lent
+   * record's lot asked for, proposed first as a lot chosen by hand
+   * (ADR-099, S18a), the rest of its line from the other lots.
+   */
+  exceptLotId?: string;
+  /**
+   * The organization's today, where the caller has it: a lent record's
+   * proposal at each of Take from's places reads it once, never a place
+   * (review 50, 2nd 29). Left out, it is read here.
+   */
+  today?: string;
 }
 
 /**
@@ -170,7 +182,10 @@ async function candidatesOf(
   tx: Tx,
   query: CandidateQuery,
 ): Promise<Picked<{ row: LotCandidate; locationId: string; short: boolean }>> {
-  const scope = candidateScope(query, await todayOf(tx, query.organizationId));
+  const scope = candidateScope(
+    query,
+    query.today ?? (await todayOf(tx, query.organizationId)),
+  );
   // Those taken first, then the short-dated, then the expired: each
   // listed so it is seen, neither taken (ADR-097, R1, 2a).
   const order = sql`expired asc, short_dated asc, preferred desc, expires_at asc nulls last, created_at asc, lot_id asc, place_order asc`;
@@ -294,14 +309,15 @@ export async function allocateFefo(
 /**
  * Stock with no lot, taken place by place in path order (ADR-097, A5):
  * from each place the pick draws on, what it holds, until the quantity is
- * met. For an exact place, the place alone. `shortBy` is what they lack
+ * met. For an exact place, the place alone. Each take with what its place
+ * holds, for a dialog that shows the shelf. `shortBy` is what they lack
  * together, null when they cover it. Read without a lock: a preview's.
  */
 export async function untrackedByPlace(
   tx: Tx,
   query: PickFrom & { variantId: string; quantity: string },
 ): Promise<{
-  takes: { locationId: string; quantity: string }[];
+  takes: { locationId: string; onHand: string; quantity: string }[];
   shortBy: string | null;
 }> {
   return byPlace(tx, query, sql`sl.lot_id is null`, query.quantity);
@@ -462,7 +478,7 @@ async function byPlace(
   lot: SQL,
   quantity: string,
 ): Promise<{
-  takes: { locationId: string; quantity: string }[];
+  takes: { locationId: string; onHand: string; quantity: string }[];
   shortBy: string | null;
 }> {
   const piles = sql`
@@ -475,7 +491,11 @@ async function byPlace(
       and sl.quantity > 0
   `;
 
-  const { rows } = await tx.execute<{ location_id: string; take: string }>(sql`
+  const { rows } = await tx.execute<{
+    location_id: string;
+    on_hand: string;
+    take: string;
+  }>(sql`
     with piles as (${piles}),
     ordered as (
       select
@@ -489,7 +509,8 @@ async function byPlace(
         ) as before
       from piles
     )
-    select location_id, least(quantity, ${quantity}::numeric - before)::text as take
+    select location_id, quantity::text as on_hand,
+      least(quantity, ${quantity}::numeric - before)::text as take
     from ordered
     where ${quantity}::numeric - before > 0
     order by place_order
@@ -508,6 +529,7 @@ async function byPlace(
   return {
     takes: rows.map((row) => ({
       locationId: row.location_id,
+      onHand: row.on_hand,
       quantity: row.take,
     })),
     shortBy: gap.short ? gap.short_by : null,
@@ -671,6 +693,9 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
   const atPlace = query.walk
     ? sql``
     : sql`and sl.location_id = ${query.locationId}::uuid`;
+  const except = query.exceptLotId
+    ? sql`and sl.lot_id <> ${query.exceptLotId}::uuid`
+    : sql``;
 
   return sql`
     select
@@ -685,6 +710,7 @@ function candidateScope(query: CandidateQuery, today: string): SQL {
     where sl.organization_id = ${query.organizationId}::uuid
       and sl.variant_id = ${query.variantId}::uuid
       ${atPlace}
+      ${except}
       and sl.quantity > 0
       ${runFilter}
   `;

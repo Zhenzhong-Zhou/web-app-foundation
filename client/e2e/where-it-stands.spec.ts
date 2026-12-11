@@ -55,7 +55,7 @@ test('the item’s page, arrives from a link: Where it stands first under the ti
   );
   // Its figures: 56 on hand, 6 of them expired; 30 held, 20 free.
   const section = standing(page);
-  await expect(section.getByText('6 not usable: expired')).toBeVisible();
+  await expect(section.getByText('6 not usable: 6 expired')).toBeVisible();
   await expect(section.getByText('20 left · reorder at 100')).toBeVisible();
   await expect(
     section.getByText('50 usable + 0 coming − 30 for orders'),
@@ -393,8 +393,11 @@ test('Where it stands, By place and lot: a place’s whole path where it fits, c
       .locator(`[data-whole="${whole}"]`)
       .first()
       .evaluate((path) => {
-        // The span drawn, then its cut text where it is cut.
-        const box = path.querySelector(':scope > span:not([aria-hidden])')!;
+        // The box drawn, a link to Movements at the place for a reader who
+        // may see stock (#853), then its cut text where it is cut.
+        const box = path.querySelector(
+          ':scope > :is(span, a):not([aria-hidden])',
+        )!;
         const shown = box.querySelector('[aria-hidden="true"]');
         return (shown ?? box).textContent;
       });

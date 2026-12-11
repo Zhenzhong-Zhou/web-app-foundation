@@ -1066,7 +1066,7 @@ export function ShipOrderDialog({
                       {
                         id: 'orders.ship.unlisted',
                         defaultMessage:
-                          '{count, plural, one {# other place holds nothing this order still has to ship, so it is not listed.} other {# other places hold nothing this order still has to ship, so they are not listed.}}',
+                          '{count, plural, one {Only places that hold what this order still has to ship are listed. # other holds none.} other {Only places that hold what this order still has to ship are listed. # others hold none.}}',
                       },
                       { count: unlisted },
                     )}

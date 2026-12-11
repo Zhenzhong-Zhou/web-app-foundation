@@ -50,7 +50,7 @@ import type {
   StockCodeSort,
   StockLotSort,
 } from '../lib/api-names';
-import { itemName as itemNameOf, nameAndCode } from '../lib/format';
+import { itemName as itemNameOf } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { leftFrom } from '../lib/return-focus';
@@ -69,6 +69,8 @@ import { type ListSort, useListSort, withSort } from '../lib/use-list-sort';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
+import { LendDialog } from '../loans/lend-dialog';
+import { ofOurOwn, placeLabel } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { ReceiveLineDialog } from '../orders/receive-line-dialog';
 import { categoryPlaces } from '../products/item-list';
@@ -179,14 +181,19 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   // row opens straight to its lots.
   const seesPlaces = can('locations.view');
   // Asked again by Try again when the read fails (ADR-092's states).
+  // Our own places for every picker; the places that stand for whoever
+  // holds goods lent for the Location filter alone (ADR-099, R1).
   const {
     locations,
+    holderPlaces,
     answered,
     failure: placesFailure,
     retry: retryPlaces,
   } = useLocations(seesPlaces);
   const placesFailed = answered && placesFailure !== null;
   const leaves = leavesOf(locations).filter((location) => location.isActive);
+  // The places the Location filter offers: ours, then those with others.
+  const filterable = [...leaves, ...holderPlaces];
   // The place the address names: taken while the places are read, or
   // could not be, then only if stock can sit there; any other is
   // ignored, as Everywhere.
@@ -194,10 +201,11 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
     seesPlaces &&
     (!answered ||
       placesFailed ||
-      leaves.some((location) => location.id === filters.locationId))
+      filterable.some((location) => location.id === filters.locationId))
       ? filters.locationId
       : '';
-  const place = leaves.find((location) => location.id === locationId) ?? null;
+  const place =
+    filterable.find((location) => location.id === locationId) ?? null;
 
   // In the address, as every list's (#301): the lookup's "Show all" narrows
   // it while open.
@@ -328,6 +336,8 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
   const [movingToLot, setMovingToLot] = useState<Pile | null>(null);
   // Return to supplier… (ADR-098): the pile's lot, or its item.
   const [returning, setReturning] = useState<Pile | null>(null);
+  // Lend… (ADR-099, D7a): the pile's item filled in, its place asked for.
+  const [lending, setLending] = useState<Pile | null>(null);
   const [countingIn, setCountingIn] = useState<CountInItem | null>(null);
   // Count it in… from Receive stock's Found in a count, at its place (R12).
   const [foundAt, setFoundAt] = useState<string | null>(null);
@@ -362,6 +372,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
     onEditLot: setEditingLot,
     onMoveToLot: setMovingToLot,
     onReturnToSupplier: can('orders.update') ? setReturning : undefined,
+    onLend: can('stock.move') ? setLending : undefined,
     onReorder: setReordering,
     onReceive: (variantId) => {
       setReceivingItem(variantId);
@@ -564,6 +575,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
       id="stock-location"
       locations={locations}
       leaves={leaves}
+      holderPlaces={holderPlaces}
       value={answered ? locationId : ''}
       onChange={(next) => setFilters({ locationId: next })}
     />
@@ -847,7 +859,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
           },
           place !== null && {
             id: 'place',
-            label: nameAndCode(place.name, place.code),
+            label: placeLabel(place, intl),
             onRemove: () => setFilters({ locationId: '' }),
           },
         ]}
@@ -856,14 +868,24 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
       {/* One place: what is there, Free and Held the whole item's (20a). */}
       {place && !byLot && (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {intl.formatMessage(
-            {
-              id: 'inventory.stock.oneIntro',
-              defaultMessage:
-                'Showing what is on {place}. Free and Held count every place, since a sale is not held on a shelf.',
-            },
-            { place: place.name },
-          )}
+          {ofOurOwn(place)
+            ? intl.formatMessage(
+                {
+                  id: 'inventory.stock.oneIntro',
+                  defaultMessage:
+                    'Showing what is on {place}. Free and Held count every place, since a sale is not held on a shelf.',
+                },
+                { place: place.name },
+              )
+            : // What is with whoever holds goods lent, never "on" it.
+              intl.formatMessage(
+                {
+                  id: 'inventory.stock.oneIntroHolder',
+                  defaultMessage:
+                    'Showing what is {holder, select, own_people {with our own people} other {with {name}}}. Free and Held count every place, since a sale is not held on a shelf.',
+                },
+                { holder: place.holder ?? 'partner', name: place.name },
+              )}
         </Typography>
       )}
 
@@ -1027,7 +1049,11 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
         open={receiving || (asked && leaves.length > 0)}
         locations={leaves}
         tree={locations}
-        defaultLocationId={locationId}
+        // A place of our own the filter names, never one with others,
+        // where no receipt goes (ADR-099, R1).
+        defaultLocationId={
+          holderPlaces.some((held) => held.id === locationId) ? '' : locationId
+        }
         defaultVariantId={receivingItem ?? ''}
         canSeePartners={can('partners.view')}
         canStartTracking={can('products.update') && can('stock.adjust')}
@@ -1144,6 +1170,18 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
           }}
           canSeePrices={can('orders.view_prices')}
           onClose={() => setReturning(null)}
+        />
+      )}
+
+      {lending && (
+        <LendDialog
+          item={{
+            variantId: lending.variantId,
+            sku: lending.sku,
+            // The row's place, asked for on the record (S30a).
+            placeId: lending.locationId,
+          }}
+          onClose={() => setLending(null)}
         />
       )}
 

@@ -105,10 +105,11 @@ use; the reasons are in the sections named.
   answering then and is deleted about 17 January. Until the database is
   paid for, this comes back every 30 days.
 - **The web service sleeps after 15 minutes without a request,** and the
-  next request waits about a minute while it starts. The seven hourly jobs
+  next request waits about a minute while it starts. The eight hourly jobs
   run inside it (`server/src/main.ts`), so while it sleeps they do not:
-  licence reminders (ADR-064) and low stock notices (ADR-085) arrive late
-  or on the next visit; organization deletions (ADR-070) and account
+  licence reminders (ADR-064), low stock notices (ADR-085) and the bell's
+  notices of a lent or borrowed record turned late (ADR-099, R14) arrive
+  late or on the next visit; organization deletions (ADR-070) and account
   deletions (ADR-069) that have come due complete on the next visit, and
   their reminders go late; released files are purged late (ADR-059), and
   invitations ended 30 days ago are swept late (ADR-077, ADR-078); and the
@@ -411,8 +412,12 @@ saved."; once the static site is back, its version file names another
 build, and the tab loads it at its next page. A rollback takes no
 migration back: the older release runs on the newer schema, which
 ADR-081's rule for migrations (add, never take away, in one deploy) keeps
-working. The next push to `main` that passes CI deploys both forward
-again.
+working. Rolled back past goods with another party (ADR-099), the older
+release reads a place that stands for whoever holds goods lent as a site
+of ours that is not available, and would let stock be moved out of it:
+no one moves stock from a place named for a partner or our own people
+until the deploy goes forward again. The next push to `main` that passes
+CI deploys both forward again.
 
 ## Old files after a deploy (ADR-081)
 
@@ -587,7 +592,7 @@ step 4.
    today, stops answering 30 days later, deleted 14 days after that.
 10. **Resolve the error tracker's reports from the change.** Two groups
     are expected: the old database's connections ending, and, as the
-    health check comes back, the seven hourly jobs failing once with
+    health check comes back, the eight hourly jobs failing once with
     `relation "code_fact_fills" does not exist`, the API having started
     on the new database before the deploy's migrations. Any other
     report, or one later than the count in step 6, is looked into.

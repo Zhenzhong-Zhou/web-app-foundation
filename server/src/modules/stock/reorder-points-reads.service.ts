@@ -17,6 +17,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { recordLots } from '../loans/record-lots';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
 import { openSaleLines } from './availability';
@@ -46,7 +47,7 @@ import {
 import { positionsOf } from './reorder-position';
 import { type ReorderStatus, statusOf } from './reorder-status';
 import type { Tx } from './stock.service';
-import { usableByLocation } from './usable-stock';
+import { onHandByItem, usableByLocation } from './usable-stock';
 
 /** A page of the list unless the caller asks for fewer (ADR-051). */
 const PAGE_SIZE = 50;
@@ -452,9 +453,9 @@ export class ReorderPointsReadsService {
 
   /**
    * An opened row's lines (ADR-085): usable stock by location, with what
-   * was left out as expired or issued to a run; each purchase and run
-   * still coming, a purchase late once its day has passed; each sale still
-   * needing it; and each draft. Read by the rules positionsOf adds up, so
+   * was left out as expired, issued to a run or lent (ADR-099, S4a); each
+   * purchase and run still coming, a purchase late once its day has
+   * passed; each sale still needing it; and each draft. Read by the rules positionsOf adds up, so
    * the lines make the row's figures, and the point itself, for Edit. An
    * item with no point is not found, as another organization's is, which
    * is how the dialog knows to add one.
@@ -504,6 +505,31 @@ export class ReorderPointsReadsService {
       `);
       const [anywhere] = usable.rows;
 
+      // Lent, left out too and named (ADR-099, S4a, S7a): what is at the
+      // holders' places, by the figure the row reads (review 55), from
+      // onHandByItem, the half of onHandByUse that holds it, never the
+      // usable half this read has just worked out (C5); and the first day
+      // a record lent still holding some is expected back.
+      const {
+        rows: [lent],
+      } = await tx.execute<{ lent: string; first_due_back: string | null }>(
+        sql`
+          select ${quantity(sql`coalesce((
+              select h.lent
+              from (${onHandByItem(organizationId, sql`(${item})`)}) h
+            ), 0)`)} as lent,
+            (
+              select min(r.expected_back)::text
+              from lent_records r
+              cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+              where r.organization_id = ${org}
+                and r.status = 'lent'
+                and x.variant_id = ${item}
+                and x.still > 0
+            ) as first_due_back
+        `,
+      );
+
       // Line by line, as Where it stands lists them (code-lines.ts).
       const coming = await tx.execute<ComingRow>(sql`
         select
@@ -552,6 +578,9 @@ export class ReorderPointsReadsService {
           : [],
         expired: anywhere?.expired_in_all ?? '0.0000',
         issued: anywhere?.issued_in_all ?? '0.0000',
+        lent: lent.lent,
+        lentFirstDueBack: lent.first_due_back,
+        lentLate: !!lent.first_due_back && lent.first_due_back < today,
         coming: coming.rows.map((row): ComingSupply => ({
           kind: row.kind,
           id: row.id,

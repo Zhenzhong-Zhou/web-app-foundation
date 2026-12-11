@@ -182,6 +182,29 @@ the tenth the position says. At small an organization ends the year with
 about 53 returns (about 26 shipped back, 18 of them answered), at large
 about 530.
 
+Goods with another party (ADR-099, R11): at the year's end, after the
+supplier returns, 80 lent records at small (800 at large) and 16 borrowed
+(160), by position and never from the random source, so the year before
+it is the year it was. A lent record has one to four lines of goods that
+are free and not expired, 2 to 12 of each, never more than a quarter of
+what an item has free in all; a holder is a customer, one in six a
+supplier for repair with its ticket, one in six our own people. Of every
+ten, one is left to hand over, two are lent, one lent with its day moved,
+one partly back, three closed by taking everything back, one closed with a
+part lost, damaged or handed out, and one cancelled; the first to hand over
+has 8 lines, for Hand over's proposal, and the first partly back 6, for the
+record's page, named in the manifest's `loans` with the site and a borrowed
+record partly given back. Of every ten borrowed records, three are
+borrowed, one has its day moved, one is partly given back, three are given
+back whole, one is given back but for a part lost or damaged here and one
+is cancelled. Written all today, since no route takes a day past, they are
+dated afterwards (`dateLoans`): every third record with a holder is late by
+1 to 45 days (10 of 32 lent, 2 of 7 borrowed at small), and records are
+raised across the year, the open ones in the last two months. A step the
+server refuses is counted and left, as a person's would be: none at small.
+A volume seeded before 9 December 2026 has no loans and no `loans` in its
+manifest; reseed it.
+
 A pool that has had many late costs (ADR-098, R4; #693), last of all: the
 good `LATE-0001`, 600 received with no price, so its stock waits for a cost;
 a shipment of 5 that a void could reverse, a shipment of 5 with a return
@@ -342,7 +365,14 @@ weekly run is set for 11:53 UTC, the same day in Vancouver. The summary lists
 each known miss under the budgets, with its issue, its date and its ceiling,
 whether this run met it or not. On CI, the median is what meets it or not.
 
-None today.
+One today: Take from's places, `GET /lent-records/:id/hand-over/places`:
+issue #882, until 12 December 2026, ceiling 600 ms. It runs Hand over's whole
+proposal again at each place that holds some of the record, 261
+statements for the eight-line record at large, and measured 508 ms on
+its first timing, one round at large on 11 December 2026 (ADR-099's
+S42a). Its fix is one set-based read, as Ship from's places are read
+(`orders/ship-from.ts`), its figures still the proposal's own, due before
+branch 4's build starts.
 
 Home's, #276, the second, ended with Home's redesign, ADR-091: Home reads
 each tile's count and no rows, its own reads in one transaction, where it

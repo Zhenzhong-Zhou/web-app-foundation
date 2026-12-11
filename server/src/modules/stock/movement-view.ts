@@ -18,6 +18,7 @@ import type { Locale } from '../../common/locales';
 import { detailOf } from '../../common/movement-reasons';
 import { notInThisList, type SortOrder } from '../../common/sorted-page';
 import {
+  lentRecords,
   locations,
   lots,
   type MovementReason,
@@ -41,7 +42,7 @@ import type {
 } from './dto/stock-response.dto';
 import { codeThen } from './former-codes';
 import { namesIn } from './item-name';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import type { Tx } from './stock.service';
 import { onHandByItem } from './usable-stock';
 
@@ -110,9 +111,15 @@ export function cardOf(query: ListMovementsDto): MovementCard {
   const oneCode = Boolean(query.variantId || query.lotId);
   return {
     oneCode,
-    inOut: oneCode || Boolean(query.orderId || query.supplierReturnId),
+    inOut:
+      oneCode ||
+      Boolean(query.orderId || query.supplierReturnId || query.lentRecordId),
     balance:
-      oneCode && !query.reason && !query.orderId && !query.supplierReturnId,
+      oneCode &&
+      !query.reason &&
+      !query.orderId &&
+      !query.supplierReturnId &&
+      !query.lentRecordId,
   };
 }
 
@@ -234,6 +241,11 @@ export async function movementPage(
   query: ListMovementsDto,
   locale: Locale | null,
   sight: MovementSight,
+  /**
+   * The language a holder's place is named in (review 57): the reader's,
+   * where `locale` is null for a CSV's base item names.
+   */
+  placeLocale: Locale | null = locale,
 ): Promise<MovementPage> {
   const limit = query.limit ?? 50;
   const order = query.order ?? 'desc';
@@ -264,6 +276,7 @@ export async function movementPage(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
+    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     ...instantRange(stockMovements.createdAt, query),
   ].filter((filter): filter is SQL => filter !== undefined);
@@ -317,10 +330,10 @@ export async function movementPage(
       referenceType: movement.referenceType,
       referenceId: movement.referenceId,
       fromLocationId: movement.fromLocationId,
-      fromLocationName: from.name,
+      fromLocationName: placeNameSql(sql.raw('"from_location"'), placeLocale),
       fromLocationCode: from.code,
       toLocationId: movement.toLocationId,
-      toLocationName: to.name,
+      toLocationName: placeNameSql(sql.raw('"to_location"'), placeLocale),
       toLocationCode: to.code,
       lotId: movement.lotId,
       lotCode: lots.code,
@@ -652,6 +665,7 @@ async function periodOf(
     query.supplierReturnId
       ? ofSupplierReturn(query.supplierReturnId)
       : undefined,
+    query.lentRecordId ? ofLentRecord(query.lentRecordId) : undefined,
     query.reason ? eq(stockMovements.reason, query.reason) : undefined,
     query.from
       ? gte(stockMovements.createdAt, new Date(query.from))
@@ -752,11 +766,24 @@ function ofSupplierReturn(supplierReturnId: string): SQL {
 }
 
 /**
+ * A lent record's movements (ADR-099, R10): its hand-over, take-backs,
+ * closes and each undo, every one naming the record as its reference
+ * (loans), by the movements' reference index. The organization is the
+ * list's own first condition.
+ */
+function ofLentRecord(lentRecordId: string): SQL {
+  return sql`(${stockMovements.referenceType} = 'lent_record'
+    and ${stockMovements.referenceId} = ${lentRecordId}::uuid)`;
+}
+
+/**
  * The document each movement was for, by the movement's id (55a), for the
  * page's alone: a purchase order received on, a sale shipped on (by its
  * shipment) or returned on (by its return), a supplier return shipped
- * back or undone (ADR-098, R8), or a run. An order or a supplier return
- * only for a reader with orders.view, a run with production.view. Every
+ * back or undone (ADR-098, R8), a lent record handed over, taken back
+ * or closed on (ADR-099, R10), or a run. An order or a supplier return
+ * only for a reader with orders.view, a run with production.view; a lent
+ * record for every reader of Movements, seen with stock.view (A3). Every
  * join names the organization (ADR-003).
  */
 async function documentsOf(
@@ -765,9 +792,7 @@ async function documentsOf(
   movementIds: string[],
   sight: MovementSight,
 ): Promise<Map<string, MovementDocument>> {
-  if (movementIds.length === 0 || (!sight.orders && !sight.runs)) {
-    return new Map();
-  }
+  if (movementIds.length === 0) return new Map();
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
     id: string;
@@ -777,6 +802,8 @@ async function documentsOf(
     run_reference: string | null;
     supplier_return_id: string | null;
     supplier_return_number: string | null;
+    lent_record_id: string | null;
+    lent_record_number: string | null;
   }>(sql`
     select m.id,
       coalesce(po.id, so.id, ro.id) as order_id,
@@ -784,7 +811,9 @@ async function documentsOf(
       run.id as run_id,
       run.reference as run_reference,
       sr.id as supplier_return_id,
-      sr.number as supplier_return_number
+      sr.number as supplier_return_number,
+      lr.id as lent_record_id,
+      lr.number as lent_record_number
     from stock_movements m
     left join orders po
       on m.reference_type = 'purchase_order'
@@ -812,6 +841,10 @@ async function documentsOf(
       on m.reference_type = 'supplier_return'
       and sr.id = m.reference_id
       and sr.organization_id = ${org}
+    left join lent_records lr
+      on m.reference_type = 'lent_record'
+      and lr.id = m.reference_id
+      and lr.organization_id = ${org}
     where m.organization_id = ${org}
       and m.id in (${sql.join(
         movementIds.map((id) => sql`${id}::uuid`),
@@ -833,6 +866,12 @@ async function documentsOf(
         id: row.supplier_return_id,
         number: row.supplier_return_number,
       });
+    } else if (row.lent_record_id) {
+      documents.set(row.id, {
+        kind: 'lentRecord',
+        id: row.lent_record_id,
+        number: row.lent_record_number,
+      });
     } else if (sight.runs && row.run_id) {
       documents.set(row.id, {
         kind: 'run',
@@ -850,10 +889,11 @@ async function documentsOf(
  * came from (ADR-094, R11), which only these two may carry, checked
  * against this organization when it was (ADR-042; `referenceFor`); or the
  * supplier a supplier return's ship back went to, and its undo came back
- * from, read through the return its movement names (ADR-098, R8). Each
- * with the end of From → to it is (`endOf`). For the page's rows alone,
- * and only for a reader with partners.view. A movement with no partner
- * recorded has none here.
+ * from, read through the return its movement names (ADR-098, R8); or, for
+ * goods lent and closed as handed out, a sample naming its lent record,
+ * the record's holder (ADR-099, R5, F54). Each with the end of From → to
+ * it is (`endOf`). For the page's rows alone, and only for a reader with
+ * partners.view. A movement with no partner recorded has none here.
  */
 async function recipientsOf(
   tx: Tx,
@@ -869,7 +909,8 @@ async function recipientsOf(
   const named = rows.filter(
     (row) =>
       (row.referenceType === 'partner' ||
-        row.referenceType === 'supplier_return') &&
+        row.referenceType === 'supplier_return' ||
+        (row.referenceType === 'lent_record' && row.reason === 'sample')) &&
       row.referenceId !== null,
   );
   if (!sight.partners || named.length === 0) return new Map();
@@ -883,6 +924,7 @@ async function recipientsOf(
   ];
   const samples = ids('partner');
   const returns = ids('supplier_return');
+  const records = ids('lent_record');
   const found = samples.length
     ? await tx
         .select({ id: partners.id, name: partners.name })
@@ -916,6 +958,28 @@ async function recipientsOf(
           ),
         )
     : [];
+  const holders = records.length
+    ? await tx
+        .select({
+          recordId: lentRecords.id,
+          id: partners.id,
+          name: partners.name,
+        })
+        .from(lentRecords)
+        .innerJoin(
+          partners,
+          and(
+            eq(partners.id, lentRecords.partnerId),
+            eq(partners.organizationId, organizationId),
+          ),
+        )
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            inArray(lentRecords.id, records),
+          ),
+        )
+    : [];
   const byReference = new Map<string, { id: string; name: string }>([
     ...found.map(
       (partner) =>
@@ -929,6 +993,13 @@ async function recipientsOf(
         [
           `supplier_return:${supplier.returnId}`,
           { id: supplier.id, name: supplier.name },
+        ] as const,
+    ),
+    ...holders.map(
+      (holder) =>
+        [
+          `lent_record:${holder.recordId}`,
+          { id: holder.id, name: holder.name },
         ] as const,
     ),
   ]);

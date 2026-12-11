@@ -30,6 +30,17 @@ export const LOCATION_TYPES = [
 export type LocationType = (typeof LOCATION_TYPES)[number];
 
 /**
+ * Whose hands a place stands for (ADR-099, R1): a partner's, the goods
+ * lent to them, or the organization's own people's, goods at a show or
+ * on the road with no partner. The application makes such a place, a
+ * site with no code and not available, the first time goods go there;
+ * null for every place a person made.
+ */
+export const LOCATION_HOLDERS = ['partner', 'own_people'] as const;
+
+export type LocationHolder = (typeof LOCATION_HOLDERS)[number];
+
+/**
  * One table for warehouses, zones, aisles, shelves, and bins. They need the
  * same things — a name, a parent, a status — and separate tables would force
  * `stock.location_id` to reference one of several, which is the problem
@@ -78,6 +89,15 @@ export const locations = pgTable(
     }),
 
     /**
+     * Set when this place stands for whoever holds goods lent on a record
+     * (ADR-099): a partner's, with `partner_id`, or our own people's. Its
+     * stock is still ours, On hand and in Stock value, and never usable;
+     * only a record moves stock into or out of it. Null for every place a
+     * person made, a contract manufacturer's site among them (ADR-030).
+     */
+    holder: text('holder').$type<LocationHolder>(),
+
+    /**
      * False for Quarantine, Returns, and WIP.
      *
      * Those are locations, not a status on the stock row: a status does not
@@ -112,6 +132,33 @@ export const locations = pgTable(
       'locations_partner_is_site_check',
       sql`${t.partnerId} is null or ${t.type} = 'site'`,
     ),
+
+    check(
+      'locations_holder_check',
+      sql`${t.holder} is null or ${t.holder} in ('partner', 'own_people')`,
+    ),
+    /**
+     * A holder's place is a site of its own, never a place inside one, and
+     * not available, so the one rule for usable stock never counts it
+     * (ADR-099, R1); a partner's names the partner, our own people's none.
+     */
+    check(
+      'locations_holder_is_site_check',
+      sql`${t.holder} is null or (${t.type} = 'site' and not ${t.isAvailable})`,
+    ),
+    check(
+      'locations_holder_partner_check',
+      sql`${t.holder} is null or (${t.holder} = 'partner') = (${t.partnerId} is not null)`,
+    ),
+
+    // One place a partner, and one for our own people (ADR-099, R1): two
+    // records lent to Acme are two records at one place.
+    uniqueIndex('locations_org_partner_holder_key')
+      .on(t.organizationId, t.partnerId)
+      .where(sql`${t.holder} = 'partner'`),
+    uniqueIndex('locations_org_own_people_holder_key')
+      .on(t.organizationId)
+      .where(sql`${t.holder} = 'own_people'`),
 
     // Codes are unique within their parent: Bin 5 in two different aisles is
     // two bins, and printing "5" on both labels is normal.

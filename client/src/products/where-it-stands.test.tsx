@@ -11,6 +11,7 @@ import type {
 } from '../api/types.gen';
 import { organizationToday } from '../lib/time-zone';
 import { movement } from '../test/factories';
+import { HOLDER_PLACES } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { WhereItStands } from './where-it-stands';
@@ -37,6 +38,7 @@ function standing(over: Partial<CodeStanding> = {}): CodeStanding {
     expired: '8.0000',
     issued: '0.0000',
     unavailable: '4.0000',
+    lent: '0.0000',
     held: '70.0000',
     free: '0.0000',
     stillNeeded: '90.0000',
@@ -142,7 +144,9 @@ describe('Where it stands (ADR-093, R8)', () => {
     );
 
     expect(
-      screen.getByText('12 not usable: expired and at a place not available'),
+      screen.getByText(
+        '12 not usable: 8 expired and 4 at a place not available',
+      ),
     ).toBeVisible();
     expect(screen.getByText('20 short: orders want 90')).toBeVisible();
     expect(
@@ -183,7 +187,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       ['stock.view'],
     );
     expect(
-      await screen.findByText('4 not usable: at a place not available'),
+      await screen.findByText('4 not usable: 4 at a place not available'),
     ).toBeVisible();
     expect(screen.queryByText(WAY_OUT)).not.toBeInTheDocument();
   });
@@ -254,6 +258,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       quantity: '70.0000',
       emptiedOn: null,
       issuedToRun: null,
+      lentOn: [],
     };
     renderStanding(
       [
@@ -299,8 +304,148 @@ describe('Where it stands (ADR-093, R8)', () => {
     expect(screen.getByText('Supplier’s lot SUP-88')).toBeVisible();
   });
 
+  // What moved on a lot's shelf, in one tap from By place and lot (#853):
+  // the place's name a link to Movements at it, every item's, with Back.
+  it('makes each place under By place and lot a link to Movements at that place (#853)', async () => {
+    const user = userEvent.setup();
+    renderStanding(
+      [
+        standing({
+          places: [
+            {
+              locationId: 'loc-1',
+              locationName: 'Shelf 1-A',
+              locationCode: '1A',
+              locationPath: ['Richmond', 'Ambient', 'Aisle 1'],
+              isAvailable: true,
+              onHand: '70.0000',
+              lots: [
+                {
+                  id: 'pile-1',
+                  variantId: 'variant-1',
+                  sku: 'ELDER-250',
+                  productName: 'Elderberry syrup',
+                  variantName: '250 ml',
+                  unitOfMeasure: 'each',
+                  locationId: 'loc-1',
+                  locationName: 'Shelf 1-A',
+                  locationCode: '1A',
+                  lotId: 'lot-1',
+                  lotCode: 'L-1',
+                  lotExpiresAt: null,
+                  lotExpiry: 'none',
+                  lotIsAssigned: false,
+                  lotSupplierLot: null,
+                  lotFormerCode: null,
+                  quantity: '70.0000',
+                  emptiedOn: null,
+                  issuedToRun: null,
+                  lentOn: [],
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+      ['stock.view', 'locations.view'],
+    );
+
+    const shelf = await screen.findByRole('link', {
+      name: 'Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
+    });
+    // Named by what it shows, described by where it leads (K28).
+    expect(shelf).toHaveAccessibleDescription(
+      'Movements at Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
+    );
+    await user.click(shelf);
+    expect(
+      await screen.findByText('/movements?locationId=loc-1 with Back'),
+    ).toBeVisible();
+  });
+
   // Review 3, 115: why no place is named, once a page, in the first card
   // with stock, never for a reader who may see places.
+  // ADR-099, D3a, R10, S5a; #646: lent a part of its own with each part's
+  // quantity, and a pile with a holder read as theirs, with no actions.
+  it('says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first', async () => {
+    renderStanding(
+      [
+        standing({
+          onHand: '98.0000',
+          notUsable: '28.0000',
+          expired: '8.0000',
+          unavailable: '4.0000',
+          lent: '16.0000',
+          places: [
+            {
+              locationId: 'held-acme',
+              locationName: 'Acme Retail',
+              locationCode: null,
+              locationPath: [],
+              isAvailable: false,
+              onHand: '16.0000',
+              lots: [
+                {
+                  id: 'pile-9',
+                  variantId: 'variant-1',
+                  sku: 'ELDER-250',
+                  productName: 'Elderberry syrup',
+                  variantName: '250 ml',
+                  unitOfMeasure: 'each',
+                  locationId: 'held-acme',
+                  locationName: 'Acme Retail',
+                  locationCode: null,
+                  lotId: 'lot-9',
+                  lotCode: 'EB-2409',
+                  lotExpiresAt: '2026-11-01',
+                  lotExpiry: 'date',
+                  lotIsAssigned: false,
+                  lotSupplierLot: null,
+                  lotFormerCode: null,
+                  quantity: '16.0000',
+                  emptiedOn: null,
+                  issuedToRun: null,
+                  lentOn: [
+                    {
+                      lentRecordId: 'record-12',
+                      number: 'LN-000012',
+                      partnerId: 'partner-acme',
+                      holderName: 'Acme Retail',
+                      expectedBack: '2026-12-14',
+                      quantity: '16.0000',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+      ['stock.view', 'stock.move', 'locations.view'],
+    );
+
+    expect(
+      await screen.findByText(
+        '28 not usable: 8 expired, 4 at a place not available and 16 lent',
+      ),
+    ).toBeVisible();
+    const row = screen
+      .getByRole('link', { name: 'EB-2409' })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText('With Acme Retail')).toBeVisible();
+    // On the Lent on line alone: Take it back on … first names it
+    // beside it, never a second link to it (2nd 22).
+    expect(
+      within(row).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/record-12');
+    expect(within(row).getByText(/^Take it back on/)).toHaveTextContent(
+      'Take it back on LN-000012 first',
+    );
+    expect(
+      within(row).queryByRole('button', { name: /^Actions/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('says once why places are hidden, for a reader without locations.view', async () => {
     const lots = [
       {
@@ -392,6 +537,9 @@ describe('Where it stands (ADR-093, R8)', () => {
       usable: [],
       expired: '0.0000',
       issued: '0.0000',
+      lent: '0.0000',
+      lentFirstDueBack: null,
+      lentLate: false,
       coming: [],
       stillNeeded: [],
     };
@@ -460,6 +608,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       parentId: null,
       isAvailable: true,
       isActive: true,
+      holder: null,
       address: null,
     });
     server.use(
@@ -468,6 +617,7 @@ describe('Where it stands (ADR-093, R8)', () => {
         return HttpResponse.json([
           leaf('loc-1', 'Shelf A'),
           leaf('loc-2', 'Shelf B'),
+          ...HOLDER_PLACES,
         ]);
       }),
     );
@@ -503,6 +653,7 @@ describe('Where it stands (ADR-093, R8)', () => {
                   quantity: '70.0000',
                   emptiedOn: null,
                   issuedToRun: null,
+                  lentOn: [],
                 },
               ],
             },
@@ -550,6 +701,10 @@ describe('Where it stands (ADR-093, R8)', () => {
     expect(
       await screen.findByRole('option', { name: 'Shelf B' }),
     ).toBeInTheDocument();
+    // Never a place that stands for whoever holds goods lent (ADR-099, R1).
+    expect(
+      screen.queryByRole('option', { name: /Acme Retail|Our own people/ }),
+    ).toBeNull();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', {

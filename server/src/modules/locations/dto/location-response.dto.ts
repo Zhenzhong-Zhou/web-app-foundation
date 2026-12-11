@@ -1,3 +1,10 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+import {
+  LOCATION_HOLDERS,
+  type LocationHolder,
+} from '../../../database/schema';
+
 /** A site's address (ADR-071): where goods are delivered and sent back. */
 export class SiteAddress {
   line1!: string;
@@ -25,6 +32,14 @@ export class Location {
   /** Whether its stock can be promised (ADR-042). */
   isAvailable!: boolean;
   isActive!: boolean;
+  /**
+   * Whose hands it stands for, a partner's or our own people's, for a
+   * place a lent record made; null for every place a person made
+   * (ADR-099, R1). Such a place is a site, not available, with no code;
+   * no picker offers it, and only its records move stock in or out.
+   */
+  @ApiProperty({ enum: LOCATION_HOLDERS, nullable: true })
+  holder!: LocationHolder | null;
   /** A site's address, or null: only a site has one (ADR-071). */
   address!: SiteAddress | null;
 }

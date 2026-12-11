@@ -27,6 +27,7 @@ import {
 } from 'react-router-dom';
 
 import type {
+  LotLentOn,
   LotMatch,
   LotRecipient,
   LotSentBack,
@@ -64,6 +65,10 @@ import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
+import { LendDialog } from '../loans/lend-dialog';
+import { withHolder } from '../loans/lent-on';
+import { LentOnLine } from '../loans/lent-on-line';
+import { lendWord } from '../loans/words';
 import { displayWithUnit } from '../products/units';
 import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
 import { wantsReturnToSupplier } from '../supplier-returns/to-return-to-supplier';
@@ -74,6 +79,7 @@ import { lotExpiryPart } from './lot-expiry';
 import { FormerCodeLine, SupplierLotLine } from './lot-marks';
 import { useMenuWords } from './menu-words';
 import { inSentence, reasonDetailLabel } from './movement-reasons';
+import { MovementsAt } from './movements-at';
 import { movementsPath } from './movements-path';
 import { PlacesHidden } from './places-hidden';
 import { placeName } from './stock-places';
@@ -284,6 +290,8 @@ export function LotTracePage() {
   // Return to supplier… (ADR-098; the second board's ways in), focused
   // when an expired lot's "send it back to its supplier" led here (R9).
   const [returning, setReturning] = useState(false);
+  // Lend… (ADR-099, D7a): the lot's item filled in, the lot asked for (S18a).
+  const [lending, setLending] = useState(false);
   const returnButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const askedForReturn = wantsReturnToSupplier(location.state);
@@ -358,6 +366,14 @@ export function LotTracePage() {
                     id: 'supplierReturns.returnToSupplier',
                     defaultMessage: 'Return to supplier…',
                   })}
+                </Button>
+              )}
+              {can('stock.move') && (
+                <Button
+                  variant="outlined"
+                  onClick={openDialog(() => setLending(true))}
+                >
+                  {lendWord()}
                 </Button>
               )}
               {can('stock.move') && (
@@ -480,21 +496,37 @@ export function LotTracePage() {
               }),
             ]}
             rows={trace.balances.map((row) => [
-              <>
-                {/* Its whole path, its warehouse first (#639). */}
-                {placeName(row)}
-                {!row.isAvailable && (
-                  <Chip
-                    label={intl.formatMessage({
-                      id: 'locations.notAvailable',
-                      defaultMessage: 'Not available',
-                    })}
-                    size="small"
-                    variant="outlined"
-                    sx={{ ml: 1 }}
-                  />
-                )}
-              </>,
+              row.lentOn.length > 0 ? (
+                // With a holder: who holds it, its records and whom to
+                // call, for a recall (ADR-099, R10).
+                <LentHere key={row.locationId} records={row.lentOn} />
+              ) : (
+                <>
+                  {/* Its whole path, its warehouse first (#639), a link
+                      to everything that moved there (#853). */}
+                  {can('stock.view') ? (
+                    <MovementsAt
+                      locationId={row.locationId}
+                      place={placeName(row)}
+                    >
+                      {placeName(row)}
+                    </MovementsAt>
+                  ) : (
+                    placeName(row)
+                  )}
+                  {!row.isAvailable && (
+                    <Chip
+                      label={intl.formatMessage({
+                        id: 'locations.notAvailable',
+                        defaultMessage: 'Not available',
+                      })}
+                      size="small"
+                      variant="outlined"
+                      sx={{ ml: 1 }}
+                    />
+                  )}
+                </>
+              ),
               displayWithUnit(row.quantity, trace.lot.unitOfMeasure, intl),
             ])}
             alignRight={[1]}
@@ -676,6 +708,17 @@ export function LotTracePage() {
         onItsPage
       />
 
+      {lending && (
+        <LendDialog
+          item={{
+            variantId: trace.lot.variantId,
+            sku: trace.lot.sku,
+            lot: { id: trace.lot.id, code: trace.lot.code },
+          }}
+          onClose={() => setLending(false)}
+        />
+      )}
+
       {returning && (
         <ReturnToSupplierLauncher
           item={{
@@ -698,6 +741,38 @@ export function LotTracePage() {
  * Every code the lot had before its code was corrected, newest first:
  * until when, who corrected it and why (ADR-094 amended, R8, R9, E2a).
  */
+/**
+ * A place that stands for a holder, as a recall reads it (ADR-099, R10):
+ * "With Acme Retail", each record it is lent on a link, and whom to call
+ * on each, as the record keeps it.
+ */
+function LentHere({ records }: { records: LotLentOn[] }) {
+  const intl = useIntl();
+  return (
+    <Stack sx={{ minWidth: 0 }}>
+      <span>{withHolder(records, intl)}</span>
+      <LentOnLine records={records} />
+      {records
+        .filter((on) => on.contact)
+        .map((on) => (
+          <Typography
+            key={on.lentRecordId}
+            variant="body2"
+            sx={{ color: 'text.secondary' }}
+          >
+            {intl.formatMessage(
+              {
+                id: 'loans.lentOn.contact',
+                defaultMessage: 'Contact on {record}: {contact}',
+              },
+              { record: on.number, contact: on.contact },
+            )}
+          </Typography>
+        ))}
+    </Stack>
+  );
+}
+
 function FormerCodes({ codes }: { codes: LotTrace['lot']['formerCodes'] }) {
   const intl = useIntl();
 
@@ -799,20 +874,24 @@ function MovedOnTo({
               ? [[lotLink(lot), NO_VALUE, amount('0')]]
               : lot.balances.map((row) => [
                   lotLink(lot),
-                  <>
-                    {placeName(row)}
-                    {!row.isAvailable && (
-                      <Chip
-                        label={intl.formatMessage({
-                          id: 'locations.notAvailable',
-                          defaultMessage: 'Not available',
-                        })}
-                        size="small"
-                        variant="outlined"
-                        sx={{ ml: 1 }}
-                      />
-                    )}
-                  </>,
+                  row.lentOn.length > 0 ? (
+                    <LentHere key={row.locationId} records={row.lentOn} />
+                  ) : (
+                    <>
+                      {placeName(row)}
+                      {!row.isAvailable && (
+                        <Chip
+                          label={intl.formatMessage({
+                            id: 'locations.notAvailable',
+                            defaultMessage: 'Not available',
+                          })}
+                          size="small"
+                          variant="outlined"
+                          sx={{ ml: 1 }}
+                        />
+                      )}
+                    </>
+                  ),
                   amount(row.quantity),
                 ]),
           )}
@@ -885,10 +964,14 @@ function ReceivedCount({
     );
   }
 
+  // Each one named once, a partner by its id, our own people by their
+  // words (2nd 26); no recipient recorded where none is named.
   const partners = new Set(
-    recipients.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+    recipients.flatMap((row) =>
+      row.partnerName ? [row.partnerId ?? row.partnerName] : [],
+    ),
   ).size;
-  const unnamed = recipients.some((row) => !row.partnerId);
+  const unnamed = recipients.some((row) => !row.partnerName);
   const words =
     partners === 0
       ? intl.formatMessage({
@@ -979,11 +1062,15 @@ function Recipients({
   const keyOf = (row: LotRecipient) =>
     [row.partnerId, row.orderId, row.lotId, row.lotCodeThen].join('-');
 
+  // A partner a link; our own people, who handed goods out, by their
+  // words as text (2nd 26); else no recipient recorded.
   const who = (row: LotRecipient) =>
     row.partnerId ? (
       <Onward to={`/partners/${row.partnerId}`} open={opens.partners}>
         {row.partnerName}
       </Onward>
+    ) : row.partnerName ? (
+      <span>{row.partnerName}</span>
     ) : (
       <Typography component="span" sx={{ color: 'text.secondary' }}>
         {intl.formatMessage({

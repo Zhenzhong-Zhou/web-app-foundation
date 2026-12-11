@@ -35,6 +35,7 @@ import { BomsModule } from './modules/boms/boms.module';
 import { CostsModule } from './modules/costs/costs.module';
 import { HomeModule } from './modules/home/home.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
+import { LoansModule } from './modules/loans/loans.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { NumberingModule } from './modules/numbering/numbering.module';
 import { OrdersModule } from './modules/orders/orders.module';
@@ -116,6 +117,7 @@ import { TaxCodesModule } from './modules/tax-codes/tax-codes.module';
     InvoicesModule,
     ReturnAuthorizationsModule,
     SupplierReturnsModule,
+    LoansModule,
 
     // Infrastructure, not domain: a liveness probe, and the browser's error
     // reports, each unversioned and public.

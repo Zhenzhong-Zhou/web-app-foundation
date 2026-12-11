@@ -683,6 +683,89 @@ describe('LookupBox', () => {
     ).toBeInTheDocument();
   });
 
+  // ADR-099, S14a: a server deployed after the tab opened may find a kind
+  // the tab has never heard of; the box threw on its missing words.
+  it('leaves out a group of a kind this build does not know, and a recently opened record of one', async () => {
+    server.use(
+      http.get('/api/v1/lookup', () =>
+        HttpResponse.json({
+          groups: [
+            { kind: 'consignment', results: [found('CS-000001')] },
+            ANSWER.groups[0],
+          ],
+        }),
+      ),
+      http.get('/api/v1/recent', () =>
+        HttpResponse.json({
+          recent: [
+            {
+              kind: 'consignment',
+              id: 'cs-1',
+              title: 'CS-000001',
+              detail: 'Acme Retail',
+              openedAt: new Date().toISOString(),
+            },
+            {
+              kind: 'lot',
+              id: 'lot-1',
+              title: 'BF-2609',
+              detail: 'FOCUS-60',
+              openedAt: new Date().toISOString(),
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBox();
+
+    const box = await openLookup(user);
+    await user.click(box);
+    expect(await screen.findByText('Recently opened')).toBeTruthy();
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(
+      ['BF-2609FOCUS-60Lot'],
+    );
+
+    await user.type(box, 'CS');
+    expect(await screen.findByText('Lots')).toBeTruthy();
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(
+      ['BF-2609FOCUS-60', 'Show all in Inventory'],
+    );
+    expect(screen.queryByText('CS-000001')).toBeNull();
+  });
+
+  it('reads a lent record by its holder and opens its page, Show all opening Lent and borrowed (ADR-099, R8, R10)', async () => {
+    server.use(
+      http.get('/api/v1/lookup', () =>
+        HttpResponse.json({
+          groups: [
+            {
+              kind: 'lentRecord',
+              results: [
+                found('LN-000001', {
+                  id: 'lr-1',
+                  detail: 'Acme Retail',
+                  status: 'lent',
+                  expiry: null,
+                }),
+              ],
+            },
+          ],
+        } satisfies LookupResponse),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBox();
+
+    await user.type(await openLookup(user), 'LN-000001');
+    expect(await screen.findByText('Lent records')).toBeTruthy();
+    // Its holder and where it stands (ADR-099, R10).
+    expect(screen.getByText('Acme Retail · Lent')).toBeTruthy();
+    expect(screen.getByText('Show all in Lent and borrowed')).toBeTruthy();
+    await user.click(screen.getByText('LN-000001'));
+    expect(screen.getByTestId('where').textContent).toBe('/lent-records/lr-1');
+  });
+
   it('says when nothing is found', async () => {
     server.use(
       http.get('/api/v1/lookup', () => HttpResponse.json({ groups: [] })),

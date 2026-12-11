@@ -12,10 +12,9 @@ import { useEffect, useState } from 'react';
  * so a drawer that mounts its links only while open is watched once it
  * does.
  *
- * The content's own bottom padding is not more: under a name long enough
- * to take the foot to two lines, the rail at 1440 × 900 hides 5 px of the
- * space after its last link, with every link in view. The 1 px is a
- * height rounded, as 865.5 px to 866.
+ * The content's own bottom padding is not more: a foot that grows to two
+ * lines may cover some of the space after the last link while every link
+ * is still in view. The 1 px is a height rounded, as 865.5 px to 866.
  */
 export function useMoreBelow() {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);

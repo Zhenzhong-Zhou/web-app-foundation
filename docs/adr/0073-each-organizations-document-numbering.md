@@ -3,7 +3,7 @@ status: accepted
 date: 2026-10-17
 areas: [invoices, numbering]
 amends: [ADR-046, ADR-047, ADR-056, ADR-071]
-amended-by: [ADR-094, ADR-098]
+amended-by: [ADR-094, ADR-098, ADR-099]
 ---
 
 # ADR-073 — Each organization's document numbering (amends ADR-046, ADR-047, ADR-056 and ADR-071)
@@ -303,3 +303,11 @@ ADR-098 adds a sixth document series, Supplier return, `SR-` and six
 digits by default with no reset, dated the day the return is raised.
 It is kept, shown and changed as the five are, and its prefix is held
 apart from theirs by the same refusal.
+
+## Amendment (December 2026) — two series, for lent and borrowed records (ADR-099)
+
+ADR-099 adds a seventh and an eighth document series: Goods on loan,
+`LN-` and six digits, and Borrowed goods, `BW-` and six digits, each
+with no reset and dated the day its record is raised. They are kept,
+shown and changed as the others are, and their prefixes are held
+apart from the others' by the same refusal.

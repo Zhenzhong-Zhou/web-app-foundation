@@ -30,7 +30,11 @@ import { itemName, namesIn } from '../stock/item-name';
 import { notExpired } from '../stock/not-expired';
 import { placesSeen } from '../stock/place-paths';
 import { baseCurrency } from '../stock/rates';
-import { AVAILABLE, usableByLocation } from '../stock/usable-stock';
+import {
+  SET_APART,
+  usableByLocation,
+  WITH_HOLDER,
+} from '../stock/usable-stock';
 import { valueAway } from '../stock/valuation';
 import {
   type CreditExpected,
@@ -381,6 +385,7 @@ export class SupplierReturnsService {
               join locations loc
                 on loc.id = sl.location_id
                 and loc.organization_id = sl.organization_id
+                and not ${WITH_HOLDER}
               where sl.organization_id = ${org}
                 and sl.lot_id in (${sql.join(lotIds.map(uuid), sql`, `)})
                 and sl.quantity > 0
@@ -958,8 +963,8 @@ async function lotsOfLines(
  * What an open return could still lose to a sale (ADR-098, 11a; S9a): for
  * each line, or each of its lots, the smallest of what this return holds
  * of it; what all the open returns hold of that lot together, of that item
- * where it has no lots, less what sits at places not available, never
- * below zero; and what is usable at places marked available, by the
+ * where it has no lots, less what is set apart (SET_APART: at places not
+ * available, a holder's never), never below zero; and what is usable at places marked available, by the
  * usable rule's own reader (usableByLocation): not expired, and none of
  * what a released run at that place was issued; a lot's pile at most its
  * item's usable there, since a run is issued an item, not a lot. The open returns are
@@ -1002,7 +1007,7 @@ async function pickableOf(
       join locations loc
         on loc.id = sl.location_id
         and loc.organization_id = ${org}
-        and not ${AVAILABLE}
+        and ${SET_APART}
       where sl.organization_id = ${org}
         and sl.variant_id in (select n.variant_id from need n)
         and sl.quantity > 0

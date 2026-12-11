@@ -368,6 +368,22 @@ export function formatQuantity(
 }
 
 /**
+ * A quantity filled into a field for a person to change: no padding
+ * zeros, as they would type it, "24" for "24.0000" and "2,5" for "2.5000"
+ * in French, and never grouped, since toApiDecimal refuses grouped digits
+ * (review 43's 26). String work only, like formatQuantity (ADR-025).
+ */
+export function fieldQuantity(
+  value: string,
+  locale: string | undefined = current,
+): string {
+  return formatQuantity(
+    value.includes('.') ? value.replace(/\.?0+$/, '') : value,
+    locale,
+  );
+}
+
+/**
  * A quantity to read (ADR-055): no padding zeros, and grouped the
  * language's way. "600.0000" reads "600", "1000.0000" "1,000",
  * "1234.5000" "1 234,5" in French.

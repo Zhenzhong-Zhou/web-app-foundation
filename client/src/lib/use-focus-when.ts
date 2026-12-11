@@ -14,3 +14,18 @@ export function useFocusWhen(
     if (when) ref.current?.focus();
   }, [ref, when]);
 }
+
+/**
+ * Focus on what `ref` holds each time `times` rises: a page that lands at
+ * its title after each action that reads it again, once the dialog that
+ * acted has left the page, so the dialog's own focus does not take it
+ * back, as a lent record's page after Hand over (ADR-099).
+ */
+export function useFocusEach(
+  ref: RefObject<HTMLElement | null>,
+  times: number,
+): void {
+  useEffect(() => {
+    if (times) ref.current?.focus();
+  }, [ref, times]);
+}

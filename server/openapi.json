@@ -985,6 +985,27 @@
                 "supplier_return.shipment_updated",
                 "supplier_return.answered",
                 "supplier_return.answer_removed",
+                "lent_record.created",
+                "lent_record.updated",
+                "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
+                "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1184,6 +1205,27 @@
                 "supplier_return.shipment_updated",
                 "supplier_return.answered",
                 "supplier_return.answer_removed",
+                "lent_record.created",
+                "lent_record.updated",
+                "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
+                "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1764,6 +1806,27 @@
                 "supplier_return.shipment_updated",
                 "supplier_return.answered",
                 "supplier_return.answer_removed",
+                "lent_record.created",
+                "lent_record.updated",
+                "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
+                "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -1963,6 +2026,27 @@
                 "supplier_return.shipment_updated",
                 "supplier_return.answered",
                 "supplier_return.answer_removed",
+                "lent_record.created",
+                "lent_record.updated",
+                "lent_record.cancelled",
+                "lent_record.handed_over",
+                "lent_record.raised_and_handed_over",
+                "lent_record.hand_over_undone",
+                "lent_record.hand_over_updated",
+                "lent_record.taken_back",
+                "lent_record.take_back_undone",
+                "lent_record.lots_started",
+                "lent_record.goods_closed",
+                "lent_record.close_undone",
+                "lent_record.day_moved",
+                "borrowed_record.created",
+                "borrowed_record.given_back",
+                "borrowed_record.lost_or_damaged",
+                "borrowed_record.updated",
+                "borrowed_record.day_moved",
+                "borrowed_record.cancelled",
+                "borrowed_record.give_back_undone",
+                "borrowed_record.lost_or_damaged_undone",
                 "price_list.created",
                 "price_list.updated",
                 "price_list.item_set",
@@ -4257,6 +4341,15 @@
             }
           },
           {
+            "name": "lentRecordId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "reason",
             "required": false,
             "in": "query",
@@ -4391,6 +4484,15 @@
           },
           {
             "name": "supplierReturnId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lentRecordId",
             "required": false,
             "in": "query",
             "schema": {
@@ -6321,6 +6423,14 @@
             "name": "variantId",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -11370,6 +11480,1515 @@
         ]
       }
     },
+    "/v1/lent-records": {
+      "get": {
+        "operationId": "LentRecordsController_listRecords_v1",
+        "parameters": [
+          {
+            "name": "withoutValue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_hand_over",
+                "lent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "try_or_use",
+                "show",
+                "repair",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_raise_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseLentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/items-on-hand": {
+      "get": {
+        "operationId": "LentRecordsController_itemsOnHand_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentItemsOnHand"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/export": {
+      "get": {
+        "operationId": "LentRecordsController_exportRecords_v1",
+        "parameters": [
+          {
+            "name": "withoutValue",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_hand_over",
+                "lent",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "try_or_use",
+                "show",
+                "repair",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}": {
+      "get": {
+        "operationId": "LentRecordsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "patch": {
+        "operationId": "LentRecordsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/hand-over-now/preview": {
+      "post": {
+        "operationId": "LentRecordsController_handOverNowPlan_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordHandOverEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/hand-over-now/places": {
+      "post": {
+        "operationId": "LentRecordsController_handOverNowPlaces_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowPlacesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOverPlaces"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/hand-over-now": {
+      "post": {
+        "operationId": "LentRecordsController_raiseAndHandOver_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverNowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/hand-over": {
+      "get": {
+        "operationId": "LentRecordsController_handOverPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromLocationId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordHandOverEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_handOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "patch": {
+        "operationId": "LentRecordsController_updateHandOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/hand-over/places": {
+      "get": {
+        "operationId": "LentRecordsController_handOverPlaces_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOverPlaces"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-hand-over": {
+      "post": {
+        "operationId": "LentRecordsController_undoHandOver_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoHandOverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/take-back": {
+      "post": {
+        "operationId": "LentRecordsController_takeBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-take-back": {
+      "post": {
+        "operationId": "LentRecordsController_undoTakeBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoTakeBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/close": {
+      "post": {
+        "operationId": "LentRecordsController_close_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/undo-close": {
+      "post": {
+        "operationId": "LentRecordsController_undoClose_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoCloseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/move-day": {
+      "get": {
+        "operationId": "LentRecordsController_moveDayPreview_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedBack",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LentRecordMoveDayEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_moveDay_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/cancel": {
+      "post": {
+        "operationId": "LentRecordsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/pdf": {
+      "get": {
+        "operationId": "LentRecordDocumentsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecordDocuments"
+        ]
+      }
+    },
+    "/v1/borrowed-records": {
+      "get": {
+        "operationId": "BorrowedRecordsController_listRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "borrowed",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_use",
+                "repair_or_test",
+                "to_show",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      },
+      "post": {
+        "operationId": "BorrowedRecordsController_record_v1",
+        "parameters": [
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBorrowedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/export": {
+      "get": {
+        "operationId": "BorrowedRecordsController_exportRecords_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "late",
+                "soon"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "borrowed",
+                "closed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "purpose",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "to_use",
+                "repair_or_test",
+                "to_show",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 4096,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}": {
+      "get": {
+        "operationId": "BorrowedRecordsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BorrowedRecordEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      },
+      "patch": {
+        "operationId": "BorrowedRecordsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBorrowedRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/give-back": {
+      "post": {
+        "operationId": "BorrowedRecordsController_giveBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/lost-or-damaged": {
+      "post": {
+        "operationId": "BorrowedRecordsController_lostOrDamaged_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LostOrDamagedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/move-day": {
+      "post": {
+        "operationId": "BorrowedRecordsController_moveDay_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveGiveBackDayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/cancel": {
+      "post": {
+        "operationId": "BorrowedRecordsController_cancel_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBorrowedRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/undo-give-back": {
+      "post": {
+        "operationId": "BorrowedRecordsController_undoGiveBack_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoSettlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/undo-lost-or-damaged": {
+      "post": {
+        "operationId": "BorrowedRecordsController_undoLostOrDamaged_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoSettlementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "BorrowedRecords"
+        ]
+      }
+    },
+    "/v1/borrowed-records/{id}/pdf": {
+      "get": {
+        "operationId": "BorrowedRecordDocumentsController_pdf_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "en",
+                "fr-CA",
+                "zh-Hans"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "BorrowedRecordDocuments"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -11430,7 +13049,7 @@
   "info": {
     "title": "web-app-foundation API",
     "description": "",
-    "version": "1.8",
+    "version": "1.9",
     "contact": {}
   },
   "tags": [],
@@ -13195,13 +14814,13 @@
           "kind": {
             "type": "string",
             "enum": [
+              "partner",
               "location",
               "role",
               "invoice",
               "lot",
               "order",
               "product",
-              "partner",
               "product_category",
               "tax_code",
               "price_list",
@@ -17862,7 +19481,8 @@
             "enum": [
               "run",
               "order",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord"
             ]
           },
           "id": {
@@ -18545,6 +20165,9 @@
           "unavailable": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -18631,6 +20254,7 @@
           "expired",
           "issued",
           "unavailable",
+          "lent",
           "held",
           "free",
           "short",
@@ -18719,6 +20343,40 @@
           "id",
           "reference",
           "quantityPlanned"
+        ]
+      },
+      "PileLentOn": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "partnerId",
+          "holderName",
+          "expectedBack",
+          "quantity"
         ]
       },
       "StockPile": {
@@ -18826,6 +20484,12 @@
                 "type": "null"
               }
             ]
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PileLentOn"
+            }
           }
         },
         "required": [
@@ -18847,7 +20511,8 @@
           "lotFormerCode",
           "quantity",
           "emptiedOn",
-          "issuedToRun"
+          "issuedToRun",
+          "lentOn"
         ]
       },
       "StockPlace": {
@@ -19017,6 +20682,12 @@
               }
             ]
           },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PileLentOn"
+            }
+          },
           "productId": {
             "type": "string"
           },
@@ -19070,6 +20741,7 @@
           "quantity",
           "emptiedOn",
           "issuedToRun",
+          "lentOn",
           "productId",
           "type",
           "coverFileId",
@@ -19276,6 +20948,47 @@
           "formerCodes"
         ]
       },
+      "LotLentOn": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "partnerId",
+          "holderName",
+          "expectedBack",
+          "quantity",
+          "contact"
+        ]
+      },
       "LotBalance": {
         "type": "object",
         "properties": {
@@ -19305,6 +21018,12 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotLentOn"
+            }
           }
         },
         "required": [
@@ -19313,7 +21032,8 @@
           "locationCode",
           "locationPath",
           "isAvailable",
-          "quantity"
+          "quantity",
+          "lentOn"
         ]
       },
       "MovedOnLot": {
@@ -20148,6 +21868,18 @@
           "issued": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
+          "lentFirstDueBack": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lentLate": {
+            "type": "boolean"
+          },
           "coming": {
             "type": "array",
             "items": {
@@ -20166,6 +21898,9 @@
           "usable",
           "expired",
           "issued",
+          "lent",
+          "lentFirstDueBack",
+          "lentLate",
           "coming",
           "stillNeeded"
         ]
@@ -20467,6 +22202,9 @@
           "unavailable": {
             "type": "string"
           },
+          "lent": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -20603,6 +22341,7 @@
           "expired",
           "issued",
           "unavailable",
+          "lent",
           "held",
           "free",
           "stillNeeded",
@@ -20662,6 +22401,12 @@
           },
           "quantity": {
             "type": "string"
+          },
+          "lentOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PileLentOn"
+            }
           }
         },
         "required": [
@@ -20669,7 +22414,8 @@
           "locationName",
           "locationCode",
           "locationPath",
-          "quantity"
+          "quantity",
+          "lentOn"
         ]
       },
       "LotTrackingRun": {
@@ -20922,11 +22668,13 @@
           "kind": {
             "type": "string",
             "enum": [
+              "partner",
               "invoice",
               "lot",
               "order",
-              "partner",
               "supplierReturn",
+              "lentRecord",
+              "borrowedRecord",
               "creditNote",
               "returnAuthorization",
               "item",
@@ -21165,7 +22913,9 @@
           "kind": {
             "type": "string",
             "enum": [
+              "lent",
               "production",
+              "borrowed",
               "expiring",
               "toShip",
               "toReceive",
@@ -21211,7 +22961,9 @@
             "items": {
               "type": "string",
               "enum": [
+                "lent",
                 "production",
+                "borrowed",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -21231,7 +22983,9 @@
             "items": {
               "type": "string",
               "enum": [
+                "lent",
                 "production",
+                "borrowed",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -21306,7 +23060,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 12,
+            "maxItems": 14,
             "items": {
               "type": "string",
               "enum": [
@@ -21320,6 +23074,8 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lent",
+                "borrowed",
                 "production",
                 "licences"
               ]
@@ -21328,7 +23084,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 12,
+            "maxItems": 14,
             "items": {
               "type": "string",
               "enum": [
@@ -21342,6 +23098,8 @@
                 "returnsOpen",
                 "toShipBack",
                 "waitingForSupplier",
+                "lent",
+                "borrowed",
                 "production",
                 "licences"
               ]
@@ -21364,14 +23122,16 @@
             "type": "string",
             "enum": [
               "run",
+              "partner",
               "invoice",
               "lot",
+              "return",
               "order",
               "product",
-              "partner",
-              "return",
               "priceList",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord",
+              "borrowedRecord"
             ]
           },
           "id": {
@@ -21430,7 +23190,9 @@
               "run",
               "return",
               "priceList",
-              "supplierReturn"
+              "supplierReturn",
+              "lentRecord",
+              "borrowedRecord"
             ]
           },
           "id": {
@@ -21489,6 +23251,17 @@
       "Location": {
         "type": "object",
         "properties": {
+          "holder": {
+            "enum": [
+              "partner",
+              "own_people",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -21528,6 +23301,7 @@
           }
         },
         "required": [
+          "holder",
           "id",
           "type",
           "name",
@@ -21737,6 +23511,12 @@
           "supplierReturn": {
             "$ref": "#/components/schemas/NumberingSeries"
           },
+          "lentRecord": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
+          "borrowedRecord": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
           "documentsInDateOrder": {
             "type": "boolean"
           },
@@ -21752,6 +23532,8 @@
           "purchaseOrder",
           "lot",
           "supplierReturn",
+          "lentRecord",
+          "borrowedRecord",
           "documentsInDateOrder",
           "today"
         ]
@@ -21822,6 +23604,12 @@
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "supplierReturn": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "lentRecord": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "borrowedRecord": {
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "documentsInDateOrder": {
@@ -29239,6 +31027,2563 @@
           "lines"
         ]
       },
+      "LentRecordQuantity": {
+        "type": "object",
+        "properties": {
+          "unitOfMeasure": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitOfMeasure",
+          "quantity",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lent",
+              "closed",
+              "cancelled",
+              "to_hand_over"
+            ]
+          },
+          "partlyBack": {
+            "type": "boolean"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partnerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whoAndWhere": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "other",
+              "try_or_use",
+              "show",
+              "repair"
+            ]
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dayMoves": {
+            "type": "number"
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordQuantity"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "raisedOn": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "partlyBack",
+          "partnerId",
+          "partnerName",
+          "whoAndWhere",
+          "purpose",
+          "expectedBack",
+          "daysLate",
+          "dayMoves",
+          "quantities",
+          "lineCount",
+          "raisedOn",
+          "createdAt"
+        ]
+      },
+      "LentRecordCounts": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "number"
+          },
+          "soon": {
+            "type": "number"
+          },
+          "toHandOver": {
+            "type": "number"
+          },
+          "lent": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "late",
+          "soon",
+          "toHandOver",
+          "lent",
+          "closed",
+          "cancelled",
+          "all"
+        ]
+      },
+      "LentRecordValue": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "provisional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "amount",
+          "provisional"
+        ]
+      },
+      "LentRecordPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valueLent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "LentItemOnHand": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "notUsable": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "variantId",
+          "onHand",
+          "notUsable"
+        ]
+      },
+      "LentItemsOnHand": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentItemOnHand"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LentRecordLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "back": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiresBeforeDue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "quantity",
+          "back",
+          "closed",
+          "stillWithThem",
+          "expired",
+          "expiresBeforeDue"
+        ]
+      },
+      "LentRecordLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "askedLotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "askedLotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "freeNow": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLot"
+            }
+          },
+          "back": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "variantId",
+          "productId",
+          "sku",
+          "description",
+          "quantity",
+          "askedLotId",
+          "askedLotCode",
+          "freeNow",
+          "lots",
+          "back",
+          "closed",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordTakeBackPile": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "enum": [
+              "good",
+              "damaged"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toLocationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "quantity",
+          "note",
+          "toLocationId"
+        ]
+      },
+      "LentRecordTakeBack": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "takenByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBackPile"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "takenAt",
+          "takenByName",
+          "piles"
+        ]
+      },
+      "LentRecordClosePile": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "lost",
+              "damaged",
+              "handed_out"
+            ],
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "quantity",
+          "note"
+        ]
+      },
+      "LentRecordClose": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClosePile"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "closedByName",
+          "piles"
+        ]
+      },
+      "LentRecordUndoneHandOver": {
+        "type": "object",
+        "properties": {
+          "handedOverAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "handedOverByName": {
+            "type": "string"
+          },
+          "receivedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handedOverAt",
+          "handedOverByName",
+          "receivedBy",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "LentRecordUndoneTakeBack": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "takenByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBackPile"
+            }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "takenAt",
+          "takenByName",
+          "piles",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "LentRecordUndoneClose": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "closedByName": {
+            "type": "string"
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClosePile"
+            }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "undoneByName": {
+            "type": "string"
+          },
+          "undoReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "closedAt",
+          "closedByName",
+          "piles",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "LentRecordDayMove": {
+        "type": "object",
+        "properties": {
+          "fromDay": {
+            "type": "string"
+          },
+          "toDay": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "movedByName": {
+            "type": "string"
+          },
+          "movedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDay",
+          "toDay",
+          "reason",
+          "movedByName",
+          "movedAt"
+        ]
+      },
+      "LentRecordDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lent",
+              "closed",
+              "cancelled",
+              "to_hand_over"
+            ]
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partnerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "whoAndWhere": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "other",
+              "try_or_use",
+              "show",
+              "repair"
+            ]
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "theirReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "raisedByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fromLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "askedLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receivedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLine"
+            }
+          },
+          "takeBacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordTakeBack"
+            }
+          },
+          "closes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordClose"
+            }
+          },
+          "undoneHandOvers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneHandOver"
+            }
+          },
+          "undoneTakeBacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneTakeBack"
+            }
+          },
+          "undoneCloses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordUndoneClose"
+            }
+          },
+          "dayMoves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordDayMove"
+            }
+          },
+          "valueLent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "partnerId",
+          "partnerName",
+          "whoAndWhere",
+          "purpose",
+          "contact",
+          "expectedBack",
+          "daysLate",
+          "theirReference",
+          "note",
+          "raisedByName",
+          "createdAt",
+          "cancelledAt",
+          "cancelledByName",
+          "fromLocationId",
+          "askedLocationId",
+          "handedOverAt",
+          "handedOverByName",
+          "receivedBy",
+          "lines",
+          "takeBacks",
+          "closes",
+          "undoneHandOvers",
+          "undoneTakeBacks",
+          "undoneCloses",
+          "dayMoves"
+        ]
+      },
+      "LentRecordEnvelope": {
+        "type": "object",
+        "properties": {
+          "lentRecord": {
+            "$ref": "#/components/schemas/LentRecordDetail"
+          }
+        },
+        "required": [
+          "lentRecord"
+        ]
+      },
+      "LentRecordLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "askedLotId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "RaiseLentRecordDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "whoAndWhere": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "try_or_use",
+              "show",
+              "repair",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          },
+          "askedLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "purpose",
+          "expectedBack",
+          "lines"
+        ]
+      },
+      "HandOverNowPlanDto": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expectedBack",
+          "lines",
+          "fromLocationId"
+        ]
+      },
+      "HandOverAskedLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "held": {
+            "type": "string"
+          },
+          "rest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "held",
+          "rest"
+        ]
+      },
+      "HandOverPile": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "enum": [
+              "date",
+              "unknown",
+              "none",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "onHand": {
+            "type": "string"
+          },
+          "take": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiresBeforeDue": {
+            "type": "boolean"
+          },
+          "asked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expiry",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "onHand",
+          "take",
+          "expired",
+          "expiresBeforeDue",
+          "asked"
+        ]
+      },
+      "HandOverHeldOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "HandOverHeld": {
+        "type": "object",
+        "properties": {
+          "takeable": {
+            "type": "string"
+          },
+          "held": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverHeldOrder"
+            }
+          }
+        },
+        "required": [
+          "takeable",
+          "held",
+          "orders"
+        ]
+      },
+      "HandOverPlanLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "askedLot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandOverAskedLot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "piles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPile"
+            }
+          },
+          "shortBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lasting": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresBeforeDue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heldForSales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandOverHeld"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "variantId",
+          "sku",
+          "quantity",
+          "tracksLots",
+          "askedLot",
+          "piles",
+          "shortBy",
+          "lasting",
+          "expiresBeforeDue",
+          "expired",
+          "heldForSales"
+        ]
+      },
+      "LentRecordHandOver": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string"
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlanLine"
+            }
+          }
+        },
+        "required": [
+          "fromLocationId",
+          "expectedBack",
+          "lines"
+        ]
+      },
+      "LentRecordHandOverEnvelope": {
+        "type": "object",
+        "properties": {
+          "handOver": {
+            "$ref": "#/components/schemas/LentRecordHandOver"
+          }
+        },
+        "required": [
+          "handOver"
+        ]
+      },
+      "HandOverNowPlacesDto": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          }
+        },
+        "required": [
+          "expectedBack",
+          "lines"
+        ]
+      },
+      "HandOverPlacesLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "quantity"
+        ]
+      },
+      "HandOverPlaceLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "canHandOver": {
+            "type": "string"
+          },
+          "byHand": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "canHandOver",
+          "byHand"
+        ]
+      },
+      "HandOverPlace": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "hasPlacesInside": {
+            "type": "boolean"
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "byHandOnly": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlaceLine"
+            }
+          }
+        },
+        "required": [
+          "locationId",
+          "locationName",
+          "locationCode",
+          "locationPath",
+          "type",
+          "hasPlacesInside",
+          "isAvailable",
+          "byHandOnly",
+          "lines"
+        ]
+      },
+      "HandOverPlaces": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlacesLine"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPlace"
+            }
+          }
+        },
+        "required": [
+          "lines",
+          "places"
+        ]
+      },
+      "HandOverPickDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "locationId",
+          "quantity"
+        ]
+      },
+      "HandOverNowDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "whoAndWhere": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "enum": [
+              "try_or_use",
+              "show",
+              "repair",
+              "other"
+            ],
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordLineDto"
+            }
+          },
+          "askedLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "byHand": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPickDto"
+            }
+          }
+        },
+        "required": [
+          "purpose",
+          "expectedBack",
+          "lines",
+          "fromLocationId"
+        ]
+      },
+      "LentRecordEditLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "askedLotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
+      "UpdateLentRecordDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "whoAndWhere": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "try_or_use",
+              "show",
+              "repair",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LentRecordEditLineDto"
+            }
+          },
+          "askedLocationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "HandOverDto": {
+        "type": "object",
+        "properties": {
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byHand": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandOverPickDto"
+            }
+          },
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "fromLocationId"
+        ]
+      },
+      "HandOverDetailsDto": {
+        "type": "object",
+        "properties": {
+          "receivedBy": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "UndoHandOverDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "TakeBackPileDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "good",
+              "damaged"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "toLocationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity",
+          "condition",
+          "toLocationId"
+        ]
+      },
+      "TakeBackDto": {
+        "type": "object",
+        "properties": {
+          "piles": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TakeBackPileDto"
+            }
+          }
+        },
+        "required": [
+          "piles"
+        ]
+      },
+      "UndoTakeBackDto": {
+        "type": "object",
+        "properties": {
+          "takeBackId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "takeBackId",
+          "reason"
+        ]
+      },
+      "ClosePileDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "lost",
+              "damaged",
+              "handed_out"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity",
+          "outcome"
+        ]
+      },
+      "CloseDto": {
+        "type": "object",
+        "properties": {
+          "piles": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosePileDto"
+            }
+          }
+        },
+        "required": [
+          "piles"
+        ]
+      },
+      "UndoCloseDto": {
+        "type": "object",
+        "properties": {
+          "closeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "closeId",
+          "reason"
+        ]
+      },
+      "MoveDayWarning": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "lotId": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "sku",
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "stillWithThem"
+        ]
+      },
+      "LentRecordMoveDay": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveDayWarning"
+            }
+          }
+        },
+        "required": [
+          "expectedBack",
+          "warnings"
+        ]
+      },
+      "LentRecordMoveDayEnvelope": {
+        "type": "object",
+        "properties": {
+          "moveDay": {
+            "$ref": "#/components/schemas/LentRecordMoveDay"
+          }
+        },
+        "required": [
+          "moveDay"
+        ]
+      },
+      "MoveDayDto": {
+        "type": "object",
+        "properties": {
+          "expectedBack": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedBack",
+          "reason"
+        ]
+      },
+      "BorrowedRecordQuantity": {
+        "type": "object",
+        "properties": {
+          "unitOfMeasure": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "stillHere": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitOfMeasure",
+          "quantity",
+          "stillHere"
+        ]
+      },
+      "BorrowedRecordSummary": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "borrowed",
+              "closed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dayMoves": {
+            "type": "number"
+          },
+          "quantities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordQuantity"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "recordedOn": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "purpose",
+          "id",
+          "number",
+          "partnerId",
+          "partnerName",
+          "giveBackBy",
+          "daysLate",
+          "dayMoves",
+          "quantities",
+          "lineCount",
+          "recordedOn",
+          "createdAt"
+        ]
+      },
+      "BorrowedRecordCounts": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "number"
+          },
+          "soon": {
+            "type": "number"
+          },
+          "borrowed": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          },
+          "all": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "late",
+          "soon",
+          "borrowed",
+          "closed",
+          "cancelled",
+          "all"
+        ]
+      },
+      "BorrowedRecordPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BorrowedRecordCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "nextCursor",
+          "counts"
+        ]
+      },
+      "BorrowedRecordLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "givenBack": {
+            "type": "string"
+          },
+          "lostOrDamaged": {
+            "type": "string"
+          },
+          "stillHere": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "variantId",
+          "productId",
+          "sku",
+          "description",
+          "lotOrSerial",
+          "locationId",
+          "quantity",
+          "givenBack",
+          "lostOrDamaged",
+          "stillHere"
+        ]
+      },
+      "BorrowedRecordSettlementLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity"
+        ]
+      },
+      "BorrowedRecordSettlement": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "given_back",
+              "lost_or_damaged"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "whatHappened": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerToldOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSettlementLine"
+            }
+          },
+          "undoneAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoneByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "undoReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "outcome",
+          "id",
+          "whatHappened",
+          "ownerToldOn",
+          "recordedAt",
+          "recordedByName",
+          "lines",
+          "undoneAt",
+          "undoneByName",
+          "undoReason"
+        ]
+      },
+      "BorrowedRecordDayMove": {
+        "type": "object",
+        "properties": {
+          "fromDay": {
+            "type": "string"
+          },
+          "toDay": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "movedByName": {
+            "type": "string"
+          },
+          "movedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDay",
+          "toDay",
+          "reason",
+          "movedByName",
+          "movedAt"
+        ]
+      },
+      "BorrowedRecordDetail": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "borrowed",
+              "closed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "daysLate": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "theirReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conditionOnArrival": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledByName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordLine"
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordSettlement"
+            }
+          },
+          "dayMoves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordDayMove"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "purpose",
+          "id",
+          "number",
+          "partnerId",
+          "partnerName",
+          "contact",
+          "giveBackBy",
+          "daysLate",
+          "theirReference",
+          "conditionOnArrival",
+          "note",
+          "recordedByName",
+          "createdAt",
+          "cancelledAt",
+          "cancelledByName",
+          "cancelReason",
+          "lines",
+          "settlements",
+          "dayMoves"
+        ]
+      },
+      "BorrowedRecordEnvelope": {
+        "type": "object",
+        "properties": {
+          "borrowedRecord": {
+            "$ref": "#/components/schemas/BorrowedRecordDetail"
+          }
+        },
+        "required": [
+          "borrowedRecord"
+        ]
+      },
+      "BorrowedRecordLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "quantity",
+          "locationId"
+        ]
+      },
+      "RecordBorrowedDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "giveBackBy": {
+            "type": "string"
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "conditionOnArrival": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordLineDto"
+            }
+          }
+        },
+        "required": [
+          "partnerId",
+          "purpose",
+          "giveBackBy",
+          "lines"
+        ]
+      },
+      "BorrowedPartDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity"
+        ]
+      },
+      "GiveBackDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedPartDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "LostOrDamagedDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedPartDto"
+            }
+          },
+          "whatHappened": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "ownerToldOn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "whatHappened",
+          "ownerToldOn"
+        ]
+      },
+      "BorrowedRecordEditLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "lotOrSerial": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "locationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "quantity",
+          "locationId"
+        ]
+      },
+      "UpdateBorrowedRecordDto": {
+        "type": "object",
+        "properties": {
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "to_use",
+              "repair_or_test",
+              "to_show",
+              "other"
+            ]
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "theirReference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "conditionOnArrival": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BorrowedRecordEditLineDto"
+            }
+          }
+        }
+      },
+      "MoveGiveBackDayDto": {
+        "type": "object",
+        "properties": {
+          "giveBackBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "giveBackBy",
+          "reason"
+        ]
+      },
+      "CancelBorrowedRecordDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "UndoSettlementDto": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "settlementId",
+          "reason"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -29460,6 +33805,27 @@
           "supplier_return.shipment_updated",
           "supplier_return.answered",
           "supplier_return.answer_removed",
+          "lent_record.created",
+          "lent_record.updated",
+          "lent_record.cancelled",
+          "lent_record.handed_over",
+          "lent_record.raised_and_handed_over",
+          "lent_record.hand_over_undone",
+          "lent_record.hand_over_updated",
+          "lent_record.taken_back",
+          "lent_record.take_back_undone",
+          "lent_record.lots_started",
+          "lent_record.goods_closed",
+          "lent_record.close_undone",
+          "lent_record.day_moved",
+          "borrowed_record.created",
+          "borrowed_record.given_back",
+          "borrowed_record.lost_or_damaged",
+          "borrowed_record.updated",
+          "borrowed_record.day_moved",
+          "borrowed_record.cancelled",
+          "borrowed_record.give_back_undone",
+          "borrowed_record.lost_or_damaged_undone",
           "price_list.created",
           "price_list.updated",
           "price_list.item_set",
@@ -29513,7 +33879,9 @@
           "checked_by_needed",
           "checked_by_same_person",
           "supplier_return_number_needed",
-          "output_expiry_refused"
+          "output_expiry_refused",
+          "loan_line_refused",
+          "parent_holds_stock"
         ]
       },
       "ApiVocabulary": {

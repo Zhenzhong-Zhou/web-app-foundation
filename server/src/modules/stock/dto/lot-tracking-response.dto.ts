@@ -1,3 +1,5 @@
+import type { PileLentOn } from './lot-trace-response.dto';
+
 /**
  * Start tracking lots as the API returns it (ADR-068; ADR-094, R13 to
  * R18), described for the OpenAPI document by the CLI plugin.
@@ -15,6 +17,12 @@ export class LotTrackingPlace {
   locationPath!: string[];
   /** numeric(18,4) as a string, never parsed into a number (ADR-025). */
   quantity!: string;
+  /**
+   * At a holder's place, the lent records its goods are on (ADR-099, S2a,
+   * F61): they go into the lot too, and each record will name it. Empty
+   * at every other place.
+   */
+  lentOn!: PileLentOn[];
 }
 
 /**
