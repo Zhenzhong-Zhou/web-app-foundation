@@ -7451,6 +7451,12 @@ them: one for each of five partners, and one for our own people.
   text too. A borrowed record: each line a card with Borrowed, Given
   back, Lost or damaged and Still here. From 600 px both are tables as
   before. In 中文 the labels read 借出, 已取回, 已结清, 仍在对方处.
+- **MC-4655** *(ADR-099, review 40)* A record's card under a finger. On
+  a phone or a tablet (touch), open Lent and borrowed: each record's
+  number is a fingertip tall, easy to tap, and its card's grey labels
+  (Why, Still with them, Expected back) read at the size of its values;
+  the same on Borrowed and on a partner's page. With a mouse, the list
+  is as before.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10830,3 +10836,5 @@ first.
   (review 28, K25): MC-4644 changed.
 - 2026-12-10: ADR-099, a record's items as cards on a phone (review
   35): MC-4654 added.
+- 2026-12-10: ADR-099, a record's link 44 px tall and its card's labels
+  16 px on touch (review 40): MC-4655 added.

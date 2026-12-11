@@ -58,6 +58,7 @@ import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
 import { LendDialog } from './lend-dialog';
 import { usePartnerName } from './partner-filter';
+import { FINGERTIP_LINK, TOUCH_LABELS } from './touch';
 import { ValueLentTotal } from './value-lent';
 import { lendWord, lentPurposeWord, lentStatusWord } from './words';
 
@@ -484,6 +485,7 @@ function NumberLink({
       component={RouterLink}
       to={`/lent-records/${row.id}`}
       underline={underline}
+      sx={FINGERTIP_LINK}
     >
       {row.number}
     </Link>
@@ -583,7 +585,7 @@ export function LentCard({
         '& + &': { borderTop: 1, borderColor: 'divider' },
       }}
     >
-      <Stack spacing={1}>
+      <Stack spacing={1} sx={TOUCH_LABELS}>
         <Typography sx={{ overflowWrap: 'anywhere' }}>
           <NumberLink row={row} underline="always" />
           {SEPARATOR}

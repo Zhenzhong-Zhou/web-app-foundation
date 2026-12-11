@@ -58,6 +58,7 @@ import { STATUS_TONES } from '../theme/status';
 import { LateChip, Moved } from './late';
 import { usePartnerName } from './partner-filter';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
+import { FINGERTIP_LINK, TOUCH_LABELS } from './touch';
 import {
   borrowedPurposeWord,
   borrowedStatusWord,
@@ -459,6 +460,7 @@ function NumberLink({
       component={RouterLink}
       to={`/borrowed-records/${row.id}`}
       underline={underline}
+      sx={FINGERTIP_LINK}
     >
       {row.number}
     </Link>
@@ -535,7 +537,7 @@ export function BorrowedCard({
         '& + &': { borderTop: 1, borderColor: 'divider' },
       }}
     >
-      <Stack spacing={1}>
+      <Stack spacing={1} sx={TOUCH_LABELS}>
         <Typography sx={{ overflowWrap: 'anywhere' }}>
           <NumberLink row={row} underline="always" />
           {SEPARATOR}

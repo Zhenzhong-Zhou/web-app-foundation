@@ -443,3 +443,33 @@ test('a partner’s page, Lent and borrowed: a record’s page from its row and 
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/partners/${scene.partner.id}$`));
 });
+
+test.describe('a record’s card under a finger, at 390 × 844 (review 40)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the record’s link is a fingertip tall, and its grey labels are read at 16 px', async ({
+    page,
+    freshOrg,
+  }) => {
+    const { api } = freshOrg;
+    const scene = await lendScene(api);
+    const record = await lend(api, scene.partner, [
+      { product: scene.caps, quantity: '2' },
+    ]);
+    await signInAs(page, api);
+    await page.goto('/lent-records');
+
+    // The device counts as a finger, or nothing here is touch's.
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true);
+    const link = page.getByRole('link', { name: record.number });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const card = page.getByRole('listitem').filter({ has: link });
+    await expect(card.getByText('Why', { exact: true })).toHaveCSS(
+      'font-size',
+      '16px',
+    );
+  });
+});
