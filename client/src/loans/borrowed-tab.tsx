@@ -33,6 +33,7 @@ import { NUMBER_COLUMN } from '../components/number-column';
 import { PageHeader } from '../components/page-header';
 import { PlaceholderRows } from '../components/placeholder-rows';
 import { QuickAndDaysFilters } from '../components/quick-and-days-filters';
+import { Reference } from '../components/reference';
 import { ShowingLine } from '../components/showing-line';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
@@ -462,7 +463,8 @@ function NumberLink({
       underline={underline}
       sx={FINGERTIP_LINK}
     >
-      {row.number}
+      {/* Kept whole, beside the holder's name on a card (K3). */}
+      <Reference>{row.number}</Reference>
     </Link>
   );
 }

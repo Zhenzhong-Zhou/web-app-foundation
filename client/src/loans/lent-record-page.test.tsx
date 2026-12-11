@@ -634,6 +634,31 @@ describe('LentRecordPage', () => {
     ]);
   });
 
+  it('names the record in Undo hand-over’s notice kept whole (K3)', async () => {
+    const user = userEvent.setup();
+    const nothingBack: LentRecordDetail = {
+      ...LENT,
+      takeBacks: [],
+      lines: LENT.lines.map((line) => ({
+        ...line,
+        back: '0.0000',
+        lots: line.lots.map((lot) => ({ ...lot, back: '0.0000' })),
+      })),
+    };
+    renderPage(nothingBack, ['stock.view', 'stock.move']);
+
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Undo hand-over' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Undo hand-over · LN-000012',
+    });
+    expect(
+      within(dialog).getByText('LN-000012', { selector: 'span' }),
+    ).toHaveAttribute('translate', 'no');
+  });
+
   it('shows no Close to a role without stock.adjust, and no Take back… or More without stock.move, each saying whom to ask (A3, #851)', async () => {
     const { unmount } = renderPage(LENT, ['stock.view', 'stock.move']);
     await screen.findByRole('heading', { name: 'LN-000012' });

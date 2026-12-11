@@ -7457,6 +7457,11 @@ them: one for each of five partners, and one for our own people.
   (Why, Still with them, Expected back) read at the size of its values;
   the same on Borrowed and on a partner's page. With a mouse, the list
   is as before.
+- **MC-4656** *(ADR-099, review 5, K3)* A record's number kept whole.
+  At 1440 px with Help open, Lent and borrowed's Number column reads
+  "LN-000001" on one line, never "LN-" over "000001"; the same on
+  Borrowed, on the cards and on a partner's page. Undo hand-over…'s
+  line "… and LN-000001 is to hand over again." never breaks the number.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10838,3 +10843,5 @@ first.
   35): MC-4654 added.
 - 2026-12-10: ADR-099, a record's link 44 px tall and its card's labels
   16 px on touch (review 40): MC-4655 added.
+- 2026-12-10: ADR-099, a record's number kept whole in the lists and in
+  Undo hand-over (review 5, K3): MC-4656 added.

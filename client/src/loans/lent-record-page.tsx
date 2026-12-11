@@ -456,7 +456,7 @@ export function LentRecordPage() {
               defaultMessage:
                 'Each lot goes back on the shelf it left, and {number} is to hand over again.',
             },
-            { number: record.number },
+            { number: <Reference>{record.number}</Reference> },
           )}
           label={intl.formatMessage(UNDO.handOver)}
           path={`/lent-records/${record.id}/undo-hand-over`}

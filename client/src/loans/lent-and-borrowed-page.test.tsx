@@ -192,9 +192,13 @@ describe('Lent and borrowed, Lent (ADR-099, R6, R8)', () => {
     const asked = answer();
     renderAt('/lent-records');
 
-    const late = (
-      await screen.findByRole('link', { name: 'LN-000012' })
-    ).closest('tr')!;
+    const number = await screen.findByRole('link', { name: 'LN-000012' });
+    // Kept whole, never broken at its hyphen (K3, ADR-081).
+    expect(within(number).getByText('LN-000012')).toHaveAttribute(
+      'translate',
+      'no',
+    );
+    const late = number.closest('tr')!;
     expect(within(late).getByText('Acme Retail')).toBeVisible();
     expect(within(late).getByText('For a show')).toBeVisible();
     expect(within(late).getByText('5 each, 2 items')).toBeVisible();
@@ -356,9 +360,13 @@ describe('Lent and borrowed, Borrowed (ADR-099, R7, R8)', () => {
     const asked = answer();
     renderAt('/lent-records?tab=borrowed&status=late');
 
-    const row = (
-      await screen.findByRole('link', { name: 'BW-000003' })
-    ).closest('tr')!;
+    const number = await screen.findByRole('link', { name: 'BW-000003' });
+    // Kept whole, never broken at its hyphen (K3, ADR-081).
+    expect(within(number).getByText('BW-000003')).toHaveAttribute(
+      'translate',
+      'no',
+    );
+    const row = number.closest('tr')!;
     expect(screen.getByRole('tab', { name: 'Borrowed' })).toHaveAttribute(
       'aria-selected',
       'true',
