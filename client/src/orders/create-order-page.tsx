@@ -30,11 +30,15 @@ import { PartnerPicker } from '../components/partner-picker';
 import { UnsavedChangesDialog } from '../components/unsaved-changes-dialog';
 import { VariantPicker } from '../components/variant-picker';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
-import { fieldQuantity } from '../inventory/reorder-points';
 import { forgetTicks } from '../inventory/reorder-ticks';
 import { api, isRevisionRefusal } from '../lib/api';
 import type { OrderDirection } from '../lib/api-names';
-import { BLANK_LINE, groupedNumberMessage, toApiDecimal } from '../lib/format';
+import {
+  BLANK_LINE,
+  fieldQuantity,
+  groupedNumberMessage,
+  toApiDecimal,
+} from '../lib/format';
 import { FIRST_FOR } from '../lib/partner-kinds';
 import {
   type FieldMessages,

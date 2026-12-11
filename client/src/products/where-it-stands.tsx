@@ -53,12 +53,17 @@ import {
   type ReorderOpening,
   ReorderPointDialog,
 } from '../inventory/reorder-point-dialog';
-import { fieldQuantity } from '../inventory/reorder-points';
 import { LeftLine, ReorderStatusChip } from '../inventory/reorder-status';
 import { StockActions } from '../inventory/stock-actions';
 import { whenRange } from '../lib/date-range';
 import { isZero } from '../lib/decimal';
-import { displayQuantity, formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
+import {
+  displayQuantity,
+  fieldQuantity,
+  formatDay,
+  NO_VALUE,
+  SEPARATOR,
+} from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
