@@ -120,6 +120,7 @@ const FIELD_ID: Record<Field, string> = {
 const itemId = (key: number) => `lend-item-${key}`;
 const quantityId = (key: number) => `lend-quantity-${key}`;
 const askedId = (key: number) => `lend-asked-${key}`;
+const keptId = (key: number) => `lend-kept-${key}`;
 
 /** Days from the organization's today to a day, by the calendar alone. */
 function daysTo(day: string, today: string): number {
@@ -190,6 +191,22 @@ export function LendDialog({
   );
   const [note, setNote] = useState(record?.note ?? '');
   const [nextKey, setNextKey] = useState(1);
+  // The lines a take-back or a close names, undone ones among them: each
+  // keeps its item, and is never removed (2nd 5, S46a, S47a).
+  const namedByHistory = useMemo(
+    () =>
+      new Set(
+        record
+          ? [
+              ...record.takeBacks,
+              ...record.undoneTakeBacks,
+              ...record.closes,
+              ...record.undoneCloses,
+            ].flatMap((part) => part.piles.map((pile) => pile.lineId))
+          : [],
+      ),
+    [record],
+  );
   const [lines, setLines] = useState<Line[]>(() =>
     record
       ? record.lines.map((line, index) => ({
@@ -708,6 +725,7 @@ export function LendDialog({
                   variantsFailed={failed}
                   onHand={onHand}
                   removable={lines.length > 1}
+                  holdsHistory={!!line.id && namedByHistory.has(line.id)}
                   itemError={lineErrors[itemId(line.key)]}
                   quantityError={lineErrors[quantityId(line.key)]}
                   onChange={(change) => changeLine(line.key, change)}
@@ -829,6 +847,7 @@ function LineFields({
   variantsFailed,
   onHand,
   removable,
+  holdsHistory,
   itemError,
   quantityError,
   onChange,
@@ -841,6 +860,8 @@ function LineFields({
   /** What is on hand of each item, once read (S33a). */
   onHand: ReadonlyMap<string, LentItemOnHand> | null;
   removable: boolean;
+  /** History names the line: its item stays, and it is never removed. */
+  holdsHistory: boolean;
   itemError?: string;
   quantityError?: string;
   onChange: (change: Partial<Line>) => void;
@@ -884,6 +905,7 @@ function LineFields({
         failed={variantsFailed}
         onHand={figures ?? undefined}
         value={line.variantId}
+        readOnly={holdsHistory}
         onChange={(next) => {
           const chosen = variants.find((variant) => variant.id === next);
           // A lot asked for is the item's: another item asks for none.
@@ -946,12 +968,33 @@ function LineFields({
                   }),
               },
             )}
-            onClick={onRemove}
+            // Off, never `disabled`, so the keyboard still reaches it and
+            // hears why (S46a).
+            aria-disabled={holdsHistory || undefined}
+            aria-describedby={holdsHistory ? keptId(line.key) : undefined}
+            className={holdsHistory ? 'Mui-disabled' : undefined}
+            onClick={holdsHistory ? undefined : onRemove}
           >
             <CloseIcon />
           </IconButton>
         )}
       </Box>
+      {holdsHistory && (
+        <Typography
+          id={keptId(line.key)}
+          variant="body2"
+          sx={{ gridColumn: '1 / -1', color: 'text.secondary' }}
+        >
+          {intl.formatMessage(
+            {
+              id: 'loans.lineHoldsHistory',
+              defaultMessage:
+                '{item} can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+            },
+            { item: <Reference>{line.sku}</Reference> },
+          )}
+        </Typography>
+      )}
       {line.variantId && !isZero(notUsable) && (
         <Typography
           variant="body2"

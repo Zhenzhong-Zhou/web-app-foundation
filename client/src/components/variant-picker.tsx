@@ -102,6 +102,7 @@ export function VariantPicker({
   onChange,
   required = false,
   disabled = false,
+  readOnly = false,
   helperText,
   error = false,
   autoFocus = false,
@@ -120,6 +121,11 @@ export function VariantPicker({
   onChange: (variantId: string) => void;
   required?: boolean;
   disabled?: boolean;
+  /**
+   * Shown, reached by the keyboard and read, but not changed: an item a
+   * line keeps, as a lent or borrowed line History names (2nd 5, S47a).
+   */
+  readOnly?: boolean;
   /** Said under it, and read with it (`aria-describedby`). */
   helperText?: ReactNode;
   /** A refusal of what was picked, said in `helperText` (WCAG 3.3.1). */
@@ -264,6 +270,7 @@ export function VariantPicker({
       )}
       isOptionEqualToValue={(option, current) => option.id === current.id}
       disabled={disabled}
+      readOnly={readOnly}
       fullWidth
       renderInput={(params) => (
         <TextField

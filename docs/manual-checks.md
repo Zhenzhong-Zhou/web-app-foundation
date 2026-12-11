@@ -7550,6 +7550,16 @@ them: one for each of five partners, and one for our own people.
   and Hand over is off; type 5: "5 of 4 chosen", still off; back to 4:
   on, and it hands over. The same on a record's Hand over. In Français
   « 3 sur 4 choisis »; in 中文 "已选 3，共 4".
+- **MC-4669** *(ADR-099, second review 5, cloud review 3)* A line History
+  names keeps its item. As the demo Owner, lend two items, hand over,
+  take some of the first back, undo that take-back, then undo the
+  hand-over, and press Edit: the first line's Item is read-only, its
+  Remove greyed yet reached by Tab, and beside the line "{item} can’t be
+  removed: History holds a step for it that was undone. Change its
+  quantity, or cancel this record and start a new one."; its quantity
+  still changes. The same on a borrowed record whose give-back was
+  undone, the line's words read-only too. In Français « … ne peut pas
+  être retiré : … »; in 中文 "… 不能移除：…".
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10967,3 +10977,6 @@ first.
 - 2026-12-11: ADR-099, Choose the lots by hand says how many of each
   line are chosen, Hand over off until each adds up, and Raise and hand
   over now's refusals name no record (second review 4): MC-4668 added.
+- 2026-12-11: ADR-099, a line History names keeps its item on both sides,
+  Edit showing it read-only with Remove off (second review 5, cloud
+  review 3): MC-4669 added.

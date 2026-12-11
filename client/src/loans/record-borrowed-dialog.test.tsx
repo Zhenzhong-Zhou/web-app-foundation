@@ -185,6 +185,89 @@ describe('RecordBorrowedDialog', () => {
     ]);
   });
 
+  it('keeps a line History names in Edit: what it is read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, C3, S46a, S47a)', async () => {
+    const user = userEvent.setup();
+    const line = (id: string, description: string) => ({
+      id,
+      variantId: null,
+      productId: null,
+      sku: null,
+      description,
+      lotOrSerial: null,
+      locationId: 'location-a',
+      quantity: '1.0000',
+      givenBack: '0.0000',
+      lostOrDamaged: '0.0000',
+      stillHere: '1.0000',
+    });
+    const record: BorrowedRecordDetail = {
+      id: 'bw-3',
+      number: 'BW-000003',
+      status: 'borrowed',
+      partnerId: 'pacific',
+      partnerName: 'Pacific Labs',
+      purpose: 'to_use',
+      contact: null,
+      giveBackBy: '2099-01-15',
+      daysLate: null,
+      theirReference: null,
+      conditionOnArrival: null,
+      note: null,
+      recordedByName: 'Anika Sharma',
+      createdAt: '2026-11-20T18:00:00.000Z',
+      cancelledAt: null,
+      cancelledByName: null,
+      cancelReason: null,
+      lines: [line('line-1', 'Moisture analyser'), line('line-2', 'Tripod')],
+      // A give-back of the analyser, undone: History names its line.
+      settlements: [
+        {
+          id: 'settlement-1',
+          outcome: 'given_back',
+          whatHappened: null,
+          ownerToldOn: null,
+          recordedAt: '2026-11-21T18:00:00.000Z',
+          recordedByName: 'Anika Sharma',
+          lines: [{ lineId: 'line-1', quantity: '1.0000' }],
+          undoneAt: '2026-11-22T18:00:00.000Z',
+          undoneByName: 'Anika Sharma',
+          undoReason: 'Wrong record',
+        },
+      ],
+      dayMoves: [],
+    };
+    renderWithAuth(
+      <MemoryRouter>
+        <RecordBorrowedDialog
+          record={record}
+          onClose={() => undefined}
+          onSaved={async () => undefined}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    const words =
+      'Moisture analyser can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.';
+    expect(screen.getByText(words)).toBeVisible();
+    const [analyser, tripod] = screen.getAllByRole('textbox', { name: 'What' });
+    expect(analyser).toHaveAttribute('readonly');
+    expect(tripod).not.toHaveAttribute('readonly');
+    expect(
+      screen.getAllByRole('radio', { name: 'An item of yours' })[0],
+    ).toBeDisabled();
+
+    const remove = screen.getByRole('button', {
+      name: 'Remove Moisture analyser',
+    });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveAccessibleDescription(words);
+    remove.focus();
+    expect(remove).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('textbox', { name: 'What' })).toHaveLength(2);
+  });
+
   it('edits a record with nothing given back, its fields filled in and no day to give back, each line sent with its id and a new one without (S19a)', async () => {
     const user = userEvent.setup();
     const changed: unknown[] = [];

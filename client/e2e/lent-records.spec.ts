@@ -1335,6 +1335,64 @@ test('a line of 50 split 30 and 20 across two shelves by hand, through Take from
   expect(await at(shelfB)).toBe('30.0000');
 });
 
+test('Edit keeps a line History names: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const { partner, main, vitamin, caps } = await lendScene(api);
+  const raised = await lend(api, partner, [
+    { product: caps, quantity: '5' },
+    { product: vitamin, quantity: '2' },
+  ]);
+  const record = await handOver(api, raised, main);
+  const capsLine = record.lines.find((line) => line.quantity === '5.0000')!;
+  // A take-back of the caps, undone, then the hand-over undone: History
+  // names the caps' line, and the record is to hand over again.
+  const post = async (path: string, data: Record<string, unknown>) =>
+    expect(
+      (
+        await api.post(`/v1/lent-records/${record.id}/${path}`, { data })
+      ).status(),
+    ).toBe(204);
+  await post('take-back', {
+    piles: [
+      {
+        lineId: capsLine.id,
+        quantity: '2',
+        condition: 'good',
+        toLocationId: main.id,
+      },
+    ],
+  });
+  const { takeBacks } = await lentRecord(api, record.id);
+  await post('undo-take-back', {
+    takeBackId: takeBacks[0]!.id,
+    reason: 'Counted twice',
+  });
+  await post('undo-hand-over', { reason: 'Wrong shelf' });
+
+  await signInAs(page, api);
+  await page.goto(`/lent-records/${record.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: `Edit ${record.number}` });
+
+  const words = saidOn('en', 'loans.lineHoldsHistory', { item: 'E2E-CAP' });
+  await expect(dialog.getByText(/can’t be removed/)).toHaveText(words);
+  const items = dialog.getByRole('combobox', { name: 'Item' });
+  await expect(items.first()).toHaveValue(/E2E Bottle caps/);
+  await expect(items.first()).toHaveAttribute('readonly', '');
+  await expect(items.last()).not.toHaveAttribute('readonly');
+
+  const remove = dialog.getByRole('button', { name: 'Remove E2E-CAP' });
+  await expect(remove).toHaveAttribute('aria-disabled', 'true');
+  await expect(remove).toHaveAccessibleDescription(words);
+  await remove.focus();
+  await expect(remove).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(items).toHaveCount(2);
+});
+
 /** The record's id, from the page's address. */
 async function lentRecordId(page: Page): Promise<string | undefined> {
   return new URL(page.url()).pathname.split('/').at(-1);

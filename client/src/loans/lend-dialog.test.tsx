@@ -426,6 +426,10 @@ describe('LendDialog', () => {
       expectedBack: '2099-12-19',
       theirReference: null,
       note: null,
+      takeBacks: [],
+      undoneTakeBacks: [],
+      closes: [],
+      undoneCloses: [],
       lines: [
         {
           id: 'line-1',
@@ -475,6 +479,67 @@ describe('LendDialog', () => {
     ]);
   });
 
+  it('keeps a line History names in Edit: its item read-only, Remove off yet reached by the keyboard, and why beside the line (2nd 5, S46a, S47a)', async () => {
+    const user = userEvent.setup();
+    const line = (id: string, variant: string, sku: string) => ({
+      id,
+      variantId: `variant-${variant}`,
+      productId: `product-${variant}`,
+      sku,
+      description: sku,
+      quantity: '2.0000',
+    });
+    const record = {
+      id: 'lr-12',
+      number: 'LN-000012',
+      status: 'to_hand_over',
+      partnerId: 'acme',
+      partnerName: 'Acme Retail',
+      whoAndWhere: null,
+      purpose: 'show',
+      contact: null,
+      expectedBack: '2099-12-19',
+      theirReference: null,
+      note: null,
+      lines: [
+        line('line-1', 'plain', 'PLAIN-1'),
+        line('line-2', 'lotted', 'LOTTED-1'),
+      ],
+      takeBacks: [],
+      closes: [],
+      undoneCloses: [],
+      // A take-back of PLAIN-1, undone: History names its line.
+      undoneTakeBacks: [{ piles: [{ lineId: 'line-1' }] }],
+    } as unknown as LentRecordDetail;
+    renderWithAuth(
+      <MemoryRouter>
+        <LendDialog
+          record={record}
+          onClose={() => undefined}
+          onSaved={() => undefined}
+        />
+      </MemoryRouter>,
+    );
+
+    const words =
+      'PLAIN-1 can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.';
+    expect(screen.getByText(/can’t be removed/)).toHaveTextContent(words);
+    const [plain, lotted] = screen.getAllByRole('combobox', { name: 'Item' });
+    expect(plain).toHaveAttribute('readonly');
+    expect(lotted).not.toHaveAttribute('readonly');
+
+    const remove = screen.getByRole('button', { name: 'Remove PLAIN-1' });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveAccessibleDescription(words);
+    remove.focus();
+    expect(remove).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('combobox', { name: 'Item' })).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Remove LOTTED-1' }));
+    expect(screen.getAllByRole('combobox', { name: 'Item' })).toHaveLength(1);
+  });
+
   it('removes the lot asked for in Edit, the line sent without it (S18a)', async () => {
     const user = userEvent.setup();
     server.use(
@@ -495,6 +560,10 @@ describe('LendDialog', () => {
       expectedBack: '2099-12-19',
       theirReference: null,
       note: null,
+      takeBacks: [],
+      undoneTakeBacks: [],
+      closes: [],
+      undoneCloses: [],
       lines: [
         {
           id: 'line-1',

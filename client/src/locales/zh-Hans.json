@@ -1528,6 +1528,7 @@
   "loans.lentOn.line": "借出单 {records}",
   "loans.lentOn.takeBackFirst": "{count, select, one {请先在 {number} 上取回} other {请先在借出单上取回}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} 在本公司人员处，借出单 {record}} other {{quantity} 在 {name} 处，借出单 {record}}}",
+  "loans.lineHoldsHistory": "{item} 不能移除：历史里有它已撤回的步骤。可以改数量，或取消这张单后重新开一张。",
   "loans.lines": "借出的物品",
   "loans.list.fromChip": "出借方：{partner}",
   "loans.list.heldByChip": "持有方：{partner}",

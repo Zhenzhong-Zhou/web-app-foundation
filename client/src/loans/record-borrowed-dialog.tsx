@@ -14,6 +14,7 @@ import {
   RadioGroup,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material';
 import { type FormEvent, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -28,6 +29,7 @@ import { useCan } from '../auth/permissions';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { PartnerPicker } from '../components/partner-picker';
+import { Reference } from '../components/reference';
 import { VariantPicker } from '../components/variant-picker';
 import { placePaths } from '../inventory/stock-places';
 import { api } from '../lib/api';
@@ -84,6 +86,7 @@ const FIELD_ID: Record<Field, string> = {
 const whatId = (key: number) => `borrowed-what-${key}`;
 const quantityId = (key: number) => `borrowed-quantity-${key}`;
 const placeId = (key: number) => `borrowed-kept-at-${key}`;
+const keptId = (key: number) => `borrowed-kept-${key}`;
 
 /**
  * Record borrowed goods… (ADR-099, R7; v1's fifth board, the left):
@@ -132,6 +135,17 @@ export function RecordBorrowedDialog({
   // contact, their reference and the note alone (S19a).
   const settled =
     record?.settlements.some((settlement) => !settlement.undoneAt) ?? false;
+  // The lines a give-back or a loss names, undone ones among them: each
+  // keeps what it is, and is never removed (2nd 5, C3, S46a, S47a).
+  const namedByHistory = useMemo(
+    () =>
+      new Set(
+        record?.settlements.flatMap((settlement) =>
+          settlement.lines.map((line) => line.lineId),
+        ) ?? [],
+      ),
+    [record],
+  );
   const [partnerId, setPartnerId] = useState(record?.partnerId ?? '');
   const [purpose, setPurpose] = useState<BorrowedPurpose | ''>(
     record?.purpose ?? '',
@@ -562,6 +576,7 @@ export function RecordBorrowedDialog({
                   variantsAnswered={variantsAnswered}
                   variantsFailed={failed}
                   removable={lines.length > 1}
+                  holdsHistory={!!line.id && namedByHistory.has(line.id)}
                   errors={lineErrors}
                   onChange={(change) => changeLine(line.key, change)}
                   onRemove={() =>
@@ -696,6 +711,7 @@ function LineFields({
   variantsAnswered,
   variantsFailed,
   removable,
+  holdsHistory,
   errors,
   onChange,
   onRemove,
@@ -710,6 +726,8 @@ function LineFields({
   variantsAnswered: boolean;
   variantsFailed: boolean;
   removable: boolean;
+  /** History names the line: what it is stays, and it is never removed. */
+  holdsHistory: boolean;
   errors: Record<string, string | undefined>;
   onChange: (change: Partial<Line>) => void;
   onRemove: () => void;
@@ -746,6 +764,7 @@ function LineFields({
         >
           <FormControlLabel
             value="words"
+            disabled={holdsHistory}
             control={<Radio />}
             label={intl.formatMessage({
               id: 'loans.recordBorrowed.inWords',
@@ -754,6 +773,7 @@ function LineFields({
           />
           <FormControlLabel
             value="item"
+            disabled={holdsHistory}
             control={<Radio />}
             label={intl.formatMessage({
               id: 'loans.recordBorrowed.anItem',
@@ -778,12 +798,39 @@ function LineFields({
                   }),
               },
             )}
-            onClick={onRemove}
+            // Off, never `disabled`, so the keyboard still reaches it and
+            // hears why (S46a).
+            aria-disabled={holdsHistory || undefined}
+            aria-describedby={holdsHistory ? keptId(line.key) : undefined}
+            className={holdsHistory ? 'Mui-disabled' : undefined}
+            onClick={holdsHistory ? undefined : onRemove}
           >
             <CloseIcon />
           </IconButton>
         )}
       </Box>
+      {holdsHistory && (
+        <Typography
+          id={keptId(line.key)}
+          variant="body2"
+          sx={{ color: 'text.secondary' }}
+        >
+          {intl.formatMessage(
+            {
+              id: 'loans.lineHoldsHistory',
+              defaultMessage:
+                '{item} can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+            },
+            {
+              item: chosen ? (
+                <Reference>{chosen.sku}</Reference>
+              ) : (
+                line.description
+              ),
+            },
+          )}
+        </Typography>
+      )}
       <Box
         sx={{
           display: 'grid',
@@ -800,6 +847,7 @@ function LineFields({
             loading={!variantsAnswered}
             failed={variantsFailed}
             value={line.variantId}
+            readOnly={holdsHistory}
             onChange={(next) => onChange({ variantId: next })}
             required
             error={!!errors[whatId(line.key)]}
@@ -814,7 +862,9 @@ function LineFields({
             onChange={(event) => onChange({ description: event.target.value })}
             error={!!errors[whatId(line.key)]}
             helperText={errors[whatId(line.key)] ?? whatHelp}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
+            slotProps={{
+              htmlInput: { maxLength: 200, readOnly: holdsHistory },
+            }}
           />
         )}
         <TextField

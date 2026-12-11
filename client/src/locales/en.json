@@ -1528,6 +1528,7 @@
   "loans.lentOn.line": "Lent on {records}",
   "loans.lentOn.takeBackFirst": "{count, select, one {Take it back on {number} first} other {Take it back on its record first}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} with our own people, lent on {record}} other {{quantity} with {name}, lent on {record}}}",
+  "loans.lineHoldsHistory": "{item} can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.",
   "loans.lines": "What is lent",
   "loans.list.fromChip": "From: {partner}",
   "loans.list.heldByChip": "Held by: {partner}",

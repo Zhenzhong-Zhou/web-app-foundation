@@ -1528,6 +1528,7 @@
   "loans.lentOn.line": "Prêté sur {records}",
   "loans.lentOn.takeBackFirst": "{count, select, one {Reprenez-le d’abord sur {number}} other {Reprenez-le d’abord sur son bon}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} chez notre personnel, prêtés sur {record}} other {{quantity} chez {name}, prêtés sur {record}}}",
+  "loans.lineHoldsHistory": "{item} ne peut pas être retiré : l’historique garde une étape annulée pour cet article. Modifiez sa quantité, ou annulez ce bon et établissez-en un nouveau.",
   "loans.lines": "Ce qui est prêté",
   "loans.list.fromChip": "Prêteur : {partner}",
   "loans.list.heldByChip": "Détenu par : {partner}",

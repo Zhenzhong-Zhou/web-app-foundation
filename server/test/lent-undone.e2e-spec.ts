@@ -369,7 +369,7 @@ describe('What was undone on a lent record (e2e)', () => {
     expect(cancelled.lines[0].lots).toEqual([]);
   });
 
-  it('keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed (review 2)', async () => {
+  it('keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed or given another item (review 2, 2nd 5)', async () => {
     const w = await world();
     const banner = await item(w.org.agent, 'BANNER');
     const raised = await raise(w, '6');
@@ -410,6 +410,18 @@ describe('What was undone on a lent record (e2e)', () => {
       line.id,
     ]);
 
+    // Sent with its id but another item: refused as removing it (2nd 5).
+    const swapped = await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({ lines: [{ id: line.id, variantId: banner, quantity: '6' }] })
+      .expect(409);
+    expect((swapped.body as { message: string }).message).toBe(
+      'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+    );
+    expect((await read(w.org, raised.id)).lines).toMatchObject([
+      { id: line.id, sku: 'STAND' },
+    ]);
+
     // Sent with its id: changed in place, the undone take-back kept.
     await w.org.agent
       .patch(`/v1/lent-records/${raised.id}`)
@@ -431,8 +443,9 @@ describe('What was undone on a lent record (e2e)', () => {
     ]);
   });
 
-  it('keeps a borrowed line an undone give-back names at Edit: refused when removed, kept by its id (review 2)', async () => {
+  it('keeps a borrowed line an undone give-back names at Edit: refused when removed or given another item, kept by its id (review 2, 2nd 5, C3)', async () => {
     const w = await world();
+    const banner = await item(w.org.agent, 'BANNER');
     const borrowed = body<{ borrowedRecord: { id: string } }>(
       await w.org.agent
         .post('/v1/borrowed-records')
@@ -446,7 +459,7 @@ describe('What was undone on a lent record (e2e)', () => {
     ).borrowedRecord;
     type Borrowed = {
       borrowedRecord: {
-        lines: { id: string }[];
+        lines: { id: string; sku: string | null }[];
         settlements: { id: string; undoneAt: string | null }[];
       };
     };
@@ -479,6 +492,26 @@ describe('What was undone on a lent record (e2e)', () => {
     expect((refused.body as { message: string }).message).toBe(
       'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
     );
+
+    // Kept by its id but another item, or words in its place: refused as
+    // removing it, so History never names the wrong item (2nd 5, C3).
+    for (const swap of [
+      { variantId: banner },
+      { description: 'Folding table' },
+    ]) {
+      const swapped = await w.org.agent
+        .patch(`/v1/borrowed-records/${borrowed.id}`)
+        .send({
+          lines: [{ id: line.id, quantity: '3', locationId: w.shelf, ...swap }],
+        })
+        .expect(409);
+      expect((swapped.body as { message: string }).message).toBe(
+        'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+      );
+    }
+    expect((await readBorrowed()).lines).toMatchObject([
+      { id: line.id, sku: 'STAND' },
+    ]);
 
     // Kept by its id: the undone give-back stays.
     await w.org.agent

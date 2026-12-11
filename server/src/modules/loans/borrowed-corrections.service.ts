@@ -479,9 +479,11 @@ function noneToUndo(
 /**
  * Lines as Edit… sends them (S19a), a holder's place already refused: each
  * checked as a record's line is, places of our own; a line with its id one
- * of this record's (400). Those
- * kept are changed in place, those left out removed, the rest added; one
- * left out that an undone part names is refused (409, review 2).
+ * of this record's (400). Those kept, their item or words the same, are
+ * changed in place; those left out removed, the rest added, a line sent
+ * with its id and another item or other words among them, as the lent
+ * side does (2nd 5, C3); one removed that an undone part names is refused
+ * (409, review 2), so History never names another item.
  */
 async function replaceLines(
   tx: Transaction,
@@ -499,6 +501,7 @@ async function replaceLines(
   const existing = await tx
     .select({
       id: borrowedRecordLines.id,
+      variantId: borrowedRecordLines.variantId,
       sku: borrowedRecordLines.sku,
       description: borrowedRecordLines.description,
     })
@@ -510,8 +513,8 @@ async function replaceLines(
       ),
     );
   const ours = new Set(existing.map((line) => line.id));
-  const kept = input.flatMap((line) => (line.id ? [line.id] : []));
-  if (kept.some((id) => !ours.has(id)) || new Set(kept).size !== kept.length) {
+  const sent = input.flatMap((line) => (line.id ? [line.id] : []));
+  if (sent.some((id) => !ours.has(id)) || new Set(sent).size !== sent.length) {
     throw new BadRequestException(
       t({
         id: 'loans.borrowed.suchLine',
@@ -520,6 +523,21 @@ async function replaceLines(
       }),
     );
   }
+
+  // A line sent with its id is kept only with its own item or words.
+  const sameItem = (index: number) => {
+    const was = existing.find((one) => one.id === input[index].id)!;
+    return (
+      was.variantId === lines[index].variantId &&
+      was.description === lines[index].description
+    );
+  };
+  const keptAt = lines.map(
+    (_line, index) => Boolean(input[index].id) && sameItem(index),
+  );
+  const kept = input.flatMap((line, index) =>
+    keptAt[index] ? [line.id!] : [],
+  );
 
   // A line left out that an undone give-back or loss names stays, so
   // History keeps it (review 2).
@@ -547,7 +565,7 @@ async function replaceLines(
   const added: (typeof borrowedRecordLines.$inferInsert)[] = [];
   for (const [index, line] of lines.entries()) {
     const id = input[index].id;
-    if (!id) {
+    if (!id || !keptAt[index]) {
       added.push({ organizationId, borrowedRecordId, ...line });
       continue;
     }
