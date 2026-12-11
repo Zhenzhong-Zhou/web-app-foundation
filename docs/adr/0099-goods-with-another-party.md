@@ -717,3 +717,263 @@ the product since steps 11, 15, 23 and 25, which no step's own checks
 ran. The reviews' fixes ran in three prompts. Twice a
 commit went in before its verify passed, each mended at once; a check
 that refuses it waits for the pull request of S38a.
+
+## Amendment (December 2026) — Take from's places in one read (#882)
+
+Take from's places, `GET /lent-records/:id/hand-over/places`, read 508
+ms at p95 at large against their 300 on the branch's last timed round
+(S42a), and shipped as a known miss (S59a): #882, ceiling 600 ms, to 12
+December 2026. The date is judged by the run's day in UTC, so the miss
+holds until 5 pm on 12 December in Vancouver.
+
+The read runs Hand over's whole proposal once at each place that holds
+some of the record (`placesFor` in
+`server/src/modules/loans/hand-over.service.ts`): 261 statements for the
+eight-line record at large. The plan check of 11 December summed those
+statements at 98 ms with no load beside them, so most of the 508 ms
+under ten connections is the round trips, and the wait for one of the
+pool's ten connections while a request holds its own for all 261. The
+cost grows with the number of places.
+
+The maintainer confirmed the requirements on 11 December 2026, before
+drafting, and chose each decision below as recommended (Q1a, Q2a, Ea
+and S1a).
+
+### Requirements, as confirmed
+
+Each names its step in the brief, and the as-built marks each met,
+changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | The read's time is measured first, at large | The step says how much is round trips and how much the slowest statement, from the plan check's probe and one timed round beside two controls | 3 |
+| R2 | Take from's places come from one read for every place, built from the stock rules already written once, as Ship from's are | The read no longer runs the proposal once for each place | 5 |
+| R3 | Every figure stays the proposal's own | A generated test compares each place's figures with the proposal read at that place, the held, expired, not-lasting, asked-for, set-apart and nested cases among them; the eleven written tests pass with no expectation changed | 4, 5 |
+| R4 | The loop cannot come back | A test counts the read's statements with the goods at two places and at twelve: the same number | 5 |
+| R5 | The read is inside its budget, with headroom | The median of three rounds' p95 at large is 240 ms or less, the Mac quiet, the two controls level | 7 |
+| R6 | The known miss goes with the fix | Gone from `server/perf/scenarios.ts`, its test and the perf README in the commit that holds the figures; from this ADR's known limits and the handoff's Dates in the as-built | 7, 10 |
+| R7 | Which places are listed is said once, by the server (may drop) | Each place says whether it is listed; `client/src/loans/take-from.ts` keeps no copy of the rule; the browser tests pass unchanged | 6 |
+| R8 | Nothing a person sees changes | No new words and no migration; the API's document gains one field and loses none, the revision still 9; the whole server suite and the browser suite pass | 5, 6, 8, 9 |
+
+- **Assumptions:**
+  - A1: this amendment is the first commit of `fix-882-places-read`,
+    from `main` at 51d08372, with the handoff.
+  - A2: before and after are timed on the same day, on the same
+    volume, `foundation_perf_large` (seeded with loans on ADR-099's
+    branch as `foundation_perf_large_099`, renamed on 11 December),
+    beside the two controls of 10 December, `GET /orders (open)` at 11
+    ms and `GET /products` at 63 to 64. A "before" round run from 5 pm
+    on 12 December in Vancouver reads this one read as failed, as
+    expected, and gates nothing.
+  - A3: the lines typed before a record exists
+    (`POST /lent-records/hand-over-now/places`) use the same read, so
+    the same tests hold them.
+  - A4: no migration, no seed, no new words, no manual check, no
+    pictures and no walkthrough panel, since no screen changes.
+  - A5: the dependencies taken are those 7 days old on the day; the
+    pins are kept.
+- **Not included:**
+  - N1: Ship from's own listing rule, which its client still holds: an
+    issue of its own, filed with the as-built.
+  - N2: #874's other items and the other open issues of `loans`:
+    #874's own trigger is branch 4.
+  - N3: an index, unless a step has tried it on the large volume first.
+  - N4: #873's "By hand only never says why": words, for the canvas.
+  - N5: the lookup by a lent record's number, 230 ms of 300, which
+    keeps its Watch.
+  - N6: a cloud review: the two free runs left stay for branches 4 and
+    5.
+- **The questions' answers:** Q1a, the listing rule rides, marked "may
+  drop". Q2a, the reviews by what can break, below. Ea, six
+  enhancements, each written into a decision below; the first is
+  changed in one point, said there. S1a, the read marks each place and
+  drops none.
+
+Checked before drafting, for the areas stock and loans, on 11 December
+2026, from `scripts/adr-check.mjs` (79 open issues, 44 read whole):
+
+- **Fired, and taken here:**
+  - #882 whole, and #874's item 50, which is the same read, counted
+    there at 297 statements before its cheap half was done;
+  - #798's first bullet, as a rule for the new read: usable and expired
+    are never written by hand again;
+  - #649's 37 and its comment of 20 November, as rules for it: a
+    place's name through the one shared gate, and the organization in
+    every join.
+- **Not fired, and left:**
+  - #874's other items, the dead export in `take-from.ts` among them:
+    its trigger is branch 4;
+  - #873's row 20, which needs words;
+  - #881, #870, #751, #695 and #310, `fix-now`, in other files; #875,
+    #876 and #880, still to triage;
+  - this ADR's Deferred, ADR-051's Watch and Open decisions: none
+    names this read.
+- **Found while checking:**
+  - no volume database was still before migration 0106, so its lock was
+    timed another way (Consequences);
+  - #751 is open: the weekly Performance run judges nothing, so the
+    Mac's rounds are this read's only proof;
+  - the read for typed lines is not sent the place asked for, which
+    decided S1.
+
+### Decision — every place's figures by one read (R2, R4)
+
+- `placesFor` finds its candidate places as it does today, then reads
+  each one's figures for each line in a fixed number of statements,
+  whatever the number of places: what the place can hand over, what is
+  there to choose by hand, and whether any of it is within the
+  proposal's reach.
+- It is new code beside the proposal, in a file of its own, as
+  `orders/ship-from.ts` stands beside Ship. The proposal
+  (`proposalOf`), Hand over and the stock module's pick are not
+  changed. So a mistake in the read shows a wrong figure in a list and
+  cannot move stock wrongly: Hand over still proposes, checks and
+  writes by the code it has.
+- Each figure follows the proposal's rules, each taken from the piece
+  that already holds it and none written a second time: the walk, a
+  place with the places inside it marked available; a lot not expired,
+  and lasting until the day back; what confirmed sales leave free; and
+  a place available or set apart.
+  - An untracked line hands over what its walk holds, up to what the
+    line may take.
+  - A tracked line counts the lots not expired that last until the day
+    back; the others are there by hand only.
+  - A lot asked for counts first, for as much as the walk holds of it,
+    expired or not; the rest of the line comes from the other lots.
+  - No more of an item's usable stock goes than confirmed sales leave
+    free; an expired lot asked for goes past them.
+  - A place not available hands over nothing, and lists every pile for
+    a choice by hand.
+- All arithmetic in SQL (ADR-025); every join names the organization
+  (ADR-058); a place's name through `placesSeen`.
+- A test counts the read's statements, for goods at two places and at
+  twelve, and holds the two counts equal.
+
+### Decision — the proposal is the referee (R3, E5)
+
+- A generated test makes a record and its stock, reads Take from's
+  places, then reads the proposal at each place returned
+  (`GET /lent-records/:id/hand-over?fromLocationId=`): what a place
+  hands over of a line is the line less the proposal's shortfall
+  there; what is there by hand is the proposal's piles added up; and a
+  place is by hand only where none of them is within reach. Every
+  exact place of the organization's own that holds some of the record
+  is in the list.
+- Its cases reach stock held by confirmed sales in part and in full,
+  an expired lot, a lot that does not last until the day back, a lot
+  asked for, expired and not, a place set apart, a zone and a site
+  over several shelves, an untracked item, and a line with nothing
+  anywhere.
+- It is written and committed on the read as it stands, where it must
+  pass: that proves the test itself. The new read then has to pass it
+  unchanged.
+- It is shown able to fail: each of five rules, the walk, expiry, the
+  day back, the lot asked for and the holds, is taken out of the new
+  read once, and the test goes red each time. That is shown in the
+  step's summary and not committed.
+- A case it finds is kept as a written test beside it, since a seed
+  stops reaching its case once the generator changes (#714).
+- The eleven tests of `server/test/lent-hand-over-places.e2e-spec.ts`
+  pass with no expectation changed.
+
+### Decision — fixed means with headroom (R1, R5, R6)
+
+- Before any change, the plan check's probe "lent record: Take from's
+  places, eight lines" and one timed round at large say where the time
+  goes. If one statement holds most of it, the step stops for the
+  maintainer, since one read would then not be the cure.
+- After, three rounds at large at ten connections, the Mac quiet,
+  judged by their median. The read counts as fixed at 240 ms or less,
+  the headroom the typo lookup and Home were held to (ADR-051). Between
+  240 and 300 the step stops for a decision; past 300 it is not fixed.
+- The known miss leaves `server/perf/scenarios.ts`, its test and the
+  perf README in the commit that holds the figures.
+
+### Decision — which places are listed, said once by the server (R7, S1a; may drop)
+
+- Today the read drops a place above the shelves where the proposal
+  takes nothing, and keeps a site only where two or more places inside
+  it hold some. The client then applies the rule for nested places
+  again (`placesListed`, over `places-shown.ts`), and keeps the place
+  asked for.
+- Each place of the read gains `listed`: true for an exact place; for
+  a place with places inside, by that nested rule, a place above only
+  where it hands over more than any one exact place inside it, and of
+  nested places handing over the same the highest alone; and true for
+  a site the read gives. No row is dropped.
+- The client shows a place that is listed, or the one asked for. That
+  last part stays there: it is the person's own choice, not a fact of
+  the stock, and the read for typed lines is not sent it.
+- The client's cases for the listing become server tests first; then
+  its copy of the rule and those tests go, in the same commit, with
+  the rules file's two lines that cite them.
+- A tab left open across the deploy ignores the new field and applies
+  its own copy of the same rule to the same rows, so it shows the same
+  list: no revision, and no reload.
+- It is a commit of its own, before the timed step, so the three
+  rounds time the code that merges. This changes Ea's first point,
+  which put it after them. Not started by 3 pm on 12 December in
+  Vancouver, it is left whole, and the pull request says "Part of".
+
+### Decision — the reviews, by what can break (Q2a, E6)
+
+- `/simplify`, `/code-review` and the performance section of
+  `/production-readiness`. No walkthrough panel, since no screen
+  changes, and no audit of the instruction files, since none changes.
+- The second review, in a fresh session, reads the new read's file,
+  `hand-over.service.ts` and `take-from.ts`: the new statement's plan
+  at large, and the organization in each of its joins.
+
+### Considered and not done
+
+- **The stock module's pick taking many places at once,** so one piece
+  of code serves the list and the proposal: it changes the code Ship,
+  Release and Hand over move stock by, for the sake of a list's
+  figures.
+- **The proposal's rows read once and shared out in the server's own
+  code:** quantities added up outside SQL (ADR-025).
+- **Only the places the list shows worked out** (S59's third option):
+  which are shown depends on the figures.
+- **A later date, or a wider budget:** the read is a person waiting in
+  a dialog.
+- **Both reads run on the live site behind a switch, compared there:**
+  nobody uses the live site yet, so the generated test stands in.
+- **The rows dropped by the server, the read for typed lines sent the
+  place asked for** (S1b): a request changes, and an old tab could say
+  the place asked for holds nothing.
+- **A timed run at large on every pull request:** the large seed takes
+  173 minutes.
+
+### Deferred — each with what brings it in
+
+- **Ship from's listing rule said by its server too.** Trigger: the
+  next change to Ship from's places.
+- **A timed run at large on a schedule.** Trigger: #751's weekly run
+  judging again, or the first real customer's data.
+
+### Consequences
+
+- **Server:** a new file in `server/src/modules/loans/` for the read;
+  `hand-over.service.ts` calls it; `dto/lent-record-response.dto.ts`
+  gains `listed`; two new test files and more cases in
+  `server/test/lent-hand-over-places.e2e-spec.ts`.
+- **Client:** `client/src/loans/take-from.ts` and its test,
+  `hand-over-dialog.tsx`, and the generated API types.
+- **Perf:** `server/perf/scenarios.ts`, `report.spec.ts` and the
+  README lose the known miss.
+- **Docs:** `docs/rules/loans.md`, the two lines that cite the client's
+  tests; the handoff.
+- No migration, no seed, no new words, no manual check. The API's
+  document gains one field; the revision stays 9. No interaction table
+  and no board: no screen changes.
+- **With it, migration 0106's lock timed** on 11 December 2026, on a
+  large volume of 2,122,123 movements: its locks on `stock_movements`
+  were held 0.94 s, the key's check of the table 656 ms, the index 125
+  and the check 154. No volume database was still before 0106, so the
+  column was taken off and put back, timed, inside one transaction
+  that was rolled back. The known limit above stands: harmless at
+  production's size, `NOT VALID` first at real volume.
+- Built on `fix-882-places-read`, in this order: this amendment, with
+  the handoff; dependencies; the measure; the generated test; the
+  read; the listing; the timed rounds; the suites whole; the reviews;
+  the as-built.

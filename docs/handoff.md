@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 9 December 2026
+# web-app-foundation — handoff, 11 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -24,6 +24,21 @@ On 11 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **Take from's places in one read** ([#882]), with
+  [ADR-099's amendment](adr/0099-goods-with-another-party.md): planned
+  on 11 December on `fix-882-places-read`, from `main` at 51d08372,
+  its requirements confirmed before drafting and each decision chosen
+  as recommended. Take from's list ran Hand over's proposal once for
+  each place, 261 statements and 508 ms at large against 300, most of
+  it round trips. It becomes one read for every place, in a fixed
+  number of statements, beside a proposal that is not changed and is
+  its referee: a generated test compares the two at every place, and
+  another counts the statements. Fixed means a median of 240 ms or
+  less over three rounds at large. With it, the part that may drop:
+  which places are listed is said once, by the server. No migration;
+  one field added to the API's document, the revision still 9; no
+  screen changes. **Next:** its build, then the two docs pull requests
+  (Still to do, by hand) and branch 4.
 - **Goods with another party, ADR-099,** with
   [its ADR](adr/0099-goods-with-another-party.md): planned on 9
   December on `adr-099-out-and-back`, from `main` at 88597ce5,
@@ -56,9 +71,11 @@ On 11 December 2026:
   under its own product name: the links stand closer, the suite builds
   under the default name everywhere, and the rail has room for no more
   links until one Settings page ([#513]), which a unit test holds.
-  **Left:** the merge and what follows it (Still to do, by hand).
-  **Next:** [#882], then branch 4; a branch that adds a rail link
-  builds [#513] first.
+  Merged on 11 December as a merge commit (51d08372) and deployed,
+  its plan check passed on the last push (run 48855651342), `main`'s
+  CI 48863820035 and Deploy 48868294297 green. **Left:** what follows
+  the merge (Still to do, by hand). **Next:** the branch above, then
+  branch 4; a branch that adds a rail link builds [#513] first.
 - **The shared pieces a phone meets** ([#543], [#564], [#170],
   [#160]), with
   [ADR-090's amendment](adr/0090-the-design-language.md): planned on 8
@@ -320,8 +337,9 @@ On 11 December 2026:
   triage.
 - **Drawn on the canvas and not built:** the rows "Lent and borrowed
   v1", five boards and a note, and "Lent and borrowed v2", one board
-  that corrects v1's second, confirmed on 9 December, wait for
-  ADR-099's branch, `adr-099-out-and-back`. The row "States v2", four
+  that corrects v1's second, confirmed on 9 December, are built by
+  ADR-099's branch ([#883]), whose as-built names the rows that draw
+  what its building and its reviews settled. The row "States v2", four
   boards and a note, confirmed on 8 December, is built by branch 2b
   ([#863]); "States v1" stays as its history. The row
   "The word for
@@ -817,7 +835,9 @@ On 11 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 9 December, the fix runner's [#867]
+- **The last merges:** on 11 December, [#883] (goods with another
+  party, ADR-099) as a merge commit (51d08372), deployed by Deploy
+  48868294297. On 9 December, the fix runner's [#867]
   ([#866]) and [#868] ([#722]), each squashed, `main` then at
   24af989e. On 8 December, [#858] (the Chinese words for a
   Location and a Site) as a merge commit (9e4dff93), deployed by
@@ -935,8 +955,8 @@ On 11 December 2026:
   amended, 26 October) and [#247] (the brand, ADR-082, 25 October).
 - **The release:** v0.7.0, tagged on 16 October 2026; both packages'
   versions are 0.7.0.
-- **Migrations** through 0101 ([#818]'s two, 0100 and 0101, in [#848]), 102 files in
-  `server/src/database/migrations/`.
+- **Migrations** through 0116 (ADR-099's fifteen, 0102 to 0116, in
+  [#883]), 117 files in `server/src/database/migrations/`.
 - **Render:** a free database (`foundation-db`, created 4 December 2026,
   the third, replacing the one of 5 November, whose rows all went with
   it; it stops answering on 3 January 2027)
@@ -1138,11 +1158,13 @@ On 11 December 2026:
   On 9 December run 48437779340 failed one browser test, which passed
   when its job ran again ([#870]).
 - **[#882] by 12 December:** Take from's list of places reads 508 ms
-  at p95 at large against 300 ms, a known miss (ADR-082) until 12
-  December 2026 with a ceiling of 600 ms. It is fixed before branch
-  4's build starts, by one set-based read whose figures stay the
-  proposal's. The Monday performance run seeds the small volume, so it
-  will not turn red; the next timed round at large will.
+  at p95 at large against 300 ms, a known miss (ADR-082) to 12
+  December 2026 with a ceiling of 600 ms. The date is the run's day in
+  UTC, so the miss holds until 5 pm on 12 December in Vancouver. Its
+  branch, `fix-882-places-read` (Where things stand), takes the known
+  miss out with the fix, before branch 4's build starts. The Monday
+  performance run seeds the small volume, so it will not turn red; a
+  timed round at large, run past that hour before the fix, will.
 - **14 December:** Dependabot offers Playwright 1.65.2, which is not
   merged ([#521]): its pull request is closed, or a one-line patch adds
   it to Dependabot's ignore list.
@@ -1165,30 +1187,37 @@ On 11 December 2026:
 
 ## Still to do, by hand
 
-- **Before and after [#883]'s merge,** still to do: its checks read
-  green after the rail's two commits; MC-4601 to MC-4671
-  walked once on the branch in English and 中文, the demo account's
-  language set back to English after the pictures; the merge, as a
-  merge commit; `main`'s CI and Deploy read green, the deploy running
-  migrations 0102 to 0116 and raising the API revision to 9, an old tab
-  told once; `npm run migrate:all` on the Mac; the late notices' job
-  read with no "Run failed" in Render's logs and in the error tracker;
-  migration 0106's lock timed on a volume database still before it, then
-  the five volume databases no manifest names dropped; 7 December's
-  large volume dropped and `foundation_perf_large_099` renamed to the
-  standard name, its manifest with it; the prune and the clean-up,
-  the branch's `summaries.md`, reviews, brief and boards kept in the
-  ignored `tmp/from-adr-099/` for branch 4, which shares its ADR and
-  canvas row; Project knowledge re-synced; `/triage`; a comment on
-  [#560] naming the two Linux WebKit specs that once stalled at the
-  app's logo in the full verify and passed on its retry. Then the fix
-  runs: [#882] before branch 4, [#730], then [#870]. Then one small
-  pull request on `main` from the prompt audit: `CLAUDE.md`'s rule
-  that no review finding is fixed until the maintainer chooses, its
-  "Read first" made "Where to look", each step reading the clock when
-  it starts, a check that refuses a commit while its verify failed,
-  and `docs/engineering.md`'s line that the cloud review reads the
-  fixes' range with generated files left out.
+- **After [#883]'s merge,** done on 11 December: its checks read
+  green after the rail's two commits, the plan check on the last push
+  among them; the merge, as a merge commit (51d08372), its branch
+  deleted with it; `main`'s CI (48863820035) and Deploy (48868294297)
+  read green; `npm run migrate:all` on the Mac; the branch's folder
+  kept whole in the ignored `tmp/from-adr-099/` for branch 4, which
+  shares its ADR and canvas row; migration 0106's lock timed, 0.94 s
+  on 2,122,123 movements, with no volume database still before it
+  (ADR-099's amendment for [#882]); the five volume databases no
+  manifest names dropped; 7 December's large volume dropped and
+  `foundation_perf_large_099` renamed to `foundation_perf_large`, its
+  manifest with it; and the prune and the clean-up, which found
+  nothing to remove. Still to do: MC-4601 to MC-4671 walked in full in
+  中文, accepted "for now" on 11 December; the late notices' job read
+  with no "Run failed" and no "Could not tell organization" in
+  Render's logs and in the error tracker; an old tab told once
+  (MC-3424), the API revision now 9; Project knowledge re-synced;
+  `/triage`; a comment on [#560] naming the two Linux WebKit specs
+  that once stalled at the app's logo in the full verify and passed on
+  its retry. Then [#882]'s branch (Where things stand), which comes
+  before branch 4. Then two small pull requests on `main`: the docs
+  for the backups' findings of 9 December, the bucket's rules read by
+  command in
+  [the restore runbook](runbooks/restore.md) and what a lock on the
+  bucket guards against in ADR-053; and the prompt audit's,
+  `CLAUDE.md`'s rule that no review finding is fixed until the
+  maintainer chooses, its "Read first" made "Where to look", each step
+  reading the clock when it starts, a check that refuses a commit
+  while its verify failed, and `docs/engineering.md`'s line that the
+  cloud review reads the fixes' range with generated files left out.
+  Then the fix runs, [#730], then [#870].
 - **After the database's change of 4 December:** the error tracker's
   reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
@@ -1596,7 +1625,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
-| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: built, [#883] (Where things stand) | none filed | 9 to 11 December |
+| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]) | [#882] | 9 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
