@@ -1146,7 +1146,8 @@ function shortWords(
 /**
  * A line confirmed sales leave short (K31, S39a): the server's sentence,
  * one amber line before the button, each order a link for a reader who
- * may open orders, else its number.
+ * may open orders; to others the server names none, and the line says
+ * confirmed orders (2nd 19, S55a).
  */
 function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
   const intl = useIntl();
@@ -1166,27 +1167,33 @@ function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
             sku: line.sku,
             takeable: displayQuantity(held.takeable),
             held: displayQuantity(held.held),
-            orders: listNameParts(
-              intl,
-              held.orders.map((order) => order.number),
-              { type: 'conjunction' },
-              (number, index) => (
-                <Fragment key={held.orders[index]!.id}>
-                  {opensOrders ? (
-                    <Link
-                      component={RouterLink}
-                      to={`/orders/${held.orders[index]!.id}`}
-                      state={OFFER_BACK}
-                      underline="always"
-                    >
-                      <Reference>{number}</Reference>
-                    </Link>
-                  ) : (
-                    <Reference>{number}</Reference>
-                  )}
-                </Fragment>
-              ),
-            ),
+            // None for a reader who may not open orders (2nd 19, S55a).
+            orders: !held.orders.length
+              ? intl.formatMessage({
+                  id: 'stock.heldForConfirmedOrders',
+                  defaultMessage: 'confirmed orders',
+                })
+              : listNameParts(
+                  intl,
+                  held.orders.map((order) => order.number),
+                  { type: 'conjunction' },
+                  (number, index) => (
+                    <Fragment key={held.orders[index]!.id}>
+                      {opensOrders ? (
+                        <Link
+                          component={RouterLink}
+                          to={`/orders/${held.orders[index]!.id}`}
+                          state={OFFER_BACK}
+                          underline="always"
+                        >
+                          <Reference>{number}</Reference>
+                        </Link>
+                      ) : (
+                        <Reference>{number}</Reference>
+                      )}
+                    </Fragment>
+                  ),
+                ),
             count: held.orders.length === 1 ? 'one' : 'other',
             now: now ? 'yes' : 'no',
           },

@@ -248,6 +248,7 @@ export async function writeLoans(
           ...(position % 2 === 0 ? { receivedBy: 'Front desk' } : {}),
         },
         actorId,
+        true,
       );
       written.calls++;
 

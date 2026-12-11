@@ -364,7 +364,11 @@ export class HandOverHeld {
   takeable!: string;
   /** How many confirmed sales hold. */
   held!: string;
-  /** The orders that would go short, at most three, the latest first. */
+  /**
+   * The orders that would go short, at most three, the latest first; none
+   * for a reader who may not open orders, to whom the line says confirmed
+   * orders (2nd 19, S55a).
+   */
   orders!: HandOverHeldOrder[];
 }
 

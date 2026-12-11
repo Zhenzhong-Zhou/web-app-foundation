@@ -68,6 +68,14 @@ import {
 /** The record locked, as Hand over, Take back and their undos read it. */
 export type Locked = typeof lentRecords.$inferSelect;
 
+/** Whose refusal a hand-over's is, for its words. */
+interface Saying {
+  /** Raise and hand over now's, whose refusals have no record to edit. */
+  now: boolean;
+  /** A reader who may open orders, to whom held orders are named (2nd 19). */
+  seesOrders: boolean;
+}
+
 /** A record's line as Hand over reads it. */
 interface Line {
   id: string;
@@ -140,6 +148,8 @@ export class HandOverService {
     lentRecordId: string,
     fromLocationId: string,
     seesPlaces: boolean,
+    /** May open orders: the held orders named only for that (2nd 19). */
+    seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // A place sent is checked first (ADR-099, R1).
@@ -163,6 +173,7 @@ export class HandOverService {
         fromLocationId,
         record.expectedBack,
         seesPlaces,
+        seesOrders,
       );
     });
   }
@@ -225,6 +236,7 @@ export class HandOverService {
     fromLocationId: string,
     expectedBack: string,
     seesPlaces: boolean,
+    seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     const proposed = await proposalOf(
       tx,
@@ -242,7 +254,7 @@ export class HandOverService {
     return {
       fromLocationId,
       expectedBack,
-      lines: proposed.map(({ line, piles, ...figures }) => ({
+      lines: proposed.map(({ line, piles, heldForSales, ...figures }) => ({
         lineId: line.id,
         variantId: line.variantId,
         sku: line.sku,
@@ -253,6 +265,12 @@ export class HandOverService {
           ...seen(pile.locationId),
         })),
         ...figures,
+        // The orders by number and id only for a reader who may open
+        // them; to others the line says confirmed orders (2nd 19, S55a).
+        heldForSales:
+          heldForSales && !seesOrders
+            ? { ...heldForSales, orders: [] }
+            : heldForSales,
       })),
     };
   }
@@ -277,9 +295,14 @@ export class HandOverService {
     lentRecordId: string,
     input: HandOverDto,
     actorId: string,
+    /** May open orders: a refusal names held orders only for that. */
+    seesOrders: boolean,
   ): Promise<void> {
     const done = await this.tenantDb.transaction((tx, organizationId) =>
-      this.handOverWithin(tx, organizationId, lentRecordId, input, actorId),
+      this.handOverWithin(tx, organizationId, lentRecordId, input, actorId, {
+        now: false,
+        seesOrders,
+      }),
     );
     this.handedOver(done, input);
   }
@@ -294,6 +317,7 @@ export class HandOverService {
   planNow(
     input: HandOverNowPlanDto,
     seesPlaces: boolean,
+    seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       // A place sent is checked first (ADR-099, R1).
@@ -308,6 +332,7 @@ export class HandOverService {
         input.fromLocationId,
         input.expectedBack,
         seesPlaces,
+        seesOrders,
       );
     });
   }
@@ -321,6 +346,7 @@ export class HandOverService {
   async raiseAndHandOver(
     input: HandOverNowDto,
     actorId: string,
+    seesOrders: boolean,
   ): Promise<{ id: string }> {
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
       // Places sent are checked before the raise's own refusals, so a
@@ -345,7 +371,7 @@ export class HandOverService {
           raised.id,
           { ...input, byHand: byHand.length ? byHand : undefined },
           actorId,
-          true,
+          { now: true, seesOrders },
         );
       } catch (caught) {
         // The dialog names these lines by their items (planNow).
@@ -382,8 +408,7 @@ export class HandOverService {
     lentRecordId: string,
     input: HandOverDto,
     actorId: string,
-    /** Raise and hand over now's, whose refusals have no record to edit. */
-    now = false,
+    { now, seesOrders }: Saying,
   ): Promise<{ row: Locked; takes: Take[] }> {
     const byHand = input.byHand ?? [];
     // Places sent in a body are checked first (ADR-099, R1).
@@ -421,7 +446,7 @@ export class HandOverService {
           each,
           row.expectedBack,
           input.fromLocationId,
-          now,
+          { now, seesOrders },
         );
       }
     }
@@ -446,7 +471,10 @@ export class HandOverService {
     const today = await todayOf(tx, organizationId);
     await assertShelves(tx, organizationId, takes);
     await assertNotIssued(tx, organizationId, takes, today);
-    await assertNotHeld(tx, organizationId, takes, today, now);
+    await assertNotHeld(tx, organizationId, takes, today, {
+      now,
+      seesOrders,
+    });
 
     const holder = await holderPlace(tx, organizationId, row.partnerId);
     for (const take of inVariantOrder(takes, (one) => one.variantId)) {
@@ -1616,9 +1644,10 @@ async function proposalShort(
   proposed: Proposed,
   expectedBack: string,
   fromLocationId: string,
-  now: boolean,
+  saying: Saying,
 ): Promise<ConflictException> {
   const { line } = proposed;
+  const { now } = saying;
   if (proposed.heldForSales) {
     const { heldForSales } = proposed;
     return heldRefusal(
@@ -1627,7 +1656,7 @@ async function proposalShort(
         ...heldForSales,
         orders: heldForSales.orders.map((order) => order.number),
       },
-      now,
+      saying,
       line.id,
     );
   }
@@ -1956,7 +1985,7 @@ async function assertNotHeld(
   organizationId: string,
   takes: Take[],
   today: string,
-  now: boolean,
+  saying: Saying,
 ): Promise<void> {
   const held = await heldInTheWay(tx, organizationId, takes, today);
   if (!held) return;
@@ -1969,7 +1998,7 @@ async function assertNotHeld(
   throw heldRefusal(
     held.sku,
     held,
-    now,
+    saying,
     take.lineId,
     held.lots.length === 1 ? take.lotId : null,
   );
@@ -1979,12 +2008,14 @@ async function assertNotHeld(
  * Stock a confirmed sale holds, said in the v10 board's words, by the
  * proposal before the button and by the shared check after it alike
  * (K31, S39a): a hold is by item, so another lot never helps; Raise and
- * hand over now has no record to edit yet (K7's kind).
+ * hand over now has no record to edit yet (K7's kind). The orders by
+ * number only to a reader who may open orders; to others, confirmed
+ * orders, in the catalogue's own words for stock refusals (2nd 19, S55a).
  */
 function heldRefusal(
   sku: string,
   held: { takeable: string; held: string; orders: string[] },
-  now: boolean,
+  { now, seesOrders }: Saying,
   lineId: string,
   lotId: string | null = null,
 ): ConflictException {
@@ -2000,8 +2031,13 @@ function heldRefusal(
           sku,
           takeable: readableQuantity(held.takeable),
           held: readableQuantity(held.held),
-          orders: held.orders,
-          count: held.orders.length === 1 ? 'one' : 'other',
+          orders: seesOrders
+            ? held.orders
+            : t({
+                id: 'stock.heldForConfirmedOrders',
+                defaultMessage: 'confirmed orders',
+              }),
+          count: seesOrders && held.orders.length === 1 ? 'one' : 'other',
           now: now ? 'yes' : 'no',
         },
       ),

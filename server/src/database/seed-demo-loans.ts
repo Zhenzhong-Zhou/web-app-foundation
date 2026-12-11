@@ -270,7 +270,8 @@ export async function addLoans(
         body: input,
         fields: ['receivedBy'],
       },
-      () => handOvers.handOver(id, input, actor),
+      // As the Owner, who may open orders.
+      () => handOvers.handOver(id, input, actor, true),
     );
   }
 

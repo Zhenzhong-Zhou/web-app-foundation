@@ -7420,8 +7420,10 @@ them: one for each of five partners, and one for our own people.
   and before the button, in amber under the line, "Only 10 of {item} can
   go: 40 are held for {order}. Ship that order first, or edit the record
   to what can go.", the order a link that opens it, Hand over off and
-  Edit the record beside Cancel, which opens Edit. As the Warehouse role,
-  who may not open orders, the order's number is not a link. Raise and
+  Edit the record beside Cancel, which opens Edit. As a role that moves
+  stock but may not open orders, the line names no order: "… 40 are held
+  for confirmed orders. Ship those orders first, …", and the refusal
+  after the button says the same. Raise and
   hand over now with 20: the same, ending "or lend what can go", with no
   Edit the record. Edit the record to 10: it hands over. With every usable one held,
   an expired lot, or one on a shelf not available, still leaves by
@@ -10980,3 +10982,6 @@ first.
 - 2026-12-11: ADR-099, a line History names keeps its item on both sides,
   Edit showing it read-only with Remove off (second review 5, cloud
   review 3): MC-4669 added.
+- 2026-12-11: ADR-099, held orders are named only to a reader who may
+  open orders, others reading "confirmed orders" (second review 19,
+  S55a): MC-4649 changed.

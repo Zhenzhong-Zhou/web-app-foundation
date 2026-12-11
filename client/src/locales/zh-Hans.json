@@ -3225,6 +3225,7 @@
   "status.offline.triesItself": "网络恢复后，此页面会自动重试。",
   "status.signIn": "登录",
   "status.tryAgain": "重试",
+  "stock.heldForConfirmedOrders": "已确认的订单",
   "supplierReturns.answer.amount": "金额（税前）",
   "supplierReturns.answer.amount.help": "预计 {expected}",
   "supplierReturns.answer.amountInvalid": "以数字输入对方退的金额（税前），例如 45.40。",

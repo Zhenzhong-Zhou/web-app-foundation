@@ -3225,6 +3225,7 @@
   "status.offline.triesItself": "Cette page réessaie d’elle-même quand votre connexion revient.",
   "status.signIn": "Se connecter",
   "status.tryAgain": "Réessayer",
+  "stock.heldForConfirmedOrders": "des commandes confirmées",
   "supplierReturns.answer.amount": "Montant, avant taxes",
   "supplierReturns.answer.amount.help": "Attendu : {expected}",
   "supplierReturns.answer.amountInvalid": "Tapez le montant crédité, avant taxes, en chiffres, par exemple 45,40.",

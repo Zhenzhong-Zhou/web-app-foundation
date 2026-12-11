@@ -1379,7 +1379,7 @@ async function buildProbes(
     },
     {
       name: 'lent record: Hand over’s proposal, eight lines',
-      run: () => handOvers.plan(toHandOverId, siteId, true),
+      run: () => handOvers.plan(toHandOverId, siteId, true, true),
     },
     {
       // Take from's places (S27a, S32a): the proposal again at each place

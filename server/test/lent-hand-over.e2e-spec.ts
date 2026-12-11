@@ -16,11 +16,13 @@ import { calendarDay } from '../src/i18n/translate';
 import { holdersApart } from '../src/modules/loans/holders-apart';
 import { todayFor } from './utils/code-facts';
 import {
+  addMember,
   addViewer,
   body,
   createE2eApp,
   createLocation,
   createPartner,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { holderPlaceOf } from './utils/holders';
@@ -931,6 +933,63 @@ describe('Lent records handed over (e2e)', () => {
       .post(`/v1/lent-records/${record.id}/hand-over`)
       .send({ fromLocationId: w.main })
       .expect(204);
+  });
+
+  it('names the orders that hold stock only to a reader who may open orders; to others the line and the refusal say confirmed orders (2nd 19, S55a)', async () => {
+    const w = await world();
+    await receive(w.org.agent, w.stand, w.shelfA, '50');
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const sale = await order(w.org.agent, 'sale', customer, w.stand, '40');
+    const record = await raise(w, [{ variantId: w.stand, quantity: '20' }]);
+    await customRole(app, w.org.organizationId, 'Mover', [
+      'stock.view',
+      'stock.move',
+      'locations.view',
+    ]);
+    const mover = await addMember(app, w.org, 'mover@example.com', 'Mover');
+
+    // The Owner, who may open orders: each by its number and id.
+    const [owners] = (await plan(w.org, record.id, w.main)).lines;
+    expect(owners.heldForSales?.orders).toEqual([
+      { id: sale.id, number: sale.number },
+    ]);
+
+    // The Mover: none of them, and words that name none.
+    const [movers] = body<{ handOver: { lines: PlanLine[] } }>(
+      await mover
+        .get(`/v1/lent-records/${record.id}/hand-over`)
+        .query({ fromLocationId: w.main })
+        .expect(200),
+    ).handOver.lines;
+    expect(movers.heldForSales).toEqual({
+      takeable: '10.0000',
+      held: '40.0000',
+      orders: [],
+    });
+    const refused = await mover
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(message(refused)).toBe(
+      'Only 10 of STAND can go: 40 are held for confirmed orders. Ship those orders first, or edit the record to what can go.',
+    );
+    expect(message(refused)).not.toContain(sale.number);
+    const byHand = await mover
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({
+        fromLocationId: w.main,
+        byHand: [
+          {
+            lineId: record.lines[0].id,
+            locationId: w.shelfA,
+            quantity: '20',
+          },
+        ],
+      })
+      .expect(409);
+    expect(message(byHand)).not.toContain(sale.number);
   });
 
   it('lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)', async () => {

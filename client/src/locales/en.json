@@ -3225,6 +3225,7 @@
   "status.offline.triesItself": "This page tries again by itself when your connection comes back.",
   "status.signIn": "Sign in",
   "status.tryAgain": "Try again",
+  "stock.heldForConfirmedOrders": "confirmed orders",
   "supplierReturns.answer.amount": "Amount, before tax",
   "supplierReturns.answer.amount.help": "Expected {expected}",
   "supplierReturns.answer.amountInvalid": "Type the amount they credited, before tax, as a number such as 45.40.",

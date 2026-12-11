@@ -174,7 +174,9 @@ kept is in the [README](README.md).
   now's ending "or lend what can go". The dialog says it before the
   button, under the line, and Hand over stays off while it shows, with
   Edit the record beside Cancel; each order is a link for a reader who
-  may open orders. By hand, an expired lot or a lot
+  may open orders. To a reader who may not, the server sends no order's
+  number or id, and the line and the refusal say "held for confirmed
+  orders". By hand, an expired lot or a lot
   at a place not available is no stock a sale may be promised, so no
   hold stops it: the shared check counts only usable stock at places
   marked available. Raise still warns, never refuses.
@@ -184,6 +186,8 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps a shelf whose item sales hold in full a place the lots are proposed from, its figure 0, the held line said before the button, never By hand only (2nd 1)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "says a place’s own shortfall, not the holds’, where the place holds less than sales leave free (2nd 2)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes an expired lot asked for past the holds, though sales hold every usable unit, and hands it over (2nd 3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the orders that hold stock only to a reader who may open orders; to others the line and the refusal say confirmed orders (2nd 19, S55a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says confirmed orders, naming none, for a reader who may not open orders, to whom the server sends none (2nd 19, S55a)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "lists the places of an item sales hold in full as any, each 0 of the line, chooses the first and says why before the button, never By hand only (2nd 1)"
 - **A lot asked for is proposed first, as a lot chosen by hand,** for

@@ -1020,12 +1020,25 @@ describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
     expect(screen.getByRole('listbox')).not.toHaveTextContent('By hand only');
   });
 
-  it('names the order without a link for a reader who may not open orders', async () => {
-    renderDialog(HELD, []);
+  it('says confirmed orders, naming none, for a reader who may not open orders, to whom the server sends none (2nd 19, S55a)', async () => {
+    renderDialog(
+      {
+        ...HELD,
+        lines: [
+          {
+            ...HELD.lines[0]!,
+            heldForSales: { ...HELD.lines[0]!.heldForSales!, orders: [] },
+          },
+        ],
+      },
+      [],
+    );
 
     const dialog = await screen.findByRole('dialog');
     const line = await within(dialog).findByText(/^Only 10 of /);
-    expect(line).toHaveTextContent(WORDS);
+    expect(line).toHaveTextContent(
+      'Only 10 of VITC-100 can go: 40 are held for confirmed orders. Ship those orders first, or edit the record to what can go.',
+    );
     expect(within(line).queryByRole('link')).not.toBeInTheDocument();
   });
 

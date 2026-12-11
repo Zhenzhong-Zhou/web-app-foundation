@@ -201,6 +201,7 @@ export class LentRecordsController {
       handOver: await this.handOvers.planNow(
         dto,
         held.has(PERMISSIONS.LOCATIONS_VIEW),
+        held.has(PERMISSIONS.ORDERS_VIEW),
       ),
     };
   }
@@ -252,7 +253,12 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
     @AcceptLanguage() acceptLanguage?: string,
   ): Promise<LentRecordEnvelope> {
-    const { id } = await this.handOvers.raiseAndHandOver(dto, user.userId);
+    const held = await this.permissions.heldBy(user.membershipId);
+    const { id } = await this.handOvers.raiseAndHandOver(
+      dto,
+      user.userId,
+      held.has(PERMISSIONS.ORDERS_VIEW),
+    );
     return this.get(id, user, acceptLanguage);
   }
 
@@ -298,6 +304,7 @@ export class LentRecordsController {
         id,
         query.fromLocationId,
         held.has(PERMISSIONS.LOCATIONS_VIEW),
+        held.has(PERMISSIONS.ORDERS_VIEW),
       ),
     };
   }
@@ -338,7 +345,13 @@ export class LentRecordsController {
     @Body() dto: HandOverDto,
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
-    await this.handOvers.handOver(id, dto, user.userId);
+    const held = await this.permissions.heldBy(user.membershipId);
+    await this.handOvers.handOver(
+      id,
+      dto,
+      user.userId,
+      held.has(PERMISSIONS.ORDERS_VIEW),
+    );
   }
 
   /** Received by corrected, once handed over (E4). */
