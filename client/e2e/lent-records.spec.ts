@@ -1244,10 +1244,13 @@ test('goods kept for display, their only lot expired: Lend says what is on hand 
   ).toBeDisabled();
 
   await from.click();
+  // Its heading is drawn, never an option (review 29, K26).
   await expect(page.getByRole('option')).toHaveText([
-    saidOn('en', 'loans.handOver.byHandOnly'),
     /^Display.*E2E-DSERUM 3, by hand only$/,
   ]);
+  await expect(page.getByRole('listbox')).toContainText(
+    saidOn('en', 'loans.handOver.byHandOnly'),
+  );
   await page.getByRole('option', { name: /^Display/ }).click();
 
   // Choose the lots by hand, at once: the expired lot with its chip.

@@ -339,10 +339,10 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
       'Main Site › Shelf 1-A · hands over the mostVITC-100 12 of 12',
       'Main Site · whole siteVITC-100 12 of 12',
       'Main Site › Shelf 1-BVITC-100 5 of 12',
-      // The heading between the two runs, as Location filters draw theirs.
-      'By hand only',
       'Main Site › Quarantine (not available)VITC-100 3, by hand only',
     ]);
+    // The heading between the two runs is drawn, never an option (K26).
+    expect(screen.getByRole('listbox')).toHaveTextContent('By hand only');
   });
 
   it('opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)', async () => {

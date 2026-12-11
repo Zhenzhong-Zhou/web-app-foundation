@@ -7493,6 +7493,12 @@ them: one for each of five partners, and one for our own people.
   opens upward where there is no room below, and stops above Item's
   label, which stays whole; with room below it opens below, as before.
   The same in Record borrowed and in any other dialog's item list.
+- **MC-4661** *(ADR-099, review 29, K26)* A heading in a list of
+  choices. With a screen reader, open Hand over's Take from where a
+  place is by hand only, then Stock's and Movements' Location filter:
+  "By hand only", each warehouse's name and "With others" are read as
+  headings of what follows, never as a choice, and the arrow keys pass
+  them by.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10886,3 +10892,5 @@ first.
   (review 12, K10): MC-4639 changed.
 - 2026-12-10: ADR-099, an item list opened upward stops above its
   field's label (review 27, K24): MC-4660 added.
+- 2026-12-10: ADR-099, a heading in Take from and the Location filters
+  is never an option (review 29, K26): MC-4661 added.

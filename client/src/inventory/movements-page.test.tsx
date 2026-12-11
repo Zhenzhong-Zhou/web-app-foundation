@@ -1371,13 +1371,15 @@ describe('MovementsPage', () => {
         .map((option) => option.textContent),
     ).toEqual([
       'Everywhere',
-      // Each group under its heading: our warehouse, then With others.
-      'Main warehouse',
       'Shelf A2 (A2)',
-      'With others',
       'With Acme Retail',
       'With our own people',
     ]);
+    // Each group under its heading, our warehouse then With others, a
+    // heading drawn and never an option (K26).
+    expect(listbox).toHaveTextContent(
+      /Main warehouseShelf A2 \(A2\)With others/,
+    );
 
     await user.click(
       within(listbox).getByRole('option', { name: 'With our own people' }),

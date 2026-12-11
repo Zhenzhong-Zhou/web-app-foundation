@@ -6,7 +6,6 @@ import {
   DialogTitle,
   Link,
   ListItemText,
-  ListSubheader,
   MenuItem,
   Skeleton,
   Stack,
@@ -60,6 +59,7 @@ import { useSubmit } from '../lib/use-submit';
 import { placesAbove } from '../locations/places-shown';
 import { leavesOf } from '../locations/tree';
 import { rem } from '../theme/rem';
+import { SelectHeading } from '../theme/select-heading';
 import { lineRefused } from './line-refused';
 import {
   byHandAt,
@@ -651,12 +651,12 @@ export function HandOverDialog({
                   >
                     {proposedFrom.map(placeItem)}
                     {byHandOnly.length > 0 && (
-                      <ListSubheader>
+                      <SelectHeading>
                         {intl.formatMessage({
                           id: 'loans.handOver.byHandOnly',
                           defaultMessage: 'By hand only',
                         })}
-                      </ListSubheader>
+                      </SelectHeading>
                     )}
                     {byHandOnly.map((place) =>
                       placeItem(place, proposedFrom.length),

@@ -1,4 +1,4 @@
-import { ListSubheader, MenuItem } from '@mui/material';
+import { MenuItem } from '@mui/material';
 import { useIntl } from 'react-intl';
 
 import type { Location } from '../api/types.gen';
@@ -6,6 +6,7 @@ import { SelectField } from '../components/select-field';
 import { nameAndCode } from '../lib/format';
 import { holderPlaceName } from '../locations/holders';
 import { rem } from '../theme/rem';
+import { SelectHeading } from '../theme/select-heading';
 import { byWarehouse } from './stock-places';
 
 /**
@@ -38,12 +39,12 @@ export function PlaceFilter({
   const intl = useIntl();
   const withOthers = holderPlaces.length
     ? [
-        <ListSubheader key="with-others">
+        <SelectHeading key="with-others">
           {intl.formatMessage({
             id: 'locations.withOthers',
             defaultMessage: 'With others',
           })}
-        </ListSubheader>,
+        </SelectHeading>,
         ...holderPlaces.map((location) => (
           <MenuItem key={location.id} value={location.id} sx={{ pl: 4 }}>
             {holderPlaceName(location, intl)}
@@ -69,7 +70,7 @@ export function PlaceFilter({
       sx={{ minWidth: rem(200) }}
     >
       {byWarehouse(locations, leaves).flatMap(([top, inIt]) => [
-        <ListSubheader key={`top-${top.id}`}>{top.name}</ListSubheader>,
+        <SelectHeading key={`top-${top.id}`}>{top.name}</SelectHeading>,
         ...inIt.map((location) => (
           <MenuItem key={location.id} value={location.id} sx={{ pl: 4 }}>
             {nameAndCode(location.name, location.code)}

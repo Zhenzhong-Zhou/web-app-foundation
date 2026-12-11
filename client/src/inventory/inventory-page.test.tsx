@@ -265,13 +265,13 @@ describe('InventoryPage', () => {
         .map((option) => option.textContent),
     ).toEqual([
       'Everywhere',
-      // Each group under its heading: our site, then With others.
-      'Main Site',
       'Main Site (MAIN)',
-      'With others',
       'With Acme Retail',
       'With our own people',
     ]);
+    // Each group under its heading, our site then With others, a heading
+    // drawn and never an option (K26).
+    expect(listbox).toHaveTextContent(/Main SiteMain Site \(MAIN\)With others/);
 
     await user.click(
       within(listbox).getByRole('option', { name: 'With Acme Retail' }),
