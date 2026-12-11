@@ -1525,7 +1525,7 @@
   "loans.lent.noneMatch": "Aucun bon de prêt ne correspond à : {filters}.",
   "loans.lentOn.contact": "Personne-ressource sur {record} : {contact}",
   "loans.lentOn.line": "Prêté sur {records}",
-  "loans.lentOn.takeBackFirst": "Reprenez-le d’abord",
+  "loans.lentOn.takeBackFirst": "{count, select, one {Reprenez-le d’abord sur {number}} other {Reprenez-le d’abord sur son bon}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} chez notre personnel, prêtés sur {record}} other {{quantity} chez {name}, prêtés sur {record}}}",
   "loans.lines": "Ce qui est prêté",
   "loans.list.fromChip": "Prêteur : {partner}",

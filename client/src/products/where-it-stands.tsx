@@ -1000,7 +1000,7 @@ function ByPlace({ code, lot }: { code: CodeStanding; lot: Handlers['lot'] }) {
   // goods with a holder, which move on their record alone (S5a).
   const actions = (pile: StockPile) =>
     pile.lentOn.length > 0 ? (
-      <TakeItBackFirst />
+      <TakeItBackFirst records={pile.lentOn} />
     ) : (
       <StockActions
         row={pile}

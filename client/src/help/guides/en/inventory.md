@@ -8,7 +8,7 @@ On **Stock**, each row is a code, the code on a variant’s label, so an item th
 
 - The name first, its code under it in grey, and its type. Press the name, or the row, to open the item’s page.
 - **Where**: how many places hold it, such as “2 places”. Press it to open the places, and a place’s lots to open them: the lots that expire first on top, the expired above them, a lot with no expiry last. A lot’s code opens its trace.
-- **On hand**: every unit at every place, usable or not. What is not usable is said under it, such as “12 not usable”: expired, issued to a run, at a place not available, or lent. Goods lent sit at a place that reads “With” whoever holds them, each lent record a link beneath it, and their row has no actions but **Take it back first**. See [Lent and borrowed](/lent-records#lend).
+- **On hand**: every unit at every place, usable or not. What is not usable is said under it, such as “12 not usable”: expired, issued to a run, at a place not available, or lent. Goods lent sit at a place that reads “With” whoever holds them, each lent record a link beneath it, and their row has no actions, only a line naming the record to take them back on, a link to it. See [Lent and borrowed](/lent-records#lend).
 - **Free**: what you can still promise, usable stock less what is held, never below 0. What confirmed orders want beyond it is said under it, such as “20 short”; press it to see the orders waiting.
 - **Held**: kept for confirmed sales, the earliest confirmed first.
 - **Coming**: what confirmed purchases and released runs still have to bring, with the soonest day.

@@ -1525,7 +1525,7 @@
   "loans.lent.noneMatch": "没有符合筛选条件的借出单：{filters}。",
   "loans.lentOn.contact": "借出单 {record} 的联系人：{contact}",
   "loans.lentOn.line": "借出单 {records}",
-  "loans.lentOn.takeBackFirst": "先取回",
+  "loans.lentOn.takeBackFirst": "{count, select, one {请先在 {number} 上取回} other {请先在借出单上取回}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} 在本公司人员处，借出单 {record}} other {{quantity} 在 {name} 处，借出单 {record}}}",
   "loans.lines": "借出的物品",
   "loans.list.fromChip": "出借方：{partner}",

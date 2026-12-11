@@ -1527,7 +1527,7 @@ export function PileActions({
   buttonRef?: RefObject<HTMLButtonElement | null>;
 }) {
   // Goods with a holder move only on their record (ADR-099, S5a).
-  if (pile.lentOn.length > 0) return <TakeItBackFirst />;
+  if (pile.lentOn.length > 0) return <TakeItBackFirst records={pile.lentOn} />;
   return (
     <StockActions
       row={pile}

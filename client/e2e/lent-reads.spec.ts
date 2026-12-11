@@ -14,7 +14,7 @@ import { receive, reorderAt } from './support/stock';
  * Lent goods where stock reads them (ADR-099, R10), the behaviours decided
  * since the ADR, which its as-built adds to the interaction table:
  * Reorder's lent line (S4a, S7a); a lot expired while lent, its row with
- * no actions and "Take it back first" (S5a); Start tracking lots naming
+ * no actions and "Take it back on {number} first" (S5a, review 37); Start tracking lots naming
  * the lent goods that go into the lot too (S2a, F61). Seeded through the
  * API; freshOrg, since the figures are the organization's own.
  */
@@ -78,7 +78,7 @@ test('Reorder, a row opened: lent stock left out, the first due back; late back 
   ).toBeVisible();
 });
 
-test('Stock, a lot expired while lent: with the holder, its row with no actions and “Take it back first” (S5a)', async ({
+test('Stock, a lot expired while lent: with the holder, its row with no actions and “Take it back on {number} first” (S5a, review 37)', async ({
   page,
   freshOrg,
 }) => {
@@ -124,8 +124,17 @@ test('Stock, a lot expired while lent: with the holder, its row with no actions 
   const lent = page
     .getByRole('row')
     .filter({ hasText: 'VC-GONE' })
-    .filter({ hasText: saidOn('en', 'loans.lentOn.takeBackFirst') });
+    .filter({
+      hasText: saidOn('en', 'loans.lentOn.takeBackFirst', {
+        count: 'one',
+        number: record.number,
+      }),
+    });
   await expect(lent).toHaveCount(1);
+  // Which record, a link to it (review 37).
+  await expect(
+    lent.getByRole('link', { name: record.number }).last(),
+  ).toHaveAttribute('href', `/lent-records/${record.id}`);
   await expect(lent.getByRole('button')).toHaveCount(0);
   await expect(lent).toContainText('Expired');
 });

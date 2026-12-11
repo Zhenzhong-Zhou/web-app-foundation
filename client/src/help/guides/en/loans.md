@@ -97,7 +97,7 @@ Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowe
 
 ## What other screens say {#elsewhere}
 
-- **Inventory** reads goods lent as with their holder, each record a link, and a row there has no actions but **Take it back first**. See [Read the stock](/inventory#stock).
+- **Inventory** reads goods lent as with their holder, each record a link, and a row there has no actions, only a line naming the record to take it back on, a link to it. See [Read the stock](/inventory#stock).
 - **Reorder** leaves lent stock out of what is usable and says so, and a lot that expires while lent still counts as expired.
 - **Start tracking lots…** puts the lent goods into the lot too, naming each record, which then names the lot.
 - **Trace a lot** finds who holds a lent lot, with the contact on its record. See [Trace a lot](/lots#trace).

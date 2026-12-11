@@ -135,8 +135,9 @@ file is kept is in the [README](README.md).
   name the place "With {partner}" or "With our own people", each lent
   record its goods are on a link beneath, "Lent on LN-000012", in place
   of "Not usable: a place not available"; a lot's page adds whom to call
-  on each record. Such a row has no Actions, but "Take it back first":
-  only its record moves the goods. Every message that puts a place after
+  on each record. Such a row has no Actions, but "Take it back on
+  {number} first", the number a link to the record, or with several
+  "Take it back on its record first": only its record moves the goods. Every message that puts a place after
   "at" names it its own way, "4 each with Acme Retail, lent on
   LN-000012": the lots' button on Stock, Edit lot details and Start
   tracking lots; and Movements says what such a place counts as "what is
@@ -148,6 +149,8 @@ file is kept is in the [README](README.md).
   [test](../../client/src/inventory/inventory-page.test.tsx) "reads a holder’s place as with the holder, each record a link, its lots behind a button named its own way, with no actions but Take it back first" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "reads a Lot view row at a holder’s place, an expired lot among them, as with the holder on its record, with no actions but Take it back first" ·
   [test](../../client/src/products/where-it-stands.test.tsx) "says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first" ·
+  [test](../../client/src/loans/lent-on-line.test.tsx) "names the one record to take it back on, a link to it" ·
+  [test](../../client/src/loans/lent-on-line.test.tsx) "says its record, with several, each linked on the line beside it" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "names a holder’s place as with the holder, each record it is lent on a link, and whom to call on each" ·
   [test](../../client/src/inventory/movements-page.test.tsx) "says what a holder’s place counts in words a sentence takes" ·
   [test](../../client/src/loans/lent-on.test.ts) "names a holder’s place, and what is there on its records, in each language" ·

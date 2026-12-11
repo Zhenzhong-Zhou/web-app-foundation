@@ -479,7 +479,13 @@ describe('InventoryPage', () => {
       );
       expect(await screen.findByText('NN-2401')).toBeVisible();
       const row = screen.getByText('NN-2401').closest('tr') as HTMLElement;
-      expect(within(row).getByText('Take it back first')).toBeVisible();
+      // Where to do it, the record a link (review 37).
+      expect(within(row).getByText(/^Take it back on/)).toHaveTextContent(
+        'Take it back on LN-000012 first',
+      );
+      expect(
+        within(row).getByRole('link', { name: 'LN-000012' }),
+      ).toHaveAttribute('href', '/lent-records/record-12');
       expect(
         within(row).queryByRole('button', { name: /^Actions/ }),
       ).not.toBeInTheDocument();
@@ -1647,11 +1653,16 @@ describe('InventoryPage', () => {
     expect(within(row).getByText(/^Lent on/)).toHaveTextContent(
       'Lent on LN-000014 · Maria, sales car',
     );
-    expect(
-      within(row).getByRole('link', { name: 'LN-000014' }),
-    ).toHaveAttribute('href', '/lent-records/record-14');
+    // On the Lent on line, and in Take it back on … first.
+    for (const link of within(row).getAllByRole('link', {
+      name: 'LN-000014',
+    })) {
+      expect(link).toHaveAttribute('href', '/lent-records/record-14');
+    }
     expect(within(row).getByText(/^Expired/)).toBeVisible();
-    expect(within(row).getByText('Take it back first')).toBeVisible();
+    expect(within(row).getByText(/^Take it back on/)).toHaveTextContent(
+      'Take it back on LN-000014 first',
+    );
     expect(
       within(row).queryByRole('button', { name: /^Actions/ }),
     ).not.toBeInTheDocument();

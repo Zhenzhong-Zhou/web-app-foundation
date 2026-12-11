@@ -316,7 +316,8 @@ test('Stock, a code opened, a place that reads With…: the record that holds th
   });
   await places.click();
   await expect(page.getByText('With Pacific Labs')).toBeVisible();
-  await page.getByRole('link', { name: record.number }).click();
+  // The Lent on line's link; Take it back on … first names it too (37).
+  await page.getByRole('link', { name: record.number }).first().click();
 
   await expect(
     page.getByRole('heading', { level: 1, name: record.number }),

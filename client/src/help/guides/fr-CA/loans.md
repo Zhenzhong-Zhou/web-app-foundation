@@ -97,7 +97,7 @@ Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et empr
 
 ## Ce que disent les autres écrans {#elsewhere}
 
-- **Inventaire** lit les marchandises prêtées comme chez leur détenteur, chaque bon un lien, et une ligne là n’a d’autre action que **Reprenez-le d’abord**. Voir [Lire le stock](/inventory#stock).
+- **Inventaire** lit les marchandises prêtées comme chez leur détenteur, chaque bon un lien, et une ligne là n’a aucune action, seulement une ligne qui nomme le bon sur lequel le reprendre, un lien vers lui. Voir [Lire le stock](/inventory#stock).
 - **Réapprovisionner** laisse le stock prêté hors de l’utilisable et le dit, et un lot qui expire pendant qu’il est prêté compte quand même comme périmé.
 - **Commencer le suivi par lot…** met aussi les marchandises prêtées dans le lot, en nommant chaque bon, qui nomme ensuite le lot.
 - **Tracer le lot** trouve qui détient un lot prêté, avec la personne-ressource de son bon. Voir [Tracer un lot](/lots#trace).

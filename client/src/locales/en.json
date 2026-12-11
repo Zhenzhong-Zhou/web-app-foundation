@@ -1525,7 +1525,7 @@
   "loans.lent.noneMatch": "No lent records match: {filters}.",
   "loans.lentOn.contact": "Contact on {record}: {contact}",
   "loans.lentOn.line": "Lent on {records}",
-  "loans.lentOn.takeBackFirst": "Take it back first",
+  "loans.lentOn.takeBackFirst": "{count, select, one {Take it back on {number} first} other {Take it back on its record first}}",
   "loans.lentOn.withHolderOn": "{holder, select, own_people {{quantity} with our own people, lent on {record}} other {{quantity} with {name}, lent on {record}}}",
   "loans.lines": "What is lent",
   "loans.list.fromChip": "From: {partner}",

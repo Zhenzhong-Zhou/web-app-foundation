@@ -52,20 +52,39 @@ export function LentOnLine({ records }: { records: PileLentOn[] }) {
 }
 
 /**
- * "Take it back first", in place of a lent row's Actions (S5a): only its
- * record moves the goods.
+ * "Take it back on LN-000012 first", in place of a lent row's Actions
+ * (S5a): only its record moves the goods, so it says which, the number a
+ * link to it (review 37); with several, "on its record", each linked on
+ * the Lent on line beside it.
  */
-export function TakeItBackFirst() {
+export function TakeItBackFirst({ records }: { records: PileLentOn[] }) {
   const intl = useIntl();
+  const [one] = records;
   return (
     <Typography
       variant="body2"
       sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}
     >
-      {intl.formatMessage({
-        id: 'loans.lentOn.takeBackFirst',
-        defaultMessage: 'Take it back first',
-      })}
+      {intl.formatMessage(
+        {
+          id: 'loans.lentOn.takeBackFirst',
+          defaultMessage:
+            '{count, select, one {Take it back on {number} first} other {Take it back on its record first}}',
+        },
+        {
+          count: records.length === 1 ? 'one' : 'other',
+          number: one && (
+            <Link
+              component={RouterLink}
+              to={`/lent-records/${one.lentRecordId}`}
+              state={OFFER_BACK}
+              underline="always"
+            >
+              <Reference>{one.number}</Reference>
+            </Link>
+          ),
+        },
+      )}
     </Typography>
   );
 }

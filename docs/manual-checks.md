@@ -7050,7 +7050,7 @@ them: one for each of five partners, and one for our own people.
   same; our own people's place reads "With our own people" and "LN-… ·
   {who and where}". Edit lot details on that lot, from another place's
   row: "… with {partner}, lent on LN-…", never "at With …". In 中文: 在
-  {partner} 处, 借出单 LN-…, 先取回, 借出中.
+  {partner} 处, 借出单 LN-…, 请先在 LN-… 上取回, 借出中.
 - **MC-4622** *(R10)* A recall finds who holds a lent lot. Open a lent
   lot's page: Where it is now reads "With {partner}", "Lent on LN-…" as a
   link, and "Contact on LN-…: {contact}" where the record keeps one.
@@ -7065,7 +7065,8 @@ them: one for each of five partners, and one for our own people.
   stock. With the demo's record whose lot expires before its day back,
   once that lot has expired: Home's Expiring soon counts it among the
   expired, Stock's Expired lists the item, and its lot's row, With
-  {partner}, says "Take it back first" with no Actions.
+  {partner}, says "Take it back on LN-… first", the number a link to
+  the record, with no Actions (review 37).
 - **MC-4625** *(S2a, F61)* Start tracking lots names goods lent. On an
   item not tracked by lot with some lent, open Start tracking lots…:
   each place "… at {place}", the holder's "… with {partner}, lent on
@@ -10902,3 +10903,5 @@ first.
   (review 30, K27): MC-4644 changed.
 - 2026-12-10: ADR-099, a place asked for that is by hand only says so
   (review 33): the place asked for's check changed.
+- 2026-12-10: ADR-099, a lent row says which record to take it back on,
+  a link (review 37): Stock's lent rows' checks changed.
