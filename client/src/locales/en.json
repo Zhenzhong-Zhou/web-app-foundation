@@ -1463,7 +1463,7 @@
   "loans.handOver.takeFrom": "Take {what} from {shelf}",
   "loans.handOver.title": "Hand over · {number}",
   "loans.handOver.tooFewLast": "Only {count} of {quantity} last until {due}. Choose the other {rest} by hand.",
-  "loans.handOver.tooFewThere": "{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.",
+  "loans.handOver.tooFewThere": "{now, select, yes {{sku} is {short} short here. Lend less, choose another place, or wait for stock.} other {{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.}}",
   "loans.handOver.unlisted": "{count, plural, one {Only places that hold these goods are listed. # other holds none.} other {Only places that hold these goods are listed. # others hold none.}}",
   "loans.handedOver": "Handed over",
   "loans.heldBy": "Held by",

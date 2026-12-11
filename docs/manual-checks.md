@@ -7476,6 +7476,16 @@ them: one for each of five partners, and one for our own people.
   "Movements of {item} at {place}". In 中文 "{item} 在 Acme Retail 处的库存变动"
   and "{item} 在本公司人员处的库存变动"; in Français « Mouvements de {item}
   chez Acme Retail ».
+- **MC-4659** *(ADR-099, review 9, K7)* Raise and hand over now on a
+  short shelf. As the demo Owner, put 10 of an item on one shelf, Lend
+  12 of it and press Raise and hand over now: under the line, "{item} is
+  2 short here. Lend less, choose another place, or wait for stock.";
+  sent anyway after a second tab took some, the refusal reads "Only … of
+  {item} can go from {place}. Lend … instead, or wait for stock.", never
+  "Edit the record". A record raised first keeps "Edit the record first".
+  In 中文 "这里的 {item} 还差 2。请减少数量、换一个地点，或等到货。"; in
+  Français « Il manque 2 de {item} ici. Prêtez moins, choisissez un autre
+  lieu, ou attendez du stock. »
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10863,3 +10873,5 @@ first.
   header (review 6, K4): MC-4657 added.
 - 2026-12-10: ADR-099, a holder's place's Movements link named by its
   holder (review 7, K5): MC-4658 added.
+- 2026-12-10: ADR-099, Raise and hand over now's short shelf says to
+  lend less (review 9, K7): MC-4659 added.

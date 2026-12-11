@@ -906,7 +906,7 @@
   "loans.handOver.notToHandOver": "{status, select, lent {{number} is already handed over.} closed {{number} is closed, so there is nothing to hand over.} other {{number} is cancelled, so nothing on it can be handed over. Lend… raises a new record.}}",
   "loans.handOver.shelfShort": "{place} holds {onHand} of {tracked, select, yes {lot {lot}} other {{sku}}}, not {quantity}. Choose the lots again; nothing moved.",
   "loans.handOver.tooFewLast": "{sku}: only {count} of {quantity} last until {due}. Choose the other {rest} by hand.",
-  "loans.handOver.tooFewThere": "Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.",
+  "loans.handOver.tooFewThere": "{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}",
   "loans.itemTwice": "{sku} is on this record twice. Put all of it on one line.",
   "loans.lineHoldsHistory": "{item} can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}",

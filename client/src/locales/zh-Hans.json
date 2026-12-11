@@ -1463,7 +1463,7 @@
   "loans.handOver.takeFrom": "从 {shelf} 取 {what}",
   "loans.handOver.title": "交出 · {number}",
   "loans.handOver.tooFewLast": "能用到 {due} 的只有 {count}（共 {quantity}）。其余 {rest} 请手动选择。",
-  "loans.handOver.tooFewThere": "这里的 {sku} 还差 {short}。请先修改借出单、换一个地点，或等到货。",
+  "loans.handOver.tooFewThere": "{now, select, yes {这里的 {sku} 还差 {short}。请减少数量、换一个地点，或等到货。} other {这里的 {sku} 还差 {short}。请先修改借出单、换一个地点，或等到货。}}",
   "loans.handOver.unlisted": "{count, plural, other {这里只列出有货的存放地点；另外 # 处没有这张单上的物品。}}",
   "loans.handedOver": "交出",
   "loans.heldBy": "持有方",

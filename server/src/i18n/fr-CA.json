@@ -906,7 +906,7 @@
   "loans.handOver.notToHandOver": "{status, select, lent {{number} est déjà remis.} closed {{number} est clos : il n’y a rien à remettre.} other {{number} est annulé : rien ne peut y être remis. « Prêter… » établit un nouveau bon.}}",
   "loans.handOver.shelfShort": "{place} contient {onHand} de {tracked, select, yes {lot {lot}} other {{sku}}}, et non {quantity}. Choisissez à nouveau les lots; rien n’a bougé.",
   "loans.handOver.tooFewLast": "{sku} : seulement {count} sur {quantity} durent jusqu’au {due}. Choisissez les {rest} autres à la main.",
-  "loans.handOver.tooFewThere": "Seulement {count} de {sku} peuvent partir de {place}. Ramenez d’abord le bon à {count}, ou attendez du stock.",
+  "loans.handOver.tooFewThere": "{now, select, yes {Seulement {count} de {sku} peuvent partir de {place}. Prêtez plutôt {count}, ou attendez du stock.} other {Seulement {count} de {sku} peuvent partir de {place}. Ramenez d’abord le bon à {count}, ou attendez du stock.}}",
   "loans.itemTwice": "{sku} figure deux fois sur ce bon. Regroupez toute sa quantité sur une seule ligne.",
   "loans.lineHoldsHistory": "{item} ne peut pas être retiré : l’historique garde une étape annulée pour cet article. Modifiez sa quantité, ou annulez ce bon et établissez-en un nouveau.",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} n’a pas encore été remis. Modifiez le bon pour changer sa date de retour prévu.} closed {{number} est clôturé : aucun retour n’est plus attendu.} other {{number} est annulé : aucun retour n’est plus attendu.}}",

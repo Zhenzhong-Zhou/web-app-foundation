@@ -1593,12 +1593,14 @@ async function proposalShort(
         {
           id: 'loans.handOver.tooFewThere',
           defaultMessage:
-            'Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.',
+            '{now, select, yes {Only {count} of {sku} can go from {place}. Lend {count} instead, or wait for stock.} other {Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.}}',
         },
         {
           sku: line.sku,
           count,
           place: await placeNamed(tx, organizationId, fromLocationId),
+          // Raise and hand over now has no record to edit yet (K7).
+          now: now ? 'yes' : 'no',
         },
       ),
       line.id,

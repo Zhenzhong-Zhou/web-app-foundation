@@ -913,6 +913,46 @@ describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
   });
 });
 
+describe('HandOverDialog, Raise and hand over now, a short shelf (review 9, K7)', () => {
+  it('says to lend less, never to edit a record that does not exist yet', async () => {
+    const short: LentRecordHandOver = {
+      ...SHORT,
+      lines: [{ ...SHORT.lines[0]!, expiresBeforeDue: null, lasting: null }],
+    };
+    server.use(
+      http.post('/api/v1/lent-records/hand-over-now/places', () =>
+        HttpResponse.json(AT_MAIN),
+      ),
+      http.post('/api/v1/lent-records/hand-over-now/preview', () =>
+        HttpResponse.json({ handOver: short }),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter>
+        <HandOverDialog
+          draft={{
+            body: {
+              expectedBack: '2099-12-19',
+              lines: [{ variantId: 'variant-lotted', quantity: '12' }],
+            },
+            items: { 'line-1': 'Vitamin C 500 mg, 100 ct' },
+          }}
+          onClose={() => undefined}
+          onHandedOver={() => Promise.resolve()}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^VITC-100 is 7 short here/),
+    ).toHaveTextContent(
+      'VITC-100 is 7 short here. Lend less, choose another place, or wait for stock.',
+    );
+  });
+});
+
 describe('HandOverDialog, one site a hand-over (review 38, K30)', () => {
   /** Shelf 1-A at Main Site holds 5 of the 12; Shelf O at Office, 7. */
   const SPLIT = placesOf(

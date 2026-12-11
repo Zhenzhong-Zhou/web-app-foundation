@@ -388,7 +388,7 @@ export function HandOverDialog({
     if (short) {
       setLineRefusal({
         lineId: short.lineId,
-        message: shortWords(short, plan.expectedBack, intl),
+        message: shortWords(short, plan.expectedBack, !record, intl),
       });
       focusLine(short.lineId);
       return;
@@ -897,7 +897,7 @@ export function HandOverDialog({
                           <HeldLine line={line} now={!record} />
                         ) : (
                           <Alert severity="warning">
-                            {shortWords(line, plan.expectedBack, intl)}
+                            {shortWords(line, plan.expectedBack, !record, intl)}
                           </Alert>
                         ))}
                       {!picking &&
@@ -1014,6 +1014,8 @@ function shelfName(pile: HandOverPile): string {
 function shortWords(
   line: HandOverPlanLine,
   due: string,
+  /** Raise and hand over now, which has no record to edit yet (K7). */
+  now: boolean,
   intl: ReturnType<typeof useIntl>,
 ): string {
   if (line.expiresBeforeDue !== null && line.lasting !== null) {
@@ -1035,9 +1037,13 @@ function shortWords(
     {
       id: 'loans.handOver.tooFewThere',
       defaultMessage:
-        '{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.',
+        '{now, select, yes {{sku} is {short} short here. Lend less, choose another place, or wait for stock.} other {{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.}}',
     },
-    { sku: line.sku, short: displayQuantity(line.shortBy ?? '0') },
+    {
+      sku: line.sku,
+      short: displayQuantity(line.shortBy ?? '0'),
+      now: now ? 'yes' : 'no',
+    },
   );
 }
 

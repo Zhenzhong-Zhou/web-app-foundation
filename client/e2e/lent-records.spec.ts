@@ -361,6 +361,7 @@ test('Hand over with less on the shelf than the line: refused at that line, sayi
   const refusal = saidOn('en', 'loans.handOver.tooFewThere', {
     sku: 'E2E-CAP',
     short: '10',
+    now: 'no',
   });
   // The amber line it read before, and now the refusal at that line.
   await expect(dialog.getByText(refusal)).toHaveCount(2);
@@ -994,10 +995,12 @@ test('Raise and hand over now, the hand-over refused at its line: no record kept
 
   await expect(
     now.getByText(
+      // No record yet, so it says to lend less (review 9, K7).
       saidBy('en', 'loans.handOver.tooFewThere', {
         count: '5',
         sku: 'E2E-CAP',
         place: 'Main',
+        now: 'yes',
       }),
     ),
   ).toBeVisible();

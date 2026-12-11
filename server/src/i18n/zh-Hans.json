@@ -906,7 +906,7 @@
   "loans.handOver.notToHandOver": "{status, select, lent {{number} 已经交出了。} closed {{number} 已结清，没有可交出的。} other {{number} 已取消，不能交出。请用“借出…”开一张新的借出单。}}",
   "loans.handOver.shelfShort": "{place} 只有 {onHand} 的 {tracked, select, yes {批次 {lot}} other {{sku}}}，不是 {quantity}。请重新选择批次；库存没有变动。",
   "loans.handOver.tooFewLast": "{sku}：能用到 {due} 的只有 {count}（共 {quantity}）。其余 {rest} 请手动选择。",
-  "loans.handOver.tooFewThere": "{place} 的 {sku} 只能交出 {count}。请先把借出单改为 {count}，或者等到货。",
+  "loans.handOver.tooFewThere": "{now, select, yes {{place} 的 {sku} 只能交出 {count}。请改为借出 {count}，或者等到货。} other {{place} 的 {sku} 只能交出 {count}。请先把借出单改为 {count}，或者等到货。}}",
   "loans.itemTwice": "{sku} 在这张借出单上出现了两次。请把数量合在一行。",
   "loans.lineHoldsHistory": "{item} 不能移除：历史里有它已撤回的步骤。可以改数量，或取消这张单后重新开一张。",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} 还没有交出。请修改借出单来更改预计取回日。} closed {{number} 已结清，不再等待取回。} other {{number} 已取消，不再等待取回。}}",

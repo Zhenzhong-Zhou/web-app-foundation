@@ -1463,7 +1463,7 @@
   "loans.handOver.takeFrom": "Prendre {what} à {shelf}",
   "loans.handOver.title": "Remettre · {number}",
   "loans.handOver.tooFewLast": "Seulement {count} sur {quantity} durent jusqu’au {due}. Choisissez les {rest} autres à la main.",
-  "loans.handOver.tooFewThere": "Il manque {short} de {sku} ici. Modifiez d’abord le bon, choisissez un autre lieu, ou attendez du stock.",
+  "loans.handOver.tooFewThere": "{now, select, yes {Il manque {short} de {sku} ici. Prêtez moins, choisissez un autre lieu, ou attendez du stock.} other {Il manque {short} de {sku} ici. Modifiez d’abord le bon, choisissez un autre lieu, ou attendez du stock.}}",
   "loans.handOver.unlisted": "{count, plural, one {Seuls les emplacements qui contiennent ces articles sont affichés. # autre n’en contient pas.} other {Seuls les emplacements qui contiennent ces articles sont affichés. # autres n’en contiennent pas.}}",
   "loans.handedOver": "Remis",
   "loans.heldBy": "Détenu par",

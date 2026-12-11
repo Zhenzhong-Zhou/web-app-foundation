@@ -606,7 +606,22 @@ describe('Lent records handed over (e2e)', () => {
         sku: 'STAND',
         count: '10',
         place: 'Main',
+        now: 'no',
       }),
+    );
+    // Raise and hand over now has no record to edit yet (K7).
+    const nowRes = await w.org.agent
+      .post('/v1/lent-records/hand-over-now')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 10),
+        lines: [{ variantId: w.stand, quantity: '12' }],
+        fromLocationId: w.main,
+      })
+      .expect(409);
+    expect(message(nowRes)).toBe(
+      'Only 10 of STAND can go from Main. Lend 10 instead, or wait for stock.',
     );
 
     const customer = await createPartner(w.org.agent, {
