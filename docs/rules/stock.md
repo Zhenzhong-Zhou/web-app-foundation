@@ -803,8 +803,10 @@ follow.
   Locations a place that holds other places is text, and without
   stock.view every name is. A holder's place reads as its records name
   it, each record the link. The link is named by the words it shows, the
-  place's whole path, cut or not, and described by where it leads,
-  "Movements at" and that path, which is its tooltip too (K28).
+  place's whole path, cut or not, or on Locations, whose tree shows each
+  place under the one it is in, the place's own name; and described by
+  where it leads, "Movements at" and the whole path, which is its
+  tooltip too (K28).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../client/src/inventory/place-path.test.tsx) "given the place, is a link to Movements at that place, whole or cut, named by the path it shows and described by where it leads (#853, K28)" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "makes a place’s name a link to Movements at that place, every item’s (#853)" ·

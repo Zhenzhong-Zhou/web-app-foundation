@@ -81,9 +81,15 @@ kept is in the [README](README.md).
   checks itself: a holder or why missing, a day already past and an
   item twice are refused at their fields before anything is sent, more
   than is free is one amber line, and a retired partner is never
-  offered.
+  offered. Where a reader may not see partners, the partner picker says
+  "You can’t see customers and suppliers. Someone who can see them can
+  raise this, or choose Our own people." in place of "No matching
+  partners", Our own people still there to choose; Record borrowed's
+  ends after "raise this", having no Our own people.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "refuses a missing holder, a day already past and an item twice at their fields, nothing sent (R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says who can raise it where the partners are refused, Our own people still there to choose (review 36)" ·
+  [test](../../client/src/loans/record-borrowed-dialog.test.tsx) "says who can record it where the partners are refused (review 36)" ·
   [test](../../client/src/loans/lend-dialog.test.tsx) "raises items and quantities with the holder, why and the day, more than is free one amber line that does not stop it, and opens the record (R2)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers none of them to a role without stock.move, and says whom to ask (#851)"
 - **From a lot's page, the record's line keeps that lot as asked for.**
@@ -229,7 +235,13 @@ kept is in the [README](README.md).
   says first that only places holding these goods are listed, then how
   many others hold none. The figures are the proposal's, so what
   confirmed sales hold is left out of them as it is of the proposal.
-  One hand-over takes from one site.
+  One hand-over takes from one site: where a line is short at the place
+  chosen and another site holds the rest, one grey line under it says
+  "One hand-over takes from one site. {site} holds the rest: move it
+  here first, or lend what is here and raise a second record.", and
+  Help's Hand over says the same; an item with nothing at the place
+  chosen reads "None of {sku} is at {place}." in place of an empty
+  table.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists only the places that hold some of the record, the one that hands over the most first, of equals the more exact, then those by hand only, and never one that holds none (S27a, S32a)" ·
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "gives at each place marked available what the proposal read there hands over, a site, a shelf and a short one alike (S27a)" ·
@@ -238,6 +250,8 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists a site as a whole where two or more places inside it hold some, of equals after them, and none where one does; from it every pile is there to choose by hand (S32a)" ·
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists no place where none of our own holds any of the record, for the dialog’s alert (S32a)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under a line short here that another site holds the rest, and what to do" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says an item has none at the place chosen, in place of an empty table" ·
   [test](../../client/src/loans/take-from.test.ts) "lists every exact place, a place above only where it hands over more, and of nested places handing over the same the highest alone" ·
   [test](../../client/src/loans/take-from.test.ts) "lists a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (S32a)" ·
   [test](../../client/src/loans/take-from.test.ts) "starts at the first listed, never at one the goods leave by hand only, and with those alone at none" ·
