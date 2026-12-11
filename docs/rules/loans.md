@@ -157,7 +157,13 @@ kept is in the [README](README.md).
   every place. The rest of the line is short for that reason, beside
   expired and expiring before the day back, with how many can go, how
   many are held and the orders that would go short; a place's figure in
-  Take from is the proposal's, so it falls with it. Hand over is then
+  Take from is the proposal's, so it falls with it, to 0 where sales
+  hold the item in full, the place still one the lots are proposed from:
+  holds never make a place By hand only. Where the place itself holds
+  less than the holds leave free, the line says the place's own
+  shortfall, as any short place, and not the holds'. An expired lot
+  asked for is no stock a sale may be promised, so it goes past the
+  holds, the line's other lots within them. Otherwise Hand over is
   refused in the words the shared check uses after the button, "Only
   {takeable} of {sku} can go: {held} are held for {orders}. Ship that
   order first, or edit the record to what can go.", Raise and hand over
@@ -171,7 +177,11 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)" ·
-  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel"
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "keeps a shelf whose item sales hold in full a place the lots are proposed from, its figure 0, the held line said before the button, never By hand only (2nd 1)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "says a place’s own shortfall, not the holds’, where the place holds less than sales leave free (2nd 2)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes an expired lot asked for past the holds, though sales hold every usable unit, and hands it over (2nd 3)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "lists the places of an item sales hold in full as any, each 0 of the line, chooses the first and says why before the button, never By hand only (2nd 1)"
 - **A lot asked for is proposed first, as a lot chosen by hand,** for
   as much as it holds at the place chosen and the places inside it
   marked available, expired or expiring before the day back or not,
@@ -198,7 +208,8 @@ kept is in the [README](README.md).
   line can be split by hand across its shelves. Last, under By hand
   only, each place that holds some but nothing the proposal may take,
   its lots expired or not lasting until the day back, or the place not
-  available, its figure what Choose the lots by hand lists there; the
+  available, for those three reasons alone and never for what confirmed
+  sales hold, its figure what Choose the lots by hand lists there; the
   dialog never chooses one, and choosing one opens Choose the lots by
   hand at once, every field empty, nothing filled in for the person.
   Never a holder's place. The first place the lots are

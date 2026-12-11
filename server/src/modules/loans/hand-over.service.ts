@@ -916,8 +916,8 @@ async function proposalOf(
   }[] = [];
 
   for (const line of lines) {
-    // No more of an item than can go past what confirmed sales hold
-    // (K31, S39a): the rest is short, for that reason.
+    // No more of an item's usable stock than can go past what confirmed
+    // sales hold (K31, S39a): the rest is short, for that reason.
     const hold = held.get(line.id) ?? null;
     const quantity = hold ? hold.takeable : line.quantity;
     const from = {
@@ -928,13 +928,16 @@ async function proposalOf(
       quantity,
     };
     if (line.tracksLots) {
+      // An expired lot asked for is no stock a sale may be promised, so
+      // no hold stops it (2nd 3): it goes past them, the rest within.
       const asked = line.askedLotId
         ? await askedPiles(
             tx,
             organizationId,
-            { ...line, quantity },
+            line,
             fromLocationId,
             { today, days },
+            hold?.takeable ?? null,
           )
         : null;
       const picked = await placedLotCandidates(tx, {
@@ -944,6 +947,7 @@ async function proposalOf(
         // None once the day has passed: every lot not expired lasts.
         minDaysLeft: days > 0 ? days : null,
       });
+      const gap = asked ? asked.gap : (hold?.gap ?? null);
       proposed.push({
         line,
         askedLot: asked?.lot ?? null,
@@ -963,13 +967,13 @@ async function proposalOf(
             asked: false,
           })),
         ],
-        shortBy: withHeld(added, proposed.length, hold, picked.shortBy),
+        shortBy: withHeld(added, proposed.length, gap, picked.shortBy),
         lasting: asked
           ? later(added, proposed.length, 'lasting', asked.taken, picked.usable)
           : picked.usable,
         expiresBeforeDue: picked.shortDated,
         expired: picked.expired,
-        heldForSales: hold && heldOf(hold),
+        heldForSales: heldWhere(hold, gap, picked.shortBy),
       });
     } else {
       const { takes, shortBy } = await untrackedByPlace(tx, from);
@@ -1003,12 +1007,12 @@ async function proposalOf(
           asked: false,
           ...pile,
         })),
-        shortBy: withHeld(added, proposed.length, hold, shortBy),
+        shortBy: withHeld(added, proposed.length, hold?.gap ?? null, shortBy),
         lasting: null,
         expiresBeforeDue: null,
         expired: null,
         askedLot: null,
-        heldForSales: hold && heldOf(hold),
+        heldForSales: heldWhere(hold, hold?.gap ?? null, shortBy),
       });
     }
   }
@@ -1140,21 +1144,31 @@ async function heldForSales(
 }
 
 /**
- * What the proposal lacks, with what the holds leave short added, by the
- * proposal's last statement.
+ * What the proposal lacks, with what the holds leave short (`gap`) added,
+ * by the proposal's last statement.
  */
 function withHeld(
   added: { line: number; part: 'shortBy' | 'lasting'; a: string; b: string }[],
   line: number,
-  hold: Hold | null,
+  gap: string | null,
   shortBy: string | null,
 ): string | null {
-  if (!hold) return shortBy;
-  return shortBy ? later(added, line, 'shortBy', hold.gap, shortBy) : hold.gap;
+  if (!gap) return shortBy;
+  return shortBy ? later(added, line, 'shortBy', gap, shortBy) : gap;
 }
 
-/** A hold as the proposal says it, for the line before the button. */
-function heldOf(hold: Hold): HandOverHeld {
+/**
+ * A hold as the proposal says it, for the line before the button: only
+ * where the holds alone leave the line short, the place covering what they
+ * leave free (2nd 2). Where the place holds less, its own shortfall is
+ * said, and the holds' words would name a figure it cannot give.
+ */
+function heldWhere(
+  hold: Hold | null,
+  gap: string | null,
+  placeShort: string | null,
+): HandOverHeld | null {
+  if (!hold || !gap || placeShort !== null) return null;
   return { takeable: hold.takeable, held: hold.held, orders: hold.orders };
 }
 
@@ -1197,6 +1211,12 @@ async function untakenPiles(
  * back or not, each pile saying which by the tests the proposal reads.
  * With what it holds there, "0" where it is gone, and the rest of the
  * line, which the other lots are proposed for. In SQL (ADR-025).
+ *
+ * Where confirmed sales hold some of the item, `takeable` is what of its
+ * usable stock can go (K31): a lot not expired goes within it, the other
+ * lots after it within what is left; an expired lot, which no sale may be
+ * promised, goes past it (2nd 3), the other lots within all of it. `gap`
+ * is what the holds then leave the line short, null for none.
  */
 async function askedPiles(
   tx: Transaction,
@@ -1204,7 +1224,13 @@ async function askedPiles(
   line: Line,
   fromLocationId: string,
   { today, days }: { today: string; days: number },
-): Promise<{ piles: PlannedPile[]; lot: HandOverAskedLot; taken: string }> {
+  takeable: string | null,
+): Promise<{
+  piles: PlannedPile[];
+  lot: HandOverAskedLot;
+  taken: string;
+  gap: string | null;
+}> {
   const org = sql`${organizationId}::uuid`;
   const piles = sql`
     select sl.lot_id, sl.location_id, p.place_order, sl.quantity
@@ -1216,6 +1242,57 @@ async function askedPiles(
       and sl.lot_id = ${line.askedLotId}::uuid
       and sl.quantity > 0
   `;
+
+  // What the lot asked for gives, and what is left for the other lots,
+  // first: its piles take that much.
+  const [found] = (
+    await tx.execute<{
+      code: string;
+      held: string;
+      quantity: string;
+      taken: string;
+      rest: string;
+      gap: string | null;
+    }>(sql`
+      with piles as (${piles}),
+      held as (select coalesce(sum(quantity), 0) as held from piles),
+      asked as (
+        select lt.code, h.held, not ${notExpired(today)} as expired,
+          case
+            when ${takeable}::numeric is null or not ${notExpired(today)}
+              then ${line.quantity}::numeric
+            else least(${line.quantity}::numeric, ${takeable}::numeric)
+          end as quantity
+        from lots lt, held h
+        where lt.organization_id = ${org}
+          and lt.id = ${line.askedLotId}::uuid
+      ),
+      taken as (
+        select a.*, least(a.held, a.quantity) as taken from asked a
+      ),
+      rest as (
+        select tk.*,
+          case
+            when ${takeable}::numeric is null
+              then ${line.quantity}::numeric - tk.taken
+            else least(
+              ${line.quantity}::numeric - tk.taken,
+              ${takeable}::numeric
+                - case when tk.expired then 0 else tk.taken end
+            )
+          end as rest
+        from taken tk
+      )
+      select r.code,
+        r.held::numeric(18, 4)::text as held,
+        r.quantity::numeric(18, 4)::text as quantity,
+        r.taken::numeric(18, 4)::text as taken,
+        r.rest::numeric(18, 4)::text as rest,
+        nullif(${line.quantity}::numeric - r.taken - r.rest, 0)
+          ::numeric(18, 4)::text as gap
+      from rest r
+    `)
+  ).rows;
 
   const { rows } = await tx.execute<{
     lot_id: string;
@@ -1243,36 +1320,15 @@ async function askedPiles(
     )
     select o.lot_id, o.location_id, lt.code, lt.expires_at, lt.expiry,
       o.quantity::text as on_hand,
-      greatest(least(o.quantity, ${line.quantity}::numeric - o.before), 0)::text
+      greatest(least(o.quantity, ${found.quantity}::numeric - o.before), 0)::text
         as take,
-      least(o.quantity, ${line.quantity}::numeric - o.before) > 0 as taken,
+      least(o.quantity, ${found.quantity}::numeric - o.before) > 0 as taken,
       not ${notExpired(today)} as expired,
       ${expiresBeforeDue(today, days)} as short_dated
     from ordered o
     join lots lt on lt.id = o.lot_id and lt.organization_id = ${org}
     order by o.place_order
   `);
-
-  const [found] = (
-    await tx.execute<{
-      code: string;
-      held: string;
-      taken: string;
-      rest: string;
-    }>(sql`
-      with piles as (${piles}),
-      held as (select coalesce(sum(quantity), 0) as held from piles)
-      select lt.code,
-        h.held::numeric(18, 4)::text as held,
-        least(h.held, ${line.quantity}::numeric)::numeric(18, 4)::text
-          as taken,
-        greatest(${line.quantity}::numeric - h.held, 0)::numeric(18, 4)::text
-          as rest
-      from lots lt, held h
-      where lt.organization_id = ${org}
-        and lt.id = ${line.askedLotId}::uuid
-    `)
-  ).rows;
 
   return {
     piles: rows.map((row) => ({
@@ -1295,6 +1351,7 @@ async function askedPiles(
       rest: found.rest,
     },
     taken: found.taken,
+    gap: found.gap,
   };
 }
 
@@ -1316,9 +1373,11 @@ async function askedPiles(
  *   as Ship from's is.
  * - **By hand only.** An exact place that holds some of the lines but
  *   nothing the proposal may take: its lots expired or not lasting until
- *   the day back, or the place not available. Its figure, `byHand`, is
- *   what Choose the lots by hand lists there, every pile the proposal
- *   reads at that place; the dialog never chooses it itself.
+ *   the day back, or the place not available; never for the holds, so an
+ *   item they hold in full leaves a place proposed from, its figure 0
+ *   (2nd 1). Its figure, `byHand`, is what Choose the lots by hand lists
+ *   there, every pile the proposal reads at that place; the dialog never
+ *   chooses it itself.
  *
  * The proposed first, the one that hands over the most first, by the
  * share of each line, so no unit outweighs another; of those that hand
@@ -1385,13 +1444,19 @@ async function placesFor(
     );
     if (!proposed.some(({ piles }) => piles.length)) continue;
     proposed.forEach(({ line, shortBy, piles }, order) => {
-      // What each pile holds, summed by Postgres below (ADR-025).
-      const onHand = sql`array[${sql.join(
-        piles.map((pile) => sql`${pile.onHand}::numeric`),
-        sql`, `,
-      )}]::numeric[]`;
+      // What piles hold, summed by Postgres below (ADR-025): each pile;
+      // and those the proposal may take, holds aside (2nd 1), the lot
+      // asked for whatever its day.
+      const sum = (some: PlannedPile[]) =>
+        sql`array[${sql.join(
+          some.map((pile) => sql`${pile.onHand}::numeric`),
+          sql`, `,
+        )}]::numeric[]`;
+      const reach = piles.filter(
+        (pile) => pile.asked || (!pile.expired && !pile.expiresBeforeDue),
+      );
       rows.push(
-        sql`(${candidate.location_id}::uuid, ${line.id}::uuid, ${order}::int, ${line.quantity}::numeric, ${shortBy}::numeric, ${onHand}, ${candidate.walked}::boolean)`,
+        sql`(${candidate.location_id}::uuid, ${line.id}::uuid, ${order}::int, ${line.quantity}::numeric, ${shortBy}::numeric, ${sum(piles)}, ${sum(reach)}, ${candidate.walked}::boolean)`,
       );
     });
   }
@@ -1423,8 +1488,9 @@ async function placesFor(
         and c.organization_id = ${org}
       where tree.depth < 10
     ),
-    found (place_id, line_id, line_order, quantity, short_by, on_hand, walked)
-      as (values ${sql.join(rows, sql`, `)}),
+    found (
+      place_id, line_id, line_order, quantity, short_by, on_hand, reach, walked
+    ) as (values ${sql.join(rows, sql`, `)}),
     -- How many exact places inside each place hold some that its own
     -- walk reads, by the proposal or by hand: a site is a row where two
     -- or more do, the way to split a line by hand across them (S32a).
@@ -1449,6 +1515,8 @@ async function placesFor(
         end as can,
         (select coalesce(sum(each), 0) from unnest(f.on_hand) as each)
           as by_hand,
+        (select coalesce(sum(each), 0) from unnest(f.reach) as each)
+          as reach,
         exists (
           select 1 from locations c
           where c.parent_id = f.place_id
@@ -1456,16 +1524,22 @@ async function placesFor(
         ) as has_places_inside
       from found f
     ),
+    -- By hand only for the three reasons alone: a place not available, or
+    -- one whose lots are expired or do not last until the day back. Never
+    -- for the holds (2nd 1): an item they hold in full is a row like any,
+    -- its figure 0, and the dialog says why before its button.
     places as (
       select fg.*,
-        sum(fg.can / fg.quantity) over (partition by fg.place_id) as share
+        sum(fg.can / fg.quantity) over (partition by fg.place_id) as share,
+        not fg.walked
+          or sum(fg.reach) over (partition by fg.place_id) = 0
+          as by_hand_only
       from figures fg
     )
     select p.place_id as location_id, p.line_id,
       p.can::numeric(18, 4)::text as can_hand_over,
       p.by_hand::numeric(18, 4)::text as by_hand,
-      loc.type, p.walked, p.has_places_inside,
-      p.share = 0 as by_hand_only
+      loc.type, p.walked, p.has_places_inside, p.by_hand_only
     from places p
     join tree t on t.id = p.place_id
     join locations loc
@@ -1482,7 +1556,7 @@ async function placesFor(
         and (loc.type <> 'site' or coalesce(h.places, 0) >= 2)
       )
     order by
-      p.share = 0,
+      p.by_hand_only,
       p.share desc,
       p.has_places_inside,
       case when p.has_places_inside then t.depth end desc,

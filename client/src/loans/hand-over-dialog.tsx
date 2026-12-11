@@ -474,7 +474,10 @@ export function HandOverDialog({
         { place: placeLabel(place) },
       );
     }
-    return index === 0 && proposedFrom.length > 1 && !place.byHandOnly
+    return index === 0 &&
+      proposedFrom.length > 1 &&
+      !place.byHandOnly &&
+      !handsOverNone(place)
       ? intl.formatMessage(
           {
             id: 'loans.handOver.handsOverMost',
@@ -488,11 +491,13 @@ export function HandOverDialog({
   /**
    * What a place hands over of each line, the read's figures, for the
    * lines it holds some of: of each line's quantity where the lots are
-   * proposed from it; by hand only, what Choose the lots by hand lists
-   * there (S32a).
+   * proposed from it, "0 of" each it holds where confirmed sales hold all
+   * it could give (2nd 1); by hand only, what Choose the lots by hand
+   * lists there (S32a).
    */
   function placeFigures(place: HandOverPlace): string {
     const lines = held?.lines ?? [];
+    const none = handsOverNone(place);
     if (place.byHandOnly) {
       return lines
         .filter((line) => !isZero(byHandAt(place, line.lineId) || '0'))
@@ -511,7 +516,10 @@ export function HandOverDialog({
         .join(SEPARATOR);
     }
     return lines
-      .filter((line) => !isZero(canHandOverAt(place, line.lineId) || '0'))
+      .filter(
+        (line) =>
+          !isZero((none ? byHandAt : canHandOverAt)(place, line.lineId) || '0'),
+      )
       .map((line) =>
         intl.formatMessage(
           {
@@ -995,6 +1003,14 @@ export function HandOverDialog({
 }
 
 const pileFieldId = (key: string) => `hand-over-${key.replace(/\s+/g, '-')}`;
+
+/**
+ * A place the lots are proposed from that hands over none of any line:
+ * one whose goods confirmed sales hold in full (2nd 1).
+ */
+function handsOverNone(place: HandOverPlace): boolean {
+  return place.lines.every((line) => isZero(line.canHandOver));
+}
 
 /**
  * What Choose the lots by hand starts with: each pile's take as the

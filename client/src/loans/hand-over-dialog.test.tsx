@@ -925,6 +925,60 @@ describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
     expect(edited).toBe(1);
   });
 
+  it('lists the places of an item sales hold in full as any, each 0 of the line, chooses the first and says why before the button, never By hand only (2nd 1)', async () => {
+    const user = userEvent.setup();
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+    const held = (locationId: string, locationName: string, count: string) =>
+      place(locationId, '0.0000', {
+        locationName,
+        locationPath: ['Main Site'],
+        lines: [{ lineId: 'line-1', canHandOver: '0.0000', byHand: count }],
+      });
+    renderDialog(
+      {
+        ...HELD,
+        lines: [
+          {
+            ...HELD.lines[0]!,
+            quantity: '12.0000',
+            piles: [pile({ onHand: '40.0000', take: '0' })],
+            shortBy: '12.0000',
+            heldForSales: {
+              takeable: '0.0000',
+              held: '50.0000',
+              orders: [{ id: 'order-4', number: 'SO-000004' }],
+            },
+          },
+        ],
+      },
+      [],
+      placesOf(
+        held('shelf-1a', 'Shelf 1-A', '40.0000'),
+        held('shelf-1b', 'Shelf 1-B', '10.0000'),
+      ),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const from = await within(dialog).findByRole('combobox', {
+      name: 'Take from',
+    });
+    expect(from).toHaveTextContent('Main Site › Shelf 1-A');
+    expect(await within(dialog).findByText(/^Only 0 of /)).toHaveTextContent(
+      'Only 0 of VITC-100 can go: 50 are held for SO-000004.',
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Hand over' }),
+    ).toBeDisabled();
+
+    await user.click(from);
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Main Site › Shelf 1-AVITC-100 0 of 12',
+      'Main Site › Shelf 1-BVITC-100 0 of 12',
+    ]);
+    expect(screen.getByRole('listbox')).not.toHaveTextContent('By hand only');
+  });
+
   it('names the order without a link for a reader who may not open orders', async () => {
     renderDialog(HELD, []);
 

@@ -7525,6 +7525,18 @@ them: one for each of five partners, and one for our own people.
   product with more than 100 codes, one far down its list: Free now
   reads Stock's Free for it, never "0" where Stock says more; while it
   cannot be read it reads "—".
+- **MC-4666** *(ADR-099, second review 1 to 3)* Holds never make a
+  place By hand only. As the demo Owner, receive 20 of an item on one
+  shelf, confirm a sale of 20, Lend 5 and press Hand over…: the shelf is
+  chosen, its row reads "{item} 0 of 5", not under By hand only and not
+  "hands over the most", and before the button the amber line "Only 0
+  of {item} can go: 20 are held for {order}. …", Hand over off. Then put
+  4 of a second item on a shelf of Main and 46 at another site, confirm
+  a sale of 40 and Lend 20 from Main's shelf: the line reads "{item} is
+  16 short here. …" with the other site named under it, not the held
+  sentence. Last, with every usable lot of a lot-tracked item held, Lend
+  3 of its expired lot from the lot's page: Hand over proposes the
+  expired lot, with its amber line, and hands it over.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10934,3 +10946,6 @@ first.
   "24.0000" (review 43's 26): MC-4664 added.
 - 2026-12-10: ADR-099, Lend's Free now asks by the code, never "0" past
   100 codes (review 54): MC-4665 added.
+- 2026-12-11: ADR-099, holds never make a place By hand only, a place
+  short of what holds leave says its own shortfall, and an expired lot
+  asked for goes past the holds (second review 1 to 3): MC-4666 added.
