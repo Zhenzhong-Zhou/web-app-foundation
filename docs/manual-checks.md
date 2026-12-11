@@ -7444,6 +7444,13 @@ them: one for each of five partners, and one for our own people.
   « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
   qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
   in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
+- **MC-4654** *(ADR-099, review 35)* A record's items on a phone. At
+  390 px, open a lent record that is Lent: each item is a card, its
+  name, then each lot with its chips and Lent, Back, Closed and Still
+  with them, each beside its label; nothing scrolls sideways, at Larger
+  text too. A borrowed record: each line a card with Borrowed, Given
+  back, Lost or damaged and Still here. From 600 px both are tables as
+  before. In 中文 the labels read 借出, 已取回, 已结清, 仍在对方处.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10821,3 +10828,5 @@ first.
   changed.
 - 2026-12-10: ADR-099, an expired lot chosen by hand has one amber line
   (review 28, K25): MC-4644 changed.
+- 2026-12-10: ADR-099, a record's items as cards on a phone (review
+  35): MC-4654 added.

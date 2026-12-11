@@ -2,9 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
+import { atWidth } from '../test/at-width';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { LentRecordPage } from './lent-record-page';
@@ -661,5 +662,26 @@ describe('LentRecordPage', () => {
         'Your role does not include taking goods back or moving their day.',
       ),
     ).toBeVisible();
+  });
+});
+
+describe('LentRecordPage on a phone (review 35)', () => {
+  beforeEach(() => {
+    atWidth(390);
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('draws each line as a card, every figure beside its label, Still with them among them', async () => {
+    renderPage(LENT, ['stock.view']);
+
+    const card = (await screen.findByRole('link', { name: 'VC-0402' })).closest(
+      'li',
+    )!;
+    expect(card).toHaveTextContent('Vitamin C 500 mg, 100 ct VITC-100');
+    expect(card).toHaveTextContent('Still with them4');
+    expect(card).toHaveTextContent('Back3');
+    expect(
+      screen.queryByRole('table', { name: 'What is lent' }),
+    ).not.toBeInTheDocument();
   });
 });

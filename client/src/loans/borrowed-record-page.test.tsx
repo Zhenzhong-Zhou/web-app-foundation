@@ -2,9 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BorrowedRecordDetail, Location } from '../api/types.gen';
+import { atWidth } from '../test/at-width';
 import { LOCATIONS } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
@@ -653,5 +654,25 @@ describe('BorrowedRecordPage', () => {
         note: '',
       },
     ]);
+  });
+});
+
+describe('BorrowedRecordPage on a phone (review 35)', () => {
+  beforeEach(() => {
+    atWidth(390);
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('draws each line as a card, every figure beside its label, Still here among them', async () => {
+    renderPage(() => BORROWED, ['stock.view']);
+
+    // Its line's lot or serial, said under what it is.
+    const card = (await screen.findByText(/^SN 48-2231/)).closest('li')!;
+    expect(card).toHaveTextContent('Moisture analyser, model MA-50');
+    expect(card).toHaveTextContent('Given back1');
+    expect(card).toHaveTextContent('Still here1');
+    expect(
+      screen.queryByRole('table', { name: 'Goods on BW-000003' }),
+    ).not.toBeInTheDocument();
   });
 });

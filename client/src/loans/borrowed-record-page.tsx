@@ -26,11 +26,13 @@ import type {
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
+import { CardLine } from '../components/card-line';
 import { LabelledValue } from '../components/labelled-value';
 import { type MoreAction, MoreMenu } from '../components/more-menu';
 import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
+import { TableOrCards } from '../components/table-or-cards';
 import { LoadFailure } from '../errors/load-failure';
 import { placePaths } from '../inventory/stock-places';
 import { NAV_LABELS } from '../layout/navigation';
@@ -579,59 +581,102 @@ function Lines({ record }: { record: BorrowedRecordDetail }) {
     intl.formatMessage({ id: 'loans.stillHere', defaultMessage: 'Still here' }),
   ];
 
+  const figures = (line: BorrowedRecordLine) => [
+    line.quantity,
+    line.givenBack,
+    line.lostOrDamaged,
+    line.stillHere,
+  ];
+  // On a phone, each line a card, its figures label by value, so Still
+  // here is never off the screen (review 35).
+  const cards = (
+    <Paper variant="outlined">
+      <Stack component="ul" sx={{ m: 0, p: 0 }}>
+        {record.lines.map((line) => (
+          <Box
+            component="li"
+            key={line.id}
+            sx={{
+              listStyle: 'none',
+              p: 2,
+              '& + &': { borderTop: 1, borderColor: 'divider' },
+            }}
+          >
+            <Stack spacing={1}>
+              <Typography>
+                <WhatCell line={line} place={pathOf(line.locationId)} />
+              </Typography>
+              {figures(line).map((figure, index) => (
+                <CardLine key={columns[index]} label={columns[index]!}>
+                  {displayQuantity(figure)}
+                </CardLine>
+              ))}
+            </Stack>
+          </Box>
+        ))}
+      </Stack>
+    </Paper>
+  );
+
   return (
     <Stack spacing={1}>
-      <Paper variant="outlined">
-        <TableContainer>
-          <Table
-            size="small"
-            aria-label={intl.formatMessage(
-              {
-                id: 'loans.borrowed.lines',
-                defaultMessage: 'Goods on {number}',
-              },
-              { number: record.number },
-            )}
-          >
-            <TableHead>
-              <TableRow>
-                <TableCell>
-                  {intl.formatMessage({
-                    id: 'loans.borrowed.what',
-                    defaultMessage: 'What',
-                  })}
-                </TableCell>
-                {columns.map((column) => (
-                  <TableCell key={column} align="right">
-                    {column}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {record.lines.map((line) => (
-                <TableRow key={line.id}>
-                  <TableCell>
-                    <WhatCell line={line} place={pathOf(line.locationId)} />
-                  </TableCell>
-                  <TableCell align="right">
-                    {displayQuantity(line.quantity)}
-                  </TableCell>
-                  <TableCell align="right">
-                    {displayQuantity(line.givenBack)}
-                  </TableCell>
-                  <TableCell align="right">
-                    {displayQuantity(line.lostOrDamaged)}
-                  </TableCell>
-                  <TableCell align="right">
-                    {displayQuantity(line.stillHere)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+      <TableOrCards
+        loading={false}
+        cards={cards}
+        table={
+          <Paper variant="outlined">
+            <TableContainer>
+              <Table
+                size="small"
+                aria-label={intl.formatMessage(
+                  {
+                    id: 'loans.borrowed.lines',
+                    defaultMessage: 'Goods on {number}',
+                  },
+                  { number: record.number },
+                )}
+              >
+                <TableHead>
+                  <TableRow>
+                    <TableCell>
+                      {intl.formatMessage({
+                        id: 'loans.borrowed.what',
+                        defaultMessage: 'What',
+                      })}
+                    </TableCell>
+                    {columns.map((column) => (
+                      <TableCell key={column} align="right">
+                        {column}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {record.lines.map((line) => (
+                    <TableRow key={line.id}>
+                      <TableCell>
+                        <WhatCell line={line} place={pathOf(line.locationId)} />
+                      </TableCell>
+                      <TableCell align="right">
+                        {displayQuantity(line.quantity)}
+                      </TableCell>
+                      <TableCell align="right">
+                        {displayQuantity(line.givenBack)}
+                      </TableCell>
+                      <TableCell align="right">
+                        {displayQuantity(line.lostOrDamaged)}
+                      </TableCell>
+                      <TableCell align="right">
+                        {displayQuantity(line.stillHere)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        }
+      />
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>
         {intl.formatMessage({
           id: 'loans.borrowed.notOurs',

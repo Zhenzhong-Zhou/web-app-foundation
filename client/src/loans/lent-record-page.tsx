@@ -28,6 +28,7 @@ import type {
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
 import { useCan } from '../auth/permissions';
+import { CardLine } from '../components/card-line';
 import { ExpiryChip } from '../components/expiry-chip';
 import { LabelledValue } from '../components/labelled-value';
 import { LotLink } from '../components/lot-link';
@@ -36,6 +37,7 @@ import { PageHeader } from '../components/page-header';
 import { PdfActions } from '../components/pdf-actions';
 import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
+import { TableOrCards } from '../components/table-or-cards';
 import { LoadFailure } from '../errors/load-failure';
 import { NAV_LABELS } from '../layout/navigation';
 import { isZero } from '../lib/decimal';
@@ -64,6 +66,16 @@ import { ValueLentAmount } from './value-lent';
 import { holderName, lentPurposeWord, lentStatusWord } from './words';
 
 /** Where Hand over…, Edit and Cancel would be, to a role without stock.move. */
+/** The items' figures, heads in the table and labels on a phone's card. */
+const LINE_WORDS = defineMessages({
+  quantity: { id: 'inventory.quantity', defaultMessage: 'Quantity' },
+  freeNow: { id: 'loans.freeNow', defaultMessage: 'Free now' },
+  lent: { id: 'loans.col.lent', defaultMessage: 'Lent' },
+  back: { id: 'loans.col.back', defaultMessage: 'Back' },
+  closed: { id: 'loans.col.closed', defaultMessage: 'Closed' },
+  still: { id: 'loans.stillWithThem', defaultMessage: 'Still with them' },
+});
+
 const NO_LEND = defineMessages({
   ask: {
     id: 'loans.noLend.ask',
@@ -752,7 +764,9 @@ function Lines({ record }: { record: LentRecordDetail }) {
   const toHandOver = record.status === 'to_hand_over';
   const cancelled = record.status === 'cancelled';
 
-  return (
+  const label = (id: keyof typeof LINE_WORDS) =>
+    intl.formatMessage(LINE_WORDS[id]);
+  const table = (
     <Paper variant="outlined">
       <TableContainer>
         <Table
@@ -860,29 +874,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
                       {index === 0 && <ItemCell line={line} />}
                     </TableCell>
                     <TableCell>
-                      {lot.lotId && lot.lotCode ? (
-                        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-                          <LotLink id={lot.lotId} code={lot.lotCode} />
-                          <ExpiryChip
-                            expiresAt={lot.expiresAt}
-                            expiry={lot.expiresAt ? 'date' : null}
-                          />
-                          {lot.expiresBeforeDue && (
-                            <StatusChip
-                              tone="warning"
-                              label={intl.formatMessage({
-                                id: 'loans.expiresBeforeDue',
-                                defaultMessage: 'Expires before it is due back',
-                              })}
-                            />
-                          )}
-                        </Stack>
-                      ) : (
-                        intl.formatMessage({
-                          id: 'loans.noLots',
-                          defaultMessage: 'No lots',
-                        })
-                      )}
+                      <LotCell lot={lot} />
                     </TableCell>
                     <TableCell align="right">
                       {displayQuantity(lot.quantity)}
@@ -904,6 +896,92 @@ function Lines({ record }: { record: LentRecordDetail }) {
         </Table>
       </TableContainer>
     </Paper>
+  );
+
+  // On a phone, each line a card, its figures label by value, so Still
+  // with them is never off the screen (review 35).
+  const cards = (
+    <Paper variant="outlined">
+      <Stack component="ul" sx={{ m: 0, p: 0 }}>
+        {record.lines.map((line) => (
+          <Box
+            component="li"
+            key={line.id}
+            sx={{
+              listStyle: 'none',
+              p: 2,
+              '& + &': { borderTop: 1, borderColor: 'divider' },
+            }}
+          >
+            <Stack spacing={1}>
+              <Typography>
+                <ItemCell line={line} />
+              </Typography>
+              {toHandOver || cancelled || !line.lots.length ? (
+                <>
+                  <CardLine label={label('quantity')}>
+                    {displayQuantity(line.quantity)}
+                  </CardLine>
+                  {toHandOver && (
+                    <CardLine label={label('freeNow')}>
+                      <FreeNow line={line} />
+                    </CardLine>
+                  )}
+                </>
+              ) : (
+                line.lots.map((lot) => (
+                  <Stack key={lot.lotId ?? ''} spacing={1}>
+                    <LotCell lot={lot} />
+                    <CardLine label={label('lent')}>
+                      {displayQuantity(lot.quantity)}
+                    </CardLine>
+                    <CardLine label={label('back')}>
+                      {displayQuantity(lot.back)}
+                    </CardLine>
+                    <CardLine label={label('closed')}>
+                      {displayQuantity(lot.closed)}
+                    </CardLine>
+                    <CardLine label={label('still')}>
+                      {displayQuantity(lot.stillWithThem)}
+                    </CardLine>
+                  </Stack>
+                ))
+              )}
+            </Stack>
+          </Box>
+        ))}
+      </Stack>
+    </Paper>
+  );
+
+  return <TableOrCards loading={false} table={table} cards={cards} />;
+}
+
+/** A lot of a line: its link, its expiry, and whether it outlasts the day. */
+function LotCell({ lot }: { lot: LentRecordLine['lots'][number] }) {
+  const intl = useIntl();
+  return lot.lotId && lot.lotCode ? (
+    <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+      <LotLink id={lot.lotId} code={lot.lotCode} />
+      <ExpiryChip
+        expiresAt={lot.expiresAt}
+        expiry={lot.expiresAt ? 'date' : null}
+      />
+      {lot.expiresBeforeDue && (
+        <StatusChip
+          tone="warning"
+          label={intl.formatMessage({
+            id: 'loans.expiresBeforeDue',
+            defaultMessage: 'Expires before it is due back',
+          })}
+        />
+      )}
+    </Stack>
+  ) : (
+    intl.formatMessage({
+      id: 'loans.noLots',
+      defaultMessage: 'No lots',
+    })
   );
 }
 
