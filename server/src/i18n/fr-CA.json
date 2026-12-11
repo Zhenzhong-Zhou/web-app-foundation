@@ -875,7 +875,7 @@
   "licences.suchProductLicence": "Licence de produit introuvable",
   "loans.borrowed.alreadyCancelled": "{number} est déjà annulé.",
   "loans.borrowed.cancelled": "{number} est annulé : rien n’en est ici. « Enregistrer un emprunt… » les enregistre de nouveau.",
-  "loans.borrowed.closed": "{number} est clôturé : plus rien n’en est ici.",
+  "loans.borrowed.closed": "{number} est clôturé : plus rien n’en est ici. Annulez sa dernière étape pour le modifier.",
   "loans.borrowed.itemOrWords": "Choisissez un de vos articles, ou dites en quelques mots ce que c’est, mais pas les deux.",
   "loans.borrowed.lineTwice": "{what} figure deux fois. Regroupez toute sa quantité sur une seule ligne.",
   "loans.borrowed.moreThanHere": "Seulement {count} de {what} {count, select, 1 {est encore ici} other {sont encore ici}}. N’en indiquez pas davantage.",

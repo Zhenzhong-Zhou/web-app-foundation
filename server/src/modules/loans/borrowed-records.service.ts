@@ -421,7 +421,8 @@ export function notBorrowed(row: {
       : t(
           {
             id: 'loans.borrowed.closed',
-            defaultMessage: '{number} is closed: nothing of it is still here.',
+            defaultMessage:
+              '{number} is closed: nothing of it is still here. Undo its last step to change it.',
           },
           { number: row.number },
         ),

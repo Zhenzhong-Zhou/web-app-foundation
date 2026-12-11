@@ -875,7 +875,7 @@
   "licences.suchProductLicence": "No such product licence",
   "loans.borrowed.alreadyCancelled": "{number} is already cancelled.",
   "loans.borrowed.cancelled": "{number} is cancelled, so nothing on it is here. Record borrowed goods… records them again.",
-  "loans.borrowed.closed": "{number} is closed: nothing of it is still here.",
+  "loans.borrowed.closed": "{number} is closed: nothing of it is still here. Undo its last step to change it.",
   "loans.borrowed.itemOrWords": "Choose an item of yours, or say in a few words what it is, not both.",
   "loans.borrowed.lineTwice": "{what} is listed twice. Put all of it on one line.",
   "loans.borrowed.moreThanHere": "Only {count} of {what} {count, select, 1 {is} other {are}} still here. Choose no more than that.",

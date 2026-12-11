@@ -7504,6 +7504,12 @@ them: one for each of five partners, and one for our own people.
   "By hand only", each warehouse's name and "With others" are read as
   headings of what follows, never as a choice, and the arrow keys pass
   them by.
+- **MC-4662** *(ADR-099, review 61)* A closed borrowed record says what
+  to do next. As the demo Owner, give back the rest of a borrowed
+  record, then in a second tab still open on it press Give back…: it is
+  refused "BW-… is closed: nothing of it is still here. Undo its last
+  step to change it." In 中文 "BW-… 已结清，没有仍在我方的货。要改动，请先撤回它的最后一步。";
+  in Français « … Annulez sa dernière étape pour le modifier. »
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10905,3 +10911,5 @@ first.
   (review 33): the place asked for's check changed.
 - 2026-12-10: ADR-099, a lent row says which record to take it back on,
   a link (review 37): Stock's lent rows' checks changed.
+- 2026-12-10: ADR-099, a closed borrowed record's refusal says to undo
+  its last step (review 61): MC-4662 added.

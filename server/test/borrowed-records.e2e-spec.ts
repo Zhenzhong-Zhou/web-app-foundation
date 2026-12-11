@@ -322,8 +322,9 @@ describe('Borrowed records (e2e)', () => {
       .post(`/v1/borrowed-records/${borrowed.id}/give-back`)
       .send({ lines: [{ lineId: stand.id, quantity: '1' }] })
       .expect(409);
+    // What to do next, as every refusal says (review 61).
     expect(body<{ message: string }>(closed).message).toBe(
-      said('en', 'loans.borrowed.closed', { number: 'BW-000001' }),
+      'BW-000001 is closed: nothing of it is still here. Undo its last step to change it.',
     );
 
     expect(await standing(w)).toEqual(before);

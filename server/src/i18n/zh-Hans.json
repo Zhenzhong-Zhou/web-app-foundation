@@ -875,7 +875,7 @@
   "licences.suchProductLicence": "未找到该产品许可证",
   "loans.borrowed.alreadyCancelled": "{number} 已经取消了。",
   "loans.borrowed.cancelled": "{number} 已取消，单上没有在我方的货。可用“登记借入…”重新登记。",
-  "loans.borrowed.closed": "{number} 已结清，没有仍在我方的货。",
+  "loans.borrowed.closed": "{number} 已结清，没有仍在我方的货。要改动，请先撤回它的最后一步。",
   "loans.borrowed.itemOrWords": "请选择本公司的一个物品，或用几个字说明是什么，二者选一。",
   "loans.borrowed.lineTwice": "{what} 出现了两次。请把数量合在一行。",
   "loans.borrowed.moreThanHere": "{what} 仍在我方的只有 {count, select, other {{count}}}。数量不能超过这个数。",
