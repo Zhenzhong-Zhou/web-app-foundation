@@ -1,5 +1,5 @@
 import type { HandOverPlace, HandOverPlaces } from '../api/types.gen';
-import { isZero } from '../lib/decimal';
+import { isZero, toScaled } from '../lib/decimal';
 import { placesShown } from '../locations/places-shown';
 
 /** What a place can hand over of a line, as the read gives it. */
@@ -86,4 +86,29 @@ export function startingPlace(
   const nothing =
     !asked || asked.lines.every((line) => isZero(line.canHandOver));
   return { place: best, asked: nothing ? 'nothing' : 'part' };
+}
+
+/**
+ * The site that holds the rest of a line short at the place chosen (K30,
+ * review 38): one hand-over takes from one site, so of the places the lots
+ * are proposed from at another site, the site of the one that hands over
+ * the most of the line; none where no other site holds any.
+ */
+export function siteHoldingRest(
+  places: readonly HandOverPlace[],
+  lineId: string,
+  fromId: string,
+  above: (id: string) => string[],
+): string | null {
+  const siteOf = (id: string) => above(id).at(-1) ?? id;
+  const here = siteOf(fromId);
+  let best: { id: string; count: bigint } | null = null;
+  for (const place of places) {
+    if (place.byHandOnly || siteOf(place.locationId) === here) continue;
+    const count = toScaled(canHandOverAt(place, lineId) || '0') ?? 0n;
+    if (count > 0n && (!best || count > best.count)) {
+      best = { id: siteOf(place.locationId), count };
+    }
+  }
+  return best?.id ?? null;
 }

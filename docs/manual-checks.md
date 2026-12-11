@@ -7434,6 +7434,16 @@ them: one for each of five partners, and one for our own people.
   « Vous ne pouvez pas voir les clients et les fournisseurs. Quelqu’un
   qui peut les voir peut établir ce bon, ou choisissez Notre personnel. »;
   in 中文 "你看不到客户和供应商。请让能看到的同事来开这张单，或者选择“本公司人员”。".
+- **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
+  is when the record's goods sit at two sites. As the demo Owner, put 5
+  of an item at Main and 7 at another site, Lend 12 and press Hand
+  over…: under the line's "… is 7 short here." one grey line, "One
+  hand-over takes from one site. {the other site} holds the rest: move
+  it here first, or lend what is here and raise a second record." A
+  second item with none at the place chosen reads "None of {item} is at
+  {place}." in place of an empty table, also after Choose the lots by
+  hand. Help's Hand over section ends its first step with the same
+  advice, in English, Français and 中文.
 
 ## Regressions
 
@@ -10791,3 +10801,6 @@ first.
   orders hold (review 43's 15): MC-4651 added.
 - 2026-12-10: ADR-099, the holder's picker says who can raise a record
   where the partners are refused (review 36): MC-4652 added.
+- 2026-12-10: ADR-099, Hand over names the site that holds the rest,
+  and says an item has none at the place chosen (review 38, K30):
+  MC-4653 added.

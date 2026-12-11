@@ -65,6 +65,7 @@ import {
   byHandAt,
   canHandOverAt,
   placesListed,
+  siteHoldingRest,
   startingPlace,
 } from './take-from';
 import { holderName } from './words';
@@ -553,6 +554,13 @@ export function HandOverDialog({
     };
   }
 
+  // Another site holding what a line lacks here, by its name (K30).
+  const restSite = (lineId: string) => {
+    const site =
+      held && siteHoldingRest(held.places, lineId, fromLocationId, above);
+    return site ? (pathOf(site) ?? null) : null;
+  };
+
   // Each line's item, by the record's line, or a draft's by its item.
   const itemOf = (lineId: string) =>
     record
@@ -801,7 +809,25 @@ export function HandOverDialog({
                       {lineRefusal?.lineId === line.lineId && (
                         <FormError message={lineRefusal.message} />
                       )}
-                      {picking ? (
+                      {line.piles.length === 0 ? (
+                        // Nothing of it here: said, not an empty table.
+                        <Typography>
+                          {intl.formatMessage(
+                            {
+                              id: 'loans.handOver.noneHere',
+                              defaultMessage: 'None of {sku} is at {place}.',
+                            },
+                            {
+                              sku: <Reference>{line.sku}</Reference>,
+                              place: (
+                                <span translate="no">
+                                  {pathOf(fromLocationId) ?? NO_VALUE}
+                                </span>
+                              ),
+                            },
+                          )}
+                        </Typography>
+                      ) : picking ? (
                         <LotPickTable
                           lots={line.piles.map((pile) => ({
                             ...pile,
@@ -874,6 +900,11 @@ export function HandOverDialog({
                             {shortWords(line, plan.expectedBack, intl)}
                           </Alert>
                         ))}
+                      {!picking &&
+                        line.shortBy !== null &&
+                        !line.heldForSales && (
+                          <RestAt site={restSite(line.lineId)} />
+                        )}
                     </Stack>
                   );
                 })}
@@ -1060,6 +1091,27 @@ function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
         )}
       </span>
     </Alert>
+  );
+}
+
+/**
+ * Where another site holds what a line lacks at the place chosen (K30,
+ * review 38): one grey line, since one hand-over takes from one site.
+ */
+function RestAt({ site }: { site: string | null }) {
+  const intl = useIntl();
+  if (!site) return null;
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      {intl.formatMessage(
+        {
+          id: 'loans.handOver.restAt',
+          defaultMessage:
+            'One hand-over takes from one site. {site} holds the rest: move it here first, or lend what is here and raise a second record.',
+        },
+        { site: <span translate="no">{site}</span> },
+      )}
+    </Typography>
   );
 }
 

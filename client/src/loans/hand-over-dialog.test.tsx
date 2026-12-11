@@ -866,3 +866,70 @@ describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('HandOverDialog, one site a hand-over (review 38, K30)', () => {
+  /** Shelf 1-A at Main Site holds 5 of the 12; Shelf O at Office, 7. */
+  const SPLIT = placesOf(
+    place('shelf-1a', '5.0000', {
+      locationName: 'Shelf 1-A',
+      locationPath: ['Main Site'],
+    }),
+    place('shelf-o', '7.0000', {
+      locationName: 'Shelf O',
+      locationPath: ['Office'],
+    }),
+  );
+
+  const FIVE: LentRecordHandOver = {
+    ...SHORT,
+    lines: [
+      {
+        ...SHORT.lines[0]!,
+        piles: [pile({ onHand: '5.0000', take: '5.0000' })],
+        shortBy: '7.0000',
+        lasting: '5.0000',
+        expiresBeforeDue: null,
+      },
+    ],
+  };
+
+  it('says under a line short here that another site holds the rest, and what to do', async () => {
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+    renderDialog(FIVE, [], SPLIT);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/^VITC-100 is 7 short here/),
+    ).toBeVisible();
+    expect(
+      await within(dialog).findByText(/^One hand-over takes from one site/),
+    ).toHaveTextContent(
+      'One hand-over takes from one site. Office holds the rest: move it here first, or lend what is here and raise a second record.',
+    );
+  });
+
+  it('says an item has none at the place chosen, in place of an empty table', async () => {
+    const user = userEvent.setup();
+    server.use(http.get('/api/v1/locations', () => HttpResponse.json(TREE)));
+    renderDialog(
+      {
+        ...FIVE,
+        lines: [{ ...FIVE.lines[0]!, piles: [], shortBy: '12.0000' }],
+      },
+      [],
+      SPLIT,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/^None of/)).toHaveTextContent(
+      'None of VITC-100 is at Main Site › Shelf 1-A.',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Choose the lots by hand' }),
+    );
+    expect(within(dialog).queryByRole('table')).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/^None of/)).toHaveTextContent(
+      'None of VITC-100 is at Main Site › Shelf 1-A.',
+    );
+  });
+});
