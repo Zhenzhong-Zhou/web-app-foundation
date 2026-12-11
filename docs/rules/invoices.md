@@ -373,7 +373,7 @@ is the organization's, on Organization → Documents.
   [test](../../server/test/document-refusals.e2e-spec.ts) "says a member has no access when their roles do not reach the document, with the way back" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "answers an unknown id with a 404 page back to its own document, on each of the nine routes" ·
   [test](../../server/test/document-refusals.e2e-spec.ts) "titles a 404 with the app’s own words for the document" ·
-  [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart" ·
+  [test](../../server/src/core/documents/refusal-page.spec.ts) "names a return authorization and a supplier return apart, and a lent and a borrowed record" ·
   [test](../../server/src/core/documents/refusal-page.spec.ts) "escapes the message, which can hold typed text" ·
   [test](../../client/src/components/pdf-actions.test.tsx) "says 中文 when the app is in it, whatever the browser’s language" ·
   [test](../../client/src/orders/order-detail-page.test.tsx) "links each shipment to its packing slip, to print and to download, saying the app’s language" ·
