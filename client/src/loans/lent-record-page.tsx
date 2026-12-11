@@ -54,6 +54,7 @@ import { CloseDialog } from './close-dialog';
 import { HandOverDialog } from './hand-over-dialog';
 import { type HistoryEntry, HistoryLine } from './history-line';
 import { LateChip, Moved } from './late';
+import { lateStatus } from './late-status';
 import { LendDialog } from './lend-dialog';
 import {
   CancelLentRecordDialog,
@@ -289,11 +290,13 @@ export function LentRecordPage() {
         crumbs={[{ label: listLabel, to: '/lent-records' }]}
         title={record.number}
         headingRef={title}
-        status={{
-          label: lentStatusWord(record.status, partlyBack),
-          color: COLOR_OF_TONE[STATUS_TONES.lentRecord[record.status]],
-        }}
-        beside={<LateChip days={record.daysLate} />}
+        status={[
+          {
+            label: lentStatusWord(record.status, partlyBack),
+            color: COLOR_OF_TONE[STATUS_TONES.lentRecord[record.status]],
+          },
+          ...lateStatus(record.daysLate, intl),
+        ]}
         subtitle={<Subtitle record={record} />}
         actions={
           <>

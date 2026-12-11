@@ -7462,6 +7462,11 @@ them: one for each of five partners, and one for our own people.
   "LN-000001" on one line, never "LN-" over "000001"; the same on
   Borrowed, on the cards and on a partner's page. Undo hand-over…'s
   line "… and LN-000001 is to hand over again." never breaks the number.
+- **MC-4657** *(ADR-099, review 6, K4)* A late record's header. Open a
+  late lent record and a late borrowed record: "3 days late" is a red
+  chip beside the status chip, under the title, as an order's "Partly
+  received" sits; on a record that is not late, nothing is drawn there.
+  The browser’s console shows no warning of a `<div>` inside a `<p>`.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10845,3 +10850,5 @@ first.
   16 px on touch (review 40): MC-4655 added.
 - 2026-12-10: ADR-099, a record's number kept whole in the lists and in
   Undo hand-over (review 5, K3): MC-4656 added.
+- 2026-12-10: ADR-099, the late chip beside the status in a record's
+  header (review 6, K4): MC-4657 added.

@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { useIntl } from 'react-intl';
 
 import { StatusChip } from '../components/status-chip';
+import { lateWords } from './late-status';
 
 /**
  * "3 days late" beside the day expected back or to give back (ADR-099,
@@ -14,17 +15,7 @@ export function LateChip({ days }: { days: number | null }) {
   if (days === null || days <= 0) return null;
   return (
     <Box component="span" sx={{ display: 'inline-flex', ml: 1 }}>
-      <StatusChip
-        tone="critical"
-        label={intl.formatMessage(
-          {
-            id: 'orders.chip.late',
-            defaultMessage:
-              '{days, plural, one {# day late} other {# days late}}',
-          },
-          { days },
-        )}
-      />
+      <StatusChip tone="critical" label={lateWords(days, intl)} />
     </Box>
   );
 }

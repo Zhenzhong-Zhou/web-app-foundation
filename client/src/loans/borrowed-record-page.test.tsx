@@ -116,6 +116,12 @@ describe('BorrowedRecordPage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Borrowed')[0]).toBeVisible();
     expect(screen.getAllByText('8 days late')[0]).toBeVisible();
+    // Late is a status chip beside Borrowed, never in the paragraph beside
+    // the title, where a chip's <div> is not valid HTML (K4).
+    expect(
+      screen.getAllByText('Borrowed')[0]!.closest('.MuiStack-root'),
+    ).toHaveTextContent('Borrowed8 days late');
+    expect(document.querySelector('p:empty')).toBeNull();
     expect(screen.getAllByText('Pacific Labs')[0]).toBeVisible();
     expect(
       screen.getByText('Good, with its case and power cord.'),

@@ -226,6 +226,12 @@ describe('LentRecordPage', () => {
     await screen.findByRole('heading', { name: 'LN-000012' });
     expect(screen.getByText('Partly back')).toBeVisible();
     expect(screen.getAllByText('3 days late')[0]).toBeVisible();
+    // Late is a status chip beside Partly back, never in the paragraph
+    // beside the title, where a chip's <div> is not valid HTML (K4).
+    expect(
+      screen.getByText('Partly back').closest('.MuiStack-root'),
+    ).toHaveTextContent('Partly back3 days late');
+    expect(document.querySelector('p:empty')).toBeNull();
     expect(screen.getByText('moved once')).toBeVisible();
     const lines = screen.getByRole('table', { name: 'What is lent' });
     expect(

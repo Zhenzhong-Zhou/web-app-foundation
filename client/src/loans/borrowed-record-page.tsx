@@ -48,6 +48,7 @@ import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { BorrowedMoveDayDialog } from './borrowed-move-day-dialog';
 import { type HistoryEntry, HistoryLine } from './history-line';
 import { LateChip, Moved } from './late';
+import { lateStatus } from './late-status';
 import { UndoDialog } from './lent-record-dialogs';
 import { RecordBorrowedDialog } from './record-borrowed-dialog';
 import { SettleDialog, type Settling } from './settle-dialog';
@@ -247,11 +248,13 @@ export function BorrowedRecordPage() {
         crumbs={[{ label: listLabel, to: list }]}
         title={record.number}
         headingRef={title}
-        status={{
-          label: borrowedStatusWord(record.status),
-          color: COLOR_OF_TONE[STATUS_TONES.borrowedRecord[record.status]],
-        }}
-        beside={<LateChip days={record.daysLate} />}
+        status={[
+          {
+            label: borrowedStatusWord(record.status),
+            color: COLOR_OF_TONE[STATUS_TONES.borrowedRecord[record.status]],
+          },
+          ...lateStatus(record.daysLate, intl),
+        ]}
         subtitle={<Subtitle record={record} />}
         actions={
           <>
