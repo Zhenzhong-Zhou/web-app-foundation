@@ -139,7 +139,9 @@ file is kept is in the [README](README.md).
   record its goods are on a link beneath, "Lent on LN-000012", in place
   of "Not usable: a place not available"; a lot's page adds whom to call
   on each record. Such a row has no Actions, but "Take it back on
-  {number} first", the number a link to the record, or with several
+  {number} first", the number a link to the record where no Lent on
+  line in the same row links it already, so a row never holds two links
+  to one record, or with several
   "Take it back on its record first": only its record moves the goods. Every message that puts a place after
   "at" names it its own way, "4 each with Acme Retail, lent on
   LN-000012": the lots' button on Stock, Edit lot details and Start

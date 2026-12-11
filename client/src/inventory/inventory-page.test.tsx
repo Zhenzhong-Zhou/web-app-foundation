@@ -1661,12 +1661,11 @@ describe('InventoryPage', () => {
     expect(within(row).getByText(/^Lent on/)).toHaveTextContent(
       'Lent on LN-000014 · Maria, sales car',
     );
-    // On the Lent on line, and in Take it back on … first.
-    for (const link of within(row).getAllByRole('link', {
-      name: 'LN-000014',
-    })) {
-      expect(link).toHaveAttribute('href', '/lent-records/record-14');
-    }
+    // On the Lent on line alone: Take it back on … first names it
+    // beside it, never a second link to it (2nd 22).
+    expect(
+      within(row).getByRole('link', { name: 'LN-000014' }),
+    ).toHaveAttribute('href', '/lent-records/record-14');
     expect(within(row).getByText(/^Expired/)).toBeVisible();
     expect(within(row).getByText(/^Take it back on/)).toHaveTextContent(
       'Take it back on LN-000014 first',

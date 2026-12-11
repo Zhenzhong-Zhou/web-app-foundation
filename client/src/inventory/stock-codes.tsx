@@ -1266,6 +1266,7 @@ function PlaceTableRow({
               pile={place.lots[0]}
               handlers={handlers}
               buttonRef={actionsRef}
+              lentOnBeside
             />
           ) : (
             <PlaceMovements
@@ -1510,7 +1511,12 @@ function LotTableRow({
         <ExpiryChip expiresAt={lot.lotExpiresAt} expiry={lot.lotExpiry} />
       </TableCell>
       <TableCell padding="checkbox">
-        <PileActions pile={lot} handlers={handlers} buttonRef={actionsRef} />
+        <PileActions
+          pile={lot}
+          handlers={handlers}
+          buttonRef={actionsRef}
+          lentOnBeside={depth === 1}
+        />
       </TableCell>
     </TableRow>
   );
@@ -1521,13 +1527,18 @@ export function PileActions({
   pile,
   handlers,
   buttonRef,
+  lentOnBeside = false,
 }: {
   pile: Pile;
   handlers: StockHandlers;
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  /** Its row's Lent on line links the record already (2nd 22). */
+  lentOnBeside?: boolean;
 }) {
   // Goods with a holder move only on their record (ADR-099, S5a).
-  if (pile.lentOn.length > 0) return <TakeItBackFirst records={pile.lentOn} />;
+  if (pile.lentOn.length > 0) {
+    return <TakeItBackFirst records={pile.lentOn} beside={lentOnBeside} />;
+  }
   return (
     <StockActions
       row={pile}
@@ -1761,6 +1772,7 @@ function OpenedCard({
                 pile={lot}
                 handlers={handlers}
                 buttonRef={lot.id === firstPile ? first : undefined}
+                lentOnBeside={!showPlaces}
               />
             </Stack>
           ))}

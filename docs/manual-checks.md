@@ -7046,7 +7046,9 @@ them: one for each of five partners, and one for our own people.
   on LN-…" beneath it as a link to the record, never "Not usable: a
   place not available"; its lots' button reads "… show the lots with
   {partner}, lent on LN-…", and each lot's row has no Actions but "Take
-  it back on LN-… first", the number a link to the record. The Lot view and the item's By place and lot read the
+  it back on LN-… first", the number a link to the record unless the
+  row's own "Lent on LN-…" links it already: one link to a record a row.
+  The Lot view and the item's By place and lot read the
   same; our own people's place reads "With our own people" and "LN-… ·
   {who and where}". Edit lot details on that lot, from another place's
   row: "… with {partner}, lent on LN-…", never "at With …". In 中文: 在
@@ -11004,3 +11006,5 @@ first.
   changed.
 - 2026-12-11: ADR-099, a lent record's phone cards are named and say the
   lot asked for (second review 18): MC-4654 changed.
+- 2026-12-11: ADR-099, a lent row holds one link to its record (second
+  review 22): MC-4621 changed.

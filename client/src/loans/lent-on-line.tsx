@@ -55,15 +55,28 @@ export function LentOnLine({ records }: { records: PileLentOn[] }) {
  * "Take it back on LN-000012 first", in place of a lent row's Actions
  * (S5a): only its record moves the goods, so it says which, the number a
  * link to it (review 37); with several, "on its record", each linked on
- * the Lent on line beside it.
+ * the Lent on line beside it. Where the row's own Lent on line links the
+ * record already (`beside`), the number is said and not linked again, so
+ * a row never holds two links to one record (2nd 22).
  */
-export function TakeItBackFirst({ records }: { records: PileLentOn[] }) {
+export function TakeItBackFirst({
+  records,
+  beside = false,
+}: {
+  records: PileLentOn[];
+  beside?: boolean;
+}) {
   const intl = useIntl();
   const [one] = records;
   return (
     <Typography
       variant="body2"
-      sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}
+      // One line where the Actions column has room; wrapped on a phone,
+      // never past a 320 px screen (2nd 22).
+      sx={{
+        color: 'text.secondary',
+        whiteSpace: { xs: 'normal', sm: 'nowrap' },
+      }}
     >
       {intl.formatMessage(
         {
@@ -73,16 +86,20 @@ export function TakeItBackFirst({ records }: { records: PileLentOn[] }) {
         },
         {
           count: records.length === 1 ? 'one' : 'other',
-          number: one && (
-            <Link
-              component={RouterLink}
-              to={`/lent-records/${one.lentRecordId}`}
-              state={OFFER_BACK}
-              underline="always"
-            >
+          number:
+            one &&
+            (beside ? (
               <Reference>{one.number}</Reference>
-            </Link>
-          ),
+            ) : (
+              <Link
+                component={RouterLink}
+                to={`/lent-records/${one.lentRecordId}`}
+                state={OFFER_BACK}
+                underline="always"
+              >
+                <Reference>{one.number}</Reference>
+              </Link>
+            )),
         },
       )}
     </Typography>

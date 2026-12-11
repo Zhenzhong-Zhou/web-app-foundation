@@ -433,12 +433,11 @@ describe('Where it stands (ADR-093, R8)', () => {
       .getByRole('link', { name: 'EB-2409' })
       .closest('tr') as HTMLElement;
     expect(within(row).getByText('With Acme Retail')).toBeVisible();
-    // On the Lent on line, and in Take it back on … first.
-    for (const link of within(row).getAllByRole('link', {
-      name: 'LN-000012',
-    })) {
-      expect(link).toHaveAttribute('href', '/lent-records/record-12');
-    }
+    // On the Lent on line alone: Take it back on … first names it
+    // beside it, never a second link to it (2nd 22).
+    expect(
+      within(row).getByRole('link', { name: 'LN-000012' }),
+    ).toHaveAttribute('href', '/lent-records/record-12');
     expect(within(row).getByText(/^Take it back on/)).toHaveTextContent(
       'Take it back on LN-000012 first',
     );

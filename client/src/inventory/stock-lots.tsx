@@ -165,7 +165,7 @@ export function StockLots({
                   {displayWithUnit(row.quantity, row.unitOfMeasure, intl)}
                 </TableCell>
                 <TableCell padding="checkbox">
-                  <PileActions pile={row} handlers={handlers} />
+                  <PileActions pile={row} handlers={handlers} lentOnBeside />
                 </TableCell>
               </TableRow>
             ))}
@@ -218,7 +218,7 @@ export function StockLots({
                     expiry={row.lotExpiry}
                   />
                   <Box sx={{ flex: 1 }} />
-                  <PileActions pile={row} handlers={handlers} />
+                  <PileActions pile={row} handlers={handlers} lentOnBeside />
                 </Stack>
                 <FormerCodeLine code={row.lotFormerCode} />
                 <SupplierLotLine
