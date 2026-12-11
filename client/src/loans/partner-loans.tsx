@@ -69,6 +69,9 @@ export function PartnerLoans({ partnerId }: { partnerId: string }) {
   const { rowReturn } = useRowReturn();
 
   const lentFailed = !!lent.error && !lent.data;
+  // Those To hand over are counted in the heading, so a failed read of
+  // them is said, as any list's is (2nd 8).
+  const waitingFailed = waitingCount > 0 && !!waiting.error && !waiting.data;
   const borrowedFailed = !!borrowed.error && !borrowed.data;
   const lentCount = (lent.data?.counts?.lent ?? 0) + waitingCount;
   const borrowedCount = borrowed.data?.counts?.borrowed ?? 0;
@@ -102,6 +105,14 @@ export function PartnerLoans({ partnerId }: { partnerId: string }) {
                 defaultMessage: 'Lent to them',
               })}
               count={lentCount}
+              after={
+                waitingFailed && (
+                  <ListError
+                    error={waiting.error}
+                    onRetry={() => void waiting.reload()}
+                  />
+                )
+              }
               seeAll={{
                 label: seeAll,
                 to: withQuery(
@@ -160,11 +171,14 @@ function Group({
   heading,
   count,
   seeAll,
+  after,
   children,
 }: {
   heading: string;
   count: number;
   seeAll: { label: string; to: string };
+  /** Said under the records, before See all: a read that failed. */
+  after?: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
@@ -189,6 +203,7 @@ function Group({
           {children}
         </Stack>
       </Paper>
+      {after}
       <Link
         component={RouterLink}
         to={seeAll.to}

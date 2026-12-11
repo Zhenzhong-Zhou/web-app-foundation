@@ -900,8 +900,11 @@ kept is in the [README](README.md).
   count, so See all in Lent and borrowed, which opens that tab filtered
   to this partner and that status, shows as many rows, and Back returns
   to the page. With records To hand over, See all opens the partner's
-  records whatever their status.
+  records whatever their status. A read that fails is said where its
+  records would be, with Try again, those To hand over's under the
+  records lent.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "says a failed read of the records still To hand over, with Try again, under those lent (2nd 8)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "lists a record still To hand over after those lent, with its chip, counted in the heading (review 22, K19)" ·

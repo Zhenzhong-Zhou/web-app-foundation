@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,7 @@ import type {
 } from '../api/types.gen';
 import { setOrganizationTimeZone } from '../lib/time-zone';
 import { partnerRow } from '../test/factories';
+import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { PartnerDetailPage } from './partner-detail-page';
@@ -291,6 +293,44 @@ describe('PartnerDetailPage, Lent and borrowed', () => {
         .map((link) => link.textContent),
     ).toEqual(['LN-000011', 'LN-000019']);
     expect(within(group).getByText('To hand over')).toBeVisible();
+  });
+
+  it('says a failed read of the records still To hand over, with Try again, under those lent (2nd 8)', async () => {
+    const user = userEvent.setup();
+    records([lentTo(1, null)], 1, [], [waiting()]);
+    let failing = true;
+    server.use(
+      http.get('/api/v1/lent-records', ({ request }) => {
+        const waitingRead =
+          new URL(request.url).searchParams.get('status') === 'to_hand_over';
+        if (waitingRead && failing) {
+          return apiError(500, 'Something went wrong. Try again.');
+        }
+        return undefined;
+      }),
+    );
+    renderPage(PARTNER, ['partners.view', 'stock.view']);
+
+    const group = (
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Lent to them · 2',
+      })
+    ).closest('div')!;
+    await within(group).findByRole('link', { name: 'LN-000011' });
+    const retry = await within(group).findByRole('button', {
+      name: 'Try again',
+    });
+    expect(within(group).getByRole('alert')).toHaveTextContent(
+      'Something went wrong. Try again.',
+    );
+
+    failing = false;
+    await user.click(retry);
+    expect(
+      await within(group).findByRole('link', { name: 'LN-000019' }),
+    ).toBeVisible();
+    expect(within(group).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows the section for a record still To hand over alone (review 22)', async () => {
