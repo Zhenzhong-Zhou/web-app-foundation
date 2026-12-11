@@ -883,9 +883,12 @@ describe('InventoryPage', () => {
         }),
       );
       const shelf = await screen.findByRole('link', {
-        name: 'Movements at Main warehouse › Zone A › Shelf A',
+        name: 'Main warehouse › Zone A › Shelf A',
       });
-      expect(shelf).toHaveTextContent('Main warehouse › Zone A › Shelf A');
+      // Named by what it shows, described by where it leads (K28).
+      expect(shelf).toHaveAccessibleDescription(
+        'Movements at Main warehouse › Zone A › Shelf A',
+      );
       await user.click(shelf);
 
       expect(

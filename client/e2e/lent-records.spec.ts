@@ -107,11 +107,11 @@ test('a Stock row’s Actions, Lend…: the item filled in, focus on Held by; Ca
   await page
     .getByRole('button', { name: /: show where E2E Bottle caps is$/ })
     .click();
-  // Found by the place's name as the row shows it: the name is a link to
-  // Movements at the place (#853), named for where it leads.
+  // Found by the place's name: a link to Movements at the place (#853),
+  // named by what it shows (K28).
   const row = page
     .getByRole('row')
-    .filter({ has: page.getByText('Main', { exact: true }) });
+    .filter({ has: page.getByRole('link', { name: 'Main', exact: true }) });
   await row.getByRole('button', { name: /^Actions for / }).click();
   await page.getByRole('menuitem', { name: 'Lend…' }).click();
 

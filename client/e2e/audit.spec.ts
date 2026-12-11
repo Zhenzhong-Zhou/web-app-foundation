@@ -21,7 +21,10 @@ test('records an action taken through the UI', async ({ page, freshOrg }) => {
   await dialog.getByLabel('Name').fill('E2E Audited Site');
   await dialog.getByRole('button', { name: 'Add location' }).click();
 
-  await expect(page.getByText('E2E Audited Site')).toBeVisible();
+  // Exact: a place's link is described "Movements at …" (K28).
+  await expect(
+    page.getByText('E2E Audited Site', { exact: true }),
+  ).toBeVisible();
 
   /**
    * The interceptor firing on a real request is the thing under test. A server

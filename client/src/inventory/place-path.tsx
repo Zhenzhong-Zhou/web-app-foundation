@@ -1,5 +1,11 @@
 import { Box, Link, Tooltip } from '@mui/material';
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -28,9 +34,11 @@ import { cutsOf, type Placed, placeName } from './stock-places';
  * widening the card past the screen.
  *
  * Given `movementsAt`, the place's id, the path is a link to Movements at
- * that place, everything that moved there, named "Movements at …" (#853);
- * its caller gives it only to a reader who may see stock, and only for a
- * place stock can sit at, the places Movements' filter takes.
+ * that place, everything that moved there (#853), named by the path it
+ * shows, whole, and described "Movements at …", which is its tooltip too
+ * (K28, WCAG 2.5.3); its caller gives it only to a reader who may see
+ * stock, and only for a place stock can sit at, the places Movements'
+ * filter takes.
  */
 export function PlacePath({
   place,
@@ -43,6 +51,7 @@ export function PlacePath({
   onFollow?: () => void;
 }) {
   const intl = useIntl();
+  const described = useId();
   const whole = placeName(place);
   const own = nameAndCode(place.locationName ?? '', place.locationCode);
   // Joined, so the effect below runs again only when the path changes.
@@ -145,7 +154,10 @@ export function PlacePath({
       {/* On a tap too: a tablet has no hover (#639). No title while it is
           whole, so the path has no empty name. */}
       <Tooltip
-        title={cut ? whole : null}
+        title={movementsAt ? movementsAtName(whole, intl) : cut ? whole : null}
+        // A link's tooltip says where it leads, its description, never
+        // its name, which is the path it shows (K28).
+        describeChild={!!movementsAt}
         placement="top-start"
         enterTouchDelay={0}
       >
@@ -156,7 +168,7 @@ export function PlacePath({
             component={RouterLink}
             to={movementsPath({ locationId: movementsAt })}
             state={OFFER_BACK}
-            aria-label={movementsAtName(whole, intl)}
+            aria-describedby={described}
             onClick={onFollow}
             sx={{ gridArea: '1 / 1', overflow: 'hidden', ...line }}
           >
@@ -173,6 +185,13 @@ export function PlacePath({
           </Box>
         )}
       </Tooltip>
+      {/* Hidden, so a cell's name leaves it out; a description still
+          reads it. */}
+      {movementsAt && (
+        <span id={described} hidden>
+          {movementsAtName(whole, intl)}
+        </span>
+      )}
       {/* Measures a candidate in the same type, out of sight and out of
           the layout. */}
       <Box

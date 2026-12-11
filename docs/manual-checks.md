@@ -7264,8 +7264,11 @@ them: one for each of five partners, and one for our own people.
   and from one of its lots' page, under Where it is now. On Locations,
   Shelf 1-A's name is a link to the same, while Richmond warehouse,
   Ambient and Aisle 1, which hold places, not stock, are text. With a
-  screen reader each link reads "Movements at Richmond warehouse ›
-  Ambient › Aisle 1 › Shelf 1-A (1A)"; a goods-with-another-party place,
+  screen reader each link reads by the words it shows, "Richmond
+  warehouse › Ambient › Aisle 1 › Shelf 1-A (1A)" (on Locations "Shelf
+  1-A"), then its description, "Movements at Richmond warehouse ›
+  Ambient › Aisle 1 › Shelf 1-A (1A)", which is also its tooltip on
+  hover and on focus (K28); a goods-with-another-party place,
   "With …", stays as its records name it. A role without See what is on
   hand and where sees Locations' names as text. In Français « Mouvements
   à … »; in 中文 "… 的库存变动".
@@ -10804,3 +10807,5 @@ first.
 - 2026-12-10: ADR-099, Hand over names the site that holds the rest,
   and says an item has none at the place chosen (review 38, K30):
   MC-4653 added.
+- 2026-12-10: ADR-099, a place's link named by the words it shows, and
+  described "Movements at …" (review 31, K28): MC-4638 changed.

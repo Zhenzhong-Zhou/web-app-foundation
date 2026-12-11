@@ -123,10 +123,11 @@ describe('LocationsPage', () => {
       { permissions: ['locations.view', 'stock.view'] },
     );
 
-    const shelf = await screen.findByRole('link', {
-      name: 'Movements at Richmond › Shelf 1-A (1A)',
-    });
-    expect(shelf).toHaveTextContent('Shelf 1-A');
+    const shelf = await screen.findByRole('link', { name: /^Shelf 1-A/ });
+    // Named by what it shows, described by where it leads (K28).
+    expect(shelf).toHaveAccessibleDescription(
+      'Movements at Richmond › Shelf 1-A (1A)',
+    );
     expect(shelf).toHaveAttribute('href', '/movements?locationId=loc-shelf');
     // The site holds the shelf, not stock: Movements has nothing there.
     expect(screen.getAllByRole('link')).toHaveLength(1);

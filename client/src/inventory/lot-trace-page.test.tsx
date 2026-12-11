@@ -262,20 +262,23 @@ describe('LotTracePage', () => {
     const { unmount } = renderTrace(['stock.view', 'locations.view']);
 
     const shelf = await screen.findByRole('link', {
-      name: 'Movements at Main warehouse › Zone A › Shelf A (A)',
+      name: 'Main warehouse › Zone A › Shelf A (A)',
     });
-    expect(shelf).toHaveTextContent('Main warehouse › Zone A › Shelf A (A)');
+    // Named by what it shows, described by where it leads (K28).
+    expect(shelf).toHaveAccessibleDescription(
+      'Movements at Main warehouse › Zone A › Shelf A (A)',
+    );
     // Everything that moved there, not this lot alone.
     expect(shelf).toHaveAttribute('href', '/movements?locationId=loc-1');
     expect(screen.queryByText(PLACES_HIDDEN)).not.toBeInTheDocument();
     expect(
       screen.getByRole('cell', {
-        name: 'Movements at Main warehouse › Quarantine Not available',
+        name: 'Main warehouse › Quarantine Not available',
       }),
     ).toBeVisible();
     expect(
       screen.getByRole('link', {
-        name: 'Movements at Main warehouse › Quarantine',
+        name: 'Main warehouse › Quarantine',
       }),
     ).toHaveAttribute('href', '/movements?locationId=loc-2');
     unmount();

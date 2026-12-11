@@ -351,8 +351,12 @@ describe('Where it stands (ADR-093, R8)', () => {
     );
 
     const shelf = await screen.findByRole('link', {
-      name: 'Movements at Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
+      name: 'Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
     });
+    // Named by what it shows, described by where it leads (K28).
+    expect(shelf).toHaveAccessibleDescription(
+      'Movements at Richmond › Ambient › Aisle 1 › Shelf 1-A (1A)',
+    );
     await user.click(shelf);
     expect(
       await screen.findByText('/movements?locationId=loc-1 with Back'),

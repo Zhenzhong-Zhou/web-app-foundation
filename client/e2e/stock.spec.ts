@@ -1312,9 +1312,11 @@ test('Stock, on a phone, a place deep in its warehouse: its path cut in its midd
     .toBe('E2E Main warehouse on the river › … › E2E Shelf A2');
 
   // A link to Movements at the place (#853), which takes focus of its own.
-  const box = page.getByRole('link', { name: `Movements at ${whole}` });
+  // Named by the path, described and tipped by where it leads (K28).
+  const box = page.getByRole('link', { name: whole, exact: true });
+  await expect(box).toHaveAccessibleDescription(`Movements at ${whole}`);
   await box.hover();
-  await expect(page.getByRole('tooltip')).toHaveText(whole);
+  await expect(page.getByRole('tooltip')).toHaveText(`Movements at ${whole}`);
   await page.mouse.move(0, 0);
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 
@@ -1327,7 +1329,7 @@ test('Stock, on a phone, a place deep in its warehouse: its path cut in its midd
     await page.keyboard.press('Tab');
   }
   await expect(box).toBeFocused();
-  await expect(page.getByRole('tooltip')).toHaveText(whole);
+  await expect(page.getByRole('tooltip')).toHaveText(`Movements at ${whole}`);
 });
 
 // A browser scrolls a focused control into its box only when it is wholly

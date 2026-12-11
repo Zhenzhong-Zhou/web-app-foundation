@@ -19,7 +19,10 @@ import { saidBy, saidOn } from './support/said';
  * Movements at it, for a reader who may see stock (#853).
  */
 function rowOf(page: Page, name: string) {
-  return page.getByText(name).locator('xpath=ancestor-or-self::p[1]/..');
+  // Exact: a place's link is described "Movements at …" (K28).
+  return page
+    .getByText(name, { exact: true })
+    .locator('xpath=ancestor-or-self::p[1]/..');
 }
 
 test('adds a site and shows it as holding stock', async ({
@@ -38,7 +41,7 @@ test('adds a site and shows it as holding stock', async ({
 
   const site = rowOf(page, 'E2E Main Site');
 
-  await expect(page.getByText('E2E Main Site')).toBeVisible();
+  await expect(page.getByText('E2E Main Site', { exact: true })).toBeVisible();
 
   // A single room is a location in its own right. An operation that has not
   // divided anything up still gets somewhere to put stock.
@@ -64,7 +67,7 @@ test('moves the stock chip to the child when one is added', async ({
   await dialog.getByLabel('Name').fill('E2E Bin 1');
   await dialog.getByRole('button', { name: 'Add location' }).click();
 
-  await expect(page.getByText('E2E Bin 1')).toBeVisible();
+  await expect(page.getByText('E2E Bin 1', { exact: true })).toBeVisible();
 
   /**
    * The whole point. The parent stops being a leaf the moment it gains a child,

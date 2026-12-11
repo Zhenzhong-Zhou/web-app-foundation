@@ -794,10 +794,11 @@ follow.
   stock can sit at is a link, the places Movements' filter takes: on
   Locations a place that holds other places is text, and without
   stock.view every name is. A holder's place reads as its records name
-  it, each record the link. The link is named for where it leads,
-  "Movements at" and the place's whole path, cut or not.
+  it, each record the link. The link is named by the words it shows, the
+  place's whole path, cut or not, and described by where it leads,
+  "Movements at" and that path, which is its tooltip too (K28).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
-  [test](../../client/src/inventory/place-path.test.tsx) "given the place, is a link to Movements at that place, whole or cut, named for where it leads (#853)" ·
+  [test](../../client/src/inventory/place-path.test.tsx) "given the place, is a link to Movements at that place, whole or cut, named by the path it shows and described by where it leads (#853, K28)" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "makes a place’s name a link to Movements at that place, every item’s (#853)" ·
   [test](../../client/src/products/where-it-stands.test.tsx) "makes each place under By place and lot a link to Movements at that place (#853)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "names each place where it is now by its whole path, a link to Movements at it, or sums it for a reader without places (#853)" ·
