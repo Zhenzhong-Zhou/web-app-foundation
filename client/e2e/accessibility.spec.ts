@@ -774,8 +774,9 @@ const SCREENS: Screen[] = [
   },
   {
     // A MacBook's window, 1440 × 900: every link above the rail's foot,
-    // with nothing fading into it, under the build's own name too, as CI
-    // has it, which takes the foot to two lines. At a laptop's 1280 × 800
+    // with nothing fading into it, under the default name, which every run
+    // builds (playwright.config.ts) and which takes the foot to two
+    // lines. At a laptop's 1280 × 800
     // the foot is pinned in view without scrolling the rail, and the links
     // run on under it, fading into it, until the rail is scrolled to their
     // end (ADR-082).

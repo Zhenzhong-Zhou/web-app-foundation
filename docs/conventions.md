@@ -1447,7 +1447,10 @@ Internet Explorer, and any browser's IE mode, is not supported.
 - The product's name is VITE_APP_NAME in the repository's .env, with one
   per language as `VITE_APP_NAME_<TAG>` (`VITE_APP_NAME_ZH_HANS`,
   `VITE_APP_NAME_FR_CA`), each falling back to it. A tab's title comes
-  from `lib/tab-title.ts`, in the reader's language (ADR-082).
+  from `lib/tab-title.ts`, in the reader's language (ADR-082). The
+  browser suite builds under the default name whatever .env holds, so a
+  run on the Mac lays out as CI's (#883); a new language adds its own
+  name there too, in `client/playwright.config.ts`.
 
 ## Versions
 
