@@ -529,6 +529,10 @@ describe('Organization deletion (e2e)', () => {
       // (ADR-099, S24a).
       expect(readme).toContain('在 lent_records.csv 中，每一张借出单');
       expect(readme).toContain('在 borrowed_records.csv 中，每一张借入单');
+      // A give-back undone keeps its row, said so (ADR-070; review 60).
+      expect(readme).toContain(
+        '撤回时还有 undone_at、undone_by 和 undo_reason',
+      );
       expect(readme).toContain('holder、partner_id —— 在 locations.csv 中');
       // Times as a spreadsheet opens them: no T, no Z, no fractions, and
       // no offset, which is how Postgres writes them.
