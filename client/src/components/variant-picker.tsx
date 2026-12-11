@@ -47,6 +47,19 @@ const TYPES_FIRST: Record<
 const BY_RECIPE = (option: VariantOption) => (option.hasActiveRecipe ? 0 : 1);
 
 /**
+ * The list's gap from its field when it opens upward: the floated label
+ * stands about half its height above the field's edge, so the list stops
+ * above it (K24); below the field, none.
+ */
+const ABOVE_THE_LABEL = {
+  name: 'offset',
+  options: {
+    offset: ({ placement }: { placement: string }) =>
+      placement.startsWith('top') ? [0, 10] : [0, 0],
+  },
+};
+
+/**
  * Choosing a variant by typing rather than scrolling, behind every item
  * picker (ADR-056, amended).
  *
@@ -189,6 +202,9 @@ export function VariantPicker({
       {...autocomplete}
       noOptionsText={failed ? catalogueFailed : autocomplete.noOptionsText}
       id={id}
+      // Below the field where there is room; flipped up where there is
+      // not, it stops above the field's floated label, never over it (K24).
+      slotProps={{ popper: { modifiers: [ABOVE_THE_LABEL] } }}
       options={grouped}
       groupBy={(option) => headings[groupOf(option)]}
       value={selected}

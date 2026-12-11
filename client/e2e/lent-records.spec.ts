@@ -95,6 +95,38 @@ test('Lent and borrowed, Lent, Lend…: the dialog empty, focus on Held by; Esca
   }
 });
 
+test('Lend, the item list opened upward in a short window: it stops above Item’s label (review 27, K24)', async ({
+  page,
+  freshOrg,
+}) => {
+  await lendScene(freshOrg.api);
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await signInAs(page, freshOrg.api);
+  await page.goto('/lent-records');
+  await page.getByRole('button', { name: 'Lend…' }).first().click();
+  const lend = page.getByRole('dialog', { name: 'Lend' });
+
+  const item = lend.getByRole('combobox', { name: 'Item' });
+  await item.scrollIntoViewIfNeeded();
+  await item.click();
+  const list = page.locator('.MuiAutocomplete-popper');
+  await expect(list.getByRole('option').first()).toBeVisible();
+  // Placed, then measured: the popper's own word for where it opened.
+  await expect(list).toHaveAttribute('data-popper-placement', /^top/);
+  const label = lend.locator('label', { hasText: /^Item/ });
+  await expect(label).toHaveAttribute('data-shrink', 'true');
+  // Floated above the field once its 200 ms move ends.
+  const fieldTop = (await item.boundingBox())!.y;
+  await expect
+    .poll(async () => (await label.boundingBox())!.y < fieldTop - 8)
+    .toBe(true);
+  const [listBox, labelBox] = [
+    (await list.boundingBox())!,
+    (await label.boundingBox())!,
+  ];
+  expect(listBox.y + listBox.height).toBeLessThanOrEqual(labelBox.y + 0.5);
+});
+
 test('a Stock row’s Actions, Lend…: the item filled in, focus on Held by; Cancel, Stock and its row (row 2)', async ({
   page,
   freshOrg,

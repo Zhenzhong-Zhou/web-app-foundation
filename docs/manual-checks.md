@@ -7488,6 +7488,11 @@ them: one for each of five partners, and one for our own people.
   In 中文 "这里的 {item} 还差 2。请减少数量、换一个地点，或等到货。"; in
   Français « Il manque 2 de {item} ici. Prêtez moins, choisissez un autre
   lieu, ou attendez du stock. »
+- **MC-4660** *(ADR-099, review 27, K24)* An item list that opens
+  upward. In a window about 640 px tall, Lend… and open Item: the list
+  opens upward where there is no room below, and stops above Item's
+  label, which stays whole; with room below it opens below, as before.
+  The same in Record borrowed and in any other dialog's item list.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10879,3 +10884,5 @@ first.
   lend less (review 9, K7): MC-4659 added.
 - 2026-12-10: ADR-099, Edit location says #855's refusal at Inside
   (review 12, K10): MC-4639 changed.
+- 2026-12-10: ADR-099, an item list opened upward stops above its
+  field's label (review 27, K24): MC-4660 added.
