@@ -7520,6 +7520,11 @@ them: one for each of five partners, and one for our own people.
   in what a person would type. On Hand over… press Choose the lots by
   hand: each Take box the proposal fills reads "24", as the table read,
   never "24.0000"; in Français a part reads "2,5".
+- **MC-4665** *(ADR-099, review 54)* Free now for an item of a large
+  product. On a volume database, Lend… and choose a variant of a
+  product with more than 100 codes, one far down its list: Free now
+  reads Stock's Free for it, never "0" where Stock says more; while it
+  cannot be read it reads "—".
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10927,3 +10932,5 @@ first.
   goods' own warehouse (review 43's 11): MC-4663 added.
 - 2026-12-10: ADR-099, Choose the lots by hand fills in "24", not
   "24.0000" (review 43's 26): MC-4664 added.
+- 2026-12-10: ADR-099, Lend's Free now asks by the code, never "0" past
+  100 codes (review 54): MC-4665 added.

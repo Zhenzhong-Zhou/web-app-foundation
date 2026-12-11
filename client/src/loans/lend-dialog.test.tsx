@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail, LentRecordHandOver } from '../api/types.gen';
 import { partnerRow } from '../test/factories';
@@ -140,6 +140,24 @@ describe('LendDialog', () => {
         '538 are held for confirmed orders, so they are not free.',
       ),
     ).toBeVisible();
+  });
+
+  it('never says 0 free for an item the read did not reach, past 100 codes, and asks for it by its code (review 54)', async () => {
+    const asked: URL[] = [];
+    server.use(
+      http.get('/api/v1/stock/by-code', ({ request }) => {
+        asked.push(new URL(request.url));
+        // 100 other codes of the product, and more after them.
+        return HttpResponse.json({ entries: [], nextCursor: 'more' });
+      }),
+    );
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    await vi.waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0]!.searchParams.get('search')).toBe('PLAIN-1');
+    const free = screen.getByText('Free now').nextElementSibling!;
+    await vi.waitFor(() => expect(free).toHaveTextContent('—'));
+    expect(screen.queryByText(/^0/)).toBeNull();
   });
 
   it('says nothing of holds where none hold any', async () => {

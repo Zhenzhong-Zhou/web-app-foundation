@@ -843,9 +843,11 @@ function LineFields({
   onRemove: () => void;
 }) {
   const intl = useIntl();
+  const chosen = variants.find((variant) => variant.id === line.variantId);
   const free = useFreeNow(
     line.variantId,
-    variants.find((variant) => variant.id === line.variantId)?.productId ?? '',
+    chosen?.productId ?? '',
+    chosen?.sku ?? line.sku,
   );
   const read = readQuantity(line.quantity);
   const over = free && read.value && isMore(read.value, free.free);
@@ -1044,21 +1046,28 @@ function useItemsOnHand(): ReadonlyMap<string, LentItemOnHand> | null {
 
 /**
  * What of an item is free now (R2), as Stock's Free reads it: usable less
- * what confirmed sales hold, the server's own figure (ADR-055). None of
- * it stocked reads as none free.
+ * what confirmed sales hold, the server's own figure (ADR-055). Asked by
+ * its code within its product, so a product of more than 100 codes still
+ * answers it; where the answer does not reach it and more follow, it is
+ * not known, never "0 free" (review 54). None of it stocked, the whole
+ * answer read, reads as none free.
  */
 function useFreeNow(
   variantId: string,
   productId: string,
+  sku: string,
 ): { free: string; held: string; unit: string } | null {
   const { data } = useResource<StockCodePage>(
     variantId && productId
-      ? withQuery('/stock/by-code', { productId, limit: '100' })
+      ? withQuery('/stock/by-code', {
+          productId,
+          ...(sku && { search: sku }),
+          limit: '100',
+        })
       : null,
   );
   if (!data) return null;
   const row = data.entries.find((entry) => entry.variantId === variantId);
-  return row
-    ? { free: row.free, held: row.held, unit: row.unitOfMeasure }
-    : { free: '0', held: '0', unit: '' };
+  if (row) return { free: row.free, held: row.held, unit: row.unitOfMeasure };
+  return data.nextCursor ? null : { free: '0', held: '0', unit: '' };
 }
