@@ -7419,7 +7419,8 @@ them: one for each of five partners, and one for our own people.
   press Hand over…: Take from reads "… 10 of 20", the proposal takes 10,
   and before the button, in amber under the line, "Only 10 of {item} can
   go: 40 are held for {order}. Ship that order first, or edit the record
-  to what can go.", the order a link that opens it, Hand over off and
+  to what can go.", the order a link that opens it in a new tab, the
+  dialog left as it was, Hand over off and
   Edit the record beside Cancel, which opens Edit. As a role that moves
   stock but may not open orders, the line names no order: "… 40 are held
   for confirmed orders. Ship those orders first, …", and the refusal
@@ -10990,3 +10991,5 @@ first.
 - 2026-12-11: ADR-099, a holder's place named by whom it stands for in
   Stock's places, the Lot view and its export, a lot's trace and Start
   tracking lots (second review 6 and 27): MC-4650 changed.
+- 2026-12-11: ADR-099, a held order's link opens in a new tab (second
+  review 7): MC-4649 changed.

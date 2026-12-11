@@ -20,7 +20,6 @@ import {
 } from '@mui/material';
 import { type FormEvent, Fragment, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Link as RouterLink } from 'react-router-dom';
 
 import type {
   HandOverPile,
@@ -51,7 +50,6 @@ import {
   SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
-import { OFFER_BACK } from '../lib/offer-back';
 import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
@@ -1180,10 +1178,12 @@ function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
                   (number, index) => (
                     <Fragment key={held.orders[index]!.id}>
                       {opensOrders ? (
+                        // In a new tab, as Ship's, so a Raise and hand
+                        // over now typed here stays (2nd 7).
                         <Link
-                          component={RouterLink}
-                          to={`/orders/${held.orders[index]!.id}`}
-                          state={OFFER_BACK}
+                          href={`/orders/${held.orders[index]!.id}`}
+                          target="_blank"
+                          rel="noopener"
                           underline="always"
                         >
                           <Reference>{number}</Reference>

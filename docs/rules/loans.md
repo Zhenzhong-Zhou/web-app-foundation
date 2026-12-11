@@ -174,7 +174,8 @@ kept is in the [README](README.md).
   now's ending "or lend what can go". The dialog says it before the
   button, under the line, and Hand over stays off while it shows, with
   Edit the record beside Cancel; each order is a link for a reader who
-  may open orders. To a reader who may not, the server sends no order's
+  may open orders, opening it in a new tab, as Ship's does, so what is
+  typed in the dialog stays. To a reader who may not, the server sends no order's
   number or id, and the line and the refusal say "held for confirmed
   orders". By hand, an expired lot or a lot
   at a place not available is no stock a sale may be promised, so no

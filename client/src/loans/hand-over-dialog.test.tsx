@@ -953,9 +953,11 @@ describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
     const dialog = await screen.findByRole('dialog');
     const line = await within(dialog).findByText(/^Only 10 of /);
     expect(line).toHaveTextContent(WORDS);
-    expect(
-      within(line).getByRole('link', { name: 'SO-000004' }),
-    ).toHaveAttribute('href', '/orders/order-4');
+    const link = within(line).getByRole('link', { name: 'SO-000004' });
+    expect(link).toHaveAttribute('href', '/orders/order-4');
+    // In a new tab, as Ship's, so what is typed here stays (2nd 7).
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener');
     const handOver = within(dialog).getByRole('button', { name: 'Hand over' });
     expect(handOver).toBeDisabled();
     expect(handOver).toHaveAccessibleDescription(WORDS);
