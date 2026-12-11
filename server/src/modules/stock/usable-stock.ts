@@ -1,6 +1,8 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import type { Locale } from '../../common/locales';
 import { notExpired, shortDated } from './not-expired';
+import { placeNameSql } from './place-paths';
 
 /**
  * The rule's two tests, each written once: a lot not expired, notExpired,
@@ -147,6 +149,8 @@ export function usableInLot(
   organizationId: string,
   today: string,
   lotIds: string[],
+  /** The reader's, a holder's place named in it (2nd 27). */
+  locale: Locale | null,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
   const usable = sql`${AVAILABLE} and ${notExpired(today)}`;
@@ -155,7 +159,7 @@ export function usableInLot(
     select
       sl.lot_id,
       sl.location_id,
-      loc.name as location_name,
+      ${placeNameSql(sql.raw('loc'), locale)} as location_name,
       loc.code as location_code,
       loc.is_available,
       sl.quantity,

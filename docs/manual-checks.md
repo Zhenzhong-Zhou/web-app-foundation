@@ -7435,7 +7435,9 @@ them: one for each of five partners, and one for our own people.
   something to our own people and something to a partner, then rename
   that partner. In Français, open Movements for the item: To reads
   "Notre personnel" and the partner's new name; Export: the CSV says the
-  same. In 中文, To reads 本公司人员.
+  same. In 中文, To reads 本公司人员. Still in Français, Stock's rows by
+  place, the Lot view and its Export, the lot's Trace and an item's
+  Start tracking lots question name the two places the same way.
 - **MC-4651** *(ADR-099, review 43's 15, K31)* Lend says why less is
   free than is on hand. As the demo Owner, Lend… and choose an item a
   confirmed sale holds some of (the demo's item with 538 held): under
@@ -10985,3 +10987,6 @@ first.
 - 2026-12-11: ADR-099, held orders are named only to a reader who may
   open orders, others reading "confirmed orders" (second review 19,
   S55a): MC-4649 changed.
+- 2026-12-11: ADR-099, a holder's place named by whom it stands for in
+  Stock's places, the Lot view and its export, a lot's trace and Start
+  tracking lots (second review 6 and 27): MC-4650 changed.

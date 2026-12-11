@@ -8325,6 +8325,9 @@ export type WhereItStandsControllerReadV1Response =
 
 export type LotTrackingControllerQuestionV1Data = {
   body?: never;
+  headers?: {
+    'accept-language'?: string;
+  };
   path: {
     id: string;
     variantId: string;

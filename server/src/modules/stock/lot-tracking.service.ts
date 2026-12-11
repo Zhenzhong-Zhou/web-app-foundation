@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 
+import type { Locale } from '../../common/locales';
 import { recordContext } from '../../core/audit/audit-context';
 import type { ProductType } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
@@ -17,7 +18,7 @@ import type {
   LotTrackingStarted,
 } from './dto/lot-tracking-response.dto';
 import type { StartLotTrackingDto } from './dto/start-lot-tracking.dto';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import { TRACKING_STARTED } from './start-lot';
 import { expiryOf, StockService, type Tx } from './stock.service';
 
@@ -66,10 +67,12 @@ export class LotTrackingService {
     productId: string,
     variantId: string,
     sight: { runs: boolean },
+    /** The reader's, a holder's place named in it (2nd 27). */
+    locale: Locale | null,
   ): Promise<LotTrackingQuestion> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const code = await codeToStart(tx, organizationId, productId, variantId);
-      const places = await placesOf(tx, organizationId, variantId);
+      const places = await placesOf(tx, organizationId, variantId, locale);
       const paths = await pathsOf(
         tx,
         organizationId,
@@ -147,7 +150,7 @@ export class LotTrackingService {
           and organization_id = ${organizationId}::uuid
       `);
 
-      const places = await placesOf(tx, organizationId, variantId);
+      const places = await placesOf(tx, organizationId, variantId, null);
       if (places.length === 0) {
         await keepCodeFacts(tx, organizationId, [variantId]);
         return { lot: null };
@@ -275,17 +278,20 @@ async function codeToStart(
 }
 
 /**
- * The places holding the code's stock, by name, with all of it beside
- * each: before its tracking starts none of it is in a lot.
+ * The places holding the code's stock, by name, a holder's by whom it
+ * stands for in `locale` (2nd 27), with all of it beside each: before its
+ * tracking starts none of it is in a lot.
  */
 async function placesOf(
   tx: Tx,
   organizationId: string,
   variantId: string,
+  locale: Locale | null,
 ): Promise<PlaceRow[]> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<PlaceRow>(sql`
-    select sl.location_id, l.name as location_name,
+    select sl.location_id,
+           ${placeNameSql(sql.raw('l'), locale)} as location_name,
            l.code as location_code, sl.quantity,
            sum(sl.quantity) over () as on_hand
     from stock_levels sl

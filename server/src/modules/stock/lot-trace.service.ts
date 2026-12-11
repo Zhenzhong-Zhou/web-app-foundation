@@ -114,6 +114,7 @@ export class LotTraceService {
         organizationId,
         [lotId, ...onward.map((related) => related.lotId)],
         seesPlaces,
+        locale,
       );
 
       /**
@@ -337,6 +338,7 @@ export class LotTraceService {
     organizationId: string,
     lotIds: string[],
     seesPlaces: boolean,
+    locale: Locale,
   ) {
     const today = todayIn(requestTimeZone());
     const rows = (
@@ -351,7 +353,7 @@ export class LotTraceService {
           u.quantity <> 0 as is_here,
           coalesce(sum(u.usable) over (partition by u.lot_id), 0)::text as usable,
           coalesce(sum(u.not_usable) over (partition by u.lot_id), 0)::text as not_usable
-        from (${usableInLot(organizationId, today, lotIds)}) u
+        from (${usableInLot(organizationId, today, lotIds, locale)}) u
         order by u.location_name
       `)
     ).rows as {

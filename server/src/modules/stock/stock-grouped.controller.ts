@@ -144,9 +144,15 @@ export class StockGroupedController {
     @AcceptLanguage() acceptLanguage?: string,
   ) {
     const seesPlaces = await this.seesPlaces(user);
-    // The base names, as every CSV keeps them (ADR-056).
+    // The base names, as every CSV keeps them (ADR-056); a holder's place
+    // in the file's language (2nd 6).
     const rows = await everyRow((before, limit) =>
-      this.grouped.byLot({ ...query, before, limit }, null, seesPlaces),
+      this.grouped.byLot(
+        { ...query, before, limit },
+        null,
+        seesPlaces,
+        localeOf(acceptLanguage),
+      ),
     );
     recordContext({
       list: 'inventory-lots',

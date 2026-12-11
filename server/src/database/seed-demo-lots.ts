@@ -397,9 +397,12 @@ export async function addLots(
   });
 
   // Read back as the screens read it.
-  const question = await lotTracking.question(bottle.productId, bottleId, {
-    runs: false,
-  });
+  const question = await lotTracking.question(
+    bottle.productId,
+    bottleId,
+    { runs: false },
+    'en',
+  );
   const toAdd = (
     await grouped.byLot({ limit: 100, detailsToAdd: 'true' }, 'en', true)
   ).entries.filter((row) => row.sku === 'K2-60CT');

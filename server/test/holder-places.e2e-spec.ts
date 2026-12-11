@@ -21,9 +21,11 @@ import {
   registerOrganization,
 } from './utils/fixtures';
 import { holderPlaceOf, lendToHolder } from './utils/holders';
+import { item, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { type MessageId, said } from './utils/said';
 import { receivedPurchase } from './utils/supplier-return-world';
+import { lotIdOf } from './utils/valuation';
 
 type Org = Awaited<ReturnType<typeof registerOrganization>>;
 
@@ -803,6 +805,76 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
       expect(csv).toContain('Acme Wholesale');
       expect(csv).not.toContain('Our own people');
     }
+  });
+
+  it('names a holder’s place by whom it stands for in the reader’s or the file’s language wherever stock reads it: Stock’s places, the Lot view and its export, a lot’s trace and Start tracking lots (2nd 6, 27)', async () => {
+    const w = await world();
+    await lendToHolder(app, w.org, {
+      variantId: w.vitamin,
+      fromLocationId: w.main,
+      quantity: '2',
+      partnerId: null,
+    });
+    const bottle = await item(w.org.agent, 'BOTTLE', true);
+    await receive(w.org.agent, bottle, w.main, '6', { code: 'B-1' });
+    const lotId = await lotIdOf(db, 'B-1');
+    await lendToHolder(app, w.org, {
+      variantId: bottle,
+      fromLocationId: w.main,
+      quantity: '2',
+      partnerId: null,
+      lotId,
+    });
+    await lendToHolder(app, w.org, {
+      variantId: bottle,
+      fromLocationId: w.main,
+      quantity: '1',
+      partnerId: w.acme,
+      lotId,
+    });
+    // Renamed after its place was made: the place keeps the old name.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ name: 'Acme Wholesale' })
+      .expect(204);
+    const fr = (path: string, query: Record<string, string> = {}) =>
+      w.org.agent
+        .get(path)
+        .query(query)
+        .set('Accept-Language', 'fr-CA')
+        .expect(200);
+    const named = (text: string) => {
+      expect(text).toContain('Notre personnel');
+      expect(text).toContain('Acme Wholesale');
+      expect(text).not.toContain('Our own people');
+      expect(text).not.toContain('Acme Retail');
+    };
+
+    named(
+      JSON.stringify(
+        body<unknown>(await fr(`/v1/stock/by-code/${bottle}/places`)),
+      ),
+    );
+    named(JSON.stringify(body<unknown>(await fr('/v1/stock/by-lot'))));
+    named((await fr('/v1/stock/by-lot/export')).text);
+    named(
+      JSON.stringify(body<unknown>(await fr(`/v1/stock/lots/${lotId}/trace`))),
+    );
+
+    const [{ product_id: productId }] = (
+      await db.execute<{ product_id: string }>(
+        sql`select product_id from product_variants where id = ${w.vitamin}::uuid`,
+      )
+    ).rows;
+    named(
+      JSON.stringify(
+        body<unknown>(
+          await fr(
+            `/v1/products/${productId}/variants/${w.vitamin}/lot-tracking`,
+          ),
+        ),
+      ),
+    );
   });
 
   it('refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)', async () => {

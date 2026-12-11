@@ -77,7 +77,7 @@ import { latestFormerCode } from './former-codes';
 import { namesIn, productNameOrder } from './item-name';
 import { lotMatches } from './lot-search';
 import { openRunIssued } from './open-run';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import {
   quickFiltersOf,
   stockRowsOf,
@@ -866,6 +866,11 @@ export class StockGroupedService {
     query: ListStockByLotDto,
     locale: Locale | null,
     seesPlaces: boolean,
+    /**
+     * The language a holder's place is named in (2nd 6): the reader's,
+     * where `locale` is null for a CSV's base item names.
+     */
+    placeLocale: Locale | null = locale,
   ): Promise<StockLotPage> {
     const limit = query.limit ?? PAGE_SIZE;
 
@@ -932,7 +937,7 @@ export class StockGroupedService {
           order by ${sql.join(orderOf(parts), sql`, `)}
           limit ${limit + 1}
         )
-        select ${pileColumns(organizationId, locale)}
+        select ${pileColumns(organizationId, locale, placeLocale)}
         from ${stockRowsOf({ includeEmpty: 'true' }, organizationId, today)}
         and ${stockLevels.id} in (select k.id from k)
         order by ${sql.join(orderOf(parts), sql`, `)}
@@ -1336,7 +1341,11 @@ async function countsOpening(
  * lot, over stock_levels, product_variants, products, locations and lots
  * by their tables, as the places and the Lot view join them.
  */
-function pileColumns(organizationId: string, locale: Locale | null): SQL {
+function pileColumns(
+  organizationId: string,
+  locale: Locale | null,
+  placeLocale: Locale | null = locale,
+): SQL {
   const shown = namesIn(locale, organizationId);
 
   return sql`
@@ -1350,7 +1359,9 @@ function pileColumns(organizationId: string, locale: Locale | null): SQL {
     ${shown.variantName} as variant_name,
     ${productVariants.unitOfMeasure} as unit_of_measure,
     ${stockLevels.locationId} as location_id,
-    ${locations.name} as location_name,
+    -- A holder's place by whom it stands for, in the reader's or the
+    -- file's language (ADR-099, review 57; 2nd 6, 27).
+    ${placeNameSql(sql.raw('"locations"'), placeLocale)} as location_name,
     ${locations.code} as location_code,
     ${locations.isAvailable} as is_available,
     ${stockLevels.lotId} as lot_id,
