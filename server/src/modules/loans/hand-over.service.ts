@@ -33,7 +33,7 @@ import {
   freeOfHolds,
   heldInTheWay,
   issuedInTheWay,
-  ordersShort,
+  ordersShortOf,
   placeNamed,
   shelfShort,
   type ShelfTake,
@@ -1153,22 +1153,28 @@ async function heldForSales(
       on f.variant_id = l.variant_id
     where f.takeable < l.quantity
   `);
-  const held = new Map<string, Hold>();
-  for (const row of rows) {
-    held.set(row.line_id, {
-      takeable: row.takeable,
-      held: row.held,
+  // Every held line's orders in one statement (C4).
+  const short = await ordersShortOf(
+    tx,
+    organizationId,
+    today,
+    rows.map((row) => ({
+      key: row.line_id,
+      variantId: row.variant_id,
       gap: row.gap,
-      orders: await ordersShort(
-        tx,
-        organizationId,
-        today,
-        row.variant_id,
-        row.gap,
-      ),
-    });
-  }
-  return held;
+    })),
+  );
+  return new Map(
+    rows.map((row) => [
+      row.line_id,
+      {
+        takeable: row.takeable,
+        held: row.held,
+        gap: row.gap,
+        orders: short.get(row.line_id) ?? [],
+      },
+    ]),
+  );
 }
 
 /**

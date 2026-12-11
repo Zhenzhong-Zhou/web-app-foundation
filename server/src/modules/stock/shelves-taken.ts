@@ -299,23 +299,62 @@ export async function ordersShort(
   variantId: string,
   gap: string,
 ): Promise<{ id: string; number: string }[]> {
+  const short = await ordersShortOf(tx, organizationId, today, [
+    { key: variantId, variantId, gap },
+  ]);
+  return short.get(variantId) ?? [];
+}
+
+/**
+ * ordersShort for several gaps at once, each by its key, in one statement
+ * (C4): Hand over asks it for every line the holds leave short, never a
+ * round trip a line.
+ */
+export async function ordersShortOf(
+  tx: Tx,
+  organizationId: string,
+  today: string,
+  gaps: { key: string; variantId: string; gap: string }[],
+): Promise<Map<string, { id: string; number: string }[]>> {
+  const short = new Map<string, { id: string; number: string }[]>();
+  if (!gaps.length) return short;
   const org = uuid(organizationId);
-  const { rows } = await tx.execute<{ id: string; number: string }>(sql`
-    select s.id, s.number
-    from (
-      select o.id, o.number, o.confirmed_at,
+  const variants = sql`(${sql.join(
+    [...new Set(gaps.map((one) => one.variantId))].map(uuid),
+    sql`, `,
+  )})`;
+  const { rows } = await tx.execute<{
+    key: string;
+    id: string;
+    number: string;
+  }>(sql`
+    with held as (
+      select h.variant_id, o.id, o.number, o.confirmed_at,
         coalesce(sum(h.held) over (
+          partition by h.variant_id
           order by o.confirmed_at desc, h.order_id desc, h.line_id desc
           rows between unbounded preceding and 1 preceding
         ), 0) as after
-      from (${holdsSql(organizationId, today, sql`(${uuid(variantId)})`)}) h
+      from (${holdsSql(organizationId, today, variants)}) h
       join orders o on o.id = h.order_id and o.organization_id = ${org}
       where h.held > 0
-    ) s
-    where s.after < ${gap}::numeric
-    group by s.id, s.number, s.confirmed_at
-    order by s.confirmed_at desc
-    limit 3
+    )
+    select g.key, s.id, s.number
+    from (values ${sql.join(
+      gaps.map(
+        (one) =>
+          sql`(${one.key}::text, ${one.variantId}::uuid, ${one.gap}::numeric)`,
+      ),
+      sql`, `,
+    )}) as g(key, variant_id, gap)
+    join held s on s.variant_id = g.variant_id and s.after < g.gap
+    group by g.key, s.id, s.number, s.confirmed_at
+    order by g.key, s.confirmed_at desc
   `);
-  return rows.map((row) => ({ id: row.id, number: row.number }));
+  for (const row of rows) {
+    const orders = short.get(row.key) ?? [];
+    if (orders.length < 3) orders.push({ id: row.id, number: row.number });
+    short.set(row.key, orders);
+  }
+  return short;
 }

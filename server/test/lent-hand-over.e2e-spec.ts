@@ -935,6 +935,32 @@ describe('Lent records handed over (e2e)', () => {
       .expect(204);
   });
 
+  it('names each held line’s own orders, read for every line at once (C4)', async () => {
+    const w = await world();
+    const banner = await item(w.org.agent, 'BANNER');
+    await receive(w.org.agent, w.stand, w.shelfA, '50');
+    await receive(w.org.agent, banner, w.shelfA, '10');
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const stands = await order(w.org.agent, 'sale', customer, w.stand, '40');
+    const banners = await order(w.org.agent, 'sale', customer, banner, '10');
+    const record = await raise(w, [
+      { variantId: w.stand, quantity: '20' },
+      { variantId: banner, quantity: '5' },
+    ]);
+
+    const lines = (await plan(w.org, record.id, w.main)).lines;
+    const ordersOf = (sku: string) =>
+      lines.find((line) => line.sku === sku)?.heldForSales?.orders;
+    expect(ordersOf('STAND')).toEqual([
+      { id: stands.id, number: stands.number },
+    ]);
+    expect(ordersOf('BANNER')).toEqual([
+      { id: banners.id, number: banners.number },
+    ]);
+  });
+
   it('names the orders that hold stock only to a reader who may open orders; to others the line and the refusal say confirmed orders (2nd 19, S55a)', async () => {
     const w = await world();
     await receive(w.org.agent, w.stand, w.shelfA, '50');
