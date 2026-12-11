@@ -506,7 +506,15 @@ describe('What was undone on a lent record (e2e)', () => {
 
   it('writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)', async () => {
     const w = await world();
-    const raised = await raise(w, '6');
+    const raised = await raise(w, '5');
+    // Its lines changed before it leaves: what they were, as written
+    // (review 25).
+    await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({
+        lines: [{ id: raised.lines[0].id, variantId: w.stand, quantity: '6' }],
+      })
+      .expect(204);
     await handOver(w, raised.id, 'Li Wei');
     await w.org.agent
       .post(`/v1/lent-records/${raised.id}/undo-hand-over`)

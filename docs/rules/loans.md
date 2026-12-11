@@ -373,7 +373,8 @@ kept is in the [README](README.md).
   [Help](../../client/src/help/guides/en/loans.md#undo-undo) ·
   MC-4643
 - **The Activity log writes each quantity as the page writes one,** 6
-  and never 6.0000, for every action on a lent or a borrowed record.
+  and never 6.0000, for every action on a lent or a borrowed record,
+  what a change to a record's lines replaced included.
   [test](../../server/test/lent-undone.e2e-spec.ts) "writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)"
 - **An item lent with no lot whose lot tracking starts** goes into the
   start lot at the holder's place, as at every place, and each record

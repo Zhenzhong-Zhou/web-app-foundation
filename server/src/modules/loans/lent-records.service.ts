@@ -8,6 +8,7 @@ import {
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
+import { readableQuantity } from '../../common/readable-quantity';
 import { recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
@@ -793,9 +794,11 @@ async function sentLinesOf(
       ),
     )
     .orderBy(lentRecordLines.id);
-  // A lot asked for only where there is one, as a line is sent.
-  return rows.map(({ askedLotId, ...line }) => ({
+  // A lot asked for only where there is one, as a line is sent; its
+  // quantity as the page writes it, 6 and never 6.0000 (#160, review 25).
+  return rows.map(({ askedLotId, quantity, ...line }) => ({
     ...line,
+    quantity: readableQuantity(quantity),
     ...(askedLotId && { askedLotId }),
   }));
 }

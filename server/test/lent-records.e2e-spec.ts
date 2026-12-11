@@ -458,9 +458,10 @@ describe('Lent records (e2e)', () => {
       expectedBack: { from: dayFrom(w.today, 7), to: dayFrom(w.today, 10) },
       theirReference: { from: null, to: 'RS-4410' },
       lines: {
+        // As the page writes them (#160, review 25).
         from: [
-          { variantId: vitamin, quantity: '12.0000' },
-          { variantId: syrup, quantity: '1.0000' },
+          { variantId: vitamin, quantity: '12' },
+          { variantId: syrup, quantity: '1' },
         ],
         to: [{ variantId: syrup, quantity: '2' }],
       },
