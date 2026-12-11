@@ -6,7 +6,7 @@ import {
   type ProductType,
 } from '../../../database/schema';
 import type { ReorderStatus } from '../reorder-status';
-import type { LotLentOn } from './lot-trace-response.dto';
+import type { PileLentOn } from './lot-trace-response.dto';
 
 /**
  * Inventory's grouped read as the API returns it (ADR-068; ADR-093): a
@@ -202,7 +202,7 @@ export class StockPile {
    * S5a): the row reads "with {holder}, lent on {record}", a link to each,
    * in place of its actions. Empty at every other place.
    */
-  lentOn!: LotLentOn[];
+  lentOn!: PileLentOn[];
 }
 
 /** One place holding a code, and its lots there, soonest first. */

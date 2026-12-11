@@ -22,7 +22,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import type {
   Location,
-  LotLentOn,
+  PileLentOn,
   StockCodePlaces,
   StockCodeRow,
   StockPlace,
@@ -1301,7 +1301,7 @@ function PlaceOrHolder({
   onFollow,
 }: {
   place: StockPlace;
-  records: LotLentOn[];
+  records: PileLentOn[];
   onFollow: () => void;
 }) {
   const intl = useIntl();
@@ -1331,7 +1331,7 @@ function PlaceOrHolder({
  */
 function lotsWithHolder(
   words: string,
-  records: LotLentOn[],
+  records: PileLentOn[],
   intl: IntlShape,
 ): { show: string; hide: string } {
   const values = {

@@ -374,6 +374,31 @@ describe('Lent goods where stock reads them (e2e)', () => {
     );
   });
 
+  it('leaves the record’s contact, free text, out of Stock’s piles and Start tracking lots, which never show it (review 59; ADR-063)', async () => {
+    const w = await world();
+    const record = await lent(w, dayFrom(w.today, 10), [
+      { variantId: w.stand, quantity: '4' },
+    ]);
+    await db.execute(
+      `update lent_records set contact = 'Maria Lopez 604-555-0101' where id = '${record.id}'`,
+    );
+    const [variant] = await db
+      .select({ productId: productVariants.productId })
+      .from(productVariants)
+      .where(eq(productVariants.id, w.stand));
+
+    for (const path of [
+      `/v1/products/${variant.productId}/stock`,
+      `/v1/products/${variant.productId}/variants/${w.stand}/lot-tracking`,
+    ]) {
+      const read = await w.org.agent.get(path).expect(200);
+      // The pile still names its record.
+      expect(read.text, path).toContain(record.number);
+      expect(read.text, path).not.toContain('Maria');
+      expect(read.text, path).not.toContain('"contact"');
+    }
+  });
+
   it('refuses Move to another lot at a holder’s place, naming the record the goods are on (S2a)', async () => {
     const w = await world();
     await receive(w.org.agent, w.bottle, w.main, '5', {

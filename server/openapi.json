@@ -20337,7 +20337,7 @@
           "quantityPlanned"
         ]
       },
-      "LotLentOn": {
+      "PileLentOn": {
         "type": "object",
         "properties": {
           "lentRecordId": {
@@ -20355,12 +20355,6 @@
           "holderName": {
             "type": "string"
           },
-          "contact": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "expectedBack": {
             "type": "string"
           },
@@ -20373,7 +20367,6 @@
           "number",
           "partnerId",
           "holderName",
-          "contact",
           "expectedBack",
           "quantity"
         ]
@@ -20487,7 +20480,7 @@
           "lentOn": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LotLentOn"
+              "$ref": "#/components/schemas/PileLentOn"
             }
           }
         },
@@ -20684,7 +20677,7 @@
           "lentOn": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LotLentOn"
+              "$ref": "#/components/schemas/PileLentOn"
             }
           },
           "productId": {
@@ -20945,6 +20938,47 @@
           "unitOfMeasure",
           "description",
           "formerCodes"
+        ]
+      },
+      "LotLentOn": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "expectedBack": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "partnerId",
+          "holderName",
+          "expectedBack",
+          "quantity",
+          "contact"
         ]
       },
       "LotBalance": {
@@ -22363,7 +22397,7 @@
           "lentOn": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LotLentOn"
+              "$ref": "#/components/schemas/PileLentOn"
             }
           }
         },

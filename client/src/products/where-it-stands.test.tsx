@@ -407,7 +407,6 @@ describe('Where it stands (ADR-093, R8)', () => {
                       number: 'LN-000012',
                       partnerId: 'partner-acme',
                       holderName: 'Acme Retail',
-                      contact: 'Li Wei',
                       expectedBack: '2026-12-14',
                       quantity: '16.0000',
                     },

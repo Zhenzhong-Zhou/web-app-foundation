@@ -1,4 +1,4 @@
-import type { LotLentOn } from './lot-trace-response.dto';
+import type { PileLentOn } from './lot-trace-response.dto';
 
 /**
  * Start tracking lots as the API returns it (ADR-068; ADR-094, R13 to
@@ -22,7 +22,7 @@ export class LotTrackingPlace {
    * F61): they go into the lot too, and each record will name it. Empty
    * at every other place.
    */
-  lentOn!: LotLentOn[];
+  lentOn!: PileLentOn[];
 }
 
 /**

@@ -62,7 +62,7 @@ import type {
   StockLotSort,
   StockPlacesDto,
 } from './dto/list-stock-grouped.dto';
-import type { LotLentOn } from './dto/lot-trace-response.dto';
+import type { PileLentOn } from './dto/lot-trace-response.dto';
 import type {
   IssuedRun,
   StockCodeCounts,
@@ -1393,7 +1393,7 @@ function pileOf(
   row: PileRow,
   seesPlaces: boolean,
   timeZone: string,
-  lent: Map<string, LotLentOn[]>,
+  lent: Map<string, PileLentOn[]>,
 ) {
   return {
     id: row.id,

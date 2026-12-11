@@ -808,6 +808,7 @@ export {
   type PickListsControllerPrintV1Data,
   type PickListsControllerPrintV1Response,
   type PickListsControllerPrintV1Responses,
+  type PileLentOn,
   type PreviewCreditDto,
   type PreviewLineDto,
   type PreviewShipmentDto,

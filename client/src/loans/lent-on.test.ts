@@ -1,7 +1,7 @@
 import { createIntl } from 'react-intl';
 import { describe, expect, it } from 'vitest';
 
-import type { LotLentOn } from '../api/types.gen';
+import type { PileLentOn } from '../api/types.gen';
 import en from '../locales/en.json';
 import fr from '../locales/fr-CA.json';
 import zh from '../locales/zh-Hans.json';
@@ -12,12 +12,11 @@ const on = (
   number: string,
   partnerId: string | null,
   holderName: string,
-): LotLentOn => ({
+): PileLentOn => ({
   lentRecordId: `record-${number}`,
   number,
   partnerId,
   holderName,
-  contact: null,
   expectedBack: '2026-12-14',
   quantity: '4.0000',
 });

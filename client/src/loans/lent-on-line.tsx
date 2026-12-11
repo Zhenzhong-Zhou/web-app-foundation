@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
-import type { LotLentOn } from '../api/types.gen';
+import type { PileLentOn } from '../api/types.gen';
 import { Reference } from '../components/reference';
 import { listNameParts } from '../i18n/list-names';
 import { SEPARATOR } from '../lib/format';
@@ -15,7 +15,7 @@ import { OFFER_BACK } from '../lib/offer-back';
  * after each, as they are kept on the record ("LN-000014 · Maria, sales
  * car").
  */
-export function LentOnLine({ records }: { records: LotLentOn[] }) {
+export function LentOnLine({ records }: { records: PileLentOn[] }) {
   const intl = useIntl();
   return (
     <Typography variant="body2" sx={{ color: 'text.secondary' }}>

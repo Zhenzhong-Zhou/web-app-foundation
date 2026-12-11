@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl';
 
-import type { LotLentOn } from '../api/types.gen';
+import type { PileLentOn } from '../api/types.gen';
 
 /**
  * Goods at a holder's place as stock reads them (ADR-099, R10; S5a, F61):
@@ -11,15 +11,15 @@ import type { LotLentOn } from '../api/types.gen';
  */
 
 /** Whether a pile, or a place's piles, stand at a holder's place. */
-export function isLent(piles: readonly { lentOn: LotLentOn[] }[]): boolean {
+export function isLent(piles: readonly { lentOn: PileLentOn[] }[]): boolean {
   return piles.some((pile) => pile.lentOn.length > 0);
 }
 
 /** Each record once, the day back first, as the server sends them. */
 export function recordsOf(
-  piles: readonly { lentOn: LotLentOn[] }[],
-): LotLentOn[] {
-  const seen = new Map<string, LotLentOn>();
+  piles: readonly { lentOn: PileLentOn[] }[],
+): PileLentOn[] {
+  const seen = new Map<string, PileLentOn>();
   for (const on of piles.flatMap((pile) => pile.lentOn)) {
     if (!seen.has(on.lentRecordId)) seen.set(on.lentRecordId, on);
   }
@@ -30,7 +30,7 @@ export function recordsOf(
  * "With Acme Retail" or "With our own people": the place as its records
  * name it, in the reader's language, in place of the name it is kept by.
  */
-export function withHolder(records: LotLentOn[], intl: IntlShape): string {
+export function withHolder(records: PileLentOn[], intl: IntlShape): string {
   const [first] = records;
   return intl.formatMessage(
     {
@@ -51,7 +51,7 @@ export function withHolder(records: LotLentOn[], intl: IntlShape): string {
  */
 export function withHolderOn(
   quantity: string,
-  records: LotLentOn[],
+  records: PileLentOn[],
   intl: IntlShape,
 ): string {
   const [first] = records;
