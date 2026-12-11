@@ -41,7 +41,11 @@ export function SideNav({
             key={group.label.id}
             component="nav"
             aria-label={name}
-            sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}
+            // 1 px between links, and 4 px above a heading, so the open
+            // rail at a MacBook's 1440 × 900 holds its 22 links above a
+            // foot of two lines, with 12 px to spare (ADR-082; ADR-099,
+            // S67a). A 23rd waits for one Settings page (#513).
+            sx={{ display: 'flex', flexDirection: 'column', gap: 0.125 }}
           >
             {/* The first group is the work itself and needs no heading;
                 folded, a line stands in for each heading. */}
@@ -55,7 +59,7 @@ export function SideNav({
                     color: 'rail.muted',
                     fontWeight: 600,
                     px: 1.5,
-                    pt: 1,
+                    pt: 0.5,
                   }}
                 >
                   {name}
@@ -108,8 +112,8 @@ function RailLink({
         justifyContent: folded ? 'center' : 'flex-start',
         gap: 1.25,
         // 32 px under a mouse, so every link of the open rail stays above
-        // its foot at a MacBook's 1440 × 900, Licences among them
-        // (ADR-082, ADR-091); 44 on touch.
+        // its foot at a MacBook's 1440 × 900, Licences and Lent and
+        // borrowed among them (ADR-082, ADR-091, ADR-099); 44 on touch.
         minHeight: 32,
         px: 1.25,
         borderRadius: 1,
