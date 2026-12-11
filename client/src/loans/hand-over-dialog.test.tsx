@@ -83,6 +83,7 @@ const SHORT: LentRecordHandOver = {
       lasting: '5.0000',
       expiresBeforeDue: '20.0000',
       expired: null,
+      heldForSales: null,
     },
   ],
 };
@@ -207,6 +208,7 @@ const ASKED: LentRecordHandOver = {
       lasting: '25.0000',
       expiresBeforeDue: null,
       expired: null,
+      heldForSales: null,
     },
   ],
 };

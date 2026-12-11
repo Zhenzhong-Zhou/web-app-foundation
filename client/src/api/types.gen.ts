@@ -4792,6 +4792,12 @@ export type HandOverPile = {
   asked: boolean;
 };
 
+export type HandOverHeld = {
+  takeable: string;
+  held: string;
+  orders: Array<string>;
+};
+
 export type HandOverPlanLine = {
   lineId: string;
   variantId: string;
@@ -4804,6 +4810,7 @@ export type HandOverPlanLine = {
   lasting: string | null;
   expiresBeforeDue: string | null;
   expired: string | null;
+  heldForSales: HandOverHeld | null;
 };
 
 export type LentRecordHandOver = {

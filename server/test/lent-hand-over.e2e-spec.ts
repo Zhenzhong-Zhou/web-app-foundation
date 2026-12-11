@@ -94,6 +94,7 @@ interface PlanLine {
   lasting: string | null;
   expiresBeforeDue: string | null;
   expired: string | null;
+  heldForSales: { takeable: string; held: string; orders: string[] } | null;
 }
 
 /** The day `days` after a YYYY-MM-DD day, before it when negative. */
@@ -592,29 +593,9 @@ describe('Lent records handed over (e2e)', () => {
     const w = await world();
     await receive(w.org.agent, w.stand, w.shelfA, '10');
     await bottleLots(w);
-    const customer = await createPartner(w.org.agent, {
-      name: 'Northside Pharmacy',
-    });
-    const sale = await order(w.org.agent, 'sale', customer, w.stand, '8');
     const before = await piles(w.org);
 
-    const held = await raise(w, [{ variantId: w.stand, quantity: '5' }]);
-    const heldRes = await w.org.agent
-      .post(`/v1/lent-records/${held.id}/hand-over`)
-      .send({ fromLocationId: w.main })
-      .expect(409);
-    expect(message(heldRes)).toBe(
-      said('en', 'loans.handOver.held', {
-        sku: 'STAND',
-        lots: [],
-        tracked: 'no',
-        takeable: '2',
-        held: '8',
-        orders: [sale.number],
-        count: 'one',
-      }),
-    );
-
+    // Less than the record lends, with nothing held yet.
     const more = await raise(w, [{ variantId: w.stand, quantity: '12' }]);
     const moreRes = await w.org.agent
       .post(`/v1/lent-records/${more.id}/hand-over`)
@@ -625,6 +606,27 @@ describe('Lent records handed over (e2e)', () => {
         sku: 'STAND',
         count: '10',
         place: 'Main',
+      }),
+    );
+
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const sale = await order(w.org.agent, 'sale', customer, w.stand, '8');
+
+    const held = await raise(w, [{ variantId: w.stand, quantity: '5' }]);
+    const heldRes = await w.org.agent
+      .post(`/v1/lent-records/${held.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(message(heldRes)).toBe(
+      said('en', 'loans.handOver.held', {
+        sku: 'STAND',
+        takeable: '2',
+        held: '8',
+        orders: [sale.number],
+        count: 'one',
+        now: 'no',
       }),
     );
 
@@ -779,6 +781,131 @@ describe('Lent records handed over (e2e)', () => {
       code: 'loan_line_refused',
       details: { lineId: longLine.id },
     });
+  });
+
+  it('proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)', async () => {
+    const w = await world();
+    await receive(w.org.agent, w.stand, w.shelfA, '50');
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const sale = await order(w.org.agent, 'sale', customer, w.stand, '40');
+    const record = await raise(w, [{ variantId: w.stand, quantity: '20' }]);
+    const [line] = record.lines;
+
+    const [planned] = (await plan(w.org, record.id, w.main)).lines;
+    expect(planned.piles.map((pile) => pile.take)).toEqual(['10.0000']);
+    expect(planned.shortBy).toBe('10.0000');
+    expect(planned.heldForSales).toEqual({
+      takeable: '10.0000',
+      held: '40.0000',
+      orders: [sale.number],
+    });
+    const places = body<{
+      places: { locationId: string; lines: { canHandOver: string }[] }[];
+    }>(
+      await w.org.agent
+        .get(`/v1/lent-records/${record.id}/hand-over/places`)
+        .expect(200),
+    ).places;
+    expect(places.length).toBeGreaterThan(0);
+    for (const place of places) {
+      expect(place.lines[0].canHandOver).toBe('10.0000');
+    }
+
+    const words = (now: 'yes' | 'no') =>
+      said('en', 'loans.handOver.held', {
+        sku: 'STAND',
+        takeable: '10',
+        held: '40',
+        orders: [sale.number],
+        count: 'one',
+        now,
+      });
+    const refused = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(409);
+    expect(message(refused)).toBe(words('no'));
+    expect(message(refused)).toBe(
+      'Only 10 of STAND can go: 40 are held for ' +
+        sale.number +
+        '. Ship that order first, or edit the record to what can go.',
+    );
+    expect(body<{ details: unknown }>(refused).details).toEqual({
+      lineId: line.id,
+    });
+    const now = await w.org.agent
+      .post('/v1/lent-records/hand-over-now')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 10),
+        lines: [{ variantId: w.stand, quantity: '20' }],
+        fromLocationId: w.main,
+      })
+      .expect(409);
+    expect(message(now)).toBe(words('yes'));
+
+    // Edited to what can go, it hands over.
+    await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ lines: [{ id: line.id, variantId: w.stand, quantity: '10' }] })
+      .expect(204);
+    const [whole] = (await plan(w.org, record.id, w.main)).lines;
+    expect(whole.shortBy).toBeNull();
+    expect(whole.heldForSales).toBeNull();
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+  });
+
+  it('lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    await w.org.agent
+      .post('/v1/stock/movements')
+      .send({
+        variantId: w.bottle,
+        lotId: await lotIdOf(db, 'B-LONG'),
+        fromLocationId: w.shelfB,
+        toLocationId: w.quarantine,
+        quantity: '2',
+        reason: 'transfer',
+      })
+      .expect(201);
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    // Every usable one held: 5 + 4 + 18.
+    await order(w.org.agent, 'sale', customer, w.bottle, '27');
+    const record = await raise(w, [{ variantId: w.bottle, quantity: '5' }]);
+    const [line] = record.lines;
+    const [planned] = (await plan(w.org, record.id, w.main)).lines;
+    expect(planned.heldForSales).toMatchObject({ takeable: '0.0000' });
+
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({
+        fromLocationId: w.main,
+        byHand: [
+          {
+            lineId: line.id,
+            lotId: await lotIdOf(db, 'B-OLD'),
+            locationId: w.shelfA,
+            quantity: '3',
+          },
+          {
+            lineId: line.id,
+            lotId: await lotIdOf(db, 'B-LONG'),
+            locationId: w.quarantine,
+            quantity: '2',
+          },
+        ],
+      })
+      .expect(204);
+    expect((await read(w.org, record.id)).status).toBe('lent');
   });
 
   it('lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)', async () => {
@@ -1203,12 +1330,11 @@ describe('Lent records handed over (e2e)', () => {
     expect(message(refused)).toBe(
       said('en', 'loans.handOver.held', {
         sku: 'BOTTLE',
-        lots: ['B-LONG'],
-        tracked: 'yes',
         takeable: '3',
         held: '26',
         orders: [sale.number],
         count: 'one',
+        now: 'no',
       }),
     );
     expect(await piles(w.org)).toEqual(before);

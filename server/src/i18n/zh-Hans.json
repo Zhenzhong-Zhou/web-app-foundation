@@ -898,7 +898,7 @@
   "loans.close.notOnRecord": "结清的行不在 {number} 上。请重新打开借出单，从它的行结清。",
   "loans.close.noteNeeded": "请写明{outcome, select, lost {丢失} other {损坏}}的 {sku} 是怎么回事。",
   "loans.dayPast": "请选择今天或以后的日期。",
-  "loans.handOver.held": "{tracked, select, yes {{lots}} other {{sku}}} 只能交出 {takeable}：{held, select, other {{held}}} 已为 {orders} 预留。请先发出{count, select, one {该订单} other {这些订单}}，{tracked, select, yes {或选择其他批次。} other {或把借出单改为能交出的数量。}}",
+  "loans.handOver.held": "{sku} 只能交出 {takeable}：{held, select, other {{held}}} 已为 {orders} 预留。请先发出{count, select, one {该订单} other {这些订单}}，{now, select, yes {或只借出能交出的数量。} other {或把借出单改为能交出的数量。}}",
   "loans.handOver.issued": "{place} 的 {sku} 只能交出 {takeable}：{issued, select, other {{issued}}} 已领用到生产订单 {run}。请选择其他存放地点，或先完成该生产订单。",
   "loans.handOver.lotOfItem": "{tracked, select, yes {请为 {sku} 出货的每个存放地点选择它的一个批次。} other {{sku} 不按批次跟踪，请选择存放地点，不要选批次。}}",
   "loans.handOver.notCovered": "为 {sku} 选的批次合计 {picked}，而 {number} 要借出 {quantity}。请选到正好这个数量，或先修改借出单。",

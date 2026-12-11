@@ -319,6 +319,7 @@ export {
   type HandOverAskedLot,
   type HandOverDetailsDto,
   type HandOverDto,
+  type HandOverHeld,
   type HandOverNowDto,
   type HandOverNowPlacesDto,
   type HandOverNowPlanDto,

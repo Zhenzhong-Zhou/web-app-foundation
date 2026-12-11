@@ -32089,6 +32089,28 @@
           "asked"
         ]
       },
+      "HandOverHeld": {
+        "type": "object",
+        "properties": {
+          "takeable": {
+            "type": "string"
+          },
+          "held": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "takeable",
+          "held",
+          "orders"
+        ]
+      },
       "HandOverPlanLine": {
         "type": "object",
         "properties": {
@@ -32146,6 +32168,16 @@
               "string",
               "null"
             ]
+          },
+          "heldForSales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HandOverHeld"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -32159,7 +32191,8 @@
           "shortBy",
           "lasting",
           "expiresBeforeDue",
-          "expired"
+          "expired",
+          "heldForSales"
         ]
       },
       "LentRecordHandOver": {

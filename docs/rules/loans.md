@@ -149,6 +149,23 @@ kept is in the [README](README.md).
   hand. The application never chooses a lot that expires while lent.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes a line short where too few lots last, says how many do, and refuses Hand over until the rest is chosen by hand, that lot then warned of on the record’s line (S8a)"
+- **The proposal takes no more of an item than confirmed sales leave
+  free,** by the hold's own rule: a sale holds stock by item, not by
+  shelf, so what can go is the item's usable stock less every hold, at
+  every place. The rest of the line is short for that reason, beside
+  expired and expiring before the day back, with how many can go, how
+  many are held and the orders that would go short; a place's figure in
+  Take from is the proposal's, so it falls with it. Hand over is then
+  refused in the words the shared check uses after the button, "Only
+  {takeable} of {sku} can go: {held} are held for {orders}. Ship that
+  order first, or edit the record to what can go.", Raise and hand over
+  now's ending "or lend what can go". By hand, an expired lot or a lot
+  at a place not available is no stock a sale may be promised, so no
+  hold stops it: the shared check counts only usable stock at places
+  marked available. Raise still warns, never refuses.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)"
 - **A lot asked for is proposed first, as a lot chosen by hand,** for
   as much as it holds at the place chosen and the places inside it
   marked available, expired or expiring before the day back or not,
@@ -183,8 +200,8 @@ kept is in the [README](README.md).
   where no place of our own holds any of the record does the dialog
   say nothing can be handed over, with Hand over off. One grey line
   says first that only places holding these goods are listed, then how
-  many others hold none. The figures leave out nothing held for a
-  confirmed sale, as the proposal does: Hand over refuses that after.
+  many others hold none. The figures are the proposal's, so what
+  confirmed sales hold is left out of them as it is of the proposal.
   One hand-over takes from one site.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "lists only the places that hold some of the record, the one that hands over the most first, of equals the more exact, then those by hand only, and never one that holds none (S27a, S32a)" ·

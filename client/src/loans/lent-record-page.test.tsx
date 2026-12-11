@@ -419,6 +419,7 @@ describe('LentRecordPage', () => {
           lasting: '40.0000',
           expiresBeforeDue: null,
           expired: null,
+          heldForSales: null,
         },
       ],
     };

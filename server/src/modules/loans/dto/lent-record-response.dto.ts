@@ -348,6 +348,20 @@ export class HandOverAskedLot {
   rest!: string;
 }
 
+/**
+ * What confirmed sales hold of a line's item where they leave it short
+ * (ADR-099, K31, S39a), by the hold's own rule (ADR-045): a hold is by
+ * item, not by shelf, so this is the item's at every place.
+ */
+export class HandOverHeld {
+  /** How many of the item can go past the holds. */
+  takeable!: string;
+  /** How many confirmed sales hold. */
+  held!: string;
+  /** The orders that would go short, by number, at most three. */
+  orders!: string[];
+}
+
 /** One line's proposal: its piles, and what it lacks. */
 export class HandOverPlanLine {
   lineId!: string;
@@ -378,6 +392,13 @@ export class HandOverPlanLine {
   expiresBeforeDue!: string | null;
   /** How much is left out as expired. */
   expired!: string | null;
+  /**
+   * Where confirmed sales hold some of the item, so less can go than the
+   * line lends: the proposal stops at what can go, the rest short for
+   * that reason, beside expired and expiring before the day back. Null
+   * where the holds leave the line whole.
+   */
+  heldForSales!: HandOverHeld | null;
 }
 
 /**

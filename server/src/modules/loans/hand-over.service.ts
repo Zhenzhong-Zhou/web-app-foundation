@@ -28,8 +28,10 @@ import { notExpired } from '../stock/not-expired';
 import { pickPlaces } from '../stock/pick-places';
 import { placesSeen } from '../stock/place-paths';
 import {
+  freeOfHolds,
   heldInTheWay,
   issuedInTheWay,
+  ordersShort,
   placeNamed,
   shelfShort,
   type ShelfTake,
@@ -48,6 +50,7 @@ import type {
 } from './dto/hand-over.dto';
 import type {
   HandOverAskedLot,
+  HandOverHeld,
   HandOverPile,
   HandOverPlace,
   HandOverPlaces,
@@ -92,6 +95,7 @@ interface Proposed {
   expiresBeforeDue: string | null;
   expired: string | null;
   askedLot: HandOverAskedLot | null;
+  heldForSales: HandOverHeld | null;
 }
 
 /**
@@ -339,6 +343,7 @@ export class HandOverService {
           raised.id,
           { ...input, byHand: byHand.length ? byHand : undefined },
           actorId,
+          true,
         );
       } catch (caught) {
         // The dialog names these lines by their items (planNow).
@@ -375,6 +380,8 @@ export class HandOverService {
     lentRecordId: string,
     input: HandOverDto,
     actorId: string,
+    /** Raise and hand over now's, whose refusals have no record to edit. */
+    now = false,
   ): Promise<{ row: Locked; takes: Take[] }> {
     const byHand = input.byHand ?? [];
     // Places sent in a body are checked first (ADR-099, R1).
@@ -412,6 +419,7 @@ export class HandOverService {
           each,
           row.expectedBack,
           input.fromLocationId,
+          now,
         );
       }
     }
@@ -436,7 +444,7 @@ export class HandOverService {
     const today = await todayOf(tx, organizationId);
     await assertShelves(tx, organizationId, takes);
     await assertNotIssued(tx, organizationId, takes, today);
-    await assertNotHeld(tx, organizationId, takes, today);
+    await assertNotHeld(tx, organizationId, takes, today, now);
 
     const holder = await holderPlace(tx, organizationId, row.partnerId);
     for (const take of inVariantOrder(takes, (one) => one.variantId)) {
@@ -911,26 +919,34 @@ async function proposalOf(
 ): Promise<Proposed[]> {
   const today = await todayOf(tx, organizationId);
   const days = await daysToDue(tx, today, expectedBack);
+  const held = await heldForSales(tx, organizationId, today, lines);
   const proposed: Proposed[] = [];
 
   for (const line of lines) {
+    // No more of an item than can go past what confirmed sales hold
+    // (K31, S39a): the rest is short, for that reason.
+    const hold = held.get(line.id) ?? null;
+    const quantity = hold ? hold.takeable : line.quantity;
     const from = {
       organizationId,
       variantId: line.variantId,
       locationId: fromLocationId,
       walk: true,
-      quantity: line.quantity,
+      quantity,
     };
     if (line.tracksLots) {
       const asked = line.askedLotId
-        ? await askedPiles(tx, organizationId, line, fromLocationId, {
-            today,
-            days,
-          })
+        ? await askedPiles(
+            tx,
+            organizationId,
+            { ...line, quantity },
+            fromLocationId,
+            { today, days },
+          )
         : null;
       const picked = await placedLotCandidates(tx, {
         ...from,
-        quantity: asked?.lot.rest ?? line.quantity,
+        quantity: asked?.lot.rest ?? quantity,
         ...(line.askedLotId && { exceptLotId: line.askedLotId }),
         // None once the day has passed: every lot not expired lasts.
         minDaysLeft: days > 0 ? days : null,
@@ -954,12 +970,13 @@ async function proposalOf(
             asked: false,
           })),
         ],
-        shortBy: picked.shortBy,
+        shortBy: await withHeld(tx, hold, picked.shortBy),
         lasting: asked
           ? await sum(tx, asked.taken, picked.usable)
           : picked.usable,
         expiresBeforeDue: picked.shortDated,
         expired: picked.expired,
+        heldForSales: hold && heldOf(hold),
       });
     } else {
       const { takes, shortBy } = await untrackedByPlace(tx, from);
@@ -993,15 +1010,98 @@ async function proposalOf(
           asked: false,
           ...pile,
         })),
-        shortBy,
+        shortBy: await withHeld(tx, hold, shortBy),
         lasting: null,
         expiresBeforeDue: null,
         expired: null,
         askedLot: null,
+        heldForSales: hold && heldOf(hold),
       });
     }
   }
   return proposed;
+}
+
+/** A line confirmed sales leave short: what can go, and of whom. */
+interface Hold {
+  takeable: string;
+  held: string;
+  /** What of the line can't go for the holds, `quantity - takeable`. */
+  gap: string;
+  orders: string[];
+}
+
+/**
+ * Each line confirmed sales leave short, by its id (K31, S39a): what of its
+ * item can go past the holds, by the hold's own rule (freeOfHolds), where
+ * that is less than the line; with what is held, how much that leaves the
+ * line short, and the orders that would go short. Compared in SQL
+ * (ADR-025).
+ */
+async function heldForSales(
+  tx: Transaction,
+  organizationId: string,
+  today: string,
+  lines: Line[],
+): Promise<Map<string, Hold>> {
+  if (!lines.length) return new Map();
+  const variants = sql`(${sql.join(
+    lines.map((line) => sql`${line.variantId}::uuid`),
+    sql`, `,
+  )})`;
+  const { rows } = await tx.execute<{
+    line_id: string;
+    variant_id: string;
+    takeable: string;
+    held: string;
+    gap: string;
+  }>(sql`
+    select l.line_id, f.variant_id,
+      f.takeable::numeric(18, 4)::text as takeable,
+      f.held::numeric(18, 4)::text as held,
+      (l.quantity - f.takeable)::numeric(18, 4)::text as gap
+    from (values ${sql.join(
+      lines.map(
+        (line) =>
+          sql`(${line.id}::text, ${line.variantId}::uuid, ${line.quantity}::numeric)`,
+      ),
+      sql`, `,
+    )}) as l(line_id, variant_id, quantity)
+    join (${freeOfHolds(organizationId, today, variants)}) f
+      on f.variant_id = l.variant_id
+    where f.takeable < l.quantity
+  `);
+  const held = new Map<string, Hold>();
+  for (const row of rows) {
+    held.set(row.line_id, {
+      takeable: row.takeable,
+      held: row.held,
+      gap: row.gap,
+      orders: await ordersShort(
+        tx,
+        organizationId,
+        today,
+        row.variant_id,
+        row.gap,
+      ),
+    });
+  }
+  return held;
+}
+
+/** What the proposal lacks, with what the holds leave short added. */
+async function withHeld(
+  tx: Transaction,
+  hold: Hold | null,
+  shortBy: string | null,
+): Promise<string | null> {
+  if (!hold) return shortBy;
+  return shortBy ? sum(tx, hold.gap, shortBy) : hold.gap;
+}
+
+/** A hold as the proposal says it, for the line before the button. */
+function heldOf(hold: Hold): HandOverHeld {
+  return { takeable: hold.takeable, held: hold.held, orders: hold.orders };
 }
 
 /**
@@ -1381,10 +1481,12 @@ async function sum(tx: Transaction, a: string, b: string): Promise<string> {
 }
 
 /**
- * Why a line's proposal cannot cover it (S8a): in the board's words where
- * what it lacks expires before the day expected back, so the rest is
- * chosen by hand; otherwise how many can go from the place chosen, so the
- * record is edited first. Hand over stays once and whole.
+ * Why a line's proposal cannot cover it (S8a): first where confirmed sales
+ * hold what it lacks (K31, S39a), in the words the shared check says it
+ * in; in the board's words where what it lacks expires before the day
+ * expected back, so the rest is chosen by hand; otherwise how many can go
+ * from the place chosen, so the record is edited first. Hand over stays
+ * once and whole.
  */
 async function proposalShort(
   tx: Transaction,
@@ -1392,8 +1494,12 @@ async function proposalShort(
   proposed: Proposed,
   expectedBack: string,
   fromLocationId: string,
+  now: boolean,
 ): Promise<ConflictException> {
   const { line } = proposed;
+  if (proposed.heldForSales) {
+    return heldRefusal(line.sku, proposed.heldForSales, now, line.id);
+  }
   const [figures] = (
     await tx.execute<{ count: string }>(sql`
       select greatest(
@@ -1660,6 +1766,7 @@ async function assertNotHeld(
   organizationId: string,
   takes: Take[],
   today: string,
+  now: boolean,
 ): Promise<void> {
   const held = await heldInTheWay(tx, organizationId, takes, today);
   if (!held) return;
@@ -1669,26 +1776,47 @@ async function assertNotHeld(
     held.sku,
     (one) => held.lots.length === 1 && one.lotCode === held.lots[0],
   );
-  throw new ConflictException(
+  throw heldRefusal(
+    held.sku,
+    held,
+    now,
+    take.lineId,
+    held.lots.length === 1 ? take.lotId : null,
+  );
+}
+
+/**
+ * Stock a confirmed sale holds, said in the v10 board's words, by the
+ * proposal before the button and by the shared check after it alike
+ * (K31, S39a): a hold is by item, so another lot never helps; Raise and
+ * hand over now has no record to edit yet (K7's kind).
+ */
+function heldRefusal(
+  sku: string,
+  held: { takeable: string; held: string; orders: string[] },
+  now: boolean,
+  lineId: string,
+  lotId: string | null = null,
+): ConflictException {
+  return new ConflictException(
     atLine(
       t(
         {
           id: 'loans.handOver.held',
           defaultMessage:
-            'Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the record to what can go.}}',
+            'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
         },
         {
-          sku: held.sku,
-          lots: held.lots,
-          tracked: held.lots.length ? 'yes' : 'no',
+          sku,
           takeable: readableQuantity(held.takeable),
           held: readableQuantity(held.held),
           orders: held.orders,
           count: held.orders.length === 1 ? 'one' : 'other',
+          now: now ? 'yes' : 'no',
         },
       ),
-      take.lineId,
-      held.lots.length === 1 ? take.lotId : null,
+      lineId,
+      lotId,
     ),
   );
 }

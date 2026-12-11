@@ -229,31 +229,79 @@ export async function heldInTheWay(
       where ${notExpired(today)}
       group by p.variant_id, p.sku
     ),
-    holds as (
-      select h.variant_id, sum(h.held) as held
-      from (${holdsSql(organizationId, today, variants)}) h
-      group by h.variant_id
-    )
+    free as (${freeOfHolds(organizationId, today, variants)})
     select k.variant_id, k.sku, k.lots,
-      greatest(coalesce(s.usable, 0) - h.held, 0)::numeric(18, 4)::text
-        as takeable,
-      h.held::numeric(18, 4)::text as held,
-      (k.usable - greatest(coalesce(s.usable, 0) - h.held, 0))::text as gap
+      f.takeable::numeric(18, 4)::text as takeable,
+      f.held::numeric(18, 4)::text as held,
+      (k.usable - f.takeable)::text as gap
     from taken k
-    join holds h on h.variant_id = k.variant_id
-    left join (${usableByItem(organizationId, today, variants)}) s
-      on s.variant_id = k.variant_id
-    where h.held > 0
-      and k.usable > coalesce(s.usable, 0) - h.held
+    join free f on f.variant_id = k.variant_id
+    where f.held > 0
+      and k.usable > f.takeable
     order by k.sku
     limit 1
   `);
   const [held] = rows;
   if (!held) return null;
 
-  // The lines that go short first: the latest confirmed, as the holds
-  // share out earliest first (holdsSql), until the gap is covered.
-  const { rows: orders } = await tx.execute<{ number: string }>(sql`
+  return {
+    sku: held.sku,
+    lots: held.lots,
+    takeable: held.takeable,
+    held: held.held,
+    orders: await ordersShort(
+      tx,
+      organizationId,
+      today,
+      held.variant_id,
+      held.gap,
+    ),
+  };
+}
+
+/**
+ * What of each item in `variants` can go past what confirmed sales hold
+ * (ADR-045; ADR-099, K31): its usable stock, at places marked available
+ * and not expired, less every hold on it, never below nothing, beside
+ * what is held. Rows `variant_id, takeable, held` for the items any sale
+ * holds. The one figure heldInTheWay holds takes to, and the one Hand
+ * over's proposal stops at (S39a); never a second sum of it.
+ */
+export function freeOfHolds(
+  organizationId: string,
+  today: string,
+  variants: SQL,
+): SQL {
+  return sql`
+    select h.variant_id,
+      greatest(coalesce(s.usable, 0) - h.held, 0) as takeable,
+      h.held
+    from (
+      select h.variant_id, sum(h.held) as held
+      from (${holdsSql(organizationId, today, variants)}) h
+      group by h.variant_id
+    ) h
+    left join (${usableByItem(organizationId, today, variants)}) s
+      on s.variant_id = h.variant_id
+    where h.held > 0
+  `;
+}
+
+/**
+ * The orders that go short when `gap` more of an item leaves than can go
+ * past its holds: the latest confirmed first, as the holds share out
+ * earliest first (holdsSql), until the gap is covered; at most three, by
+ * their numbers.
+ */
+export async function ordersShort(
+  tx: Tx,
+  organizationId: string,
+  today: string,
+  variantId: string,
+  gap: string,
+): Promise<string[]> {
+  const org = uuid(organizationId);
+  const { rows } = await tx.execute<{ number: string }>(sql`
     select s.number
     from (
       select o.number, o.confirmed_at,
@@ -261,21 +309,14 @@ export async function heldInTheWay(
           order by o.confirmed_at desc, h.order_id desc, h.line_id desc
           rows between unbounded preceding and 1 preceding
         ), 0) as after
-      from (${holdsSql(organizationId, today, sql`(${uuid(held.variant_id)})`)}) h
+      from (${holdsSql(organizationId, today, sql`(${uuid(variantId)})`)}) h
       join orders o on o.id = h.order_id and o.organization_id = ${org}
       where h.held > 0
     ) s
-    where s.after < ${held.gap}::numeric
+    where s.after < ${gap}::numeric
     group by s.number, s.confirmed_at
     order by s.confirmed_at desc
     limit 3
   `);
-
-  return {
-    sku: held.sku,
-    lots: held.lots,
-    takeable: held.takeable,
-    held: held.held,
-    orders: orders.map((order) => order.number),
-  };
+  return rows.map((row) => row.number);
 }

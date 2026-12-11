@@ -7396,6 +7396,18 @@ them: one for each of five partners, and one for our own people.
   Edit to 2, Hand over, then Take back… 3 of VITC-1000 with the dialog's
   check passed by a second tab's take-back: the refusal shows at
   VITC-1000's row.
+- **MC-4649** *(ADR-099, K31, S39a)* Stock held for a confirmed sale
+  is said before Hand over, not after. As the demo Owner, receive 50 of
+  an item on one shelf, confirm a sale of 40, then Lend 20 of it and
+  press Hand over…: Take from reads "… 10 of 20", the proposal takes 10,
+  and Hand over is refused "Only 10 of {item} can go: 40 are held for
+  {order}. Ship that order first, or edit the record to what can go."
+  Raise and hand over now with 20: the same, ending "or lend what can
+  go". Edit the record to 10: it hands over. With every usable one held,
+  an expired lot, or one on a shelf not available, still leaves by
+  hand. In Français « … ou modifiez le bon pour ce qui peut partir. »,
+  « … ou prêtez ce qui peut partir. »; in 中文 "… 或把借出单改为能交出的数量。",
+  "… 或只借出能交出的数量。".
 
 ## Regressions
 
@@ -10742,3 +10754,6 @@ first.
   refuses to remove one a step undone names (review 2): MC-4647 added.
 - 2026-12-10: ADR-099, a loans refusal at a row names that row by its
   ids, never by a code in its words (review 11): MC-4648 added.
+- 2026-12-10: ADR-099, Hand over's proposal stops at what confirmed
+  sales leave free, and says why the rest is short (K31, S39a): MC-4649
+  added.

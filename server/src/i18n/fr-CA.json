@@ -898,7 +898,7 @@
   "loans.close.notOnRecord": "Une ligne clôturée n’est pas sur {number}. Rouvrez le bon et clôturez à partir de ses lignes.",
   "loans.close.noteNeeded": "Indiquez ce qui est arrivé à {sku} {outcome, select, lost {perdu} other {endommagé}}.",
   "loans.dayPast": "Choisissez aujourd’hui ou un jour ultérieur.",
-  "loans.handOver.held": "Seulement {takeable} de {tracked, select, yes {{lots}} other {{sku}}} peuvent partir : {held} {held, select, 1 {est réservé} other {sont réservés}} pour {orders}. Expédiez d’abord {count, select, one {cette commande} other {ces commandes}}, {tracked, select, yes {ou choisissez un autre lot.} other {ou modifiez le bon pour ce qui peut partir.}}",
+  "loans.handOver.held": "Seulement {takeable} de {sku} peuvent partir : {held} {held, select, 1 {est réservé} other {sont réservés}} pour {orders}. Expédiez d’abord {count, select, one {cette commande} other {ces commandes}}, {now, select, yes {ou prêtez ce qui peut partir.} other {ou modifiez le bon pour ce qui peut partir.}}",
   "loans.handOver.issued": "Seulement {takeable} de {sku} peuvent partir de {place} : {issued} {issued, select, 1 {est attribué} other {sont attribués}} à l’ordre de fabrication {run}. Choisissez un autre emplacement, ou clôturez d’abord l’ordre de fabrication.",
   "loans.handOver.lotOfItem": "{tracked, select, yes {Choisissez un des lots de {sku} pour chaque emplacement d’où il part.} other {{sku} n’a pas de lots : choisissez ses emplacements sans lot.}}",
   "loans.handOver.notCovered": "Les lots choisis pour {sku} totalisent {picked}, et {number} en prête {quantity}. Choisissez des lots pour exactement cette quantité, ou modifiez d’abord le bon.",

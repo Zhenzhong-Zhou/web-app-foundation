@@ -898,7 +898,7 @@
   "loans.close.notOnRecord": "A line closed is not on {number}. Open the record again and close from its lines.",
   "loans.close.noteNeeded": "Say what happened to the {outcome, select, lost {lost} other {damaged}} {sku}.",
   "loans.dayPast": "Choose today or a later day.",
-  "loans.handOver.held": "Only {takeable} of {tracked, select, yes {{lots}} other {{sku}}} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {tracked, select, yes {or choose another lot.} other {or edit the record to what can go.}}",
+  "loans.handOver.held": "Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}",
   "loans.handOver.issued": "Only {takeable} of {sku} can go from {place}: {issued} {issued, select, 1 {is} other {are}} issued to run {run}. Choose another shelf, or close the run first.",
   "loans.handOver.lotOfItem": "{tracked, select, yes {Choose one of the lots of {sku} for each shelf it leaves.} other {{sku} has no lots, so choose its shelves without one.}}",
   "loans.handOver.notCovered": "The lots chosen for {sku} add up to {picked}, and {number} lends {quantity}. Choose lots for exactly that, or edit the record first.",
