@@ -465,6 +465,12 @@ describe('InventoryPage', () => {
       expect(
         screen.queryByText('Not usable: a place not available'),
       ).not.toBeInTheDocument();
+      // Its Movements named by the holder, never "at Acme Retail" (K5).
+      expect(
+        screen.getByRole('link', {
+          name: 'Movements of Vitamin D (60ct) with Acme Retail',
+        }),
+      ).toBeVisible();
 
       await user.click(
         screen.getByRole('button', {

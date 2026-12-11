@@ -1035,6 +1035,7 @@
   "inventory.stock.lots": "{count} 个批次",
   "inventory.stock.lotsHere": "此处批次",
   "inventory.stock.movementsAt": "{item} 在 {place} 的库存变动",
+  "inventory.stock.movementsWith": "{holder, select, own_people {{item} 在本公司人员处的库存变动} other {{item} 在 {name} 处的库存变动}}",
   "inventory.stock.noMatch": "没有符合这些筛选条件的物品。",
   "inventory.stock.noneOnHand": "现有为零",
   "inventory.stock.notAvailable": "现有不可用：不可发货的存放地点",

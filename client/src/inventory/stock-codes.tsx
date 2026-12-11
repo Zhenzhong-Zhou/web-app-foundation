@@ -1268,7 +1268,12 @@ function PlaceTableRow({
               buttonRef={actionsRef}
             />
           ) : (
-            <PlaceMovements row={row} place={place} handlers={handlers} />
+            <PlaceMovements
+              row={row}
+              place={place}
+              records={records}
+              handlers={handlers}
+            />
           )}
         </TableCell>
       </TableRow>
@@ -1379,19 +1384,24 @@ function NotUsableHere() {
 /**
  * A place's own link, its Movements there: a plain link in words, not a
  * menu of one (ADR-093 v3), opening Movements filtered to the code at
- * that place (R11).
+ * that place (R11). At a holder's place, named by its holder, never "at
+ * Acme Retail" (F61, K5).
  */
 function PlaceMovements({
   row,
   place,
+  records,
   handlers,
 }: {
   row: StockCodeRow;
   place: StockPlace;
+  /** The records whose goods are at a holder's place; none elsewhere. */
+  records: PileLentOn[];
   handlers: StockHandlers;
 }) {
   const intl = useIntl();
   const where = placeName(place);
+  const item = itemName(row.productName, row.variantName);
 
   return (
     <Link
@@ -1403,13 +1413,28 @@ function PlaceMovements({
       state={OFFER_BACK}
       variant="body2"
       underline="always"
-      aria-label={intl.formatMessage(
-        {
-          id: 'inventory.stock.movementsAt',
-          defaultMessage: 'Movements of {item} at {place}',
-        },
-        { item: itemName(row.productName, row.variantName), place: where },
-      )}
+      aria-label={
+        records[0]
+          ? intl.formatMessage(
+              {
+                id: 'inventory.stock.movementsWith',
+                defaultMessage:
+                  '{holder, select, own_people {Movements of {item} with our own people} other {Movements of {item} with {name}}}',
+              },
+              {
+                item,
+                holder: records[0].partnerId ? 'partner' : 'own_people',
+                name: records[0].holderName,
+              },
+            )
+          : intl.formatMessage(
+              {
+                id: 'inventory.stock.movementsAt',
+                defaultMessage: 'Movements of {item} at {place}',
+              },
+              { item, place: where },
+            )
+      }
       onClick={() => handlers.onLeave(row.variantId)}
       sx={{ whiteSpace: 'nowrap', px: 1 }}
     >

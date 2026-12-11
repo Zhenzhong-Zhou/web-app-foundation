@@ -1035,6 +1035,7 @@
   "inventory.stock.lots": "{count, plural, one {# lot} other {# lots}}",
   "inventory.stock.lotsHere": "Lots here",
   "inventory.stock.movementsAt": "Movements of {item} at {place}",
+  "inventory.stock.movementsWith": "{holder, select, own_people {Movements of {item} with our own people} other {Movements of {item} with {name}}}",
   "inventory.stock.noMatch": "No items match these filters.",
   "inventory.stock.noneOnHand": "None on hand",
   "inventory.stock.notAvailable": "Not usable: a place not available",

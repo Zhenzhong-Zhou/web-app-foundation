@@ -7467,6 +7467,15 @@ them: one for each of five partners, and one for our own people.
   chip beside the status chip, under the title, as an order's "Partly
   received" sits; on a record that is not late, nothing is drawn there.
   The browser’s console shows no warning of a `<div>` inside a `<p>`.
+- **MC-4658** *(ADR-099, review 7, K5)* A holder's place's Movements
+  link, by its holder. As the demo Owner, open Inventory, a lot-tracked
+  item lent to Acme Retail, and its places: with a screen reader the
+  holder's row's Movements link reads "Movements of {item} with Acme
+  Retail", and for goods with our own people "Movements of {item} with
+  our own people", never "at …"; a place of our own still reads
+  "Movements of {item} at {place}". In 中文 "{item} 在 Acme Retail 处的库存变动"
+  and "{item} 在本公司人员处的库存变动"; in Français « Mouvements de {item}
+  chez Acme Retail ».
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10852,3 +10861,5 @@ first.
   Undo hand-over (review 5, K3): MC-4656 added.
 - 2026-12-10: ADR-099, the late chip beside the status in a record's
   header (review 6, K4): MC-4657 added.
+- 2026-12-10: ADR-099, a holder's place's Movements link named by its
+  holder (review 7, K5): MC-4658 added.
