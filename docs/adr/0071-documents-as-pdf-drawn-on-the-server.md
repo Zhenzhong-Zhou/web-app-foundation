@@ -625,3 +625,15 @@ and the day they are expected back; and its foot is a signing block
 for Handed over by and Received by. Printed again after goods have
 come back, it also says what is back and what is still with the
 holder.
+
+## Amendment (December 2026) — a tenth document, Borrowed goods (ADR-099)
+
+The renderer draws a tenth, the paper that goes with another party's
+goods when they are given back, built with ADR-099 (#883). It mirrors
+Goods on loan: From is the owner and Held by the organization; why,
+the day to give back and the goods' condition on arrival; each line
+with its lot or serial; a line that the goods are the owner's; and a
+signing block for Given back by and Received by. Once anything is
+given back, Given back and Still with us stand beside each line, so
+the paper is also the owner's statement. It has no prices, since the
+goods were never the organization's.

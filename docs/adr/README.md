@@ -254,6 +254,7 @@ same names. An area no ADR names has no line.
 - `costs`: [ADR-048], [ADR-094]
 - `home`: [ADR-058], [ADR-079], [ADR-085], [ADR-091], [ADR-095]
 - `invoices`: [ADR-046], [ADR-047], [ADR-071], [ADR-073]
+- `loans`: [ADR-099]
 - `locations`: [ADR-024], [ADR-028], [ADR-030], [ADR-042], [ADR-099]
 - `numbering`: [ADR-073], [ADR-074], [ADR-094]
 - `orders`: [ADR-026], [ADR-027], [ADR-031], [ADR-033], [ADR-034], [ADR-035], [ADR-041], [ADR-042], [ADR-043], [ADR-045], [ADR-046], [ADR-049], [ADR-071], [ADR-097], [ADR-098]

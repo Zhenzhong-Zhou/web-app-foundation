@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 9 December 2026:
+On 11 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -39,8 +39,21 @@ On 9 December 2026:
   Borrowed goods are a record outside stock. With it: a paper, Goods
   on loan; two number series; lent as a part of Not usable ([#646]);
   and four riders. It is one ADR with branch 4, consignment, which has
-  its own playback. **Left:** the build, by its brief in the ignored
-  `tmp/adr-099-out-and-back/`. **Next:** branch 4.
+  its own playback. Built on 9 to 11 December by its brief, versions 1
+  to 22, in the ignored `tmp/adr-099-out-and-back/`: 120 commits and
+  its as-built, pull request [#883]. Fifteen migrations, 0102 to 0116,
+  and the API revision from 8 to 9. Building settled what two walks of
+  the built screens asked: Take from lists the places that hold the
+  goods, with how much each can hand over, as Ship from does; stock
+  held for a sale is said before Hand over's button; Lend's items say
+  what is on hand; a record's History keeps what was undone. The
+  reviews found 76, then the second review and the cloud review 35
+  more in the fixes, two of them bugs and one a must fix, all mended;
+  filed [#871] to [#882]. One read is a known miss: Take from's places
+  at large, 508 ms against 300, [#882], by 12 December (Dates). The
+  full verify passed on its retry. **Left:** the pictures in [#883]'s
+  table, the merge and what follows it (Still to do, by hand).
+  **Next:** [#882], then branch 4.
 - **The shared pieces a phone meets** ([#543], [#564], [#170],
   [#160]), with
   [ADR-090's amendment](adr/0090-the-design-language.md): planned on 8
@@ -799,7 +812,9 @@ On 9 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 8 December, [#858] (the Chinese words for a
+- **The last merges:** on 9 December, the fix runner's [#867]
+  ([#866]) and [#868] ([#722]), each squashed, `main` then at
+  24af989e. On 8 December, [#858] (the Chinese words for a
   Location and a Site) as a merge commit (9e4dff93), deployed by
   Deploy 48134965907, and then [#863] (the shared pieces a phone
   meets) as a merge commit (88597ce5), deployed by Deploy 48246220925.
@@ -1112,8 +1127,17 @@ On 9 December 2026:
   says. Kept as it is for December; a scheduler outside GitHub waits
   for the first real customer's data (ADR-099, Deferred). The
   scheduled CI on `main` failed on 7 and 8 December, in its server
-  job (runs 47940472741 and 48165475102): still to read (Still to do,
-  by hand).
+  job, read on 9 December: run 48165475102 passed every test and failed
+  `npm audit signatures` on a registry answer that was not JSON
+  ([#866], fixed by [#867]); run 47940472741 was [#560]'s WebKit test.
+  On 9 December run 48437779340 failed one browser test, which passed
+  when its job ran again ([#870]).
+- **[#882] by 12 December:** Take from's list of places reads 508 ms
+  at p95 at large against 300 ms, a known miss (ADR-082) until 12
+  December 2026 with a ceiling of 600 ms. It is fixed before branch
+  4's build starts, by one set-based read whose figures stay the
+  proposal's. The Monday performance run seeds the small volume, so it
+  will not turn red; the next timed round at large will.
 - **14 December:** Dependabot offers Playwright 1.65.2, which is not
   merged ([#521]): its pull request is closed, or a one-line patch adds
   it to Dependabot's ignore list.
@@ -1136,6 +1160,30 @@ On 9 December 2026:
 
 ## Still to do, by hand
 
+- **Before and after [#883]'s merge,** still to do: its 21 pairs of
+  pictures each in its cell, and its checks read; MC-4601 to MC-4671
+  walked once on the branch in English and 中文, the demo account's
+  language set back to English after the pictures; the merge, as a
+  merge commit; `main`'s CI and Deploy read green, the deploy running
+  migrations 0102 to 0116 and raising the API revision to 9, an old tab
+  told once; `npm run migrate:all` on the Mac; the late notices' job
+  read with no "Run failed" in Render's logs and in the error tracker;
+  migration 0106's lock timed on a volume database still before it, then
+  the five volume databases no manifest names dropped; 7 December's
+  large volume dropped and `foundation_perf_large_099` renamed to the
+  standard name, its manifest with it; the prune and the clean-up,
+  the branch's `summaries.md`, reviews, brief and boards kept in the
+  ignored `tmp/from-adr-099/` for branch 4, which shares its ADR and
+  canvas row; Project knowledge re-synced; `/triage`; a comment on
+  [#560] naming the two Linux WebKit specs that once stalled at the
+  app's logo in the full verify and passed on its retry. Then the fix
+  runs: [#882] before branch 4, [#730], then [#870]. Then one small
+  pull request on `main` from the prompt audit: `CLAUDE.md`'s rule
+  that no review finding is fixed until the maintainer chooses, its
+  "Read first" made "Where to look", each step reading the clock when
+  it starts, a check that refuses a commit while its verify failed,
+  and `docs/engineering.md`'s line that the cloud review reads the
+  fixes' range with generated files left out.
 - **After the database's change of 4 December:** the error tracker's
   reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
@@ -1159,9 +1207,7 @@ On 9 December 2026:
   a backup by hand (48247689141) and the restore drill by hand
   (48247870308), the first restore of the database of 4 December,
   both passed; and `/triage` (Where things stand). Still to do:
-  MC-1426 walked in 中文 on the Mac; and the failed job of the
-  scheduled CI of 7 and 8 December read, its failed test named from
-  the run's own log before anything is changed (Dates).
+  MC-1426 walked in 中文 on the Mac.
 - **After [#858]'s merge,** done on 8 December: its 11 pairs of
   pictures each in its cell and its checks read; the merge, as a merge
   commit (9e4dff93); `main`'s CI (48131060110) and Deploy
@@ -1545,7 +1591,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
-| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed; planned on 9 December (Where things stand) | none filed | 9 to 12 December |
+| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: built, [#883] (Where things stand) | none filed | 9 to 11 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
@@ -2260,3 +2306,10 @@ Not repeated here; each list has one home:
 [#863]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/863
 [#864]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/864
 [#865]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/865
+[#866]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/866
+[#867]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/867
+[#868]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/868
+[#870]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/870
+[#871]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/871
+[#882]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/882
+[#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883

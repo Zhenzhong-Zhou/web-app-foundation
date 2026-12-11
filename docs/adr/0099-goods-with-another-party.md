@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-09
-areas: [locations, partners, stock]
+areas: [loans, locations, partners, stock]
 amends: [ADR-027, ADR-030, ADR-042, ADR-071, ADR-073, ADR-091, ADR-093]
 ---
 
@@ -530,3 +530,175 @@ what the page is for and offers Lend….
   after; (28) the maintainer's look; (29) the dependencies again;
   (30) the reviews; (31) the as-built; (32) the merge and what
   follows it.
+
+## Amendment (December 2026) — as built (#883)
+
+Built on 9 to 11 December 2026 (Vancouver) on `adr-099-out-and-back`,
+from `main` at 88597ce5, by its brief, versions 1 to 22, in the ignored
+`tmp/adr-099-out-and-back/`: 120 commits and this as-built, pull
+request #883. Fifteen migrations, 0102 to 0116, and the API revision
+from 8 to 9 (S14a). The new module `loans` joins this ADR's areas.
+Every decision above stands except where this amendment says
+otherwise. A choice made while building has a letter of its own, S1a
+to S64a; a finding of the first reviews is "review N", of the second
+review "second review N", of the cloud review "cloud review CN"; K1 to
+K34 are what the steps left for the reviews.
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and changed | Locations lists the holders' places under With others (S26a). A holder's place is named by its holder in the reader's language wherever the server reads it, Movements, its export, the Lot view's CSV and the refusals among them (review 57, second review 6). "Set apart" and "with a holder" are named once in `usable-stock.ts`, since a reader that meant the first read both and Ship back proposed a holder's pile (reviews 1 and 47) |
+| R2 | Met, and added to | Lend… sits on a place's or a lot's row, never the item's, and keeps that place and that lot as asked for, holding nothing (S18a, S30a). Lend's item list says what is on hand on each row (S33a). A line that History names keeps its item and cannot be removed (S46a, S47a) |
+| R3 | Met, and changed | Take from lists only places that hold the goods, with how much each can hand over, the best chosen (S27a), in three kinds of row (S32a). Stock held for a confirmed sale is said before the button, which stays off (S39a), with order numbers only for a reader who may open orders (S55a). By hand, each line says how much is chosen, and Hand over waits until each adds up (second review 4). A refusal names its line and lot by code, not by its words (review 11). One hand-over takes from one site (S35a) |
+| R4 | Met | Edit can no longer erase an undone step: the parts' keys to their line are `restrict` (0115, review 2) |
+| R5 | Met, and changed | Close offers Lost, Damaged and Handed out. Only Undo close names the movements it reverses, in `reverses_movement_id` (S13a); Undo hand-over and Undo the last take-back are moves back between the same places, which name their record (review 46) |
+| R6 | Met, and added to | Home's panel of what is late counts late lent and borrowed records in two lines; two tiles, Lent and borrowed · Lent and · Borrowed, each opening one filter, are hidden until shown (S1a, S16a) |
+| R7 | Met, and added to | A borrowed record's Edit, Cancel, Move the day, Undo the last give-back and Undo lost or damaged, each asking why (S19a); its list has a Lost or damaged column |
+| R8 | Met, and added to | The list filters by partner; a lent record's History keeps every step that was undone, marked undone, with its undo and why beside it (S29a; 0114, 0116). Edit that changes nothing writes no History (cloud review C1, S62a) |
+| R9 | Met, and changed | The two signing blocks are stacked, as #739's shared piece prints them, where the first board drew them side by side (S44a). A borrowed record has its paper too, Borrowed goods (ADR-071, amended) |
+| R10 | Met | A partner's page lists its open records (S22a). Place names are links where this branch changed a screen (#853) |
+| R11 | Met | Manual checks MC-4601 to MC-4671; the journey `lend`. Timed at large on `foundation_perf_large_099` (S21a), seeded with loans in 173.2 minutes; one read is a known miss, below |
+| R12 | Met | With this amendment |
+| R13 | Met | Each in the pull request: #631, #282, #714, #825, #646 and #307 are "Part of", with #479 and #851 |
+| R14 | Met, none dropped | Raise and hand over now, the partner's page, the borrowed paper, Home's tiles, #855, #853, the value lent at cost and the bell's notice |
+
+### Choices made while building
+
+| Choice | What was chosen |
+| --- | --- |
+| S1a, S15a, S16a | Home: two tiles, Lent and borrowed · Lent and · Borrowed, each opening one filter, hidden until shown, and the late records as two lines of the panel of what is late; a third tile, for To hand over, deferred |
+| S2a | Move to another lot is refused at a holder's place; Start tracking lots puts lent goods in the start lot and writes it onto what the record says left |
+| S3a | One check for a site of the organization's own, on the new column, for every one-site default and Getting started |
+| S4a, S7a | Reorder's opened row names lent stock left out and the first day it is due back, or late back since |
+| S5a | A lot that expires while lent counts as expired, its row linking the record |
+| S6a, S11a | Hand over leaves out a lot that expires before the day expected back, by `shortDated`, ADR-097's one test; a lot whose printed day is that day is proposed |
+| S8a | Where too few lots last, the line is proposed short and the rest chosen by hand |
+| S9a, S26a, S45a, S57a, S61a | The words of the canvas rows v3 to v12 and their notes |
+| S10a, S20a | Each timed round recorded the busiest processes; the editor's Playwright test server was stopped first |
+| S12a | Move the day… shows one amber line for each lot still with the holder that expires before the new day, and never refuses |
+| S13a | `stock_movements.reverses_movement_id`: nullable, never the movement itself, unique where set, written by Undo close alone |
+| S14a | The API revision 9; a record kind a reader does not know is left out of the lookup and Recently opened, and Movements prints its document as text |
+| S17a | The two coverage tests fixed before the steps went on |
+| S18a, S30a | The lot and the place a record was raised from are kept as asked for, hold nothing, and are proposed first at Hand over |
+| S19a | The borrowed record's corrections, each asking why and in History |
+| S21a, S42a | The fresh large volume in a database of its own; one timed round at large after the last fixes |
+| S22a | A partner's page lists its open records, Lent to them and Borrowed from them, up to five each, the late first |
+| S23a, S24a | A holder's place's rules stay in `docs/rules/stock.md`; the export's README names the loans tables |
+| S27a, S32a, S34a | Take from as Ship from: places that hold the goods, a site whole where two places inside it hold some, and By hand only for stock the proposal may not take; the sentence under it, and under Ship from, says first what is listed |
+| S29a, S41a | Nothing undone leaves a lent record's History; an undone hand-over is kept in one table |
+| S33a | Lend's item list shows what is on hand, the empty items last and still chosen |
+| S39a, S55a | Held stock said before Hand over's button, a third reason a line is short; held orders named only to a reader with `orders.view` |
+| S40a | A role that may not see partners keeps its permissions; the picker says so and who can |
+| S44a | The papers' signing blocks stacked |
+| S46a, S47a | A line History names keeps its item; its Remove is off, with the reason beside it |
+| S59a, S64a | Take from's places read ships as a known miss, #882 |
+| S60a | A partner's See all opens All |
+| S62a | A borrowed Edit that changes nothing writes no History |
+| S25a, S31a, S36a, S37a, S43a, S49a, S53a, S54a | How the work was checked, reviewed and fixed, below |
+| S28a, S35a, S48a, S50a, S52a, S63a | Left, each with its issue, below |
+
+### Where it differs from the decisions and the boards
+
+- **Each undo naming what it reverses** is Undo close's alone (review
+  46). The two moves back name their record and need no link to a
+  movement; a link for every undo is not built.
+- **Home** has two tiles (S16a), where the board drew one tile with
+  two lines, since a tile opens one filter whose rows are its count.
+- **Close what will not come back…** offers three answers, Lost,
+  Damaged and Handed out, where the board drew two.
+- **Take from** is not the first boards' choice of a site: the rows
+  "借出与借入 第八版 · Lent and borrowed v8" and "第九版 · v9" draw it
+  as built, and "第十版 · v10" stock held for a confirmed sale.
+- **The value lent** is what is still with the holder at today's pool
+  cost, equipment counted, for a reader with `costs.view`.
+- **The bell** tells whoever may move stock, one notice for each kind;
+  the first check after a deploy tells every record already late, once.
+- **A place's link** is named by the place it shows; "Movements at
+  {place}" is its description (review 31).
+- **The canvas rows "借出与借入 第三版 · v3" to "第十二版 · v12"** draw
+  what building and the reviews settled, each beside what came before.
+  A green note beside a board holds its words as built.
+
+### Known limits, each with its home
+
+- **Take from's places read** reads 508 ms at p95 at large, against
+  300, working the proposal out once for each place, 261 statements. It
+  is a known miss (ADR-082): #882, until 12 December 2026, ceiling 600
+  ms. Its fix is one set-based read, as `orders/ship-from.ts` has, the
+  figures still the proposal's.
+- **The lookup by a lent record's number** reads 230 ms at p95 at
+  large, against 300. The time is the close-match pass over orders,
+  lots and items, not the lent records (review 17); a trigram index was
+  tried and gave nothing. Watch: past 250 ms, skip the close pass when
+  the exact pass finds an exact match.
+- **The plan check explains a close-match probe at 0.6,** not the 0.3
+  the service sets, and so under-reports it (#872).
+- **Lend's on-hand read** reads 162 ms at p95 at large, from stock
+  levels, since the kept counts hold no on-hand figure; the list with
+  the value lent 90 ms. Both inside their budgets.
+- **One hand-over takes from one site** (S35a); goods at two sites need
+  a Move first, or two records. Help says so.
+- **Our own people** is one typed field, a name and a place (#871).
+- **A typed description on a line History names** cannot be corrected;
+  the record is cancelled and raised again.
+- **A partner's See all** opens every status: the list's filter holds
+  one (S60a; #873).
+- **Hand over's table by hand on a phone** runs off the screen (#880).
+- **A lot's trace** reads "Received by 1 partner" where only the
+  organization's own people received it (#881).
+- **Ship back's held refusal** says to choose another lot, which helps
+  only where it is set apart (#878).
+- **An export's audit record keeps the words typed in its search**
+  (#879).
+- **Migration 0106** checks its key and index on `stock_movements` in
+  the migration itself: harmless at production's size, a `NOT VALID`
+  first at real volume.
+- **The late notices wait while the free web service sleeps,** as every
+  hourly job does.
+- **37 of the branch's 56 foreign keys have no index,** all on small
+  tables: listed on #277.
+
+### The reviews
+
+Five reviews on 10 December, at 1bbe8ba7, found 76, with K1 to K29
+checked: two bugs (Ship back proposing a holder's pile, and Edit
+erasing undone steps), and four majors from the panel on this branch's
+screens. They were fixed in two runs, 48 commits, each with a test that
+failed first. The second review and the cloud review, on 11 December,
+read those fixes: the second found 1 must fix (an item held in full
+read as By hand only), 14 should fix and 14 worth considering, the
+cloud review 6, two of them new (C1 and C4). The last prompt fixed
+them, 36 commits. Filed: #871 to #882. Comments went on seven older
+issues: #277, #308, #622, #697, #706, #851 and #873.
+
+### Checked
+
+- **The full verify passed** after the last commit, on its one retry,
+  in 37.6 minutes: the first run stopped at two Linux WebKit specs
+  whose page never passed the app's logo, and which had passed an hour
+  before on the same code. Server 2,026 end-to-end tests, Chromium 852,
+  the coverage specs 52.
+- **The panel walked** `stock` and `lend`, six walkers, every task
+  finished.
+- **Timed at large,** the Mac quiet and both controls level with step
+  21's: step 21's 99 reads within their budgets; after the last fixes,
+  Hand over's proposal 65 ms, Lend's on-hand list 162, the list 90, a
+  partner's page 15, the lookup 230, and Take from's places 508, the
+  known miss.
+- **The cloud review** takes at most 500 files and 8,000 lines, so it
+  read the fixes' range, 145 files, in a throwaway worktree with the
+  generated files as at the review's commit.
+
+### How it was built
+
+The building steps, 2 to 29 and 33 to 41, ran about 15 hours by the
+loop's clock, on Opus and Sonnet by the table in `docs/engineering.md`;
+the large seed, 173.2 minutes, was the maintainer's. Steps 37 to 41
+were added while building: 37 to run the whole suites before the
+reviews, 38, 39 and 41 for what the maintainer's two walks of the built
+screens found (S27a to S34a), and 40 for nine browser tests left behind
+the product since steps 11, 15, 23 and 25, which no step's own checks
+ran. The reviews' fixes ran in three prompts. Twice a
+commit went in before its verify passed, each mended at once; a check
+that refuses it waits for the pull request of S38a.
