@@ -1751,10 +1751,11 @@ async function namedTakes(
     quantity: string;
     other_lot: string | null;
     other_sku: string | null;
+    named_sku: string | null;
   }>(sql`
     select p.line_id, p.lot_id, lt.code as lot_code, p.location_id,
       sum(p.quantity)::numeric(18, 4)::text as quantity,
-      ot.code as other_lot, ov.sku as other_sku
+      ot.code as other_lot, ov.sku as other_sku, nv.sku as named_sku
     from (values ${values}) as p(line_id, lot_id, location_id, quantity)
     left join lent_record_lines l
       on l.id = p.line_id
@@ -1771,13 +1772,32 @@ async function namedTakes(
     left join product_variants ov
       on ov.id = ot.variant_id
       and ov.organization_id = ${org}
-    group by p.line_id, p.lot_id, lt.code, p.location_id, ot.code, ov.sku
+    -- Raise and hand over now names a line by its item: the item named,
+    -- where it is none of the lines (S61a).
+    left join product_variants nv
+      on nv.id = p.line_id
+      and nv.organization_id = ${org}
+    group by p.line_id, p.lot_id, lt.code, p.location_id, ot.code, ov.sku,
+      nv.sku
     order by p.line_id, lt.code, p.location_id
   `);
 
   const takes: Take[] = [];
   for (const pick of rows) {
     const line = lines.find((one) => one.id === pick.line_id);
+    if (!line && now && pick.named_sku) {
+      // No record yet, so none is named (S61a).
+      throw new BadRequestException(
+        t(
+          {
+            id: 'loans.handOver.notAmongLines',
+            defaultMessage:
+              '{sku} is not one of the items you are lending. Remove its lots, or add a line for it.',
+          },
+          { sku: pick.named_sku },
+        ),
+      );
+    }
     if (!line) {
       throw new BadRequestException(
         t(

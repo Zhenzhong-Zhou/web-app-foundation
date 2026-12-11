@@ -779,6 +779,44 @@ describe('Lent records handed over (e2e)', () => {
     ).toEqual([]);
   });
 
+  it('refuses in Raise and hand over now lots chosen for an item not among the lines, naming the item and no record (S61a)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const jar = await item(w.org.agent, 'JAR', true);
+    await receive(w.org.agent, jar, w.shelfA, '6', {
+      code: 'J-1',
+      expiresAt: dayFrom(w.today, 60),
+    });
+
+    const refused = await w.org.agent
+      .post('/v1/lent-records/hand-over-now')
+      .send({
+        partnerId: w.acme,
+        purpose: 'show',
+        expectedBack: dayFrom(w.today, 10),
+        lines: [{ variantId: w.bottle, quantity: '4' }],
+        fromLocationId: w.main,
+        byHand: [
+          {
+            lineId: jar,
+            lotId: await lotIdOf(db, 'J-1'),
+            locationId: w.shelfA,
+            quantity: '4',
+          },
+        ],
+      })
+      .expect(400);
+    expect(message(refused)).toBe(
+      'JAR is not one of the items you are lending. Remove its lots, or add a line for it.',
+    );
+    expect(
+      await db
+        .select({ id: lentRecords.id })
+        .from(lentRecords)
+        .where(eq(lentRecords.organizationId, w.org.organizationId)),
+    ).toEqual([]);
+  });
+
   it('names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)', async () => {
     const w = await world();
     const short = await item(w.org.agent, 'VITC-100');
