@@ -668,6 +668,12 @@ describe('HandOverDialog', () => {
         name: 'Choose the lots by hand',
       }),
     );
+    // The proposal's take as a person types it, never "5.0000" (43's 26).
+    expect(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0402 from Main Site › Shelf 1-A',
+      }),
+    ).toHaveValue('5');
     await user.type(
       within(dialog).getByRole('textbox', {
         name: 'Take VC-0301 from Main Site › Shelf 1-A',
@@ -691,7 +697,7 @@ describe('HandOverDialog', () => {
           lineId: 'line-1',
           lotId: 'lot-402',
           locationId: 'shelf-1a',
-          quantity: '5.0000',
+          quantity: '5',
         },
         {
           lineId: 'line-1',

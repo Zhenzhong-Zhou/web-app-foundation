@@ -45,8 +45,8 @@ import { api, messageFor, withQuery } from '../lib/api';
 import { isZero } from '../lib/decimal';
 import {
   displayQuantity,
+  fieldQuantity,
   formatDay,
-  formatQuantity,
   NO_VALUE,
   SEPARATOR,
   toApiDecimal,
@@ -1009,7 +1009,7 @@ function typedFrom(
     lines.flatMap((line) =>
       line.piles.map((pile) => [
         pileKey(line.lineId, pile),
-        !proposed || isZero(pile.take) ? '' : formatQuantity(pile.take),
+        !proposed || isZero(pile.take) ? '' : fieldQuantity(pile.take),
       ]),
     ),
   );

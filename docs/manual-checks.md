@@ -7516,6 +7516,10 @@ them: one for each of five partners, and one for our own people.
   Put it proposes Main's place not available, never the other
   warehouse's; where Main has none, nothing is proposed and the place
   must be chosen.
+- **MC-4664** *(ADR-099, review 43's 26)* Choose the lots by hand fills
+  in what a person would type. On Hand over… press Choose the lots by
+  hand: each Take box the proposal fills reads "24", as the table read,
+  never "24.0000"; in Français a part reads "2,5".
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10921,3 +10925,5 @@ first.
   its last step (review 61): MC-4662 added.
 - 2026-12-10: ADR-099, Take back's Damaged proposes a place in the
   goods' own warehouse (review 43's 11): MC-4663 added.
+- 2026-12-10: ADR-099, Choose the lots by hand fills in "24", not
+  "24.0000" (review 43's 26): MC-4664 added.

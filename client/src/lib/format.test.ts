@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   displayQuantity,
+  fieldQuantity,
   formatCredit,
   formatDay,
   formatMoney,
@@ -27,6 +28,16 @@ describe('formatDay', () => {
   // Audit rows from before ADR-052 hold the instant, UTC midnight.
   it('reads an old UTC-midnight instant as the same day', () => {
     expect(formatDay('2026-10-10T00:00:00.000Z')).toBe(formatDay('2026-10-10'));
+  });
+});
+
+describe('fieldQuantity', () => {
+  it('drops padding zeros and groups nothing, as a person types it (review 43’s 26)', () => {
+    expect(fieldQuantity('24.0000', 'en')).toBe('24');
+    expect(fieldQuantity('120.0000', 'en')).toBe('120');
+    expect(fieldQuantity('1200', 'en')).toBe('1200');
+    expect(fieldQuantity('2.5000', 'fr-CA')).toBe('2,5');
+    expect(fieldQuantity('1234.5600', 'en')).toBe('1234.56');
   });
 });
 
