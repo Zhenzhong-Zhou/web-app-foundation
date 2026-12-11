@@ -7461,7 +7461,10 @@ them: one for each of five partners, and one for our own people.
   390 px, open a lent record that is Lent: each item is a card, its
   name, then each lot with its chips and Lent, Back, Closed and Still
   with them, each beside its label; nothing scrolls sideways, at Larger
-  text too. A borrowed record: each line a card with Borrowed, Given
+  text too. A screen reader names the cards' list "What is lent", as the
+  table. A record To hand over raised from a lot's page says "Asked for:
+  lot …" on its card, as the table does. A borrowed record: each line a
+  card with Borrowed, Given
   back, Lost or damaged and Still here. From 600 px both are tables as
   before. In 中文 the labels read 借出, 已取回, 已结清, 仍在对方处.
 - **MC-4655** *(ADR-099, review 40)* A record's card under a finger. On
@@ -10999,3 +11002,5 @@ first.
 - 2026-12-11: ADR-099, a lent row's "Take it back on {number} first" in
   every check that names it (second review 12): MC-4621 and MC-4632
   changed.
+- 2026-12-11: ADR-099, a lent record's phone cards are named and say the
+  lot asked for (second review 18): MC-4654 changed.

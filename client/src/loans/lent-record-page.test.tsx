@@ -714,5 +714,27 @@ describe('LentRecordPage on a phone (review 35)', () => {
     expect(
       screen.queryByRole('table', { name: 'What is lent' }),
     ).not.toBeInTheDocument();
+    // The cards are a list named as the table is (2nd 18).
+    expect(card.closest('ul')).toHaveAccessibleName('What is lent');
+  });
+
+  it('says on a card the lot asked for, as the table does, while to hand over (2nd 18)', async () => {
+    renderPage(
+      {
+        ...TO_HAND_OVER,
+        lines: [
+          {
+            ...TO_HAND_OVER.lines[0]!,
+            askedLotId: 'lot-402',
+            askedLotCode: 'VC-0402',
+          },
+        ],
+      },
+      ['stock.view'],
+    );
+
+    const asked = await screen.findByText(/^Asked for: lot/);
+    expect(asked).toHaveTextContent('Asked for: lot VC-0402');
+    expect(asked.closest('li')).toBeInTheDocument();
   });
 });

@@ -773,16 +773,29 @@ function Lines({ record }: { record: LentRecordDetail }) {
 
   const label = (id: keyof typeof LINE_WORDS) =>
     intl.formatMessage(LINE_WORDS[id]);
+  // The table's name, and the cards' on a phone (2nd 18).
+  const named = intl.formatMessage({
+    id: 'loans.lines',
+    defaultMessage: 'What is lent',
+  });
+  // The lot asked for, under its item, while to hand over (S18a).
+  const askedLot = (line: LentRecordDetail['lines'][number]) =>
+    toHandOver &&
+    line.askedLotCode && (
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {intl.formatMessage(
+          {
+            id: 'loans.lend.askedLot',
+            defaultMessage: 'Asked for: lot {lot}',
+          },
+          { lot: <Reference>{line.askedLotCode}</Reference> },
+        )}
+      </Typography>
+    );
   const table = (
     <Paper variant="outlined">
       <TableContainer>
-        <Table
-          size="small"
-          aria-label={intl.formatMessage({
-            id: 'loans.lines',
-            defaultMessage: 'What is lent',
-          })}
-        >
+        <Table size="small" aria-label={named}>
           <TableHead>
             <TableRow>
               <TableCell>
@@ -850,20 +863,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
                 <TableRow key={line.id}>
                   <TableCell>
                     <ItemCell line={line} />
-                    {toHandOver && line.askedLotCode && (
-                      <Typography
-                        variant="body2"
-                        sx={{ color: 'text.secondary' }}
-                      >
-                        {intl.formatMessage(
-                          {
-                            id: 'loans.lend.askedLot',
-                            defaultMessage: 'Asked for: lot {lot}',
-                          },
-                          { lot: <Reference>{line.askedLotCode}</Reference> },
-                        )}
-                      </Typography>
-                    )}
+                    {askedLot(line)}
                   </TableCell>
                   <TableCell align="right">
                     {displayQuantity(line.quantity)}
@@ -909,7 +909,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
   // with them is never off the screen (review 35).
   const cards = (
     <Paper variant="outlined">
-      <Stack component="ul" sx={{ m: 0, p: 0 }}>
+      <Stack component="ul" aria-label={named} sx={{ m: 0, p: 0 }}>
         {record.lines.map((line) => (
           <Box
             component="li"
@@ -924,6 +924,7 @@ function Lines({ record }: { record: LentRecordDetail }) {
               <Typography>
                 <ItemCell line={line} />
               </Typography>
+              {askedLot(line)}
               {toHandOver || cancelled || !line.lots.length ? (
                 <>
                   <CardLine label={label('quantity')}>
