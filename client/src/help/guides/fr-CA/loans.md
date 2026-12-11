@@ -102,7 +102,7 @@ Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et empr
 - **Commencer le suivi par lot…** met aussi les marchandises prêtées dans le lot, en nommant chaque bon, qui nomme ensuite le lot.
 - **Tracer le lot** trouve qui détient un lot prêté, avec la personne-ressource de son bon. Voir [Tracer un lot](/lots#trace).
 - **Partenaires** refuse de retirer un partenaire qui détient encore des marchandises prêtées ou dont les marchandises sont encore ici, en nommant les bons.
-- La page d’un partenaire liste, sous **Prêts et emprunts**, les bons **Prêtés à ce partenaire** et **Empruntés à ce partenaire**, les plus en retard d’abord, cinq de chaque; **Tout voir dans Prêts et emprunts** ouvre la liste pour ce seul partenaire, et la puce sous ses filtres le retire.
+- La page d’un partenaire liste, sous **Prêts et emprunts**, les bons **Prêtés à ce partenaire**, ceux encore **À remettre** après eux, et **Empruntés à ce partenaire**, les plus en retard d’abord, cinq de chaque; **Tout voir dans Prêts et emprunts** ouvre la liste pour ce seul partenaire, et la puce sous ses filtres le retire.
 
 ## Les mots que vous croiserez {#words}
 

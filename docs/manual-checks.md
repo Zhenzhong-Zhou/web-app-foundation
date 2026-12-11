@@ -7202,8 +7202,11 @@ them: one for each of five partners, and one for our own people.
   top: Northside's page again. Open Pacific Extracts: Borrowed from them
   · 1, BW-000001 with 5 days late, and its See all opens the Borrowed
   tab with Borrowed chosen and the chip "From: Pacific Extracts". Open
-  Harbour Health, whose record is still to hand over, and Kitsilano
-  Wellness Studio, whose record is closed: no section on either. As a
+  Harbour Health, whose record is still to hand over: Lent to them · 1,
+  its card with its To hand over chip, and See all opens the list for
+  Harbour Health with All chosen (review 22). Open Kitsilano Wellness
+  Studio, whose record is closed: no section. At 1440 px a card is at
+  most about 480 px wide, each value near its label (K19). As a
   member whose role sees partners and not stock: no section on any. In
   Français: Prêts et emprunts, Prêtés à ce partenaire, Empruntés à ce
   partenaire, Tout voir dans Prêts et emprunts; in 中文: 借出与借入,
@@ -10809,3 +10812,6 @@ first.
   MC-4653 added.
 - 2026-12-10: ADR-099, a place's link named by the words it shows, and
   described "Movements at …" (review 31, K28): MC-4638 changed.
+- 2026-12-10: ADR-099, a partner's page lists a record still To hand
+  over, and its cards are at most 480 px wide (review 22, K19): MC-4634
+  changed.

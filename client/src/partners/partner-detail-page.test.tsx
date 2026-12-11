@@ -75,6 +75,11 @@ describe('PartnerDetailPage', () => {
   });
 });
 
+/** A record raised for this partner, still To hand over. */
+function waiting(): LentRecordSummary {
+  return { ...lentTo(9, null), status: 'to_hand_over' };
+}
+
 /** A record lent to this partner, `days` late, or due in -`days` days. */
 function lentTo(index: number, daysLate: number | null): LentRecordSummary {
   return {
@@ -124,16 +129,17 @@ function records(
   lent: LentRecordSummary[],
   lentCount: number,
   borrowed: BorrowedRecordSummary[],
+  toHandOver: LentRecordSummary[] = [],
 ) {
   const asked: URL[] = [];
   const lentCounts: LentRecordCounts = {
     late: 0,
     soon: 0,
-    toHandOver: 0,
+    toHandOver: toHandOver.length,
     lent: lentCount,
     closed: 0,
     cancelled: 0,
-    all: lentCount,
+    all: lentCount + toHandOver.length,
   };
   const borrowedCounts: BorrowedRecordCounts = {
     late: 0,
@@ -145,10 +151,12 @@ function records(
   };
   server.use(
     http.get('/api/v1/lent-records', ({ request }) => {
-      asked.push(new URL(request.url));
+      const url = new URL(request.url);
+      asked.push(url);
+      const waiting = url.searchParams.get('status') === 'to_hand_over';
       return HttpResponse.json({
-        entries: lent,
-        nextCursor: lent.length < lentCount ? 'more' : null,
+        entries: waiting ? toHandOver : lent,
+        nextCursor: !waiting && lent.length < lentCount ? 'more' : null,
         counts: lentCounts,
       });
     }),
@@ -264,6 +272,40 @@ describe('PartnerDetailPage, Lent and borrowed', () => {
     expect(
       screen.queryByRole('heading', { name: /^Borrowed from them/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('lists a record still To hand over after those lent, with its chip, counted in the heading (review 22, K19)', async () => {
+    records([lentTo(1, null)], 1, [], [waiting()]);
+    renderPage(PARTNER, ['partners.view', 'stock.view']);
+
+    const group = (
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Lent to them · 2',
+      })
+    ).closest('div')!;
+    await within(group).findByRole('link', { name: 'LN-000019' });
+    expect(
+      within(group)
+        .getAllByRole('link', { name: /^LN-/ })
+        .map((link) => link.textContent),
+    ).toEqual(['LN-000011', 'LN-000019']);
+    expect(within(group).getByText('To hand over')).toBeVisible();
+  });
+
+  it('shows the section for a record still To hand over alone (review 22)', async () => {
+    records([], 0, [], [waiting()]);
+    renderPage(PARTNER, ['partners.view', 'stock.view']);
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Lent to them · 1',
+      }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole('link', { name: 'LN-000019' }),
+    ).toBeVisible();
   });
 
   it('shows no section while the partner holds nothing of ours and nothing of theirs is here (S22a)', async () => {

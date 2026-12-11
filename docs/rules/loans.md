@@ -846,16 +846,20 @@ kept is in the [README](README.md).
 - **A partner's page lists what it holds of ours and what of theirs is
   here,** in a section Lent and borrowed before Price lists, for
   whoever may see stock. Lent to them, the records Lent held by this
-  partner, and Borrowed from them, the records Borrowed from it, each
+  partner, then those raised for it and still To hand over, each with
+  its chip, and Borrowed from them, the records Borrowed from it, each
   shown only with a record, and with neither, no section. Each lists
   its first five in the list's order, the longest late first, each row
   the list's own card; its heading counts them all, by the list's own
   count, so See all in Lent and borrowed, which opens that tab filtered
   to this partner and that status, shows as many rows, and Back returns
-  to the page.
+  to the page. With records To hand over, See all opens the partner's
+  records whatever their status.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists a record still To hand over after those lent, with its chip, counted in the heading (review 22, K19)" ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "shows the section for a record still To hand over alone (review 22)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section while the partner holds nothing of ours and nothing of theirs is here (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section, and asks for none, without stock.view (S22a)" ·
   [test](../../client/e2e/lent-and-borrowed.spec.ts) "a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)" ·
