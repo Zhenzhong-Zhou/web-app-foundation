@@ -15,9 +15,14 @@ file is kept is in the [README](README.md).
   item and Made at are required; components are issued to Made at and the
   output is received there. The quantity takes up to four decimal places.
   Nothing moves until the run is released. Made at offers only an active
-  place that can hold stock, each written as its path.
+  place that can hold stock, each written as its path. A place that
+  stands for whoever holds goods lent is never offered, and is refused
+  in words that send the person to the lent record.
   [ADR-030](../adr/0030-who-supplies-a-component-is-a-property-of-the-run.md#decision--the-manufacturers-facility-is-a-site-in-the-locations-tree-with-locationspartner_id-marking-it-as-theirs) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "creates a draft" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
+  [test](../../client/src/production/create-run-dialog.test.tsx) "offers only active places of our own that hold stock, each as its path" ·
   [test](../../server/test/production-orders.e2e-spec.ts) "refuses what planning refuses, and another organization’s recipe" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#plan-a-run-plan) ·
@@ -139,9 +144,14 @@ file is kept is in the [README](README.md).
   name its own.** A place marked not for use, such as retention or
   quarantine, is refused, and the dialog does not offer one; it offers
   only an active place that can hold stock, each written as its path.
+  A place that stands for whoever holds goods lent is never offered, and
+  is refused in its own words, before the rule for a place not for use.
   [ADR-032](../adr/0032-production-runs.md#decision--the-picking-source-is-on-the-line-not-the-run) ·
   [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/production-orders.e2e-spec.ts) "honours a per-line source override" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
+  [test](../../client/src/production/release-run-dialog.test.tsx) "offers only active, available places of our own that hold stock, each as its path" ·
   partly tested ·
   [Help](../../client/src/help/guides/en/production.md#release-a-run-release) ·
   MC-205 · MC-R107
