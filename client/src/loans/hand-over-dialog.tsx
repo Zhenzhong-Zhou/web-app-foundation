@@ -280,9 +280,10 @@ export function HandOverDialog({
       };
   const plan =
     data?.handOver.fromLocationId === fromLocationId ? data.handOver : null;
-  // A place by hand only opens Choose the lots by hand at once (S32a).
+  // A place by hand only opens Choose the lots by hand at once (S32a),
+  // every field empty: the dialog never chooses there (K27).
   const picking =
-    byHand ?? (fromByHandOnly && plan ? typedFrom(plan.lines) : null);
+    byHand ?? (fromByHandOnly && plan ? typedFrom(plan.lines, false) : null);
   // Lines confirmed sales leave short, proposed: Hand over stays off (K31).
   const heldLines = picking
     ? []
@@ -988,14 +989,18 @@ const pileFieldId = (key: string) => `hand-over-${key.replace(/\s+/g, '-')}`;
 
 /**
  * What Choose the lots by hand starts with: each pile's take as the
- * proposal gives it, as typed, an empty field where it takes none.
+ * proposal gives it, as typed, an empty field where it takes none; at a
+ * place by hand only, `proposed` false, every field empty (K27).
  */
-function typedFrom(lines: HandOverPlanLine[]): Record<string, string> {
+function typedFrom(
+  lines: HandOverPlanLine[],
+  proposed = true,
+): Record<string, string> {
   return Object.fromEntries(
     lines.flatMap((line) =>
       line.piles.map((pile) => [
         pileKey(line.lineId, pile),
-        isZero(pile.take) ? '' : formatQuantity(pile.take),
+        !proposed || isZero(pile.take) ? '' : formatQuantity(pile.take),
       ]),
     ),
   );

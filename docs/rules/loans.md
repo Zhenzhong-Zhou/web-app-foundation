@@ -200,7 +200,8 @@ kept is in the [README](README.md).
   its lots expired or not lasting until the day back, or the place not
   available, its figure what Choose the lots by hand lists there; the
   dialog never chooses one, and choosing one opens Choose the lots by
-  hand at once. Never a holder's place. The first place the lots are
+  hand at once, every field empty, nothing filled in for the person.
+  Never a holder's place. The first place the lots are
   proposed from is chosen as the dialog opens; with places by hand
   alone none is, and one grey line says no lot can be proposed. Only
   where no place of our own holds any of the record does the dialog
@@ -222,6 +223,7 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/take-from.test.ts) "starts at the first listed, never at one the goods leave by hand only, and with those alone at none" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, the whole site, then By hand only, and says first what is listed" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens every Take field empty at a place by hand only, though the proposal would take some there: nothing is filled in for the person (review 30, K27)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "with places by hand only alone, chooses none, says why in grey, with no grey bars and Hand over off (S32a)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "with no place holding any, says so, with no list, no grey bars and Hand over off, though there are two sites (K2)" ·
   [test](../../client/e2e/lent-records.spec.ts) "Take from lists what holds the goods: from Lent and borrowed, Hand over opens with the place that hands over the most chosen and its lots proposed, each place with its figures (S27a)" ·

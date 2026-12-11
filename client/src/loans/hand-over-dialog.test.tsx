@@ -408,6 +408,45 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
     });
   });
 
+  it('opens every Take field empty at a place by hand only, though the proposal would take some there: nothing is filled in for the person (review 30, K27)', async () => {
+    const user = userEvent.setup();
+    withTree();
+    // At Quarantine, not available: 3 of VC-0402, not expired, which the
+    // proposal would take there.
+    const atQuarantine: LentRecordHandOver = {
+      ...SHORT,
+      lines: [
+        {
+          ...SHORT.lines[0]!,
+          piles: [
+            pile({
+              locationId: 'quarantine',
+              locationName: 'Quarantine',
+              onHand: '3.0000',
+              take: '3.0000',
+            }),
+          ],
+          shortBy: '9.0000',
+          lasting: '3.0000',
+          expiresBeforeDue: null,
+        },
+      ],
+    };
+    renderDialog(atQuarantine, [], NESTED);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('combobox', { name: 'Take from' }),
+    );
+    await user.click(await screen.findByRole('option', { name: /Quarantine/ }));
+
+    expect(
+      await within(dialog).findByRole('textbox', {
+        name: 'Take VC-0402 from Main Site › Quarantine',
+      }),
+    ).toHaveValue('');
+  });
+
   it('with places by hand only alone, chooses none, says why in grey, with no grey bars and Hand over off (S32a)', async () => {
     withTree();
     renderDialog(

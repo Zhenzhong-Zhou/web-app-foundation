@@ -7354,7 +7354,8 @@ them: one for each of five partners, and one for our own people.
   can be proposed for this record. Choose a place and pick the lots by
   hand.", no grey bars, Hand over off. Open Take from: under By hand
   only, the place with "{item} 3, by hand only"; choose it: Choose the
-  lots by hand opens at once, the lot with its Expired chip; type 2: one
+  lots by hand opens at once, every Take field empty (K27), the lot with
+  its Expired chip; type 2: one
   amber line, "{lot} has expired. Hand it over only if that is
   intended, such as for display." (Français « {lot} est expiré. Ne le
   remettez que si c’est voulu, par exemple pour l’exposition. »; 中文
@@ -10894,3 +10895,5 @@ first.
   field's label (review 27, K24): MC-4660 added.
 - 2026-12-10: ADR-099, a heading in Take from and the Location filters
   is never an option (review 29, K26): MC-4661 added.
+- 2026-12-10: ADR-099, a place by hand only opens every Take field empty
+  (review 30, K27): MC-4644 changed.
