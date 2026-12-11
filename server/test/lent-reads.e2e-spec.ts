@@ -495,7 +495,7 @@ describe('Lent records read (e2e)', () => {
     expect(JSON.stringify(audits[0].payload)).toContain(dayFrom(w.today, 5));
   });
 
-  it('warns, in the preview and the save, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads; an expired lot and a lot whose day is the new day get none (S12a)', async () => {
+  it('warns, in the preview, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads, and the save answers nothing; an expired lot and a lot whose day is the new day get none (S12a, review 58)', async () => {
     const w = await world();
     for (const code of ['SOON', 'ON-DAY', 'GONE']) {
       await receive(w.org.agent, w.bottle, w.main, '2', {

@@ -26,10 +26,11 @@ import { recordLots } from './record-lots';
 /**
  * Move the day… (ADR-099, R6, E8; S12a): a lent record's day expected
  * back, moved with a reason, each move kept for its History and counted
- * on the list. Its preview and its save warn of each lot still with the
- * holder that is not expired and expires before the new day, by the test
- * Hand over's proposal reads (expiresBeforeDue); a warning, never a
- * refusal, since the goods are already out.
+ * on the list. Its preview warns of each lot still with the holder that
+ * is not expired and expires before the new day, by the test Hand over's
+ * proposal reads (expiresBeforeDue); a warning, never a refusal, since the
+ * goods are already out. The save keeps the day and answers nothing
+ * (review 58): the page reads the record again.
  */
 @Injectable()
 export class MoveDayService {

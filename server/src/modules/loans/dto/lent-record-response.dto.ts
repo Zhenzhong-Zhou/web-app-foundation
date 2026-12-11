@@ -511,7 +511,7 @@ export class MoveDayWarning {
   stillWithThem!: string;
 }
 
-/** Move the day…'s preview and save (R6, S12a): the day, and each warning. */
+/** Move the day…'s preview (R6, S12a): the day, and each warning. */
 export class LentRecordMoveDay {
   /** YYYY-MM-DD: the day the lots are held to. */
   expectedBack!: string;

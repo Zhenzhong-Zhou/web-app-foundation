@@ -560,10 +560,12 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-reads.e2e-spec.ts) "moves the day with its reason, kept in History and counted, late cleared, the day before in the audit and the reason out of it; a record not lent, a day before today and the same day refused, nothing written (R6, E8)"
 - **Move the day warns, never refuses,** for each lot still with the
   holder that is not expired and expires before the new day, by the
-  test Hand over's proposal reads, in its preview and its save. A lot
-  already expired, and one whose day is the new day, get none.
+  test Hand over's proposal reads, in its preview, as the new day is
+  chosen; the save keeps the day and answers nothing, the page reading
+  the record again. A lot already expired, and one whose day is the new
+  day, get none.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
-  [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview and the save, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads; an expired lot and a lot whose day is the new day get none (S12a)"
+  [test](../../server/test/lent-reads.e2e-spec.ts) "warns, in the preview, of each lot still with the holder that is not expired and expires before the new day, by the test Hand over reads, and the save answers nothing; an expired lot and a lot whose day is the new day get none (S12a, review 58)"
 - **Move the day… shows the warning as one amber line a lot** as soon
   as the new day is chosen, and still saves; a day already past, the day
   it has and why missing are refused at their fields, nothing sent.
