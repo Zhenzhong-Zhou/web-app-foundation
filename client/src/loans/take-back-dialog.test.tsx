@@ -80,6 +80,55 @@ function renderDialog(onTakenBack = vi.fn(async () => {})) {
 }
 
 describe('TakeBackDialog', () => {
+  it('proposes for Damaged a place not available at the site the goods left from, never another warehouse’s (review 43’s 11)', async () => {
+    const user = userEvent.setup();
+    // Richmond's quarantine first in the list, as a list sorted by name
+    // would put it.
+    server.use(
+      http.get('/api/v1/locations', () =>
+        HttpResponse.json([
+          {
+            ...LOCATIONS[0]!,
+            id: 'richmond',
+            name: 'Richmond',
+            code: 'RICH',
+          },
+          place({
+            id: 'richmond-quarantine',
+            name: 'Cold quarantine',
+            parentId: 'richmond',
+            isAvailable: false,
+          }),
+          ...PLACES,
+        ]),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter>
+        <TakeBackDialog
+          record={RECORD}
+          onClose={() => {}}
+          onTakenBack={vi.fn(async () => {})}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Take back · LN-000012',
+    });
+    await vi.waitFor(() =>
+      expect(
+        within(dialog).getAllByRole('combobox', { name: 'Put it' })[0],
+      ).toHaveTextContent('Main Site › Shelf 1-A'),
+    );
+    const [damaged] = within(dialog).getAllByRole('radio', { name: 'Damaged' });
+    await user.click(damaged!);
+    expect(
+      within(dialog).getAllByRole('combobox', { name: 'Put it' })[0],
+    ).toHaveTextContent('Main Site › Quarantine (not available)');
+  });
+
   it('opens on the first quantity, a row for each lot still with them; more than is with them refused at its field, and Damaged with nothing said, nothing sent (R4; the table’s rows 10 and 12)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

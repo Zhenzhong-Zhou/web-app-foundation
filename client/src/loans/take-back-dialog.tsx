@@ -24,6 +24,7 @@ import { displayQuantity } from '../lib/format';
 import { type FieldMessages, useFormCheck } from '../lib/use-form-check';
 import { useLocations } from '../lib/use-locations';
 import { useSubmit } from '../lib/use-submit';
+import { placesAbove } from '../locations/places-shown';
 import { leavesOf } from '../locations/tree';
 import { isMore, readQuantity } from '../supplier-returns/raise-body';
 import { rem } from '../theme/rem';
@@ -50,17 +51,25 @@ const fieldId = (row: WithThemRow, field: 'quantity' | 'place' | 'note') =>
 
 /**
  * Where a row's goods are proposed to go (v1's record board): Damaged to
- * the first place not available, so it cannot be shipped by mistake; Good
- * to the place the goods were taken from where stock can sit there, else
- * the one place available. None where neither is plain.
+ * the first place not available, so it cannot be shipped by mistake, at
+ * the site the goods were taken from, never another warehouse's (review
+ * 43's 11); Good to the place the goods were taken from where stock can
+ * sit there, else the one place available. None where neither is plain.
  */
 function proposedPlace(
   condition: TakeBackCondition,
   places: Location[],
   from: string | null,
+  above: (id: string) => string[],
 ): string {
   if (condition === 'damaged') {
-    return places.find((place) => !place.isAvailable)?.id ?? '';
+    const siteOf = (id: string) => above(id).at(-1) ?? id;
+    const site = from && siteOf(from);
+    return (
+      places.find(
+        (place) => !place.isAvailable && (!site || siteOf(place.id) === site),
+      )?.id ?? ''
+    );
   }
   const available = places.filter((place) => place.isAvailable);
   if (from && available.some((place) => place.id === from)) return from;
@@ -97,6 +106,7 @@ export function TakeBackDialog({
     [locations],
   );
   const pathOf = useMemo(() => placePaths(locations), [locations]);
+  const above = useMemo(() => placesAbove(locations), [locations]);
   const rows = useMemo(() => rowsWithThem(record), [record]);
   const [typed, setTyped] = useState<Record<number, Typed>>({});
 
@@ -141,7 +151,7 @@ export function TakeBackDialog({
     const value = valueOf(row);
     return (
       value.place ??
-      proposedPlace(value.condition, places, record.fromLocationId)
+      proposedPlace(value.condition, places, record.fromLocationId, above)
     );
   };
 

@@ -335,12 +335,14 @@ kept is in the [README](README.md).
   lot still with the holder: more than is still with them is refused at
   its quantity, saying how many are, as are a place not chosen and
   Damaged with nothing said of what is wrong. Damaged proposes the first
-  place not available, so it cannot be shipped by mistake; Good the place
+  place not available at the site the goods were taken from, never
+  another warehouse's, so it cannot be shipped by mistake; Good the place
   the goods were taken from, or the one place available. A row left
   empty stays with them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../client/src/loans/take-back-dialog.test.tsx) "opens on the first quantity, a row for each lot still with them; more than is with them refused at its field, and Damaged with nothing said, nothing sent (R4; the table’s rows 10 and 12)" ·
-  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes the shelf for Good and the place not available for Damaged, and sends each row typed, the rest left with them (R4, E1; the table’s row 11)"
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes the shelf for Good and the place not available for Damaged, and sends each row typed, the rest left with them (R4, E1; the table’s row 11)" ·
+  [test](../../client/src/loans/take-back-dialog.test.tsx) "proposes for Damaged a place not available at the site the goods left from, never another warehouse’s (review 43’s 11)"
 - **The record is locked before each save,** so two take-backs sent at
   once never take back the same unit twice: the second reads what the
   first left.

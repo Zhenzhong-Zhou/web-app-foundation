@@ -7510,6 +7510,12 @@ them: one for each of five partners, and one for our own people.
   refused "BW-… is closed: nothing of it is still here. Undo its last
   step to change it." In 中文 "BW-… 已结清，没有仍在我方的货。要改动，请先撤回它的最后一步。";
   in Français « … Annulez sa dernière étape pour le modifier. »
+- **MC-4663** *(ADR-099, review 43's 11)* Damaged stays in its warehouse.
+  As the demo Owner, with two warehouses each holding a place not
+  available, Take back… on a record lent from Main and choose Damaged:
+  Put it proposes Main's place not available, never the other
+  warehouse's; where Main has none, nothing is proposed and the place
+  must be chosen.
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10913,3 +10919,5 @@ first.
   a link (review 37): Stock's lent rows' checks changed.
 - 2026-12-10: ADR-099, a closed borrowed record's refusal says to undo
   its last step (review 61): MC-4662 added.
+- 2026-12-10: ADR-099, Take back's Damaged proposes a place in the
+  goods' own warehouse (review 43's 11): MC-4663 added.
