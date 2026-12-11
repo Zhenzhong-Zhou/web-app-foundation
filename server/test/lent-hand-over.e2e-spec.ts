@@ -1029,6 +1029,30 @@ describe('Lent records handed over (e2e)', () => {
       .expect(204);
   });
 
+  it('lists orders confirmed at the same moment as the holds share them out, the later id first (2nd, ordersShort’s tie-break)', async () => {
+    const w = await world();
+    await receive(w.org.agent, w.stand, w.shelfA, '10');
+    const customer = await createPartner(w.org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const first = await order(w.org.agent, 'sale', customer, w.stand, '5');
+    const second = await order(w.org.agent, 'sale', customer, w.stand, '5');
+    // Confirmed at the same moment: the holds then share out by id.
+    await db.execute(sql`
+      update orders set confirmed_at = '2026-12-01T18:00:00Z'
+      where id in (${first.id}::uuid, ${second.id}::uuid)
+    `);
+    const record = await raise(w, [{ variantId: w.stand, quantity: '10' }]);
+
+    const [line] = (await plan(w.org, record.id, w.main)).lines;
+    const later = first.id > second.id ? first : second;
+    const earlier = later === first ? second : first;
+    expect(line.heldForSales?.orders).toEqual([
+      { id: later.id, number: later.number },
+      { id: earlier.id, number: earlier.number },
+    ]);
+  });
+
   it('names each held line’s own orders, read for every line at once (C4)', async () => {
     const w = await world();
     const banner = await item(w.org.agent, 'BANNER');

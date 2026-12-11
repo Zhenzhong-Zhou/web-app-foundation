@@ -349,7 +349,9 @@ export async function ordersShortOf(
     )}) as g(key, variant_id, gap)
     join held s on s.variant_id = g.variant_id and s.after < g.gap
     group by g.key, s.id, s.number, s.confirmed_at
-    order by g.key, s.confirmed_at desc
+    -- The latest first, as the holds share out earliest first by when
+    -- confirmed, then by order (holdsSql), so a tie reads the same way.
+    order by g.key, s.confirmed_at desc, s.id desc
   `);
   for (const row of rows) {
     const orders = short.get(row.key) ?? [];
