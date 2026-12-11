@@ -31,6 +31,7 @@ import {
   customRole,
   registerOrganization,
 } from './utils/fixtures';
+import { lendToHolder } from './utils/holders';
 import { resetDatabase } from './utils/reset-db';
 import {
   confirmedPurchase,
@@ -1049,6 +1050,46 @@ describe('Supplier returns shipped back (e2e)', () => {
         ],
         // Expired, no sale can pick it: nothing, and no line.
         ['ELD-S5', []],
+      ]);
+    });
+
+    it('never takes goods lent, at the place that stands for their holder, as set apart for a return (2nd 11; ADR-099, review 47)', async () => {
+      const w = await world('alpha');
+      await w.org.agent
+        .post('/v1/stock/movements')
+        .send({
+          variantId: w.syrup,
+          toLocationId: w.main,
+          quantity: '22',
+          reason: 'receipt',
+          recipientPartnerId: w.supplier,
+          lot: { code: 'ELD-L1' },
+        })
+        .expect(201);
+      const lotId = await lotOf(w, 'ELD-L1');
+      // 4 of it lent out: with the customer, not available, and not set
+      // apart, so no part of what this return has lost to a sale.
+      await lendToHolder(app, w.org, {
+        variantId: w.syrup,
+        fromLocationId: w.main,
+        quantity: '4',
+        partnerId: w.customer,
+        lotId,
+      });
+      const sr = await raised(w, {
+        partnerId: w.supplier,
+        lines: [
+          {
+            variantId: w.syrup,
+            reason: 'damaged',
+            answerWanted: 'replace',
+            lots: [{ lotId, quantity: '4' }],
+          },
+        ],
+      });
+
+      expect(saidOf((await read(w, sr.id)).lines[0])).toEqual([
+        ['ELD-L1', 'Main', '4.0000'],
       ]);
     });
 

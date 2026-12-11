@@ -328,16 +328,20 @@ document follows, a label in each language and a value once, is
   lose to a sale,** so the line goes once its goods are set apart. For
   each lot, or the item where it has no lots, it is the smallest of what
   this return holds; what all the open returns hold of it together, less
-  what sits at places not available, never below zero; and what is
+  what is set apart at places not available, never below zero, goods
+  lent to another party at the place that stands for them not counted
+  as set apart; and what is
   usable at places marked available, by the usable rule: not expired,
   and none of what a released run at that place was issued. The open
   returns are
   counted together, so two never each count the same stock set apart as
-  their own. An item without lots cannot say whose stock a place not
-  available holds, so all of it counts as set apart for its open returns.
+  their own. An item without lots cannot say whose stock a place where
+  goods are set apart holds, so all of it counts as set apart for its
+  open returns.
   Each place's line says what could go from there, at most that figure.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "says the smallest of what it holds, what the open returns hold less what is set apart, and what sits available and not expired, lot by lot" ·
+  [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "never takes goods lent, at the place that stands for their holder, as set apart for a return (2nd 11; ADR-099, review 47)" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "takes all of an item without lots at places not available as set apart for its open returns" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "counts none of what a released run was issued at a place as could still be picked, by the usable rule" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "ships back from the shelves proposed, places not available first, stock falling, Returned rising and Received staying" ·
