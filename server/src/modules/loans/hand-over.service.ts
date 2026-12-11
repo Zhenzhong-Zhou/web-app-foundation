@@ -970,6 +970,7 @@ async function proposalOf(
         : null;
       const picked = await placedLotCandidates(tx, {
         ...from,
+        today,
         quantity: asked?.lot.rest ?? quantity,
         ...(line.askedLotId && { exceptLotId: line.askedLotId }),
         // None once the day has passed: every lot not expired lasts.

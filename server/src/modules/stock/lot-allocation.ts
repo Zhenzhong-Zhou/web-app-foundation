@@ -92,6 +92,12 @@ export interface CandidateQuery extends PickFrom {
    * (ADR-099, S18a), the rest of its line from the other lots.
    */
   exceptLotId?: string;
+  /**
+   * The organization's today, where the caller has it: a lent record's
+   * proposal at each of Take from's places reads it once, never a place
+   * (review 50, 2nd 29). Left out, it is read here.
+   */
+  today?: string;
 }
 
 /**
@@ -176,7 +182,10 @@ async function candidatesOf(
   tx: Tx,
   query: CandidateQuery,
 ): Promise<Picked<{ row: LotCandidate; locationId: string; short: boolean }>> {
-  const scope = candidateScope(query, await todayOf(tx, query.organizationId));
+  const scope = candidateScope(
+    query,
+    query.today ?? (await todayOf(tx, query.organizationId)),
+  );
   // Those taken first, then the short-dated, then the expired: each
   // listed so it is seen, neither taken (ADR-097, R1, 2a).
   const order = sql`expired asc, short_dated asc, preferred desc, expires_at asc nulls last, created_at asc, lot_id asc, place_order asc`;
