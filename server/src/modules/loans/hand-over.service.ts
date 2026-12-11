@@ -905,11 +905,20 @@ async function proposalOf(
   lines: Line[],
   fromLocationId: string,
   expectedBack: string,
+  /** What every place's proposal shares, worked out once (review 50). */
+  given?: Proposing,
 ): Promise<Proposed[]> {
-  const today = await todayOf(tx, organizationId);
-  const days = await daysToDue(tx, today, expectedBack);
-  const held = await heldForSales(tx, organizationId, today, lines);
+  const { today, days, held } =
+    given ?? (await proposing(tx, organizationId, lines, expectedBack));
   const proposed: Proposed[] = [];
+  // Two quantities a line adds, each added by Postgres in one statement
+  // for every line at the end (ADR-025), never a round trip a line.
+  const added: {
+    line: number;
+    part: 'shortBy' | 'lasting';
+    a: string;
+    b: string;
+  }[] = [];
 
   for (const line of lines) {
     // No more of an item than can go past what confirmed sales hold
@@ -959,9 +968,9 @@ async function proposalOf(
             asked: false,
           })),
         ],
-        shortBy: await withHeld(tx, hold, picked.shortBy),
+        shortBy: withHeld(added, proposed.length, hold, picked.shortBy),
         lasting: asked
-          ? await sum(tx, asked.taken, picked.usable)
+          ? later(added, proposed.length, 'lasting', asked.taken, picked.usable)
           : picked.usable,
         expiresBeforeDue: picked.shortDated,
         expired: picked.expired,
@@ -999,7 +1008,7 @@ async function proposalOf(
           asked: false,
           ...pile,
         })),
-        shortBy: await withHeld(tx, hold, shortBy),
+        shortBy: withHeld(added, proposed.length, hold, shortBy),
         lasting: null,
         expiresBeforeDue: null,
         expired: null,
@@ -1008,7 +1017,64 @@ async function proposalOf(
       });
     }
   }
+
+  if (added.length) {
+    const { rows } = await tx.execute<{ total: string }>(sql`
+      select (v.a + v.b)::numeric(18, 4)::text as total
+      from (values ${sql.join(
+        added.map(
+          (sum, index) =>
+            sql`(${index}::int, ${sum.a}::numeric, ${sum.b}::numeric)`,
+        ),
+        sql`, `,
+      )}) as v(i, a, b)
+      order by v.i
+    `);
+    added.forEach((sum, index) => {
+      proposed[sum.line][sum.part] = rows[index].total;
+    });
+  }
   return proposed;
+}
+
+/**
+ * What a proposal at any place shares (review 50): the organization's
+ * today, the days to the day expected back, and what confirmed sales leave
+ * short, worked out once for Take from's every place.
+ */
+interface Proposing {
+  today: string;
+  days: number;
+  held: Map<string, Hold>;
+}
+
+async function proposing(
+  tx: Transaction,
+  organizationId: string,
+  lines: Line[],
+  expectedBack: string,
+): Promise<Proposing> {
+  const today = await todayOf(tx, organizationId);
+  return {
+    today,
+    days: await daysToDue(tx, today, expectedBack),
+    held: await heldForSales(tx, organizationId, today, lines),
+  };
+}
+
+/**
+ * A sum the proposal's last statement adds: `a` for now, so the line is
+ * whole until then.
+ */
+function later(
+  added: { line: number; part: 'shortBy' | 'lasting'; a: string; b: string }[],
+  line: number,
+  part: 'shortBy' | 'lasting',
+  a: string,
+  b: string,
+): string {
+  added.push({ line, part, a, b });
+  return a;
 }
 
 /** A line confirmed sales leave short: what can go, and of whom. */
@@ -1078,14 +1144,18 @@ async function heldForSales(
   return held;
 }
 
-/** What the proposal lacks, with what the holds leave short added. */
-async function withHeld(
-  tx: Transaction,
+/**
+ * What the proposal lacks, with what the holds leave short added, by the
+ * proposal's last statement.
+ */
+function withHeld(
+  added: { line: number; part: 'shortBy' | 'lasting'; a: string; b: string }[],
+  line: number,
   hold: Hold | null,
   shortBy: string | null,
-): Promise<string | null> {
+): string | null {
   if (!hold) return shortBy;
-  return shortBy ? sum(tx, hold.gap, shortBy) : hold.gap;
+  return shortBy ? later(added, line, 'shortBy', hold.gap, shortBy) : hold.gap;
 }
 
 /** A hold as the proposal says it, for the line before the button. */
@@ -1308,6 +1378,7 @@ async function placesFor(
   `);
 
   const rows: SQL[] = [];
+  const shared = await proposing(tx, organizationId, lines, expectedBack);
   for (const candidate of candidates) {
     const proposed = await proposalOf(
       tx,
@@ -1315,6 +1386,7 @@ async function placesFor(
       lines,
       candidate.location_id,
       expectedBack,
+      shared,
     );
     if (!proposed.some(({ piles }) => piles.length)) continue;
     proposed.forEach(({ line, shortBy, piles }, order) => {
@@ -1459,14 +1531,6 @@ function placesLines(lines: Line[]): HandOverPlaces['lines'] {
     sku: line.sku,
     quantity: line.quantity,
   }));
-}
-
-/** Two quantities added by Postgres (ADR-025). */
-async function sum(tx: Transaction, a: string, b: string): Promise<string> {
-  const { rows } = await tx.execute<{ total: string }>(sql`
-    select (${a}::numeric + ${b}::numeric)::numeric(18, 4)::text as total
-  `);
-  return rows[0].total;
 }
 
 /**
