@@ -11,6 +11,9 @@ import {
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import { runInTenantContext } from '../src/database/tenant-context';
+import { TenantDb } from '../src/database/tenant-db.service';
+import { translate } from '../src/i18n/translate';
+import { placeInRefusal } from '../src/modules/stock/place-paths';
 import { SupplierReturnPrintService } from '../src/modules/supplier-returns/supplier-return-print.service';
 import {
   body,
@@ -875,6 +878,37 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
         ),
       ),
     );
+  });
+
+  it('names a holder’s place in a refusal by whom it stands for, our own people in the refusal’s language and a partner by its name today (review 57, 2nd 28)', async () => {
+    const w = await world();
+    const ours = await lendToHolder(app, w.org, {
+      variantId: w.vitamin,
+      fromLocationId: w.main,
+      quantity: '1',
+      partnerId: null,
+    });
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ name: 'Acme Wholesale' })
+      .expect(204);
+    const named = (locationId: string) =>
+      runInTenantContext(
+        { userId: w.org.userId, organizationId: w.org.organizationId },
+        () =>
+          app
+            .get(TenantDb)
+            .transaction((tx, organizationId) =>
+              placeInRefusal(tx, organizationId, locationId),
+            ),
+      );
+
+    expect(await named(w.held)).toBe('Acme Wholesale');
+    const own = await named(ours);
+    expect(typeof own === 'string' ? own : translate(own, 'fr-CA')).toBe(
+      'Notre personnel',
+    );
+    expect(await named(w.main)).toBe('Main');
   });
 
   it('refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)', async () => {
