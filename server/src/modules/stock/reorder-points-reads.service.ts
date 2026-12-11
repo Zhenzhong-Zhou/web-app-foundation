@@ -47,7 +47,7 @@ import {
 import { positionsOf } from './reorder-position';
 import { type ReorderStatus, statusOf } from './reorder-status';
 import type { Tx } from './stock.service';
-import { onHandByUse, usableByLocation } from './usable-stock';
+import { onHandByItem, usableByLocation } from './usable-stock';
 
 /** A page of the list unless the caller asks for fewer (ADR-051). */
 const PAGE_SIZE = 50;
@@ -506,16 +506,17 @@ export class ReorderPointsReadsService {
       const [anywhere] = usable.rows;
 
       // Lent, left out too and named (ADR-099, S4a, S7a): what is at the
-      // holders' places, by the figure the row reads (onHandByUse; review
-      // 55), so the two never disagree; and the first day a record lent
-      // still holding some is expected back.
+      // holders' places, by the figure the row reads (review 55), from
+      // onHandByItem, the half of onHandByUse that holds it, never the
+      // usable half this read has just worked out (C5); and the first day
+      // a record lent still holding some is expected back.
       const {
         rows: [lent],
       } = await tx.execute<{ lent: string; first_due_back: string | null }>(
         sql`
           select ${quantity(sql`coalesce((
               select h.lent
-              from (${onHandByUse(organizationId, today, sql`(${item})`)}) h
+              from (${onHandByItem(organizationId, sql`(${item})`)}) h
             ), 0)`)} as lent,
             (
               select min(r.expected_back)::text
