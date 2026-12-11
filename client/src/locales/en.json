@@ -1431,6 +1431,7 @@
   "loans.handOver.asked": "· asked for",
   "loans.handOver.askedGone": "{lot}, asked for, is no longer at {site}. The lots above are proposed in its place.",
   "loans.handOver.askedPlace": "{place} · asked for",
+  "loans.handOver.askedPlaceByHand": "{place}, asked for, can be taken from by hand only. {chosen} is chosen instead; choose {place} in the list to pick its lots yourself.",
   "loans.handOver.askedPlaceNothing": "{place}, asked for, holds nothing on this record now. {chosen} is chosen instead.",
   "loans.handOver.askedPlacePart": "{place}, asked for, can hand over only part of this record. {chosen} is chosen instead.",
   "loans.handOver.askedShort": "{lot}, asked for, has only {held} at {site}. The other {rest} are proposed from other lots.",

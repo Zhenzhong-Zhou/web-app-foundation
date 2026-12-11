@@ -152,9 +152,10 @@ describe('startingPlace (S27a, S30a, S32a)', () => {
     expect(
       startingPlace(read(...places), places, 'shelf-1').place?.locationId,
     ).toBe('shelf-1');
+    // It holds goods, by hand only: said so, never "holds nothing" (33).
     expect(startingPlace(read(...places), places, 'quarantine')).toEqual({
       place: places[0],
-      asked: 'nothing',
+      asked: 'byHand',
     });
   });
 

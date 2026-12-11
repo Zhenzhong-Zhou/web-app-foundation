@@ -62,15 +62,15 @@ export function givesEveryLine(
 }
 
 /** Why the place asked for is not where Take from starts. */
-export type AskedNotChosen = 'part' | 'nothing';
+export type AskedNotChosen = 'part' | 'nothing' | 'byHand';
 
 /**
  * Where Take from starts (S27a, S30a, S32a): the place asked for, where it
  * hands over every line in full; else the place that hands over the most,
  * the first listed, never one the goods leave by hand only, which the
  * dialog never chooses itself; with those alone, none. With a place asked
- * for that is not chosen, why: it hands over only part of the record, or
- * nothing of it now.
+ * for that is not chosen, why: it hands over only part of the record,
+ * its goods leave it by hand only (review 33), or nothing of it now.
  */
 export function startingPlace(
   read: HandOverPlaces,
@@ -83,6 +83,7 @@ export function startingPlace(
   }
   const best = listed.find((place) => !place.byHandOnly) ?? null;
   if (!askedId) return { place: best, asked: null };
+  if (asked?.byHandOnly) return { place: best, asked: 'byHand' };
   const nothing =
     !asked || asked.lines.every((line) => isZero(line.canHandOver));
   return { place: best, asked: nothing ? 'nothing' : 'part' };

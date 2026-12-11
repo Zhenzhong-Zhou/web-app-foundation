@@ -548,6 +548,21 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
     );
   });
 
+  it('says the place asked for can be taken from by hand only, where it is so, and what to do (review 33)', async () => {
+    withTree();
+    renderDialog(WHOLE, [], NESTED, {
+      ...RECORD,
+      askedLocationId: 'quarantine',
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/, asked for, can be taken from/),
+    ).toHaveTextContent(
+      'Main Site › Quarantine, asked for, can be taken from by hand only. Main Site › Shelf 1-A is chosen instead; choose Main Site › Quarantine in the list to pick its lots yourself.',
+    );
+  });
+
   it('chooses the best place where the one asked for holds nothing now, and says why in grey', async () => {
     withTree();
     renderDialog(WHOLE, [], NESTED, {

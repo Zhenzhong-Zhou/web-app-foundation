@@ -7325,7 +7325,10 @@ them: one for each of five partners, and one for our own people.
   hands over the most is chosen, and one grey line reads "…, asked for,
   can hand over only part of this record. … is chosen instead."; once
   that place is empty, "…, asked for, holds nothing on this record now.
-  … is chosen instead." Take from can still be changed. In the Activity
+  … is chosen instead." Lend from a row at a place not available: "…,
+  asked for, can be taken from by hand only. … is chosen instead;
+  choose … in the list to pick its lots yourself." (review 33). Take
+  from can still be changed. In the Activity
   log the record's line names "Place asked for". In Français
   « Demandé : depuis … », « · demandé »; in 中文 指定取货地点：…, · 指定.
 - **MC-4643** *(ADR-099, S29a; K8, K22)* A lent record's History keeps
@@ -10897,3 +10900,5 @@ first.
   is never an option (review 29, K26): MC-4661 added.
 - 2026-12-10: ADR-099, a place by hand only opens every Take field empty
   (review 30, K27): MC-4644 changed.
+- 2026-12-10: ADR-099, a place asked for that is by hand only says so
+  (review 33): the place asked for's check changed.

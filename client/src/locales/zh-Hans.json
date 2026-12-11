@@ -1431,6 +1431,7 @@
   "loans.handOver.asked": "· 指定",
   "loans.handOver.askedGone": "指定的批次 {lot} 已不在 {site}，上面改为建议其他批次。",
   "loans.handOver.askedPlace": "{place} · 指定",
+  "loans.handOver.askedPlaceByHand": "指定的取货地点 {place} 只能手动选择批次，已改选 {chosen}。要从 {place} 取货，请在清单里选它。",
   "loans.handOver.askedPlaceNothing": "指定的取货地点 {place} 现在没有此单上的物品，已改选 {chosen}。",
   "loans.handOver.askedPlacePart": "指定的取货地点 {place} 只能交出此单的一部分，已改选 {chosen}。",
   "loans.handOver.askedShort": "指定的批次 {lot} 在 {site} 只有 {held}，其余 {rest} 改为建议其他批次。",

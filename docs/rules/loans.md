@@ -233,10 +233,13 @@ kept is in the [README](README.md).
 - **The place asked for is chosen where it hands over the whole
   record,** marked "asked for" in Take from; otherwise the place that
   hands over the most is, and one grey line says why: the place asked
-  for can hand over only part of the record, or holds nothing of it now.
+  for can hand over only part of the record, its goods leave it by hand
+  only, which the line says with how to choose it, or holds nothing of
+  it now.
   Take from stays a choice.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../client/src/loans/take-from.test.ts) "says why the place asked for is not chosen: it hands over only part, or nothing now" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says the place asked for can be taken from by hand only, where it is so, and what to do (review 33)" ·
   [test](../../client/src/loans/take-from.test.ts) "starts at the place asked for where it hands over every line in full, never where the goods leave by hand only" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the place asked for where it hands over every line, marked so in the list" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "chooses the best place where the one asked for hands over only part, and says why in grey" ·

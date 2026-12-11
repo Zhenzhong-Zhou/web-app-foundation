@@ -704,14 +704,23 @@ export function HandOverDialog({
                             },
                             askedWords(start.place),
                           )
-                        : intl.formatMessage(
-                            {
-                              id: 'loans.handOver.askedPlaceNothing',
-                              defaultMessage:
-                                '{place}, asked for, holds nothing on this record now. {chosen} is chosen instead.',
-                            },
-                            askedWords(start.place),
-                          )}
+                        : start.asked === 'byHand'
+                          ? intl.formatMessage(
+                              {
+                                id: 'loans.handOver.askedPlaceByHand',
+                                defaultMessage:
+                                  '{place}, asked for, can be taken from by hand only. {chosen} is chosen instead; choose {place} in the list to pick its lots yourself.',
+                              },
+                              askedWords(start.place),
+                            )
+                          : intl.formatMessage(
+                              {
+                                id: 'loans.handOver.askedPlaceNothing',
+                                defaultMessage:
+                                  '{place}, asked for, holds nothing on this record now. {chosen} is chosen instead.',
+                              },
+                              askedWords(start.place),
+                            )}
                     </Typography>
                   )}
                 </Stack>

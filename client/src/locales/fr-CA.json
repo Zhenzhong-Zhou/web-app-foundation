@@ -1431,6 +1431,7 @@
   "loans.handOver.asked": "· demandé",
   "loans.handOver.askedGone": "{lot}, demandé, n’est plus à {site}. Les lots ci-dessus sont proposés à sa place.",
   "loans.handOver.askedPlace": "{place} · demandé",
+  "loans.handOver.askedPlaceByHand": "{place}, demandé, ne peut être pris qu’à la main. {chosen} est choisi à sa place; choisissez {place} dans la liste pour en choisir les lots vous-même.",
   "loans.handOver.askedPlaceNothing": "{place}, demandé, ne contient plus rien de ce prêt. {chosen} est choisi à sa place.",
   "loans.handOver.askedPlacePart": "{place}, demandé, ne peut remettre qu’une partie de ce prêt. {chosen} est choisi à sa place.",
   "loans.handOver.askedShort": "{lot}, demandé, n’en a que {held} à {site}. Les {rest} autres sont proposés dans d’autres lots.",
