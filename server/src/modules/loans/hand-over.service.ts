@@ -35,7 +35,7 @@ import {
   type ShelfTake,
 } from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
-import { AVAILABLE } from '../stock/usable-stock';
+import { AVAILABLE, SET_APART } from '../stock/usable-stock';
 import type {
   HandOverDetailsDto,
   HandOverDto,
@@ -1184,7 +1184,6 @@ async function placesFor(
     where sl.organization_id = ${org}
       and sl.variant_id in (${variants})
       and sl.quantity > 0
-      and loc.holder is null
       and ${available}
   `;
 
@@ -1207,7 +1206,7 @@ async function placesFor(
     )
     select distinct up.id as location_id, true as walked from up
     union
-    select h.location_id, false from (${held(sql`not ${AVAILABLE}`)}) h
+    select h.location_id, false from (${held(SET_APART)}) h
   `);
 
   const rows: SQL[] = [];

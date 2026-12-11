@@ -313,7 +313,7 @@ export class SupplierReturnShipBackNeed {
   lotId!: string | null;
   /** What the return sends of it. */
   quantity!: string;
-  /** What is on hand of it, every place together. */
+  /** What is on hand of it, every place of ours together. */
   onHand!: string;
   /** Less on hand than it sends: Ship back is refused until it is edited. */
   short!: boolean;

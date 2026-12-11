@@ -30,6 +30,7 @@ import {
   shelfShort,
 } from '../stock/shelves-taken';
 import { StockService } from '../stock/stock.service';
+import { WITH_HOLDER } from '../stock/usable-stock';
 import { movementsReversed } from '../stock/valuation';
 import type {
   ShipBackDetailsDto,
@@ -598,9 +599,11 @@ async function needsOf(
 }
 
 /**
- * Every pile of each need, wherever it sits, and what the server proposes
- * from it: places marked not available first, where goods set apart wait,
- * then the fullest shelf, each taking what the ones before left to take.
+ * Every pile of each need, wherever it sits but at a holder's place,
+ * whose goods are with another party and leave on their record alone
+ * (ADR-099, R1; review 1), and what the server proposes from it: places
+ * marked not available first, where goods set apart wait, then the
+ * fullest shelf, each taking what the ones before left to take.
  */
 async function pilesOf(
   tx: Transaction,
@@ -630,6 +633,7 @@ async function pilesOf(
       join locations loc
         on loc.id = sl.location_id
         and loc.organization_id = ${org}
+        and not ${WITH_HOLDER}
       left join lots lt
         on lt.id = sl.lot_id
         and lt.organization_id = ${org}

@@ -887,6 +887,97 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
   });
 
   /**
+   * A lot partly lent (review 1): a holder's place is not available, as a
+   * shelf set apart is, but nothing of it is ours to send. Ship back
+   * neither lists nor proposes its pile, and a return's lot lists only our
+   * own shelves, so a ship back sent with no places leaves from Main.
+   */
+  it('never proposes or lists a holder’s pile for a ship back to a supplier, so one sent with no places leaves from our own shelf (review 1)', async () => {
+    const w = await world();
+    const syrup = await createVariant(w.org.agent, {
+      type: 'good',
+      name: 'Elderberry syrup',
+      variant: { sku: 'ELD-250', tracksLots: true },
+    });
+    const bought = await receivedPurchase(w.org.agent, w.acme, w.main, [
+      { variantId: syrup, quantity: '10', lot: 'ELD-A' },
+    ]);
+    const { rows: lot } = await db.execute<{ id: string }>(
+      sql`select id from lots where variant_id = ${syrup}::uuid`,
+    );
+    await lendToHolder(app, w.org, {
+      variantId: syrup,
+      lotId: lot[0].id,
+      fromLocationId: w.main,
+      quantity: '3',
+      partnerId: w.acme,
+    });
+
+    const returnable = body<{
+      purchase: {
+        lines: { lots: { places: { locationId: string }[] }[] }[];
+      };
+    }>(
+      await w.org.agent
+        .get(`/v1/supplier-returns/returnable/${bought.id}`)
+        .expect(200),
+    ).purchase;
+    expect(
+      returnable.lines[0].lots[0].places.map((place) => place.locationId),
+    ).toEqual([w.main]);
+
+    const sr = body<{ supplierReturn: { id: string } }>(
+      await w.org.agent
+        .post('/v1/supplier-returns')
+        .send({
+          orderId: bought.id,
+          lines: [
+            {
+              variantId: syrup,
+              reason: 'damaged',
+              answerWanted: 'credit',
+              lots: [{ lotId: lot[0].id, quantity: '5' }],
+            },
+          ],
+        })
+        .expect(201),
+    ).supplierReturn;
+    const plan = body<{
+      shipBack: {
+        places: { locationId: string; quantity: string }[];
+        needs: { onHand: string; short: boolean }[];
+      };
+    }>(
+      await w.org.agent
+        .get(`/v1/supplier-returns/${sr.id}/ship-back`)
+        .expect(200),
+    ).shipBack;
+    expect(
+      plan.places.map((place) => [place.locationId, place.quantity]),
+    ).toEqual([[w.main, '5.0000']]);
+    // What is on hand to send is ours: the 3 lent are not.
+    expect(plan.needs).toMatchObject([{ onHand: '7.0000', short: false }]);
+
+    await w.org.agent
+      .post(`/v1/supplier-returns/${sr.id}/ship-back`)
+      .send({})
+      .expect(200);
+    const { rows: piles } = await db.execute<{
+      location_id: string;
+      quantity: string;
+    }>(sql`
+      select location_id, quantity::text
+      from stock_levels
+      where variant_id = ${syrup}::uuid and quantity > 0
+      order by stock_levels.quantity
+    `);
+    expect(piles).toEqual([
+      { location_id: w.main, quantity: '2.0000' },
+      { location_id: w.held, quantity: '3.0000' },
+    ]);
+  });
+
+  /**
    * A site of our own (S3a): a holder's place is a site of no building of
    * ours, so an organization with one site keeps that site as every
    * document's default once goods are lent, to a partner and to our own

@@ -229,14 +229,20 @@ document follows, a label in each language and a value once, is
   raising and changing already hold.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--received-is-never-lowered-and-a-replacement-comes-on-the-same-purchase-a5-r6-3a) ·
   no test
-- **A supplier return's ship back may take any lot from any place,** an
-  expired lot and a place marked not available among them, since that
-  is their way out; never usable stock a confirmed sale holds, by the
-  figures a hand-out reads, nor stock a released run was issued at its
-  place, at any place. Each refusal names the item or its lots, how
-  many can go and the orders or the run in the way, and nothing moves.
+- **A supplier return's ship back may take any lot from any place of
+  ours,** an expired lot and a place marked not available among them,
+  since that is their way out; never usable stock a confirmed sale
+  holds, by the figures a hand-out reads, nor stock a released run was
+  issued at its place, at any place. Each refusal names the item or its
+  lots, how many can go and the orders or the run in the way, and
+  nothing moves. Goods lent, at the place that stands for their holder,
+  are not ours to send: Ship back neither lists nor proposes them, a
+  lot's places on Return to supplier leave them out, and what is on
+  hand to send counts without them.
   [ADR-098](../adr/0098-returns-to-a-supplier.md#decision--ship-back-writes-the-stock-out-as-a-movement-of-its-own-kind-r3) ·
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "lets an expired lot and a place not available go, and refuses usable stock a confirmed sale holds, naming the order" ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "never proposes or lists a holder’s pile for a ship back to a supplier, so one sent with no places leaves from our own shelf (review 1)" ·
   [test](../../server/test/supplier-return-ship-back.e2e-spec.ts) "refuses stock a released run was issued at its place" ·
   MC-4402
 - **Carrier, tracking number and Collected by are optional,** up to the

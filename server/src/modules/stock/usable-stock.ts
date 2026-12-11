@@ -11,6 +11,18 @@ import { notExpired, shortDated } from './not-expired';
 export const AVAILABLE = sql`loc.is_available`;
 
 /**
+ * A place not available has two uses (review 47), each named once here,
+ * on the place aliased `loc`: goods of ours set apart, a quarantine shelf
+ * or a retention bin (ADR-042), which may still be moved, shipped back to
+ * a supplier or counted; and goods with a holder, at the place that
+ * stands for whoever holds them (ADR-099, R1), which only their record
+ * moves. A holder's place is never available, by the table's check, so a
+ * reader that means set apart reads SET_APART, never `not AVAILABLE`.
+ */
+export const SET_APART = sql`(not loc.is_available and loc.holder is null)`;
+export const WITH_HOLDER = sql`(loc.holder is not null)`;
+
+/**
  * The one rule for usable stock (ADR-085; ADR-093, R20): every figure
  * that means usable reads it, never a copy of it.
  *
@@ -278,11 +290,9 @@ export function onHandByItem(
     select
       s.variant_id,
       sum(s.quantity) as on_hand,
-      coalesce(sum(s.quantity) filter (
-        where not loc.is_available and loc.holder is null
-      ), 0) as unavailable,
-      coalesce(sum(s.quantity) filter (where loc.holder is not null), 0)
-        as lent
+      coalesce(sum(s.quantity) filter (where ${SET_APART}), 0)
+        as unavailable,
+      coalesce(sum(s.quantity) filter (where ${WITH_HOLDER}), 0) as lent
     from (
       select sl.variant_id, sl.location_id, sum(sl.quantity) as quantity
       from stock_levels sl

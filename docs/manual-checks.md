@@ -7369,6 +7369,14 @@ them: one for each of five partners, and one for our own people.
   reads the figure with the item's name. Typing still finds any item.
   On a sale's Add line, Item still ends each row with its type. In
   Français « … en stock »; in 中文 现有 ….
+- **MC-4646** *(ADR-099, R1; review 1)* Ship back never takes goods
+  lent. As the demo Owner, receive 10 of a lot-tracked item on a
+  purchase at one shelf, lend 3 of that lot and hand them over, then
+  open Return to supplier… on the purchase: the lot lists our shelf
+  alone, never the holder. Raise a return of 5 of the lot and press
+  Ship back…: one shelf proposed, ours, with 5, and on hand 7; press
+  Ship back: 2 are left on the shelf, and the record still has 3 with
+  the holder.
 
 ## Regressions
 
@@ -10708,3 +10716,6 @@ first.
   saying what is on hand, and the sentence under Take from's and Ship
   from's lists (S32a, S33a, S34a): MC-4613 reworded, MC-4644 and
   MC-4645 added.
+- 2026-12-10: ADR-099, Ship back to a supplier neither lists nor
+  proposes goods lent, and counts what is on hand to send without them
+  (review 1): MC-4646 added.
