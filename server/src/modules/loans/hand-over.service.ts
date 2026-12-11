@@ -12,11 +12,13 @@ import { readableQuantity } from '../../common/readable-quantity';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
+import { assertOwnIds } from '../../database/own-ids';
 import {
   lentRecordLines,
   lentRecordLots,
   lentRecords,
   lentRecordUndoneHandOvers,
+  locations,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
@@ -793,20 +795,13 @@ export async function assertOwnPlaces(
   organizationId: string,
   placeIds: string[],
 ): Promise<void> {
-  const ids = [...new Set(placeIds)];
-  const { rows } = await tx.execute<{ id: string }>(sql`
-    select l.id from locations l
-    where l.organization_id = ${organizationId}::uuid
-      and l.id in (${sql.join(
-        ids.map((id) => sql`${id}::uuid`),
-        sql`, `,
-      )})
-  `);
-  if (rows.length !== ids.length) {
-    throw new BadRequestException(
-      t({ id: 'locations.suchLocation', defaultMessage: 'No such location' }),
-    );
-  }
+  await assertOwnIds(
+    tx,
+    locations,
+    organizationId,
+    placeIds,
+    t({ id: 'locations.suchLocation', defaultMessage: 'No such location' }),
+  );
 }
 
 /** A record's lines, each with whether its item moves by lot. */
