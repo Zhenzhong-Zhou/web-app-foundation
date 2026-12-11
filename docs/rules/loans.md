@@ -334,9 +334,15 @@ kept is in the [README](README.md).
   who cancelled. Nothing that counts take-backs or closes counts an
   undone one: Back, Closed and Still with them, the status, the paper,
   Value lent, the list, the partner's page, Home's tile and late read as
-  before it.
+  before it. Edit keeps each line it is sent by its id, so what was
+  undone on it stays; removing a line a step undone names is refused,
+  "{item} can’t be removed: History holds a step for it that was undone.
+  Change its quantity, or cancel this record and start a new one.", on
+  a lent record and a borrowed one alike.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--take-back-in-parts-and-every-posting-can-be-undone-r4-e1-e7-e11) ·
   [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a take-back undone and a close undone with when, who and why, and every figure that counts them reads as before each, the record closed by each and open again (S29a, K8)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed (review 2)" ·
+  [test](../../server/test/lent-undone.e2e-spec.ts) "keeps a borrowed line an undone give-back names at Edit: refused when removed, kept by its id (review 2)" ·
   [test](../../server/test/lent-undone.e2e-spec.ts) "keeps each hand-over undone, the last first, once handed over again and once cancelled, with who received it and why; a cancel names who (S29a)" ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)" ·
   [test](../../client/e2e/lent-records.spec.ts) "a take-back undone with a why stays in History, greyed with undone after it, its undo a line of its own with what, why and who (S29a)" ·

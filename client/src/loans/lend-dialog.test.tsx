@@ -388,7 +388,8 @@ describe('LendDialog', () => {
         contact: 'Li Wei',
         theirReference: '',
         note: '',
-        lines: [{ variantId: 'variant-plain', quantity: '9' }],
+        // The line by its id, so its History stays (review 2).
+        lines: [{ id: 'line-1', variantId: 'variant-plain', quantity: '9' }],
         // No place asked for, said as it stands (S30a).
         askedLocationId: null,
       },
@@ -451,7 +452,9 @@ describe('LendDialog', () => {
     await expect.poll(() => saved).toBe(true);
     expect(sent).toEqual([
       expect.objectContaining({
-        lines: [{ variantId: 'variant-plain', quantity: '12.0000' }],
+        lines: [
+          { id: 'line-1', variantId: 'variant-plain', quantity: '12.0000' },
+        ],
       }),
     ]);
   });

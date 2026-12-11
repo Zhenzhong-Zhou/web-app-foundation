@@ -34,6 +34,7 @@ import type {
   UpdateBorrowedRecordDto,
 } from './dto/correct-borrowed.dto';
 import { assertOwnPlaces } from './hand-over.service';
+import { refuseLinesWithParts } from './line-parts';
 
 type Locked = typeof borrowedRecords.$inferSelect;
 
@@ -479,7 +480,8 @@ function noneToUndo(
  * Lines as Edit… sends them (S19a), a holder's place already refused: each
  * checked as a record's line is, places of our own; a line with its id one
  * of this record's (400). Those
- * kept are changed in place, those left out removed, the rest added.
+ * kept are changed in place, those left out removed, the rest added; one
+ * left out that an undone part names is refused (409, review 2).
  */
 async function replaceLines(
   tx: Transaction,
@@ -495,7 +497,11 @@ async function replaceLines(
   const lines = await checkedLines(tx, organizationId, input);
 
   const existing = await tx
-    .select({ id: borrowedRecordLines.id })
+    .select({
+      id: borrowedRecordLines.id,
+      sku: borrowedRecordLines.sku,
+      description: borrowedRecordLines.description,
+    })
     .from(borrowedRecordLines)
     .where(
       and(
@@ -515,6 +521,20 @@ async function replaceLines(
     );
   }
 
+  // A line left out that an undone give-back or loss names stays, so
+  // History keeps it (review 2).
+  await refuseLinesWithParts(
+    tx,
+    organizationId,
+    existing
+      .filter((line) => !kept.includes(line.id))
+      .map((line) => ({ id: line.id, item: line.sku ?? line.description! })),
+    sql`(
+      select sl.borrowed_record_line_id
+      from borrowed_record_settlement_lines sl
+      where sl.organization_id = ${organizationId}::uuid
+    )`,
+  );
   await tx
     .delete(borrowedRecordLines)
     .where(

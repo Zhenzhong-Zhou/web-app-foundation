@@ -806,6 +806,13 @@
       "when": 1796931310371,
       "tag": "0114_lent_undone_hand_overs",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796952320157,
+      "tag": "0115_line_parts_restrict",
+      "breakpoints": true
     }
   ]
 }

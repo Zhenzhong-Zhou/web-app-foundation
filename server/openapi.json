@@ -32425,6 +32425,30 @@
           "fromLocationId"
         ]
       },
+      "LentRecordEditLineDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "askedLotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ]
+      },
       "UpdateLentRecordDto": {
         "type": "object",
         "properties": {
@@ -32468,7 +32492,7 @@
             "maxItems": 200,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LentRecordLineDto"
+              "$ref": "#/components/schemas/LentRecordEditLineDto"
             }
           },
           "askedLocationId": {

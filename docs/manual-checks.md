@@ -7377,6 +7377,17 @@ them: one for each of five partners, and one for our own people.
   Ship back…: one shelf proposed, ours, with 5, and on hand 7; press
   Ship back: 2 are left on the shelf, and the record still has 3 with
   the holder.
+- **MC-4647** *(ADR-099, S29a; review 2)* Edit never takes a step undone
+  out of History. As the demo Owner, Lend 6 of an item, Hand over, Take
+  back 2, Undo the last take-back, then Undo hand-over. Edit, change the
+  quantity to 5 and Save: History still shows the take-back, greyed with
+  "undone". Edit again, remove the line, add another item and Save:
+  refused, "{item} can’t be removed: History holds a step for it that
+  was undone. Change its quantity, or cancel this record and start a new
+  one.", nothing changed. On a borrowed record, Give back… 1, undo it,
+  then Edit and remove the line: the same refusal. In Français « … ne
+  peut pas être retiré : l’historique garde une étape annulée pour cet
+  article. … »; in 中文 "… 不能移除：历史里有它已撤回的步骤。…".
 
 ## Regressions
 
@@ -10719,3 +10730,5 @@ first.
 - 2026-12-10: ADR-099, Ship back to a supplier neither lists nor
   proposes goods lent, and counts what is on hand to send without them
   (review 1): MC-4646 added.
+- 2026-12-10: ADR-099, Edit keeps a lent or borrowed line by its id, and
+  refuses to remove one a step undone names (review 2): MC-4647 added.

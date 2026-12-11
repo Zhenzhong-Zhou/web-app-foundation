@@ -330,10 +330,13 @@ export const borrowedRecordSettlementLines = pgTable(
       .notNull()
       .references(() => borrowedRecordSettlements.id, { onDelete: 'cascade' }),
 
-    /** CASCADE: and with its line. */
+    /**
+     * RESTRICT: a line a past part names stays, so an undone part never
+     * leaves History with it; Edit refuses to remove it (review 2).
+     */
     borrowedRecordLineId: uuid('borrowed_record_line_id')
       .notNull()
-      .references(() => borrowedRecordLines.id, { onDelete: 'cascade' }),
+      .references(() => borrowedRecordLines.id, { onDelete: 'restrict' }),
 
     quantity: numeric('quantity', { precision: 18, scale: 4 }).notNull(),
   },

@@ -103,10 +103,13 @@ export const lentRecordCloseLots = pgTable(
       .notNull()
       .references(() => lentRecordCloses.id, { onDelete: 'cascade' }),
 
-    /** CASCADE: and with its line. */
+    /**
+     * RESTRICT: a line a past part names stays, so an undone part never
+     * leaves History with it; Edit refuses to remove it (review 2).
+     */
     lentRecordLineId: uuid('lent_record_line_id')
       .notNull()
-      .references(() => lentRecordLines.id, { onDelete: 'cascade' }),
+      .references(() => lentRecordLines.id, { onDelete: 'restrict' }),
 
     lotId: uuid('lot_id').references(() => lots.id, { onDelete: 'restrict' }),
 

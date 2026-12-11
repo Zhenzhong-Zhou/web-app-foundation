@@ -908,6 +908,7 @@
   "loans.handOver.tooFewLast": "{sku}: only {count} of {quantity} last until {due}. Choose the other {rest} by hand.",
   "loans.handOver.tooFewThere": "Only {count} of {sku} can go from {place}. Edit the record to {count} first, or wait for stock.",
   "loans.itemTwice": "{sku} is on this record twice. Put all of it on one line.",
+  "loans.lineHoldsHistory": "{item} can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}",
   "loans.moveDay.sameDay": "{number} is already expected back on {day}. Choose another day.",
   "loans.notToHandOver.cancel": "{status, select, lent {{number} has been handed over, so it can no longer be cancelled. Undo hand-over first, or take the goods back.} closed {{number} is closed, so there is nothing to cancel.} other {{number} is already cancelled.}}",

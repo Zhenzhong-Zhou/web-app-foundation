@@ -17,9 +17,21 @@ import { LENT_PURPOSES, type LentPurpose } from '../../../database/schema';
 import { LentRecordLineDto } from './raise-lent-record.dto';
 
 /**
+ * A line as Edit sends it (review 2): one already on the record by its
+ * `id`, kept with what its undone parts name, or a new one without.
+ */
+export class LentRecordEditLineDto extends LentRecordLineDto {
+  /** The line it changes; left out for a new line. */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+}
+
+/**
  * A lent record changed while it is to hand over (ADR-099, R2): each field
  * sent replaces what it has, an empty text clearing it, and lines sent
- * replace every line, held to the same rules as when raised.
+ * replace every line, held to the same rules as when raised, a line sent
+ * with its id kept.
  */
 export class UpdateLentRecordDto {
   /**
@@ -69,8 +81,8 @@ export class UpdateLentRecordDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(200)
   @ValidateNested({ each: true })
-  @Type(() => LentRecordLineDto)
-  lines?: LentRecordLineDto[];
+  @Type(() => LentRecordEditLineDto)
+  lines?: LentRecordEditLineDto[];
 
   /**
    * The place asked for (S30a): another of the organization's own places,

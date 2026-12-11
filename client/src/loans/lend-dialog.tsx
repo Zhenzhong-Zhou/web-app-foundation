@@ -87,6 +87,8 @@ export interface LentItem {
 
 interface Line {
   key: number;
+  /** The record's own line, kept at Edit with its History (review 2). */
+  id?: string;
   variantId: string;
   sku: string;
   quantity: string;
@@ -191,6 +193,7 @@ export function LendDialog({
     record
       ? record.lines.map((line, index) => ({
           key: 1000 + index,
+          id: line.id,
           variantId: line.variantId,
           sku: line.sku,
           quantity: formatQuantity(line.quantity),
@@ -345,8 +348,12 @@ export function LendDialog({
     // Each line's own: its item, once on the record (R2), and a quantity.
     const lineFound: Record<string, string> = {};
     const seen = new Set<string>();
-    const sent: { variantId: string; quantity: string; askedLotId?: string }[] =
-      [];
+    const sent: {
+      id?: string;
+      variantId: string;
+      quantity: string;
+      askedLotId?: string;
+    }[] = [];
     for (const line of lines) {
       if (!line.variantId) {
         lineFound[itemId(line.key)] = intl.formatMessage({
@@ -373,6 +380,7 @@ export function LendDialog({
         });
       } else if (line.variantId) {
         sent.push({
+          ...(line.id && { id: line.id }),
           variantId: line.variantId,
           quantity: read.value,
           ...(line.askedLot && { askedLotId: line.askedLot.id }),

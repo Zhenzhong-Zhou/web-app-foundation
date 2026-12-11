@@ -457,6 +457,7 @@ export {
   type LentRecordDocumentsControllerPdfV1Data,
   type LentRecordDocumentsControllerPdfV1Response,
   type LentRecordDocumentsControllerPdfV1Responses,
+  type LentRecordEditLineDto,
   type LentRecordEnvelope,
   type LentRecordHandOver,
   type LentRecordHandOverEnvelope,

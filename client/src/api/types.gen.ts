@@ -4872,6 +4872,13 @@ export type HandOverNowDto = {
   byHand?: Array<HandOverPickDto>;
 };
 
+export type LentRecordEditLineDto = {
+  variantId: string;
+  quantity: string;
+  askedLotId?: string;
+  id?: string;
+};
+
 export type UpdateLentRecordDto = {
   partnerId?: string | null;
   whoAndWhere?: string;
@@ -4880,7 +4887,7 @@ export type UpdateLentRecordDto = {
   expectedBack?: string;
   theirReference?: string;
   note?: string;
-  lines?: Array<LentRecordLineDto>;
+  lines?: Array<LentRecordEditLineDto>;
   askedLocationId?: string | null;
 };
 

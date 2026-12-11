@@ -351,6 +351,141 @@ describe('What was undone on a lent record (e2e)', () => {
     expect(cancelled.lines[0].lots).toEqual([]);
   });
 
+  it('keeps a lent line an undone take-back names at Edit: changed in place by its id, and refused when removed (review 2)', async () => {
+    const w = await world();
+    const banner = await item(w.org.agent, 'BANNER');
+    const raised = await raise(w, '6');
+    const [line] = raised.lines;
+    await handOver(w, raised.id, 'Li Wei');
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: line.id,
+            quantity: '2',
+            condition: 'good',
+            toLocationId: w.shelf,
+          },
+        ],
+      })
+      .expect(204);
+    const [takeBack] = (await read(w.org, raised.id)).takeBacks;
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/undo-take-back`)
+      .send({ takeBackId: takeBack.id, reason: 'Counted twice by mistake' })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/undo-hand-over`)
+      .send({ reason: 'Wrong shelf' })
+      .expect(204);
+
+    // The line removed, another item in its place: refused, nothing changed.
+    const refused = await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({ lines: [{ variantId: banner, quantity: '1' }] })
+      .expect(409);
+    expect((refused.body as { message: string }).message).toBe(
+      'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+    );
+    expect((await read(w.org, raised.id)).lines.map((one) => one.id)).toEqual([
+      line.id,
+    ]);
+
+    // Sent with its id: changed in place, the undone take-back kept.
+    await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({
+        lines: [
+          { id: line.id, variantId: w.stand, quantity: '5' },
+          { variantId: banner, quantity: '1' },
+        ],
+      })
+      .expect(204);
+    const edited = await read(w.org, raised.id);
+    expect(edited.lines.map((one) => one.id)).toContain(line.id);
+    expect(edited.lines).toHaveLength(2);
+    expect(edited.undoneTakeBacks).toEqual([
+      expect.objectContaining({
+        id: takeBack.id,
+        piles: [expect.objectContaining({ lineId: line.id, sku: 'STAND' })],
+      }),
+    ]);
+  });
+
+  it('keeps a borrowed line an undone give-back names at Edit: refused when removed, kept by its id (review 2)', async () => {
+    const w = await world();
+    const borrowed = body<{ borrowedRecord: { id: string } }>(
+      await w.org.agent
+        .post('/v1/borrowed-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'to_use',
+          giveBackBy: dayFrom(w.today, 10),
+          lines: [{ variantId: w.stand, quantity: '3', locationId: w.shelf }],
+        })
+        .expect(201),
+    ).borrowedRecord;
+    type Borrowed = {
+      borrowedRecord: {
+        lines: { id: string }[];
+        settlements: { id: string; undoneAt: string | null }[];
+      };
+    };
+    const readBorrowed = async () =>
+      body<Borrowed>(
+        await w.org.agent
+          .get(`/v1/borrowed-records/${borrowed.id}`)
+          .expect(200),
+      ).borrowedRecord;
+    const [line] = (await readBorrowed()).lines;
+    await w.org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/give-back`)
+      .send({ lines: [{ lineId: line.id, quantity: '2' }] })
+      .expect(204);
+    const [settlement] = (await readBorrowed()).settlements;
+    await w.org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/undo-give-back`)
+      .send({ settlementId: settlement.id, reason: 'Wrong record' })
+      .expect(204);
+
+    // The line left out, a typed one in its place: refused, nothing changed.
+    const refused = await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send({
+        lines: [
+          { description: 'Folding table', quantity: '1', locationId: w.shelf },
+        ],
+      })
+      .expect(409);
+    expect((refused.body as { message: string }).message).toBe(
+      'STAND can’t be removed: History holds a step for it that was undone. Change its quantity, or cancel this record and start a new one.',
+    );
+
+    // Kept by its id: the undone give-back stays.
+    await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send({
+        lines: [
+          {
+            id: line.id,
+            variantId: w.stand,
+            quantity: '4',
+            locationId: w.shelf,
+          },
+        ],
+      })
+      .expect(204);
+    const edited = await readBorrowed();
+    expect(edited.lines.map((one) => one.id)).toEqual([line.id]);
+    expect(edited.settlements).toEqual([
+      expect.objectContaining({
+        id: settlement.id,
+        undoneAt: expect.any(String) as string,
+      }),
+    ]);
+  });
+
   it('writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)', async () => {
     const w = await world();
     const raised = await raise(w, '6');

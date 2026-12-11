@@ -48,6 +48,7 @@ import type { LentRecordLineDto } from './dto/raise-lent-record.dto';
 import type { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import type { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { daysLateOf, daysToDue, expiresBeforeDue } from './due-back';
+import { refuseLinesWithParts } from './line-parts';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
 
@@ -365,15 +366,7 @@ export class LentRecordsService {
           );
 
         if (lines) {
-          await tx
-            .delete(lentRecordLines)
-            .where(
-              and(
-                eq(lentRecordLines.organizationId, organizationId),
-                eq(lentRecordLines.lentRecordId, row.id),
-              ),
-            );
-          await insertLines(tx, organizationId, row.id, lines);
+          await replaceLines(tx, organizationId, row.id, input.lines!, lines);
         }
 
         return { row, lines: before };
@@ -713,6 +706,90 @@ async function insertLines(
       askedLotId: line.askedLotId,
     })),
   );
+}
+
+/**
+ * Lines as Edit sends them (review 2), each checked: a line sent with the
+ * id of one of the record's, its item unchanged, is changed in place, so
+ * what its undone parts name stays in History; every other line of the
+ * record is removed, and every other line sent added. A line removed that
+ * a past part names is refused (409), since History would lose that part:
+ * the keys' RESTRICT is the backstop.
+ */
+async function replaceLines(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+  sent: { id?: string }[],
+  lines: CheckedLine[],
+): Promise<void> {
+  const existing = await tx
+    .select({
+      id: lentRecordLines.id,
+      variantId: lentRecordLines.variantId,
+      sku: lentRecordLines.sku,
+    })
+    .from(lentRecordLines)
+    .where(
+      and(
+        eq(lentRecordLines.organizationId, organizationId),
+        eq(lentRecordLines.lentRecordId, lentRecordId),
+      ),
+    )
+    .orderBy(lentRecordLines.id);
+  const kept = new Map<string, CheckedLine>();
+  const added: CheckedLine[] = [];
+  for (const [index, line] of lines.entries()) {
+    const id = sent[index].id;
+    const mine = existing.find(
+      (one) => one.id === id && one.variantId === line.variantId,
+    );
+    if (mine && !kept.has(mine.id)) kept.set(mine.id, line);
+    else added.push(line);
+  }
+  const removed = existing.filter((one) => !kept.has(one.id));
+
+  if (removed.length) {
+    await refuseLinesWithParts(
+      tx,
+      organizationId,
+      removed.map((one) => ({ id: one.id, item: one.sku })),
+      sql`(
+        select tl.lent_record_line_id from lent_record_take_back_lots tl
+        where tl.organization_id = ${organizationId}::uuid
+        union all
+        select cl.lent_record_line_id from lent_record_close_lots cl
+        where cl.organization_id = ${organizationId}::uuid
+      )`,
+    );
+    await tx.delete(lentRecordLines).where(
+      and(
+        eq(lentRecordLines.organizationId, organizationId),
+        inArray(
+          lentRecordLines.id,
+          removed.map((one) => one.id),
+        ),
+      ),
+    );
+  }
+  for (const [id, line] of kept) {
+    await tx
+      .update(lentRecordLines)
+      .set({
+        sku: line.sku,
+        quantity: line.quantity,
+        askedLotId: line.askedLotId,
+      })
+      .where(
+        and(
+          eq(lentRecordLines.organizationId, organizationId),
+          eq(lentRecordLines.id, id),
+        ),
+      );
+  }
+  if (added.length) {
+    await insertLines(tx, organizationId, lentRecordId, added);
+  }
 }
 
 /** A record's lines as they were sent, for the audit's previous values. */
