@@ -307,7 +307,10 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
-  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)"
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line and the lot it refuses by their ids at Take back and Close, and the line at Give back and Lost or damaged here (review 11, 2nd 14)" ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "says a refusal at the row its line and lot name, never above, as Hand over and Take back do (review 11, 2nd 14)" ·
+  [test](../../client/src/loans/settle-dialog.test.tsx) "says a refusal at the row its line names, never above, as Hand over and Take back do (review 11, 2nd 14)"
 - **Undo hand-over puts each lot back on the shelf it left,** by the
   movements the hand-over wrote, named by their ids, never matched by
   their times; the record is to hand over again, with no hand-over of its

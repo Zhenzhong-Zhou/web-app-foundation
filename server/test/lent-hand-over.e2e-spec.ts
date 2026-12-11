@@ -856,6 +856,100 @@ describe('Lent records handed over (e2e)', () => {
     });
   });
 
+  it('names the line and the lot it refuses by their ids at Take back and Close, and the line at Give back and Lost or damaged here (review 11, 2nd 14)', async () => {
+    const w = await world();
+    await receive(w.org.agent, w.bottle, w.shelfA, '10', {
+      code: 'B-1',
+      expiresAt: dayFrom(w.today, 60),
+    });
+    const lotId = await lotIdOf(db, 'B-1');
+    const record = await raise(w, [{ variantId: w.bottle, quantity: '4' }]);
+    const [line] = record.lines;
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    type Refusal = {
+      code?: string;
+      details?: { lineId?: string; lotId?: string };
+    };
+    const atLotOfLine = { lineId: line.id, lotId };
+
+    const back = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: line.id,
+            lotId,
+            quantity: '5',
+            condition: 'good',
+            toLocationId: w.shelfA,
+          },
+        ],
+      })
+      .expect(409);
+    expect(body<Refusal>(back)).toEqual(
+      expect.objectContaining({
+        code: 'loan_line_refused',
+        details: atLotOfLine,
+      }),
+    );
+    const closed = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/close`)
+      .send({
+        piles: [
+          {
+            lineId: line.id,
+            lotId,
+            quantity: '5',
+            outcome: 'lost',
+            note: 'Not found after the show',
+          },
+        ],
+      })
+      .expect(409);
+    expect(body<Refusal>(closed)).toEqual(
+      expect.objectContaining({
+        code: 'loan_line_refused',
+        details: atLotOfLine,
+      }),
+    );
+
+    const borrowed = body<{
+      borrowedRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await w.org.agent
+        .post('/v1/borrowed-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'to_use',
+          giveBackBy: dayFrom(w.today, 10),
+          lines: [{ variantId: w.stand, quantity: '3', locationId: w.shelfA }],
+        })
+        .expect(201),
+    ).borrowedRecord;
+    const borrowedLine = borrowed.lines[0].id;
+    for (const [path, more] of [
+      ['give-back', {}],
+      [
+        'lost-or-damaged',
+        { whatHappened: 'Dropped in the van', ownerToldOn: w.today },
+      ],
+    ] as const) {
+      const over = await w.org.agent
+        .post(`/v1/borrowed-records/${borrowed.id}/${path}`)
+        .send({ lines: [{ lineId: borrowedLine, quantity: '4' }], ...more })
+        .expect(409);
+      expect(body<Refusal>(over), path).toEqual(
+        expect.objectContaining({
+          code: 'loan_line_refused',
+          details: { lineId: borrowedLine },
+        }),
+      );
+    }
+  });
+
   it('proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)', async () => {
     const w = await world();
     await receive(w.org.agent, w.stand, w.shelfA, '50');

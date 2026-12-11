@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LentRecordDetail } from '../api/types.gen';
+import { apiError } from '../test/handlers';
 import { renderWithAuth } from '../test/render-with-auth';
 import { server } from '../test/setup';
 import { CloseDialog } from './close-dialog';
@@ -112,5 +113,45 @@ describe('CloseDialog', () => {
         ],
       },
     ]);
+  });
+
+  it('says a refusal at the row its line and lot name, never above, as Hand over and Take back do (review 11, 2nd 14)', async () => {
+    const user = userEvent.setup();
+    const words =
+      'Only 0 of STAND-01 are still with them. Close no more than that.';
+    server.use(
+      http.post('/api/v1/lent-records/lr-12/close', () =>
+        apiError(409, words, 'loan_line_refused', { lineId: 'line-2' }),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter>
+        <CloseDialog
+          record={RECORD}
+          onClose={() => {}}
+          onClosed={async () => {}}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'stock.adjust'] },
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Close what will not come back · LN-000012',
+    });
+    const [first, second] = within(dialog).getAllByRole('textbox', {
+      name: 'How many will not come back',
+    });
+    const handedOut = within(dialog).getAllByRole('radio', {
+      name: 'Handed out, as a sample',
+    });
+    await user.type(first!, '1');
+    await user.click(handedOut[0]!);
+    await user.type(second!, '1');
+    await user.click(handedOut[1]!);
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    await vi.waitFor(() => expect(second).toHaveAccessibleDescription(words));
+    expect(first).not.toHaveAccessibleDescription(words);
+    expect(within(dialog).getAllByText(words)).toHaveLength(1);
   });
 });
