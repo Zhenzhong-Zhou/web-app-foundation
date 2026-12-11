@@ -434,6 +434,36 @@ describe('Lent goods where stock reads them (e2e)', () => {
     );
   });
 
+  it('retires a partner whose record is still To hand over, as a draft order does not stop it, and the record still hands over (review 13, K11)', async () => {
+    const w = await world();
+    const raised = body<{ lentRecord: { id: string } }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [{ variantId: w.stand, quantity: '2' }],
+        })
+        .expect(201),
+    ).lentRecord;
+
+    // Nothing of ours is with them yet: no goods out to refuse it for.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ isActive: false })
+      .expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    expect(
+      body<{ lentRecord: { status: string } }>(
+        await w.org.agent.get(`/v1/lent-records/${raised.id}`).expect(200),
+      ).lentRecord.status,
+    ).toBe('lent');
+  });
+
   it('refuses to retire a partner still holding goods lent, or whose goods are still here, naming each record; retires it once each is settled (R10; #307’s 21)', async () => {
     const w = await world();
     const record = await lent(w, dayFrom(w.today, 10), [
