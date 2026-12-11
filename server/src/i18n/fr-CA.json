@@ -910,6 +910,7 @@
   "loans.handOver.tooFewLast": "{sku} : seulement {count} sur {quantity} durent jusqu’au {due}. Choisissez les {rest} autres à la main.",
   "loans.handOver.tooFewThere": "{now, select, yes {Seulement {count} de {sku} peuvent partir de {place}. Prêtez plutôt {count}, ou attendez du stock.} other {Seulement {count} de {sku} peuvent partir de {place}. Ramenez d’abord le bon à {count}, ou attendez du stock.}}",
   "loans.itemTwice": "{sku} figure deux fois sur ce bon. Regroupez toute sa quantité sur une seule ligne.",
+  "loans.lineGone": "Cette ligne n’est plus sur {number}. Rouvrez le bon pour le voir tel qu’il est maintenant.",
   "loans.lineHoldsHistory": "{item} ne peut pas être retiré : l’historique garde une étape annulée pour cet article. Modifiez sa quantité, ou annulez ce bon et établissez-en un nouveau.",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} n’a pas encore été remis. Modifiez le bon pour changer sa date de retour prévu.} closed {{number} est clôturé : aucun retour n’est plus attendu.} other {{number} est annulé : aucun retour n’est plus attendu.}}",
   "loans.moveDay.sameDay": "Le retour de {number} est déjà prévu le {day}. Choisissez une autre date.",

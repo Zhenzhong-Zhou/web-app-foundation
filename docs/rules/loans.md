@@ -70,10 +70,14 @@ kept is in the [README](README.md).
   a change and a cancel are refused, saying what to do instead. History
   keeps a change of what a person sees: a Save that changes nothing, or
   only the note, adds no line to it, the lines compared on their items,
-  how many and the lot asked for, never on their ids.
+  how many and the lot asked for, never on their ids. A line sent with an
+  id the record no longer has, removed in another tab, is refused, "This
+  line is no longer on {number}. Open the record again to see it as it is
+  now.", as borrowed Edit refuses one.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "changes a record to hand over, its lines replaced whole, and moves nothing; a day kept as it was is not refused (R2)" ·
   [test](../../server/test/lent-records.e2e-spec.ts) "writes no Lines change for a Save that changes nothing, nor for a note alone, the lines compared on what a person sees and never their ids (C1)" ·
+  [test](../../server/test/lent-records.e2e-spec.ts) "refuses a line id the record no longer has, as borrowed Edit does, saving nothing (S61a, 2nd 17)" ·
   [test](../../server/test/lent-records.e2e-spec.ts) "cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)"
 - **Lend… raises one from Lent and borrowed, a Stock row's Actions or a
   lot's page,** the last two with the item filled in, and a role without

@@ -535,6 +535,35 @@ describe('Lent records (e2e)', () => {
     expect(JSON.stringify(entry.payload)).not.toContain(first.id);
   });
 
+  it('refuses a line id the record no longer has, as borrowed Edit does, saving nothing (S61a, 2nd 17)', async () => {
+    const w = await world();
+    const lent = await raise(w);
+    const [first, second] = lent.lines;
+    // Another tab removed the second line; this one still sends it.
+    await w.org.agent
+      .patch(`/v1/lent-records/${lent.id}`)
+      .send({
+        lines: [{ id: first.id, variantId: first.variantId, quantity: '12' }],
+      })
+      .expect(204);
+
+    const refused = await w.org.agent
+      .patch(`/v1/lent-records/${lent.id}`)
+      .send({
+        lines: [
+          { id: first.id, variantId: first.variantId, quantity: '12' },
+          { id: second.id, variantId: second.variantId, quantity: '3' },
+        ],
+      })
+      .expect(400);
+    expect(body<Refusal>(refused).message).toBe(
+      `This line is no longer on ${lent.number}. Open the record again to see it as it is now.`,
+    );
+    expect((await read(w, lent.id)).lines.map((line) => line.id)).toEqual([
+      first.id,
+    ]);
+  });
+
   it('cancels a record to hand over, and refuses a change or a cancel once handed over or cancelled, saying what to do instead (R2)', async () => {
     const w = await world();
     const lent = await raise(w);

@@ -910,6 +910,7 @@
   "loans.handOver.tooFewLast": "{sku}：能用到 {due} 的只有 {count}（共 {quantity}）。其余 {rest} 请手动选择。",
   "loans.handOver.tooFewThere": "{now, select, yes {{place} 的 {sku} 只能交出 {count}。请改为借出 {count}，或者等到货。} other {{place} 的 {sku} 只能交出 {count}。请先把借出单改为 {count}，或者等到货。}}",
   "loans.itemTwice": "{sku} 在这张借出单上出现了两次。请把数量合在一行。",
+  "loans.lineGone": "这一行已不在 {number} 上。请重新打开这张单，查看最新内容。",
   "loans.lineHoldsHistory": "{item} 不能移除：历史里有它已撤回的步骤。可以改数量，或取消这张单后重新开一张。",
   "loans.moveDay.notLent": "{status, select, to_hand_over {{number} 还没有交出。请修改借出单来更改预计取回日。} closed {{number} 已结清，不再等待取回。} other {{number} 已取消，不再等待取回。}}",
   "loans.moveDay.sameDay": "{number} 的预计取回日已经是 {day}。请选择另一天。",

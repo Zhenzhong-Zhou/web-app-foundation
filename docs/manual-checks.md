@@ -7578,6 +7578,12 @@ them: one for each of five partners, and one for our own people.
   lists "Our own people · Maria, sales car" as text, never "No recipient
   recorded", and its Export names the same. In Français « Notre
   personnel · Maria, sales car ».
+- **MC-4671** *(ADR-099, S61a)* Edit in two tabs. As the demo Owner,
+  open a lent record To hand over with two lines in two tabs; in the
+  first, Edit, remove the second line and Save; in the second, Edit and
+  Save: it is refused, "This line is no longer on LN-…. Open the record
+  again to see it as it is now.", and nothing is added back. In Français
+  « Cette ligne n’est plus sur LN-…. … »; in 中文 "这一行已不在 LN-… 上。…".
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -11017,3 +11023,5 @@ first.
   review 22): MC-4621 changed.
 - 2026-12-11: ADR-099, a recall names our own people where they handed
   goods out (second review 26): MC-4670 added.
+- 2026-12-11: ADR-099, lent Edit refuses a line the record no longer has
+  (S61a): MC-4671 added.

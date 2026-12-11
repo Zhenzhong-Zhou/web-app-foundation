@@ -349,7 +349,7 @@ export class LentRecordsService {
           );
 
         if (!lines) return { row, lines: null };
-        await replaceLines(tx, organizationId, row.id, input.lines!, lines);
+        await replaceLines(tx, organizationId, row, input.lines!, lines);
         const after = await sentLinesOf(tx, organizationId, row.id);
         return {
           row,
@@ -713,15 +713,18 @@ async function insertLines(
  * what its undone parts name stays in History; every other line of the
  * record is removed, and every other line sent added. A line removed that
  * a past part names is refused (409), since History would lose that part:
- * the keys' RESTRICT is the backstop.
+ * the keys' RESTRICT is the backstop. A line sent with an id the record no
+ * longer has, removed in another tab, is refused (400), as borrowed Edit
+ * refuses one (S61a, 2nd 17), never quietly added again.
  */
 async function replaceLines(
   tx: Transaction,
   organizationId: string,
-  lentRecordId: string,
+  record: { id: string; number: string },
   sent: { id?: string }[],
   lines: CheckedLine[],
 ): Promise<void> {
+  const lentRecordId = record.id;
   const existing = await tx
     .select({
       id: lentRecordLines.id,
@@ -736,6 +739,20 @@ async function replaceLines(
       ),
     )
     .orderBy(lentRecordLines.id);
+  if (
+    sent.some((line) => line.id && !existing.some((one) => one.id === line.id))
+  ) {
+    throw new BadRequestException(
+      t(
+        {
+          id: 'loans.lineGone',
+          defaultMessage:
+            'This line is no longer on {number}. Open the record again to see it as it is now.',
+        },
+        { number: record.number },
+      ),
+    );
+  }
   const kept = new Map<string, CheckedLine>();
   const added: CheckedLine[] = [];
   for (const [index, line] of lines.entries()) {
