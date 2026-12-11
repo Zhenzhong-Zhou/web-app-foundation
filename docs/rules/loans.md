@@ -246,8 +246,10 @@ kept is in the [README](README.md).
   refusal: the proposal says so of each lot, and once handed over the
   record's line says so, worked out from the lot's expiry and the day
   expected back each time it is read, never kept, so a new day changes
-  it.
+  it. An expired lot with a figure typed on it is one amber line too,
+  that it has expired and goes only if that is intended (K25).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets an expired lot leave a place not available when chosen by hand, a broken unit out for repair (R3)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "leaves no lot out but the expired once the day expected back has passed, and works the line’s warning out again from the day (S11a)"
 - **Hand over is once and whole.** Each lot moves from its shelf to the

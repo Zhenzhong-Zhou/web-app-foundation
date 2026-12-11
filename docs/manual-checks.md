@@ -7352,8 +7352,12 @@ them: one for each of five partners, and one for our own people.
   can be proposed for this record. Choose a place and pick the lots by
   hand.", no grey bars, Hand over off. Open Take from: under By hand
   only, the place with "{item} 3, by hand only"; choose it: Choose the
-  lots by hand opens at once, the lot with its Expired chip; type 2 and
-  Hand over: the record reads Lent, the lot with the holder. Now put 50
+  lots by hand opens at once, the lot with its Expired chip; type 2: one
+  amber line, "{lot} has expired. Hand it over only if that is
+  intended, such as for display." (Français « {lot} est expiré. Ne le
+  remettez que si c’est voulu, par exemple pour l’exposition. »; 中文
+  "{lot} 已过期。只有确实要借出它（例如用于展示）时才交出。"); Hand over:
+  the record reads Lent, the lot with the holder. Now put 50
   of an item on each of two shelves of one site, lend 50, and press
   Hand over…: the first shelf chosen, the second after it, then "… ·
   whole site", each "50 of 50"; choose the whole site, Choose the lots
@@ -10815,3 +10819,5 @@ first.
 - 2026-12-10: ADR-099, a partner's page lists a record still To hand
   over, and its cards are at most 480 px wide (review 22, K19): MC-4634
   changed.
+- 2026-12-10: ADR-099, an expired lot chosen by hand has one amber line
+  (review 28, K25): MC-4644 changed.

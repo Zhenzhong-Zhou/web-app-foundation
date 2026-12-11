@@ -1438,6 +1438,7 @@
   "loans.handOver.chooseFrom": "Choose where the goods leave from",
   "loans.handOver.done": "Handed over {number}. The goods are now with {holder}.",
   "loans.handOver.editRecord": "Edit the record",
+  "loans.handOver.expiredByHand": "{lot} has expired. Hand it over only if that is intended, such as for display.",
   "loans.handOver.expiresBeforeDue": "{lot} expires on {date}, before it is due back on {due}. It can still go.",
   "loans.handOver.from": "Take from",
   "loans.handOver.handsOverMost": "{place} · hands over the most",

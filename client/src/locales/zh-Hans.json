@@ -1438,6 +1438,7 @@
   "loans.handOver.chooseFrom": "选择货从哪里交出",
   "loans.handOver.done": "{number} 已交出。货现在在 {holder} 处。",
   "loans.handOver.editRecord": "修改借出单",
+  "loans.handOver.expiredByHand": "{lot} 已过期。只有确实要借出它（例如用于展示）时才交出。",
   "loans.handOver.expiresBeforeDue": "{lot} 有效期至 {date}，早于预计取回日 {due}。仍可交出。",
   "loans.handOver.from": "从哪里取货",
   "loans.handOver.handsOverMost": "{place} · 可交出最多",

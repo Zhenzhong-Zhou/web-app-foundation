@@ -649,6 +649,52 @@ describe('HandOverDialog', () => {
     });
   });
 
+  it('says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)', async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      {
+        ...SHORT,
+        lines: [
+          {
+            ...SHORT.lines[0]!,
+            piles: [
+              pile({ onHand: '5.0000', take: '5.0000' }),
+              pile({
+                lotId: 'lot-201',
+                lotCode: 'VC-0201',
+                expiresAt: '2020-01-31',
+                onHand: '3.0000',
+                expired: true,
+              }),
+            ],
+            expiresBeforeDue: null,
+            expired: '3.0000',
+          },
+        ],
+      },
+      [],
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Choose the lots by hand',
+      }),
+    );
+    expect(within(dialog).queryByText(/has expired\. Hand it over/)).toBeNull();
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0201 from Main Site › Shelf 1-A',
+      }),
+      '2',
+    );
+    const lines = within(dialog).getAllByText(/has expired\. Hand it over/);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent(
+      'VC-0201 has expired. Hand it over only if that is intended, such as for display.',
+    );
+  });
+
   it('says a refusal under the line it names, nothing moved, the proposal read again (the table’s row 8)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

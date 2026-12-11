@@ -1438,6 +1438,7 @@
   "loans.handOver.chooseFrom": "Choisissez d’où partent les marchandises",
   "loans.handOver.done": "{number} remis. Les marchandises sont maintenant chez {holder}.",
   "loans.handOver.editRecord": "Modifier le bon",
+  "loans.handOver.expiredByHand": "{lot} est expiré. Ne le remettez que si c’est voulu, par exemple pour l’exposition.",
   "loans.handOver.expiresBeforeDue": "{lot} expire le {date}, avant le retour prévu le {due}. Il peut tout de même partir.",
   "loans.handOver.from": "Prendre à",
   "loans.handOver.handsOverMost": "{place} · remet le plus",

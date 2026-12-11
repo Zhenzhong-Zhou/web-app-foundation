@@ -1206,7 +1206,7 @@ function Proposed({ line }: { line: HandOverPlanLine }) {
 /**
  * Each lot left out and why (S6a, S11a), once each, while proposed; once
  * chosen by hand, one amber line for each lot chosen that expires before
- * the day back (E3), which can still go. The lot asked for is proposed as
+ * the day back (E3), or that has expired (K25), which can still go. The lot asked for is proposed as
  * one chosen by hand (S18a), so it has that amber line, never "Not
  * proposed".
  */
@@ -1230,7 +1230,7 @@ function LineNotes({
       if (!byHand(pile) || !pile.expiresBeforeDue) return false;
     } else if (chosen) {
       const typed = chosen[pileKey(line.lineId, pile)]?.trim();
-      if (!typed || !pile.expiresBeforeDue) return false;
+      if (!typed || !(pile.expiresBeforeDue || pile.expired)) return false;
       const value = toApiDecimal(typed);
       if (value === null || isZero(value)) return false;
     } else if (!pile.expiresBeforeDue && !pile.expired) {
@@ -1244,40 +1244,49 @@ function LineNotes({
     <Stack spacing={1}>
       {lots.map((pile) => (
         <Alert key={pile.lotId} severity={byHand(pile) ? 'warning' : 'info'}>
-          {byHand(pile)
+          {byHand(pile) && pile.expired
             ? intl.formatMessage(
                 {
-                  id: 'loans.handOver.expiresBeforeDue',
+                  id: 'loans.handOver.expiredByHand',
                   defaultMessage:
-                    '{lot} expires on {date}, before it is due back on {due}. It can still go.',
+                    '{lot} has expired. Hand it over only if that is intended, such as for display.',
                 },
-                {
-                  lot: <Reference>{pile.lotCode}</Reference>,
-                  date: formatDay(pile.expiresAt ?? ''),
-                  due: formatDay(due),
-                },
+                { lot: <Reference>{pile.lotCode}</Reference> },
               )
-            : pile.expired
+            : byHand(pile)
               ? intl.formatMessage(
                   {
-                    id: 'loans.handOver.notProposedExpired',
+                    id: 'loans.handOver.expiresBeforeDue',
                     defaultMessage:
-                      'Not proposed: {lot} has expired. Choose it by hand to send it, for repair or to be checked.',
-                  },
-                  { lot: <Reference>{pile.lotCode}</Reference> },
-                )
-              : intl.formatMessage(
-                  {
-                    id: 'loans.handOver.notProposed',
-                    defaultMessage:
-                      'Not proposed: {lot} expires {date}, before it is due back on {due}.',
+                      '{lot} expires on {date}, before it is due back on {due}. It can still go.',
                   },
                   {
                     lot: <Reference>{pile.lotCode}</Reference>,
                     date: formatDay(pile.expiresAt ?? ''),
                     due: formatDay(due),
                   },
-                )}
+                )
+              : pile.expired
+                ? intl.formatMessage(
+                    {
+                      id: 'loans.handOver.notProposedExpired',
+                      defaultMessage:
+                        'Not proposed: {lot} has expired. Choose it by hand to send it, for repair or to be checked.',
+                    },
+                    { lot: <Reference>{pile.lotCode}</Reference> },
+                  )
+                : intl.formatMessage(
+                    {
+                      id: 'loans.handOver.notProposed',
+                      defaultMessage:
+                        'Not proposed: {lot} expires {date}, before it is due back on {due}.',
+                    },
+                    {
+                      lot: <Reference>{pile.lotCode}</Reference>,
+                      date: formatDay(pile.expiresAt ?? ''),
+                      due: formatDay(due),
+                    },
+                  )}
         </Alert>
       ))}
     </Stack>
