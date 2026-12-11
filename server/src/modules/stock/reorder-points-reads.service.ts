@@ -47,7 +47,7 @@ import {
 import { positionsOf } from './reorder-position';
 import { type ReorderStatus, statusOf } from './reorder-status';
 import type { Tx } from './stock.service';
-import { usableByLocation } from './usable-stock';
+import { onHandByUse, usableByLocation } from './usable-stock';
 
 /** A page of the list unless the caller asks for fewer (ADR-051). */
 const PAGE_SIZE = 50;
@@ -505,21 +505,27 @@ export class ReorderPointsReadsService {
       `);
       const [anywhere] = usable.rows;
 
-      // Lent, left out too and named (ADR-099, S4a, S7a): what is still
-      // with a holder on a record lent, by the record's one figure, and
-      // the first day one is expected back.
+      // Lent, left out too and named (ADR-099, S4a, S7a): what is at the
+      // holders' places, by the figure the row reads (onHandByUse; review
+      // 55), so the two never disagree; and the first day a record lent
+      // still holding some is expected back.
       const {
         rows: [lent],
       } = await tx.execute<{ lent: string; first_due_back: string | null }>(
         sql`
-          select ${quantity(sql`coalesce(sum(x.still), 0)`)} as lent,
-            min(r.expected_back)::text as first_due_back
-          from lent_records r
-          cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
-          where r.organization_id = ${org}
-            and r.status = 'lent'
-            and x.variant_id = ${item}
-            and x.still > 0
+          select ${quantity(sql`coalesce((
+              select h.lent
+              from (${onHandByUse(organizationId, today, sql`(${item})`)}) h
+            ), 0)`)} as lent,
+            (
+              select min(r.expected_back)::text
+              from lent_records r
+              cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
+              where r.organization_id = ${org}
+                and r.status = 'lent'
+                and x.variant_id = ${item}
+                and x.still > 0
+            ) as first_due_back
         `,
       );
 

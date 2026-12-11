@@ -14,7 +14,7 @@ import {
   createPartner,
   registerOrganization,
 } from './utils/fixtures';
-import { holderPlaceOf } from './utils/holders';
+import { holderPlaceOf, lendToHolder } from './utils/holders';
 import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
@@ -269,6 +269,34 @@ describe('Lent goods where stock reads them (e2e)', () => {
     ).entries.find((row) => row.variantId === w.stand)!;
     expect(after.usable).toBe('88.0000');
     expect(Number(before.position) - Number(after.position)).toBe(12);
+  });
+
+  it('takes Reorder’s Lent line from the figure the row reads, so the two agree even where a holder’s place holds goods no record names (review 55)', async () => {
+    const w = await world();
+    await point(w.org.agent, w.stand, '150');
+    await lent(w, dayFrom(w.today, 6), [{ variantId: w.stand, quantity: '5' }]);
+    // Goods at the holder's place that no record names: what the walk of
+    // every record (holdersApart) finds.
+    await lendToHolder(app, w.org, {
+      variantId: w.stand,
+      fromLocationId: w.main,
+      quantity: '3',
+      partnerId: w.acme,
+    });
+
+    const opened = body<{ lent: string; lentFirstDueBack: string | null }>(
+      await w.org.agent.get(`/v1/stock/reorder-points/${w.stand}`).expect(200),
+    );
+    const [row] = body<{
+      entries: { variantId: string; lent: string }[];
+    }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries.filter(
+      (entry) => entry.variantId === w.stand,
+    );
+    expect(row.lent).toBe('8.0000');
+    expect(opened).toMatchObject({
+      lent: row.lent,
+      lentFirstDueBack: dayFrom(w.today, 6),
+    });
   });
 
   it('counts a lot that expires while lent in Home’s Expiring soon, Stock’s Expired and the row’s all expired, its pile still naming the record (S5a)', async () => {

@@ -1046,9 +1046,12 @@ follow.
   due back Dec 14", the first day expected back among the records still
   holding it; once that day has passed, "late back since Dec 14", so a
   buyer never reads a past day as goods already back. Its usable, its
-  position and Stock's export are as they were.
+  position and Stock's export are as they were. How many is the figure
+  Stock's row reads as lent, what is at the holders' places, so the two
+  never disagree.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names lent stock left out on Reorder’s opened row with the first day it is due back, late once that day has passed; the row’s usable and position as before (S4a, S7a)" ·
+  [test](../../server/test/lent-stock-reads.e2e-spec.ts) "takes Reorder’s Lent line from the figure the row reads, so the two agree even where a holder’s place holds goods no record names (review 55)" ·
   [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names lent stock left out beside expired, with the first day it is due back, and late back since that day once it has passed (ADR-099, S4a, S7a)" ·
   MC-4623
 
