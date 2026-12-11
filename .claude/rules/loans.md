@@ -1,10 +1,10 @@
 ---
 paths:
   - "server/src/modules/loans/**"
-  - "server/src/database/schema/{lent-records,lent-record-lines,lent-record-lots,lent-record-take-backs,lent-record-closes,lent-record-day-moves,borrowed-records}.ts"
+  - "server/src/database/schema/{lent-records,lent-record-lines,lent-record-lots,lent-record-take-backs,lent-record-closes,lent-record-day-moves,lent-record-undone-hand-overs,borrowed-records}.ts"
   - "client/src/loans/**"
-  - "server/test/{lent-records,lent-hand-over,lent-take-back,lent-close,lent-reads,lent-stock-reads,holder-places,borrowed-records,borrowed-corrections}.e2e-spec.ts"
-  - "client/e2e/{lent-records,lent-and-borrowed,lent-reads,borrowed-corrections}.spec.ts"
+  - "server/test/{lent-records,lent-hand-over,lent-hand-over-now,lent-hand-over-places,lent-take-back,lent-close,lent-undone,lent-value,lent-reads,lent-stock-reads,holder-places,late-notices,borrowed-records,borrowed-corrections}.e2e-spec.ts"
+  - "client/e2e/{lent-records,lent-and-borrowed,lent-reads,lend-from-a-lot,borrowed-corrections}.spec.ts"
 ---
 
 # Lent and borrowed: the code rules, for Claude
