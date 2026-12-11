@@ -1201,7 +1201,12 @@ Use these rather than writing the thing again on a page:
   page: "Expired 4 days ago" beside its title (#479).
 - **`displayQuantity`** for a quantity people read: no padding zeros, grouped.
   **`formatQuantity`** for a quantity in a field, which must stay what
-  `toApiDecimal` accepts.
+  `toApiDecimal` accepts; **`fieldQuantity`** for one the app fills into a
+  field for a person to change, without padding zeros and never grouped
+  (ADR-099, review 43's 26).
+- **`SelectHeading`** (`theme/select-heading.tsx`) for a heading among a
+  Select's choices, read as a heading and never as an option, as an
+  Autocomplete's group heading is (ADR-099, K26).
 - **`useTab`** and **`DetailLayout`** for a record with three or more sections
   of different kinds: tabs kept in the address, a summary beside them. Fewer
   sections stay one page.
