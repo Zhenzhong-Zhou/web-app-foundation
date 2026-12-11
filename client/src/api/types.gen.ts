@@ -10741,7 +10741,7 @@ export type LentRecordsControllerMoveDayV1Data = {
 };
 
 export type LentRecordsControllerMoveDayV1Responses = {
-  200: LentRecordMoveDayEnvelope;
+  204: void;
 };
 
 export type LentRecordsControllerMoveDayV1Response =

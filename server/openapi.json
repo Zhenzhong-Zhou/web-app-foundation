@@ -12305,15 +12305,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LentRecordMoveDayEnvelope"
-                }
-              }
-            }
+          "204": {
+            "description": ""
           }
         },
         "tags": [

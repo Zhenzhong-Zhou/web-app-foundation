@@ -78,15 +78,15 @@ export function MoveDayDialog({
     error: refusal,
     reset,
     submit,
-  } = useSubmit<LentRecordMoveDayEnvelope>(onMoved, {
-    // The day as the server kept it, once saved.
-    success: ({ moveDay }) =>
+  } = useSubmit(onMoved, {
+    // The day saved; the page reads the record again (review 58).
+    success: () =>
       intl.formatMessage(
         {
           id: 'loans.moveDay.done',
           defaultMessage: '{number} is now expected back on {day}.',
         },
-        { number: record.number, day: formatDay(moveDay.expectedBack) },
+        { number: record.number, day: formatDay(day) },
       ),
   });
 
@@ -135,7 +135,7 @@ export function MoveDayDialog({
     if (!fields.check(found)) return;
 
     void submit(() =>
-      api<LentRecordMoveDayEnvelope>(`/lent-records/${record.id}/move-day`, {
+      api(`/lent-records/${record.id}/move-day`, {
         method: 'POST',
         body: JSON.stringify({ expectedBack: day, reason: reason.trim() }),
       }),

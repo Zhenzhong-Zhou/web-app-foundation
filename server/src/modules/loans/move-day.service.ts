@@ -61,7 +61,7 @@ export class MoveDayService {
     lentRecordId: string,
     input: MoveDayDto,
     actorId: string,
-  ): Promise<LentRecordMoveDay> {
+  ): Promise<void> {
     const moved = await this.tenantDb.transaction(
       async (tx, organizationId) => {
         const row = await lentOne(tx, organizationId, lentRecordId, true);
@@ -85,22 +85,13 @@ export class MoveDayService {
             ),
           );
 
-        return {
-          row,
-          warnings: await warningsOf(
-            tx,
-            organizationId,
-            row.id,
-            input.expectedBack,
-          ),
-        };
+        return { row };
       },
     );
 
     // The day it had, in the shape it is sent (ADR-018): why stays out.
     recordPrevious({ expectedBack: moved.row.expectedBack });
     this.logger.log(`Lent record ${moved.row.number} day moved`);
-    return { expectedBack: input.expectedBack, warnings: moved.warnings };
   }
 }
 

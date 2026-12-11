@@ -441,10 +441,9 @@ describe('Lent records read (e2e)', () => {
       dayMoves: 0,
     });
 
-    res = await moveDay(record.id, dayFrom(w.today, 5)).expect(200);
-    expect(res.body).toEqual({
-      moveDay: { expectedBack: dayFrom(w.today, 5), warnings: [] },
-    });
+    // Saved, it answers nothing; the page reads again (review 58).
+    res = await moveDay(record.id, dayFrom(w.today, 5)).expect(204);
+    expect(res.body).toEqual({});
     // The day it already has.
     res = await moveDay(record.id, dayFrom(w.today, 5)).expect(400);
     expect(body<{ message: string }>(res).message).toContain(record.number);
@@ -452,7 +451,7 @@ describe('Lent records read (e2e)', () => {
       record.id,
       dayFrom(w.today, 6),
       'Asked for one more day',
-    ).expect(200);
+    ).expect(204);
 
     const row = (await list(w.org)).entries.find(
       (entry) => entry.id === record.id,
@@ -541,13 +540,25 @@ describe('Lent records read (e2e)', () => {
     // Nothing written by the preview.
     expect((await list(w.org)).entries[0].dayMoves).toBe(0);
 
-    const saved = body<{ moveDay: { warnings: { lotCode: string }[] } }>(
-      await w.org.agent
-        .post(`/v1/lent-records/${record.id}/move-day`)
-        .send({ expectedBack: newDay, reason: 'Repair takes longer' })
-        .expect(200),
-    ).moveDay;
-    expect(saved.warnings.map((warning) => warning.lotCode)).toEqual(['SOON']);
+    // Saved, it answers nothing, the page reading the record again
+    // (ADR-068; review 58), whose lot says what the warning said.
+    const saved = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/move-day`)
+      .send({ expectedBack: newDay, reason: 'Repair takes longer' })
+      .expect(204);
+    expect(saved.body).toEqual({});
+    const reread = body<{
+      lentRecord: {
+        lines: { lots: { lotCode: string; expiresBeforeDue: boolean }[] }[];
+      };
+    }>(
+      await w.org.agent.get(`/v1/lent-records/${record.id}`).expect(200),
+    ).lentRecord;
+    expect(
+      reread.lines[0].lots
+        .filter((lot) => lot.expiresBeforeDue)
+        .map((lot) => lot.lotCode),
+    ).toEqual(['SOON']);
     // A day before the lot's: no warning.
     const sooner = body<{ moveDay: { warnings: unknown[] } }>(
       await w.org.agent

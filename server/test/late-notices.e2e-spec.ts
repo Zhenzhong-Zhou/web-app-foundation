@@ -184,7 +184,7 @@ describe('Late lent and borrowed records in the bell (e2e)', () => {
     await w.org.agent
       .post(`/v1/lent-records/${record.id}/move-day`)
       .send({ expectedBack: dayFrom(w.today, 6), reason: 'The show runs on' })
-      .expect(200);
+      .expect(204);
     expect(await notices.check(noonOn(dayFrom(w.today, 4)))).toBe(0);
     expect(await notices.check(noonOn(dayFrom(w.today, 7)))).toBe(1);
     expect(await bell(w.org.agent)).toHaveLength(2);

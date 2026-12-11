@@ -481,11 +481,11 @@ export class LentRecordsController {
 
   /**
    * Move the day… (R6, E8): the new day, kept in History with why, which
-   * stays out of the payload (ADR-018); the preview's warnings again, as
-   * the day now stands (S12a), never a refusal.
+   * stays out of the payload (ADR-018). 204: the page reads the record
+   * again, whose lots say what the preview warned of (ADR-068; review 58).
    */
   @Post(':id/move-day')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(PERMISSIONS.STOCK_MOVE)
   @Audited({
     action: AUDIT_ACTIONS.LENT_RECORD_DAY_MOVED,
@@ -497,8 +497,8 @@ export class LentRecordsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: MoveDayDto,
     @CurrentUser() user: RequestContext,
-  ): Promise<LentRecordMoveDayEnvelope> {
-    return { moveDay: await this.dayMoves.move(id, dto, user.userId) };
+  ): Promise<void> {
+    await this.dayMoves.move(id, dto, user.userId);
   }
 
   @Post(':id/cancel')
