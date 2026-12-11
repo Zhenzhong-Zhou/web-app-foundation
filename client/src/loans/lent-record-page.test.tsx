@@ -498,6 +498,76 @@ describe('LentRecordPage', () => {
     ]);
   });
 
+  it('opens Edit from Hand over where confirmed sales hold some, Hand over closed (K31)', async () => {
+    const user = userEvent.setup();
+    renderPage(TO_HAND_OVER, ['stock.view', 'stock.move', 'locations.view']);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
+        HttpResponse.json({
+          lines: [{ lineId: 'line-1', sku: 'VITC-100', quantity: '12.0000' }],
+          places: [
+            {
+              locationId: 'location-a',
+              locationName: 'Main Site',
+              locationCode: 'MAIN',
+              locationPath: [],
+              type: 'site',
+              hasPlacesInside: false,
+              isAvailable: true,
+              byHandOnly: false,
+              lines: [
+                { lineId: 'line-1', canHandOver: '2.0000', byHand: '2.0000' },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get('/api/v1/lent-records/lr-12/hand-over', () =>
+        HttpResponse.json({
+          handOver: {
+            fromLocationId: 'location-a',
+            expectedBack: '2099-12-19',
+            lines: [
+              {
+                lineId: 'line-1',
+                variantId: 'variant-lotted',
+                sku: 'VITC-100',
+                quantity: '12.0000',
+                tracksLots: false,
+                piles: [],
+                askedLot: null,
+                shortBy: '10.0000',
+                lasting: null,
+                expiresBeforeDue: null,
+                expired: null,
+                heldForSales: {
+                  takeable: '2.0000',
+                  held: '40.0000',
+                  orders: [{ id: 'order-4', number: 'SO-000004' }],
+                },
+              },
+            ],
+          } satisfies LentRecordHandOver,
+        }),
+      ),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Hand over…' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Hand over · LN-000012',
+    });
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'Edit the record' }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Edit LN-000012' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: 'Hand over · LN-000012' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('offers Take back… and, under More, Move the day…, Close what will not come back…, Undo the last take-back naming it and Undo hand-over greyed once anything is back; an undo asks why first and lands at the title (R4, R5; the table’s rows 9 and 13)', async () => {
     const user = userEvent.setup();
     let undone = false;

@@ -348,6 +348,12 @@ export class HandOverAskedLot {
   rest!: string;
 }
 
+/** An order that would go short, linked by its id where the reader may. */
+export class HandOverHeldOrder {
+  id!: string;
+  number!: string;
+}
+
 /**
  * What confirmed sales hold of a line's item where they leave it short
  * (ADR-099, K31, S39a), by the hold's own rule (ADR-045): a hold is by
@@ -358,8 +364,8 @@ export class HandOverHeld {
   takeable!: string;
   /** How many confirmed sales hold. */
   held!: string;
-  /** The orders that would go short, by number, at most three. */
-  orders!: string[];
+  /** The orders that would go short, at most three, the latest first. */
+  orders!: HandOverHeldOrder[];
 }
 
 /** One line's proposal: its piles, and what it lacks. */

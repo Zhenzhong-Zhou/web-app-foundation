@@ -252,13 +252,9 @@ export async function heldInTheWay(
     lots: held.lots,
     takeable: held.takeable,
     held: held.held,
-    orders: await ordersShort(
-      tx,
-      organizationId,
-      today,
-      held.variant_id,
-      held.gap,
-    ),
+    orders: (
+      await ordersShort(tx, organizationId, today, held.variant_id, held.gap)
+    ).map((order) => order.number),
   };
 }
 
@@ -293,8 +289,8 @@ export function freeOfHolds(
 /**
  * The orders that go short when `gap` more of an item leaves than can go
  * past its holds: the latest confirmed first, as the holds share out
- * earliest first (holdsSql), until the gap is covered; at most three, by
- * their numbers.
+ * earliest first (holdsSql), until the gap is covered; at most three,
+ * each by its id and number, so a screen can link it (K31, S39a).
  */
 export async function ordersShort(
   tx: Tx,
@@ -302,12 +298,12 @@ export async function ordersShort(
   today: string,
   variantId: string,
   gap: string,
-): Promise<string[]> {
+): Promise<{ id: string; number: string }[]> {
   const org = uuid(organizationId);
-  const { rows } = await tx.execute<{ number: string }>(sql`
-    select s.number
+  const { rows } = await tx.execute<{ id: string; number: string }>(sql`
+    select s.id, s.number
     from (
-      select o.number, o.confirmed_at,
+      select o.id, o.number, o.confirmed_at,
         coalesce(sum(h.held) over (
           order by o.confirmed_at desc, h.order_id desc, h.line_id desc
           rows between unbounded preceding and 1 preceding
@@ -317,9 +313,9 @@ export async function ordersShort(
       where h.held > 0
     ) s
     where s.after < ${gap}::numeric
-    group by s.number, s.confirmed_at
+    group by s.id, s.number, s.confirmed_at
     order by s.confirmed_at desc
     limit 3
   `);
-  return rows.map((row) => row.number);
+  return rows.map((row) => ({ id: row.id, number: row.number }));
 }

@@ -320,6 +320,7 @@ export {
   type HandOverDetailsDto,
   type HandOverDto,
   type HandOverHeld,
+  type HandOverHeldOrder,
   type HandOverNowDto,
   type HandOverNowPlacesDto,
   type HandOverNowPlanDto,

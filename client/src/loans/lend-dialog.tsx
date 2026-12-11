@@ -959,6 +959,22 @@ function LineFields({
           )}
         </Typography>
       )}
+      {line.variantId && free && !isZero(free.held) && (
+        // Why less is free than is on hand (review 43's 15, K31).
+        <Typography
+          variant="body2"
+          sx={{ gridColumn: '1 / -1', color: 'text.secondary' }}
+        >
+          {intl.formatMessage(
+            {
+              id: 'loans.lend.heldForOrders',
+              defaultMessage:
+                '{held} {held, select, 1 {is} other {are}} held for confirmed orders, so {held, select, 1 {it is} other {they are}} not free.',
+            },
+            { held: displayQuantity(free.held) },
+          )}
+        </Typography>
+      )}
       {line.askedLot && (
         <Stack
           direction="row"
@@ -1032,7 +1048,7 @@ function useItemsOnHand(): ReadonlyMap<string, LentItemOnHand> | null {
 function useFreeNow(
   variantId: string,
   productId: string,
-): { free: string; unit: string } | null {
+): { free: string; held: string; unit: string } | null {
   const { data } = useResource<StockCodePage>(
     variantId && productId
       ? withQuery('/stock/by-code', { productId, limit: '100' })
@@ -1041,6 +1057,6 @@ function useFreeNow(
   if (!data) return null;
   const row = data.entries.find((entry) => entry.variantId === variantId);
   return row
-    ? { free: row.free, unit: row.unitOfMeasure }
-    : { free: '0', unit: '' };
+    ? { free: row.free, held: row.held, unit: row.unitOfMeasure }
+    : { free: '0', held: '0', unit: '' };
 }

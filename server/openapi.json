@@ -32110,6 +32110,21 @@
           "asked"
         ]
       },
+      "HandOverHeldOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
       "HandOverHeld": {
         "type": "object",
         "properties": {
@@ -32122,7 +32137,7 @@
           "orders": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/HandOverHeldOrder"
             }
           }
         },

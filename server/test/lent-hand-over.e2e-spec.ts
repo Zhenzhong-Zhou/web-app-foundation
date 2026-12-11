@@ -91,7 +91,11 @@ interface PlanLine {
   lasting: string | null;
   expiresBeforeDue: string | null;
   expired: string | null;
-  heldForSales: { takeable: string; held: string; orders: string[] } | null;
+  heldForSales: {
+    takeable: string;
+    held: string;
+    orders: { id: string; number: string }[];
+  } | null;
 }
 
 /** The day `days` after a YYYY-MM-DD day, before it when negative. */
@@ -795,7 +799,8 @@ describe('Lent records handed over (e2e)', () => {
     expect(planned.heldForSales).toEqual({
       takeable: '10.0000',
       held: '40.0000',
-      orders: [sale.number],
+      // Each by its id too, so the dialog can link it (K31's dialog half).
+      orders: [{ id: sale.id, number: sale.number }],
     });
     const places = body<{
       places: { locationId: string; lines: { canHandOver: string }[] }[];

@@ -383,6 +383,15 @@ export function LentRecordPage() {
             setHandingOver(false);
             await reloadAtTitle();
           }}
+          // Where sales hold some, Edit the record beside Cancel (K31).
+          onEdit={
+            toHandOver && canMove
+              ? () => {
+                  setHandingOver(false);
+                  setEditing(true);
+                }
+              : undefined
+          }
         />
       )}
       {cancelling && (

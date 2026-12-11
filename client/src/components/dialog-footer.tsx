@@ -22,7 +22,8 @@ import { useIntl } from 'react-intl';
  * total that does not add up), on top of a save being in flight.
  *
  * `start` is an action of another kind, at the left, away from the two:
- * Edit's Remove, which asks first.
+ * Edit's Remove, which asks first. `beforeCancel` is a way out beside
+ * Cancel, for what keeps the action off: Hand over's Edit the record.
  */
 export function DialogFooter({
   submitting,
@@ -35,6 +36,7 @@ export function DialogFooter({
   onConfirm,
   describedBy,
   start,
+  beforeCancel,
 }: {
   submitting: boolean;
   onCancel: () => void;
@@ -51,12 +53,14 @@ export function DialogFooter({
   /** The id of what says why the action is off, for screen readers. */
   describedBy?: string;
   start?: ReactNode;
+  beforeCancel?: ReactNode;
 }) {
   const intl = useIntl();
 
   return (
     <DialogActions>
       {start && <Box sx={{ mr: 'auto' }}>{start}</Box>}
+      {beforeCancel}
       <Button variant="text" onClick={onCancel} disabled={submitting}>
         {cancelLabel ??
           intl.formatMessage({

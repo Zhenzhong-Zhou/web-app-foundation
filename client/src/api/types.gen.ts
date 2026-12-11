@@ -4798,10 +4798,15 @@ export type HandOverPile = {
   asked: boolean;
 };
 
+export type HandOverHeldOrder = {
+  id: string;
+  number: string;
+};
+
 export type HandOverHeld = {
   takeable: string;
   held: string;
-  orders: Array<string>;
+  orders: Array<HandOverHeldOrder>;
 };
 
 export type HandOverPlanLine = {

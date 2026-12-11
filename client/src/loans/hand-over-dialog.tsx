@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  Link,
   ListItemText,
   ListSubheader,
   MenuItem,
@@ -18,8 +19,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, Fragment, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
+import { Link as RouterLink } from 'react-router-dom';
 
 import type {
   HandOverPile,
@@ -37,6 +39,7 @@ import { FormError } from '../components/form-error';
 import { LotLink } from '../components/lot-link';
 import { usePdfLinks } from '../components/pdf-links';
 import { Reference } from '../components/reference';
+import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { placeName, placePaths } from '../inventory/stock-places';
 import { api, messageFor, withQuery } from '../lib/api';
@@ -49,6 +52,7 @@ import {
   SEPARATOR,
   toApiDecimal,
 } from '../lib/format';
+import { OFFER_BACK } from '../lib/offer-back';
 import { type Question, useDebouncedRead } from '../lib/use-debounced-read';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
@@ -69,6 +73,7 @@ const pileKey = (lineId: string, pile: HandOverPile) =>
   `${lineId} ${pile.lotId ?? ''} ${pile.locationId}`;
 
 const lineHeadingId = (lineId: string) => `hand-over-line-${lineId}`;
+const heldLineId = (lineId: string) => `hand-over-held-${lineId}`;
 
 /**
  * A lent record not yet raised, as the Lend dialog holds it, for Raise and
@@ -118,6 +123,13 @@ type DraftQuestion = Question & { attempt: number };
  * line, or nothing, at Take from, one grey line says so under the lots
  * proposed for the rest.
  *
+ * Stock a confirmed sale holds (K31, S39a; the v10 board's part ②): the
+ * proposal stops at what can go, and the server's sentence for it shows
+ * under the line before the button, which stays off while it shows; the
+ * orders named are links for a reader who may open orders, and Edit the
+ * record stands beside Cancel. Raise and hand over now ends it "or lend
+ * what can go", with no record to edit.
+ *
  * Once and whole: a refusal, less on a shelf or stock held for a sale or
  * issued to a run, is said under the line it names, nothing moved, the
  * proposal read again and focus on that line. Focus on Take from as it
@@ -133,10 +145,13 @@ export function HandOverDialog({
   draft,
   onClose,
   onHandedOver,
+  onEdit,
 }: {
   onClose: () => void;
   /** After the save; with `draft`, the record it raised and handed over. */
   onHandedOver: (raised: LentRecordDetail | null) => Promise<void>;
+  /** Edit the record, for a reader who may, where the holds leave it short. */
+  onEdit?: () => void;
 } & (
   | { record: LentRecordDetail; draft?: undefined }
   | { record?: undefined; draft: HandOverDraft }
@@ -267,6 +282,12 @@ export function HandOverDialog({
   // A place by hand only opens Choose the lots by hand at once (S32a).
   const picking =
     byHand ?? (fromByHandOnly && plan ? typedFrom(plan.lines) : null);
+  // Lines confirmed sales leave short, proposed: Hand over stays off (K31).
+  const heldLines = picking
+    ? []
+    : (plan?.lines ?? []).filter(
+        (line) => line.heldForSales && line.shortBy !== null,
+      );
   // The proposal asked for the place chosen, and not yet answered.
   const readingPlan =
     !!fromLocationId &&
@@ -844,11 +865,15 @@ export function HandOverDialog({
                           }
                         />
                       )}
-                      {!picking && line.shortBy !== null && (
-                        <Alert severity="warning">
-                          {shortWords(line, plan.expectedBack, intl)}
-                        </Alert>
-                      )}
+                      {!picking &&
+                        line.shortBy !== null &&
+                        (line.heldForSales ? (
+                          <HeldLine line={line} now={!record} />
+                        ) : (
+                          <Alert severity="warning">
+                            {shortWords(line, plan.expectedBack, intl)}
+                          </Alert>
+                        ))}
                     </Stack>
                   );
                 })}
@@ -880,7 +905,24 @@ export function HandOverDialog({
         <DialogFooter
           submitting={submitting}
           onCancel={close}
-          disabled={!plan}
+          disabled={!plan || heldLines.length > 0}
+          describedBy={
+            heldLines.length
+              ? heldLines.map((line) => heldLineId(line.lineId)).join(' ')
+              : undefined
+          }
+          beforeCancel={
+            record &&
+            onEdit &&
+            heldLines.length > 0 && (
+              <Button variant="text" onClick={onEdit} disabled={submitting}>
+                {intl.formatMessage({
+                  id: 'loans.handOver.editRecord',
+                  defaultMessage: 'Edit the record',
+                })}
+              </Button>
+            )
+          }
           start={
             // The paper is the record's, so there is none before it exists.
             record && (
@@ -965,6 +1007,59 @@ function shortWords(
         '{sku} is {short} short here. Edit the record first, choose another place, or wait for stock.',
     },
     { sku: line.sku, short: displayQuantity(line.shortBy ?? '0') },
+  );
+}
+
+/**
+ * A line confirmed sales leave short (K31, S39a): the server's sentence,
+ * one amber line before the button, each order a link for a reader who
+ * may open orders, else its number.
+ */
+function HeldLine({ line, now }: { line: HandOverPlanLine; now: boolean }) {
+  const intl = useIntl();
+  const can = useCan();
+  const held = line.heldForSales!;
+  const opensOrders = can('orders.view');
+  return (
+    <Alert severity="warning">
+      <span id={heldLineId(line.lineId)}>
+        {intl.formatMessage(
+          {
+            id: 'loans.handOver.held',
+            defaultMessage:
+              'Only {takeable} of {sku} can go: {held} {held, select, 1 {is} other {are}} held for {orders}. Ship {count, select, one {that order} other {those orders}} first, {now, select, yes {or lend what can go.} other {or edit the record to what can go.}}',
+          },
+          {
+            sku: line.sku,
+            takeable: displayQuantity(held.takeable),
+            held: displayQuantity(held.held),
+            orders: listNameParts(
+              intl,
+              held.orders.map((order) => order.number),
+              { type: 'conjunction' },
+              (number, index) => (
+                <Fragment key={held.orders[index]!.id}>
+                  {opensOrders ? (
+                    <Link
+                      component={RouterLink}
+                      to={`/orders/${held.orders[index]!.id}`}
+                      state={OFFER_BACK}
+                      underline="always"
+                    >
+                      <Reference>{number}</Reference>
+                    </Link>
+                  ) : (
+                    <Reference>{number}</Reference>
+                  )}
+                </Fragment>
+              ),
+            ),
+            count: held.orders.length === 1 ? 'one' : 'other',
+            now: now ? 'yes' : 'no',
+          },
+        )}
+      </span>
+    </Alert>
   );
 }
 

@@ -1078,7 +1078,7 @@ interface Hold {
   held: string;
   /** What of the line can't go for the holds, `quantity - takeable`. */
   gap: string;
-  orders: string[];
+  orders: { id: string; number: string }[];
 }
 
 /**
@@ -1546,7 +1546,16 @@ async function proposalShort(
 ): Promise<ConflictException> {
   const { line } = proposed;
   if (proposed.heldForSales) {
-    return heldRefusal(line.sku, proposed.heldForSales, now, line.id);
+    const { heldForSales } = proposed;
+    return heldRefusal(
+      line.sku,
+      {
+        ...heldForSales,
+        orders: heldForSales.orders.map((order) => order.number),
+      },
+      now,
+      line.id,
+    );
   }
   const [figures] = (
     await tx.execute<{ count: string }>(sql`

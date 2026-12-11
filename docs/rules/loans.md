@@ -39,9 +39,11 @@ kept is in the [README](README.md).
 - **More than is free is lent all the same.** The record says beside
   each line what is free of the item now, Stock's Free, usable less
   what confirmed sales hold, while it is to hand over; what is on the
-  shelf at hand-over decides.
+  shelf at hand-over decides. Lend says the same under the item, and
+  where confirmed orders hold some, how many, so they are not free.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
-  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)"
+  [test](../../server/test/lent-records.e2e-spec.ts) "raises a record to hand over, numbered LN-, each line with what is free now, and moves nothing (R2)" ·
+  [test](../../client/src/loans/lend-dialog.test.tsx) "says under the item how many confirmed orders hold, so they are not free (review 43’s 15, K31)"
 - **Lend's item list says what is on hand of each item,** at places of
   the organization's own, usable or not, and never what is with a
   holder, in place of the type its group already names. In each group
@@ -159,13 +161,17 @@ kept is in the [README](README.md).
   refused in the words the shared check uses after the button, "Only
   {takeable} of {sku} can go: {held} are held for {orders}. Ship that
   order first, or edit the record to what can go.", Raise and hand over
-  now's ending "or lend what can go". By hand, an expired lot or a lot
+  now's ending "or lend what can go". The dialog says it before the
+  button, under the line, and Hand over stays off while it shows, with
+  Edit the record beside Cancel; each order is a link for a reader who
+  may open orders. By hand, an expired lot or a lot
   at a place not available is no stock a sale may be promised, so no
   hold stops it: the shared check counts only usable stock at places
   marked available. Raise still warns, never refuses.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "proposes no more of an item than confirmed sales leave free, the rest short for that reason; the place’s figure falls with it, and the refusal before and after the button is one, ending as Raise and hand over now needs (K31, S39a)" ·
-  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)"
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "lets goods no sale may be promised leave by hand though sales hold every usable one: an expired lot, and a lot at a place not available (K31, S39a)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel"
 - **A lot asked for is proposed first, as a lot chosen by hand,** for
   as much as it holds at the place chosen and the places inside it
   marked available, expired or expiring before the day back or not,

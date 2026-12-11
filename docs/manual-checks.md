@@ -7400,10 +7400,13 @@ them: one for each of five partners, and one for our own people.
   is said before Hand over, not after. As the demo Owner, receive 50 of
   an item on one shelf, confirm a sale of 40, then Lend 20 of it and
   press Hand over…: Take from reads "… 10 of 20", the proposal takes 10,
-  and Hand over is refused "Only 10 of {item} can go: 40 are held for
-  {order}. Ship that order first, or edit the record to what can go."
-  Raise and hand over now with 20: the same, ending "or lend what can
-  go". Edit the record to 10: it hands over. With every usable one held,
+  and before the button, in amber under the line, "Only 10 of {item} can
+  go: 40 are held for {order}. Ship that order first, or edit the record
+  to what can go.", the order a link that opens it, Hand over off and
+  Edit the record beside Cancel, which opens Edit. As the Warehouse role,
+  who may not open orders, the order's number is not a link. Raise and
+  hand over now with 20: the same, ending "or lend what can go", with no
+  Edit the record. Edit the record to 10: it hands over. With every usable one held,
   an expired lot, or one on a shelf not available, still leaves by
   hand. In Français « … ou modifiez le bon pour ce qui peut partir. »,
   « … ou prêtez ce qui peut partir. »; in 中文 "… 或把借出单改为能交出的数量。",
@@ -7414,6 +7417,13 @@ them: one for each of five partners, and one for our own people.
   that partner. In Français, open Movements for the item: To reads
   "Notre personnel" and the partner's new name; Export: the CSV says the
   same. In 中文, To reads 本公司人员.
+- **MC-4651** *(ADR-099, review 43's 15, K31)* Lend says why less is
+  free than is on hand. As the demo Owner, Lend… and choose an item a
+  confirmed sale holds some of (the demo's item with 538 held): under
+  it, in grey, "538 are held for confirmed orders, so they are not
+  free." An item no sale holds shows no such line. In Français « 538 sont
+  réservés pour des commandes confirmées, donc ils ne sont pas libres. »;
+  in 中文 "538 已为已确认的订单预留，所以不可分配。".
 
 ## Regressions
 
@@ -10765,3 +10775,7 @@ first.
   added.
 - 2026-12-10: ADR-099, a holder's place named by its holder in
   Movements, its export and the refusals (review 57): MC-4650 added.
+- 2026-12-10: ADR-099, stock held for a confirmed sale said before Hand
+  over's button, which stays off, with Edit the record beside Cancel
+  (K31's dialog half): MC-4649 changed. Lend says how many confirmed
+  orders hold (review 43's 15): MC-4651 added.

@@ -26,7 +26,12 @@ beforeEach(() => {
     http.get('/api/v1/stock/by-code', () =>
       HttpResponse.json({
         entries: [
-          { variantId: 'variant-plain', free: '3', unitOfMeasure: 'each' },
+          {
+            variantId: 'variant-plain',
+            free: '3',
+            held: '0',
+            unitOfMeasure: 'each',
+          },
         ],
         nextCursor: null,
       }),
@@ -109,6 +114,38 @@ describe('LendDialog', () => {
         lines: [{ variantId: 'variant-plain', quantity: '5' }],
       },
     ]);
+  });
+
+  it('says under the item how many confirmed orders hold, so they are not free (review 43’s 15, K31)', async () => {
+    server.use(
+      http.get('/api/v1/stock/by-code', () =>
+        HttpResponse.json({
+          entries: [
+            {
+              variantId: 'variant-plain',
+              free: '0',
+              held: '538.0000',
+              unitOfMeasure: 'each',
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    expect(
+      await screen.findByText(
+        '538 are held for confirmed orders, so they are not free.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('says nothing of holds where none hold any', async () => {
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' });
+
+    expect(await screen.findByText('3 each')).toBeVisible();
+    expect(screen.queryByText(/held for confirmed orders/)).toBeNull();
   });
 
   it('from a lot’s page, keeps the lot as asked for and sends it with the line (D7a, S18a)', async () => {

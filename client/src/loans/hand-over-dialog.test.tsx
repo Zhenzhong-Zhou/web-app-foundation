@@ -133,6 +133,8 @@ function renderDialog(
   sent: unknown[],
   places: HandOverPlaces = AT_MAIN,
   record: LentRecordDetail = RECORD,
+  permissions = ['stock.view', 'stock.move', 'locations.view'],
+  onEdit?: () => void,
 ) {
   server.use(
     http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
@@ -160,11 +162,41 @@ function renderDialog(
         record={record}
         onClose={() => undefined}
         onHandedOver={() => Promise.resolve()}
+        onEdit={onEdit}
       />
     </MemoryRouter>,
-    { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    { permissions },
   );
 }
+
+/**
+ * 50 of VITC-100 at Main Site, 40 held for SO-000004 (the v10 board's
+ * example): 10 can go of the record's 20, the rest short for the hold.
+ */
+const HELD: LentRecordHandOver = {
+  fromLocationId: 'location-a',
+  expectedBack: '2099-12-19',
+  lines: [
+    {
+      lineId: 'line-1',
+      variantId: 'variant-lotted',
+      sku: 'VITC-100',
+      quantity: '20.0000',
+      tracksLots: true,
+      askedLot: null,
+      piles: [pile({ onHand: '50.0000', take: '10.0000' })],
+      shortBy: '10.0000',
+      lasting: '50.0000',
+      expiresBeforeDue: null,
+      expired: null,
+      heldForSales: {
+        takeable: '10.0000',
+        held: '40.0000',
+        orders: [{ id: 'order-4', number: 'SO-000004' }],
+      },
+    },
+  ],
+};
 
 /**
  * VC-0402 asked for from its lot's page (S18a): 5 of it at Main Site,
@@ -752,5 +784,85 @@ describe('HandOverDialog', () => {
     expect(
       within(dialog).getAllByRole('alert', { name: 'Error' }),
     ).toHaveLength(1);
+  });
+});
+
+describe('HandOverDialog, stock held for a confirmed sale (K31, S39a)', () => {
+  const WORDS =
+    'Only 10 of VITC-100 can go: 40 are held for SO-000004. Ship that order first, or edit the record to what can go.';
+
+  it('says before the button what the holds leave, the order a link, with Hand over off and Edit the record beside Cancel', async () => {
+    const user = userEvent.setup();
+    let edited = 0;
+    renderDialog(
+      HELD,
+      [],
+      AT_MAIN,
+      RECORD,
+      ['stock.view', 'stock.move', 'locations.view', 'orders.view'],
+      () => (edited += 1),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const line = await within(dialog).findByText(/^Only 10 of /);
+    expect(line).toHaveTextContent(WORDS);
+    expect(
+      within(line).getByRole('link', { name: 'SO-000004' }),
+    ).toHaveAttribute('href', '/orders/order-4');
+    const handOver = within(dialog).getByRole('button', { name: 'Hand over' });
+    expect(handOver).toBeDisabled();
+    expect(handOver).toHaveAccessibleDescription(WORDS);
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Edit the record' }),
+    );
+    expect(edited).toBe(1);
+  });
+
+  it('names the order without a link for a reader who may not open orders', async () => {
+    renderDialog(HELD, []);
+
+    const dialog = await screen.findByRole('dialog');
+    const line = await within(dialog).findByText(/^Only 10 of /);
+    expect(line).toHaveTextContent(WORDS);
+    expect(within(line).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('ends “or lend what can go” in Raise and hand over now, with no record to edit', async () => {
+    server.use(
+      http.post('/api/v1/lent-records/hand-over-now/places', () =>
+        HttpResponse.json(AT_MAIN),
+      ),
+      http.post('/api/v1/lent-records/hand-over-now/preview', () =>
+        HttpResponse.json({ handOver: HELD }),
+      ),
+    );
+    renderWithAuth(
+      <MemoryRouter>
+        <HandOverDialog
+          draft={{
+            body: {
+              expectedBack: '2099-12-19',
+              lines: [{ variantId: 'variant-lotted', quantity: '20' }],
+            },
+            items: { 'line-1': 'Vitamin C 500 mg, 100 ct' },
+          }}
+          onClose={() => undefined}
+          onHandedOver={() => Promise.resolve()}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'locations.view'] },
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/^Only 10 of /)).toHaveTextContent(
+      'Only 10 of VITC-100 can go: 40 are held for SO-000004. Ship that order first, or lend what can go.',
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Hand over' }),
+    ).toBeDisabled();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Edit the record' }),
+    ).not.toBeInTheDocument();
   });
 });
