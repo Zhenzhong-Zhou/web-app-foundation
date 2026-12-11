@@ -27,6 +27,9 @@ export async function refuseLinesWithParts(
       lines.map((line) => sql`${line.id}::uuid`),
       sql`, `,
     )})
+    -- The first of the record's lines, by id, as its lines are read, so
+    -- the refusal names the same one each time (2nd 28).
+    order by p.line_id
     limit 1
   `);
   const [named] = rows;

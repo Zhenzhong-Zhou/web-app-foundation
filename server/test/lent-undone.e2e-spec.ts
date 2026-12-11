@@ -537,6 +537,53 @@ describe('What was undone on a lent record (e2e)', () => {
     ]);
   });
 
+  it('names the first of the record’s lines where Edit leaves out two that History names (2nd 28)', async () => {
+    const w = await world();
+    const banner = await item(w.org.agent, 'BANNER');
+    const borrowed = body<{
+      borrowedRecord: { id: string; lines: { id: string }[] };
+    }>(
+      await w.org.agent
+        .post('/v1/borrowed-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'to_use',
+          giveBackBy: dayFrom(w.today, 10),
+          lines: [
+            { variantId: w.stand, quantity: '3', locationId: w.shelf },
+            { variantId: banner, quantity: '2', locationId: w.shelf },
+          ],
+        })
+        .expect(201),
+    ).borrowedRecord;
+    await w.org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/give-back`)
+      .send({
+        lines: borrowed.lines.map((line) => ({
+          lineId: line.id,
+          quantity: '1',
+        })),
+      })
+      .expect(204);
+    const { settlements } = body<{
+      borrowedRecord: { settlements: { id: string }[] };
+    }>(
+      await w.org.agent.get(`/v1/borrowed-records/${borrowed.id}`).expect(200),
+    ).borrowedRecord;
+    await w.org.agent
+      .post(`/v1/borrowed-records/${borrowed.id}/undo-give-back`)
+      .send({ settlementId: settlements[0].id, reason: 'Wrong record' })
+      .expect(204);
+
+    const refused = await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send({
+        lines: [{ description: 'Tripod', quantity: '1', locationId: w.shelf }],
+      })
+      .expect(409);
+    expect((refused.body as { message: string }).message).toMatch(/^STAND /);
+  });
+
   it('writes every loans action’s quantities in the Activity log as the page writes them, 6 and never 6.0000, lent and borrowed (K22, #160)', async () => {
     const w = await world();
     const raised = await raise(w, '5');
