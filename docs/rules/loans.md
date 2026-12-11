@@ -478,7 +478,9 @@ kept is in the [README](README.md).
   move reaches it.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
   [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
-  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)"
+  [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)" ·
+  [test](../../server/test/lent-close.e2e-spec.ts) "names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)"
 - **Still with them is what left less what is back less what is
   closed;** the record closes itself when nothing is still with them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
@@ -524,8 +526,10 @@ kept is in the [README](README.md).
 - **A recall reaches the holder of goods handed out,** through the
   record the sample names: a lot's trace lists them among whoever
   received it, and Movements names them as the sample's recipient; a
-  close undone is no longer a recipient. Goods still lent are at the
-  holder's place, which Where it is now names.
+  close undone is no longer a recipient. Our own people are named
+  "Our own people · {their words}", in the reader's language, as text,
+  never "No recipient recorded". Goods still lent are at the holder's
+  place, which Where it is now names.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)"
 - **Closing and its undo are stock.adjust,** the right that corrects a

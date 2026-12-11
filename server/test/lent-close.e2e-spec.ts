@@ -422,6 +422,64 @@ describe('Lent records closed (e2e)', () => {
     expect(await pool(w.stand)).toEqual(['30.0000', '180.000000']);
   });
 
+  it('names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)', async () => {
+    const w = await world();
+    await receive(w.org.agent, w.bottle, w.shelfA, '10', {
+      code: 'BT-2',
+      expiry: 'none',
+    });
+    const raised = body<{ lentRecord: LentRecord }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          whoAndWhere: 'Maria, sales car',
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [{ variantId: w.bottle, quantity: '4' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    const record = await read(w.org, raised.id);
+    const lotId = record.lines[0].lots[0].lotId!;
+    await close(w.org, record.id, [
+      {
+        lineId: record.lines[0].id,
+        lotId,
+        quantity: '1',
+        outcome: 'handed_out',
+      },
+    ]).expect(204);
+
+    for (const [language, ours] of [
+      ['en', 'Our own people'],
+      ['fr-CA', 'Notre personnel'],
+    ] as const) {
+      const { recipients } = body<{
+        recipients: {
+          partnerId: string | null;
+          partnerName: string | null;
+          sampled: string;
+        }[];
+      }>(
+        await w.org.agent
+          .get(`/v1/stock/lots/${lotId}/trace`)
+          .set('Accept-Language', language)
+          .expect(200),
+      );
+      expect(recipients).toEqual([
+        expect.objectContaining({
+          partnerId: null,
+          partnerName: `${ours} · Maria, sales car`,
+          sampled: '1.0000',
+        }),
+      ]);
+    }
+  });
+
   it('hands out a sample from the holder’s place, which is not available, naming the record and never the partner: a lot’s trace and Movements name the holder, Where it is now the holder’s place; once undone the trace names no one (F54)', async () => {
     const w = await world();
     await receive(w.org.agent, w.bottle, w.shelfA, '10', {

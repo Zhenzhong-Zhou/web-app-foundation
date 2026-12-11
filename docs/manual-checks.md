@@ -7571,6 +7571,13 @@ them: one for each of five partners, and one for our own people.
   still changes. The same on a borrowed record whose give-back was
   undone, the line's words read-only too. In Français « … ne peut pas
   être retiré : … »; in 中文 "… 不能移除：…".
+- **MC-4670** *(ADR-099, second review 26)* A recall reaches our own
+  people. As the demo Owner, lend a lot-tracked item to our own people,
+  "Maria, sales car", hand it over, then Close what will not come back
+  with 1 handed out, as a sample. Open the lot's Trace: Who received it
+  lists "Our own people · Maria, sales car" as text, never "No recipient
+  recorded", and its Export names the same. In Français « Notre
+  personnel · Maria, sales car ».
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -11008,3 +11015,5 @@ first.
   lot asked for (second review 18): MC-4654 changed.
 - 2026-12-11: ADR-099, a lent row holds one link to its record (second
   review 22): MC-4621 changed.
+- 2026-12-11: ADR-099, a recall names our own people where they handed
+  goods out (second review 26): MC-4670 added.

@@ -749,6 +749,29 @@ describe('LotTracePage, ADR-094', () => {
     ).toHaveFocus();
   });
 
+  it('names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)', async () => {
+    const unnamed = MOVED.recipients.find((row) => !row.partnerId)!;
+    renderTraced(
+      {
+        ...MOVED,
+        recipients: [
+          { ...unnamed, partnerName: 'Our own people · Maria, sales car' },
+        ],
+      },
+      ['stock.view', 'partners.view'],
+    );
+
+    const table = await screen.findByRole('table', { name: 'Who received it' });
+    expect(table).toHaveTextContent('Our own people · Maria, sales car');
+    expect(table).not.toHaveTextContent('No recipient recorded');
+    expect(
+      within(table).queryByRole('link', { name: /Our own people/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /no recipient recorded/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('says above when nothing has left, and when no recipient was recorded at all', async () => {
     const { unmount } = renderTraced({ ...TRACE, recipients: [] }, [
       'stock.view',

@@ -12,13 +12,13 @@ import type {
 } from '../../database/schema';
 import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
-import { t } from '../../i18n/translate';
+import { t, translate } from '../../i18n/translate';
 import { recordLots } from '../loans/record-lots';
 import type { LotLentOn, LotSourceKind } from './dto/lot-trace-response.dto';
 import { codeThen } from './former-codes';
 import { itemName, namesIn } from './item-name';
 import { formerCodeFound, lotMatches, lotRank } from './lot-search';
-import { pathsOf } from './place-paths';
+import { OWN_PEOPLE_PLACE, pathsOf } from './place-paths';
 import type { Tx } from './stock.service';
 import { usableInLot } from './usable-stock';
 import { shipmentsReversed } from './valuation';
@@ -124,10 +124,12 @@ export class LotTraceService {
        * moved under another code, is exactly who a recall has to reach,
        * though the first lot's own movements never mention them.
        */
-      const recipients = await this.recipients(tx, organizationId, [
-        lotId,
-        ...downstream.map((related) => related.lotId),
-      ]);
+      const recipients = await this.recipients(
+        tx,
+        organizationId,
+        [lotId, ...downstream.map((related) => related.lotId)],
+        locale,
+      );
 
       /**
        * What went back to its supplier (ADR-098, R8), of this lot and of
@@ -656,7 +658,17 @@ export class LotTraceService {
    * the lot on its order before it, as shipmentsReversed names them, not
    * by its own (review 76); by its own where none shipped.
    */
-  private async recipients(tx: Tx, organizationId: string, lotIds: string[]) {
+  private async recipients(
+    tx: Tx,
+    organizationId: string,
+    lotIds: string[],
+    /** The reader's, our own people named in it (2nd 26). */
+    locale: Locale,
+  ) {
+    // Goods our own people handed out reach them, by the words on their
+    // record, as a recall must (2nd 26; docs/rules/loans.md).
+    const ownPeople = `${translate(OWN_PEOPLE_PLACE, locale)} · `;
+    const ownWords = sql`case when lr.partner_id is null then lr.who_and_where end`;
     const ids = sql.join(
       lotIds.map((id) => sql`${id}::uuid`),
       sql`, `,
@@ -666,7 +678,7 @@ export class LotTraceService {
       await tx.execute(sql`
         select
           p.id as partner_id,
-          p.name as partner_name,
+          coalesce(p.name, ${ownPeople}::text || ${ownWords}) as partner_name,
           o.id as order_id,
           o.number as order_number,
           o.reference as order_reference,
@@ -746,9 +758,10 @@ export class LotTraceService {
             where undoing.reverses_movement_id = sm.id
               and undoing.organization_id = ${organizationId}::uuid
           )
-        group by p.id, p.name, o.id, o.number, o.reference, o.is_sample,
+        group by p.id, p.name, ${ownWords}, o.id, o.number, o.reference,
+          o.is_sample,
           l.id, l.code, l.supplier_lot, l.is_assigned, m.code_then, sm.sku
-        order by p.name nulls last, o.number nulls last, l.code,
+        order by 2 nulls last, o.number nulls last, l.code,
           min(sm.created_at)
       `)
     ).rows as {

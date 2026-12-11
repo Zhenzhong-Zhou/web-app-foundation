@@ -964,10 +964,14 @@ function ReceivedCount({
     );
   }
 
+  // Each one named once, a partner by its id, our own people by their
+  // words (2nd 26); no recipient recorded where none is named.
   const partners = new Set(
-    recipients.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+    recipients.flatMap((row) =>
+      row.partnerName ? [row.partnerId ?? row.partnerName] : [],
+    ),
   ).size;
-  const unnamed = recipients.some((row) => !row.partnerId);
+  const unnamed = recipients.some((row) => !row.partnerName);
   const words =
     partners === 0
       ? intl.formatMessage({
@@ -1058,11 +1062,15 @@ function Recipients({
   const keyOf = (row: LotRecipient) =>
     [row.partnerId, row.orderId, row.lotId, row.lotCodeThen].join('-');
 
+  // A partner a link; our own people, who handed goods out, by their
+  // words as text (2nd 26); else no recipient recorded.
   const who = (row: LotRecipient) =>
     row.partnerId ? (
       <Onward to={`/partners/${row.partnerId}`} open={opens.partners}>
         {row.partnerName}
       </Onward>
+    ) : row.partnerName ? (
+      <span>{row.partnerName}</span>
     ) : (
       <Typography component="span" sx={{ color: 'text.secondary' }}>
         {intl.formatMessage({
