@@ -365,7 +365,14 @@ weekly run is set for 11:53 UTC, the same day in Vancouver. The summary lists
 each known miss under the budgets, with its issue, its date and its ceiling,
 whether this run met it or not. On CI, the median is what meets it or not.
 
-None today.
+One today: Take from's places, `GET /lent-records/:id/hand-over/places`:
+issue #882, until 12 December 2026, ceiling 600 ms. It runs Hand over's whole
+proposal again at each place that holds some of the record, 261
+statements for the eight-line record at large, and measured 508 ms on
+its first timing, one round at large on 11 December 2026 (ADR-099's
+S42a). Its fix is one set-based read, as Ship from's places are read
+(`orders/ship-from.ts`), its figures still the proposal's own, due before
+branch 4's build starts.
 
 Home's, #276, the second, ended with Home's redesign, ADR-091: Home reads
 each tile's count and no rows, its own reads in one transaction, where it
