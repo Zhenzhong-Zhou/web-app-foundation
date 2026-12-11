@@ -954,6 +954,7 @@
   "locations.holder.keptByRecords": "Cet emplacement représente les marchandises chez {holder} et est tenu par leurs bons de prêt : il ne peut pas être modifié, retiré ni recevoir d’adresse, ni contenir d’autres emplacements.",
   "locations.holder.movesByRecord": "Cet emplacement représente les marchandises chez {holder}, qui ne bougent que sur leur bon de prêt, dans Prêts et emprunts. Choisissez un autre emplacement.",
   "locations.holder.ownPeople": "notre personnel",
+  "locations.holder.ownPeoplePlace": "Notre personnel",
   "locations.locationHoldsStockMove": "Cet emplacement contient du stock. Déplacez d’abord son stock vers un autre emplacement.",
   "locations.locationMovedInsideItself": "Un emplacement ne peut pas être déplacé à l’intérieur de lui-même",
   "locations.locationNestingTooDeep": "Il y a trop de niveaux d’emplacements",

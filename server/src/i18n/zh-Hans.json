@@ -954,6 +954,7 @@
   "locations.holder.keptByRecords": "该地点代表在 {holder} 处的货，由借出单建立和维护：不能编辑、归档或设置地址，也不能在其中添加地点。",
   "locations.holder.movesByRecord": "该地点代表在 {holder} 处的货，这些货只能在“借出与借入”的借出单上移动。请选择其他地点。",
   "locations.holder.ownPeople": "本公司人员",
+  "locations.holder.ownPeoplePlace": "本公司人员",
   "locations.locationHoldsStockMove": "此处存有库存。请先将其库存移至另一个存放地点。",
   "locations.locationMovedInsideItself": "存放地点不能移入自身内部",
   "locations.locationNestingTooDeep": "存放地点层级过深",

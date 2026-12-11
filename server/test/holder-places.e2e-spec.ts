@@ -759,6 +759,52 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
     );
   });
 
+  it('names a holder’s place in Movements and its export by whom it stands for: our own people in the reader’s language, a partner by its name today (review 57)', async () => {
+    const w = await world();
+    await lendToHolder(app, w.org, {
+      variantId: w.vitamin,
+      fromLocationId: w.main,
+      quantity: '2',
+      partnerId: null,
+    });
+    // Renamed after its place was made: the place still has the old name.
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ name: 'Acme Wholesale' })
+      .expect(204);
+
+    for (const [language, ours] of [
+      ['fr-CA', 'Notre personnel'],
+      ['zh-Hans', '本公司人员'],
+    ] as const) {
+      const entries = body<{
+        entries: { toLocationName: string | null }[];
+      }>(
+        await w.org.agent
+          .get('/v1/stock/movements')
+          .query({ variantId: w.vitamin })
+          .set('Accept-Language', language)
+          .expect(200),
+      ).entries;
+      expect(entries.map((entry) => entry.toLocationName)).toEqual(
+        expect.arrayContaining([ours, 'Acme Wholesale']),
+      );
+      expect(entries.map((entry) => entry.toLocationName)).not.toContain(
+        'Our own people',
+      );
+      const csv = (
+        await w.org.agent
+          .get('/v1/stock/movements/export')
+          .query({ variantId: w.vitamin })
+          .set('Accept-Language', language)
+          .expect(200)
+      ).text;
+      expect(csv).toContain(ours);
+      expect(csv).toContain('Acme Wholesale');
+      expect(csv).not.toContain('Our own people');
+    }
+  });
+
   it('refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)', async () => {
     const w = await world();
     const order = body<{ order: { id: string; lines: { id: string }[] } }>(

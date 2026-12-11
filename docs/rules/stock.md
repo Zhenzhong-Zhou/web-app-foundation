@@ -89,6 +89,12 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "keeps such a place in Locations as its records made it: not renamed, given a code, retired or marked available" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)"
+- **Such a place is named by whom it stands for:** Movements' From and
+  To, its export and the refusals name our own people's place in the
+  reader's language, Notre personnel or 本公司人员, and a partner's by
+  the partner's name today, never the words stored when it was made.
+  [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/holder-places.e2e-spec.ts) "names a holder’s place in Movements and its export by whom it stands for: our own people in the reader’s language, a partner by its name today (review 57)"
 - **No place picker offers such a place; Stock's and Movements'
   Location filters offer it apart.** Every screen reads places by one
   read, which leaves them out of what Receive stock, Count it in, Move,

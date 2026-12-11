@@ -1,8 +1,9 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import type { Translatable } from '../../i18n/translate';
 import { holdsSql } from './availability';
 import { notExpired } from './not-expired';
-import { placesSeen } from './place-paths';
+import { placeInRefusal } from './place-paths';
 import type { Tx } from './stock.service';
 import { issuedByPlace, usableByItem } from './usable-stock';
 
@@ -44,15 +45,17 @@ function takesSql(takes: ShelfTake[]): SQL {
   );
 }
 
-/** A place as a refusal names it: its path (design language, "Numbers"). */
-export async function placeNamed(
+/**
+ * A place as a refusal names it: its path (design language, "Numbers"),
+ * or whom a holder's place stands for, in the reader's language (review
+ * 57).
+ */
+export function placeNamed(
   tx: Tx,
   organizationId: string,
   locationId: string,
-): Promise<string> {
-  const seen = await placesSeen(tx, organizationId, [locationId], true);
-  const { locationName, locationPath } = seen(locationId);
-  return [...locationPath, locationName ?? ''].join(' › ');
+): Promise<string | Translatable> {
+  return placeInRefusal(tx, organizationId, locationId);
 }
 
 /** The first take whose shelf holds less than it asks; null when none. */

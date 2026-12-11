@@ -42,7 +42,7 @@ import type {
 } from './dto/stock-response.dto';
 import { codeThen } from './former-codes';
 import { namesIn } from './item-name';
-import { pathsOf } from './place-paths';
+import { pathsOf, placeNameSql } from './place-paths';
 import type { Tx } from './stock.service';
 import { onHandByItem } from './usable-stock';
 
@@ -241,6 +241,11 @@ export async function movementPage(
   query: ListMovementsDto,
   locale: Locale | null,
   sight: MovementSight,
+  /**
+   * The language a holder's place is named in (review 57): the reader's,
+   * where `locale` is null for a CSV's base item names.
+   */
+  placeLocale: Locale | null = locale,
 ): Promise<MovementPage> {
   const limit = query.limit ?? 50;
   const order = query.order ?? 'desc';
@@ -325,10 +330,10 @@ export async function movementPage(
       referenceType: movement.referenceType,
       referenceId: movement.referenceId,
       fromLocationId: movement.fromLocationId,
-      fromLocationName: from.name,
+      fromLocationName: placeNameSql(sql.raw('"from_location"'), placeLocale),
       fromLocationCode: from.code,
       toLocationId: movement.toLocationId,
-      toLocationName: to.name,
+      toLocationName: placeNameSql(sql.raw('"to_location"'), placeLocale),
       toLocationCode: to.code,
       lotId: movement.lotId,
       lotCode: lots.code,

@@ -7408,6 +7408,12 @@ them: one for each of five partners, and one for our own people.
   hand. In Français « … ou modifiez le bon pour ce qui peut partir. »,
   « … ou prêtez ce qui peut partir. »; in 中文 "… 或把借出单改为能交出的数量。",
   "… 或只借出能交出的数量。".
+- **MC-4650** *(ADR-099, R1; review 57)* A holder's place by its
+  holder's name, in the reader's language. As the demo Owner, lend
+  something to our own people and something to a partner, then rename
+  that partner. In Français, open Movements for the item: To reads
+  "Notre personnel" and the partner's new name; Export: the CSV says the
+  same. In 中文, To reads 本公司人员.
 
 ## Regressions
 
@@ -10757,3 +10763,5 @@ first.
 - 2026-12-10: ADR-099, Hand over's proposal stops at what confirmed
   sales leave free, and says why the rest is short (K31, S39a): MC-4649
   added.
+- 2026-12-10: ADR-099, a holder's place named by its holder in
+  Movements, its export and the refusals (review 57): MC-4650 added.

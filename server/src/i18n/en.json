@@ -954,6 +954,7 @@
   "locations.holder.keptByRecords": "This place stands for goods with {holder} and is kept by their lent records: it cannot be edited, retired or given an address, nor hold other places.",
   "locations.holder.movesByRecord": "That place stands for goods with {holder}, which move only on their lent record, in Lent and borrowed. Choose another place.",
   "locations.holder.ownPeople": "our own people",
+  "locations.holder.ownPeoplePlace": "Our own people",
   "locations.locationHoldsStockMove": "This location holds stock. Move its stock to another location first.",
   "locations.locationMovedInsideItself": "A location cannot be moved inside itself",
   "locations.locationNestingTooDeep": "Location nesting is too deep",

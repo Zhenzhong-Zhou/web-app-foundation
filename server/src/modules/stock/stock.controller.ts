@@ -135,14 +135,17 @@ export class StockController {
     // What the reader may see, as the list reads it, an order's movements
     // refused as the list refuses them.
     const sight = await this.sightOf(user, query);
-    // The base names, as every CSV keeps them (ADR-056); oldest first,
-    // as a stock card reads (87a). The period is the same on every page.
+    const locale = localeOf(acceptLanguage);
+    // The base names, as every CSV keeps them (ADR-056), a holder's place
+    // in the file's language (review 57); oldest first, as a stock card
+    // reads (87a). The period is the same on every page.
     let period: MovementPeriod | null = null;
     const rows = await everyRow(async (before, limit) => {
       const page = await this.reads.listMovements(
         { ...query, order: 'asc', before, limit },
         null,
         sight,
+        locale,
       );
       period = page.period;
       return page;
@@ -153,7 +156,6 @@ export class StockController {
       rows: rows.length,
     });
     const timeZone = requestTimeZone();
-    const locale = localeOf(acceptLanguage);
     return csvFile(
       res,
       'movements',
