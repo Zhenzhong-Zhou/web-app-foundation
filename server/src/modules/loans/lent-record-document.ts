@@ -47,6 +47,11 @@ const TITLE = t({
  * is also the holder's statement. A lot that expires before the day
  * expected back is not warned of here: the paper is for the holder to
  * sign. Cancelled, it prints as cancelled.
+ *
+ * Its heading, parties and Note block are a copy of
+ * borrowedRecordDocument's, kept so (review 52): the two papers name their
+ * parties and lines differently. Extracted with the loans' other copies, filed
+ * for branch 4.
  */
 export function lentRecordDocument(
   record: LentRecordPrint,

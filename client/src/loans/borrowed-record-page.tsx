@@ -490,6 +490,10 @@ function Subtitle({ record }: { record: BorrowedRecordDetail }) {
 /**
  * From, Why, Give back by with how late, Condition on arrival (E6),
  * Contact, Their reference; the note.
+ *
+ * Its labelled values are a copy of the lent record page's, kept so (review
+ * 52): each record names different parts. Extracted with the loans' other
+ * copies, filed for branch 4.
  */
 function Fields({ record }: { record: BorrowedRecordDetail }) {
   const intl = useIntl();

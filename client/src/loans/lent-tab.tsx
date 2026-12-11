@@ -134,6 +134,10 @@ function queryOf(filter: LentFilter) {
  * and a lot, the days raised, Export of every row the filters keep, and
  * how many it shows. Cards below 600 px, the filters behind one button
  * there (#481).
+ *
+ * Parallel to BorrowedTab, about 250 lines, kept so (review 52): their columns,
+ * filters, words and permissions differ, so one tab would take each side's as
+ * options. Extracted with the loans' other copies, filed for branch 4.
  */
 export function LentTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();

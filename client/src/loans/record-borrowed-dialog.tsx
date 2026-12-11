@@ -628,6 +628,10 @@ export function RecordBorrowedDialog({
               />
             </Stack>
 
+            {/* The note, and the fields around it, are a copy of
+                Lend's, kept so (review 52): the two dialogs' fields
+                differ around them. Extracted with the loans' other
+                copies, filed for branch 4. */}
             <TextField
               id={FIELD_ID.note}
               label={intl.formatMessage({

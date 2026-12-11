@@ -432,6 +432,10 @@ export function notBorrowed(row: {
 /**
  * The partner whose goods they are: this organization's (400), and in use
  * (409), as a retired partner takes no new orders (ADR-026).
+ *
+ * The same partner rule as lent-records.service.ts's assertLendable,
+ * kept a copy (review 52): each refuses in its own words. Extracted with the
+ * loans' other copies, filed for branch 4.
  */
 export async function assertOwner(
   tx: Transaction,

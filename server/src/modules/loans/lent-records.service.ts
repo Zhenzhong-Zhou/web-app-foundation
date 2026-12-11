@@ -532,6 +532,10 @@ async function assertAskedPlace(
 /**
  * The partner the goods are lent to: this organization's (400), and in
  * use (409), as a retired partner takes no new orders (ADR-026).
+ *
+ * The same partner rule as borrowed-records.service.ts's assertOwner,
+ * kept a copy (review 52): each refuses in its own words. Extracted with the
+ * loans' other copies, filed for branch 4.
  */
 async function assertLendable(
   tx: Transaction,

@@ -68,6 +68,10 @@ export class CloseService {
    * it, a lot not one it lent of the line's item, or lost or damaged with
    * nothing said of what happened (400); more than is still with them of a
    * lot or an item, saying how many are (409).
+   *
+   * Its lock, read and piles are a copy of TakeBackService.takeBack's, kept so
+   * (review 52): each writes its own movement and record. Extracted with the
+   * loans' other copies, filed for branch 4.
    */
   async close(
     lentRecordId: string,

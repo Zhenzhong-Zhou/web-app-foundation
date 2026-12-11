@@ -51,6 +51,10 @@ const TITLE = t({
  * Still with us stand beside each line, so one paper is also the owner's
  * statement; what was lost or damaged is neither, as a lent record's
  * paper prints what it closed. Cancelled, it prints as cancelled.
+ *
+ * Its heading, parties and Note block are a copy of lentRecordDocument's,
+ * kept so (review 52): the two papers name their parties and lines differently.
+ * Extracted with the loans' other copies, filed for branch 4.
  */
 export function borrowedRecordDocument(
   record: BorrowedRecordPrint,

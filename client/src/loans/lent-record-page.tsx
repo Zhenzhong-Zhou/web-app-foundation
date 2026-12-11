@@ -633,6 +633,10 @@ function Subtitle({ record }: { record: LentRecordDetail }) {
  * Contact, Their reference; once handed over, when and by whom, and
  * Received by with Change (E4); while Lent, the value lent, at cost, for
  * whoever may see costs (R14, E9); the note.
+ *
+ * Its labelled values are a copy of the borrowed record page's, kept so (review
+ * 52): each record names different parts. Extracted with the loans' other
+ * copies, filed for branch 4.
  */
 function Fields({
   record,

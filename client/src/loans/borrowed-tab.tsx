@@ -123,6 +123,10 @@ function queryOf(filter: BorrowedFilter) {
  * below 600 px, the filters behind one button there (#481). Record
  * borrowed goods… in its header and its empty state, for whoever moves
  * stock; whom to ask in its place for a role without that right.
+ *
+ * Parallel to LentTab, kept so (review 52): their columns, filters, words and
+ * permissions differ. Extracted with the loans' other copies, filed for branch
+ * 4.
  */
 export function BorrowedTab({ tabs }: { tabs: ReactNode }) {
   const intl = useIntl();

@@ -45,6 +45,11 @@ const FIELD_ID: Record<Field, string> = {
  * It checks itself (useFormCheck): a day missing, typed in part, already
  * past or the one it has, and why missing, each at its field, nothing
  * sent. Focus on the day as it opens; Cancel returns to the page.
+ *
+ * A copy of BorrowedMoveDayDialog's shape, kept so (review 52): the two differ
+ * in their day's name, their words and the lots' warning, which only a lent
+ * record has, so a shared dialog would guess at its parts. Extract at a third
+ * dialog that moves a day.
  */
 export function MoveDayDialog({
   record,

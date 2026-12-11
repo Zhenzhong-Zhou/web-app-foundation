@@ -71,6 +71,10 @@ export class TakeBackService {
    * of the line's item, or Damaged with nothing said of what is wrong
    * (400); more than is still with them of a lot or an item, saying how
    * many are (409).
+   *
+   * Its lock, read and piles are a copy of CloseService.close's, kept so
+   * (review 52): each writes its own movement and record. Extracted with the
+   * loans' other copies, filed for branch 4.
    */
   async takeBack(
     lentRecordId: string,

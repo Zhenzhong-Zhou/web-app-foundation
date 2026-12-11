@@ -231,6 +231,10 @@ export function TakeBackDialog({
     }
     if (!fields.check(found)) return;
 
+    // The rows' save and their refusal at a row are a copy of Close and
+    // Settle's, kept so (review 52): each row holds different fields, so a
+    // shared hook would take each dialog's shape as options. Extracted with the
+    // loans' other copies, filed for branch 4.
     void submit(async () => {
       try {
         await api(`/lent-records/${record.id}/take-back`, {
