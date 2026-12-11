@@ -60,6 +60,12 @@ const ABOVE_THE_LABEL = {
 };
 
 /**
+ * The list's settings, made once: a new array each render would have
+ * Popper.js set the list up again on every keystroke (2nd 21).
+ */
+const LIST_SLOT = { popper: { modifiers: [ABOVE_THE_LABEL] } };
+
+/**
  * Choosing a variant by typing rather than scrolling, behind every item
  * picker (ADR-056, amended).
  *
@@ -210,7 +216,7 @@ export function VariantPicker({
       id={id}
       // Below the field where there is room; flipped up where there is
       // not, it stops above the field's floated label, never over it (K24).
-      slotProps={{ popper: { modifiers: [ABOVE_THE_LABEL] } }}
+      slotProps={LIST_SLOT}
       options={grouped}
       groupBy={(option) => headings[groupOf(option)]}
       value={selected}
