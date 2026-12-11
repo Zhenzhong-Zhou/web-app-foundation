@@ -827,6 +827,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price, Given back and Still with us once anything is given back or lost, and a cancelled one as cancelled (R14)" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the nine once, its dates as YYYY-MM-DD" ·
+  [test](../../client/e2e/lent-and-borrowed.spec.ts) "a borrowed record’s Print opens its paper in a new tab (review 14, K12)" ·
   [test](../../client/src/loans/borrowed-record-page.test.tsx) "cancels a record with nothing given back or lost, asking why first, then reads it again, Cancelled with why in History and nothing more to do (S19a)" ·
   [Help](../../client/src/help/guides/en/loans.md#borrowed-goods-borrowed) ·
   MC-4636

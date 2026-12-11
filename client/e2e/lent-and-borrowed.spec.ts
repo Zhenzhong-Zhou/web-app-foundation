@@ -238,6 +238,37 @@ test('a borrowed record, Give back…: how many of each line, focus on the first
   await expect(open).toBeFocused();
 });
 
+test('a borrowed record’s Print opens its paper in a new tab (review 14, K12)', async ({
+  page,
+  freshOrg,
+}) => {
+  const { api } = freshOrg;
+  const owner = await createPartner(api, { name: 'Pacific Labs' });
+  const bench = await createLocation(api, { name: 'Lab bench' });
+  const record = await borrow(api, owner, bench);
+  await signInAs(page, api);
+  await page.goto(`/borrowed-records/${record.id}`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: record.number }),
+  ).toBeVisible();
+
+  const opened = page.waitForEvent('popup');
+  const asked = page
+    .context()
+    .waitForEvent('request', (request) =>
+      request.url().includes(`/borrowed-records/${record.id}/pdf`),
+    );
+  await page.getByRole('link', { name: 'Print', exact: true }).click();
+  const tab = await opened;
+
+  const pdf = await asked;
+  expect(new URL(pdf.url()).searchParams.get('locale')).toBe('en');
+  const file = await page.request.get(pdf.url());
+  expect(file.status()).toBe(200);
+  expect(file.headers()['content-type']).toContain('application/pdf');
+  await tab.close();
+});
+
 test('a borrowed record’s More, then Lost or damaged here…: how many, what happened and the day the owner was told; Cancel, the page (row 24)', async ({
   page,
   freshOrg,
