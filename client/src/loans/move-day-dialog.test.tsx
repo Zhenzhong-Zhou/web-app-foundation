@@ -55,9 +55,10 @@ describe('MoveDayDialog', () => {
         }),
       ),
       http.post('/api/v1/lent-records/lr-12/move-day', async ({ request }) => {
-        const body = (await request.json()) as { expectedBack: string };
-        sent.push(body);
-        return HttpResponse.json({ moveDay: preview(body.expectedBack) });
+        sent.push(await request.json());
+        // The save answers nothing, the page reading the record again
+        // (review 58; 2nd 16).
+        return new HttpResponse(null, { status: 204 });
       }),
     );
     const onMoved = renderDialog();
