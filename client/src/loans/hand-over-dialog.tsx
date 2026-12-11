@@ -74,6 +74,7 @@ const pileKey = (lineId: string, pile: HandOverPile) =>
 const lineHeadingId = (lineId: string) => `hand-over-line-${lineId}`;
 const heldLineId = (lineId: string) => `hand-over-held-${lineId}`;
 const chosenLineId = (lineId: string) => `hand-over-chosen-${lineId}`;
+const BY_HAND_HEADING = 'hand-over-by-hand-only';
 
 /**
  * A lent record not yet raised, as the Lend dialog holds it, for Raise and
@@ -550,6 +551,8 @@ export function HandOverDialog({
       <MenuItem
         key={place.locationId}
         value={place.locationId}
+        // Read with By hand only, its heading (2nd 9).
+        aria-describedby={place.byHandOnly ? BY_HAND_HEADING : undefined}
         // A long path wraps rather than being cut.
         sx={{ whiteSpace: 'normal' }}
       >
@@ -668,7 +671,7 @@ export function HandOverDialog({
                   >
                     {proposedFrom.map(placeItem)}
                     {byHandOnly.length > 0 && (
-                      <SelectHeading>
+                      <SelectHeading id={BY_HAND_HEADING}>
                         {intl.formatMessage({
                           id: 'loans.handOver.byHandOnly',
                           defaultMessage: 'By hand only',

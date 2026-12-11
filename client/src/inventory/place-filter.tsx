@@ -37,16 +37,23 @@ export function PlaceFilter({
   onChange: (locationId: string) => void;
 }) {
   const intl = useIntl();
+  // Each choice read with its heading (2nd 9).
+  const headingId = (key: string) => `${id}-heading-${key}`;
   const withOthers = holderPlaces.length
     ? [
-        <SelectHeading key="with-others">
+        <SelectHeading key="with-others" id={headingId('with-others')}>
           {intl.formatMessage({
             id: 'locations.withOthers',
             defaultMessage: 'With others',
           })}
         </SelectHeading>,
         ...holderPlaces.map((location) => (
-          <MenuItem key={location.id} value={location.id} sx={{ pl: 4 }}>
+          <MenuItem
+            key={location.id}
+            value={location.id}
+            aria-describedby={headingId('with-others')}
+            sx={{ pl: 4 }}
+          >
             {holderPlaceName(location, intl)}
           </MenuItem>
         )),
@@ -70,9 +77,16 @@ export function PlaceFilter({
       sx={{ minWidth: rem(200) }}
     >
       {byWarehouse(locations, leaves).flatMap(([top, inIt]) => [
-        <SelectHeading key={`top-${top.id}`}>{top.name}</SelectHeading>,
+        <SelectHeading key={`top-${top.id}`} id={headingId(top.id)}>
+          {top.name}
+        </SelectHeading>,
         ...inIt.map((location) => (
-          <MenuItem key={location.id} value={location.id} sx={{ pl: 4 }}>
+          <MenuItem
+            key={location.id}
+            value={location.id}
+            aria-describedby={headingId(top.id)}
+            sx={{ pl: 4 }}
+          >
             {nameAndCode(location.name, location.code)}
           </MenuItem>
         )),

@@ -1205,8 +1205,10 @@ Use these rather than writing the thing again on a page:
   field for a person to change, without padding zeros and never grouped
   (ADR-099, review 43's 26).
 - **`SelectHeading`** (`theme/select-heading.tsx`) for a heading among a
-  Select's choices, read as a heading and never as an option, as an
-  Autocomplete's group heading is (ADR-099, K26).
+  Select's choices, never an option, as an Autocomplete's group heading
+  is; each choice under it names the heading's `id` in
+  `aria-describedby`, so it is read with its heading (ADR-099, K26,
+  second review 9).
 - **`useTab`** and **`DetailLayout`** for a record with three or more sections
   of different kinds: tabs kept in the address, a summary beside them. Fewer
   sections stay one page.

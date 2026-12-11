@@ -7506,9 +7506,9 @@ them: one for each of five partners, and one for our own people.
 - **MC-4661** *(ADR-099, review 29, K26)* A heading in a list of
   choices. With a screen reader, open Hand over's Take from where a
   place is by hand only, then Stock's and Movements' Location filter:
-  "By hand only", each warehouse's name and "With others" are read as
-  headings of what follows, never as a choice, and the arrow keys pass
-  them by.
+  "By hand only", each warehouse's name and "With others" are never read
+  as a choice, the arrow keys pass them by, and each choice under one is
+  read with it, a shelf with its warehouse's name.
 - **MC-4662** *(ADR-099, review 61)* A closed borrowed record says what
   to do next. As the demo Owner, give back the rest of a borrowed
   record, then in a second tab still open on it press Give back…: it is
@@ -10993,3 +10993,5 @@ first.
   tracking lots (second review 6 and 27): MC-4650 changed.
 - 2026-12-11: ADR-099, a held order's link opens in a new tab (second
   review 7): MC-4649 changed.
+- 2026-12-11: ADR-099, each choice under a list's heading is read with it
+  (second review 9): MC-4661 changed.

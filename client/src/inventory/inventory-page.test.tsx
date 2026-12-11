@@ -272,6 +272,14 @@ describe('InventoryPage', () => {
     // Each group under its heading, our site then With others, a heading
     // drawn and never an option (K26).
     expect(listbox).toHaveTextContent(/Main SiteMain Site \(MAIN\)With others/);
+    // Each choice read with its heading, so a screen reader says which
+    // warehouse a place is in (2nd 9).
+    expect(
+      within(listbox).getByRole('option', { name: 'Main Site (MAIN)' }),
+    ).toHaveAccessibleDescription('Main Site');
+    expect(
+      within(listbox).getByRole('option', { name: 'With Acme Retail' }),
+    ).toHaveAccessibleDescription('With others');
 
     await user.click(
       within(listbox).getByRole('option', { name: 'With Acme Retail' }),
