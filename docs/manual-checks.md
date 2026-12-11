@@ -7046,7 +7046,7 @@ them: one for each of five partners, and one for our own people.
   on LN-…" beneath it as a link to the record, never "Not usable: a
   place not available"; its lots' button reads "… show the lots with
   {partner}, lent on LN-…", and each lot's row has no Actions but "Take
-  it back first". The Lot view and the item's By place and lot read the
+  it back on LN-… first", the number a link to the record. The Lot view and the item's By place and lot read the
   same; our own people's place reads "With our own people" and "LN-… ·
   {who and where}". Edit lot details on that lot, from another place's
   row: "… with {partner}, lent on LN-…", never "at With …". In 中文: 在
@@ -7154,13 +7154,14 @@ them: one for each of five partners, and one for our own people.
   from, Choose the lots by hand, Received by, Take back…, Condition,
   Close what will not come back…, Lost, written off, Move the day…,
   Undo hand-over, Record borrowed goods…, Give back…, Lost or damaged
-  here…, Owner told on, Late, Take it back first. Press its links:
+  here…, Owner told on, Late. Press its links:
   Inventory, Locations, Trace a lot and Partners open at their guides.
   With nothing lent, and then with nothing borrowed, as a new
   organization, each empty state has Learn more beside its button: the
   first opens Help at Lend goods, the second at Borrowed goods. On
   Inventory, Help's Read the stock says goods lent read With the holder
-  and have no actions but Take it back first; Move, ship or correct
+  and their row has no actions, only a line naming the record to take
+  them back on, a link to it; Move, ship or correct
   lists Lend… in a place's and a lot's row and what it does; Reorder
   points says an item may turn low while its goods are out and the row
   says how many it left out as lent; If something is refused says goods
@@ -10995,3 +10996,6 @@ first.
   review 7): MC-4649 changed.
 - 2026-12-11: ADR-099, each choice under a list's heading is read with it
   (second review 9): MC-4661 changed.
+- 2026-12-11: ADR-099, a lent row's "Take it back on {number} first" in
+  every check that names it (second review 12): MC-4621 and MC-4632
+  changed.
