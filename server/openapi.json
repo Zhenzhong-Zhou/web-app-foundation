@@ -31764,25 +31764,6 @@
               "null"
             ]
           },
-          "undoneAt": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "undoneByName": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "undoReason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "lines": {
             "type": "array",
             "items": {
@@ -31858,9 +31839,6 @@
           "handedOverAt",
           "handedOverByName",
           "receivedBy",
-          "undoneAt",
-          "undoneByName",
-          "undoReason",
           "lines",
           "takeBacks",
           "closes",

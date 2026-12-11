@@ -50,9 +50,6 @@ interface LentRecord {
   handedOverAt: string | null;
   handedOverByName: string | null;
   receivedBy: string | null;
-  undoneAt: string | null;
-  undoneByName: string | null;
-  undoReason: string | null;
   lines: {
     id: string;
     sku: string;
@@ -557,7 +554,6 @@ describe('Lent records handed over (e2e)', () => {
       status: 'lent',
       fromLocationId: w.main,
       receivedBy: 'Li Wei',
-      undoneAt: null,
     });
     expect(lent.handedOverAt).not.toBeNull();
     expect(lent.lines.map((line) => line.freeNow)).toEqual([null, null]);
@@ -1006,10 +1002,15 @@ describe('Lent records handed over (e2e)', () => {
     const undone = await read(w.org, record.id);
     expect(undone).toMatchObject({
       status: 'to_hand_over',
-      undoReason: 'Raised against the wrong show',
-      receivedBy: 'Li Wei',
+      handedOverAt: null,
+      receivedBy: null,
+      undoneHandOvers: [
+        expect.objectContaining({
+          undoReason: 'Raised against the wrong show',
+          receivedBy: 'Li Wei',
+        }),
+      ],
     });
-    expect(undone.undoneAt).not.toBeNull();
     expect(undone.lines.every((line) => line.lots.length === 0)).toBe(true);
     expect(undone.lines[0].freeNow).not.toBeNull();
 
@@ -1032,8 +1033,6 @@ describe('Lent records handed over (e2e)', () => {
     const lentAgain = await read(w.org, record.id);
     expect(lentAgain).toMatchObject({
       status: 'lent',
-      undoneAt: null,
-      undoReason: null,
       receivedBy: null,
     });
     const now = await db

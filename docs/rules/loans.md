@@ -268,8 +268,9 @@ kept is in the [README](README.md).
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)"
 - **Undo hand-over puts each lot back on the shelf it left,** by the
   movements the hand-over wrote, named by their ids, never matched by
-  their times; the record is to hand over again, its hand-over kept with
-  who undid it, when and why. It needs a reason, and is refused where
+  their times; the record is to hand over again, with no hand-over of its
+  own, and the one undone is kept in History with who undid it, when and
+  why. It needs a reason, and is refused where
   nothing is handed over; once anything is back, saying to take the rest
   back or undo each take-back first; once anything is closed, saying to
   take the rest back or undo the close first; and once lot tracking has started

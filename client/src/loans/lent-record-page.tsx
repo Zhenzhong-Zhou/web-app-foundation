@@ -180,6 +180,8 @@ export function LentRecordPage() {
   }
 
   const toHandOver = record.status === 'to_hand_over';
+  // The hand-over undone that brought it back, the last first (S41a).
+  const lastUndone = record.undoneHandOvers[0];
   const lent = record.status === 'lent';
   const canMove = can('stock.move');
   const canAdjust = can('stock.adjust');
@@ -336,7 +338,7 @@ export function LentRecordPage() {
       {lent && !canMove && <WhomToAskRead {...NO_TAKE_BACK} />}
       {lent && canMove && !canAdjust && <WhomToAskRead {...NO_CLOSE} />}
 
-      {toHandOver && record.undoneAt && (
+      {toHandOver && lastUndone && (
         <Alert severity="info">
           {intl.formatMessage(
             {
@@ -345,9 +347,9 @@ export function LentRecordPage() {
                 'Hand-over undone {date} by {name}: “{reason}”. Each lot is back on its shelf.',
             },
             {
-              date: formatDay(organizationDayOf(record.undoneAt)),
-              name: record.undoneByName ?? NO_VALUE,
-              reason: record.undoReason ?? '',
+              date: formatDay(organizationDayOf(lastUndone.undoneAt)),
+              name: lastUndone.undoneByName,
+              reason: lastUndone.undoReason,
             },
           )}
         </Alert>
@@ -356,7 +358,7 @@ export function LentRecordPage() {
       <Fields
         record={record}
         onCorrect={
-          canMove && record.handedOverAt && !record.undoneAt
+          canMove && record.handedOverAt
             ? openDialog(() => setCorrecting(true))
             : undefined
         }
@@ -616,7 +618,7 @@ function Fields({
   onCorrect?: (event: { currentTarget: HTMLElement }) => void;
 }) {
   const intl = useIntl();
-  const handedOver = record.handedOverAt && !record.undoneAt;
+  const handedOver = record.handedOverAt;
   return (
     <Box
       sx={{
@@ -957,9 +959,9 @@ function History({ record }: { record: LentRecordDetail }) {
       },
       { received: received ?? 'none', name: name ?? NO_VALUE },
     );
-  // The record's own hand-over while it stands; once undone, it is the
-  // first of undoneHandOvers.
-  if (record.handedOverAt && !record.undoneAt) {
+  // The record's own hand-over while it stands; once undone, it is in
+  // undoneHandOvers (S41a).
+  if (record.handedOverAt) {
     entries.push({
       key: 'handed',
       at: record.handedOverAt,

@@ -4728,9 +4728,6 @@ export type LentRecordDetail = {
   handedOverAt: string | null;
   handedOverByName: string | null;
   receivedBy: string | null;
-  undoneAt: string | null;
-  undoneByName: string | null;
-  undoReason: string | null;
   lines: Array<LentRecordLine>;
   takeBacks: Array<LentRecordTakeBack>;
   closes: Array<LentRecordClose>;

@@ -5,7 +5,11 @@ import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
-import { auditLog, lentRecords } from '../src/database/schema';
+import {
+  auditLog,
+  lentRecords,
+  lentRecordUndoneHandOvers,
+} from '../src/database/schema';
 import { runInTenantContext } from '../src/database/tenant-context';
 import { LentRecordPrintService } from '../src/modules/loans/lent-record-print.service';
 import { todayFor } from './utils/code-facts';
@@ -37,7 +41,6 @@ interface LentRecord {
   cancelledByName: string | null;
   handedOverAt: string | null;
   receivedBy: string | null;
-  undoneAt: string | null;
   lines: {
     id: string;
     back: string;
@@ -302,18 +305,34 @@ describe('What was undone on a lent record (e2e)', () => {
     const raised = await raise(w, '4');
     const owner = raised.raisedByName;
     await handOver(w, raised.id, 'Li Wei');
+    const lent = await read(w.org, raised.id);
     await w.org.agent
       .post(`/v1/lent-records/${raised.id}/undo-hand-over`)
       .send({ reason: 'Wrong shelf' })
       .expect(204);
 
+    // Its one home, written by the undo (S41a): the record keeps no
+    // hand-over of its own while to hand over.
+    const kept = await db
+      .select({ reason: lentRecordUndoneHandOvers.undoReason })
+      .from(lentRecordUndoneHandOvers)
+      .where(eq(lentRecordUndoneHandOvers.lentRecordId, raised.id));
+    expect(kept).toEqual([{ reason: 'Wrong shelf' }]);
     const undone = await read(w.org, raised.id);
-    expect(undone.status).toBe('to_hand_over');
+    expect(undone).toMatchObject({
+      status: 'to_hand_over',
+      fromLocationId: null,
+      handedOverAt: null,
+      handedOverByName: null,
+      receivedBy: null,
+    });
+    expect(undone).not.toHaveProperty('undoneAt');
+    expect(undone).not.toHaveProperty('undoReason');
     const first = {
-      handedOverAt: undone.handedOverAt,
+      handedOverAt: lent.handedOverAt,
       handedOverByName: owner,
       receivedBy: 'Li Wei',
-      undoneAt: undone.undoneAt,
+      undoneAt: undone.undoneHandOvers[0]?.undoneAt,
       undoneByName: owner,
       undoReason: 'Wrong shelf',
     };
@@ -323,7 +342,6 @@ describe('What was undone on a lent record (e2e)', () => {
     await handOver(w, raised.id, 'Mei Chen');
     const again = await read(w.org, raised.id);
     expect(again.status).toBe('lent');
-    expect(again.undoneAt).toBeNull();
     expect(again.receivedBy).toBe('Mei Chen');
     expect(again.undoneHandOvers).toEqual([first]);
 
@@ -341,7 +359,7 @@ describe('What was undone on a lent record (e2e)', () => {
         handedOverAt: again.handedOverAt,
         handedOverByName: owner,
         receivedBy: 'Mei Chen',
-        undoneAt: cancelled.undoneAt,
+        undoneAt: cancelled.undoneHandOvers[0]?.undoneAt,
         undoneByName: owner,
         undoReason: 'Raised twice',
       },

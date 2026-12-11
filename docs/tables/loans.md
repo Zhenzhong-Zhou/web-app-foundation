@@ -153,9 +153,6 @@ erDiagram
     uuid handed_over_by FK
     text received_by
     uuid asked_location_id FK
-    timestamptz undone_at
-    uuid undone_by FK
-    text undo_reason
     timestamptz late_notified_at
     timestamptz created_at
     timestamptz updated_at
@@ -204,7 +201,6 @@ erDiagram
   lent_records }o--o| locations : "from_location_id"
   lent_records }o--o| users : "handed_over_by"
   lent_records }o--o| locations : "asked_location_id"
-  lent_records }o--o| users : "undone_by"
 ```
 
 From other areas, drawn bare:

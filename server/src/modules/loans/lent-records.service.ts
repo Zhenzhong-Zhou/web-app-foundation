@@ -174,9 +174,6 @@ export class LentRecordsService {
         handed_over_at: Date | null;
         handed_over_by_name: string | null;
         received_by: string | null;
-        undone_at: Date | null;
-        undone_by_name: string | null;
-        undo_reason: string | null;
       }>(sql`
         select r.id, r.number, r.status, r.partner_id,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
@@ -184,15 +181,13 @@ export class LentRecordsService {
           u.name as raised_by_name, r.created_at, r.cancelled_at,
           cu.name as cancelled_by_name, r.from_location_id,
           r.asked_location_id, r.handed_over_at,
-          hu.name as handed_over_by_name, r.received_by, r.undone_at,
-          uu.name as undone_by_name, r.undo_reason
+          hu.name as handed_over_by_name, r.received_by
         from lent_records r
         left join partners p
           on p.id = r.partner_id and p.organization_id = r.organization_id
         join users u on u.id = r.created_by
         left join users cu on cu.id = r.cancelled_by
         left join users hu on hu.id = r.handed_over_by
-        left join users uu on uu.id = r.undone_by
         where r.organization_id = ${org}
           and r.id = ${lentRecordId}::uuid
       `);
@@ -207,17 +202,6 @@ export class LentRecordsService {
         organizationId,
         row.id,
       );
-      // The record's own last hand-over, while it is undone (S29a).
-      if (row.undone_at && row.handed_over_at && row.undo_reason) {
-        undoneHandOvers.unshift({
-          handedOverAt: new Date(row.handed_over_at),
-          handedOverByName: row.handed_over_by_name ?? '',
-          receivedBy: row.received_by,
-          undoneAt: new Date(row.undone_at),
-          undoneByName: row.undone_by_name ?? '',
-          undoReason: row.undo_reason,
-        });
-      }
 
       return {
         id: row.id,
@@ -241,9 +225,6 @@ export class LentRecordsService {
         handedOverAt: row.handed_over_at && new Date(row.handed_over_at),
         handedOverByName: row.handed_over_by_name,
         receivedBy: row.received_by,
-        undoneAt: row.undone_at && new Date(row.undone_at),
-        undoneByName: row.undone_by_name,
-        undoReason: row.undo_reason,
         lines: await linesOf(
           tx,
           organizationId,

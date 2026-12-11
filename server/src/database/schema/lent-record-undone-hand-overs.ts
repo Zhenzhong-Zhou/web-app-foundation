@@ -14,12 +14,12 @@ import { organizations } from './organizations';
 import { users } from './users';
 
 /**
- * A hand-over undone and since handed over again (ADR-099, E11; S29a):
- * when it was handed over, by whom and to whom, and when it was undone,
- * by whom and why. The record keeps its last hand-over, undone or not;
- * Hand over copies an undone one here before writing its own, so the
- * record's History keeps every one. Why is free text, kept here and never
- * in the audit payload (ADR-018). Written once: no updated_at.
+ * Each hand-over undone (ADR-099, E11; S29a, S41a): when it was handed
+ * over, by whom and to whom, and when it was undone, by whom and why.
+ * Undo hand-over writes it, and clears the record's own hand-over, so this
+ * is the one place a record's History reads one from. Why is free text,
+ * kept here and never in the audit payload (ADR-018). Written once: no
+ * updated_at.
  */
 export const lentRecordUndoneHandOvers = pgTable(
   'lent_record_undone_hand_overs',

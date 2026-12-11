@@ -31,9 +31,6 @@ const TO_HAND_OVER: LentRecordDetail = {
   handedOverAt: null,
   handedOverByName: null,
   receivedBy: null,
-  undoneAt: null,
-  undoneByName: null,
-  undoReason: null,
   lines: [
     {
       id: 'line-1',
@@ -341,6 +338,32 @@ describe('LentRecordPage', () => {
     expect(history[0]).not.toHaveStyle({ color: 'rgba(0, 0, 0, 0.6)' });
   });
 
+  it('says above the fields that the hand-over was undone, by whom and why, from the last of its hand-overs undone (S41a)', async () => {
+    renderPage(
+      {
+        ...TO_HAND_OVER,
+        undoneHandOvers: [
+          {
+            handedOverAt: '2026-11-28T17:00:00.000Z',
+            handedOverByName: 'Anika Sharma',
+            receivedBy: 'Li Wei',
+            undoneAt: '2026-11-28T17:30:00.000Z',
+            undoneByName: 'Daniel Okafor',
+            undoReason: 'Wrong shelf',
+          },
+        ],
+      },
+      ['stock.view'],
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(
+      screen.getByText(
+        /^Hand-over undone .+ by Daniel Okafor: “Wrong shelf”\. Each lot is back on its shelf\.$/,
+      ),
+    ).toBeVisible();
+  });
+
   it('names who cancelled a record, and keeps its hand-over undone before (S29a)', async () => {
     renderPage(
       {
@@ -348,13 +371,6 @@ describe('LentRecordPage', () => {
         status: 'cancelled',
         cancelledAt: '2026-11-29T18:00:00.000Z',
         cancelledByName: 'Daniel Okafor',
-        fromLocationId: 'location-a',
-        handedOverAt: '2026-11-28T17:00:00.000Z',
-        handedOverByName: 'Anika Sharma',
-        receivedBy: 'Li Wei',
-        undoneAt: '2026-11-28T17:30:00.000Z',
-        undoneByName: 'Anika Sharma',
-        undoReason: 'Wrong shelf',
         undoneHandOvers: [
           {
             handedOverAt: '2026-11-28T17:00:00.000Z',

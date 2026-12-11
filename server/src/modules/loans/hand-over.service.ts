@@ -474,27 +474,6 @@ export class HandOverService {
       });
     }
 
-    // A hand-over undone before keeps its line in History (S29a): the
-    // record's own columns are written again below.
-    if (
-      row.handedOverAt &&
-      row.handedOverBy &&
-      row.undoneAt &&
-      row.undoneBy &&
-      row.undoReason
-    ) {
-      await tx.insert(lentRecordUndoneHandOvers).values({
-        organizationId,
-        lentRecordId: row.id,
-        handedOverAt: row.handedOverAt,
-        handedOverBy: row.handedOverBy,
-        receivedBy: row.receivedBy,
-        undoneAt: row.undoneAt,
-        undoneBy: row.undoneBy,
-        undoReason: row.undoReason,
-      });
-    }
-
     await tx
       .update(lentRecords)
       .set({
@@ -503,9 +482,6 @@ export class HandOverService {
         handedOverAt: new Date(),
         handedOverBy: actorId,
         receivedBy: input.receivedBy || null,
-        undoneAt: null,
-        undoneBy: null,
-        undoReason: null,
       })
       .where(
         and(
@@ -595,13 +571,26 @@ export class HandOverService {
             );
         }
 
+        // The hand-over undone has one home, kept for History (S29a,
+        // S41a); the record's own is cleared.
+        await tx.insert(lentRecordUndoneHandOvers).values({
+          organizationId,
+          lentRecordId: row.id,
+          handedOverAt: row.handedOverAt!,
+          handedOverBy: row.handedOverBy!,
+          receivedBy: row.receivedBy,
+          undoneAt: new Date(),
+          undoneBy: actorId,
+          undoReason: input.reason,
+        });
         await tx
           .update(lentRecords)
           .set({
             status: 'to_hand_over',
-            undoneAt: new Date(),
-            undoneBy: actorId,
-            undoReason: input.reason,
+            fromLocationId: null,
+            handedOverAt: null,
+            handedOverBy: null,
+            receivedBy: null,
           })
           .where(
             and(

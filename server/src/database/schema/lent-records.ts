@@ -101,12 +101,11 @@ export const lentRecords = pgTable(
 
     /**
      * Its hand-over (R3): the place chosen to take from, as Take from
-     * names it, when and by whom. Set at Hand over, and kept when it is
-     * undone, so the record says, with who undid it, when and why, what
-     * was handed over, as a supplier return's ship back is kept. A second
-     * hand-over after an undo writes them again, the undo cleared, once
-     * the undone one is copied to lent_record_undone_hand_overs (S29a).
-     * What left, by lot and shelf, is in lent_record_lots.
+     * names it, when and by whom. Set at Hand over and cleared by its
+     * undo, which writes it, with who undid it, when and why, to
+     * lent_record_undone_hand_overs (S29a, S41a), the one home of a
+     * hand-over undone. What left, by lot and shelf, is in
+     * lent_record_lots.
      */
     fromLocationId: uuid('from_location_id').references(() => locations.id, {
       onDelete: 'restrict',
@@ -130,13 +129,6 @@ export const lentRecords = pgTable(
      * Edit can remove it while the record is to hand over.
      */
     askedLocationId: uuid('asked_location_id').references(() => locations.id),
-
-    undoneAt: timestamp('undone_at', { withTimezone: true }),
-    undoneBy: uuid('undone_by').references(() => users.id, {
-      onDelete: 'restrict',
-    }),
-    /** Why it was undone: free text, kept here, never in the audit payload. */
-    undoReason: text('undo_reason'),
 
     /**
      * The hourly check's claim (ADR-085's pattern; ADR-099, R14): set when
@@ -183,19 +175,14 @@ export const lentRecords = pgTable(
       sql`${t.receivedBy} is null or length(btrim(${t.receivedBy})) > 0`,
     ),
 
-    // Lent and closed have handed over, and their hand-over stands; one to
-    // hand over or cancelled has none, or one undone.
+    // Lent and closed have handed over; one to hand over or cancelled has
+    // no hand-over standing, an undone one being in
+    // lent_record_undone_hand_overs (S41a).
     check(
       'lent_records_handed_over_shape_check',
       sql`(${t.handedOverAt} is null) = (${t.handedOverBy} is null)
           and (${t.handedOverAt} is null) = (${t.fromLocationId} is null)
-          and (${t.undoneAt} is null) = (${t.undoneBy} is null)
-          and (${t.undoneAt} is null) = (${t.undoReason} is null)
-          and (${t.undoneAt} is null or ${t.handedOverAt} is not null)
-          and (${t.status} not in ('lent', 'closed')
-               or (${t.handedOverAt} is not null and ${t.undoneAt} is null))
-          and (${t.status} not in ('to_hand_over', 'cancelled')
-               or ${t.handedOverAt} is null or ${t.undoneAt} is not null)`,
+          and (${t.status} in ('lent', 'closed')) = (${t.handedOverAt} is not null)`,
     ),
 
     uniqueIndex('lent_records_org_number_key').on(t.organizationId, t.number),

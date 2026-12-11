@@ -232,23 +232,23 @@ export class LentRecordDetail {
    * none. Its name is read from Locations, for a reader who may see them.
    */
   askedLocationId!: string | null;
-  /** When it was handed over, and by whom; kept once undone (E11). */
+  /**
+   * When its hand-over standing was made, and by whom; null while to hand
+   * over, an undone one being in `undoneHandOvers` (E11, S41a).
+   */
   handedOverAt!: Date | null;
   handedOverByName!: string | null;
   /** The name signed on the paper (E4), as typed or corrected. */
   receivedBy!: string | null;
-  /** When its hand-over was undone, by whom and why; null while it stands. */
-  undoneAt!: Date | null;
-  undoneByName!: string | null;
-  undoReason!: string | null;
   lines!: LentRecordLine[];
   /** Its take-backs still standing, the last first; an undone one is not. */
   takeBacks!: LentRecordTakeBack[];
   /** Its closes still standing, the last first; an undone one is not. */
   closes!: LentRecordClose[];
   /**
-   * Each hand-over undone, the last first (S29a): the record's own last one
-   * among them while it is undone, as `undoneAt` says. History alone.
+   * Each hand-over undone, the last first (S29a, S41a): on a record to
+   * hand over, the first is the one that brought it back. History, and
+   * the page's line saying so.
    */
   undoneHandOvers!: LentRecordUndoneHandOver[];
   /** Each take-back undone, the last first (S29a): History alone. */
