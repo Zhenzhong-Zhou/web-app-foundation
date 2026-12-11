@@ -1438,6 +1438,7 @@
   "loans.handOver.byHand": "手动选择批次",
   "loans.handOver.byHandOnly": "仅可手动选择",
   "loans.handOver.chooseFrom": "选择货从哪里交出",
+  "loans.handOver.chosenOf": "已选 {sum}，共 {quantity}",
   "loans.handOver.done": "{number} 已交出。货现在在 {holder} 处。",
   "loans.handOver.editRecord": "修改借出单",
   "loans.handOver.expiredByHand": "{lot} 已过期。只有确实要借出它（例如用于展示）时才交出。",

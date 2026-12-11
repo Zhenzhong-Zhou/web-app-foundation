@@ -1438,6 +1438,7 @@
   "loans.handOver.byHand": "Choisir les lots à la main",
   "loans.handOver.byHandOnly": "À la main seulement",
   "loans.handOver.chooseFrom": "Choisissez d’où partent les marchandises",
+  "loans.handOver.chosenOf": "{sum} sur {quantity} choisis",
   "loans.handOver.done": "{number} remis. Les marchandises sont maintenant chez {holder}.",
   "loans.handOver.editRecord": "Modifier le bon",
   "loans.handOver.expiredByHand": "{lot} est expiré. Ne le remettez que si c’est voulu, par exemple pour l’exposition.",

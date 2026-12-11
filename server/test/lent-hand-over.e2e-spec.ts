@@ -721,6 +721,62 @@ describe('Lent records handed over (e2e)', () => {
     ).toEqual([]);
   });
 
+  it('refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)', async () => {
+    const w = await world();
+    await bottleLots(w);
+    const jar = await item(w.org.agent, 'JAR', true);
+    await receive(w.org.agent, jar, w.shelfA, '6', {
+      code: 'J-1',
+      expiresAt: dayFrom(w.today, 60),
+    });
+    const now = (byHand: Record<string, unknown>[]) =>
+      w.org.agent
+        .post('/v1/lent-records/hand-over-now')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 10),
+          lines: [{ variantId: w.bottle, quantity: '4' }],
+          fromLocationId: w.main,
+          byHand,
+        })
+        .expect(400);
+
+    const short = await now([
+      {
+        lineId: w.bottle,
+        lotId: await lotIdOf(db, 'B-DUE'),
+        locationId: w.shelfA,
+        quantity: '3',
+      },
+    ]);
+    expect(message(short)).toBe(
+      'What you chose for BOTTLE adds up to 3, not 4. Choose the other 1, or lend 3.',
+    );
+    expect(body<{ details: unknown }>(short).details).toEqual({
+      lineId: w.bottle,
+    });
+
+    const other = await now([
+      {
+        lineId: w.bottle,
+        lotId: await lotIdOf(db, 'J-1'),
+        locationId: w.shelfA,
+        quantity: '4',
+      },
+    ]);
+    expect(message(other)).toBe(
+      'Lot J-1 belongs to JAR, not BOTTLE. Choose a lot of BOTTLE for this line.',
+    );
+
+    expect(
+      await db
+        .select({ id: lentRecords.id })
+        .from(lentRecords)
+        .where(eq(lentRecords.organizationId, w.org.organizationId)),
+    ).toEqual([]);
+  });
+
   it('names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)', async () => {
     const w = await world();
     const short = await item(w.org.agent, 'VITC-100');

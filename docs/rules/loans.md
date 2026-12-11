@@ -289,9 +289,18 @@ kept is in the [README](README.md).
   refusal, and Take back's, Close's, Give back's and Lost or damaged's
   at a row, names its line, and its lot where one is refused, by their
   ids, so the dialog says it at that row whatever the words say:
-  VITC-1000's refusal is never placed at VITC-100.
+  VITC-1000's refusal is never placed at VITC-100. Raise and hand over
+  now has no record yet, so its refusals name none: lots that do not add
+  up read "What you chose for {sku} adds up to {sum}, not {quantity}.
+  Choose the other {rest}, or lend {sum}.", and a lot of another item
+  "Lot {lot} belongs to {otherSku}, not {sku}. Choose a lot of {sku} for
+  this line." Choose the lots by hand says under each line "{sum} of
+  {quantity} chosen" as figures are typed, and Hand over stays off until
+  every line adds up, so these refusals are rarely met.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-lent-record-names-items-the-lot-is-chosen-when-the-goods-leave-r2-r3-d7a-q4b) ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses at the line, nothing moved: stock held for a confirmed sale, naming it and how many can go; less than the record lends; a shelf holding less; lots chosen by hand that are not the item’s or do not add up (R3)" ·
+  [test](../../server/test/lent-hand-over.e2e-spec.ts) "refuses in Raise and hand over now, in words that name no record, lots chosen by hand that do not add up and a lot of another item, saving nothing (2nd 4)" ·
+  [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)" ·
   [test](../../server/test/lent-hand-over.e2e-spec.ts) "names the line it refuses by its id, never by its code in the words: VITC-1000 beside VITC-100, at Hand over, Raise and hand over now and Take back (review 11)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says a refusal under the line its code names, VITC-1000 beside VITC-100, never by finding a code in its words (review 11)"
 - **Undo hand-over puts each lot back on the shelf it left,** by the

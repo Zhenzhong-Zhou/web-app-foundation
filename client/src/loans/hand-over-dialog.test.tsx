@@ -355,6 +355,8 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
       lines: [
         {
           ...SHORT.lines[0]!,
+          // The record's 3, as the proposal names it.
+          quantity: '3.0000',
           piles: [
             pile({
               lotId: 'lot-390',
@@ -366,7 +368,7 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
               expired: true,
             }),
           ],
-          shortBy: '12.0000',
+          shortBy: '3.0000',
           lasting: '0.0000',
           expiresBeforeDue: null,
           expired: '3.0000',
@@ -707,6 +709,45 @@ describe('HandOverDialog', () => {
         },
       ],
     });
+  });
+
+  it('says under each line chosen by hand how many of it are chosen, and keeps Hand over off until every line adds up (2nd 4)', async () => {
+    const user = userEvent.setup();
+    renderDialog(SHORT, []);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Choose the lots by hand',
+      }),
+    );
+    const handOver = within(dialog).getByRole('button', { name: 'Hand over' });
+    expect(within(dialog).getByText('5 of 12 chosen')).toBeInTheDocument();
+    expect(handOver).toBeDisabled();
+    expect(handOver).toHaveAccessibleDescription('5 of 12 chosen');
+
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+      '8',
+    );
+    expect(within(dialog).getByText('13 of 12 chosen')).toBeInTheDocument();
+    expect(handOver).toBeDisabled();
+
+    await user.clear(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+    );
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+      '7',
+    );
+    expect(within(dialog).getByText('12 of 12 chosen')).toBeInTheDocument();
+    expect(handOver).toBeEnabled();
   });
 
   it('says in one amber line that an expired lot chosen by hand has expired, once a figure is typed on it (review 28, K25)', async () => {

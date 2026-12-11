@@ -7543,6 +7543,13 @@ them: one for each of five partners, and one for our own people.
   History gains no line. Edit again and change only the note: still none.
   Change a line's quantity: one line, "Lines: … → …", each side as the
   page writes it.
+- **MC-4668** *(ADR-099, second review 4)* Choose the lots by hand says
+  how many are chosen. As the demo Owner, Lend 4 of a lot-tracked item,
+  press Raise and hand over now, then Choose the lots by hand: under the
+  line, in grey, "4 of 4 chosen"; type 3 in place of 4: "3 of 4 chosen"
+  and Hand over is off; type 5: "5 of 4 chosen", still off; back to 4:
+  on, and it hands over. The same on a record's Hand over. In Français
+  « 3 sur 4 choisis »; in 中文 "已选 3，共 4".
 - **MC-4653** *(ADR-099, review 38, K30)* Hand over says where the rest
   is when the record's goods sit at two sites. As the demo Owner, put 5
   of an item at Main and 7 at another site, Lend 12 and press Hand
@@ -10957,3 +10964,6 @@ first.
   asked for goes past the holds (second review 1 to 3): MC-4666 added.
 - 2026-12-11: ADR-099, an Edit that changes nothing writes no History
   line (cloud review 1): MC-4667 added.
+- 2026-12-11: ADR-099, Choose the lots by hand says how many of each
+  line are chosen, Hand over off until each adds up, and Raise and hand
+  over now's refusals name no record (second review 4): MC-4668 added.

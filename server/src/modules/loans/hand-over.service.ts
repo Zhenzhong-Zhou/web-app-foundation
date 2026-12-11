@@ -404,7 +404,7 @@ export class HandOverService {
     const codes = lines.map((line) => line.variantId);
     await lockCodes(tx, organizationId, codes);
 
-    const named = await namedTakes(tx, organizationId, row, lines, byHand);
+    const named = await namedTakes(tx, organizationId, row, lines, byHand, now);
     const chosen = new Set(byHand.map((pick) => pick.lineId));
     const proposed = await proposalOf(
       tx,
@@ -1694,6 +1694,8 @@ async function namedTakes(
   row: Locked,
   lines: Line[],
   picks: HandOverPickDto[],
+  /** Raise and hand over now's: no record yet, so none is named (2nd 4). */
+  now: boolean,
 ): Promise<Take[]> {
   if (!picks.length) return [];
   const org = sql`${organizationId}::uuid`;
@@ -1711,9 +1713,12 @@ async function namedTakes(
     lot_code: string | null;
     location_id: string;
     quantity: string;
+    other_lot: string | null;
+    other_sku: string | null;
   }>(sql`
     select p.line_id, p.lot_id, lt.code as lot_code, p.location_id,
-      sum(p.quantity)::numeric(18, 4)::text as quantity
+      sum(p.quantity)::numeric(18, 4)::text as quantity,
+      ot.code as other_lot, ov.sku as other_sku
     from (values ${values}) as p(line_id, lot_id, location_id, quantity)
     left join lent_record_lines l
       on l.id = p.line_id
@@ -1722,7 +1727,15 @@ async function namedTakes(
       on lt.id = p.lot_id
       and lt.organization_id = ${org}
       and lt.variant_id = l.variant_id
-    group by p.line_id, p.lot_id, lt.code, p.location_id
+    -- A lot of another item, by its code and that item's, for the words.
+    left join lots ot
+      on ot.id = p.lot_id
+      and ot.organization_id = ${org}
+      and ot.variant_id <> l.variant_id
+    left join product_variants ov
+      on ov.id = ot.variant_id
+      and ov.organization_id = ${org}
+    group by p.line_id, p.lot_id, lt.code, p.location_id, ot.code, ov.sku
     order by p.line_id, lt.code, p.location_id
   `);
 
@@ -1744,6 +1757,23 @@ async function namedTakes(
     const lotRight = line.tracksLots
       ? pick.lot_id !== null && pick.lot_code !== null
       : pick.lot_id === null;
+    if (!lotRight && now && line.tracksLots && pick.other_lot) {
+      // A lot belongs to one item (2nd 4, the v12 board corrected).
+      throw new BadRequestException(
+        atLine(
+          t(
+            {
+              id: 'loans.handOver.lotOfOtherItem',
+              defaultMessage:
+                'Lot {lot} belongs to {otherSku}, not {sku}. Choose a lot of {sku} for this line.',
+            },
+            { lot: pick.other_lot, otherSku: pick.other_sku, sku: line.sku },
+          ),
+          line.id,
+          pick.lot_id,
+        ),
+      );
+    }
     if (!lotRight) {
       throw new BadRequestException(
         atLine(
@@ -1780,9 +1810,14 @@ async function namedTakes(
     sku: string;
     picked: string;
     quantity: string;
+    rest: string;
+    over: boolean;
   }>(sql`
     select l.id as line_id, l.sku, coalesce(sum(p.quantity), 0)::numeric(18, 4)::text as picked,
-      l.quantity::text as quantity
+      l.quantity::text as quantity,
+      (l.quantity - coalesce(sum(p.quantity), 0))::numeric(18, 4)::text
+        as rest,
+      coalesce(sum(p.quantity), 0) > l.quantity as over
     from lent_record_lines l
     left join (values ${values}) as p(line_id, lot_id, location_id, quantity)
       on p.line_id = l.id
@@ -1796,6 +1831,28 @@ async function namedTakes(
     limit 1
   `);
   const [notCovered] = off;
+  if (notCovered && now) {
+    // No record yet, so no number and no "edit the record" (2nd 4).
+    throw new BadRequestException(
+      atLine(
+        t(
+          {
+            id: 'loans.handOver.notCoveredNow',
+            defaultMessage:
+              '{over, select, yes {What you chose for {sku} adds up to {sum}, not {quantity}.} other {What you chose for {sku} adds up to {sum}, not {quantity}. Choose the other {rest}, or lend {sum}.}}',
+          },
+          {
+            sku: notCovered.sku,
+            sum: readableQuantity(notCovered.picked),
+            quantity: readableQuantity(notCovered.quantity),
+            rest: readableQuantity(notCovered.rest),
+            over: notCovered.over ? 'yes' : 'no',
+          },
+        ),
+        notCovered.line_id,
+      ),
+    );
+  }
   if (notCovered) {
     throw new BadRequestException(
       atLine(

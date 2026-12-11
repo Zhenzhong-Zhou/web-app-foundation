@@ -42,7 +42,7 @@ import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { placeName, placePaths } from '../inventory/stock-places';
 import { api, messageFor, withQuery } from '../lib/api';
-import { isZero } from '../lib/decimal';
+import { fromScaled, isZero, sumDecimals, toScaled } from '../lib/decimal';
 import {
   displayQuantity,
   fieldQuantity,
@@ -75,6 +75,7 @@ const pileKey = (lineId: string, pile: HandOverPile) =>
 
 const lineHeadingId = (lineId: string) => `hand-over-line-${lineId}`;
 const heldLineId = (lineId: string) => `hand-over-held-${lineId}`;
+const chosenLineId = (lineId: string) => `hand-over-chosen-${lineId}`;
 
 /**
  * A lent record not yet raised, as the Lend dialog holds it, for Raise and
@@ -290,6 +291,15 @@ export function HandOverDialog({
     : (plan?.lines ?? []).filter(
         (line) => line.heldForSales && line.shortBy !== null,
       );
+  // Lines chosen by hand that do not add up: Hand over stays off (2nd 4),
+  // so a refusal that they do not is rarely met. A figure that is not one
+  // leaves its line out, for its field to say so on Hand over.
+  const unbalanced = picking
+    ? (plan?.lines ?? []).filter((line) => {
+        const sum = chosenOf(line, picking);
+        return sum !== null && sum !== toScaled(line.quantity);
+      })
+    : [];
   // The proposal asked for the place chosen, and not yet answered.
   const readingPlan =
     !!fromLocationId &&
@@ -895,6 +905,9 @@ export function HandOverDialog({
                       ) : (
                         <Proposed line={line} />
                       )}
+                      {picking && line.piles.length > 0 && (
+                        <ChosenOf line={line} picking={picking} />
+                      )}
                       <LineNotes
                         line={line}
                         due={plan.expectedBack}
@@ -954,11 +967,13 @@ export function HandOverDialog({
         <DialogFooter
           submitting={submitting}
           onCancel={close}
-          disabled={!plan || heldLines.length > 0}
+          disabled={!plan || heldLines.length > 0 || unbalanced.length > 0}
           describedBy={
             heldLines.length
               ? heldLines.map((line) => heldLineId(line.lineId)).join(' ')
-              : undefined
+              : unbalanced.length
+                ? unbalanced.map((line) => chosenLineId(line.lineId)).join(' ')
+                : undefined
           }
           beforeCancel={
             record &&
@@ -1028,6 +1043,57 @@ function typedFrom(
         !proposed || isZero(pile.take) ? '' : fieldQuantity(pile.take),
       ]),
     ),
+  );
+}
+
+/**
+ * What is typed for a line in Choose the lots by hand, summed exactly
+ * (ADR-025's scaled sum), each figure as the API reads it; null where one
+ * is not a figure.
+ */
+function chosenOf(
+  line: HandOverPlanLine,
+  picking: Record<string, string>,
+): bigint | null {
+  return sumDecimals(
+    line.piles.map((pile) => {
+      const text = picking[pileKey(line.lineId, pile)]?.trim() ?? '';
+      return text ? (toApiDecimal(text) ?? '-') : '0';
+    }),
+  );
+}
+
+/**
+ * How many of a line are chosen by hand, under its table, as figures are
+ * typed (2nd 4): Hand over stays off until each line adds up.
+ */
+function ChosenOf({
+  line,
+  picking,
+}: {
+  line: HandOverPlanLine;
+  picking: Record<string, string>;
+}) {
+  const intl = useIntl();
+  const sum = chosenOf(line, picking);
+  if (sum === null) return null;
+  return (
+    <Typography
+      id={chosenLineId(line.lineId)}
+      variant="body2"
+      sx={{ color: 'text.secondary' }}
+    >
+      {intl.formatMessage(
+        {
+          id: 'loans.handOver.chosenOf',
+          defaultMessage: '{sum} of {quantity} chosen',
+        },
+        {
+          sum: displayQuantity(fromScaled(sum)),
+          quantity: displayQuantity(line.quantity),
+        },
+      )}
+    </Typography>
   );
 }
 
