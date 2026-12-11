@@ -420,6 +420,45 @@ describe('Borrowed records corrected (e2e)', () => {
     expect(kept).not.toContain('Ms. Ito');
   });
 
+  it('writes no History line for a Save that changes nothing, nor for a note alone, a record with no reference among them (S62a)', async () => {
+    const w = await world();
+    const borrowed = await record(w);
+    await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send({ theirReference: '' })
+      .expect(204);
+    const was = (await actions(borrowed.id)).length;
+    // Everything Edit sends, each line with its id, as the dialog does.
+    const asEdit = (changes: Record<string, unknown> = {}) => ({
+      partnerId: borrowed.partnerId,
+      purpose: borrowed.purpose,
+      contact: borrowed.contact ?? '',
+      theirReference: '',
+      conditionOnArrival: borrowed.conditionOnArrival ?? '',
+      note: '',
+      lines: borrowed.lines.map((line) => ({
+        id: line.id,
+        ...(line.variantId
+          ? { variantId: line.variantId }
+          : { description: line.description }),
+        quantity: line.quantity.replace(/\.?0+$/, ''),
+        ...(line.lotOrSerial && { lotOrSerial: line.lotOrSerial }),
+        locationId: line.locationId,
+      })),
+      ...changes,
+    });
+
+    await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send(asEdit())
+      .expect(204);
+    await w.org.agent
+      .patch(`/v1/borrowed-records/${borrowed.id}`)
+      .send(asEdit({ note: 'Kept in the lab, top shelf.' }))
+      .expect(204);
+    expect(await actions(borrowed.id)).toHaveLength(was);
+  });
+
   it('refuses a line changed after a part is lost or damaged, in its own words (S19a)', async () => {
     const w = await world();
     const borrowed = await record(w);

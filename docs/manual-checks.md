@@ -7553,7 +7553,9 @@ them: one for each of five partners, and one for our own people.
   hand over with no reference, press Edit and Save with nothing changed:
   History gains no line. Edit again and change only the note: still none.
   Change a line's quantity: one line, "Lines: … → …", each side as the
-  page writes it.
+  page writes it. The same on a borrowed record with no reference: Edit…
+  and Save with nothing changed, then with only the note, add no line
+  (S62a).
 - **MC-4668** *(ADR-099, second review 4)* Choose the lots by hand says
   how many are chosen. As the demo Owner, Lend 4 of a lot-tracked item,
   press Raise and hand over now, then Choose the lots by hand: under the
@@ -11025,3 +11027,5 @@ first.
   goods out (second review 26): MC-4670 added.
 - 2026-12-11: ADR-099, lent Edit refuses a line the record no longer has
   (S61a): MC-4671 added.
+- 2026-12-11: ADR-099, a borrowed Edit that changes nothing writes no
+  History line (S62a): MC-4667 changed.

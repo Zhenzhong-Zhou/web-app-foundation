@@ -792,9 +792,12 @@ kept is in the [README](README.md).
   reference and the note alone, the rest refused saying to undo it
   first; closed or cancelled, nothing. The day to give back changes by
   Move the day… alone. The condition, the contact and the note stay out
-  of the Activity log, the lines named as items.
+  of the Activity log, the lines named as items; a Save that changes
+  nothing, or only the note, adds no line to History, an empty reference
+  and none being the same.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--borrowed-goods-are-a-record-outside-stock-r7-q2a-e6-e12) ·
   [test](../../server/test/borrowed-corrections.e2e-spec.ts) "changes every field and the lines while nothing stands given back or lost, a line kept by its id; after a give-back, the contact, their reference and the note alone; closed, nothing; and no stock row, count or value changes (S19a)" ·
+  [test](../../server/test/borrowed-corrections.e2e-spec.ts) "writes no History line for a Save that changes nothing, nor for a note alone, a record with no reference among them (S62a)" ·
   [test](../../server/test/borrowed-corrections.e2e-spec.ts) "refuses a line changed after a part is lost or damaged, in its own words (S19a)"
 - **Move the day… moves the day to give back** to today or later, never
   the day it has, with why kept in History and how often it moved on the

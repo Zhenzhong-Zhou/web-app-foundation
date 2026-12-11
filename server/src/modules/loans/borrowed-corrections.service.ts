@@ -169,7 +169,10 @@ export class BorrowedCorrectionsService {
     recordPrevious({
       partnerId: changed.row.partnerId,
       purpose: changed.row.purpose,
-      theirReference: changed.row.theirReference,
+      // None, as Edit sends it, cleared: the same to a person (S62a, as
+      // the lent side's C1).
+      theirReference:
+        changed.row.theirReference ?? (input.theirReference === '' ? '' : null),
     });
     if (changed.items) recordContext({ items: changed.items });
     this.logger.log(`Borrowed record ${changed.row.number} changed`);
