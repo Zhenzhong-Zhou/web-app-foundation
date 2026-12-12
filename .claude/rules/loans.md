@@ -3,7 +3,7 @@ paths:
   - "server/src/modules/loans/**"
   - "server/src/database/schema/{lent-records,lent-record-lines,lent-record-lots,lent-record-take-backs,lent-record-closes,lent-record-day-moves,lent-record-undone-hand-overs,borrowed-records}.ts"
   - "client/src/loans/**"
-  - "server/test/{lent-records,lent-hand-over,lent-hand-over-now,lent-hand-over-places,lent-take-back,lent-close,lent-undone,lent-value,lent-reads,lent-stock-reads,holder-places,late-notices,borrowed-records,borrowed-corrections}.e2e-spec.ts"
+  - "server/test/{lent-records,lent-hand-over,lent-hand-over-now,lent-hand-over-places,lent-hand-over-places-generated,lent-take-back,lent-close,lent-undone,lent-value,lent-reads,lent-stock-reads,holder-places,late-notices,borrowed-records,borrowed-corrections}.e2e-spec.ts"
   - "client/e2e/{lent-records,lent-and-borrowed,lent-reads,lend-from-a-lot,borrowed-corrections}.spec.ts"
 ---
 
@@ -24,9 +24,11 @@ that changes one of those rules updates it (ADR-087).
 - **What is with a holder is `recordLots`' alone,** lent less back less
   closed, worked out in SQL and never kept; the record, Take back, Close
   and `holdersApart` read it (ADR-099 R4, R5, E10).
-- **Take from's figures are Hand over's proposal,** `proposalOf` at each
-  place (`placesFor`), stopping at what sales leave free (`freeOfHolds`),
-  never a second sum; a holder's place in neither (ADR-099 S27a, K21).
+- **Take from's figures are Hand over's proposal,** every place's in one
+  statement (`takeFromFigures`) from the pieces `proposalOf` reads; its
+  `asked` and `rest` steps copy `askedPiles`', so change both, the
+  generated test holding them; a holder's place in neither (ADR-099
+  S27a, K21; #882).
 - **Take-backs and closes count only what stands:** one undone is kept
   for History, and `recordLots` and every sum leave it out (S29a, K8).
 - **Undo close writes one movement for each it reverses,** naming it in

@@ -98,7 +98,7 @@ type DraftQuestion = Question & { attempt: number };
  * Hand over (ADR-099, R3; the v2 board's right): Take from, as Ship from
  * lists a sale's places (S27a; the v8 board): only the places of our own
  * that hold some of the record, each with what it hands over of each line,
- * nested places that hand over the same shown once (places-shown.ts), the
+ * nested places that hand over the same shown once (the read's listed), the
  * one that hands over the most first and chosen as it opens, a site as a
  * whole where two places inside it hold some (S32a); then, under By hand
  * only, the places that hold only what the proposal never takes or are
@@ -208,8 +208,8 @@ export function HandOverDialog({
       };
   const held = placesRead.data;
   const listed = useMemo(
-    () => (held ? placesListed(held.places, above, askedId) : []),
-    [held, above, askedId],
+    () => (held ? placesListed(held.places, askedId) : []),
+    [held, askedId],
   );
   const start = held ? startingPlace(held, listed, askedId) : null;
   // The places the lots are proposed from, then those by hand only (S32a).

@@ -32366,6 +32366,9 @@
           "byHandOnly": {
             "type": "boolean"
           },
+          "listed": {
+            "type": "boolean"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -32382,6 +32385,7 @@
           "hasPlacesInside",
           "isAvailable",
           "byHandOnly",
+          "listed",
           "lines"
         ]
       },

@@ -102,6 +102,7 @@ const place = (
   hasPlacesInside: false,
   isAvailable: true,
   byHandOnly: false,
+  listed: true,
   lines: [{ lineId: 'line-1', canHandOver: count, byHand: count }],
   ...over,
 });

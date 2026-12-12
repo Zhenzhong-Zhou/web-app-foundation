@@ -470,6 +470,14 @@ export class HandOverPlace {
    * and never chosen by the dialog itself.
    */
   byHandOnly!: boolean;
+  /**
+   * Whether Take from lists it (ADR-099's amendment for #882, R7): every
+   * exact place; a site given, as a whole; a place with places inside
+   * only where it hands over more of some line than any exact place
+   * inside it, and of nested places that hand over the same the highest
+   * alone. The client adds the place asked for (S30a).
+   */
+  listed!: boolean;
   /** Each line of the record, in its order. */
   lines!: HandOverPlaceLine[];
 }

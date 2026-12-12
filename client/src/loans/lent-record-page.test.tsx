@@ -464,6 +464,7 @@ describe('LentRecordPage', () => {
               type: 'site',
               hasPlacesInside: false,
               isAvailable: true,
+              listed: true,
               lines: [{ lineId: 'line-1', canHandOver: '12.0000' }],
             },
           ],
@@ -521,6 +522,7 @@ describe('LentRecordPage', () => {
               type: 'site',
               hasPlacesInside: false,
               isAvailable: true,
+              listed: true,
               byHandOnly: false,
               lines: [
                 { lineId: 'line-1', canHandOver: '2.0000', byHand: '2.0000' },
