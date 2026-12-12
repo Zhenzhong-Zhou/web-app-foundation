@@ -660,6 +660,7 @@ describe('LendDialog', () => {
               type: 'site',
               hasPlacesInside: false,
               isAvailable: true,
+              listed: true,
               lines: [{ lineId: 'variant-plain', canHandOver: '2.0000' }],
             },
           ],

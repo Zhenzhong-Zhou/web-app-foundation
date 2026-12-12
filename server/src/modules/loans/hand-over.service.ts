@@ -1404,11 +1404,12 @@ async function askedPiles(
  *   statement (takeFromFigures; #882), by the pieces the proposal reads,
  *   and held to the proposal at each place by a generated test, so Take
  *   from and the proposal it opens cannot disagree. A place
- *   with places inside is listed only where the proposal takes some
- *   there: a site where two or more exact places inside it hold some
- *   that its walk reads, by the proposal or by hand, so a line can be
- *   split by hand across them; a zone by the nested rule, the client's,
- *   as Ship from's is.
+ *   with places inside is a row only where the proposal takes some
+ *   there, a site only where two or more exact places inside it hold
+ *   some that its walk reads, by the proposal or by hand, so a line can
+ *   be split by hand across them. Each row says whether Take from lists
+ *   it (`listed`; #882, R7): a site given and every exact place; a zone
+ *   by Ship from's rule for nested places, which its client holds.
  * - **By hand only.** An exact place that holds some of the lines but
  *   nothing the proposal may take: its lots expired or not lasting until
  *   the day back, or the place not available; never for the holds, so an
@@ -1490,6 +1491,7 @@ async function placesFor(
     has_places_inside: boolean;
     walked: boolean;
     by_hand_only: boolean;
+    listed: boolean;
   }>(sql`
     with recursive tree (id, names, above, depth) as (
       select l.id, array[l.name::text], array[]::uuid[], 0
@@ -1548,34 +1550,68 @@ async function placesFor(
           or sum(fg.reach) over (partition by fg.place_id) = 0
           as by_hand_only
       from figures fg
-    )
-    select p.place_id as location_id, p.line_id,
-      p.can::numeric(18, 4)::text as can_hand_over,
-      p.by_hand::numeric(18, 4)::text as by_hand,
-      loc.type, p.walked, p.has_places_inside, p.by_hand_only
-    from places p
-    join tree t on t.id = p.place_id
-    join locations loc
-      on loc.id = p.place_id
-      and loc.organization_id = ${org}
-    left join holding h on h.place_id = p.place_id
+    ),
     -- A place with places inside where the proposal takes nothing is no
     -- row: its exact places hold what it does, each a row of its own. A
-    -- site is one where two or more exact places inside it hold some; a
-    -- zone's rule, more than any one place inside it, is the client's.
-    where not p.has_places_inside
-      or (
-        p.share > 0
-        and (loc.type <> 'site' or coalesce(h.places, 0) >= 2)
-      )
+    -- site is one where two or more exact places inside it hold some.
+    given as (
+      select p.place_id, p.line_id, p.line_order, p.share, p.walked,
+        p.has_places_inside, p.by_hand_only, loc.type, t.depth, t.names,
+        t.above,
+        p.can::numeric(18, 4)::text as can_hand_over,
+        p.by_hand::numeric(18, 4)::text as by_hand
+      from places p
+      join tree t on t.id = p.place_id
+      join locations loc
+        on loc.id = p.place_id
+        and loc.organization_id = ${org}
+      left join holding h on h.place_id = p.place_id
+      where not p.has_places_inside
+        or (
+          p.share > 0
+          and (loc.type <> 'site' or coalesce(h.places, 0) >= 2)
+        )
+    ),
+    -- What each place given hands over of every line, in the lines'
+    -- order, as text: two places hand over the same where these are equal.
+    hands as (
+      select g.place_id, g.type, g.above, g.has_places_inside,
+        array_agg(g.can_hand_over order by g.line_order) as figures
+      from given g
+      group by g.place_id, g.type, g.above, g.has_places_inside
+    ),
+    -- Which are listed (R7, S1a), by Ship from's rule for nested places
+    -- (the client's places-shown.ts), over the places given: every exact
+    -- place; a place with places inside only where no place given above
+    -- it, nor any exact place given inside it, hands over the same; and a
+    -- site given, whatever it hands over (S32a). No row is dropped.
+    listing as (
+      select hd.place_id,
+        not hd.has_places_inside
+          or hd.type = 'site'
+          or not exists (
+            select 1 from hands o
+            where o.figures = hd.figures
+              and (
+                o.place_id = any(hd.above)
+                or (not o.has_places_inside and hd.place_id = any(o.above))
+              )
+          ) as listed
+      from hands hd
+    )
+    select g.place_id as location_id, g.line_id, g.can_hand_over,
+      g.by_hand, g.type, g.walked, g.has_places_inside, g.by_hand_only,
+      ls.listed
+    from given g
+    join listing ls on ls.place_id = g.place_id
     order by
-      p.by_hand_only,
-      p.share desc,
-      p.has_places_inside,
-      case when p.has_places_inside then t.depth end desc,
-      t.names,
-      p.place_id,
-      p.line_order
+      g.by_hand_only,
+      g.share desc,
+      g.has_places_inside,
+      case when g.has_places_inside then g.depth end desc,
+      g.names,
+      g.place_id,
+      g.line_order
   `);
 
   const seen = await placesSeen(
@@ -1594,6 +1630,7 @@ async function placesFor(
       hasPlacesInside: row.has_places_inside,
       isAvailable: row.walked,
       byHandOnly: row.by_hand_only,
+      listed: row.listed,
       lines: [],
     };
     places.set(row.location_id, place);

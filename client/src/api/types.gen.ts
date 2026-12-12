@@ -4860,6 +4860,7 @@ export type HandOverPlace = {
   hasPlacesInside: boolean;
   isAvailable: boolean;
   byHandOnly: boolean;
+  listed: boolean;
   lines: Array<HandOverPlaceLine>;
 };
 

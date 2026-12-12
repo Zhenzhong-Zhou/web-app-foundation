@@ -30,6 +30,7 @@ interface Place {
   hasPlacesInside: boolean;
   isAvailable: boolean;
   byHandOnly: boolean;
+  listed: boolean;
   lines: { lineId: string; canHandOver: string; byHand: string }[];
 }
 
@@ -391,6 +392,112 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
     expect(line.piles.map((pile) => [pile.locationId, pile.take])).toEqual([
       [w.shelfB, '50.0000'],
       [w.shelfC, '0'],
+    ]);
+  });
+
+  /**
+   * Inside Main, the zone North, its Aisle 1, and Shelf 1 and Shelf 2 in
+   * that aisle: places nested three deep under a site.
+   */
+  async function north(w: World) {
+    const place = (name: string, type: string, parentId: string) =>
+      createLocation(w.org.agent, { type, name, parentId });
+    const zone = await place('North', 'zone', w.main);
+    const aisle = await place('Aisle 1', 'aisle', zone);
+    const shelf1 = await place('Shelf 1', 'shelf', aisle);
+    const shelf2 = await place('Shelf 2', 'shelf', aisle);
+    return { zone, aisle, shelf1, shelf2 };
+  }
+
+  /** Each place in the read's order, its figures, and whether it is listed. */
+  function shown(read: Places): [string, string[], boolean][] {
+    return read.places.map((place) => [
+      [...place.locationPath, place.locationName].join(' › '),
+      figures(read, place),
+      place.listed,
+    ]);
+  }
+
+  it('marks as listed every exact place, a place above only where it hands over more of some line, and of nested places handing over the same the highest alone, dropping no row (#882, R7)', async () => {
+    const w = await world();
+    const n = await north(w);
+    const jar = await item(w.org.agent, 'JAR');
+    await receive(w.org.agent, jar, n.shelf1, '12');
+    await receive(w.org.agent, jar, n.shelf2, '8');
+    await receive(w.org.agent, jar, w.shelfC, '5');
+    await receive(w.org.agent, jar, w.quarantine, '1');
+    const record = await raise(w, {
+      lines: [{ variantId: jar, quantity: '25' }],
+    });
+
+    expect(shown(await placesOf(w.org, record.id))).toEqual([
+      ['Main', ['JAR 25.0000'], true],
+      // Aisle 1 hands over what North does: North alone, the higher.
+      ['Main › North › Aisle 1', ['JAR 20.0000'], false],
+      ['Main › North', ['JAR 20.0000'], true],
+      ['Main › North › Aisle 1 › Shelf 1', ['JAR 12.0000'], true],
+      ['Main › North › Aisle 1 › Shelf 2', ['JAR 8.0000'], true],
+      ['Main › Shelf C', ['JAR 5.0000'], true],
+      ['Main › Quarantine', ['JAR 1.0000 by hand'], true],
+    ]);
+
+    // A place above that adds nothing to one shelf is not listed beside it.
+    const lid = await item(w.org.agent, 'LID');
+    await receive(w.org.agent, lid, n.shelf1, '12');
+    const one = await raise(w, {
+      lines: [{ variantId: lid, quantity: '12' }],
+    });
+    expect(shown(await placesOf(w.org, one.id))).toEqual([
+      ['Main › North › Aisle 1 › Shelf 1', ['LID 12.0000'], true],
+      ['Main › North › Aisle 1', ['LID 12.0000'], false],
+      ['Main › North', ['LID 12.0000'], false],
+    ]);
+
+    // The same only where every line is: Aisle 1 hands over what North
+    // does of JAR but none of POT, which North holds beside it.
+    const shelfN = await createLocation(w.org.agent, {
+      type: 'shelf',
+      name: 'Shelf N',
+      parentId: n.zone,
+    });
+    const pot = await item(w.org.agent, 'POT');
+    await receive(w.org.agent, pot, shelfN, '3');
+    const both = await raise(w, {
+      lines: [
+        { variantId: jar, quantity: '25' },
+        { variantId: pot, quantity: '3' },
+      ],
+    });
+    expect(shown(await placesOf(w.org, both.id))).toEqual([
+      ['Main', ['JAR 25.0000', 'POT 3.0000'], true],
+      ['Main › North', ['JAR 20.0000', 'POT 3.0000'], true],
+      ['Main › North › Shelf N', ['JAR 0.0000', 'POT 3.0000'], true],
+      ['Main › North › Aisle 1', ['JAR 20.0000', 'POT 0.0000'], true],
+      ['Main › North › Aisle 1 › Shelf 1', ['JAR 12.0000', 'POT 0.0000'], true],
+      ['Main › North › Aisle 1 › Shelf 2', ['JAR 8.0000', 'POT 0.0000'], true],
+      ['Main › Shelf C', ['JAR 5.0000', 'POT 0.0000'], true],
+      ['Main › Quarantine', ['JAR 1.0000 by hand', 'POT 0.0000 by hand'], true],
+    ]);
+  });
+
+  it('marks as listed a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (#882, R7, S32a)', async () => {
+    const w = await world();
+    const n = await north(w);
+    const tub = await item(w.org.agent, 'TUB');
+    await receive(w.org.agent, tub, n.shelf1, '20');
+    await receive(w.org.agent, tub, n.shelf2, '20');
+    await receive(w.org.agent, tub, w.quarantine, '4');
+    const record = await raise(w, {
+      lines: [{ variantId: tub, quantity: '20' }],
+    });
+
+    expect(shown(await placesOf(w.org, record.id))).toEqual([
+      ['Main › North › Aisle 1 › Shelf 1', ['TUB 20.0000'], true],
+      ['Main › North › Aisle 1 › Shelf 2', ['TUB 20.0000'], true],
+      ['Main › North › Aisle 1', ['TUB 20.0000'], false],
+      ['Main › North', ['TUB 20.0000'], false],
+      ['Main', ['TUB 20.0000'], true],
+      ['Main › Quarantine', ['TUB 4.0000 by hand'], true],
     ]);
   });
 
