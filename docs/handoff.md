@@ -36,10 +36,10 @@ On 11 December 2026:
   its referee: a generated test holds every place's figures to it,
   and another counts the statements. The server now says which places
   are listed, in a field `listed`; Ship from's rule stays on its
-  client ([#886]). No migration, no seed, and no screen changed; the
+  client ([#797]). No migration, no seed, and no screen changed; the
   API's document gained that one field. The reviews found 14 and the
   second review 4, none a must fix; six were fixed. Filed: [#884],
-  the lookup by a lent record's number past its Watch, and [#886].
+  the lookup by a lent record's number past its Watch.
   The full verify passed in 38 minutes with no retry. **Left:** the
   merge and what follows it (Still to do, by hand). **Next:** the two
   docs pull requests, then branch 4.
@@ -2354,4 +2354,3 @@ Not repeated here; each list has one home:
 [#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883
 [#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
 [#885]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/885
-[#886]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/886

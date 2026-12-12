@@ -1075,7 +1075,9 @@ this amendment S1a to S7a are #882's. A finding of its reviews is
   figure today, since a lot has one expiry (second review 2).
 - **The listing rule has two homes:** the server's for Take from, and
   `client/src/locations/places-shown.ts` for Ship from, with no cases
-  run against both (review 8): #886.
+  run against both (review 8). Its home is #797's item 19, which
+  already asked for Ship from's place rules on the server; #886, filed
+  for it before #797 was read, is closed as its duplicate.
 - **The lookup by a lent record's number** read 231, 251 and 311 ms at
   p95 at large, a median of 251, past its Watch of 250 by 1 ms on
   rounds whose third was loud: #884.
@@ -1093,7 +1095,7 @@ its own. The second review, in a fresh session at 9ffa9080, found no
 must fix and no should fix, three worth considering and a note: two
 were fixed. It compared the shortfall before and after review 2's
 change over 6,048 combinations in Postgres, and none differed.
-Filed: #884 and #886. Two comments went on #874.
+Filed: #884. Two comments went on #874, and one on #797.
 
 ### Checked
 
