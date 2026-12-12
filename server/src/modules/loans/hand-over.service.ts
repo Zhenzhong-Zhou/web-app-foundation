@@ -929,11 +929,13 @@ async function proposalOf(
   lines: Line[],
   fromLocationId: string,
   expectedBack: string,
-  /** What every place's proposal shares, worked out once (review 50). */
-  given?: Proposing,
 ): Promise<Proposed[]> {
-  const { today, days, held } =
-    given ?? (await proposing(tx, organizationId, lines, expectedBack));
+  const { today, days, held } = await proposing(
+    tx,
+    organizationId,
+    lines,
+    expectedBack,
+  );
   const proposed: Proposed[] = [];
   // Two quantities a line adds, each added by Postgres in one statement
   // for every line at the end (ADR-025), never a round trip a line.
