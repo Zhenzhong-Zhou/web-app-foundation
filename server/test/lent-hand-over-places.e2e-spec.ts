@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 
 import {
   type Database,
@@ -14,9 +15,10 @@ import {
   customRole,
   registerOrganization,
 } from './utils/fixtures';
-import { item, receive } from './utils/reorder-world';
+import { item, order, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
+import { captureStatements, type SentStatement } from './utils/statements';
 
 type Org = Awaited<ReturnType<typeof registerOrganization>>;
 
@@ -600,5 +602,137 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
       askedLocationId: w.shelfB,
       fromLocationId: w.shelfB,
     });
+  });
+
+  /**
+   * The statements of the read's own transaction, from its begin to its
+   * commit on its connection: anchored on the record's lines, read once.
+   */
+  function transactionOf(statements: SentStatement[]): string[] {
+    const lines = statements.findIndex(({ text }) =>
+      /from lent_record_lines l\b/.test(text),
+    );
+    expect(lines).toBeGreaterThan(0);
+    const { client } = statements[lines];
+    const on = statements.flatMap((each, index) =>
+      each.client === client ? [{ ...each, index }] : [],
+    );
+    const begin = on.findLast(
+      ({ text, index }) => index < lines && /^\s*begin\b/i.test(text),
+    )!;
+    const commit = on.find(
+      ({ text, index }) => index > lines && /^\s*commit\b/i.test(text),
+    )!;
+    return on
+      .filter(({ index }) => index > begin.index && index < commit.index)
+      .map(({ text }) => text);
+  }
+
+  it('reads every place’s figures in as many statements for eight lines whose goods sit at twelve places as at two (#882, R4)', async () => {
+    const org = await registerOrganization(app, 'alpha');
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const customer = await createPartner(org.agent, {
+      name: 'Northside Pharmacy',
+    });
+    const today = await todayFor(db, org.organizationId);
+    const place = (name: string, type: string, parentId?: string) =>
+      createLocation(org.agent, { type, name, parentId });
+
+    /**
+     * A site of `count` shelves, half of them in a zone, and a record of
+     * eight lines whose goods sit on all of them: tracked and not, one
+     * lot asked for, one item held in full by a sale, one lot expired.
+     */
+    async function recordAt(prefix: string, count: number) {
+      const site = await place(`Site ${prefix}`, 'site');
+      const zone = await place(`Zone ${prefix}`, 'zone', site);
+      const shelves: string[] = [];
+      for (let index = 0; index < count; index++) {
+        shelves.push(
+          await place(
+            `Shelf ${prefix}${index}`,
+            'shelf',
+            index < count / 2 ? site : zone,
+          ),
+        );
+      }
+      const lotCode = (index: number) => `${prefix}-${index}`;
+      const lines: {
+        variantId: string;
+        quantity: string;
+        askedLotId?: string;
+      }[] = [];
+      for (let index = 0; index < 8; index++) {
+        const tracked = index % 2 === 0;
+        const variantId = await item(org.agent, `${prefix}${index}`, tracked);
+        const at = new Set([index % count, (index + 8) % count]);
+        let first = true;
+        for (const shelf of at) {
+          await receive(
+            org.agent,
+            variantId,
+            shelves[shelf],
+            '5',
+            tracked
+              ? first
+                ? { code: lotCode(index), expiresAt: dayFrom(today, 60) }
+                : { code: lotCode(index) }
+              : undefined,
+          );
+          first = false;
+        }
+        lines.push({ variantId, quantity: '6' });
+      }
+      // An expired lot of the third item, beside its lasting one.
+      await receive(org.agent, lines[2].variantId, shelves[2 % count], '3', {
+        code: `${prefix}-old`,
+        expiresAt: dayFrom(today, -1),
+      });
+      // The second item held in full by a confirmed sale.
+      await order(org.agent, 'sale', customer, lines[1].variantId, '500');
+      // The first item's lot asked for.
+      const { rows } = await db.execute<{ id: string }>(sql`
+        select id from lots
+        where organization_id = ${org.organizationId}::uuid
+          and code = ${lotCode(0)}
+      `);
+      lines[0].askedLotId = rows[0].id;
+
+      const record = body<{ lentRecord: { id: string } }>(
+        await org.agent
+          .post('/v1/lent-records')
+          .send({
+            partnerId: acme,
+            purpose: 'show',
+            expectedBack: dayFrom(today, 10),
+            lines,
+          })
+          .expect(201),
+      ).lentRecord;
+      return { id: record.id, shelves };
+    }
+
+    const two = await recordAt('T', 2);
+    const twelve = await recordAt('W', 12);
+
+    const counted = async (id: string) => {
+      const { result, statements } = await captureStatements(() =>
+        placesOf(org, id),
+      );
+      return { read: result, inside: transactionOf(statements) };
+    };
+    const atTwo = await counted(two.id);
+    const atTwelve = await counted(twelve.id);
+
+    // Every shelf holding some is listed, at two places and at twelve.
+    const exact = (read: Places) =>
+      read.places
+        .filter((each) => !each.hasPlacesInside)
+        .map((each) => each.locationId)
+        .sort();
+    expect(exact(atTwo.read)).toEqual([...two.shelves].sort());
+    expect(exact(atTwelve.read)).toEqual([...twelve.shelves].sort());
+    // The same statements, whatever the number of places.
+    expect(atTwelve.inside.length).toBe(atTwo.inside.length);
   });
 });
