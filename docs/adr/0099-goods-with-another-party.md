@@ -625,16 +625,16 @@ K34 are what the steps left for the reviews.
 
 ### Known limits, each with its home
 
-- **Take from's places read** reads 508 ms at p95 at large, against
+- **Take from's places read** read 508 ms at p95 at large, against
   300, working the proposal out once for each place, 261 statements. It
-  is a known miss (ADR-082): #882, until 12 December 2026, ceiling 600
-  ms. Its fix is one set-based read, as `orders/ship-from.ts` has, the
-  figures still the proposal's.
+  was a known miss (ADR-082), #882, and ended on 11 December 2026 with
+  one read for every place, 49 ms: the two amendments below (#885).
 - **The lookup by a lent record's number** reads 230 ms at p95 at
   large, against 300. The time is the close-match pass over orders,
   lots and items, not the lent records (review 17); a trigram index was
   tried and gave nothing. Watch: past 250 ms, skip the close pass when
-  the exact pass finds an exact match.
+  the exact pass finds an exact match. It read 251 on 11 December:
+  #884.
 - **The plan check explains a close-match probe at 0.6,** not the 0.3
   the service sets, and so under-reports it (#872).
 - **Lend's on-hand read** reads 162 ms at p95 at large, from stock
@@ -730,10 +730,9 @@ The read runs Hand over's whole proposal once at each place that holds
 some of the record (`placesFor` in
 `server/src/modules/loans/hand-over.service.ts`): 261 statements for the
 eight-line record at large. The plan check of 11 December summed those
-statements at 98 ms with no load beside them, so most of the 508 ms
-under ten connections is the round trips, and the wait for one of the
-pool's ten connections while a request holds its own for all 261. The
-cost grows with the number of places.
+statements' execution at 98 ms with no load beside them, so most of the
+508 ms under ten connections is the round trips and the work around
+each. The cost grows with the number of places.
 
 The maintainer confirmed the requirements on 11 December 2026, before
 drafting, and chose each decision below as recommended (Q1a, Q2a, Ea
@@ -977,3 +976,155 @@ Checked before drafting, for the areas stock and loans, on 11 December
   the handoff; dependencies; the measure; the generated test; the
   read; the listing; the timed rounds; the suites whole; the reviews;
   the as-built.
+
+## Amendment (December 2026) — as built (#885)
+
+Built on 11 December 2026 (Vancouver) on `fix-882-places-read`, from
+`main` at 51d08372, by its brief, versions 1 to 3, in the ignored
+`tmp/fix-882-places-read/`: 13 commits and this as-built, pull
+request #885. No migration, no seed and no new words; nothing a person
+sees changes; the API's document gains one field. Every decision of the
+amendment above stands except where this one says otherwise. This
+branch's choices are lettered from S1a again, apart from #883's: in
+this amendment S1a to S7a are #882's. A finding of its reviews is
+"review N", of its second review "second review N".
+
+### The requirements
+
+| R | Outcome | What differs from the table above |
+| --- | --- | --- |
+| R1 | Met, and added to | Before, at large: 261 statements, 147.5 ms of the statements' own work (54.7 planning, 92.7 execution), the slowest 2.3 ms; p95 521 ms at ten connections. The round was run twice, since the first read a control 62% over while the Mac synced contacts. One request alone took 327 ms at its median, so no statement was slow: there were 261 |
+| R2 | Met | The figures are one piece of SQL, `takeFromFigures` in `server/src/modules/loans/take-from.ts`, inside the last statement of `placesFor`. The whole read is 9 statements, whatever the number of places |
+| R3 | Met, and added to | The generated test, seed 882 and 30 runs, counts eleven cases and fails where one is never reached. It also holds the typed lines' route to the record's, every exact place that holds some listed, and no holder's place listed. The eleven written tests pass unchanged; four more stand beside them |
+| R4 | Met | The read's statements for eight lines: 101 before and 9 after with the goods at two places, 331 and 9 at twelve. The test failed first, with the read set aside |
+| R5 | Met | Three rounds at large read 48, 49 and 55 ms at p95: a median of 49, against 240. The controls were level at their medians, 13 and 65 ms |
+| R6 | Met | The known miss left `server/perf/scenarios.ts`, its test and the perf README with the figures (0a0a8006), the probe's comment in `server/perf/plans.ts` with them; this ADR's known limit and the handoff's date, with this amendment |
+| R7 | Met, not dropped | Built on 11 December, before its hour. Each place says `listed`; `client/src/loans/take-from.ts` keeps only the place asked for. Two server tests took the place of the client's, and a third holds the typed lines' route (second review 3) |
+| R8 | Met | The API's document gained `listed`, a required field of a response, and lost nothing; the revision did not move. The whole server suite, 2,030 tests, and the browser suite on Chromium, 852, passed before the reviews |
+
+### Choices made while building
+
+- **S2a:** step 3 stopped at the maintainer's dev server on port 3000.
+  It was stopped, not the round timed on another port, so the figures
+  compare with 10 and 11 December's.
+- **S3a:** step 7 stopped at an editor's Playwright test server, which
+  its extension starts again by itself. The extension was turned off
+  for the workspace until the push.
+- **S4a (review 1):** how the rules add up for a lot asked for stays a
+  copy of `askedPiles`' arithmetic, and is said to be one. Sharing it
+  would change the referee, and let one mistake pass in both. Each
+  copy names the other and the test that holds them (E7).
+- **S5a (review 3):** `proposalOf` lost a parameter only the removed
+  loop passed, and `lot-allocation.ts` a comment about that loop.
+- **S6a:** the lookup past its Watch is an issue of its own, #884
+  (review 12); the lent list's time is a comment on #874, beside its
+  item 54 (review 13).
+- **E2a:** #884 says one quiet round confirms it before any work (E8);
+  both specs ran three times after reviews 2 and 3's changes (E9); the
+  comment on #874 gives the plan check's probe to start from (E10).
+- **S7a:** second review 1 and 3 fixed; 2 and 4 are said below.
+
+### Where it differs from the decisions
+
+- **"None written a second time"** holds for the rules: the walk,
+  expiry, the day back and the holds are each the piece that held
+  them. How they add up does not come from one piece: the
+  `asked` and `rest` steps copy `askedPiles`' arithmetic (review 1),
+  and the piles and the shortfall restate the lot pick's (review 7).
+  The generated test holds both to the proposal.
+- **"The proposal is not changed"** holds for what it works out. Its
+  text changed in three places, none changing a figure: the parameter
+  of S5a, a comment in `askedPiles` naming its copy, and the comment in
+  `lot-allocation.ts` (second review 4).
+- **The Context's first reading of where the time went was wrong in
+  one point,** corrected above: no request waited for the pool, which
+  has a connection for each of the ten. Under ten connections the
+  median rose from 327 ms to 443 by waiting for the database and the
+  server's one thread.
+- **A place's `isAvailable`** in this read is the proposal's walk: true
+  for a site or a zone above a shelf marked available, whatever its own
+  mark. The read keeps it.
+- **`listed` carries no `@ApiProperty`:** the file's fields are written
+  into the document by the Swagger plugin, the decorator kept for
+  lists of values.
+- **Round 3 was not quiet at its end:** `GET /products` read 85 ms
+  against 65. A round is set aside only for errors, so it stays, and
+  the median is the other two's.
+- **Taking the walk out of the read** turned the generated test red
+  by its count of cases, not by a figure: with no walk, no site or
+  zone is listed, and the test compares only the places listed. A
+  second cut, the walk without its mark, was caught by a figure.
+
+### Known limits, each with its home
+
+- **The statement's text grows with the places:** one walk for each
+  candidate, about 8 parameters a place, 100 at twelve places and 400
+  at fifty. The number of statements is fixed, and tested; the size is
+  not (review 6). Watch: a record whose goods sit at fifty places or
+  more; then the walk from many places at once, in `pick-places.ts`.
+- **"Has places inside" is asked once for each place and line,** 96
+  times for the probe, about 6 of the last statement's 13.5 ms (review
+  5). It is older than this branch, which made it the read's largest
+  cost. Watch: the read past 120 ms at p95 at large; then once a
+  place.
+- **The generated test compares the proposal only at the places the
+  read returns,** and does not check `listed`, which three written
+  tests hold (review 9). Its seed is fixed.
+- **Whether a lot asked for is expired** is read from that lot's piles
+  in the copy and from the lot itself in `askedPiles`: the same
+  figure today, since a lot has one expiry (second review 2).
+- **The listing rule has two homes:** the server's for Take from, and
+  `client/src/locations/places-shown.ts` for Ship from, with no cases
+  run against both (review 8): #886.
+- **The lookup by a lent record's number** read 231, 251 and 311 ms at
+  p95 at large, a median of 251, past its Watch of 250 by 1 ms on
+  rounds whose third was loud: #884.
+- **The lent records' list** reads about 90 ms at p95 at large where
+  it read 20 on 10 December, before this branch and inside its budget;
+  the cause is not measured (review 13, on #874).
+- **The timings are the maintainer's Mac's alone:** the weekly
+  Performance run judges nothing (#751).
+
+### The reviews
+
+Three reviews on 11 December, at 1022de73, found 14, none a must fix,
+with K1 to K4 confirmed on the code: four were fixed, each a commit of
+its own. The second review, in a fresh session at 9ffa9080, found no
+must fix and no should fix, three worth considering and a note: two
+were fixed. It compared the shortfall before and after review 2's
+change over 6,048 combinations in Postgres, and none differed.
+Filed: #884 and #886. Two comments went on #874.
+
+### Checked
+
+- **The full verify passed** after the last code commit, d8ed38ff, in
+  38 minutes, with no retry.
+- **Timed at large,** on `foundation_perf_large`, the Mac quiet:
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Statements, the eight-line record | 261 | 9 |
+  | The statements' own work, by the plan check | 147.5 ms | 18.7 ms |
+  | p95 at ten connections | 521 ms | 49 ms |
+
+  All 104 reads passed their budgets at their medians.
+- **Each of five rules taken out of the read once** turned the
+  generated test red: the walk, expiry, the day back, the lot asked
+  for and the holds.
+- **Every browser** was run by hand on the last code commit, run
+  48941084746, since the client changed; the merge reads it.
+
+### How it was built
+
+Steps 2 to 8 ran 3 hours 4 minutes by the loop's clock, against 4
+hours 20 guessed; the reviews' three prompts 76 minutes, the second
+review beside them. Two steps stopped at their quiet check (S2a,
+S3a), and what they taught waits for the pull request of S38a: a
+quiet check stops the dev server's watcher, not only what listens on
+its port; an editor's test server comes back unless its extension is
+off; and the Mac's load sits near 3 with nothing of the repository's
+running. The dependencies came twice (c7ca42f6, 1022de73). Where a
+package needed newer ranges of its siblings than the lock held, one
+install took `--before` at the day's cutoff, the ranges put back
+after, and each moved version's day was read: none was under 7 days
+old.

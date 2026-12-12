@@ -25,20 +25,24 @@ On 11 December 2026:
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
 - **Take from's places in one read** ([#882]), with
-  [ADR-099's amendment](adr/0099-goods-with-another-party.md): planned
-  on 11 December on `fix-882-places-read`, from `main` at 51d08372,
-  its requirements confirmed before drafting and each decision chosen
-  as recommended. Take from's list ran Hand over's proposal once for
-  each place, 261 statements and 508 ms at large against 300, most of
-  it round trips. It becomes one read for every place, in a fixed
-  number of statements, beside a proposal that is not changed and is
-  its referee: a generated test compares the two at every place, and
-  another counts the statements. Fixed means a median of 240 ms or
-  less over three rounds at large. With it, the part that may drop:
-  which places are listed is said once, by the server. No migration;
-  one field added to the API's document, the revision still 9; no
-  screen changes. **Next:** its build, then the two docs pull requests
-  (Still to do, by hand) and branch 4.
+  [ADR-099's two amendments](adr/0099-goods-with-another-party.md):
+  planned and built on 11 December on `fix-882-places-read`, from
+  `main` at 51d08372, by its brief, versions 1 to 3: 13 commits and
+  its as-built, pull request [#885]. Take from's list ran Hand over's
+  proposal once for each place, 261 statements. It now reads every
+  place's figures in 9, whatever the number of places, and at large
+  its p95 fell from 521 ms to 49, against a budget of 300 and 240 for
+  fixed: the known miss is gone. The proposal is not changed and is
+  its referee: a generated test holds every place's figures to it,
+  and another counts the statements. The server now says which places
+  are listed, in a field `listed`; Ship from's rule stays on its
+  client ([#886]). No migration, no seed, and no screen changed; the
+  API's document gained that one field. The reviews found 14 and the
+  second review 4, none a must fix; six were fixed. Filed: [#884],
+  the lookup by a lent record's number past its Watch, and [#886].
+  The full verify passed in 38 minutes with no retry. **Left:** the
+  merge and what follows it (Still to do, by hand). **Next:** the two
+  docs pull requests, then branch 4.
 - **Goods with another party, ADR-099,** with
   [its ADR](adr/0099-goods-with-another-party.md): planned on 9
   December on `adr-099-out-and-back`, from `main` at 88597ce5,
@@ -64,8 +68,9 @@ On 11 December 2026:
   what is on hand; a record's History keeps what was undone. The
   reviews found 76, then the second review and the cloud review 35
   more in the fixes, two of them bugs and one a must fix, all mended;
-  filed [#871] to [#882]. One read is a known miss: Take from's places
-  at large, 508 ms against 300, [#882], by 12 December (Dates). The
+  filed [#871] to [#882]. One read was a known miss, Take from's
+  places at large, 508 ms against 300: [#882], ended by the branch
+  above. The
   full verify passed on its retry. CI's burn-in then found the rail's
   last link under its foot at 1440 × 900, which the Mac could not see
   under its own product name: the links stand closer, the suite builds
@@ -1157,14 +1162,6 @@ On 11 December 2026:
   ([#866], fixed by [#867]); run 47940472741 was [#560]'s WebKit test.
   On 9 December run 48437779340 failed one browser test, which passed
   when its job ran again ([#870]).
-- **[#882] by 12 December:** Take from's list of places reads 508 ms
-  at p95 at large against 300 ms, a known miss (ADR-082) to 12
-  December 2026 with a ceiling of 600 ms. The date is the run's day in
-  UTC, so the miss holds until 5 pm on 12 December in Vancouver. Its
-  branch, `fix-882-places-read` (Where things stand), takes the known
-  miss out with the fix, before branch 4's build starts. The Monday
-  performance run seeds the small volume, so it will not turn red; a
-  timed round at large, run past that hour before the fix, will.
 - **14 December:** Dependabot offers Playwright 1.65.2, which is not
   merged ([#521]): its pull request is closed, or a one-line patch adds
   it to Dependabot's ignore list.
@@ -1206,8 +1203,9 @@ On 11 December 2026:
   (MC-3424), the API revision now 9; Project knowledge re-synced;
   `/triage`; a comment on [#560] naming the two Linux WebKit specs
   that once stalled at the app's logo in the full verify and passed on
-  its retry. Then [#882]'s branch (Where things stand), which comes
-  before branch 4. Then two small pull requests on `main`: the docs
+  its retry. Then [#882]'s branch (Where things stand), built, which
+  comes before branch 4. Then two small pull requests on `main`: the
+  docs
   for the backups' findings of 9 December, the bucket's rules read by
   command in
   [the restore runbook](runbooks/restore.md) and what a lock on the
@@ -1218,6 +1216,13 @@ On 11 December 2026:
   while its verify failed, and `docs/engineering.md`'s line that the
   cloud review reads the fixes' range with generated files left out.
   Then the fix runs, [#730], then [#870].
+- **After [#885]'s merge,** still to do: its checks read green on its
+  last push, the plan check among them, and every browser's run by
+  hand (48941084746); the merge, as a merge commit; `main`'s CI and
+  Deploy read green, with no migration to run and the API revision
+  unchanged; the branch's folder kept in the ignored `tmp/from-882/`
+  before the clean-up; the prune and the clean-up; Project knowledge
+  re-synced.
 - **After the database's change of 4 December:** the error tracker's
   reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
@@ -1625,7 +1630,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
-| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]) | [#882] | 9 to 12 December |
+| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): built, [#885] | [#882] | 9 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
@@ -2347,3 +2352,6 @@ Not repeated here; each list has one home:
 [#871]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/871
 [#882]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/882
 [#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883
+[#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
+[#885]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/885
+[#886]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/886
