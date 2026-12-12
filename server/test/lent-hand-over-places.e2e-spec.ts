@@ -590,6 +590,32 @@ describe('Lent records, Take from and the place asked for (e2e)', () => {
     );
   });
 
+  it('marks each place listed for the lines typed before a record exists as for the record with the same lines (#882, R7, Q4b)', async () => {
+    const w = await world();
+    const n = await north(w);
+    const jar = await item(w.org.agent, 'JAR');
+    await receive(w.org.agent, jar, n.shelf1, '12');
+    await receive(w.org.agent, jar, n.shelf2, '8');
+    await receive(w.org.agent, jar, w.shelfC, '5');
+    await receive(w.org.agent, jar, w.quarantine, '1');
+    const lines = [{ variantId: jar, quantity: '25' }];
+    const record = await raise(w, { lines });
+
+    const forRecord = await placesOf(w.org, record.id);
+    const forLines = body<Places>(
+      await w.org.agent
+        .post('/v1/lent-records/hand-over-now/places')
+        .send({ expectedBack: dayFrom(w.today, 10), lines })
+        .expect(200),
+    );
+    const marks = (read: Places) =>
+      read.places.map((place) => [place.locationId, place.listed]);
+    // Aisle 1 hands over what North does, so the record's read leaves it
+    // unlisted: the two reads are compared where a place is not listed.
+    expect(marks(forRecord)).toContainEqual([n.aisle, false]);
+    expect(marks(forLines)).toEqual(marks(forRecord));
+  });
+
   it('names each place only for a reader who may see places, and lists none of another organization (96a, ADR-003)', async () => {
     const w = await world();
     const other = await world('beta');
