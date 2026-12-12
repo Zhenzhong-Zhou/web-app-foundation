@@ -1280,7 +1280,9 @@ async function askedPiles(
   `;
 
   // What the lot asked for gives, and what is left for the other lots,
-  // first: its piles take that much.
+  // first: its piles take that much. Take from's figures add it up again
+  // for every place at once (take-from.ts, #882): a change here is a
+  // change there.
   const [found] = (
     await tx.execute<{
       code: string;

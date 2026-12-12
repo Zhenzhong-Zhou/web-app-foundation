@@ -33,13 +33,13 @@ export interface TakeFromCandidate {
  * take, the lot asked for whatever its day.
  *
  * One statement whatever the number of places, where the proposal ran
- * once at each (#874's 50). Each rule is the piece that holds it, never a
- * copy (#798): the walk is pickPlaces, one for each place in the one
- * statement; a lot expired is notExpired, one that does not last until
- * the day back expiresBeforeDue; what confirmed sales leave free is
- * `held`, freeOfHolds' figure for each line that the proposal reads
- * (proposing). How they add up is proposalOf's and askedPiles' (S18a,
- * K31, 2nd 3): a tracked line reads its lots, an untracked one its stock
+ * once at each (#874's 50). Each rule is the piece that holds it (#798):
+ * the walk is pickPlaces, one for each place in the one statement; a lot
+ * expired is notExpired, one that does not last until the day back
+ * expiresBeforeDue; what confirmed sales leave free is `held`,
+ * freeOfHolds' figure for each line that the proposal reads (proposing).
+ * How they add up is a copy of proposalOf's and askedPiles' (S18a, K31,
+ * 2nd 3): a tracked line reads its lots, an untracked one its stock
  * without one; the lot asked for first, for as much as the walk holds of
  * it, within what the holds leave free unless it is expired; the rest
  * of the line from the other lots that last, within what the holds leave
@@ -135,7 +135,9 @@ export function takeFromFigures(
     ),
     -- The lot asked for first, for as much as the walk holds of it,
     -- within what the holds leave free; an expired one, which no sale may
-    -- be promised, past them (askedPiles).
+    -- be promised, past them. This and the rest below copy askedPiles'
+    -- first statement: a change there is a change here, which
+    -- lent-hand-over-places-generated.e2e-spec.ts holds.
     asked as (
       select s.*,
         least(
