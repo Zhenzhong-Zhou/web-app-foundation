@@ -28,7 +28,7 @@ export interface TakeFromCandidate {
  * (ship-from.ts). Rows `place_id, line_id, line_order, quantity, short_by,
  * on_hand, reach, walked`, numerics, for the places whose walk holds a
  * pile of any line, as the proposal lists piles: `short_by` the
- * proposal's shortfall there, null for none; `on_hand` its piles added
+ * proposal's shortfall there, 0 for none; `on_hand` its piles added
  * up, what Choose the lots by hand lists; `reach` those of them it may
  * take, the lot asked for whatever its day.
  *
@@ -161,20 +161,12 @@ export function takeFromFigures(
           )
         end as rest
       from asked a
-    ),
-    -- What the holds leave short, and what the walk lacks of the rest.
-    gaps as (
-      select r.*,
-        nullif(r.quantity - r.asked_taken - r.rest, 0) as held_gap,
-        case when r.usable < r.rest then r.rest - r.usable end as picked_short
-      from rest r
     )
-    select g.place_id, g.line_id, g.line_order, g.quantity,
-      case
-        when g.held_gap is not null or g.picked_short is not null
-          then coalesce(g.held_gap, 0) + coalesce(g.picked_short, 0)
-      end as short_by,
-      g.on_hand, g.reach, g.walked
-    from gaps g
+    -- Short by what the holds leave, and what the walk lacks of the rest.
+    select r.place_id, r.line_id, r.line_order, r.quantity,
+      (r.quantity - r.asked_taken - r.rest) + greatest(r.rest - r.usable, 0)
+        as short_by,
+      r.on_hand, r.reach, r.walked
+    from rest r
   `;
 }

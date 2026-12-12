@@ -1529,7 +1529,7 @@ async function placesFor(
     figures as (
       select f.place_id, f.line_id, f.line_order, f.quantity, f.walked,
         case
-          when f.walked then f.quantity - coalesce(f.short_by, 0)
+          when f.walked then f.quantity - f.short_by
           else 0
         end as can,
         f.on_hand as by_hand,
