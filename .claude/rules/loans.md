@@ -26,8 +26,9 @@ that changes one of those rules updates it (ADR-087).
   and `holdersApart` read it (ADR-099 R4, R5, E10).
 - **Take from's figures are Hand over's proposal,** every place's in one
   statement (`takeFromFigures`) from the pieces `proposalOf` reads; its
-  sums copy `askedPiles`', so change both, the generated test holding
-  them; a holder's place in neither (ADR-099 S27a, K21; #882).
+  `asked` and `rest` steps copy `askedPiles`', so change both, the
+  generated test holding them; a holder's place in neither (ADR-099
+  S27a, K21; #882).
 - **Take-backs and closes count only what stands:** one undone is kept
   for History, and `recordLots` and every sum leave it out (S29a, K8).
 - **Undo close writes one movement for each it reverses,** naming it in
