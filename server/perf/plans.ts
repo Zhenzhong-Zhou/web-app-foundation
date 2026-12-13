@@ -1382,10 +1382,11 @@ async function buildProbes(
       run: () => handOvers.plan(toHandOverId, siteId, true, true),
     },
     {
-      // Take from's places (S27a, S32a): the proposal again at each place
-      // that holds some of the eight lines, so its cost is how many there
-      // are; then the sites two places of which hold some, and the places
-      // by hand only.
+      // Take from's places (S27a, S32a): every place's figures for the
+      // eight lines in one statement, each the proposal's own at that
+      // place (#882, R2), so the statements are the same in number
+      // whatever the number of places; with the sites two places of which
+      // hold some, the places by hand only, and which are listed.
       name: 'lent record: Take from’s places, eight lines',
       run: () => handOvers.places(toHandOverId, true),
     },

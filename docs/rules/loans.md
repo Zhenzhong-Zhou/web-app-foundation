@@ -256,8 +256,8 @@ kept is in the [README](README.md).
   [test](../../server/test/holder-places.e2e-spec.ts) "never lists a holder’s place in Take from, for a record or for lines typed, though it holds the goods (S27a)" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says under a line short here that another site holds the rest, and what to do" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "says an item has none at the place chosen, in place of an empty table" ·
-  [test](../../client/src/loans/take-from.test.ts) "lists every exact place, a place above only where it hands over more, and of nested places handing over the same the highest alone" ·
-  [test](../../client/src/loans/take-from.test.ts) "lists a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (S32a)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "marks as listed every exact place, a place above only where it hands over more of some line, and of nested places handing over the same the highest alone, dropping no row (#882, R7)" ·
+  [test](../../server/test/lent-hand-over-places.e2e-spec.ts) "marks as listed a site the read gives as a whole, though it hands over no more than one place inside it, and a zone only where it hands over more (#882, R7, S32a)" ·
   [test](../../client/src/loans/take-from.test.ts) "starts at the first listed, never at one the goods leave by hand only, and with those alone at none" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens with the place that hands over the most chosen and its lots proposed, lists only places holding some, the whole site, then By hand only, and says first what is listed" ·
   [test](../../client/src/loans/hand-over-dialog.test.tsx) "opens Choose the lots by hand at once for a place by hand only, every pile there with its warnings, and sends what is typed (S32a)" ·

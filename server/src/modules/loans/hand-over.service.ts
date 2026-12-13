@@ -64,6 +64,7 @@ import {
   NO_SUCH_RECORD,
   raiseWithin,
 } from './lent-records.service';
+import { takeFromFigures } from './take-from';
 
 /** The record locked, as Hand over, Take back and their undos read it. */
 export type Locked = typeof lentRecords.$inferSelect;
@@ -181,9 +182,9 @@ export class HandOverService {
   /**
    * Take from's places (ADR-099, S27a), as Ship from lists them (ADR-097,
    * R5): every place of our own that holds some of the record, each with
-   * what Hand over would take there of each line, by the proposal itself
-   * (placesFor). The record's lines whatever its status: the dialog asks
-   * only while it is to hand over.
+   * what Hand over would take there of each line, by the proposal's own
+   * rules (placesFor). The record's lines whatever its status: the dialog
+   * asks only while it is to hand over.
    */
   places(lentRecordId: string, seesPlaces: boolean): Promise<HandOverPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
@@ -928,11 +929,13 @@ async function proposalOf(
   lines: Line[],
   fromLocationId: string,
   expectedBack: string,
-  /** What every place's proposal shares, worked out once (review 50). */
-  given?: Proposing,
 ): Promise<Proposed[]> {
-  const { today, days, held } =
-    given ?? (await proposing(tx, organizationId, lines, expectedBack));
+  const { today, days, held } = await proposing(
+    tx,
+    organizationId,
+    lines,
+    expectedBack,
+  );
   const proposed: Proposed[] = [];
   // Two quantities a line adds, each added by Postgres in one statement
   // for every line at the end (ADR-025), never a round trip a line.
@@ -1279,7 +1282,9 @@ async function askedPiles(
   `;
 
   // What the lot asked for gives, and what is left for the other lots,
-  // first: its piles take that much.
+  // first: its piles take that much. Take from's figures add it up again
+  // for every place at once (take-from.ts, #882): a change here is a
+  // change there.
   const [found] = (
     await tx.execute<{
       code: string;
@@ -1397,15 +1402,18 @@ async function askedPiles(
  *
  * - **Proposed from.** At a place marked available, and at each place
  *   above one, a site or a zone, the figure is the proposal's own total
- *   there (proposalOf, its shortfall taken from the line): free of the
- *   lots it never proposes, the expired and those that expire before the
- *   day back (S11a), with the lot asked for first (S18a). One piece of
- *   code, so Take from and the proposal it opens cannot disagree. A place
- *   with places inside is listed only where the proposal takes some
- *   there: a site where two or more exact places inside it hold some
- *   that its walk reads, by the proposal or by hand, so a line can be
- *   split by hand across them; a zone by the nested rule, the client's,
- *   as Ship from's is.
+ *   there, its shortfall taken from the line: free of the lots it never
+ *   proposes, the expired and those that expire before the day back
+ *   (S11a), with the lot asked for first (S18a). Every place's in one
+ *   statement (takeFromFigures; #882), by the pieces the proposal reads,
+ *   and held to the proposal at each place by a generated test, so Take
+ *   from and the proposal it opens cannot disagree. A place
+ *   with places inside is a row only where the proposal takes some
+ *   there, a site only where two or more exact places inside it hold
+ *   some that its walk reads, by the proposal or by hand, so a line can
+ *   be split by hand across them. Each row says whether Take from lists
+ *   it (`listed`; #882, R7): a site given and every exact place; a zone
+ *   by Ship from's rule for nested places, which its client holds.
  * - **By hand only.** An exact place that holds some of the lines but
  *   nothing the proposal may take: its lots expired or not lasting until
  *   the day back, or the place not available; never for the holds, so an
@@ -1466,38 +1474,17 @@ async function placesFor(
     select h.location_id, false from (${held(SET_APART)}) h
   `);
 
-  const rows: SQL[] = [];
-  const shared = await proposing(tx, organizationId, lines, expectedBack);
-  for (const candidate of candidates) {
-    const proposed = await proposalOf(
-      tx,
-      organizationId,
-      lines,
-      candidate.location_id,
-      expectedBack,
-      shared,
-    );
-    if (!proposed.some(({ piles }) => piles.length)) continue;
-    proposed.forEach(({ line, shortBy, piles }, order) => {
-      // What piles hold, summed by Postgres below (ADR-025): each pile;
-      // and those the proposal may take, holds aside (2nd 1), the lot
-      // asked for whatever its day.
-      const sum = (some: PlannedPile[]) =>
-        sql`array[${sql.join(
-          some.map((pile) => sql`${pile.onHand}::numeric`),
-          sql`, `,
-        )}]::numeric[]`;
-      const reach = piles.filter(
-        (pile) => pile.asked || (!pile.expired && !pile.expiresBeforeDue),
-      );
-      rows.push(
-        sql`(${candidate.location_id}::uuid, ${line.id}::uuid, ${order}::int, ${line.quantity}::numeric, ${shortBy}::numeric, ${sum(piles)}, ${sum(reach)}, ${candidate.walked}::boolean)`,
-      );
-    });
-  }
-  if (!rows.length) {
+  if (!candidates.length) {
     return { lines: placesLines(lines), places: [] };
   }
+  // Every place's figures in the statement below, whatever their number
+  // (#882): what the proposal there comes to, by the pieces it reads.
+  const found = takeFromFigures(
+    organizationId,
+    candidates,
+    lines,
+    await proposing(tx, organizationId, lines, expectedBack),
+  );
 
   const { rows: figures } = await tx.execute<{
     location_id: string;
@@ -1508,6 +1495,7 @@ async function placesFor(
     has_places_inside: boolean;
     walked: boolean;
     by_hand_only: boolean;
+    listed: boolean;
   }>(sql`
     with recursive tree (id, names, above, depth) as (
       select l.id, array[l.name::text], array[]::uuid[], 0
@@ -1523,9 +1511,7 @@ async function placesFor(
         and c.organization_id = ${org}
       where tree.depth < 10
     ),
-    found (
-      place_id, line_id, line_order, quantity, short_by, on_hand, reach, walked
-    ) as (values ${sql.join(rows, sql`, `)}),
+    found as (${found}),
     -- How many exact places inside each place hold some that its own
     -- walk reads, by the proposal or by hand: a site is a row where two
     -- or more do, the way to split a line by hand across them (S32a).
@@ -1545,13 +1531,11 @@ async function placesFor(
     figures as (
       select f.place_id, f.line_id, f.line_order, f.quantity, f.walked,
         case
-          when f.walked then f.quantity - coalesce(f.short_by, 0)
+          when f.walked then f.quantity - f.short_by
           else 0
         end as can,
-        (select coalesce(sum(each), 0) from unnest(f.on_hand) as each)
-          as by_hand,
-        (select coalesce(sum(each), 0) from unnest(f.reach) as each)
-          as reach,
+        f.on_hand as by_hand,
+        f.reach,
         exists (
           select 1 from locations c
           where c.parent_id = f.place_id
@@ -1570,34 +1554,68 @@ async function placesFor(
           or sum(fg.reach) over (partition by fg.place_id) = 0
           as by_hand_only
       from figures fg
-    )
-    select p.place_id as location_id, p.line_id,
-      p.can::numeric(18, 4)::text as can_hand_over,
-      p.by_hand::numeric(18, 4)::text as by_hand,
-      loc.type, p.walked, p.has_places_inside, p.by_hand_only
-    from places p
-    join tree t on t.id = p.place_id
-    join locations loc
-      on loc.id = p.place_id
-      and loc.organization_id = ${org}
-    left join holding h on h.place_id = p.place_id
+    ),
     -- A place with places inside where the proposal takes nothing is no
     -- row: its exact places hold what it does, each a row of its own. A
-    -- site is one where two or more exact places inside it hold some; a
-    -- zone's rule, more than any one place inside it, is the client's.
-    where not p.has_places_inside
-      or (
-        p.share > 0
-        and (loc.type <> 'site' or coalesce(h.places, 0) >= 2)
-      )
+    -- site is one where two or more exact places inside it hold some.
+    given as (
+      select p.place_id, p.line_id, p.line_order, p.share, p.walked,
+        p.has_places_inside, p.by_hand_only, loc.type, t.depth, t.names,
+        t.above,
+        p.can::numeric(18, 4)::text as can_hand_over,
+        p.by_hand::numeric(18, 4)::text as by_hand
+      from places p
+      join tree t on t.id = p.place_id
+      join locations loc
+        on loc.id = p.place_id
+        and loc.organization_id = ${org}
+      left join holding h on h.place_id = p.place_id
+      where not p.has_places_inside
+        or (
+          p.share > 0
+          and (loc.type <> 'site' or coalesce(h.places, 0) >= 2)
+        )
+    ),
+    -- What each place given hands over of every line, in the lines'
+    -- order, as text: two places hand over the same where these are equal.
+    hands as (
+      select g.place_id, g.type, g.above, g.has_places_inside,
+        array_agg(g.can_hand_over order by g.line_order) as figures
+      from given g
+      group by g.place_id, g.type, g.above, g.has_places_inside
+    ),
+    -- Which are listed (R7, S1a), by Ship from's rule for nested places
+    -- (the client's places-shown.ts), over the places given: every exact
+    -- place; a place with places inside only where no place given above
+    -- it, nor any exact place given inside it, hands over the same; and a
+    -- site given, whatever it hands over (S32a). No row is dropped.
+    listing as (
+      select hd.place_id,
+        not hd.has_places_inside
+          or hd.type = 'site'
+          or not exists (
+            select 1 from hands o
+            where o.figures = hd.figures
+              and (
+                o.place_id = any(hd.above)
+                or (not o.has_places_inside and hd.place_id = any(o.above))
+              )
+          ) as listed
+      from hands hd
+    )
+    select g.place_id as location_id, g.line_id, g.can_hand_over,
+      g.by_hand, g.type, g.walked, g.has_places_inside, g.by_hand_only,
+      ls.listed
+    from given g
+    join listing ls on ls.place_id = g.place_id
     order by
-      p.by_hand_only,
-      p.share desc,
-      p.has_places_inside,
-      case when p.has_places_inside then t.depth end desc,
-      t.names,
-      p.place_id,
-      p.line_order
+      g.by_hand_only,
+      g.share desc,
+      g.has_places_inside,
+      case when g.has_places_inside then g.depth end desc,
+      g.names,
+      g.place_id,
+      g.line_order
   `);
 
   const seen = await placesSeen(
@@ -1616,6 +1634,7 @@ async function placesFor(
       hasPlacesInside: row.has_places_inside,
       isAvailable: row.walked,
       byHandOnly: row.by_hand_only,
+      listed: row.listed,
       lines: [],
     };
     places.set(row.location_id, place);

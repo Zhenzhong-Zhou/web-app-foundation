@@ -1,6 +1,5 @@
 import type { HandOverPlace, HandOverPlaces } from '../api/types.gen';
 import { isZero, toScaled } from '../lib/decimal';
-import { placesShown } from '../locations/places-shown';
 
 /** What a place can hand over of a line, as the read gives it. */
 export function canHandOverAt(place: HandOverPlace, lineId: string): string {
@@ -16,39 +15,17 @@ export function byHandAt(place: HandOverPlace, lineId: string): string {
 }
 
 /**
- * Whether two places hand over the same of every line: the read's figures
- * are each numeric(18, 4) as text, so equal figures are equal strings
- * (ADR-025).
- */
-function handsOverSame(one: HandOverPlace, other: HandOverPlace): boolean {
-  return one.lines.every(
-    (line) => canHandOverAt(other, line.lineId) === line.canHandOver,
-  );
-}
-
-/**
  * The places Take from lists (ADR-099, S27a, S32a), of those the read
- * gives, in its order: the places the lots are proposed from, by Ship
- * from's rule for nested places (places-shown.ts), but a site, which the
- * read gives only where two or more places inside it hold some, so a line
- * can be split by hand across them; then the places the goods leave by
- * hand only. The place asked for wherever the read still gives it (S30a),
- * though a place above it hands over the same.
+ * gives, in its order: those the server marks listed, which says the rule
+ * for nested places once (#882, R7), the places the goods leave by hand
+ * only last; and the place asked for wherever the read still gives it
+ * (S30a), though a place above it hands over the same.
  */
 export function placesListed(
   places: readonly HandOverPlace[],
-  above: (id: string) => string[],
   askedId: string | null,
 ): HandOverPlace[] {
-  const shown = new Set(
-    placesShown(places, above, handsOverSame).map((place) => place.locationId),
-  );
-  return places.filter(
-    (place) =>
-      shown.has(place.locationId) ||
-      place.type === 'site' ||
-      place.locationId === askedId,
-  );
+  return places.filter((place) => place.listed || place.locationId === askedId);
 }
 
 /** Whether a place hands over every line of the record in full. */

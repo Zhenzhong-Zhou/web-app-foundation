@@ -22,8 +22,9 @@ function shipsSame(one: ShipFromPlace, other: ShipFromPlace): boolean {
 
 /**
  * The places Ship from offers, of those the read gives, in its order
- * (ADR-097, S14), by the rule Take from shares (places-shown.ts): nested
- * places that ship the same of every line shown once.
+ * (ADR-097, S14), by the rule for nested places (places-shown.ts), which
+ * Take from's server says as each place's `listed` (ADR-099, #882):
+ * nested places that ship the same of every line shown once.
  */
 export function placesShown(
   places: readonly ShipFromPlace[],

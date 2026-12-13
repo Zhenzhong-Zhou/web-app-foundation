@@ -890,16 +890,15 @@ export function readScenarios(orgs: Org[]): Scenario[] {
     ),
     // Take from's places for the same record (S27a): every place that
     // holds some of its eight lines, each with what the proposal takes
-    // there, worked out again at each of them. Missed since its first
-    // timing, 11 December 2026 at large, 508 ms of 300 (S42a); known
-    // until #882's set-based read, due before branch 4's build (S59a).
-    {
-      ...read(
-        'GET /lent-records/:id/hand-over/places',
-        (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
-      ),
-      knownMiss: { issue: '#882', until: '2026-12-12', ceilingMs: 600 },
-    },
+    // there, all worked out by one statement, in the same number of
+    // statements whatever the number of places (#882, R2, R4). It missed
+    // from its first timing, 11 December 2026 at large, 508 ms of 300
+    // (S42a), when the proposal ran again at each place; its known miss
+    // went with the read (S59a).
+    read(
+      'GET /lent-records/:id/hand-over/places',
+      (org) => `/lent-records/${org.loans.toHandOverId}/hand-over/places`,
+    ),
     // A partner's page (S22a, reviews 16 and 22): its records lent, then
     // those still to hand over, first five each, with no value lent; and
     // what of theirs is here.

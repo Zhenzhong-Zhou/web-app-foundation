@@ -94,8 +94,8 @@ export interface CandidateQuery extends PickFrom {
   exceptLotId?: string;
   /**
    * The organization's today, where the caller has it: a lent record's
-   * proposal at each of Take from's places reads it once, never a place
-   * (review 50, 2nd 29). Left out, it is read here.
+   * proposal reads it once for all its lines, never a line (review 50,
+   * 2nd 29). Left out, it is read here.
    */
   today?: string;
 }
