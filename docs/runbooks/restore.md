@@ -91,6 +91,12 @@ days, and a lifecycle rule deleting `files/` objects 31 days after upload,
 one day after the lock ends. The nightly copy writes again whatever is
 still live.
 
+On R2 the retention is bucket lock rules, not object lock (ADR-053's
+amendments): one for `production/`, 30 days, and since 9 December 2026 one
+for `production/monthly/`, 365 days, since the monthly copies are kept 366
+days and were locked for 30. Section 7 lists every rule as it stands, and
+how to read them.
+
 ## 2. Take a backup now
 
 Actions → **Backup** → Run workflow. Green, and with `artifact`, the run
@@ -228,3 +234,74 @@ work since the backup.
 - **A files token:** roll it in R2 → Manage API tokens, then update where it
   lives: the server's `FILES_S3_*` for `waf-files-app`, GitHub's
   `BACKUP_FILES_S3_*` for `waf-files-backup-read`.
+
+## 7. Reading the bucket's rules
+
+What keeps a backup, and for how long, is two lists of rules at the
+provider: the lifecycle rules, which delete, and the lock rules, which
+refuse a delete. No script reads them (ADR-053's amendment for #869), so
+they are read by command, by hand:
+
+- after any change to the bucket, or to who can administer its account;
+- before and after a move to another database, host or bucket (section 5);
+- when the account changes hands;
+- with the monthly check (MC-1305).
+
+From the home folder, never while a timed step runs on the same Mac.
+Wrangler is pinned, at a version at least 7 days old on the day it was
+pinned, as the repository's packages are:
+
+```bash
+cd ~ && npx wrangler@4.170.0 login
+npx wrangler@4.170.0 r2 bucket lock list waf-backups
+npx wrangler@4.170.0 r2 bucket lifecycle list waf-backups
+```
+
+The baseline, as read on 9 December 2026. Every rule is enabled:
+
+| Kind      | Name                   | Prefix                | What it does          |
+|-----------|------------------------|-----------------------|-----------------------|
+| Lifecycle | Delete daily backups   | `production/daily/`   | Expire after 31 days  |
+| Lifecycle | Delete monthly backups | `production/monthly/` | Expire after 366 days |
+| Lifecycle | Delete monthly files   | `files/`              | Expire after 31 days  |
+| Lock      | Keep backups 30 days   | `production/`         | Kept 30 days          |
+| Lock      | Keep files 30 days     | `files/`              | Kept 30 days          |
+| Lock      | monthly-365-days       | `production/monthly/` | Kept 365 days         |
+
+Where several lock rules cover an object, the longest applies, and a lock
+wins over a lifecycle rule. A rule that is missing, disabled or shorter
+than its line here is a finding: put it back (section 1), then find out
+who changed it and why. Whoever administers the account can remove a lock
+rule, from the dashboard, Wrangler or the API, so the account keeps
+two-step sign-in and one named owner.
+
+### Trying the lock
+
+After a lock rule changes, with a canary, never a real backup:
+
+```bash
+cd ~ && echo canary > /tmp/canary.txt
+npx wrangler@4.170.0 r2 object put waf-backups/production/daily/canary/by-hand-<date>.txt --file /tmp/canary.txt --remote
+npx wrangler@4.170.0 r2 object delete waf-backups/production/daily/canary/by-hand-<date>.txt --remote
+npx wrangler@4.170.0 r2 object get waf-backups/production/daily/canary/by-hand-<date>.txt --file /tmp/canary-back.txt --remote && cat /tmp/canary-back.txt
+```
+
+The lock held if the last line prints `canary`. Wrangler's own message
+proves nothing: on 9 December 2026 it printed "Delete complete." and the
+object was still there a minute later. The S3 API is the one documented to
+refuse, with 409 `ObjectLockedByBucketPolicy`. The canary goes by the
+daily lifecycle rule, 31 days on.
+
+## 8. When an alarm comes
+
+| Alarm                      | It means                                                                                                                              | Then                                                             |
+|----------------------------|---------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| The Backup run is red      | The dump, its encryption or its upload failed, and nothing was kept that night; a certificate that cannot be checked ends here (#742) | Read the failed step, then a backup by hand (section 2)          |
+| The freshness check is red | The newest backup is over 26 hours old                                                                                                | A backup by hand, then why the scheduled one did not come (#723) |
+| The outside monitor emails | A day passed with no backup calling it: the backups fail, or GitHub has paused the scheduled workflows after 60 quiet days            | Actions: enable the workflows again, then a backup by hand       |
+| The Restore drill is red   | The newest backup did not restore, or a file has no copy                                                                              | Section 3 by hand, to see which                                  |
+
+Each alarm reaches one person: GitHub's email goes to whoever last changed
+the workflow file, the outside monitor's (healthchecks.io) to its own
+account's address. Both are
+named again when the repository or the accounts change hands.
