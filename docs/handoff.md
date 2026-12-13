@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 11 December 2026:
+On 12 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -24,16 +24,39 @@ On 11 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **The prompt audit's flags, and a commit refused until a verify
+  passes,** with
+  [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): planned
+  on 12 December on `prompt-audit-and-commit-check`, from `main` at
+  5da7e3d3, its requirements confirmed before drafting and each
+  decision chosen as recommended. Twice on ADR-099's branch a commit
+  went in before its verify passed. By the amendment, verify notes how
+  it ended, in the working folder's own git folder, and a pre-commit
+  hook beside the pre-push one refuses a commit until a verify passes;
+  the way past it stays the maintainer's, by hand. With it, the three
+  things that branch's audit of the instruction files flagged:
+  `CLAUDE.md`'s rule narrowed to a review's findings, its "Read first"
+  made "Where to look", and a step that reads the clock for its time
+  limit; the cloud review's limits in the working agreements; and what
+  ADR-099's branch and [#882]'s taught the planning skill. As a
+  rider, every job of CI gets a time limit of its own, held by a
+  test: nine have none, so only GitHub's six hours would end one that
+  hangs. No API change, no migration, and nothing a person sees. **Left:** the check's build, the rider, the reviews and
+  the as-built. **Next:** `/triage`,
+  the fix runs ([#730], [#870], then [#887]), then branch 4.
 - **The backups' bucket rules, read by command** ([#869]), with
   [ADR-053's amendment](adr/0053-backups.md) and
   [the restore runbook](runbooks/restore.md#7-reading-the-buckets-rules):
-  docs only, on `docs-869-bucket-rules`, from `main` at be99fb0. The
-  backups were read against practice on 9 December, with nothing
+  docs only, pull request [#888], from `main` at be99fb0, merged on 12
+  December as a merge commit (5da7e3d3), its branch deleted with it.
+  The backups were read against practice on 9 December, with nothing
   changed in code. What keeps a backup is three lifecycle rules and
   three lock rules at the provider, which no script reads: the runbook
   now gives the two commands that list them, their baseline, how the
   lock is tried with a canary, and what each alarm means, with a
-  manual check, MC-1305. ADR-053 says what a lock on R2 guards
+  manual check, MC-1305, walked on 12 December with Wrangler 4.170.0:
+  all six rules as the runbook's table gives them, and enabled.
+  ADR-053 says what a lock on R2 guards
   against, a mistake and a stolen job key, and what it does not, the
   account's administrator; the monthly copies are locked for 365 days
   since that day. **Left:** [#869]'s seven parts, `later`, and for the
@@ -58,8 +81,7 @@ On 11 December 2026:
   The full verify passed in 38 minutes with no retry. Merged on 12
   December as a merge commit (be99fb0), its checks green on the last
   push; one browser test was flaky in CI on the push before it and
-  passed on the next ([#887]). **Next:** the prompt audit's pull
-  request, `/triage`, then branch 4.
+  passed on the next ([#887]). **Next:** the branch above.
 - **Goods with another party, ADR-099,** with
   [its ADR](adr/0099-goods-with-another-party.md): planned on 9
   December on `adr-099-out-and-back`, from `main` at 88597ce5,
@@ -858,7 +880,10 @@ On 11 December 2026:
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
 - **The last merges:** on 12 December, [#885] (Take from's places in
-  one read, [#882]) as a merge commit (be99fb0). On 11 December, [#883] (goods with another
+  one read, [#882]) as a merge commit (be99fb0), and then [#888] (the
+  backups' bucket rules read by command, docs only, part of [#869]) as
+  a merge commit (5da7e3d3), which started no CI and no Deploy. On 11
+  December, [#883] (goods with another
   party, ADR-099) as a merge commit (51d08372), deployed by Deploy
   48868294297. On 9 December, the fix runner's [#867]
   ([#866]) and [#868] ([#722]), each squashed, `main` then at
@@ -1182,7 +1207,9 @@ On 11 December 2026:
   when its job ran again ([#870]).
 - **14 December:** Dependabot offers Playwright 1.65.2, which is not
   merged ([#521]): its pull request is closed, or a one-line patch adds
-  it to Dependabot's ignore list.
+  it to Dependabot's ignore list. From this day, a week after [#850],
+  the lock files' indirect packages are refreshed again, before branch
+  4's build ([conventions.md, Dependencies](conventions.md#dependencies)).
 - **19 December:** [#553] is decided. The rename starts only if its
   second deploy can land by 23 December; otherwise it is left out, its
   reason in the handover guide.
@@ -1221,15 +1248,8 @@ On 11 December 2026:
   (MC-3424), the API revision now 9; Project knowledge re-synced;
   `/triage`; a comment on [#560] naming the two Linux WebKit specs
   that once stalled at the app's logo in the full verify and passed on
-  its retry. Then one small pull request on `main`, after the
-  backups' (Where things stand): the prompt audit's, with what
-  branch 3 and [#882]'s branch taught the planning skill,
-  `CLAUDE.md`'s rule that no review finding is fixed until the
-  maintainer chooses, its "Read first" made "Where to look", each step
-  reading the clock when it starts, a check that refuses a commit
-  while its verify failed, and `docs/engineering.md`'s line that the
-  cloud review reads the fixes' range with generated files left out.
-  Then the fix runs, [#730], [#870], then [#887].
+  its retry. Then the prompt audit's pull request (Where things
+  stand), and after it the fix runs, [#730], [#870], then [#887].
 - **After [#885]'s merge,** done on 12 December: its checks read
   green on its last push, the plan check among them, and every
   browser's run by hand (48941084746); the merge, as a merge commit
@@ -1237,6 +1257,11 @@ On 11 December 2026:
   the branch's folder kept in the ignored `tmp/from-882/`; the prune
   and the clean-up. Still to do: `main`'s CI (49046607816) and its
   Deploy read green; Project knowledge re-synced.
+- **After [#888]'s merge,** done on 12 December: MC-1305 walked before
+  it; the merge, as a merge commit (5da7e3d3), its branch deleted with
+  it; and its Docs run (49048350013) read green, a docs-only push
+  starting no CI and no Deploy. Still to do: Project knowledge
+  re-synced.
 - **After the database's change of 4 December:** the error tracker's
   reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
@@ -1320,15 +1345,20 @@ On 11 December 2026:
   and the new guides, written from the code, walked in a browser; and
   `foundation_perf_small` dropped, the small volume's manifest now
   naming `foundation_perf_s97`.
-- **The staff's way in, still to decide:** when the staff see the
-  application (proposed: 15 minutes in person in the week of 14 to 18
-  December, invitations right after); what the live demo organization
-  holds; and whether the
-  earlier inventory project's data is loaded by a one-off script
-  through the application's own API, its files kept out of the
-  repository. Known already: nobody is invited before a database is
-  replaced, since its replacement starts empty; the free web service
-  sleeps after 15 minutes, and the next visit waits about a minute;
+- **The staff's way in,** chosen on 9 December and not started: the
+  staff see the application in person, about 15 minutes, on made-up
+  data, the laptop's full demo and a small set typed on the live site,
+  on 17 or 18 December by the plan, after branch 4's merge has
+  deployed, with invitations after it. The earlier inventory project's
+  data is the company's own, so it is loaded only once the company has
+  said yes, asked in the room: by a one-off loader through the
+  application's own API, a tool and not the import ([#552]), its files
+  kept out of the repository. Known already: nobody is invited before
+  a database is replaced, since its replacement starts empty; the free
+  web service stays awake while the uptime monitor asks it every 5
+  minutes ([`services.md`, "In production"](runbooks/services.md#in-production)),
+  so a visit waits about a minute only after a deploy or a restart,
+  where this file said the service sleeps after 15 minutes;
   `seed:demo` refuses a production database, so a live demo
   organization starts empty; and the application has no scanning yet
   ([#441]). Decided on 8 December: the last database of December is
@@ -2371,3 +2401,4 @@ Not repeated here; each list has one home:
 [#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
 [#885]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/885
 [#887]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/887
+[#888]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/888
