@@ -1953,7 +1953,8 @@ The recipe is in `server/perf/README.md`.
 ## 13. Backups (ADR-053)
 
 Monthly, after the restore drill has run, and after any change to the
-backup scripts or workflows. The steps are in `docs/runbooks/restore.md`.
+backup scripts or workflows, or to the bucket's rules. The steps are in
+`docs/runbooks/restore.md`.
 
 - **MC-1301** Actions → Backup: last night's run is green, and the backup
   it made is in the destination (an artifact, or the bucket), with its
@@ -1968,6 +1969,10 @@ backup scripts or workflows. The steps are in `docs/runbooks/restore.md`.
   organizations it found.
 - **MC-1304** The private key is in the password manager and on paper, and
   nowhere in the repository, an issue or a chat.
+- **MC-1305** The bucket's rules, read by the two commands of the runbook's
+  section 7, are its baseline's: three lifecycle rules and three lock
+  rules, each enabled, each with the prefix and the days its line gives.
+  The monthly copies' lock is 365 days.
 
 ## 14. Languages (ADR-054)
 
@@ -11029,3 +11034,5 @@ first.
   (S61a): MC-4671 added.
 - 2026-12-11: ADR-099, a borrowed Edit that changes nothing writes no
   History line (S62a): MC-4667 changed.
+- 2026-12-12: ADR-053, the bucket's rules read by command (#869): MC-1305
+  added.

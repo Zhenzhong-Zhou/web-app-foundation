@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 11 December 2026
+# web-app-foundation — handoff, 12 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -24,6 +24,21 @@ On 11 December 2026:
   running afterwards: it is handed over shown working, on a free
   database that lasts a month. The plan's table is under Still to do,
   in code, and its dates under Dates.
+- **The backups' bucket rules, read by command** ([#869]), with
+  [ADR-053's amendment](adr/0053-backups.md) and
+  [the restore runbook](runbooks/restore.md#7-reading-the-buckets-rules):
+  docs only, on `docs-869-bucket-rules`, from `main` at be99fb0. The
+  backups were read against practice on 9 December, with nothing
+  changed in code. What keeps a backup is three lifecycle rules and
+  three lock rules at the provider, which no script reads: the runbook
+  now gives the two commands that list them, their baseline, how the
+  lock is tried with a canary, and what each alarm means, with a
+  manual check, MC-1305. ADR-053 says what a lock on R2 guards
+  against, a mistake and a stolen job key, and what it does not, the
+  account's administrator; the monthly copies are locked for 365 days
+  since that day. **Left:** [#869]'s seven parts, `later`, and for the
+  freeze week the move to December's last database, the backup key
+  and the company's fork (Dates).
 - **Take from's places in one read** ([#882]), with
   [ADR-099's two amendments](adr/0099-goods-with-another-party.md):
   planned and built on 11 December on `fix-882-places-read`, from
@@ -40,9 +55,11 @@ On 11 December 2026:
   API's document gained that one field. The reviews found 14 and the
   second review 4, none a must fix; six were fixed. Filed: [#884],
   the lookup by a lent record's number past its Watch.
-  The full verify passed in 38 minutes with no retry. **Left:** the
-  merge and what follows it (Still to do, by hand). **Next:** the two
-  docs pull requests, then branch 4.
+  The full verify passed in 38 minutes with no retry. Merged on 12
+  December as a merge commit (be99fb0), its checks green on the last
+  push; one browser test was flaky in CI on the push before it and
+  passed on the next ([#887]). **Next:** the prompt audit's pull
+  request, `/triage`, then branch 4.
 - **Goods with another party, ADR-099,** with
   [its ADR](adr/0099-goods-with-another-party.md): planned on 9
   December on `adr-099-out-and-back`, from `main` at 88597ce5,
@@ -840,7 +857,8 @@ On 11 December 2026:
   rounds judged by their median ([#342]); on 3 November the typo lookup's
   was 248 ms and Home's 237, each under its 300 ms budget, with one round
   in three over it.
-- **The last merges:** on 11 December, [#883] (goods with another
+- **The last merges:** on 12 December, [#885] (Take from's places in
+  one read, [#882]) as a merge commit (be99fb0). On 11 December, [#883] (goods with another
   party, ADR-099) as a merge commit (51d08372), deployed by Deploy
   48868294297. On 9 December, the fix runner's [#867]
   ([#866]) and [#868] ([#722]), each squashed, `main` then at
@@ -1203,26 +1221,22 @@ On 11 December 2026:
   (MC-3424), the API revision now 9; Project knowledge re-synced;
   `/triage`; a comment on [#560] naming the two Linux WebKit specs
   that once stalled at the app's logo in the full verify and passed on
-  its retry. Then [#882]'s branch (Where things stand), built, which
-  comes before branch 4. Then two small pull requests on `main`: the
-  docs
-  for the backups' findings of 9 December, the bucket's rules read by
-  command in
-  [the restore runbook](runbooks/restore.md) and what a lock on the
-  bucket guards against in ADR-053; and the prompt audit's,
+  its retry. Then one small pull request on `main`, after the
+  backups' (Where things stand): the prompt audit's, with what
+  branch 3 and [#882]'s branch taught the planning skill,
   `CLAUDE.md`'s rule that no review finding is fixed until the
   maintainer chooses, its "Read first" made "Where to look", each step
   reading the clock when it starts, a check that refuses a commit
   while its verify failed, and `docs/engineering.md`'s line that the
   cloud review reads the fixes' range with generated files left out.
-  Then the fix runs, [#730], then [#870].
-- **After [#885]'s merge,** still to do: its checks read green on its
-  last push, the plan check among them, and every browser's run by
-  hand (48941084746); the merge, as a merge commit; `main`'s CI and
-  Deploy read green, with no migration to run and the API revision
-  unchanged; the branch's folder kept in the ignored `tmp/from-882/`
-  before the clean-up; the prune and the clean-up; Project knowledge
-  re-synced.
+  Then the fix runs, [#730], [#870], then [#887].
+- **After [#885]'s merge,** done on 12 December: its checks read
+  green on its last push, the plan check among them, and every
+  browser's run by hand (48941084746); the merge, as a merge commit
+  (be99fb0), with no migration to run and the API revision unchanged;
+  the branch's folder kept in the ignored `tmp/from-882/`; the prune
+  and the clean-up. Still to do: `main`'s CI (49046607816) and its
+  Deploy read green; Project knowledge re-synced.
 - **After the database's change of 4 December:** the error tracker's
   reports from that morning are read and resolved. Two groups came: at
   about 9:18 am, the old database's connections ended and its host no
@@ -1630,7 +1644,7 @@ to three days; the days are a guess, corrected as branches finish.
 | 2 | Return to a supplier, ADR-098, with [#671]: merged, [#817] (Where things stand) | [#262], [#693] | 4 to 6 December |
 | 2a | New order's Customer or Supplier field, ADR-026 amended: merged, [#848] (Where things stand); then the lock files' refresh ([#850]) and the Chinese word for a Location ([#837]), merged, [#858] | [#818], [#822] | 6 and 7 December |
 | 2b | The shared pieces a phone meets, ADR-090 amended: merged, [#863] (Where things stand): a message's rule, a save's word, a dialog on a phone, rows on touch held by a touch check, and four-place quantities | [#543], [#564], [#170], [#160] | 8 December |
-| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): built, [#885] | [#882] | 9 to 12 December |
+| 3 | Goods with another party, ADR-099: lent, at a show, out for repair, and goods borrowed: merged, [#883] (Where things stand); then Take from's places in one read ([#882]): merged, [#885] | [#882] | 9 to 12 December |
 | 4 | Consignment out: goods at a retail store, the organization's own until sold | none filed | 13 to 16 December |
 | 5 | The count sheet: a place's stock counted and submitted once | none filed | 17 to 19 December |
 | 6 | Products renamed to items in the code, if days are left | [#553] | 20 to 23 December |
@@ -2301,6 +2315,7 @@ Not repeated here; each list has one home:
 [#787]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/787
 [#788]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/788
 [#792]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/792
+[#797]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/797
 [#799]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/799
 [#800]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/800
 [#801]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/801
@@ -2348,9 +2363,11 @@ Not repeated here; each list has one home:
 [#866]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/866
 [#867]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/867
 [#868]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/868
+[#869]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/869
 [#870]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/870
 [#871]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/871
 [#882]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/882
 [#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883
 [#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
 [#885]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/885
+[#887]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/887

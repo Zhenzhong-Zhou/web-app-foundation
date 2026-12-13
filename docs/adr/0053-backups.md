@@ -304,3 +304,50 @@ organization's rows into it and the files check reading production.
   client's own words; nothing tries again without the check.
 - **The restore's refusals keep their order:** the checksum, then the
   typed name, then a database that already has tables.
+
+## Amendment (December 2026) — what the bucket's lock guards against, and its rules read by command (#869)
+
+On 9 December 2026 the backups were read against practice, with nothing
+changed in code. What was found is #869, seven parts, `later`: its trigger
+is the first real customer's data, the first restore that surprises
+anyone, or a second person able to change the bucket's rules. This
+amendment writes down what holds today.
+
+- **The rules are settings at the provider, and no script reads them.**
+  Three lifecycle rules and three lock rules decide what is kept and for
+  how long. They are read by command, by hand, against a baseline in
+  [the restore runbook](../runbooks/restore.md), section 7, with a
+  manual check, MC-1305; a job that reads them is #869's part 6.
+- **What a lock on R2 does,** as Cloudflare documents it: it keeps an
+  object from being deleted or overwritten, and wins over a lifecycle
+  rule; it covers objects already stored; where several rules apply, the
+  longest does; a bucket with lock rules cannot be emptied.
+- **What it does not do:** a lock rule can be removed, from the
+  dashboard, by Wrangler or by the API, by whoever administers the
+  account. So "nobody can delete or overwrite it in that time, Bob
+  included", above, is too strong on R2: the lock guards against a
+  mistake and against a stolen job key, not against the account's
+  administrator. What stands in: two-step sign-in on the account, and
+  one named owner.
+- **The monthly copies are locked for 365 days,** by a third lock rule,
+  `monthly-365-days` on `production/monthly/`, added that day: they are
+  kept 366 days and were locked for 30.
+- **The lock was tried** with a canary under `production/daily/`:
+  written, deleted with Wrangler, read back. Wrangler printed "Delete
+  complete." and the object was still there, so a delete tried with
+  Wrangler is judged by reading the object back, never by its message.
+  The S3 API is the one documented to refuse, with 409
+  `ObjectLockedByBucketPolicy`.
+- **What the monthly drill proves** is the newest backup alone: its
+  checksum, the key GitHub holds, a restore without error, one
+  organization or more, the migrations not ahead of the code, and each
+  file's copy by name. It does not prove the row counts, the app
+  starting on the restored database, the other days' backups, the key's
+  two other copies, or a file's content (#869's parts 1, 2, 5 and 7).
+- **The monthly copy is made only when the run's day in UTC is the
+  1st,** and scheduled runs start hours late (#723): the backup of 7
+  December started at 00:45 UTC on the 8th. It has not bitten: on 9
+  December the bucket held a monthly folder for November and for
+  December. The copy by its folder, not by the day, is #869's part 3.
+- **Wrangler is pinned** where the runbook uses it, at a version at
+  least 7 days old on the day, as the repository's packages are.
