@@ -552,7 +552,10 @@ Model column, which the chat sets when it plans, from this table:
   time-and-cost table, and this one changes where they disagree. A
   step's minutes are the heading's, the loop's clock, never the step's
   own guess in its summary, which was wrong four times on ADR-095's
-  branch (29 November 2026).
+  branch (29 November 2026). A step reads the clock itself since
+  December 2026, for its stop rule and its summary's `Minutes:` line
+  (ADR-089's amendment); the heading stays the figure an as-built
+  uses.
 
 ### The review step
 
@@ -615,6 +618,11 @@ twice, then a second review and a last prompt:
    repository's own `/code-review` replaces Claude Code's, so
    `/code-review ultra` runs it and not the cloud review; that is
    `claude ultrareview`, from a terminal, a free run while any are left.
+   The cloud review takes at most 500 files and 8,000 lines (10
+   December 2026, ADR-099's branch), so it reads the fixes' range,
+   never the whole branch, in a throwaway worktree, the generated
+   files (`server/openapi.json` and `client/src/api/`) left out of
+   what it reads.
 4. **The last prompt,** a plain prompt the chat writes: each fix Bob
    chose from the second review, its own commit. Then
    `scripts/verify.sh` in full, the push and the PR, whose description

@@ -15,6 +15,10 @@ named, and nothing else.
 
 ## 1. Read
 
+- **The clock, before anything else:** `TZ=America/Vancouver date
+  '+%Y-%m-%d %H:%M'` and `date +%s`, both kept, and both again before
+  the summary (section 4). A session cannot feel time pass, so the
+  stop rule counts from this reading, never from a guess.
 - **The input,** from `/build-from-brief`, or from `/review-step` for a
   step of the main session: the brief's path and the step's number, with
   Bob's choices when he gave any. Either missing, or no step by that
@@ -176,9 +180,10 @@ where a step must act on it.
   <brief> <N> [choices]`, never in a `brief-step`. Its two prompts, the
   findings and then the fixes, are [engineering.md, "The review
   step"][review-step], read first and followed as written there.
-- **The stop rule.** Only the step named. Past about 30 minutes, unless
-  the brief names another limit, or at a change outside the files the step
-  names, stop and report what is done and what is left, the last line
+- **The stop rule.** Only the step named. Past about 30 minutes by the
+  clock (section 1), `date +%s` read again after each long command,
+  unless the brief names another limit, or at a change outside the
+  files the step names, stop and report what is done and what is left, the last line
   `BLOCKED:` and what is left. A chore found on the way goes in the
   summary, not in a commit.
 
@@ -201,6 +206,7 @@ a stop it prints the step's
 `## For the chat`, which Bob pastes into the chat, and at the brief's
 end Bob attaches the file, from which the chat writes the as-built
 amendment and the docs. Its first line is `Model:`, as section 2 says;
+its second, `Minutes: <N>`, from the clock's two readings (section 1);
 then these five parts, in this order, written as [CLAUDE.md's "Report
 for a quick read"][how-to-work] says:
 
