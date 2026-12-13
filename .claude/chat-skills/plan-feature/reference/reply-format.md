@@ -15,7 +15,7 @@ each reply does.
   5. **Next:** the exact commands or prompt, numbered, in order, as
      one list a reply, which says so when it replaces an earlier
      reply's: it begins "Follow this list only; my earlier Next lists
-     are done."
+     are done." Each command is safe to run twice.
 - **Every bullet starts with its status:** ✅ done, ⏳ waiting for Bob,
   📝 noted for later.
 - **Style:** one short sentence per bullet; the one thing Bob must act

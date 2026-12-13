@@ -32,6 +32,8 @@ Their home is `docs/engineering.md`, "How code is delivered" and
   which stages what it changed.
 - A patch Bob's copy refuses is made again from a fresh clone, under a
   new name ending `-v2`, never mended by hand.
+- A patch that uses a reference link, `[#797]`, defines it in the same
+  patch: the docs check passed the handoff with one left undefined.
 
 ## Downloads
 

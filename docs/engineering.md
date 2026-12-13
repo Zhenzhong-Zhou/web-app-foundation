@@ -30,6 +30,10 @@
   or it comes back with the next edit of its lines.
 - **No screenshot with a password field unmasked** (2 December 2026):
   one showed a real password, which was changed the next day.
+- **The merge reads "Performance, plans" on the last push** (11
+  December 2026): a push to a pull request cancels that check's run
+  under way, by the workflow's own concurrency group, so an earlier
+  green says nothing of the last commit.
 - **When GitHub loses events** (2 December 2026, its Webhooks and
   Actions incident): a line that watches a pull request's checks and
   then merges is run only once the CI checks are listed; a pull request
@@ -88,7 +92,9 @@
   is filed, the open issues are searched, and a finding one of them
   already holds becomes a comment there (7 December 2026): about twenty
   proposed from #818's reviews became thirteen comments and five
-  issues.
+  issues. Each match is read by its text, not by its title (12
+  December 2026): #886 was filed, then closed as a duplicate of
+  #797's item 19.
 - **After a feature pull request merges, `/triage` reads the areas it
   touched** (6 November 2026): an issue the pull request made obsolete is
   closed `not planned`, naming it; one it did in part gets a comment
@@ -253,7 +259,21 @@ steps; this section stays the rule.
   The Mac is on power, and an editor's own Playwright server is stopped
   with the rest (7 December 2026): step 16 of #818's branch stopped
   twice at this check, then ran with Chrome open and idle, which each
-  of its figures says.
+  of its figures says. The dev server is stopped by its watcher, not
+  only by what listens on its port: the watcher starts the server
+  again at the next change. The editor's Playwright extension is
+  turned off for the workspace until the last prompt's push, since it
+  starts its test server again. And the line waits in a loop for the
+  load, which sits near 3 on this Mac with nothing of the repository's
+  running, where one sample of `top` that shows 0% proves nothing (11
+  December 2026: two steps of #882's branch stopped at this check).
+  The line that marks the Mac quiet, its parts as run that day:
+
+  ```bash
+  { pkill -INT -f 'nest start --watch' || true; } && sleep 5 && { lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill 2>/dev/null || true; } && { pkill -f 'playwright.*test-server' || true; } && sleep 3 && { lsof -nP -iTCP:3000 -sTCP:LISTEN || echo 'OK: nothing on 3000'; } && { lsof -nP -iTCP:5173 -sTCP:LISTEN || echo 'OK: nothing on 5173'; } && { pgrep -fl 'nest start --watch' || echo 'OK: no dev server watching'; } && { pgrep -fl 'playwright.*test-server' || echo 'OK: no Playwright test server'; } && echo 'Waiting for the load to fall under 3...' && for i in $(seq 1 20); do sysctl -n vm.loadavg | awk '{exit !($2 < 3)}' && break; sleep 30; done && uptime
+  ```
+
+  It is quiet at four `OK:` lines and a first load figure under 3.
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
@@ -494,7 +514,9 @@ steps; this section stays the rule.
   one list a reply, never spread over several (24 November 2026), and
   says so when it replaces an earlier reply's (25 November 2026): it
   begins "Follow this list only; my earlier Next lists are done." (27
-  November 2026). A decision a step's stop asks takes a letter of its
+  November 2026). Each of its commands is safe to run twice (12
+  December 2026): three lists that overlapped left it unclear which
+  had run. A decision a step's stop asks takes a letter of its
   own, S1b, never the playback's numbers again (27 November 2026).
   After any new migration, the reply reminds Bob to run
   `npm run migrate:all`.
