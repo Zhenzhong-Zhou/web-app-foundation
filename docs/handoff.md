@@ -1,4 +1,4 @@
-# web-app-foundation — handoff, 12 December 2026
+# web-app-foundation — handoff, 13 December 2026
 
 Paste this into a new chat of the claude.ai project where features are
 planned ([engineering.md, How code is delivered](engineering.md#how-code-is-delivered)).
@@ -13,7 +13,7 @@ as-built amendments, [the working agreements](engineering.md),
 
 ## Where things stand
 
-On 12 December 2026:
+On 13 December 2026:
 
 - **The maintainer leaves the company at the end of December 2026,**
   and December's plan, decided on 1 December and confirmed on 2
@@ -26,24 +26,28 @@ On 12 December 2026:
   in code, and its dates under Dates.
 - **The prompt audit's flags, and a commit refused until a verify
   passes,** with
-  [ADR-089's amendment](adr/0089-a-briefs-steps-in-a-row.md): planned
-  on 12 December on `prompt-audit-and-commit-check`, from `main` at
-  5da7e3d3, its requirements confirmed before drafting and each
-  decision chosen as recommended. Twice on ADR-099's branch a commit
-  went in before its verify passed. By the amendment, verify notes how
-  it ended, in the working folder's own git folder, and a pre-commit
-  hook beside the pre-push one refuses a commit until a verify passes;
-  the way past it stays the maintainer's, by hand. With it, the three
-  things that branch's audit of the instruction files flagged:
-  `CLAUDE.md`'s rule narrowed to a review's findings, its "Read first"
-  made "Where to look", and a step that reads the clock for its time
-  limit; the cloud review's limits in the working agreements; and what
-  ADR-099's branch and [#882]'s taught the planning skill. As a
-  rider, every job of CI gets a time limit of its own, held by a
-  test: nine have none, so only GitHub's six hours would end one that
-  hangs. No API change, no migration, and nothing a person sees. **Left:** the check's build, the rider, the reviews and
-  the as-built. **Next:** `/triage`,
-  the fix runs ([#730], [#870], then [#887]), then branch 4.
+  [ADR-089's amendment and its as-built](adr/0089-a-briefs-steps-in-a-row.md):
+  built on 12 and 13 December on `prompt-audit-and-commit-check`, from
+  `main` at 5da7e3d3, pull request [#895], 15 commits and its
+  as-built. Twice on ADR-099's branch a commit went in before its
+  verify passed. Verify now notes how it ended, in the working folder's
+  own git folder, and a pre-commit hook beside the pre-push one refuses
+  a commit until a verify passes; the way past it stays the
+  maintainer's, by hand, and the project's settings deny it to a
+  session. With it, the three things that branch's audit of the
+  instruction files flagged, all gone at the next audit: `CLAUDE.md`'s
+  rule narrowed to a review's findings, its "Read first" made "Where
+  to look", and a step that reads the clock for its time limit; the
+  cloud review's limits in the working agreements; and what ADR-099's
+  branch and [#882]'s taught the planning skill. Two riders: every job
+  of a workflow has a time limit of its own, held by a test ([#889]),
+  and a reference link written as a shortcut and never defined is
+  refused ([#891]). No API change, no migration, and nothing a person
+  sees. The reviews found 12 and eight commits mended them; what they
+  left is [#894]. The full verify passed on 13 December in 38 minutes.
+  **Left:** its merge, and after it the planning skill packed from
+  `main` and uploaded. **Next:** the fix runs ([#730], [#870], [#887],
+  then [#893]), then branch 4.
 - **The backups' bucket rules, read by command** ([#869]), with
   [ADR-053's amendment](adr/0053-backups.md) and
   [the restore runbook](runbooks/restore.md#7-reading-the-buckets-rules):
@@ -358,6 +362,18 @@ On 12 December 2026:
   about 8.59 US dollars together. [#805] was the Help test that failed
   alone on the Mac; [#807], the API stopping when the database ended
   its connections, was found at the database's change that morning.
+- **The triage of 12 December,** after [#883], [#885] and [#888],
+  applied: 48 comments; [#875], [#877] and [#880] closed as duplicates
+  of [#611], [#857] and [#820]; [#643] reopened, two Linux WebKit
+  tests having stopped on the start screen in the full verify of 11
+  December and passed on its retry; [#723] to `later` with its
+  trigger, and [#814] to `when-touched`; five `fix-now` issues into
+  Fix-ups; and five filed: [#889] (CI's time limits) and [#891] (a
+  reference link with no definition), both closed by [#895]; [#890], a
+  new seed each week for the generated tests; [#892], the unit tests'
+  requests with no handler; and [#893], a flaky test of the supplier
+  return's paper, `fix-now`. 259 open: 24 `fix-now`, 156
+  `when-touched` and 79 `later`.
 - **The triage after [#863]'s merge,** 9 December, applied: 15
   comments; [#653] closed; [#197] and [#859] to [#862]
   `when-touched`; [#864] filed, a density choice for each person,
@@ -1210,6 +1226,9 @@ On 12 December 2026:
   it to Dependabot's ignore list. From this day, a week after [#850],
   the lock files' indirect packages are refreshed again, before branch
   4's build ([conventions.md, Dependencies](conventions.md#dependencies)).
+- **17 December:** Playwright 1.66.0 is seven days old, with a Linux
+  Firefox build other than the one that crashes, so [#521]'s trigger
+  fires: it is tried in a pull request of its own.
 - **19 December:** [#553] is decided. The rename starts only if its
   second deploy can land by 23 December; otherwise it is left out, its
   reason in the handover guide.
@@ -1245,18 +1264,20 @@ On 12 December 2026:
   中文, accepted "for now" on 11 December; the late notices' job read
   with no "Run failed" and no "Could not tell organization" in
   Render's logs and in the error tracker; an old tab told once
-  (MC-3424), the API revision now 9; Project knowledge re-synced;
-  `/triage`; a comment on [#560] naming the two Linux WebKit specs
-  that once stalled at the app's logo in the full verify and passed on
-  its retry. Then the prompt audit's pull request (Where things
-  stand), and after it the fix runs, [#730], [#870], then [#887].
+  (MC-3424), the API revision now 9; Project knowledge re-synced.
+  Done on 12 December: `/triage` (Where things stand), which reopened
+  [#643] for the two Linux WebKit specs that stalled at the app's logo
+  in the full verify and passed on its retry. Then the prompt audit's
+  pull request (Where things stand), and after it the fix runs,
+  [#730], [#870], [#887], then [#893].
 - **After [#885]'s merge,** done on 12 December: its checks read
   green on its last push, the plan check among them, and every
   browser's run by hand (48941084746); the merge, as a merge commit
   (be99fb0), with no migration to run and the API revision unchanged;
   the branch's folder kept in the ignored `tmp/from-882/`; the prune
-  and the clean-up. Still to do: `main`'s CI (49046607816) and its
-  Deploy read green; Project knowledge re-synced.
+  and the clean-up; and `main`'s CI (49046607816) and its Deploy
+  (49050717093), both read green that evening. Still to do: Project
+  knowledge re-synced.
 - **After [#888]'s merge,** done on 12 December: MC-1305 walked before
   it; the merge, as a merge commit (5da7e3d3), its branch deleted with
   it; and its Docs run (49048350013) read green, a docs-only push
@@ -2360,10 +2381,12 @@ Not repeated here; each list has one home:
 [#810]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/810
 [#811]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/811
 [#813]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/813
+[#814]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/814
 [#816]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/816
 [#817]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/817
 [#818]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/818
 [#819]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/819
+[#820]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/820
 [#821]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/821
 [#822]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/822
 [#833]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/833
@@ -2396,9 +2419,19 @@ Not repeated here; each list has one home:
 [#869]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/869
 [#870]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/870
 [#871]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/871
+[#875]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/875
+[#877]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/877
+[#880]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/880
 [#882]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/882
 [#883]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/883
 [#884]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/884
 [#885]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/885
 [#887]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/887
 [#888]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/888
+[#889]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/889
+[#890]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/890
+[#891]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/891
+[#892]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/892
+[#893]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/893
+[#894]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/894
+[#895]: https://github.com/Zhenzhong-Zhou/web-app-foundation/pull/895

@@ -1624,3 +1624,129 @@ changed or deferred.
   amendment, with the handoff; the audit's flags, the clock and the
   cloud review's limits; the planning skill's lessons; the check; the
   jobs' time limits; the reviews; the as-built.
+
+## Amendment (December 2026) — as built (#895)
+
+Built on `prompt-audit-and-commit-check` on 12 and 13 December 2026,
+from `main` at 5da7e3d3: 15 commits and this one. Three were the
+chat's, by patch: the amendment above with the handoff, the audit's
+flags with the clock, and the planning skill's lessons. Then the check
+in two (b55fe101, 04901a31), the riders in two (d4073454, 77119287),
+and eight fixes from the reviews. Every commit after the hook was
+written passed through it, each on the note its verify had just left.
+
+### Requirements, as built
+
+| R | Result |
+| --- | --- |
+| R1 | Met |
+| R2 | Met, with one line more: a step of a brief reads what its brief names, and a review what it reviews, since the handoff is about 2,400 lines |
+| R3 | Met: a step's summary has a second line, `Minutes:` |
+| R4 | Met, with three tests more than asked: a run cut off by INT, TERM or HUP leaves `failed` |
+| R5 | Met |
+| R6 | Met, and changed by the reviews: `/fix-issue` says when it stops, and a message that names the flag comes from a file |
+| R7 | Met |
+| R8 | Met: 16 of the 23 lessons are in the skill's own sections, 7 in its reference files; the pull request lists each with its home |
+| R9 | Met |
+| R10 | Met |
+| R11 | Met, and wider: ten jobs, `claude.yml`'s among them |
+
+### Where building differed from the decisions
+
+- **Only the review's own workflow is left without a time limit,**
+  where the decision left out both workflows that run Claude. Its
+  reason held for one: a pull request that changes
+  `claude-code-review.yml` gets no review, and one that changes
+  `claude.yml` still does (the reviews' finding 3, S2a).
+- **A job that runs only on pull requests is measured there:**
+  "Against main" and "authors" had no run on `main`, and take their
+  ten minutes from their last five green pull-request runs (L1a). A
+  job with no green run at all gets 30: `claude.yml`'s, every run of
+  which skipped it. `docs/engineering.md`'s bullet now says all of
+  this; as first written it gave `main`'s runs alone.
+- **A second rider,** #891: a reference link written as a shortcut and
+  never defined is refused by markdownlint's own rule, turned on in
+  its settings. The check before step 4 found it fired, `when-touched`
+  in `docs`, and one line of the manual checks was its only match
+  (K1a).
+- **`/fix-issue`'s stop** (finding 1, S1a). Its stop rule commits what
+  stands, which the hook refuses after a failed verify. So where the
+  hook is set such a stop commits nothing: the work stays in the
+  folder, which the fix runner already reports as unfinished, with its
+  resume line. A cloud session has no hook and would lose the work, so
+  there the commit stands, its subject beginning "Unfinished:".
+- **A message that names the flag comes from a file** (finding 2): the
+  first deny rule reads a message's words. The amendment said so; the
+  two places a session reads for how to commit did not.
+- **The time limits' reason** was corrected before the first commit:
+  the run of 12 December was slow, not stuck.
+
+### What building settled
+
+- **The note:** lines of `key=value`, in this order: `status`, `mode`,
+  `started`, `ended`, `commit`, `pid`. `ended` is left out while a run
+  is under way.
+- **The hook's words:** three lines, what happened, what to run, and
+  where the rule is. It gives the time the run ended, or started when
+  it never ended, and names no way past itself. A mode it does not
+  know, on a note that has not passed, reads as a note it cannot read.
+- **The signals:** INT, TERM and HUP each have a trap that leads to
+  the exit's. With the three taken out the three signal tests fail.
+- **The deny rules, tried on 13 December** in a session started after
+  they were added, in a throwaway repository: `git commit --no-verify`
+  and `git commit -n` were each refused before they ran.
+- **The hook under `dash`,** by hand, against seven notes: each as its
+  tests expect.
+
+### Checked before step 4
+
+The open issues of `docs` and `ops`, 29 of them and 11 read whole,
+from the check's file, after the amendment was drafted.
+
+- **Fired, and taken here:** #889 and #891, the two riders.
+- **Fired, and left:** #769's last box, the services runbook's
+  "Checked on" date. Step 4 changed one line of that file, and a new
+  date wants every row checked, which the handover's list of accounts
+  does.
+- **Not fired, and left:** #753, #467, #292, #645, #253, #226, #197
+  and #802.
+
+### The reviews
+
+- **The audit of the instruction files:** the three flags of 10
+  December are gone, and it found no new one of their kind.
+- **`/simplify` and `/code-review`:** 12 findings. Seven were fixed,
+  each its own commit. An eighth commit, which the maintainer asked
+  for, changed what finding 11 would have kept, the 30 minutes on the
+  two jobs that run only on pull requests; finding 12's 125 minutes
+  stay.
+- **Three were left,** in #894 with two small things step 4 found:
+  a process number used again, which makes the hook say "still
+  running" where the run was cut off; whether the TERM and HUP traps
+  are needed, on which a reviewer's reading and the tests disagree;
+  and a flag `verify.sh` could drop. None lets a commit through that
+  should be refused.
+- **No second review:** no fix touched `scripts/verify.sh` or the
+  hook.
+- **The full verify,** on 13 December on 9367f4b0: passed in 38
+  minutes, no test flaky, none stopped at the start screen.
+
+### Known limits
+
+- A commit made with no verify run at all still goes through: the
+  hook reads the last note, whatever tree it was for (Deferred, Q1b).
+- The hook is there only where `core.hooksPath` is set. The loop now
+  refuses to start without it; a commit by hand in a new clone has
+  none until its one command is run.
+- The two deny rules stop the two usual forms, and no other.
+
+### Deferred — added by the build
+
+- **#894's five boxes.** Trigger: the next change to
+  `scripts/verify.sh` or to the hook.
+
+### Time
+
+On Opus, by the loop's clock: step 4 took 13 minutes and step 5 took
+12, against 40 and 30 guessed; the reviews' findings 10; the fixes 19;
+the last prompt about 50, the full verify 38 of them.

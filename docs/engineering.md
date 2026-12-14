@@ -41,10 +41,14 @@
   every required check green is cleared by a new commit; and code
   scanning's result is not a required check and cannot be run again.
 - **Every job of a workflow has a time limit of its own** (12 December
-  2026): about twice its longest time in `main`'s last five green runs,
-  and a test in `scripts/` fails for a job without one. Without one only
-  GitHub's six hours ends a job that hangs, and on `main` a later run
-  waits behind one under way.
+  2026): twice its longest time in its last five green runs, rounded up
+  to five minutes and never under ten. The runs are `main`'s, or a
+  pull request's for a job that runs only there, and a job with no
+  green run to measure gets 30. `scripts/workflow-timeouts.test.mjs`
+  fails for a job without one; only the review's own workflow is left
+  out, since a pull request that changes it gets no review. Without a
+  limit only GitHub's six hours ends a job that hangs, and on `main` a
+  later run waits behind one under way.
 
 ## Issues and labels
 
