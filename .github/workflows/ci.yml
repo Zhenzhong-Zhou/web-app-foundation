@@ -417,10 +417,11 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # A pull request's alone, so main's green runs give it no time to
-    # measure (13 December 2026): 30 minutes, as for any job with none,
-    # ends one that stalls long before GitHub's default of 6 hours (#889).
-    timeout-minutes: 30
+    # 13 to 23 seconds in its last five green pull-request runs, read since it
+    # runs on a pull request alone (13 December 2026). Ten minutes, the
+    # least a job gets, ends one that stalls long before GitHub's default
+    # of 6 hours (#889).
+    timeout-minutes: 10
     steps:
       # A pull request checks out its merge into main. The merge's first
       # parent, HEAD^1, is main as the change merges into it, which both

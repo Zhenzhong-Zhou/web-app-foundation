@@ -21,10 +21,11 @@ jobs:
   authors:
     name: Commits — no placeholder identity
     runs-on: ubuntu-24.04
-    # A pull request's alone, so main's green runs give it no time to
-    # measure (13 December 2026): 30 minutes, as for any job with none,
-    # ends one that stalls long before GitHub's default of 6 hours (#889).
-    timeout-minutes: 30
+    # 7 to 15 seconds in its last five green pull-request runs, read since it
+    # runs on a pull request alone (13 December 2026). Ten minutes, the
+    # least a job gets, ends one that stalls long before GitHub's default
+    # of 6 hours (#889).
+    timeout-minutes: 10
     steps:
       # The merge's second parent, HEAD^2, is the pull request's head, so
       # HEAD^1..HEAD^2 is its own commits, back to where it left main. The
