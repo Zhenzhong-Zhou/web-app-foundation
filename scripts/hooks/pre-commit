@@ -1,0 +1,77 @@
+#!/bin/sh
+#
+# Refuses a commit while the last scripts/verify.sh in this working folder
+# has not passed: it failed, is still running, or was cut off (ADR-089's
+# amendment of December 2026). Twice on ADR-099's branch a commit went in
+# before its verify passed, where the rule was words alone. A seat belt,
+# not the gate: the gate is CI on the pull request.
+#
+# verify.sh notes how each run ended at `git rev-parse --git-path
+# verify-last`, in git's own folder: never committed, and one for each
+# working folder. Any verify that passes clears it; with no note, as in a
+# fresh clone, a commit goes through. Which mode a commit needs is written
+# in docs/engineering.md, Commits.
+#
+# Kept in the repository, beside the pre-push hook and set with it, once
+# per clone: git config core.hooksPath scripts/hooks. Plain sh and git, so
+# it takes a blink: dash on CI, where its test runs it.
+
+note="$(git rev-parse --git-path verify-last)"
+
+# No verify noted in this working folder yet.
+[ -e "$note" ] || exit 0
+
+# Three lines on stderr: what happened, what to do, where the rule is.
+refuse() {
+  echo "Refused: $1" >&2
+  echo "$2" >&2
+  echo 'The rule: docs/engineering.md, "Commits".' >&2
+  exit 1
+}
+
+again='Run scripts/verify.sh again, in the mode this commit needs, until it passes.'
+
+unreadable() {
+  refuse "the note of the last verify, $note, cannot be read." \
+    "$again It writes the note again."
+}
+
+if [ ! -f "$note" ] || [ ! -r "$note" ]; then
+  unreadable
+fi
+
+# A field of the note, empty when it has none.
+field() {
+  sed -n "s/^$1=//p" "$note" | head -n 1
+}
+
+status="$(field status)"
+[ "$status" = passed ] && exit 0
+
+case "$(field mode)" in
+  full) run='scripts/verify.sh in full' ;;
+  quick) run='scripts/verify.sh --quick' ;;
+  docs) run='scripts/verify.sh --docs' ;;
+  *) unreadable ;;
+esac
+started="$(field started)"
+ended="$(field ended)"
+commit="$(field commit)"
+pid="$(field pid)"
+
+case "$status" in
+  failed)
+    refuse "the last verify, $run, failed (${ended:-$started}, on $commit)." \
+      "$again"
+    ;;
+  running)
+    if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then
+      refuse "a verify, $run, is still running (since $started, on $commit)." \
+        'Let it end; if it fails, run it again, in the mode this commit needs, until it passes.'
+    fi
+    # Its process is gone, and nothing noted how it ended.
+    refuse "the last verify, $run, was cut off (started $started, on $commit)." \
+      "$again"
+    ;;
+  *) unreadable ;;
+esac

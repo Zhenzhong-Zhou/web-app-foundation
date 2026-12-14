@@ -226,8 +226,9 @@ steps; this section stays the rule.
   step up to the next stop with its model and its minutes, and starts
   without a question; `plan` prints the whole brief's and runs nothing.
   It refuses to start, naming why, when the branch, the tree, Claude
-  Code's version, a variable that can put every step on one model, or
-  Docker is not as the run needs. A Sonnet or Haiku step that fails on
+  Code's version, a variable that can put every step on one model,
+  Docker, or the hooks, set by `core.hooksPath`, are not as the run
+  needs. A Sonnet or Haiku step that fails on
   its own code, or meets work above its model, runs again on Opus, once
   a run, its first attempt saved as `step-N-<model>.diff` beside the
   brief. Each step leaves two summaries: the full one in `summaries.md`,
@@ -899,6 +900,17 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
   Help guides included, which `client/src/help/guides.test.ts` checks,
   and so is `docs/tables/`, which `npm run diagrams -- --check` checks. The full verify still runs
   before each push.
+- **A commit is refused until a verify passes** (12 December 2026,
+  ADR-089's amendment): `scripts/verify.sh` notes how each run ended, in
+  the working folder's own git folder, and `scripts/hooks/pre-commit`,
+  set with the pre-push hook by `core.hooksPath`, refuses a commit while
+  the note says failed, still running or cut off. Any verify that passes
+  clears it. Twice on ADR-099's branch a commit went in before its verify
+  passed. The hook is a seat belt; the gate is still CI on the pull
+  request. When the hook itself is at fault, the way out is the
+  maintainer's, by hand: `git commit --no-verify`, then an issue for the
+  hook. A session never passes it, and `.claude/settings.json` denies the
+  usual forms.
 
 ## Moving code
 

@@ -20,6 +20,17 @@
 # (docker compose up -d) and ../.env. The two end-to-end suites use their
 # own databases and run one after the other, never together.
 #
+# Each run notes how it ended, for scripts/hooks/pre-commit, which refuses
+# a commit until a verify passes (ADR-089's amendment of December 2026):
+# at `git rev-parse --git-path verify-last`, in git's own folder, so never
+# committed and one for each working folder. Lines of key=value: status,
+# running from the start, then passed at "All passed" or failed on any
+# other way out, an interrupt or a tree --docs refuses among them; mode,
+# full, quick or docs; started and ended, in Vancouver's time; commit, the
+# short HEAD; and pid, the run's own. A usage error writes none, having
+# verified nothing, nor the full run's own call for the Linux browsers,
+# below, whose run holds the note.
+#
 # The end-to-end and browser parts, the Linux browsers' below among them,
 # wait for another working folder's: each runs under the lock both folders
 # share, scripts/one-at-a-time.mjs (ADR-089's amendment), which says each
@@ -322,6 +333,46 @@ if [[ $mode == linux ]]; then
   exit 0
 fi
 
+# The note of how the run ended (the header): running from here, then
+# passed or failed from the one trap at the exit, which INT, TERM and HUP
+# reach as well; a KILL leaves it running, which the hook reads as cut
+# off. Written whole beside it, then renamed onto it, so the hook never
+# reads half of one. --linux-browsers has left above, keeping its own
+# trap, which removes the container: one EXIT trap a process.
+note="$(git rev-parse --git-path verify-last)"
+vancouver() { TZ=America/Vancouver date '+%Y-%m-%d %H:%M'; }
+started="$(vancouver)"
+commit="$(git rev-parse --short HEAD)"
+passed=
+
+write_note() {
+  {
+    echo "status=$1"
+    echo "mode=$mode"
+    echo "started=$started"
+    if [[ $1 != running ]]; then
+      echo "ended=$(vancouver)"
+    fi
+    echo "commit=$commit"
+    echo "pid=$$"
+  } > "$note.new"
+  mv -f "$note.new" "$note"
+}
+
+end_note() {
+  if [[ -n $passed ]]; then
+    write_note passed
+  else
+    write_note failed
+  fi
+}
+
+write_note running
+trap end_note EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
 # --docs stands in for --quick only when the docs' checks are all a change
 # needs (ADR-086): every uncommitted change, staged or not, and every new
 # file git does not ignore, is a .md file or in scripts/, and none is in
@@ -383,3 +434,4 @@ else
 fi
 
 step 'All passed'
+passed=1

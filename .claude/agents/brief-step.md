@@ -94,6 +94,11 @@ where a step must act on it.
     run;
   - `BLOCKED: verify (environment): …`, when it fails for Docker, the
     database, the network or a port: it waits for Bob.
+- **A commit is refused until a verify passes:** `scripts/verify.sh`
+  notes how it ended, and the pre-commit hook reads the note (ADR-089's
+  amendment of December 2026). A refusal is the rule above said by git:
+  mend what failed, or stop as BLOCKED. Never `git commit --no-verify`,
+  nor any other way past a hook: that is Bob's, by hand.
 - When lint reformats a file, the change is committed as a fixup of that
   step's commit (`git commit --fixup=<hash>`, then `git rebase
   --autosquash <hash>~` while unpushed), never restored.

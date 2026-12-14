@@ -149,6 +149,9 @@ the client's tests fail; then `npm ci` in `server/` and `client/`.
   (`git commit --author=...`), the session as committer: a subject
   ending `(#<N>)`, a blank line, then why. Then
   `scripts/check-authors.sh origin/main..HEAD`.
+- **A commit the pre-commit hook refuses** means the last verify did not
+  pass: it runs again until it does. Never `git commit --no-verify`. A
+  cloud session's clone has no hook, and the rule holds there too.
 - **The push,** then `git ls-remote origin <branch>`: the clone tracks
   only `main`, so its own "unpushed commits" warning can be false.
 - **The pull request,** `gh pr create`, with no label:
