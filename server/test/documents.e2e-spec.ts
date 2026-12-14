@@ -682,8 +682,10 @@ describe('Documents as PDF (e2e)', () => {
       expect(opened).not.toContain('Carrier');
       expect(opened).not.toContain('North depot');
       // No price, no amount, nowhere: not in the read, not on the paper.
+      // The price only as a JSON value ("4.20"), never inside a time such
+      // as 02:55:04.208Z.
       expect(JSON.stringify(open)).not.toMatch(
-        /unitPrice|currency|amount|4\.2/i,
+        /unitPrice|currency|amount|"4\.2/i,
       );
       expect(opened).not.toMatch(/\$|CAD|4\.20/);
 
