@@ -11,6 +11,7 @@ import {
   type SeededProduct,
   signInAs,
 } from './support/api';
+import { choose } from './support/choose';
 import { folded, inGroup, listed } from './support/partner-picker';
 import { saidOn } from './support/said';
 
@@ -43,7 +44,7 @@ test('raises an order, receives against it, and moves the stock', async ({
   await page.getByRole('option', { name: /E2E Mill Co/ }).click();
 
   await page.getByLabel('Item', { exact: true }).fill('E2E-ORD-1');
-  await page.getByRole('option', { name: /E2E-ORD-1/ }).click();
+  await choose(page, page.getByLabel('Item', { exact: true }), /E2E-ORD-1/);
   await page.getByLabel('Quantity').fill('40');
 
   await page.getByRole('button', { name: 'Raise as draft' }).click();
@@ -67,7 +68,7 @@ test('raises an order, receives against it, and moves the stock', async ({
 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Into').click();
-  await page.getByRole('option', { name: /E2E Dock/ }).click();
+  await choose(page, dialog.getByLabel('Into'), /E2E Dock/);
   await dialog.getByLabel('Quantity').fill('15');
   await dialog.getByRole('button', { name: 'Receive' }).click();
 
@@ -341,7 +342,7 @@ test('An order’s page, Confirmed: received in part, Partly received; the rest 
       .click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Into').click();
-    await page.getByRole('option', { name: /E2E Dock/ }).click();
+    await choose(page, dialog.getByLabel('Into'), /E2E Dock/);
     await dialog.getByLabel('Quantity').fill(quantity);
     await dialog.getByRole('button', { name: 'Receive' }).click();
     await expect(dialog).toBeHidden();
@@ -759,7 +760,7 @@ test('New order › Raise the draft, then Back: the order opens; Back goes to Or
     .filter({ hasText: 'Cascade Pharmacy' })
     .click();
   await firstItem(page).fill('E2E-ORD-818');
-  await page.getByRole('option', { name: /E2E-ORD-818/ }).click();
+  await choose(page, firstItem(page), /E2E-ORD-818/);
   await page.getByLabel('Quantity').fill('12');
   await page.getByRole('button', { name: 'Raise as draft' }).click();
 
