@@ -27,13 +27,8 @@ const WORKFLOWS = path.join(
   "workflows",
 );
 
-/** The workflows left alone, each with its reason. */
+/** The workflow left alone, with its reason. */
 const LEFT_ALONE = new Map([
-  [
-    "claude.yml",
-    "it runs Claude: a pull request that changes it gets no review, " +
-      "since the action runs only main's",
-  ],
   [
     "claude-code-review.yml",
     "the review's own workflow: a pull request that changes it gets no " +
