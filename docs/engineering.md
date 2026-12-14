@@ -40,6 +40,11 @@
   whose events were lost is closed and reopened; a merge refused with
   every required check green is cleared by a new commit; and code
   scanning's result is not a required check and cannot be run again.
+- **Every job of a workflow has a time limit of its own** (12 December
+  2026): about twice its longest time in `main`'s last five green runs,
+  and a test in `scripts/` fails for a job without one. Without one only
+  GitHub's six hours ends a job that hangs, and on `main` a later run
+  waits behind one under way.
 
 ## Issues and labels
 
