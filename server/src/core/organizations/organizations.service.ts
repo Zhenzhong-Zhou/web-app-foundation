@@ -15,7 +15,6 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { assertListAssignable } from '../../modules/price-lists/list-price';
 import {
   recordContext,
   recordPrevious,
@@ -28,6 +27,7 @@ import type { OrganizationAddressDto } from './dto/organization-address.dto';
 import type { OrganizationProfile } from './dto/organization-response.dto';
 import type { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { lastExportOf } from './last-export';
+import { PriceListChecks } from './price-list-checks';
 import { registeredAddress } from './registered-address';
 import { TimeZoneChanges } from './time-zone-changes';
 
@@ -84,6 +84,7 @@ export class OrganizationsService {
     private readonly tenantDb: TenantDb,
     private readonly files: FilesService,
     private readonly timeZoneChanges: TimeZoneChanges,
+    private readonly priceListChecks: PriceListChecks,
   ) {}
 
   /**
@@ -273,7 +274,7 @@ export class OrganizationsService {
       );
 
       if (input.defaultSalePriceListId) {
-        await assertListAssignable(
+        await this.priceListChecks.assertAssignable(
           tx,
           organizationId,
           input.defaultSalePriceListId,

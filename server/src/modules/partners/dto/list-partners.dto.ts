@@ -1,7 +1,7 @@
 import { IsIn, IsOptional } from 'class-validator';
 
 import { SearchQueryDto } from '../../../common/dto/search-query.dto';
-import { PARTNER_KINDS, type PartnerKind } from '../partner-kinds';
+import { PARTNER_KINDS, type PartnerKind } from '../../../shared/partner-kinds';
 
 /**
  * What Partners lists (ADR-056, ADR-026's amendment for #818): those its

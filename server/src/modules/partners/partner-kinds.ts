@@ -5,6 +5,7 @@ import {
   PERMISSIONS,
 } from '../../core/authorization/permissions';
 import { orders, partners, productionOrders } from '../../database/schema';
+import type { PartnerKind } from '../../shared/partner-kinds';
 
 /**
  * What a partner counts as, a customer or a supplier (ADR-026's amendment
@@ -12,11 +13,6 @@ import { orders, partners, productionOrders } from '../../database/schema';
  * a partner's labels, the Partners list's filter and its export all ask
  * it; no screen works it out, and nothing reads it to refuse.
  */
-
-/** The two a list narrows to: `?kind=customer`, `?kind=supplier`. */
-export const PARTNER_KINDS = ['customer', 'supplier'] as const;
-
-export type PartnerKind = (typeof PARTNER_KINDS)[number];
 
 /**
  * What a reader may see of why a partner counts: its orders with

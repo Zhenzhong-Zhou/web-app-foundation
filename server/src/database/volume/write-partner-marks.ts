@@ -1,4 +1,4 @@
-import type { PartnerKind } from '../../modules/partners/partner-kinds';
+import type { PartnerKind } from '../../shared/partner-kinds';
 import type { Volume } from './scale';
 
 /**
