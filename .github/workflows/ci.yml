@@ -65,9 +65,9 @@ jobs:
   changes:
     name: Changes — code or docs only
     runs-on: ubuntu-24.04
-    # At most 4 seconds in main's last five green runs (13 December 2026).
-    # Ten minutes, the least a job gets, ends one that stalls long before
-    # GitHub's default of 6 hours (#889).
+    # Ends a stalled job: at most 4 s in main's last five green runs, so the
+    # least a job gets (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
     timeout-minutes: 10
     outputs:
       code: ${{ steps.files.outputs.code }}
@@ -108,9 +108,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # 6 to 9 minutes in main's last five green runs, nightly and pushed (13
-    # December 2026). Twice the longest, rounded up, ends one that stalls
-    # long before GitHub's default of 6 hours (#889).
+    # Ends a stalled job: 6 to 9 min in main's last five green runs, nightly
+    # and pushed (13 December 2026); the rule: docs/engineering.md, "Pull
+    # requests" (#889).
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -185,9 +185,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # 17 to 29 minutes in main's last five green runs, nightly and pushed
-    # (13 December 2026). Twice the longest, rounded up, ends one that
-    # stalls long before GitHub's default of 6 hours (#889).
+    # Ends a stalled job: 17 to 29 min in main's last five green runs,
+    # nightly and pushed (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
     timeout-minutes: 60
 
     services:
@@ -417,10 +417,9 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # 13 to 23 seconds in its last five green pull-request runs, read since it
-    # runs on a pull request alone (13 December 2026). Ten minutes, the
-    # least a job gets, ends one that stalls long before GitHub's default
-    # of 6 hours (#889).
+    # Ends a stalled job: 13 to 23 s in its last five green pull-request
+    # runs, so the least a job gets (13 December 2026); the rule:
+    # docs/engineering.md, "Pull requests" (#889).
     timeout-minutes: 10
     steps:
       # A pull request checks out its merge into main. The merge's first
@@ -730,9 +729,9 @@ jobs:
     needs: [changes, client, server, against-main, browser]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
-    # At most 5 seconds in main's last five green runs (13 December 2026).
-    # Ten minutes, the least a job gets, ends one that stalls long before
-    # GitHub's default of 6 hours (#889).
+    # Ends a stalled job: at most 5 s in main's last five green runs, so the
+    # least a job gets (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
     timeout-minutes: 10
     steps:
       - name: No job failed or was cancelled

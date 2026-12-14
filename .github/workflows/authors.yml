@@ -21,10 +21,9 @@ jobs:
   authors:
     name: Commits — no placeholder identity
     runs-on: ubuntu-24.04
-    # 7 to 15 seconds in its last five green pull-request runs, read since it
-    # runs on a pull request alone (13 December 2026). Ten minutes, the
-    # least a job gets, ends one that stalls long before GitHub's default
-    # of 6 hours (#889).
+    # Ends a stalled job: 7 to 15 s in its last five green pull-request
+    # runs, so the least a job gets (13 December 2026); the rule:
+    # docs/engineering.md, "Pull requests" (#889).
     timeout-minutes: 10
     steps:
       # The merge's second parent, HEAD^2, is the pull request's head, so

@@ -24,9 +24,9 @@ jobs:
   markdown:
     name: Docs — markdownlint
     runs-on: ubuntu-24.04
-    # At most 25 seconds in main's last five green runs (13 December 2026).
-    # Ten minutes, the least a job gets, ends one that stalls long before
-    # GitHub's default of 6 hours (#889).
+    # Ends a stalled job: at most 25 s in main's last five green runs, so
+    # the least a job gets (13 December 2026); the rule:
+    # docs/engineering.md, "Pull requests" (#889).
     timeout-minutes: 10
     steps:
       # A pull request checks out its merge into main. Two commits deep, so
