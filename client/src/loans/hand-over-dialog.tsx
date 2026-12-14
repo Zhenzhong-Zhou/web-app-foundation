@@ -134,7 +134,8 @@ type DraftQuestion = Question & { attempt: number };
  * Once and whole: a refusal, less on a shelf or stock held for a sale or
  * issued to a run, is said under the line it names, nothing moved, the
  * proposal read again and focus on that line. Focus on Take from as it
- * opens (the interaction table's sixth row).
+ * opens (the interaction table's sixth row), unless a person is already
+ * in Received by while its places are read, whose name it would cut (#900).
  *
  * With `draft` in place of `record`, the Lend dialog's second step, Raise
  * and hand over now (Q4b): the proposal for the lines it holds, and one
@@ -236,6 +237,9 @@ export function HandOverDialog({
     (place) => place.locationId === fromLocationId,
   )?.byHandOnly;
   const [receivedBy, setReceivedBy] = useState(record?.receivedBy ?? '');
+  // Received by entered before Take from is drawn: Take from leaves the
+  // focus there, so the rest of a name typed goes where it was typed.
+  const [inReceivedBy, setInReceivedBy] = useState(false);
   /** What is typed for each pile, once Choose the lots by hand is pressed. */
   const [byHand, setByHand] = useState<Record<string, string> | null>(null);
   const [handErrors, setHandErrors] = useState<Record<string, string>>({});
@@ -636,7 +640,7 @@ export function HandOverDialog({
                     select
                     fullWidth
                     required
-                    autoFocus
+                    autoFocus={!inReceivedBy}
                     label={intl.formatMessage({
                       id: 'loans.handOver.from',
                       defaultMessage: 'Take from',
@@ -757,6 +761,7 @@ export function HandOverDialog({
                 })}
                 value={receivedBy}
                 onChange={(event) => setReceivedBy(event.target.value)}
+                onFocus={() => setInReceivedBy(true)}
                 helperText={intl.formatMessage({
                   id: 'loans.handOver.receivedBy.help',
                   defaultMessage: 'The name signed on the paper',

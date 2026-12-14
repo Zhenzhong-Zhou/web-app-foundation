@@ -7607,6 +7607,15 @@ them: one for each of five partners, and one for our own people.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R133** *(A name typed in Received by while Take from's places were
+  read lost its end, #900)* As the demo Owner, with the browser's network
+  slowed (DevTools, Slow 3G), open a lent record to hand over and press
+  Hand over…; while the grey bars show, click Received by and type
+  "Dana Ruiz": when Take from is drawn, the focus stays in Received by
+  and the whole name is kept. Hand over: Received by reads "Dana Ruiz"
+  on the record. Opened without typing, the focus is on Take from, as
+  MC-4613 says.
+
 - **MC-R132** *(Quantities in dialogs at four places, "24.0000" beside
   the page's "24", #160)* As the demo Owner, read each dialog's words for
   a quantity with padding zeros: there are none, and only a field typed
@@ -11036,3 +11045,5 @@ first.
   History line (S62a): MC-4667 changed.
 - 2026-12-12: ADR-053, the bucket's rules read by command (#869): MC-1305
   added.
+- 2026-12-14: ADR-099, Take from leaves the focus in Received by where a
+  name is being typed (#900): MC-R133 added.
