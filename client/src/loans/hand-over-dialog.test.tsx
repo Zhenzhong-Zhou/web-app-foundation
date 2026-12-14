@@ -132,14 +132,15 @@ const AT_MAIN = placesOf(
 function renderDialog(
   plan: LentRecordHandOver,
   sent: unknown[],
-  places: HandOverPlaces = AT_MAIN,
+  /** Take from's places, or a promise of them to answer only once it settles. */
+  places: HandOverPlaces | Promise<HandOverPlaces> = AT_MAIN,
   record: LentRecordDetail = RECORD,
   permissions = ['stock.view', 'stock.move', 'locations.view'],
   onEdit?: () => void,
 ) {
   server.use(
-    http.get('/api/v1/lent-records/lr-12/hand-over/places', () =>
-      HttpResponse.json(places),
+    http.get('/api/v1/lent-records/lr-12/hand-over/places', async () =>
+      HttpResponse.json(await places),
     ),
     // The proposal for the place asked, as the server answers it.
     http.get('/api/v1/lent-records/lr-12/hand-over', ({ request }) =>
@@ -591,6 +592,35 @@ describe('HandOverDialog, Take from (S27a, S30a, S32a)', () => {
 });
 
 describe('HandOverDialog', () => {
+  it('keeps the focus in Received by where a name is typed while Take from’s places are read, and sends the whole name (#900)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    // Take from's places answer only once the test lets them.
+    let answer = () => undefined as void;
+    renderDialog(
+      WHOLE,
+      sent,
+      new Promise((resolve) => (answer = () => resolve(AT_MAIN))),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const name = within(dialog).getByRole('textbox', { name: 'Received by' });
+    await user.click(name);
+    await user.keyboard('Dana');
+    answer();
+    await within(dialog).findByRole('combobox', { name: 'Take from' });
+    expect(name).toHaveFocus();
+    await user.keyboard(' Ruiz');
+    await within(dialog).findByRole('table');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Hand over' }));
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toEqual({
+      fromLocationId: 'location-a',
+      receivedBy: 'Dana Ruiz',
+    });
+  });
+
   it('proposes the lot asked for first, “asked for” beside it, with the amber line of a lot chosen by hand, and says in grey that it holds only 5 there; Hand over sends the proposal (S18a)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
