@@ -17,7 +17,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { folder, git, repository } from "./git-fixture.mjs";
+import { AS_TEST, folder, git, repository } from "./git-fixture.mjs";
 
 const HOOK = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -62,21 +62,10 @@ const GONE = spawnSync("true").pid;
  * returning the run, refused or not, with the commits on HEAD after it.
  */
 function commit(root, ...args) {
-  const run = spawnSync(
-    "git",
-    [
-      "-c",
-      "user.name=Test",
-      "-c",
-      "user.email=test@example.com",
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "--quiet",
-      ...args,
-    ],
-    { cwd: root, encoding: "utf8" },
-  );
+  const run = spawnSync("git", [...AS_TEST, "commit", "--quiet", ...args], {
+    cwd: root,
+    encoding: "utf8",
+  });
   const subjects = git(root, "log", "--format=%s").trimEnd().split("\n");
   return { ...run, subjects };
 }

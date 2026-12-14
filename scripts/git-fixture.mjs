@@ -16,23 +16,21 @@ export function write(root, file, text) {
 }
 
 /**
- * git in the repository, as a person with no identity of their own: one
- * given, as CI's runner has none, and no signing, which would ask for a key.
+ * git's settings for a person with no identity of their own: one given, as
+ * CI's runner has none, and no signing, which would ask for a key.
  */
+export const AS_TEST = [
+  "-c",
+  "user.name=Test",
+  "-c",
+  "user.email=test@example.com",
+  "-c",
+  "commit.gpgsign=false",
+];
+
+/** git in the repository, as AS_TEST's person. */
 export const git = (root, ...args) =>
-  execFileSync(
-    "git",
-    [
-      "-c",
-      "user.name=Test",
-      "-c",
-      "user.email=test@example.com",
-      "-c",
-      "commit.gpgsign=false",
-      ...args,
-    ],
-    { cwd: root, encoding: "utf8" },
-  );
+  execFileSync("git", [...AS_TEST, ...args], { cwd: root, encoding: "utf8" });
 
 /** A temporary folder, removed when the test ends. */
 export function folder(t, name) {
