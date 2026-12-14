@@ -437,11 +437,13 @@ test('a partner’s page, Lent and borrowed: a record’s page from its row and 
   await expect(section.getByRole('link', { name: late.number })).toBeFocused();
 
   // See all: the Lent tab filtered to this partner and Lent, as many rows
-  // as the heading counts; Back, this page.
-  await section
-    .getByRole('link', { name: 'See all in Lent and borrowed' })
-    .first()
-    .click();
+  // as the heading counts; Back, this page. The two groups are read apart,
+  // so both links are there before either is picked by its place (#887).
+  const seeAll = section.getByRole('link', {
+    name: 'See all in Lent and borrowed',
+  });
+  await expect(seeAll).toHaveCount(2);
+  await seeAll.first().click();
   await expect(page).toHaveURL(
     new RegExp(`/lent-records\\?partnerId=${scene.partner.id}&status=lent$`),
   );
@@ -459,10 +461,8 @@ test('a partner’s page, Lent and borrowed: a record’s page from its row and 
   await expect(page).toHaveURL(new RegExp(`/partners/${scene.partner.id}$`));
 
   // The Borrowed tab's, the same way.
-  await section
-    .getByRole('link', { name: 'See all in Lent and borrowed' })
-    .last()
-    .click();
+  await expect(seeAll).toHaveCount(2);
+  await seeAll.last().click();
   await expect(page).toHaveURL(
     new RegExp(
       `/lent-records\\?tab=borrowed&partnerId=${scene.partner.id}&status=borrowed$`,
