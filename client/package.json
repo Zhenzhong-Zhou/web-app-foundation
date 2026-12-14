@@ -48,7 +48,7 @@
     "@dnd-kit/react": "^0.5.3",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource/source-sans-3": "^5.3.0",
+    "@fontsource/source-sans-3": "^5.3.2",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.4.0",
     "@sentry/browser": "^11.9.0",
