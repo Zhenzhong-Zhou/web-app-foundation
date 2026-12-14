@@ -848,7 +848,9 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
 - Each commit must build on its own. When a fix is already broken on `main`,
   it goes first.
 - Messages explain the why, as one `-m` with a subject, a blank line and
-  wrapped paragraphs.
+  wrapped paragraphs. A message that names `--no-verify` comes from a
+  file, `git commit -F`, since the settings refuse the flag wherever a
+  command holds it.
 - **No closing word before an issue's number** (3 November 2026): a
   commit's message never puts close, fix or resolve, in any form, right
   before `#N` unless that commit fixes it, since GitHub closes the issue

@@ -62,7 +62,9 @@ where a step must act on it.
   --staged <path>`.
 - **One commit per step,** unless the step says otherwise, each building
   on its own. Its message is one `-m`: a subject, a blank line, and
-  wrapped paragraphs saying why.
+  wrapped paragraphs saying why. A message that names `--no-verify`
+  comes from a file, `git commit -F`, since the settings refuse the flag
+  wherever a command holds it.
 - **Push and open the pull request** only in the step that says to.
 
 ### Your model ([ADR-089's amendment][models])
