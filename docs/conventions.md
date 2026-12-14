@@ -180,6 +180,11 @@ Every email is written on one layout, from blocks (ADR-083).
 - One folder per module under `core/`, each with its own `*.module.ts`.
 - **`common/` must never import from `core/`.** The dependency runs one way. Reversing
   it is how a "shared" folder becomes a second copy of the application.
+- **`core/` must never import from `modules/`** (#730). A module registers
+  in a core registry from its `onModuleInit`, as `ExportContributions`,
+  `TimeZoneChanges` and `PriceListChecks` have it, and a type both use
+  goes in `src/shared/`. A lint rule refuses the import, specs left out,
+  since a test imports what it tests.
 - **Services must never import `db` directly** (ADR-009). All queries go through
   `TenantDb`, which applies `organization_id`. `UNSAFE_GLOBAL_DB` is refused by a
   lint rule except in the files `server/eslint.config.mjs` lists, each with its

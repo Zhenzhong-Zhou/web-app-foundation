@@ -15,6 +15,7 @@ import { isUniqueViolation } from '../../database/errors';
 import { addresses, contacts, partners } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import type { PartnerKind } from '../../shared/partner-kinds';
 import { assertListAssignable } from '../price-lists/list-price';
 import { nameSortKey } from '../stock/item-name';
 import type { CreatePartnerDto } from './dto/create-partner.dto';
@@ -22,12 +23,7 @@ import type { ExportPartnersDto } from './dto/export-partners.dto';
 import type { ListPartnersDto } from './dto/list-partners.dto';
 import type { Partner, PartnerDetail } from './dto/partner-response.dto';
 import type { UpdatePartnerDto } from './dto/update-partner.dto';
-import {
-  countsAs,
-  countsOf,
-  type PartnerKind,
-  type PartnerSight,
-} from './partner-kinds';
+import { countsAs, countsOf, type PartnerSight } from './partner-kinds';
 import { partnerRank, partnerRecordMatches } from './partner-search';
 import { addressOf, contactOf, partnerOf } from './partner-views';
 

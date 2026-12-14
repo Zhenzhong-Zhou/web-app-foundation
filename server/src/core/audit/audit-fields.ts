@@ -26,7 +26,7 @@ import type {
   SupplierCreditKind,
 } from '../../database/schema';
 import { t, type Translatable } from '../../i18n/translate';
-import type { PartnerKind } from '../../modules/partners/partner-kinds';
+import type { PartnerKind } from '../../shared/partner-kinds';
 import type { SystemRole } from '../authorization/permissions';
 import type { ReferenceKind } from './audit-references';
 

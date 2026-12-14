@@ -90,6 +90,72 @@ const LISTS_EXEMPT = [
   'src/common/csv.ts',
 ];
 
+/**
+ * Refused across src/, so a new folder is covered from its first file,
+ * except where there is no tenant to scope to. Each exception says why
+ * (ADR-016); a new one adds its line here, and nothing else lists them.
+ */
+const TENANT_DB_EXEMPT = [
+  // The handle's own definition, TenantDb built on it, and the seeds,
+  // which run outside any request.
+  'src/database/**',
+  // A ping of the pool.
+  'src/health/health.controller.ts',
+  // Resolves a user by email before any organization is known.
+  'src/core/auth/**',
+  // Joins the permission catalogue, which has no organization_id.
+  'src/core/authorization/**',
+  // Scoped by recipient: an account notification, "somebody signed in to
+  // your account", may belong to a person in no organization (ADR-036).
+  'src/core/notifications/**',
+  // Every organization's expired files, in one hourly pass with no
+  // request (ADR-059); the rest of core/files goes through TenantDb.
+  'src/core/files/files-purge.service.ts',
+  // Every organization's licences, hourly, the same way (ADR-064).
+  'src/modules/product-licences/licence-reminders.service.ts',
+  // Every organization's reorder points, hourly, the same way (ADR-085).
+  'src/modules/stock/low-stock-notices.service.ts',
+  // Every organization's lent and borrowed records, hourly, the same
+  // way (ADR-099, R14).
+  'src/modules/loans/late-notices.service.ts',
+  // Every organization's kept facts, filled and compared hourly, the
+  // same way (ADR-095).
+  'src/modules/stock/code-facts-upkeep.service.ts',
+  // An invitation read and accepted by its link, before any
+  // organization is known; and every organization's ended ones, swept
+  // hourly (ADR-077). The rest of core/invitations goes through TenantDb.
+  'src/core/invitations/invitation-acceptance.service.ts',
+  'src/core/invitations/invitations-sweep.service.ts',
+  // An organization invitation read and accepted by its link, before
+  // the organization it starts exists (ADR-078).
+  'src/core/invitations/organization-invitation-acceptance.service.ts',
+];
+
+const TENANT_DB = {
+  group: ['**/database/database.module', '**/database/database.tokens'],
+  importNames: ['UNSAFE_GLOBAL_DB', 'PG_POOL'],
+  message:
+    'Services must use TenantDb — it applies organization_id (ADR-003/ADR-009). ' +
+    'The files with no tenant to scope to are exempted in ' +
+    'eslint.config.mjs, each with its reason; anywhere else, ' +
+    'this is a scoping mistake.',
+};
+
+/**
+ * Core may not import a module (docs/conventions.md, Module boundaries):
+ * a module registers in a core registry instead, as ExportContributions,
+ * TimeZoneChanges and PriceListChecks have it (#730). A test may import
+ * what it tests, so specs are left out.
+ */
+const CORE_NO_MODULE = {
+  group: ['**/modules/**'],
+  message:
+    'Core may not import a module (docs/conventions.md, Module boundaries): ' +
+    'register the module in a core registry from its onModuleInit, as ' +
+    'ExportContributions and TimeZoneChanges have it; a type both use goes ' +
+    'in src/shared/.',
+};
+
 export default tseslint.config(
   {
     // scripts/ holds plain CommonJS build helpers and a shell script. There is
@@ -152,65 +218,32 @@ export default tseslint.config(
   },
 
   {
-    // Refused across src/, so a new folder is covered from its first file,
-    // except where there is no tenant to scope to. Each exception says why
-    // (ADR-016); a new one adds its line here, and nothing else lists them.
+    // The TenantDb rule (TENANT_DB_EXEMPT, above). ESLint keeps one
+    // no-restricted-imports setting a file, so core's files get theirs
+    // below, holding CORE_NO_MODULE beside it.
     files: ['src/**/*.ts'],
-    ignores: [
-      // The handle's own definition, TenantDb built on it, and the seeds,
-      // which run outside any request.
-      'src/database/**',
-      // A ping of the pool.
-      'src/health/health.controller.ts',
-      // Resolves a user by email before any organization is known.
-      'src/core/auth/**',
-      // Joins the permission catalogue, which has no organization_id.
-      'src/core/authorization/**',
-      // Scoped by recipient: an account notification, "somebody signed in to
-      // your account", may belong to a person in no organization (ADR-036).
-      'src/core/notifications/**',
-      // Every organization's expired files, in one hourly pass with no
-      // request (ADR-059); the rest of core/files goes through TenantDb.
-      'src/core/files/files-purge.service.ts',
-      // Every organization's licences, hourly, the same way (ADR-064).
-      'src/modules/product-licences/licence-reminders.service.ts',
-      // Every organization's reorder points, hourly, the same way (ADR-085).
-      'src/modules/stock/low-stock-notices.service.ts',
-      // Every organization's lent and borrowed records, hourly, the same
-      // way (ADR-099, R14).
-      'src/modules/loans/late-notices.service.ts',
-      // Every organization's kept facts, filled and compared hourly, the
-      // same way (ADR-095).
-      'src/modules/stock/code-facts-upkeep.service.ts',
-      // An invitation read and accepted by its link, before any
-      // organization is known; and every organization's ended ones, swept
-      // hourly (ADR-077). The rest of core/invitations goes through TenantDb.
-      'src/core/invitations/invitation-acceptance.service.ts',
-      'src/core/invitations/invitations-sweep.service.ts',
-      // An organization invitation read and accepted by its link, before
-      // the organization it starts exists (ADR-078).
-      'src/core/invitations/organization-invitation-acceptance.service.ts',
-    ],
+    ignores: TENANT_DB_EXEMPT,
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [TENANT_DB] }],
+    },
+  },
+  {
+    files: ['src/core/**/*.ts'],
+    ignores: [...TENANT_DB_EXEMPT, '**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            {
-              group: [
-                '**/database/database.module',
-                '**/database/database.tokens',
-              ],
-              importNames: ['UNSAFE_GLOBAL_DB', 'PG_POOL'],
-              message:
-                'Services must use TenantDb — it applies organization_id (ADR-003/ADR-009). ' +
-                'The files with no tenant to scope to are exempted in ' +
-                'eslint.config.mjs, each with its reason; anywhere else, ' +
-                'this is a scoping mistake.',
-            },
-          ],
-        },
+        { patterns: [TENANT_DB, CORE_NO_MODULE] },
       ],
+    },
+  },
+  {
+    // A file matches an inner array by matching all of it: in core, and
+    // exempt from the TenantDb rule.
+    files: TENANT_DB_EXEMPT.map((pattern) => ['src/core/**/*.ts', pattern]),
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [CORE_NO_MODULE] }],
     },
   },
 

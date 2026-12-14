@@ -7,6 +7,7 @@ import { ExportContributions } from './export-contributions';
 import { OrganizationExportService } from './organization-export.service';
 import { OrganizationController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
+import { PriceListChecks } from './price-list-checks';
 import { TimeZoneChanges } from './time-zone-changes';
 
 @Module({
@@ -20,10 +21,12 @@ import { TimeZoneChanges } from './time-zone-changes';
     OrganizationExportService,
     ExportContributions,
     TimeZoneChanges,
+    PriceListChecks,
   ],
   // Exported for invoicing, which adds its documents to the export
   // (ADR-071); and for stock, which fills its kept facts again after a
-  // change of time zone (ADR-095, E13).
-  exports: [ExportContributions, TimeZoneChanges],
+  // change of time zone (ADR-095, E13); and for price lists, which check
+  // a default sale list may be named (ADR-049, #730).
+  exports: [ExportContributions, TimeZoneChanges, PriceListChecks],
 })
 export class OrganizationsModule {}

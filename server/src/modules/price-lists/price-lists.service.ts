@@ -3,11 +3,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { Locale } from '../../common/locales';
 import { recordContext, recordPrevious } from '../../core/audit/audit-context';
+import { PriceListChecks } from '../../core/organizations/price-list-checks';
 import { isUniqueViolation } from '../../database/errors';
 import {
   priceListItems,
@@ -24,16 +26,25 @@ import type { ListPriceListsDto } from './dto/list-price-lists.dto';
 import type { PriceList, PriceListDetail } from './dto/price-list-response.dto';
 import type { SetPriceListItemDto } from './dto/set-price-list-item.dto';
 import type { UpdatePriceListDto } from './dto/update-price-list.dto';
+import { assertListAssignable } from './list-price';
 
 /**
  * Price lists and their items (ADR-049). Nothing here touches an order: a
  * list is read when a line is added, from the orders module, and never again.
  */
 @Injectable()
-export class PriceListsService {
+export class PriceListsService implements OnModuleInit {
   private readonly logger = new Logger(PriceListsService.name);
 
-  constructor(private readonly tenantDb: TenantDb) {}
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly priceListChecks: PriceListChecks,
+  ) {}
+
+  /** The organization's default sale list is checked here too (#730). */
+  onModuleInit(): void {
+    this.priceListChecks.register(assertListAssignable);
+  }
 
   /** Every list, with how many items each prices, for the list page. */
   list(query: ListPriceListsDto): Promise<PriceList[]> {
