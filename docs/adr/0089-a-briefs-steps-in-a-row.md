@@ -1386,3 +1386,367 @@ running `clamp(floor(750 / tests), 1, 5)` times; the second selection,
 the specs a pull request changes itself past 150 tests, went. The job's
 summary prints the tests × repeats, the runs on its shard and the
 minutes they took. That text stays as history.
+
+## Amendment (December 2026) — a commit refused until a verify passes, and a step that reads the clock
+
+Twice on ADR-099's branch a commit went in before its verify passed,
+each to be mended after
+([its as-built](0099-goods-with-another-party.md#how-it-was-built)).
+The rule was already written, in `.claude/agents/brief-step.md`: one
+honest retry, then stop. It was words, and words did not hold.
+
+The same branch's audit of the instruction files (`/doctor
+prompt-audit`, 10 December 2026) found one fault, mended on that
+branch, and flagged three things:
+
+- `CLAUDE.md`'s "Nothing is fixed until Bob chooses" reads wider than
+  its paragraph means, which is a review's findings;
+- its "Read first" stands over about 15,700 lines of docs;
+- two time limits, a step's 30 minutes and `/fix-issue`'s 20, ask a
+  session to stop with no clock to read.
+
+The maintainer chose one small pull request on `main` for the three
+(S38a, 10 December), with what ADR-099's branch and #882's taught the
+planning skill. The requirements were confirmed on 12 December 2026,
+before drafting, and each decision below chosen as recommended (Q1a to
+Q5a, then Ea).
+
+### Requirements, as confirmed
+
+Each names its step in the brief, and the as-built marks each met,
+changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | `CLAUDE.md`'s last line is narrowed: "No review finding is fixed until Bob chooses" | The line reads so, and forbids no fix a building step makes to its own work | 2 |
+| R2 | `CLAUDE.md`'s "Read first" becomes "Where to look": the handoff is the one read at a session's start, each other document named by the question it answers | The heading and the list are changed, and no file links to the old heading | 2 |
+| R3 | A step reads the clock when it starts and before its summary, judges its time limit by it and gives its minutes | `.claude/agents/brief-step.md` and `/fix-issue` say so; the loop's own timing is unchanged | 2 |
+| R4 | `scripts/verify.sh` notes how each run ended, in the working folder's own git folder, never committed: running, passed or failed, with its mode and time | Tests in `scripts/verify.test.mjs`: a pass, a failure and a run cut off; the full run's own call for the Linux browsers writes none | 4 |
+| R5 | A pre-commit hook in `scripts/hooks/` refuses a commit while that note says failed or running, and says what failed, when and what to run | A test of its own: refused after a failed verify, let through after a green one, and in a clone with no note | 4 |
+| R6 | The words follow wherever a session is told to commit: `brief-step.md`, `/review-step`, `/fix-issue`, `docs/engineering.md`'s Commits, and the set-up line in the README and the services runbook | Each names the hook, and none tells a session to pass it by | 4 |
+| R7 | `docs/engineering.md`, "The review step": the cloud review takes at most 500 files and 8,000 lines, so it reads the fixes' range, never the whole branch | The paragraph says so, as ADR-099's as-built records it | 2 |
+| R8 | The planning skill gains the 23 lines the two branches taught, each in the section that acts on it; `docs/engineering.md` takes those that are working agreements, and `evals.md` changes where a point changes | The pull request maps every line to its home; the skill's pack check and markdownlint pass | 3 |
+| R9 | The handoff is brought to the day: #888 merged, this branch, and what is still owed by hand | Its patch is in the first commit, every reference link it uses defined | 1 |
+| R10 | This amendment holds the check's decisions, as the branch's first commit, and its as-built last | The index's check passes, and the heading names no ADR | 1, 7 |
+| R11 | A rider, chosen after the playback (T1a): every job of CI has a time limit of its own | Each job in `.github/workflows/` has one, about twice its longest time in `main`'s last five green runs, and a test fails for a job without one | 5 |
+
+- **Assumptions:**
+  - A1: the hook is live on the maintainer's Mac and in the fix
+    runner's folder at the pull, since both read `scripts/hooks/`
+    already, for the pre-push hook; a cloud session's clone has
+    neither.
+  - A2: the pull request closes one issue, the rider's, which the
+    triage of 12 December files.
+- **Not included:**
+  - N1: the lines kept for `/triage`: the docs check and a reference
+    link with no definition, a unit test's request with no handler,
+    and a new seed each night for #882's generated test.
+  - N2: a hook that runs verify itself, anything a person sees in the
+    application, an API change and a migration. Two things left out
+    when this was first played back came in after it: the loop's one
+    more check before a run (Ea's third point) and CI's time limits
+    (R11).
+- **Checked before drafting,** in the clone of `main` at 5da7e3d3:
+  - **Fired, and taken here:** the three flags, and ADR-099's two
+    as-builts, each of which leaves a line for this pull request: the
+    check that refuses such a commit, and what a quiet Mac's line must
+    stop.
+  - **Not fired, and left:** this ADR's Deferred, "The loop's fixed
+    parts in a script", whose trigger is a run in which the loop gets
+    one of them wrong, and none has; ADR-088's Deferred, the prompts
+    run by a script; Open decisions and ADR-051's Watch, which name
+    neither verify, the hooks nor the instruction files.
+  - **The open issues of `docs` and `ops`** were not read before this
+    amendment was drafted, against the rule: the check's file is
+    written on the branch and read before step 4, and what it adds is
+    in the as-built.
+  - **Found while checking:** the loop already times each step from
+    outside, so R3 is the step's own clock; CI counts `scripts/` and
+    the settings file as code, so this pull request runs CI whole and
+    the full verify before its push; the fix runner loads the
+    project's settings, so a rule there reaches it; and Claude Code's
+    documentation says a rule on a Bash command stops the form a
+    session usually writes and is no wall.
+
+### Decision — verify notes how it ended (R4, E1)
+
+- `scripts/verify.sh` writes a note where `git rev-parse --git-path
+  verify-last` says: inside git's own folder, which is never
+  committed, and one for each working folder, the fix runner's
+  included.
+- When a run starts the note says `running`, with its mode, the time,
+  the commit and the run's process; when it ends, `passed` or
+  `failed`, written by one trap at the script's exit. So a step that
+  fails, a tree that `--docs` refuses and a run interrupted all read
+  `failed`.
+- It is written whole to a file beside it and renamed, so it is never
+  half written.
+- A usage error writes none, having verified nothing. The full run's
+  own call for the Linux browsers writes none: the run that called it
+  holds the note.
+
+### Decision — a commit is refused until a verify passes (R5, Q1a, E2)
+
+- A pre-commit hook beside the pre-push one, live wherever
+  `core.hooksPath` is `scripts/hooks`. It refuses the commit while the
+  note says `failed` or `running`, and says which mode, when, and what
+  to run. A note that says `running` whose process is gone reads as
+  cut off, and is refused the same.
+- With no note, as in a fresh clone or a cloud session's, the commit
+  goes through. A note the hook cannot read refuses, as the pre-push
+  hook refuses when its check cannot run.
+- Any verify that passes clears it. Which mode a commit needs stays
+  where it is written (`docs/engineering.md`, Commits), and `--docs`
+  already refuses a tree that holds more than docs.
+- It is a seat belt and not the gate. The gate is still the required
+  check on the pull request, "CI — all jobs"; what the hook keeps is
+  each commit building on its own.
+- Plain `sh` and git, no Node, and a blink: a hook that runs verify
+  itself would take minutes at every commit.
+
+### Decision — the way past it is the maintainer's (Q2a, E4)
+
+- `git commit --no-verify` passes any hook, by git's design. It stays,
+  for the maintainer by hand, as the way out when the hook itself is
+  at fault; `docs/engineering.md` says so beside the hook.
+- A session never uses it. `brief-step.md`, `/review-step` and
+  `/fix-issue` say so, and `.claude/settings.json` denies `git commit`
+  written with `--no-verify`, or with `-n` right after `commit`. The
+  fix runner reads the same rules.
+- Such a rule is no wall: `git -c core.hooksPath= commit` passes it.
+  The words, and CI on the pull request, stand behind it.
+- The rule reads a message's words as well, so a commit whose message
+  names the flag takes its message from a file, `git commit -F`.
+
+### Decision — the loop checks that the hooks are set (E3)
+
+- `/build-from-brief` refuses a run whose first step is Claude Code's
+  when `git config core.hooksPath` is not `scripts/hooks`, naming the
+  command that sets it: a sixth check beside its five. A new clone
+  cannot build without either hook.
+
+### Decision — a step reads the clock (R3)
+
+- A `brief-step` runs `TZ=America/Vancouver date '+%Y-%m-%d %H:%M'` and
+  `date +%s` before anything else and again before its summary. Its
+  stop rule counts from the first, and its summary's second line gives
+  the minutes between the two.
+- `/fix-issue` reads the clock at its step 6, where its 20 minutes
+  start, and again before it goes on past them.
+- The loop's own clock, in each heading of `summaries.md`, stays the
+  figure an as-built uses: it counts the subagent's start as well.
+
+### Decision — `CLAUDE.md` says what it means (R1, R2)
+
+- Its last line: "No review finding is fixed until Bob chooses".
+- "Read first" becomes "Where to look". A session that plans or picks
+  up work reads `docs/handoff.md`; a step of a brief reads what its
+  brief names, and a review what it reviews; every other document is
+  named by the question it answers, and read when the task touches
+  it.
+
+### Decision — with it, every job of CI has a time limit (R11, T1a)
+
+- Nine jobs across the workflows have no time limit of their own, CI's
+  Server and Client jobs among them, so only GitHub's six hours would
+  end one that hangs, and on `main` a later run waits behind one under
+  way.
+- On 12 December `main`'s run after #885 looked stuck for a while. It
+  was not: its Server job took 28 minutes 42 seconds, against 24
+  minutes 50 after #883. Nothing would have ended it had it been.
+- Every job in `.github/workflows/` gets `timeout-minutes`: about
+  twice its longest time in `main`'s last five green runs, rounded up
+  to five minutes and never under ten. A job that has one keeps it.
+- A test in `scripts/` reads the workflows and fails for a job without
+  one, so a new job cannot come without it. The two workflows that run
+  Claude are left out, by name and with the reason: a pull request
+  that changes the review's own workflow gets no review.
+- It rides here as the working agreements have a `when-touched` issue
+  ride: the triage of 12 December filed it for `ops`, which this pull
+  request touches.
+
+### Decision — the reviews, by what can break (Q4a)
+
+- `/doctor prompt-audit`, typed by the maintainer, which shows the
+  three flags gone and no new one; `/simplify` and `/code-review` on
+  the check's files and the rider's. No walkthrough panel, since nothing a person sees
+  changes, and no `/production-readiness`, since nothing deployed
+  changes.
+- A second review only when a fix touches `scripts/verify.sh` or the
+  hook; the pull request says which it was.
+
+### Considered and not done
+
+- **A line in the skills alone** (Q1c): the rule was words already.
+- **The hook running verify itself:** minutes at every commit, where
+  the commit before it has just run one.
+- **A hook manager,** husky or lefthook: the repository has no package
+  at its root, and git's own `core.hooksPath` is already set for the
+  pre-push hook.
+- **The note in the working tree or in `tmp/`:** a file to ignore and
+  to clean, where git's folder is already apart for each working
+  folder.
+
+### Deferred — each with what brings it in
+
+- **A commit let through only by a green verify of exactly its files**
+  (Q1b). It would refuse a commit of part of the changes, which
+  staging by path makes every day. Trigger: a commit that goes in with
+  no verify run at all.
+- **The same note read before a push.** Trigger: a push that follows a
+  failed full verify.
+- **A hook that reads each command's words,** as the fix runner's does
+  for a merge. Trigger: a session that passes the commit hook in a
+  form the two rules do not match.
+
+### Consequences
+
+- **Scripts:** `scripts/verify.sh` and its test; a new hook in
+  `scripts/hooks/`, with a test of its own; a test that every job of
+  a workflow has a time limit.
+- **Workflows:** a time limit on each job that has none, in `ci.yml`,
+  `docs.yml`, `authors.yml` and `flake-hunt.yml`.
+- **Instructions:** `CLAUDE.md`, `.claude/agents/brief-step.md`, the
+  skills `/build-from-brief`, `/review-step` and `/fix-issue`, and
+  `.claude/settings.json`.
+- **Docs:** `docs/engineering.md` (Commits, the review step with the
+  cloud review's limits, a quiet Mac's line, and the lessons that are
+  working agreements); the set-up line in the README and
+  `docs/runbooks/services.md`; the planning skill, its reference files
+  and `evals.md`; the handoff.
+- No API change, no migration, no seed and nothing a person sees in
+  the application, so no manual check: that list is the application's,
+  and the hook's proof is its test.
+- After the merge: the planning skill packed from `main` and uploaded,
+  and the prompts of `evals.md` walked that cover the sections
+  changed.
+- Built on `prompt-audit-and-commit-check`, in this order: this
+  amendment, with the handoff; the audit's flags, the clock and the
+  cloud review's limits; the planning skill's lessons; the check; the
+  jobs' time limits; the reviews; the as-built.
+
+## Amendment (December 2026) — as built (#895)
+
+Built on `prompt-audit-and-commit-check` on 12 and 13 December 2026,
+from `main` at 5da7e3d3: 15 commits and this one. Three were the
+chat's, by patch: the amendment above with the handoff, the audit's
+flags with the clock, and the planning skill's lessons. Then the check
+in two (b55fe101, 04901a31), the riders in two (d4073454, 77119287),
+and eight fixes from the reviews. Every commit after the hook was
+written passed through it, each on the note its verify had just left.
+
+### Requirements, as built
+
+| R | Result |
+| --- | --- |
+| R1 | Met |
+| R2 | Met, with one line more: a step of a brief reads what its brief names, and a review what it reviews, since the handoff is about 2,400 lines |
+| R3 | Met: a step's summary has a second line, `Minutes:` |
+| R4 | Met, with three tests more than asked: a run cut off by INT, TERM or HUP leaves `failed` |
+| R5 | Met |
+| R6 | Met, and changed by the reviews: `/fix-issue` says when it stops, and a message that names the flag comes from a file |
+| R7 | Met |
+| R8 | Met: 16 of the 23 lessons are in the skill's own sections, 7 in its reference files; the pull request lists each with its home |
+| R9 | Met |
+| R10 | Met |
+| R11 | Met, and wider: ten jobs, `claude.yml`'s among them |
+
+### Where building differed from the decisions
+
+- **Only the review's own workflow is left without a time limit,**
+  where the decision left out both workflows that run Claude. Its
+  reason held for one: a pull request that changes
+  `claude-code-review.yml` gets no review, and one that changes
+  `claude.yml` still does (the reviews' finding 3, S2a).
+- **A job that runs only on pull requests is measured there:**
+  "Against main" and "authors" had no run on `main`, and take their
+  ten minutes from their last five green pull-request runs (L1a). A
+  job with no green run at all gets 30: `claude.yml`'s, every run of
+  which skipped it. `docs/engineering.md`'s bullet now says all of
+  this; as first written it gave `main`'s runs alone.
+- **A second rider,** #891: a reference link written as a shortcut and
+  never defined is refused by markdownlint's own rule, turned on in
+  its settings. The check before step 4 found it fired, `when-touched`
+  in `docs`, and one line of the manual checks was its only match
+  (K1a).
+- **`/fix-issue`'s stop** (finding 1, S1a). Its stop rule commits what
+  stands, which the hook refuses after a failed verify. So where the
+  hook is set such a stop commits nothing: the work stays in the
+  folder, which the fix runner already reports as unfinished, with its
+  resume line. A cloud session has no hook and would lose the work, so
+  there the commit stands, its subject beginning "Unfinished:".
+- **A message that names the flag comes from a file** (finding 2): the
+  first deny rule reads a message's words. The amendment said so; the
+  two places a session reads for how to commit did not.
+- **The time limits' reason** was corrected before the first commit:
+  the run of 12 December was slow, not stuck.
+
+### What building settled
+
+- **The note:** lines of `key=value`, in this order: `status`, `mode`,
+  `started`, `ended`, `commit`, `pid`. `ended` is left out while a run
+  is under way.
+- **The hook's words:** three lines, what happened, what to run, and
+  where the rule is. It gives the time the run ended, or started when
+  it never ended, and names no way past itself. A mode it does not
+  know, on a note that has not passed, reads as a note it cannot read.
+- **The signals:** INT, TERM and HUP each have a trap that leads to
+  the exit's. With the three taken out the three signal tests fail.
+- **The deny rules, tried on 13 December** in a session started after
+  they were added, in a throwaway repository: `git commit --no-verify`
+  and `git commit -n` were each refused before they ran.
+- **The hook under `dash`,** by hand, against seven notes: each as its
+  tests expect.
+
+### Checked before step 4
+
+The open issues of `docs` and `ops`, 29 of them and 11 read whole,
+from the check's file, after the amendment was drafted.
+
+- **Fired, and taken here:** #889 and #891, the two riders.
+- **Fired, and left:** #769's last box, the services runbook's
+  "Checked on" date. Step 4 changed one line of that file, and a new
+  date wants every row checked, which the handover's list of accounts
+  does.
+- **Not fired, and left:** #753, #467, #292, #645, #253, #226, #197
+  and #802.
+
+### The reviews
+
+- **The audit of the instruction files:** the three flags of 10
+  December are gone, and it found no new one of their kind.
+- **`/simplify` and `/code-review`:** 12 findings. Seven were fixed,
+  each its own commit. An eighth commit, which the maintainer asked
+  for, changed what finding 11 would have kept, the 30 minutes on the
+  two jobs that run only on pull requests; finding 12's 125 minutes
+  stay.
+- **Three were left,** in #894 with two small things step 4 found:
+  a process number used again, which makes the hook say "still
+  running" where the run was cut off; whether the TERM and HUP traps
+  are needed, on which a reviewer's reading and the tests disagree;
+  and a flag `verify.sh` could drop. None lets a commit through that
+  should be refused.
+- **No second review:** no fix touched `scripts/verify.sh` or the
+  hook.
+- **The full verify,** on 13 December on 9367f4b0: passed in 38
+  minutes, no test flaky, none stopped at the start screen.
+
+### Known limits
+
+- A commit made with no verify run at all still goes through: the
+  hook reads the last note, whatever tree it was for (Deferred, Q1b).
+- The hook is there only where `core.hooksPath` is set. The loop now
+  refuses to start without it; a commit by hand in a new clone has
+  none until its one command is run.
+- The two deny rules stop the two usual forms, and no other.
+
+### Deferred — added by the build
+
+- **#894's five boxes.** Trigger: the next change to
+  `scripts/verify.sh` or to the hook.
+
+### Time
+
+On Opus, by the loop's clock: step 4 took 13 minutes and step 5 took
+12, against 40 and 30 guessed; the reviews' findings 10; the fixes 19;
+the last prompt about 50, the full verify 38 of them.

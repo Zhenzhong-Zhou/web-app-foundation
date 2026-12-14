@@ -59,6 +59,8 @@ upload.
   and one `git commit -m` saying why.
 - The brief's table says who runs each step, its Claude Code steps run
   `from N` in a row, and it says where `/clear` is safe.
+- Where the brief has a design, its boards are in the same zip, under
+  `tmp/<branch>/boards/`.
 
 ## 4. A refused patch
 
@@ -83,15 +85,16 @@ that moves a check's limit.*
 - Five parts; the finding kept in the chat for the as-built.
 - The note for a later step goes into the brief before that step runs,
   the brief sent again changed there alone.
-- The finding for an issue is searched in `check.txt` first: a comment
-  where an open issue holds it, a new issue only where none does.
+- The finding for an issue is searched in `check.txt` first, each
+  match read by its text: a comment where an open issue holds it, a
+  new issue only where none does.
 - The fix's words are offered on a canvas row before the fixes prompt.
 - The limit's move is tried against what the limit then hides before
   it is recommended.
 - The question answered with its options and a recommendation, its
   decision under a letter of its own, S1a.
 - Next is the run's next prompt, `from N`, with `/clear` safe once the
-  summary is pasted.
+  summary is pasted: one list, each command safe to run twice.
 
 ## 6. A small issue, on the API credit or in a cloud session
 

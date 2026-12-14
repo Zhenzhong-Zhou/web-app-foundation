@@ -19,12 +19,15 @@ same in a cloud session and in Claude Code on the Mac.
   merge, label, close or comment: those are the maintainer's, each given
   to him as a command in the report.
 - **One issue, the smallest change that fixes it.** Past about 20
-  minutes on the fix itself, counted from step 6, since the setup before
-  it can take as long in a cloud session; or more files than the issue
+  minutes on the fix itself, counted from step 6 by the clock, since
+  the setup before it can take as long in a cloud session and a session
+  cannot feel time pass: `date +%s` when step 6 starts, and again
+  after each long command; or more files than the issue
   names, with their tests, `docs/manual-checks.md`, the three catalogues
   and its area's `docs/rules/` file: stop. What is done
   is committed and pushed on its branch, with no pull request, since a
-  cloud session's files are gone when it ends; the report says what is
+  cloud session's files are gone when it ends, unless its last verify
+  did not pass (section 7, the hook's bullet); the report says what is
   left, and the maintainer says whether the pull request opens.
 - **Each stop in steps 1 to 4 ends the run with nothing committed,** its
   reason in the last line.
@@ -147,6 +150,14 @@ the client's tests fail; then `npm ci` in `server/` and `client/`.
   (`git commit --author=...`), the session as committer: a subject
   ending `(#<N>)`, a blank line, then why. Then
   `scripts/check-authors.sh origin/main..HEAD`.
+- **A commit the pre-commit hook refuses** means the last verify did not
+  pass: one honest retry of what failed, then the stop rule. Where the
+  hook is set, a stop after a verify that did not pass commits nothing:
+  the work stays in the folder, which the fix runner reports as
+  `UNFINISHED` with its resume line, and the report says so. A cloud
+  session's clone has no hook, so there the stop rule's commit stands as
+  written, its subject beginning "Unfinished:" and its message saying
+  the verify failed. Never `git commit --no-verify`.
 - **The push,** then `git ls-remote origin <branch>`: the clone tracks
   only `main`, so its own "unpushed commits" warning can be false.
 - **The pull request,** `gh pr create`, with no label:

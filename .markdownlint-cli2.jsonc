@@ -9,7 +9,11 @@
     "MD013": false,
     // A heading may repeat under different parents: an ADR's amendment has
     // its own Considered and not done and Consequences beside the ADR's.
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+    // A reference written as a shortcut is checked as the other forms are:
+    // left out by default, [#797] used and never defined reached main as
+    // plain text in brackets (#891). Brackets meant as text go in code.
+    "MD052": { "shortcut_syntax": true }
   },
   "globs": ["**/*.md"],
   "ignores": [

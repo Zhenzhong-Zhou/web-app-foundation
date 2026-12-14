@@ -34,6 +34,10 @@ jobs:
     # Main only: run by hand on another branch, it skips.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    # Ends a stalled job: 16 to 28 min in main's last five green runs,
+    # weekly (13 December 2026); the rule: docs/engineering.md, "Pull
+    # requests" (#889).
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: client
@@ -86,6 +90,10 @@ jobs:
     name: Server — end-to-end suite, three runs
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    # Ends a stalled job: 17 to 60 min in main's last five green runs,
+    # weekly (13 December 2026); the rule: docs/engineering.md, "Pull
+    # requests" (#889).
+    timeout-minutes: 125
     defaults:
       run:
         working-directory: server

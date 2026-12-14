@@ -30,12 +30,25 @@
   or it comes back with the next edit of its lines.
 - **No screenshot with a password field unmasked** (2 December 2026):
   one showed a real password, which was changed the next day.
+- **The merge reads "Performance, plans" on the last push** (11
+  December 2026): a push to a pull request cancels that check's run
+  under way, by the workflow's own concurrency group, so an earlier
+  green says nothing of the last commit.
 - **When GitHub loses events** (2 December 2026, its Webhooks and
   Actions incident): a line that watches a pull request's checks and
   then merges is run only once the CI checks are listed; a pull request
   whose events were lost is closed and reopened; a merge refused with
   every required check green is cleared by a new commit; and code
   scanning's result is not a required check and cannot be run again.
+- **Every job of a workflow has a time limit of its own** (12 December
+  2026): twice its longest time in its last five green runs, rounded up
+  to five minutes and never under ten. The runs are `main`'s, or a
+  pull request's for a job that runs only there, and a job with no
+  green run to measure gets 30. `scripts/workflow-timeouts.test.mjs`
+  fails for a job without one; only the review's own workflow is left
+  out, since a pull request that changes it gets no review. Without a
+  limit only GitHub's six hours ends a job that hangs, and on `main` a
+  later run waits behind one under way.
 
 ## Issues and labels
 
@@ -88,7 +101,9 @@
   is filed, the open issues are searched, and a finding one of them
   already holds becomes a comment there (7 December 2026): about twenty
   proposed from #818's reviews became thirteen comments and five
-  issues.
+  issues. Each match is read by its text, not by its title (12
+  December 2026): #886 was filed, then closed as a duplicate of
+  #797's item 19.
 - **After a feature pull request merges, `/triage` reads the areas it
   touched** (6 November 2026): an issue the pull request made obsolete is
   closed `not planned`, naming it; one it did in part gets a comment
@@ -220,8 +235,9 @@ steps; this section stays the rule.
   step up to the next stop with its model and its minutes, and starts
   without a question; `plan` prints the whole brief's and runs nothing.
   It refuses to start, naming why, when the branch, the tree, Claude
-  Code's version, a variable that can put every step on one model, or
-  Docker is not as the run needs. A Sonnet or Haiku step that fails on
+  Code's version, a variable that can put every step on one model,
+  Docker, or the hooks, set by `core.hooksPath`, are not as the run
+  needs. A Sonnet or Haiku step that fails on
   its own code, or meets work above its model, runs again on Opus, once
   a run, its first attempt saved as `step-N-<model>.diff` beside the
   brief. Each step leaves two summaries: the full one in `summaries.md`,
@@ -253,7 +269,21 @@ steps; this section stays the rule.
   The Mac is on power, and an editor's own Playwright server is stopped
   with the rest (7 December 2026): step 16 of #818's branch stopped
   twice at this check, then ran with Chrome open and idle, which each
-  of its figures says.
+  of its figures says. The dev server is stopped by its watcher, not
+  only by what listens on its port: the watcher starts the server
+  again at the next change. The editor's Playwright extension is
+  turned off for the workspace until the last prompt's push, since it
+  starts its test server again. And the line waits in a loop for the
+  load, which sits near 3 on this Mac with nothing of the repository's
+  running, where one sample of `top` that shows 0% proves nothing (11
+  December 2026: two steps of #882's branch stopped at this check).
+  The line that marks the Mac quiet, its parts as run that day:
+
+  ```bash
+  { pkill -INT -f 'nest start --watch' || true; } && sleep 5 && { lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill 2>/dev/null || true; } && { pkill -f 'playwright.*test-server' || true; } && sleep 3 && { lsof -nP -iTCP:3000 -sTCP:LISTEN || echo 'OK: nothing on 3000'; } && { lsof -nP -iTCP:5173 -sTCP:LISTEN || echo 'OK: nothing on 5173'; } && { pgrep -fl 'nest start --watch' || echo 'OK: no dev server watching'; } && { pgrep -fl 'playwright.*test-server' || echo 'OK: no Playwright test server'; } && echo 'Waiting for the load to fall under 3...' && for i in $(seq 1 20); do sysctl -n vm.loadavg | awk '{exit !($2 < 3)}' && break; sleep 30; done && uptime
+  ```
+
+  It is quiet at four `OK:` lines and a first load figure under 3.
 - **The Linux browsers' part of the full verify runs on a Mac left
   alone** (24 November 2026): a server compiling or a browser open beside
   it times WebKit's pages out (#643). They run on the built client, as
@@ -494,7 +524,9 @@ steps; this section stays the rule.
   one list a reply, never spread over several (24 November 2026), and
   says so when it replaces an earlier reply's (25 November 2026): it
   begins "Follow this list only; my earlier Next lists are done." (27
-  November 2026). A decision a step's stop asks takes a letter of its
+  November 2026). Each of its commands is safe to run twice (12
+  December 2026): three lists that overlapped left it unclear which
+  had run. A decision a step's stop asks takes a letter of its
   own, S1b, never the playback's numbers again (27 November 2026).
   After any new migration, the reply reminds Bob to run
   `npm run migrate:all`.
@@ -552,7 +584,10 @@ Model column, which the chat sets when it plans, from this table:
   time-and-cost table, and this one changes where they disagree. A
   step's minutes are the heading's, the loop's clock, never the step's
   own guess in its summary, which was wrong four times on ADR-095's
-  branch (29 November 2026).
+  branch (29 November 2026). A step reads the clock itself since
+  December 2026, for its stop rule and its summary's `Minutes:` line
+  (ADR-089's amendment); the heading stays the figure an as-built
+  uses.
 
 ### The review step
 
@@ -615,6 +650,11 @@ twice, then a second review and a last prompt:
    repository's own `/code-review` replaces Claude Code's, so
    `/code-review ultra` runs it and not the cloud review; that is
    `claude ultrareview`, from a terminal, a free run while any are left.
+   The cloud review takes at most 500 files and 8,000 lines (10
+   December 2026, ADR-099's branch), so it reads the fixes' range,
+   never the whole branch, in a throwaway worktree, the generated
+   files (`server/openapi.json` and `client/src/api/`) left out of
+   what it reads.
 4. **The last prompt,** a plain prompt the chat writes: each fix Bob
    chose from the second review, its own commit. Then
    `scripts/verify.sh` in full, the push and the PR, whose description
@@ -812,7 +852,9 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
 - Each commit must build on its own. When a fix is already broken on `main`,
   it goes first.
 - Messages explain the why, as one `-m` with a subject, a blank line and
-  wrapped paragraphs.
+  wrapped paragraphs. A message that names `--no-verify` comes from a
+  file, `git commit -F`, since the settings refuse the flag wherever a
+  command holds it.
 - **No closing word before an issue's number** (3 November 2026): a
   commit's message never puts close, fix or resolve, in any form, right
   before `#N` unless that commit fixes it, since GitHub closes the issue
@@ -869,6 +911,17 @@ and right, until the hourly fill, or `npm run code-facts:fill` in
   Help guides included, which `client/src/help/guides.test.ts` checks,
   and so is `docs/tables/`, which `npm run diagrams -- --check` checks. The full verify still runs
   before each push.
+- **A commit is refused until a verify passes** (12 December 2026,
+  ADR-089's amendment): `scripts/verify.sh` notes how each run ended, in
+  the working folder's own git folder, and `scripts/hooks/pre-commit`,
+  set with the pre-push hook by `core.hooksPath`, refuses a commit while
+  the note says failed, still running or cut off. Any verify that passes
+  clears it. Twice on ADR-099's branch a commit went in before its verify
+  passed. The hook is a seat belt; the gate is still CI on the pull
+  request. When the hook itself is at fault, the way out is the
+  maintainer's, by hand: `git commit --no-verify`, then an issue for the
+  hook. A session never passes it, and `.claude/settings.json` denies the
+  usual forms.
 
 ## Moving code
 

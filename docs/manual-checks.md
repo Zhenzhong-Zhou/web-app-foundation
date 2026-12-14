@@ -2273,7 +2273,7 @@ folder by folder; these check what is already in place.
   pseudo-language. With `npm run dev`, the sign-in page's and the account
   menu's language picker offer en-XA last, by its tag. Choosing it turns
   every screen into longer, accented English, each text bracketed, as
-  [Šíğñ íñ one], on the same page: a word in plain English is one the
+  `[Šíğñ íñ one]`, on the same page: a word in plain English is one the
   catalogue lacks, and a text missing a bracket is cut by its box. A
   server message, such as a wrong password's refusal, stays plain
   English; signed in, the account is saved as English, and en-XA stays on

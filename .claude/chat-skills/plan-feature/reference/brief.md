@@ -34,18 +34,26 @@ repeat; a brief holds only its decisions and its steps.
    step not Claude Code's, so a restart or a pull by hand is a step of
    Bob's.
    - Each step names the requirements it meets, from the ADR's
-     "Requirements, as confirmed", and each requirement has a step.
+     "Requirements, as confirmed", and each requirement has a step. So
+     has every way in the ADR names: ADR-099's "from a lot" was in
+     none.
    - Each row of a feature's interaction table is a browser test, in a
      step on Opus.
    - Dependencies first, and again before the reviews. A day a package
      comes of age is given in UTC, the registry's clock: "from 30
      November" was a day early on the evening of the 28th in Vancouver.
-   - An inventory first for a change across many screens.
+   - An inventory first for a change across many screens; it searches
+     `check.txt` again for each file it lists.
+   - A server step that adds routes runs the coverage specs,
+     `server/test/permission-coverage.e2e-spec.ts` and
+     `server/test/audit-coverage.e2e-spec.ts`.
    - A list of words made for a person to read marks with …… where a
      page's sentences are skipped, never two sentences side by side as
      if they met: #858's list joined two, and a reviewer was told to
      keep a word in every sentence.
-   - The seeds where a feature adds a table or a screen.
+   - The seeds where a feature adds a table or a screen. A feature
+     that adds tables has a step of Bob's for the large seed, about
+     three hours, before its timed step.
    - A timed step says what must be quiet and names two controls, reads
      the branch does not touch; `main` comes in before the first of
      them, and a fix runner's run is not started beside one. A guard on
@@ -54,6 +62,10 @@ repeat; a brief holds only its decisions and its steps.
    - A rule for what a step may leave is written for the cost's shape,
      not for one cause: "a part that reads codes it was not given"
      missed a cost that grew with the square of a code's lots.
+   - Before the reviews, a step runs the whole server suite and the
+     whole browser suite on one browser, not the feature's specs
+     alone: nine browser tests outside ADR-099's own specs had stood
+     red since earlier steps.
    - The reviews, run by `/review-step tmp/<branch>/brief.md <N>`, in two
      prompts: the findings, numbered, to `tmp/<branch>/review.md` with
      nothing fixed; then the same command with the fixes Bob chose after

@@ -67,5 +67,5 @@ Panivo's own is deferred to the first customers (ADR-082).
   cannot start on macOS: `scripts/verify.sh` in full runs the
   accessibility spec in Firefox from it, and conventions.md's "Firefox on
   such a Mac" gives the commands for a run by hand.
-- **The pre-push hook** comes from `scripts/hooks/`, set once per clone by
-  `git config core.hooksPath scripts/hooks`.
+- **The pre-push and pre-commit hooks** come from `scripts/hooks/`, set
+  once per clone by `git config core.hooksPath scripts/hooks`.

@@ -4,11 +4,15 @@ Guidance for Claude working in this repository, in a session or as the
 GitHub reviewer. Short on purpose: the detail lives in the documents
 below, and this file says where.
 
-## Read first
+## Where to look
+
+A session that plans or picks up work reads `docs/handoff.md` first:
+where the work stands and what is next. A step of a brief reads what
+its brief names, and a review what it reviews. The rest is read when
+the task touches it:
 
 - `docs/README.md`: Start here, the system on one page and which
   document answers which question.
-- `docs/handoff.md`: where the work stands and what is next.
 - `docs/engineering.md`: the working agreements.
 - `docs/adr/`: the ADRs, one file each (index: `docs/adr/README.md`), why things are as they are. Read the
   relevant ones before changing anything structural.
@@ -162,4 +166,5 @@ Andrej Karpathy's observations on LLM coding pitfalls
 Every feature branch ends with its review step, run by `/review-step`:
 which reviews, in what order, and how their findings are chosen is
 [`docs/engineering.md`, The review step](docs/engineering.md#the-review-step).
-Nothing is fixed until Bob chooses; each fix chosen is its own commit.
+No review finding is fixed until Bob chooses; each fix chosen is its own
+commit.

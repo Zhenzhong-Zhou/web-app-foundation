@@ -65,6 +65,10 @@ jobs:
   changes:
     name: Changes — code or docs only
     runs-on: ubuntu-24.04
+    # Ends a stalled job: at most 4 s in main's last five green runs, so the
+    # least a job gets (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
+    timeout-minutes: 10
     outputs:
       code: ${{ steps.files.outputs.code }}
     steps:
@@ -104,6 +108,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Ends a stalled job: 6 to 9 min in main's last five green runs, nightly
+    # and pushed (13 December 2026); the rule: docs/engineering.md, "Pull
+    # requests" (#889).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -177,6 +185,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Ends a stalled job: 17 to 29 min in main's last five green runs,
+    # nightly and pushed (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
+    timeout-minutes: 60
 
     services:
       postgres:
@@ -405,6 +417,10 @@ jobs:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Ends a stalled job: 13 to 23 s in its last five green pull-request
+    # runs, so the least a job gets (13 December 2026); the rule:
+    # docs/engineering.md, "Pull requests" (#889).
+    timeout-minutes: 10
     steps:
       # A pull request checks out its merge into main. The merge's first
       # parent, HEAD^1, is main as the change merges into it, which both
@@ -437,9 +453,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # A shard takes 5 to 8 minutes with every browser. This ends one that
-    # stalls long before GitHub's default of 6 hours, with room for Install
-    # browsers' three tries and a pull request's burn-in.
+    # A shard takes 13 to 19 minutes with every browser, in main's last five
+    # green runs (13 December 2026). This ends one that stalls long before
+    # GitHub's default of 6 hours, with room for Install browsers' three
+    # tries and a pull request's burn-in.
     timeout-minutes: 60
     strategy:
       # One shard failing must not cancel the others: their failures are
@@ -712,6 +729,10 @@ jobs:
     needs: [changes, client, server, against-main, browser]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
+    # Ends a stalled job: at most 5 s in main's last five green runs, so the
+    # least a job gets (13 December 2026); the rule: docs/engineering.md,
+    # "Pull requests" (#889).
+    timeout-minutes: 10
     steps:
       - name: No job failed or was cancelled
         env:

@@ -64,6 +64,12 @@ before either is played back. ADR-098's replacement met a purchase
 line's check only when its ADR was written, and Send back sat beside
 a return authorization's "Send back to" until the boards were drawn.
 
+**A requirement that adds a link to the rail counts the rail's room:**
+the open rail holds 22 links at 1440 × 900, which
+`client/src/layout/side-nav.test.tsx` holds until one Settings page
+(#513). ADR-099's link passed on the Mac under its own product name
+and failed CI's burn-in under the default one.
+
 **Then the check,** as `docs/engineering.md`, "Process", asks, before
 anything is drafted. For each area the change touches, by its name in
 `AREAS`
@@ -96,6 +102,9 @@ anything is drafted. For each area the change touches, by its name in
 - any open issue, in whatever area, whose text names this branch or its
   ADR as its trigger: `check.txt` is searched for both. #654 named
   ADR-094's branch, lay outside its areas, and was missed there.
+- a check too large to read whole is read by the files the branch
+  changes, each searched in `check.txt`; the brief's inventory step
+  searches it again for each file it lists.
 
 Write it as the ADRs' Context does, under "Checked before drafting":
 **Fired, and taken here**; **Not fired, and left**; **Found while
@@ -122,6 +131,11 @@ checking**. Each item names its issue or ADR.
   (#687), a skill's own checks before saying what a run refuses, a
   workflow before proposing a check it already makes (#721's deploy),
   and the docs an issue's text names before that text is sent.
+- A database's state is read before a script is written for it, by a
+  command Bob runs: a timing script for #882 assumed a volume database
+  still before migration 0106, and none was.
+- A rule copied from another feature is checked for the limits that do
+  not fit the new one, before it is recommended.
 
 ## 3. The ADR, as the branch's first commit
 
@@ -151,6 +165,14 @@ checking**. Each item names its issue or ADR.
   the chat's. A changed design is a new row of boards,
   titled with its version, never drawn over the old one: every earlier
   version stays as the design's history.
+- Before a design is drawn for a screen with a shared shape, the file
+  that holds the shape is read, as Home's tiles are kinds in
+  `client/src/home/home-cards.ts`. A control another screen already
+  has is drawn from that one: ADR-099's picker of places for goods
+  leaving was settled, after two walks, as a sale's Ship from already
+  was.
+- A piece that may drop, when it has a screen, is drawn and given its
+  row of the interaction table like any other.
 - A design drawn and not built is named in the handoff's "Where things
   stand", each row with the branch it waits for: the pick list was
   expected built, having been drawn.
@@ -171,7 +193,10 @@ person (ADR-089). The Model column is set from the table in
 on the clone at the session's start (section 0). A step above its model
 stops and runs again on Opus, so a doubtful step is given `opus`. The
 reviews are the row `Claude Code, main session`, run by `/review-step`,
-never by the loop. Sent once, whole. Changed only when an answer
+never by the loop. Sent once, whole, and with it, in the same message,
+the canvas's boards as files in `tmp/<branch>/boards/`, with a words
+file where a row adds words: a build step cannot open the canvas.
+Changed only when an answer
 changes a step not yet run; what building settles stays in the chat for
 the as-built. Its time guesses come from the last branch's
 `summaries.md`, step by step where the work is alike, and say so:
@@ -192,7 +217,10 @@ gets:
   stop, once its summary is pasted; never while a run goes on.
 - A question a step hands back: the options, one recommended, and the
   exact text to type; its decision takes a letter of its own, S1a,
-  never the playback's numbers again.
+  never the playback's numbers again. A second branch that amends the
+  same ADR takes letters the first did not use: #882's S1a to S7a sit
+  beside #883's in ADR-099, and its as-built has to say whose they
+  are.
 - Before a review's finding is recommended, what the building step's
   summary said of it is read: #721's finding 4 had been tried in its
   step 8.
@@ -203,7 +231,9 @@ gets:
   branch Bob has pushed, at the commit he names.
 - Nothing is asked of Bob's Mac while a step or a check that needs it
   quiet runs there: a timed step, or the Linux browsers' part of the
-  full verify.
+  full verify. During the reviews the reason is the dev database,
+  which the pictures and the walkthrough read, not the ports: the
+  browser tests use 3100 and 5273, the pictures 3200 and 5373.
 - One writer in a folder at a time: nothing is applied or committed in
   a folder while a Claude Code session works there, a patch from the
   chat included.
@@ -212,11 +242,19 @@ gets:
   renumbered. A run from an earlier step takes it where its row sits,
   so what is meant for it goes into the brief first, or it is run
   alone by its number before that run.
-- A brief is replaced between runs only, never while one goes on.
+- A brief is replaced between runs only, never while one goes on. So a
+  finding a step leaves while the review step already runs goes into
+  the fixes prompt's text, and a reply that promises a new brief gives
+  no run command before it.
 - A line of commands for Bob joins every part with `&&`, so a failed
   check stops what follows.
 - Before a run that will reach a timed step, the reply says what to
-  close and gives the line that marks the Mac quiet.
+  close and gives the line that marks the Mac quiet, as
+  `docs/engineering.md`'s "A timed step runs on a quiet Mac" has it:
+  it stops the dev server's watcher, not only what listens on its
+  port, and waits in a loop for the load. The editor's Playwright
+  extension is off for the workspace from then until the last prompt's
+  push.
 - A fix made after the reviews is read on the pushed branch before the
   as-built is written.
 - What a stop leaves for a later step goes into the brief before that
@@ -224,7 +262,8 @@ gets:
   2026).
 - Before a review's findings are filed, the open issues in `check.txt`
   are searched, as `docs/engineering.md`'s "Issues and labels" asks of
-  every filing.
+  every filing, each match read by its text, not by its title: #886
+  was filed, then closed as a duplicate of #797's item 19.
 - The words of a fix a person will see are settled on a canvas row
   before the fixes prompt (7 December 2026).
 - Before the chat refuses a reviewer's change to a line of a guide, it
@@ -265,6 +304,11 @@ gets:
 - Pictures are dragged each into its table cell, never into the text.
   The chat cannot see GitHub's pictures, so it asks which block is
   Before where the links do not say.
+- The merge reads "Performance, plans" on the pull request's last
+  push: a push cancels that check's running run, so an earlier green
+  says nothing of the last commit.
+- A known miss at large is given its day in the handoff's Dates: the
+  weekly Performance run seeds the small volume and cannot raise it.
 - A read-only check on the live database before a merge lists the rows
   it counts, each with what decides whether it is right (for a late
   cost, whether stock had left before it), not the counts alone.

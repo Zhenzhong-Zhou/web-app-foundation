@@ -77,6 +77,10 @@ why and running nothing, when any of these holds:
 5. **Docker not running,** `docker info` failing, unless every step in
    the run (step N alone, or those in the plan) verifies with `--docs`
    or not at all, as its text and the brief's rules say.
+6. **The hooks not set:** `git config core.hooksPath` prints other than
+   `scripts/hooks`; name the command, `git config core.hooksPath
+   scripts/hooks`, which sets the pre-push and the pre-commit hook for
+   this clone.
 
 ## 5. Before each step, in this order
 

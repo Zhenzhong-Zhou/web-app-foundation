@@ -20,6 +20,11 @@
  * holds the lock. The script runs through /bin/bash, the
  * Mac's 3.2 where the tests run on a Mac, so anything newer than 3.2 fails
  * here.
+ *
+ * The note of how a run ended, which the pre-commit hook reads (ADR-089's
+ * amendment of December 2026), is read where the script writes it, in the
+ * temporary repository's git folder; a stand-in that copies it while the
+ * run goes on shows what it said then.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -110,7 +115,7 @@ function put(root, files) {
  * api`, from server/ as the script runs it, a docker, when `docker` is
  * given, that is this script, and an npx that runs `npx`'s lines after
  * noting its call. The run, with npm's, npx's, docker's and
- * one-at-a-time.mjs's calls.
+ * one-at-a-time.mjs's calls, and the folder they are in.
  */
 function verify(
   t,
@@ -147,6 +152,7 @@ ${npx}`,
   const npxLog = path.join(bin, "npx.log");
   const dockerLog = path.join(bin, "docker.log");
   const lockLog = path.join(bin, "one-at-a-time.log");
+  writeFileSync(log, "");
   writeFileSync(npxLog, "");
   writeFileSync(dockerLog, "");
   writeFileSync(lockLog, "");
@@ -164,6 +170,7 @@ ${npx}`,
   const lines = (file) => readFileSync(file, "utf8").trimEnd().split("\n");
   return {
     ...run,
+    bin,
     npm: lines(log),
     npx: lines(npxLog),
     docker: lines(dockerLog),
@@ -173,6 +180,51 @@ ${npx}`,
 
 const read = (root, file) => readFileSync(path.join(root, file), "utf8");
 const status = (root) => git(root, "status", "--porcelain");
+
+/** Where the run notes how it ended, from the root: in git's folder. */
+const noteFile = (root) =>
+  git(root, "rev-parse", "--git-path", "verify-last").trim();
+
+/** A note's key=value lines as an object, in their order. */
+const fields = (text) =>
+  Object.fromEntries(
+    text
+      .trimEnd()
+      .split("\n")
+      .map((line) => [
+        line.slice(0, line.indexOf("=")),
+        line.slice(line.indexOf("=") + 1),
+      ]),
+  );
+
+/** The note the run left, or null when there is none. */
+const note = (root) => {
+  const file = noteFile(root);
+  return existsSync(path.join(root, file)) ? fields(read(root, file)) : null;
+};
+
+/** A minute in Vancouver's time, as the note gives one. */
+const MINUTE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+
+/**
+ * An npx that copies the note as it stands into npx.saw beside it, with
+ * whether the process it names is alive, for the calls whose arguments
+ * match `when`.
+ */
+const copiesTheNote = (when) => `case "$*" in
+  ${when})
+    note="$(git rev-parse --git-path verify-last)"
+    cp "$note" "$0.saw"
+    if kill -0 "$(sed -n 's/^pid=//p' "$note")"; then
+      echo alive=yes >> "$0.saw"
+    else
+      echo alive=no >> "$0.saw"
+    fi ;;
+esac
+`;
+
+const saw = (run) =>
+  fields(readFileSync(path.join(run.bin, "npx.saw"), "utf8"));
 
 /** What a stale run says, after the files it names. */
 const STALE =
@@ -299,12 +351,13 @@ test("the full run stops at once, with the container's logs, when the browsers' 
   assert.deepEqual(run.oneAtATime, [LINUX_UNDER_THE_LOCK, "exit 1"]);
 });
 
-test("the full run, once the container listens, runs the specs every browser runs in its Firefox, then in its WebKit on CI's two workers, keeping a failed test's trace (#521), then the cut-text spec in its Chromium", (t) => {
+test("the full run, once the container listens, runs the specs every browser runs in its Firefox, then in its WebKit on CI's two workers, keeping a failed test's trace (#521), then the cut-text spec in its Chromium, and ends with one note, passed, its own call for the Linux browsers writing none", (t) => {
   const root = fixture(t);
   withPlaywright(root);
   const run = verify(t, root, OLD, {
     mode: [],
     docker: container("Listening on ws://0.0.0.0:3333/", "true"),
+    npx: copiesTheNote('"playwright test "*'),
   });
 
   assert.equal(run.status, 0, run.stdout + run.stderr);
@@ -324,6 +377,21 @@ test("the full run, once the container listens, runs the specs every browser run
   );
   // The container and its three runs, under one hold of the lock.
   assert.deepEqual(run.oneAtATime, [LINUX_UNDER_THE_LOCK, "exit 0"]);
+  // During the Linux browsers, under the lock: the outer run's note.
+  const during = saw(run);
+  assert.equal(during.status, "running");
+  assert.equal(during.mode, "full");
+  assert.equal(during.pid, String(run.pid));
+  const left = note(root);
+  assert.equal(left.status, "passed");
+  assert.equal(left.mode, "full");
+  assert.equal(left.pid, String(run.pid));
+  assert.deepEqual(
+    readdirSync(path.dirname(path.join(root, noteFile(root)))).filter((name) =>
+      name.startsWith("verify-last"),
+    ),
+    ["verify-last"],
+  );
 });
 
 /**
@@ -440,10 +508,94 @@ test("--linux-browsers typed by hand, outside the lock, is refused before any co
   assert.equal(existsSync(dockerLog), false, "it called docker");
 });
 
-test("--quick takes no lock: it runs no end-to-end or browser part", (t) => {
+test("--quick takes no lock: it runs no end-to-end or browser part; its note says running while it goes on, then passed, in git's folder, with its minutes, the commit and its own process", (t) => {
   const root = fixture(t);
-  const run = verify(t, root, OLD);
+  const run = verify(t, root, OLD, { npx: copiesTheNote("*") });
 
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.deepEqual(run.oneAtATime, [""]);
+  // While it went on: running, with no end yet and its pid, alive.
+  const during = saw(run);
+  assert.equal(during.status, "running");
+  assert.equal(during.mode, "quick");
+  assert.match(during.started, MINUTE);
+  assert.equal(during.ended, undefined);
+  assert.equal(during.pid, String(run.pid));
+  assert.equal(during.alive, "yes");
+  // At its end: passed.
+  const left = note(root);
+  assert.deepEqual(Object.keys(left), [
+    "status",
+    "mode",
+    "started",
+    "ended",
+    "commit",
+    "pid",
+  ]);
+  assert.equal(left.status, "passed");
+  assert.equal(left.mode, "quick");
+  assert.match(left.started, MINUTE);
+  assert.match(left.ended, MINUTE);
+  assert.equal(left.commit, git(root, "rev-parse", "--short", "HEAD").trim());
+  assert.equal(left.pid, String(run.pid));
+  // Renamed onto the note, nothing left beside it, and nothing to commit.
+  assert.equal(existsSync(path.join(root, `${noteFile(root)}.new`)), false);
+  assert.equal(status(root), "");
+});
+
+test("a run whose step fails notes failed, with its mode and when it ended", (t) => {
+  const root = fixture(t);
+  const run = verify(t, root, OLD, { npx: "exit 1\n" });
+
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  const left = note(root);
+  assert.equal(left.status, "failed");
+  assert.equal(left.mode, "quick");
+  assert.match(left.ended, MINUTE);
+});
+
+test("--docs on a tree it refuses notes failed", (t) => {
+  const root = fixture(t);
+  put(root, NEW);
+  const run = verify(t, root, OLD, { mode: ["--docs"] });
+
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stderr, /not what --docs checks/);
+  const left = note(root);
+  assert.equal(left.status, "failed");
+  assert.equal(left.mode, "docs");
+});
+
+for (const [signal, exit] of [
+  ["INT", 130],
+  ["TERM", 143],
+  ["HUP", 129],
+]) {
+  test(`a run cut off by ${signal}, as a person sends it, notes failed`, (t) => {
+    const root = fixture(t);
+    // The first step's npx, run by the script itself, signals it.
+    const run = verify(t, root, OLD, { npx: `kill -${signal} "$PPID"\n` });
+
+    assert.equal(run.status, exit, run.stdout + run.stderr);
+    assert.doesNotMatch(run.stdout, /== All passed/);
+    const left = note(root);
+    assert.equal(left.status, "failed");
+    assert.match(left.ended, MINUTE);
+  });
+}
+
+test("a usage error notes nothing, and leaves an earlier note as it was", (t) => {
+  const root = fixture(t);
+  const first = verify(t, root, OLD, { mode: ["--fast"] });
+
+  assert.equal(first.status, 2, first.stdout + first.stderr);
+  assert.equal(note(root), null);
+
+  const earlier =
+    "status=failed\nmode=docs\nstarted=2026-12-12 14:05\nended=2026-12-12 14:06\ncommit=abc1234\npid=1\n";
+  write(root, noteFile(root), earlier);
+  const second = verify(t, root, OLD, { mode: ["--quick", "--docs"] });
+
+  assert.equal(second.status, 2, second.stdout + second.stderr);
+  assert.equal(read(root, noteFile(root)), earlier);
 });
