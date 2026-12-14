@@ -181,9 +181,9 @@ ${npx}`,
 const read = (root, file) => readFileSync(path.join(root, file), "utf8");
 const status = (root) => git(root, "status", "--porcelain");
 
-/** Where the run notes how it ended: in the repository's git folder. */
-const notePath = (root) =>
-  path.join(root, git(root, "rev-parse", "--git-path", "verify-last").trim());
+/** Where the run notes how it ended, from the root: in git's folder. */
+const noteFile = (root) =>
+  git(root, "rev-parse", "--git-path", "verify-last").trim();
 
 /** A note's key=value lines as an object, in their order. */
 const fields = (text) =>
@@ -198,10 +198,10 @@ const fields = (text) =>
   );
 
 /** The note the run left, or null when there is none. */
-const note = (root) =>
-  existsSync(notePath(root))
-    ? fields(readFileSync(notePath(root), "utf8"))
-    : null;
+const note = (root) => {
+  const file = noteFile(root);
+  return existsSync(path.join(root, file)) ? fields(read(root, file)) : null;
+};
 
 /** A minute in Vancouver's time, as the note gives one. */
 const MINUTE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
@@ -387,7 +387,7 @@ test("the full run, once the container listens, runs the specs every browser run
   assert.equal(left.mode, "full");
   assert.equal(left.pid, String(run.pid));
   assert.deepEqual(
-    readdirSync(path.dirname(notePath(root))).filter((name) =>
+    readdirSync(path.dirname(path.join(root, noteFile(root)))).filter((name) =>
       name.startsWith("verify-last"),
     ),
     ["verify-last"],
@@ -539,7 +539,7 @@ test("--quick takes no lock: it runs no end-to-end or browser part; its note say
   assert.equal(left.commit, git(root, "rev-parse", "--short", "HEAD").trim());
   assert.equal(left.pid, String(run.pid));
   // Renamed onto the note, nothing left beside it, and nothing to commit.
-  assert.equal(existsSync(`${notePath(root)}.new`), false);
+  assert.equal(existsSync(path.join(root, `${noteFile(root)}.new`)), false);
   assert.equal(status(root), "");
 });
 
@@ -561,8 +561,9 @@ test("--docs on a tree it refuses notes failed", (t) => {
 
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stderr, /not what --docs checks/);
-  assert.equal(note(root).status, "failed");
-  assert.equal(note(root).mode, "docs");
+  const left = note(root);
+  assert.equal(left.status, "failed");
+  assert.equal(left.mode, "docs");
 });
 
 for (const [signal, exit] of [
@@ -577,8 +578,9 @@ for (const [signal, exit] of [
 
     assert.equal(run.status, exit, run.stdout + run.stderr);
     assert.doesNotMatch(run.stdout, /== All passed/);
-    assert.equal(note(root).status, "failed");
-    assert.match(note(root).ended, MINUTE);
+    const left = note(root);
+    assert.equal(left.status, "failed");
+    assert.match(left.ended, MINUTE);
   });
 }
 
@@ -591,9 +593,9 @@ test("a usage error notes nothing, and leaves an earlier note as it was", (t) =>
 
   const earlier =
     "status=failed\nmode=docs\nstarted=2026-12-12 14:05\nended=2026-12-12 14:06\ncommit=abc1234\npid=1\n";
-  writeFileSync(notePath(root), earlier);
+  write(root, noteFile(root), earlier);
   const second = verify(t, root, OLD, { mode: ["--quick", "--docs"] });
 
   assert.equal(second.status, 2, second.stdout + second.stderr);
-  assert.equal(readFileSync(notePath(root), "utf8"), earlier);
+  assert.equal(read(root, noteFile(root)), earlier);
 });

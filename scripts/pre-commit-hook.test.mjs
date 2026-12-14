@@ -12,12 +12,12 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { AS_TEST, folder, git, repository } from "./git-fixture.mjs";
+import { AS_TEST, folder, git, repository, write } from "./git-fixture.mjs";
 
 const HOOK = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -39,7 +39,7 @@ function hooked(t) {
 /** The note verify.sh leaves, written where it writes it. */
 function leave(root, text) {
   const note = git(root, "rev-parse", "--git-path", "verify-last").trim();
-  writeFileSync(path.join(root, note), text);
+  write(root, note, text);
 }
 
 /** A note as verify.sh writes one, of a --quick run by `pid`. */
