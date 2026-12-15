@@ -12,7 +12,6 @@ import { isUniqueViolation } from '../../database/errors';
 import { addresses, orderLines, orders, partners } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { assertSite, onlySite, siteStillInUse } from '../locations/sites';
 import { orderSeries, takeNumber } from '../numbering/document-numbers';
 import { keepCodeFacts } from '../stock/code-facts';
@@ -86,8 +85,6 @@ export class OrderLifecycleService {
   async create(input: CreateOrderDto, actorId: string) {
     try {
       return await this.tenantDb.transaction(async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.deliverToId]);
         const [partner] = await tx
           .select()
           .from(partners)
@@ -366,8 +363,6 @@ export class OrderLifecycleService {
      */
     const existing = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // A place sent in a body is checked first (ADR-099, R1).
-        await refuseHolderPlaces(tx, organizationId, [input.deliverToId]);
         const order = await loadOrder(tx, organizationId, orderId);
         // A status changed moves every line's code (ADR-095, 11a); a header
         // field alone none.

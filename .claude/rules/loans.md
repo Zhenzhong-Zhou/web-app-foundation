@@ -41,8 +41,8 @@ that changes one of those rules updates it (ADR-087).
   minimum shelf life uses, never a copy (ADR-099 S6a, S11a, ADR-097).
 - **A holder's place is the application's,** made inside the caller's
   transaction by `holder-places.ts`; no route that takes a place accepts
-  it, and a site of our own is the one whose holder is empty (ADR-099 R1,
-  S3a).
+  it, refused at the edge by `place-fields.ts`' names, and a site of our
+  own is the one whose holder is empty (ADR-099 R1, S3a).
 - **The number is `takeNumber` inside the saving transaction,** LN- and
   BW-, so a refused raise hands it back (ADR-073's amendment).
 - **A borrowed record writes no stock row, count or value;** it is the

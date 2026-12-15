@@ -17,7 +17,6 @@ import { isCheckViolation } from '../../database/errors';
 import { orders, stockMovements, supplierReturns } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { loadOrder, lockOrderCodes } from '../orders/load-order';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
@@ -206,12 +205,6 @@ export class ShipBackService {
   ): Promise<void> {
     const shipped = await this.tenantDb.transaction(
       async (tx, organizationId) => {
-        // Places sent in a body are checked first (ADR-099, R1).
-        await refuseHolderPlaces(
-          tx,
-          organizationId,
-          (input.places ?? []).map((place) => place.locationId),
-        );
         const row = await lockReturn(tx, organizationId, supplierReturnId);
         if (row.status !== 'open') throw notOpen(row, 'ship');
         const order = row.orderId

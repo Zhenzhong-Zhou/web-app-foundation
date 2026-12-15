@@ -29,6 +29,7 @@ import { RequirePermissions } from '../../core/authorization/require-permissions
 import { requestTimeZone } from '../../database/tenant-context';
 import { AcceptLanguage } from '../../i18n/accept-language.decorator';
 import { localeOf } from '../../i18n/translate';
+import { ChecksHolderPlacesItself } from '../locations/place-fields';
 import { AdjustmentGuard } from './adjustment.guard';
 import { ListLotsDto } from './dto/list-lots.dto';
 import { ListMovementsDto } from './dto/list-movements.dto';
@@ -243,6 +244,7 @@ export class StockController {
   @Post('lots/:id/lot-changes')
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(PERMISSIONS.STOCK_ADJUST)
+  @ChecksHolderPlacesItself()
   @Audited({
     action: AUDIT_ACTIONS.STOCK_MOVEMENT_RECORDED,
     resourceType: 'stock_movement',

@@ -21,6 +21,7 @@ import type { CreatedLocation, Location } from './dto/location-response.dto';
 import { SiteAddressDto } from './dto/site-address.dto';
 import { UpdateLocationDto } from './dto/update-location.dto';
 import { LocationsService } from './locations.service';
+import { ChecksHolderPlacesItself } from './place-fields';
 
 /**
  * No delete. A location that has held stock is referenced by movements, and
@@ -41,6 +42,7 @@ export class LocationsController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions(PERMISSIONS.LOCATIONS_CREATE)
+  @ChecksHolderPlacesItself()
   @Audited({
     action: AUDIT_ACTIONS.LOCATION_CREATED,
     resourceType: 'location',
@@ -54,6 +56,7 @@ export class LocationsController {
   @Patch(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(PERMISSIONS.LOCATIONS_UPDATE)
+  @ChecksHolderPlacesItself()
   @Audited({
     action: AUDIT_ACTIONS.LOCATION_UPDATED,
     resourceType: 'location',
@@ -75,6 +78,7 @@ export class LocationsController {
   @Put(':id/address')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(PERMISSIONS.LOCATIONS_UPDATE)
+  @ChecksHolderPlacesItself()
   @Audited({
     action: AUDIT_ACTIONS.LOCATION_UPDATED,
     resourceType: 'location',
@@ -92,6 +96,7 @@ export class LocationsController {
   @Delete(':id/address')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(PERMISSIONS.LOCATIONS_UPDATE)
+  @ChecksHolderPlacesItself()
   @Audited({
     action: AUDIT_ACTIONS.LOCATION_UPDATED,
     resourceType: 'location',

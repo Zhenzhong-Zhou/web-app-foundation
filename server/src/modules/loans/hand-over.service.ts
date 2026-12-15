@@ -22,7 +22,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
-import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
+import { holderPlace } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placedLotCandidates, untrackedByPlace } from '../stock/lot-allocation';
@@ -153,8 +153,6 @@ export class HandOverService {
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      // A place sent is checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [fromLocationId]);
       const [record] = await tx
         .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
         .from(lentRecords)
@@ -321,8 +319,6 @@ export class HandOverService {
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
-      // A place sent is checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [input.fromLocationId]);
       await assertOwnPlaces(tx, organizationId, [input.fromLocationId]);
       const checked = await checkedLines(tx, organizationId, input.lines);
       const lines = await draftLinesOf(tx, organizationId, checked);
@@ -350,12 +346,6 @@ export class HandOverService {
     seesOrders: boolean,
   ): Promise<{ id: string }> {
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
-      // Places sent are checked before the raise's own refusals, so a
-      // holder's place is refused in its own words (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, [
-        input.fromLocationId,
-        ...(input.byHand ?? []).map((pick) => pick.locationId),
-      ]);
       const raised = await raiseWithin(tx, organizationId, input, actorId);
       const lines = await linesOf(tx, organizationId, raised.id);
       const lineOf = new Map(lines.map((line) => [line.variantId, line.id]));
@@ -412,11 +402,6 @@ export class HandOverService {
     { now, seesOrders }: Saying,
   ): Promise<{ row: Locked; takes: Take[] }> {
     const byHand = input.byHand ?? [];
-    // Places sent in a body are checked first (ADR-099, R1).
-    await refuseHolderPlaces(tx, organizationId, [
-      input.fromLocationId,
-      ...byHand.map((pick) => pick.locationId),
-    ]);
     const row = await lockRecord(tx, organizationId, lentRecordId);
     if (row.status !== 'to_hand_over') throw notToHandOver(row);
     await assertOwnPlaces(tx, organizationId, [

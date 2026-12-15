@@ -166,14 +166,6 @@ export class StockService {
        */
       this.resolveDirection(input);
 
-      // A holder's place before anything else is read of it, so its words
-      // win over a hand-out's "not usable" and "not for sending" (ADR-099,
-      // F55).
-      await refuseHolderPlaces(tx, organizationId, [
-        input.fromLocationId,
-        input.toLocationId,
-      ]);
-
       // The code's lock before its stock is read, its kept facts last
       // (ADR-095, 11a).
       await lockCodes(tx, organizationId, [input.variantId]);

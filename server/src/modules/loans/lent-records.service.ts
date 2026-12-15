@@ -27,7 +27,6 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { refuseHolderPlaces } from '../locations/holder-places';
 import { openSeries, takeNumber } from '../numbering/document-numbers';
 import { codeFigures, quantity } from '../stock/code-figures';
 import { itemName, namesIn } from '../stock/item-name';
@@ -518,9 +517,10 @@ export async function raiseWithin(
 }
 
 /**
- * The place asked for (S30a), when one is sent: never a holder's place
- * (409), in R1's own words, nor another organization's (400). A place not
- * available may be asked for: a broken unit leaves from Quarantine.
+ * The place asked for (S30a), when one is sent: never another
+ * organization's (400), and never a holder's place, refused at the
+ * request's edge in R1's own words (409). A place not available may be
+ * asked for: a broken unit leaves from Quarantine.
  */
 async function assertAskedPlace(
   tx: Transaction,
@@ -528,7 +528,6 @@ async function assertAskedPlace(
   askedLocationId: string | null | undefined,
 ): Promise<void> {
   if (!askedLocationId) return;
-  await refuseHolderPlaces(tx, organizationId, [askedLocationId]);
   await assertOwnIds(
     tx,
     locations,

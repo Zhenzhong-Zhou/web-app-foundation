@@ -36,6 +36,7 @@ import { CostsModule } from './modules/costs/costs.module';
 import { HomeModule } from './modules/home/home.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { LoansModule } from './modules/loans/loans.module';
+import { HolderPlacesInterceptor } from './modules/locations/holder-places.interceptor';
 import { LocationsModule } from './modules/locations/locations.module';
 import { NumberingModule } from './modules/numbering/numbering.module';
 import { OrdersModule } from './modules/orders/orders.module';
@@ -139,6 +140,12 @@ import { TaxCodesModule } from './modules/tax-codes/tax-codes.module';
 
     // Writes an audit row after a handler marked @Audited() succeeds.
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+
+    // A holder's place refused for every route that takes a place (ADR-099,
+    // R1; #874's 54). An interceptor, so it runs after every guard, a
+    // route's own among them: a person who may not act is never told whom
+    // a place stands for.
+    { provide: APP_INTERCEPTOR, useClass: HolderPlacesInterceptor },
   ],
 })
 export class AppModule implements NestModule, OnApplicationShutdown {

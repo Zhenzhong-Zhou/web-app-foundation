@@ -16,7 +16,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
-import { holderPlace, refuseHolderPlaces } from '../locations/holder-places';
+import { holderPlace } from '../locations/holder-places';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
 import { placeNamed, shelfShort } from '../stock/shelves-taken';
@@ -66,8 +66,8 @@ export class TakeBackService {
    * them is read, so two take-backs sent at once, or a take-back and Start
    * tracking lots, never count the same unit twice nor miss a lot.
    *
-   * Refused before anything moves: a shelf that is a holder's place, first
-   * (R1); a record not lent (409); a line not on it, a lot not one it lent
+   * Refused before anything moves: a shelf that is a holder's place, first,
+   * at the request's edge (R1); a record not lent (409); a line not on it, a lot not one it lent
    * of the line's item, or Damaged with nothing said of what is wrong
    * (400); more than is still with them of a lot or an item, saying how
    * many are (409).
@@ -83,8 +83,6 @@ export class TakeBackService {
   ): Promise<void> {
     const places = input.piles.map((pile) => pile.toLocationId);
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
-      // Places sent in a body are checked first (ADR-099, R1).
-      await refuseHolderPlaces(tx, organizationId, places);
       const row = await lockRecord(tx, organizationId, lentRecordId);
       if (row.status !== 'lent') throw notLent(row);
       await assertOwnPlaces(tx, organizationId, places);
