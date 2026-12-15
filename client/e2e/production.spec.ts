@@ -74,10 +74,12 @@ async function seedRecipe(api: APIRequestContext) {
   const blend = await variantOf('E2E-BLEND-MIX', 'material', 'kg');
 
   // Two lots on the shelf, so the preview has a choice to make: the one
-  // expiring sooner must be picked first (ADR-039).
-  for (const [code, days] of [
-    ['LATE-LOT', 400],
-    ['EARLY-LOT', 100],
+  // expiring sooner must be picked first (ADR-039). EARLY-LOT's day is kept,
+  // so a test checks the day set, not one computed again (#908).
+  const earlyExpires = daysFromNow(100);
+  for (const [code, expiresAt] of [
+    ['LATE-LOT', daysFromNow(400)],
+    ['EARLY-LOT', earlyExpires],
   ] as const) {
     await created(
       await api.post('/v1/stock/movements', {
@@ -86,7 +88,7 @@ async function seedRecipe(api: APIRequestContext) {
           toLocationId: shelf.id,
           quantity: '20',
           reason: 'receipt',
-          lot: { code, expiresAt: daysFromNow(days) },
+          lot: { code, expiresAt },
         },
       }),
     );
@@ -112,6 +114,7 @@ async function seedRecipe(api: APIRequestContext) {
     output,
     blend,
     bomId: bom.id,
+    earlyExpires,
   };
 }
 
@@ -381,7 +384,7 @@ test('Record output fills Expires with the day of the run’s earliest lot and r
   await page.getByRole('button', { name: 'Record output' }).click();
   const output = page.getByRole('dialog');
   const expires = output.getByLabel('Expires');
-  await expect(expires).toHaveValue(daysFromNow(100));
+  await expect(expires).toHaveValue(seeded.earlyExpires);
   await expect(expires).toHaveAccessibleDescription(
     /^Lot EARLY-LOT expires on .+, so this batch can’t expire later\.$/,
   );
@@ -397,7 +400,7 @@ test('Record output fills Expires with the day of the run’s earliest lot and r
   await expect(expires).toHaveAttribute('aria-invalid', 'true');
   await expect(expires).toBeFocused();
 
-  await expires.fill(daysFromNow(100));
+  await expires.fill(seeded.earlyExpires);
   await output.getByRole('button', { name: 'Record' }).click();
   await expect(output).toBeHidden();
 });

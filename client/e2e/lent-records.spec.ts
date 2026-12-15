@@ -912,14 +912,23 @@ test('Move the day…: a lot that expires before the new day is one amber line a
   ).toBeVisible();
 });
 
-/** The Lend dialog filled for Pacific Labs, to try or use, one line. */
-async function fillLend(page: Page, sku: RegExp, quantity: string) {
+/**
+ * The Lend dialog filled for Pacific Labs, to try or use, one line. A test
+ * that checks Expected back again passes the day it typed, computed once,
+ * so a run crossing midnight UTC checks the same day (#908).
+ */
+async function fillLend(
+  page: Page,
+  sku: RegExp,
+  quantity: string,
+  expectedBack = daysFromNow(30),
+) {
   const lend = page.getByRole('dialog', { name: 'Lend' });
   await lend.getByRole('combobox', { name: 'Customer or supplier' }).click();
   await page.getByRole('option', { name: /Pacific Labs/ }).click();
   await lend.getByRole('combobox', { name: 'Why' }).click();
   await page.getByRole('option', { name: 'To try or use' }).click();
-  await lend.getByLabel(/^Expected back/).fill(daysFromNow(30));
+  await lend.getByLabel(/^Expected back/).fill(expectedBack);
   await lend.getByRole('combobox', { name: 'Item' }).click();
   await page.getByRole('option', { name: sku }).click();
   await lend.getByRole('textbox', { name: 'Quantity' }).fill(quantity);
@@ -945,7 +954,8 @@ test('Lend, Raise and hand over now: the fields checked first; Hand over’s ste
   ).toBeVisible();
   await expect(now).toBeHidden();
 
-  await fillLend(page, /E2E-VITC/, '4');
+  const back = daysFromNow(30);
+  await fillLend(page, /E2E-VITC/, '4', back);
   await lend.getByRole('button', { name: 'Raise and hand over now' }).click();
   await expect(now.getByRole('combobox', { name: 'Take from' })).toBeFocused();
   await expect(now.getByRole('combobox', { name: 'Take from' })).toContainText(
@@ -965,7 +975,7 @@ test('Lend, Raise and hand over now: the fields checked first; Hand over’s ste
   await expect(lend.getByRole('combobox', { name: 'Why' })).toContainText(
     'To try or use',
   );
-  await expect(lend.getByLabel(/^Expected back/)).toHaveValue(daysFromNow(30));
+  await expect(lend.getByLabel(/^Expected back/)).toHaveValue(back);
   await expect(lend.getByRole('combobox', { name: 'Item' })).toHaveValue(
     /E2E-VITC/,
   );
