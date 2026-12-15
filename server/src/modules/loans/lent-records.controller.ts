@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,6 +15,8 @@ import {
 import type { Response } from 'express';
 
 import { csvFile, everyRow, exportFilters } from '../../common/export';
+import { reportFault } from '../../common/faults/tracker';
+import { AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
@@ -48,6 +51,7 @@ import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import { ReportSoldDto, ReportSoldQueryDto } from './dto/report-sold.dto';
 import type {
+  ReportedSale,
   ReportedSaleEnvelope,
   ReportSoldPlanEnvelope,
 } from './dto/report-sold-response.dto';
@@ -73,6 +77,8 @@ import { TakeBackService } from './take-back.service';
  */
 @Controller({ path: 'lent-records', version: '1' })
 export class LentRecordsController {
+  private readonly logger = new Logger(LentRecordsController.name);
+
   constructor(
     private readonly records: LentRecordsService,
     private readonly list: LentRecordListService,
@@ -82,6 +88,7 @@ export class LentRecordsController {
     private readonly closes: CloseService,
     private readonly reports: ReportSoldService,
     private readonly permissions: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -488,7 +495,8 @@ export class LentRecordsController {
   /**
    * Report sold's read (ADR-099, amended, R4, CE10): each line with what
    * is still with the store, its lots there and its price proposed, and
-   * whether the report number asked of was recorded before for the store.
+   * whether the report number asked of was recorded before for the store,
+   * and who may make the draft invoice where the reader may not (CE11).
    * Nothing is written. A sale is made, so whoever may make and ship one.
    */
   @Get(':id/report-sold')
@@ -500,19 +508,24 @@ export class LentRecordsController {
   async reportSoldPlan(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ReportSoldQueryDto,
+    @CurrentUser() user: RequestContext,
   ): Promise<ReportSoldPlanEnvelope> {
     return {
-      reportSold: await this.reports.plan(id, query.reportNumber),
+      reportSold: await this.reports.plan(
+        id,
+        query.reportNumber,
+        user.membershipId,
+      ),
     };
   }
 
   /**
    * Report sold (R4, A2): a confirmed sale to the store at the prices
-   * given, its shipment out of the store's place, and the record's
-   * figures; the record closes itself at none still with the store. What
-   * it made, for the message; the page reads the record again. The
-   * store's report number stays on the sale, out of the payload
-   * (ADR-018).
+   * given, its shipment out of the store's place, its draft invoice for
+   * a member who may create invoices (CE11), and the record's figures;
+   * the record closes itself at none still with the store. What it made,
+   * for the message; the page reads the record again. The store's report
+   * number stays on the sale, out of the payload (ADR-018).
    */
   @Post(':id/report-sold')
   @HttpCode(HttpStatus.CREATED)
@@ -532,7 +545,40 @@ export class LentRecordsController {
     @Body() dto: ReportSoldDto,
     @CurrentUser() user: RequestContext,
   ): Promise<ReportedSaleEnvelope> {
-    return { reportedSale: await this.reports.report(id, dto, user.userId) };
+    const reportedSale = await this.reports.report(
+      id,
+      dto,
+      user.userId,
+      user.membershipId,
+    );
+    if (reportedSale.invoiceId) await this.invoiceCreated(user, reportedSale);
+    return { reportedSale };
+  }
+
+  /**
+   * The draft's own row, as POST /invoices writes it, so the invoice's
+   * History starts with it (CE11): the decorator writes the record's row
+   * alone. As the interceptor does, a failed write is logged rather than
+   * reported as a failed report, which has happened.
+   */
+  private async invoiceCreated(
+    user: RequestContext,
+    reported: ReportedSale,
+  ): Promise<void> {
+    try {
+      await this.audit.record({
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.INVOICE_CREATED,
+        resourceType: 'invoice',
+        resourceId: reported.invoiceId!,
+        payload: { shipmentId: reported.shipmentId },
+        ip: user.ip,
+        userAgent: user.userAgent,
+      });
+    } catch (error) {
+      this.logger.error(`Audit write failed: ${String(error)}`);
+      reportFault(error, { failed: 'an audit write' });
+    }
   }
 
   /**

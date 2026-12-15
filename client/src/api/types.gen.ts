@@ -4995,6 +4995,7 @@ export type ReportSoldPlan = {
   currency: string | null;
   lines: Array<ReportSoldPlanLine>;
   sameReport: ReportSoldSameReport | null;
+  invoiceMakers: Array<string> | null;
 };
 
 export type ReportSoldPlanEnvelope = {
@@ -5030,6 +5031,8 @@ export type ReportedSale = {
   orderId: string;
   orderNumber: string;
   shipmentId: string;
+  invoiceId: string | null;
+  invoiceMakers: Array<string> | null;
   recordClosed: boolean;
   expiredLots: Array<ReportedExpiredLot>;
 };

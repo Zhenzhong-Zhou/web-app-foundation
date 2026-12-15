@@ -51,6 +51,12 @@ export class ReportSoldPlan {
   lines!: ReportSoldPlanLine[];
   /** Null where no report number was asked of, or none was recorded. */
   sameReport!: ReportSoldSameReport | null;
+  /**
+   * Null where the reader may create invoices, so the save drafts the
+   * invoice too (CE11); else up to three members who may, by name, those
+   * who joined first first, for the line that says whom to ask.
+   */
+  invoiceMakers!: string[] | null;
 }
 
 export class ReportSoldPlanEnvelope {
@@ -66,14 +72,27 @@ export class ReportedExpiredLot {
 }
 
 /**
- * What Report sold made: its sale and the sale's shipment, whether the
- * record closed at none still with them, and the expired lots taken all
- * the same, for the message; the record's page reads it again.
+ * What Report sold made: its sale, the sale's shipment and its draft
+ * invoice, whether the record closed at none still with them, and the
+ * expired lots taken all the same, for the message; the record's page
+ * reads it again.
  */
 export class ReportedSale {
   orderId!: string;
   orderNumber!: string;
   shipmentId!: string;
+  /**
+   * The draft invoice made in the same save, billing the shipment (CE11);
+   * null where the reporter may not create invoices, so an invoice is
+   * still to make.
+   */
+  invoiceId!: string | null;
+  /**
+   * Null where the draft was made; else up to three members who may
+   * create invoices, by name, those who joined first first, for the
+   * message that says an invoice is still to make and whom to ask.
+   */
+  invoiceMakers!: string[] | null;
   recordClosed!: boolean;
   expiredLots!: ReportedExpiredLot[];
 }

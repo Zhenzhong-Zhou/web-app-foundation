@@ -33023,13 +33023,23 @@
                 "type": "null"
               }
             ]
+          },
+          "invoiceMakers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "placeName",
           "currency",
           "lines",
-          "sameReport"
+          "sameReport",
+          "invoiceMakers"
         ]
       },
       "ReportSoldPlanEnvelope": {
@@ -33145,6 +33155,21 @@
           "shipmentId": {
             "type": "string"
           },
+          "invoiceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoiceMakers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "recordClosed": {
             "type": "boolean"
           },
@@ -33159,6 +33184,8 @@
           "orderId",
           "orderNumber",
           "shipmentId",
+          "invoiceId",
+          "invoiceMakers",
           "recordClosed",
           "expiredLots"
         ]

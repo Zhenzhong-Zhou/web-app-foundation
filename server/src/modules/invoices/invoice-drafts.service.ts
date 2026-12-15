@@ -56,147 +56,8 @@ export class InvoiceDraftsService {
     if (input.taxCodeId) await this.assertUsableTaxCode(input.taxCodeId);
 
     try {
-      const created = await this.tenantDb.transaction(
-        async (tx, organizationId) => {
-          const [shipment] = await tx
-            .select({
-              id: shipments.id,
-              orderId: shipments.orderId,
-              voidedAt: shipments.voidedAt,
-              partnerId: orders.partnerId,
-              direction: orders.direction,
-              isSample: orders.isSample,
-            })
-            .from(shipments)
-            .innerJoin(orders, eq(orders.id, shipments.orderId))
-            .where(
-              and(
-                eq(shipments.organizationId, organizationId),
-                eq(shipments.id, input.shipmentId),
-              ),
-            )
-            /**
-             * Shared, against Void shipment's exclusive lock (ADR-046). A
-             * void in progress makes this wait and then see the shipment
-             * voided; a draft being created makes the void wait and then
-             * see the invoice. Neither can slip past the other.
-             */
-            .for('share', { of: shipments });
-
-          if (!shipment)
-            throw new NotFoundException(
-              t({
-                id: 'invoices.suchShipment',
-                defaultMessage: 'No such shipment',
-              }),
-            );
-
-          if (shipment.direction !== 'sale') {
-            throw new BadRequestException(
-              t({
-                id: 'invoices.saleInvoiced',
-                defaultMessage: 'Only a sale is invoiced',
-              }),
-            );
-          }
-
-          if (shipment.voidedAt) {
-            throw new ConflictException(
-              t({
-                id: 'invoices.shipmentWasVoidedNothing',
-                defaultMessage:
-                  'That shipment was voided — nothing left, so there is nothing to bill',
-              }),
-            );
-          }
-
-          if (shipment.isSample) {
-            throw new ConflictException(
-              t({
-                id: 'invoices.samplesInvoicedTheyShip',
-                defaultMessage:
-                  'Samples are not invoiced — they ship and trace like sales, but nobody pays for them',
-              }),
-            );
-          }
-
-          const carried = await this.carriedBy(
-            tx,
-            organizationId,
-            shipment.id,
-            shipment.orderId,
-          );
-
-          if (carried.length === 0) {
-            throw new ConflictException(
-              t({
-                id: 'invoices.shipmentCarriedNothing',
-                defaultMessage: 'That shipment carried nothing',
-              }),
-            );
-          }
-
-          const unpriced = carried.filter((line) => line.unitPrice === null);
-          if (unpriced.length > 0) {
-            throw new ConflictException(
-              t(
-                {
-                  id: 'invoices.skuPriceOrderPrice',
-                  defaultMessage:
-                    '{sku} {count, plural, one {has} other {have}} no price on the order — price the order line before invoicing',
-                },
-                {
-                  // A list, joined the way each language joins one.
-                  sku: unpriced.map((line) => line.sku),
-                  count: unpriced.length,
-                },
-              ),
-            );
-          }
-
-          const currencies = [...new Set(carried.map((line) => line.currency))];
-          if (currencies.length !== 1 || !currencies[0]) {
-            throw new ConflictException(
-              t({
-                id: 'invoices.invoiceOneCurrencyShipment',
-                defaultMessage:
-                  'An invoice is in one currency, and this shipment carried items in more than one',
-              }),
-            );
-          }
-
-          const [invoice] = await tx
-            .insert(invoices)
-            .values({
-              organizationId,
-              orderId: shipment.orderId,
-              shipmentId: shipment.id,
-              partnerId: shipment.partnerId,
-              currency: currencies[0],
-              createdBy: actorId,
-            })
-            .returning();
-
-          const lines = await tx
-            .insert(invoiceLines)
-            .values(
-              carried.map((line) => ({
-                organizationId,
-                invoiceId: invoice.id,
-                orderLineId: line.orderLineId,
-                variantId: line.variantId,
-                sku: line.sku,
-                description: itemName(line.productName, line.variantName),
-                quantity: line.quantity,
-                // Checked non-null above; the filter does not narrow the type.
-                unitPrice: line.unitPrice as string,
-                taxCodeId: input.taxCodeId ?? null,
-              })),
-            )
-            .returning();
-
-          return { ...invoice, lines };
-        },
+      const created = await this.tenantDb.transaction((tx, organizationId) =>
+        this.draftWithin(tx, organizationId, input, actorId),
       );
 
       this.logger.log(
@@ -215,6 +76,161 @@ export class InvoiceDraftsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * createDraft's work inside a transaction the caller owns, which opens
+   * none of its own: Report sold drafts in its own save, after the
+   * shipment it bills (ADR-099, amended, CE11), as StockService's
+   * recordWithin sits beside record. The same refusals, in the same order
+   * and words. A tax code given is the caller's to check first, and the
+   * refusal of a second invoice for a shipment the caller's to word, as
+   * createDraft does both around its own transaction.
+   */
+  async draftWithin(
+    tx: Transaction,
+    organizationId: string,
+    input: CreateInvoiceDto,
+    actorId: string,
+  ) {
+    const [shipment] = await tx
+      .select({
+        id: shipments.id,
+        orderId: shipments.orderId,
+        voidedAt: shipments.voidedAt,
+        partnerId: orders.partnerId,
+        direction: orders.direction,
+        isSample: orders.isSample,
+      })
+      .from(shipments)
+      .innerJoin(orders, eq(orders.id, shipments.orderId))
+      .where(
+        and(
+          eq(shipments.organizationId, organizationId),
+          eq(shipments.id, input.shipmentId),
+        ),
+      )
+      /**
+       * Shared, against Void shipment's exclusive lock (ADR-046). A
+       * void in progress makes this wait and then see the shipment
+       * voided; a draft being created makes the void wait and then
+       * see the invoice. Neither can slip past the other.
+       */
+      .for('share', { of: shipments });
+
+    if (!shipment)
+      throw new NotFoundException(
+        t({
+          id: 'invoices.suchShipment',
+          defaultMessage: 'No such shipment',
+        }),
+      );
+
+    if (shipment.direction !== 'sale') {
+      throw new BadRequestException(
+        t({
+          id: 'invoices.saleInvoiced',
+          defaultMessage: 'Only a sale is invoiced',
+        }),
+      );
+    }
+
+    if (shipment.voidedAt) {
+      throw new ConflictException(
+        t({
+          id: 'invoices.shipmentWasVoidedNothing',
+          defaultMessage:
+            'That shipment was voided — nothing left, so there is nothing to bill',
+        }),
+      );
+    }
+
+    if (shipment.isSample) {
+      throw new ConflictException(
+        t({
+          id: 'invoices.samplesInvoicedTheyShip',
+          defaultMessage:
+            'Samples are not invoiced — they ship and trace like sales, but nobody pays for them',
+        }),
+      );
+    }
+
+    const carried = await this.carriedBy(
+      tx,
+      organizationId,
+      shipment.id,
+      shipment.orderId,
+    );
+
+    if (carried.length === 0) {
+      throw new ConflictException(
+        t({
+          id: 'invoices.shipmentCarriedNothing',
+          defaultMessage: 'That shipment carried nothing',
+        }),
+      );
+    }
+
+    const unpriced = carried.filter((line) => line.unitPrice === null);
+    if (unpriced.length > 0) {
+      throw new ConflictException(
+        t(
+          {
+            id: 'invoices.skuPriceOrderPrice',
+            defaultMessage:
+              '{sku} {count, plural, one {has} other {have}} no price on the order — price the order line before invoicing',
+          },
+          {
+            // A list, joined the way each language joins one.
+            sku: unpriced.map((line) => line.sku),
+            count: unpriced.length,
+          },
+        ),
+      );
+    }
+
+    const currencies = [...new Set(carried.map((line) => line.currency))];
+    if (currencies.length !== 1 || !currencies[0]) {
+      throw new ConflictException(
+        t({
+          id: 'invoices.invoiceOneCurrencyShipment',
+          defaultMessage:
+            'An invoice is in one currency, and this shipment carried items in more than one',
+        }),
+      );
+    }
+
+    const [invoice] = await tx
+      .insert(invoices)
+      .values({
+        organizationId,
+        orderId: shipment.orderId,
+        shipmentId: shipment.id,
+        partnerId: shipment.partnerId,
+        currency: currencies[0],
+        createdBy: actorId,
+      })
+      .returning();
+
+    const lines = await tx
+      .insert(invoiceLines)
+      .values(
+        carried.map((line) => ({
+          organizationId,
+          invoiceId: invoice.id,
+          orderLineId: line.orderLineId,
+          variantId: line.variantId,
+          sku: line.sku,
+          description: itemName(line.productName, line.variantName),
+          quantity: line.quantity,
+          // Checked non-null above; the filter does not narrow the type.
+          unitPrice: line.unitPrice as string,
+          taxCodeId: input.taxCodeId ?? null,
+        })),
+      )
+      .returning();
+
+    return { ...invoice, lines };
   }
 
   async update(invoiceId: string, input: UpdateInvoiceDto) {

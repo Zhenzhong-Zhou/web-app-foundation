@@ -10,6 +10,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { readableQuantity } from '../../common/readable-quantity';
 import { dayIn, todayIn } from '../../common/today';
 import { recordContext } from '../../core/audit/audit-context';
+import { PERMISSIONS } from '../../core/authorization/permissions';
+import { PermissionsService } from '../../core/authorization/permissions.service';
 import { documentLanguages } from '../../core/organizations/document-languages';
 import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
@@ -23,6 +25,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { InvoiceDraftsService } from '../invoices/invoice-drafts.service';
 import { holderPlace, isHolderPlaceOf } from '../locations/holder-places';
 import { orderSeries, takeNumber } from '../numbering/document-numbers';
 import { insertLines } from '../orders/order-line-pricing';
@@ -61,6 +64,12 @@ interface Take {
 }
 
 /**
+ * The most members a reader is told may make the draft, as whom to ask
+ * names (ADR-079).
+ */
+const INVOICE_MAKERS = 3;
+
+/**
  * Report sold (ADR-099, amended, R4, R5, CE1, CE4, CE10): a store says
  * what it sold, and one save, the record's row locked first (E7), makes a
  * confirmed sale to the store at the prices given, its one shipment,
@@ -82,7 +91,34 @@ export class ReportSoldService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly stock: StockService,
+    private readonly drafts: InvoiceDraftsService,
+    private readonly permissions: PermissionsService,
   ) {}
+
+  /**
+   * Whether a member may create invoices, so that Report sold drafts one
+   * in its save (CE11): asked of the one place that decides (ADR-080), by
+   * the permission's constant.
+   */
+  private async mayInvoice(membershipId: string | null): Promise<boolean> {
+    const held = await this.permissions.heldBy(membershipId);
+    return held.has(PERMISSIONS.INVOICES_CREATE);
+  }
+
+  /**
+   * Who may make the draft a reader may not (CE11): null for a reader who
+   * may; else up to three who may, by name, those who joined first first.
+   */
+  private async invoiceMakers(
+    organizationId: string,
+    mayInvoice: boolean,
+  ): Promise<string[] | null> {
+    if (mayInvoice) return null;
+    const holders = await this.permissions.holdersOf(organizationId, [
+      PERMISSIONS.INVOICES_CREATE,
+    ]);
+    return holders.slice(0, INVOICE_MAKERS).map((holder) => holder.name);
+  }
 
   /**
    * Report sold's read, before the dialog (R4, CE10): each line with what
@@ -90,13 +126,16 @@ export class ReportSoldService {
    * saying whether it has expired, and its price proposed as New order
    * proposes it, from the store's list; the store's place; and, for a
    * report number asked of, the sale it was recorded with before for this
-   * store, while that sale's shipment stands. Nothing is written.
+   * store, while that sale's shipment stands; and, for a reader who may
+   * not create invoices, who may (CE11). Nothing is written.
    */
   async plan(
     lentRecordId: string,
     reportNumber: string | undefined,
+    membershipId: string | null,
   ): Promise<ReportSoldPlan> {
-    return this.tenantDb.transaction(async (tx, organizationId) => {
+    const mayInvoice = await this.mayInvoice(membershipId);
+    const read = await this.tenantDb.transaction(async (tx, organizationId) => {
       const org = sql`${organizationId}::uuid`;
       const [row] = await tx
         .select()
@@ -192,6 +231,7 @@ export class ReportSoldService {
       }
 
       return {
+        organizationId,
         placeName: rows[0]?.place_name ?? '',
         currency: list?.currency ?? rows[0]?.base_currency ?? null,
         lines: [...lines.values()],
@@ -200,22 +240,33 @@ export class ReportSoldService {
           : null,
       };
     });
+    const { organizationId, ...plan } = read;
+    return {
+      ...plan,
+      invoiceMakers: await this.invoiceMakers(organizationId, mayInvoice),
+    };
   }
 
   /**
-   * Report sold (R4): the sale, its shipment and the record's figures, in
+   * Report sold (R4): the sale, its shipment, its draft invoice for a
+   * member who may create invoices (CE11), and the record's figures, in
    * one transaction. Refused before anything is written: a record not a
    * consignment record, or not on consignment (409); a line not on it,
    * sent twice, with no price or no currency, a lot not one it has at the
    * store or lots not adding up to the line's quantity (400, at its line);
    * more than is still with the store, of a line or of a lot, saying how
-   * many are (409, at its line).
+   * many are (409, at its line); and whatever the draft refuses, in the
+   * invoice's words.
    */
   async report(
     lentRecordId: string,
     input: ReportSoldDto,
     actorId: string,
+    membershipId: string | null,
   ): Promise<ReportedSale> {
+    // Read in the save, before its transaction opens, which then waits on
+    // no second connection.
+    const mayInvoice = await this.mayInvoice(membershipId);
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
       const row = await lockRecord(tx, organizationId, lentRecordId);
       if (row.kind !== 'consignment') throw notConsignment(row);
@@ -339,7 +390,22 @@ export class ReportSoldService {
 
       await keepCodeFacts(tx, organizationId, codes);
 
+      // Its draft invoice, by the code that drafts one from any shipment
+      // (ADR-046, amended; CE11), for a member who may create invoices.
+      // No tax code: it is chosen on the draft before issue, as on any
+      // draft. Nothing is issued. Whatever the draft refuses refuses the
+      // whole report, in its own words, and nothing of it is kept.
+      const invoice = mayInvoice
+        ? await this.drafts.draftWithin(
+            tx,
+            organizationId,
+            { shipmentId: shipment.id },
+            actorId,
+          )
+        : null;
+
       return {
+        organizationId,
         row,
         sold,
         closed,
@@ -347,6 +413,7 @@ export class ReportSoldService {
           orderId: order.id,
           orderNumber: order.number,
           shipmentId: shipment.id,
+          invoiceId: invoice?.id ?? null,
           recordClosed: closed,
           expiredLots: await expiredSold(tx, organizationId, sale.id, today),
         },
@@ -354,20 +421,26 @@ export class ReportSoldService {
     });
 
     // The kind, since a series' prefix may change (step 7), and the sale
-    // by reference; the report number stays on the sale, out of the
-    // payload (ADR-018).
+    // and its draft by reference; the report number stays on the sale,
+    // out of the payload (ADR-018).
     recordContext({
       recordKind: 'consignment',
       orderId: done.reported.orderId,
+      ...(done.reported.invoiceId
+        ? { invoiceId: done.reported.invoiceId }
+        : {}),
       items: done.sold.map(
         (one) => `${one.line.sku} ${readableQuantity(one.quantity)}`,
       ),
       ...(done.closed ? { closed: true } : {}),
     });
     this.logger.log(
-      `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}`,
+      `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}, its draft invoice ${done.reported.invoiceId ?? 'still to make'}`,
     );
-    return done.reported;
+    return {
+      ...done.reported,
+      invoiceMakers: await this.invoiceMakers(done.organizationId, mayInvoice),
+    };
   }
 }
 

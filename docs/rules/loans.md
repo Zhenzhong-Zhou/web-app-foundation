@@ -204,10 +204,11 @@ kept is in the [README](README.md).
   consignment: what the store says it sold, line by line, with the
   store's report number and the day the report sold through. One save
   makes a confirmed sale to the store at the prices given, its one
-  shipment, whole, out of the store's place, and the record's Sold; at
-  none still with the store the record closes itself. No pick list is
-  asked for, whatever the organization's choice. A loan, a record to
-  hand over, a closed and a cancelled one are refused, saying why.
+  shipment, whole, out of the store's place, its draft invoice, and the
+  record's Sold; at none still with the store the record closes itself.
+  No pick list is asked for, whatever the organization's choice. A loan,
+  a record to hand over, a closed and a cancelled one are refused,
+  saying why.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [ADR-097, amended](../adr/0097-expired-lots-and-the-pick-list.md#amendment-december-2026--a-sale-reported-from-a-store-asks-for-no-pick-list-adr-099) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
@@ -234,6 +235,17 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)"
+- **The draft invoice is made only for a member who may create
+  invoices,** of exactly what was reported, at the prices given, with no
+  tax code; nothing is issued. Anyone else who may report sold gets the
+  sale and its shipment alone: Report sold's read and its answer name
+  up to three members who may, those who joined first first. Whatever
+  the draft refuses refuses the whole report, in the invoice's words,
+  and nothing of it is kept.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was"
 - **A report number recorded before for the store is said, never
   refused:** Report sold's read names the day it was recorded and its
   sale, on any of the store's records, while that sale's shipment
@@ -243,8 +255,9 @@ kept is in the [README](README.md).
 - **A wrong report is undone by voiding its shipment,** on the sale:
   the goods are at the store's place again at the value that left, the
   record's Sold falls, and a record the report had closed reads On
-  consignment again. It is refused while an invoice stands, as every
-  void is. Undo hand-over is refused while anything is reported sold,
+  consignment again. Its draft invoice is deleted first, since a void
+  is refused while an invoice stands, as every void is. Undo hand-over
+  is refused while anything is reported sold,
   and Edit keeps a line a voided sale names.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
@@ -264,11 +277,13 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)"
 - **Report sold needs stock.move with orders.create and orders.ship,**
   since it raises and ships a sale; its read needs the same. Its
-  Activity log row says the record's kind and names the sale, never
-  the store's report number, and a consignment record's raise, change
-  and cancel say its kind too.
+  Activity log row says the record's kind and names the sale and its
+  draft invoice, never the store's report number, and a consignment
+  record's raise, change and cancel say its kind too. The draft's own
+  row, as the invoice route writes it, starts the invoice's History.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)"
 
 ## A lent record, handed over
 

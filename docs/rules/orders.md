@@ -810,10 +810,11 @@ follows is what the order itself allows.
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that voiding reopens a closed order" ·
   partly tested
 - **A sale a store reported from a consignment record is voided the
-  same way,** its goods back at the store's place, the one place a void
-  may put them that stands for a holder; the record's Sold falls, and a
-  record the report had closed reads On consignment again. Every other
-  void goes back to its own shelf. What Report sold makes is
+  same way,** its draft invoice deleted first, as for any sale, and its
+  goods back at the store's place, the one place a void may put them
+  that stands for a holder; the record's Sold falls, and a record the
+  report had closed reads On consignment again. Every other void goes
+  back to its own shelf. What Report sold makes is
   [Lent and borrowed's](loans.md#a-consignment-record-reported-sold).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·

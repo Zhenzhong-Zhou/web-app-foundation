@@ -7,6 +7,8 @@ import {
 } from '../src/database/database.module';
 import {
   auditLog,
+  invoices,
+  lentRecordSales,
   lots,
   orderLines,
   orders,
@@ -14,13 +16,16 @@ import {
   stockLevels,
   valuationPools,
 } from '../src/database/schema';
+import { InvoiceDraftsService } from '../src/modules/invoices/invoice-drafts.service';
 import { holdersApart } from '../src/modules/loans/holders-apart';
 import { todayFor } from './utils/code-facts';
 import {
+  addMember,
   body,
   createE2eApp,
   createLocation,
   createPartner,
+  customRole,
   registerOrganization,
 } from './utils/fixtures';
 import { holderPlaceOf } from './utils/holders';
@@ -72,12 +77,15 @@ interface Plan {
     orderId: string;
     orderNumber: string;
   } | null;
+  invoiceMakers: string[] | null;
 }
 
 interface Reported {
   orderId: string;
   orderNumber: string;
   shipmentId: string;
+  invoiceId: string | null;
+  invoiceMakers: string[] | null;
   recordClosed: boolean;
   expiredLots: { sku: string; lotCode: string; expiresAt: string }[];
 }
@@ -213,6 +221,18 @@ describe('Consignment records: Report sold (e2e)', () => {
       .send({ reason: 'The store counted wrong' });
   }
 
+  /**
+   * A wrong report undone (R5): its draft invoice deleted first, since a
+   * void is refused while an invoice stands (CE11), then its shipment
+   * voided.
+   */
+  async function undo(w: World, sale: Reported) {
+    if (sale.invoiceId) {
+      await w.org.agent.delete(`/v1/invoices/${sale.invoiceId}`).expect(204);
+    }
+    await voidShipment(w, sale).expect(204);
+  }
+
   /** Units and value of the organization's stock, to the cent. */
   async function books(w: World) {
     const [row] = await db
@@ -299,7 +319,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     });
 
     // The void puts the 6 back at the store at the value that left.
-    await voidShipment(w, sale).expect(204);
+    await undo(w, sale);
     expect(await books(w)).toEqual(['20.0000', '110.00']);
     expect(await atStore(w, w.soap)).toBe('8.0000');
     expect(await apart(w)).toEqual([]);
@@ -352,19 +372,13 @@ describe('Consignment records: Report sold (e2e)', () => {
       }),
     );
 
-    // Refused while an invoice stands on it, as every void is.
-    const invoice = body<{ invoice: { id: string } }>(
-      await w.org.agent
-        .post('/v1/invoices')
-        .send({ shipmentId: last.shipmentId })
-        .expect(201),
-    ).invoice;
+    // Refused while its draft invoice stands, as every void is.
+    expect(last.invoiceId).not.toBeNull();
     const billed = await voidShipment(w, last).expect(409);
     expect(message(billed)).toBe(said('en', 'orders.void.draftInvoice'));
     expect((await read(w, record.id)).status).toBe('closed');
-    await w.org.agent.delete(`/v1/invoices/${invoice.id}`).expect(204);
 
-    await voidShipment(w, last).expect(204);
+    await undo(w, last);
     expect((await read(w, record.id)).status).toBe('lent');
     expect(await atStore(w, w.soap)).toBe('5.0000');
     expect(await apart(w)).toEqual([]);
@@ -407,7 +421,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       const record = await consigned(w, [{ variantId: goods, quantity: '4' }]);
       const sale = await reported(w, { ...record }, '1', '9.00');
       await between?.();
-      await voidShipment(w, sale).expect(204);
+      await undo(w, sale);
     }
 
     it('the cost, then the report, then its void', async () => {
@@ -554,7 +568,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     // Recorded again all the same.
     await reported(w, second, '1', '5.50', { reportNumber: 'ACME-11' });
 
-    await voidShipment(w, sale).expect(204);
+    await undo(w, sale);
     const again = await plan(w, first.id, 'ACME-11');
     expect(again.sameReport?.orderId).not.toBe(sale.orderId);
   });
@@ -862,7 +876,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       said('en', 'loans.undoHandOver.sold', { number: record.number }),
     );
 
-    await voidShipment(w, sale).expect(204);
+    await undo(w, sale);
     await w.org.agent
       .post(`/v1/lent-records/${record.id}/undo-hand-over`)
       .send({ reason: 'Wrong store' })
@@ -901,7 +915,7 @@ describe('Consignment records: Report sold (e2e)', () => {
       (await plan(w, record.id)).lines[0].lots.map((one) => one.stillWithThem),
     ).toEqual(['3.0000']);
 
-    await voidShipment(w, before).expect(204);
+    await undo(w, before);
     expect(await apart(w)).toEqual([]);
     const [pile] = await db
       .select({ lotId: stockLevels.lotId, quantity: stockLevels.quantity })
@@ -974,5 +988,316 @@ describe('Consignment records: Report sold (e2e)', () => {
       items: ['SOAP 3'],
     });
     expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
+  });
+
+  describe('the draft invoice, and who may make it (R4, CE11)', () => {
+    it('drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued', async () => {
+      const w = await world();
+      const sponge = await item(w.org.agent, 'SPONGE');
+      await buy(
+        { agent: w.org.agent, supplier: w.supplier, shelf: w.main },
+        sponge,
+        '5',
+        cad('2.00'),
+      );
+      const record = await consigned(w, [
+        { variantId: w.soap, quantity: '8' },
+        { variantId: sponge, quantity: '4' },
+      ]);
+      const lineOf = (variantId: string) =>
+        record.lines.find((one) => one.variantId === variantId)!.id;
+
+      const sale = body<{ reportedSale: Reported }>(
+        await report(w, record.id, {
+          lines: [
+            {
+              lineId: lineOf(w.soap),
+              quantity: '6',
+              unitPrice: '5.50',
+              currency: 'CAD',
+            },
+            {
+              lineId: lineOf(sponge),
+              quantity: '3',
+              unitPrice: '3.25',
+              currency: 'CAD',
+            },
+          ],
+        }).expect(201),
+      ).reportedSale;
+      expect(sale.invoiceId).not.toBeNull();
+      expect(sale.invoiceMakers).toBeNull();
+
+      const invoice = body<{
+        invoice: {
+          status: string;
+          number: string | null;
+          total: string | null;
+          currency: string;
+          orderId: string;
+          shipmentId: string;
+          lines: {
+            sku: string;
+            quantity: string;
+            unitPrice: string;
+            taxCodeId: string | null;
+          }[];
+        };
+      }>(
+        await w.org.agent.get(`/v1/invoices/${sale.invoiceId}`).expect(200),
+      ).invoice;
+      expect(invoice).toMatchObject({
+        status: 'draft',
+        number: null,
+        total: null,
+        currency: 'CAD',
+        orderId: sale.orderId,
+        shipmentId: sale.shipmentId,
+      });
+      expect(
+        invoice.lines.map((line) => [
+          line.sku,
+          line.quantity,
+          line.unitPrice,
+          line.taxCodeId,
+        ]),
+      ).toEqual([
+        ['SOAP', '6.0000', '5.5000', null],
+        ['SPONGE', '3.0000', '3.2500', null],
+      ]);
+      // The organization's one invoice, a draft: the save issues nothing.
+      expect(
+        await db
+          .select({ status: invoices.status, number: invoices.number })
+          .from(invoices)
+          .where(eq(invoices.organizationId, w.org.organizationId)),
+      ).toEqual([{ status: 'draft', number: null }]);
+    });
+
+    it('makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      await customRole(app, w.org.organizationId, 'Counter', [
+        'stock.view',
+        'stock.move',
+        'orders.create',
+        'orders.ship',
+      ]);
+      const counter = await addMember(
+        app,
+        w.org,
+        'counter@alpha.test',
+        'Counter',
+      );
+      await addMember(app, w.org, 'admin@alpha.test', 'Admin');
+
+      // The Owner may, so the save drafts it; the counter is told whom to
+      // ask, those who joined first first.
+      expect((await plan(w, record.id)).invoiceMakers).toBeNull();
+      const theirPlan = body<{ reportSold: Plan }>(
+        await counter
+          .get(`/v1/lent-records/${record.id}/report-sold`)
+          .expect(200),
+      ).reportSold;
+      expect(theirPlan.invoiceMakers).toEqual(['Owner', 'Admin']);
+
+      const sale = body<{ reportedSale: Reported }>(
+        await counter
+          .post(`/v1/lent-records/${record.id}/report-sold`)
+          .send({
+            soldThrough: w.today,
+            lines: [
+              {
+                lineId: record.lines[0].id,
+                quantity: '3',
+                unitPrice: '5.50',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).reportedSale;
+      expect(sale).toMatchObject({
+        invoiceId: null,
+        invoiceMakers: ['Owner', 'Admin'],
+      });
+      const [order] = await db
+        .select({ status: orders.status })
+        .from(orders)
+        .where(eq(orders.id, sale.orderId));
+      expect(order.status).toBe('confirmed');
+      expect(await atStore(w, w.soap)).toBe('5.0000');
+      expect(
+        await db
+          .select()
+          .from(invoices)
+          .where(eq(invoices.organizationId, w.org.organizationId)),
+      ).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(auditLog)
+          .where(
+            and(
+              eq(auditLog.organizationId, w.org.organizationId),
+              eq(auditLog.action, 'invoice.created'),
+            ),
+          ),
+      ).toEqual([]);
+
+      // Drafted later from the shipment, as for any sale (ADR-046, amended).
+      await w.org.agent
+        .post('/v1/invoices')
+        .send({ shipmentId: sale.shipmentId })
+        .expect(201);
+    });
+
+    it('refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      const before = await books(w);
+
+      // The sale's line unpriced inside the save, set by rows directly as
+      // #264's tests set theirs, so the draft's own check refuses it: no
+      // report can send a sale the draft refuses.
+      const drafts = app.get(InvoiceDraftsService);
+      // Typed again: bind is untyped where strictBindCallApply is off.
+      const draftWithin = drafts.draftWithin.bind(
+        drafts,
+      ) as InvoiceDraftsService['draftWithin'];
+      const unpriced = vi
+        .spyOn(drafts, 'draftWithin')
+        .mockImplementationOnce(async (tx, organizationId, input, actorId) => {
+          await tx.execute(sql`
+            update order_lines set unit_price = null, currency = null
+            where order_id = (
+              select order_id from shipments
+              where id = ${input.shipmentId}::uuid
+            )
+          `);
+          return draftWithin(tx, organizationId, input, actorId);
+        });
+      try {
+        const refused = await report(w, record.id, {
+          lines: [
+            {
+              lineId: record.lines[0].id,
+              quantity: '3',
+              unitPrice: '5.50',
+              currency: 'CAD',
+            },
+          ],
+        }).expect(409);
+        expect(unpriced).toHaveBeenCalledTimes(1);
+        expect(message(refused)).toBe(
+          'SOAP has no price on the order — price the order line before invoicing',
+        );
+      } finally {
+        unpriced.mockRestore();
+      }
+
+      const org = w.org.organizationId;
+      expect(
+        await db.select().from(orders).where(eq(orders.partnerId, w.acme)),
+      ).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(shipments)
+          .where(eq(shipments.organizationId, org)),
+      ).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(lentRecordSales)
+          .where(eq(lentRecordSales.organizationId, org)),
+      ).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(invoices)
+          .where(eq(invoices.organizationId, org)),
+      ).toEqual([]);
+      expect(await books(w)).toEqual(before);
+      expect(await atStore(w, w.soap)).toBe('8.0000');
+      expect((await read(w, record.id)).status).toBe('lent');
+      expect(await apart(w)).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(auditLog)
+          .where(
+            and(
+              eq(auditLog.organizationId, org),
+              eq(auditLog.action, 'lent_record.sold_reported'),
+            ),
+          ),
+      ).toEqual([]);
+    });
+
+    it('writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      const sale = await reported(w, record, '3');
+
+      const history = body<{ entries: { action: string }[] }>(
+        await w.org.agent
+          .get('/v1/audit')
+          .query({ resourceId: sale.invoiceId })
+          .expect(200),
+      ).entries;
+      expect(history.map((entry) => entry.action)).toEqual(['invoice.created']);
+
+      const [recordRow] = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.resourceId, record.id),
+            eq(auditLog.action, 'lent_record.sold_reported'),
+          ),
+        );
+      expect(recordRow.payload).toMatchObject({
+        recordKind: 'consignment',
+        orderId: { id: sale.orderId },
+        invoiceId: { id: sale.invoiceId },
+      });
+
+      // The route's own row for the same shipment, its draft deleted first:
+      // the two the same but for the invoice each names.
+      await w.org.agent.delete(`/v1/invoices/${sale.invoiceId}`).expect(204);
+      const again = body<{ invoice: { id: string } }>(
+        await w.org.agent
+          .post('/v1/invoices')
+          .send({ shipmentId: sale.shipmentId })
+          .expect(201),
+      ).invoice;
+      const rows = await db
+        .select({
+          actorId: auditLog.actorId,
+          resourceType: auditLog.resourceType,
+          resourceId: auditLog.resourceId,
+          payload: auditLog.payload,
+        })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, w.org.organizationId),
+            eq(auditLog.action, 'invoice.created'),
+          ),
+        )
+        .orderBy(asc(auditLog.id));
+      expect(rows.map((row) => row.resourceId)).toEqual([
+        sale.invoiceId,
+        again.id,
+      ]);
+      expect({ ...rows[0], resourceId: null }).toEqual({
+        ...rows[1],
+        resourceId: null,
+      });
+      expect(rows[0].payload).toMatchObject({
+        shipmentId: { id: sale.shipmentId },
+      });
+    });
   });
 });

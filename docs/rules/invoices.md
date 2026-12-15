@@ -38,7 +38,22 @@ is kept is in the [README](README.md).
   checks again, and also refuses a shipment that is not a sale's, or that
   carried nothing.
   [ADR-046](../adr/0046-invoicing.md#decision--a-sale-is-priced-before-it-is-confirmed) ·
-  no test
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that is not a sale’s" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that carried nothing" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a line with no price on the order, naming it" ·
+  [test](../../server/test/invoices.e2e-spec.ts) "refuses a shipment that carried items in more than one currency"
+- **Report sold drafts the invoice in its own save,** for a member who
+  may create invoices: the draft bills the shipment the report made, at
+  the prices given, with no tax code, which is chosen on the draft before
+  issue; nothing is issued. Whatever the draft refuses refuses the whole
+  report. Anyone else gets the sale and its shipment alone, told who may
+  create invoices, and the invoice is drafted from the shipment later, as
+  for any sale.
+  [ADR-046, amended](../adr/0046-invoicing.md#amendment-december-2026--a-draft-made-when-a-store-reports-a-sale-adr-099) ·
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was"
 - **A draft's quantities never change; its prices, tax codes, due date
   and note do.** A different quantity is a different shipment. An empty
   due date or note clears it.

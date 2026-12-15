@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 
+import { AuditModule } from '../../core/audit/audit.module';
 import { AuthorizationModule } from '../../core/authorization/authorization.module';
 import { DocumentsModule } from '../../core/documents/documents.module';
 import { NotificationsModule } from '../../core/notifications/notifications.module';
+import { InvoicesModule } from '../invoices/invoices.module';
 import { StockModule } from '../stock/stock.module';
 import { BorrowedCorrectionsService } from './borrowed-corrections.service';
 import { BorrowedRecordDocumentsController } from './borrowed-record-documents.controller';
@@ -32,12 +34,15 @@ import { TakeBackService } from './take-back.service';
   // for StockService: Hand over, Take back, Close, Report sold and their
   // undos write movements (ADR-023); for DocumentsService: Goods on loan (R9) and
   // Borrowed goods (R14); for NotificationsService: a record turned late,
-  // in the bell (R14).
+  // in the bell (R14); for InvoiceDraftsService and AuditService: Report
+  // sold's draft invoice and its own row in the log (CE11).
   imports: [
     AuthorizationModule,
     StockModule,
     DocumentsModule,
     NotificationsModule,
+    InvoicesModule,
+    AuditModule,
   ],
   controllers: [
     LentRecordsController,
