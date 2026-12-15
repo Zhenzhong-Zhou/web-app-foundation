@@ -8,34 +8,45 @@ import { organizations, users } from '../../database/schema';
 import { t } from '../../i18n/translate';
 import { MailBrand } from '../../shared/mail/mail-brand';
 import { type KnownNames, obviousKind } from './obvious-password';
+import { PasswordService } from './password.service';
 import { PasswordLeakService } from './password-leak.service';
 import { SessionService } from './session.service';
 
 /** What is known of the person, the product's name aside, which is ours. */
 export type KnownOfPerson = Omit<KnownNames, 'productName'>;
 
+/** Each refusal's sentence, each saying to choose a different one. */
+const REFUSALS = {
+  leaked: () =>
+    t({
+      id: 'auth.password.leaked',
+      defaultMessage:
+        'This password has appeared in a known data leak. Choose a different one rather than changing this one a little.',
+    }),
+  obvious: () =>
+    t({
+      id: 'auth.password.obvious',
+      defaultMessage:
+        'This password is too easy to guess. Choose a different one rather than changing this one a little.',
+    }),
+  // A change or a reset that keeps the password leaves the account where
+  // it was (#904).
+  current: () =>
+    t({
+      id: 'auth.password.sameAsCurrent',
+      defaultMessage:
+        'This is the password you use now. Choose a different one.',
+    }),
+};
+
 /**
- * The refusal of a new password, one sentence for each reason, each saying
- * to choose a different one rather than change this one a little, and one
+ * The refusal of a new password, one sentence for each reason, and one
  * code, so each form marks its password field (ADR-096, R6). Nothing of
  * the password is in it.
  */
-function refused(reason: 'leaked' | 'obvious'): BadRequestException {
+function refused(reason: keyof typeof REFUSALS): BadRequestException {
   return new BadRequestException(
-    withCode(
-      reason === 'leaked'
-        ? t({
-            id: 'auth.password.leaked',
-            defaultMessage:
-              'This password has appeared in a known data leak. Choose a different one rather than changing this one a little.',
-          })
-        : t({
-            id: 'auth.password.obvious',
-            defaultMessage:
-              'This password is too easy to guess. Choose a different one rather than changing this one a little.',
-          }),
-      ERROR_CODES.passwordRefused,
-    ),
+    withCode(REFUSALS[reason](), ERROR_CODES.passwordRefused),
   );
 }
 
@@ -60,6 +71,7 @@ export class NewPasswordService {
     private readonly leaks: PasswordLeakService,
     private readonly brand: MailBrand,
     private readonly sessions: SessionService,
+    private readonly passwords: PasswordService,
   ) {}
 
   /**
@@ -69,7 +81,7 @@ export class NewPasswordService {
    */
   async check(password: string, known: KnownOfPerson): Promise<void> {
     this.checkObvious(password, known);
-    if ((await this.leaks.leaked(password)) === 'yes') throw refused('leaked');
+    await this.checkLeaked(password);
   }
 
   /**
@@ -83,21 +95,41 @@ export class NewPasswordService {
     }
   }
 
-  /** `check`, for a route that holds only the account's id: a reset, a change. */
+  /**
+   * `check`, for a route that holds only the account's id: a reset, a
+   * change. Between the two, the account's current password is refused
+   * (#904), so a password refused for it is never sent to the lookup.
+   */
   async checkFor(userId: string, password: string): Promise<void> {
-    await this.check(password, await this.knownOf(userId));
+    const { passwordHash, ...known } = await this.knownOf(userId);
+    this.checkObvious(password, known);
+    if (passwordHash && (await this.passwords.verify(passwordHash, password))) {
+      throw refused('current');
+    }
+    await this.checkLeaked(password);
+  }
+
+  private async checkLeaked(password: string): Promise<void> {
+    if ((await this.leaks.leaked(password)) === 'yes') throw refused('leaked');
   }
 
   /**
-   * An account's address, name and organization's name. Its first
+   * An account's address, name, password's hash and organization's name.
+   * Its first
    * organization, as sign-in takes it (ADR-004), since an account belongs
    * to one for now (ADR-077).
    */
-  private async knownOf(userId: string): Promise<KnownOfPerson> {
+  private async knownOf(
+    userId: string,
+  ): Promise<KnownOfPerson & { passwordHash?: string | null }> {
     const [organizationId, [person]] = await Promise.all([
       this.sessions.firstOrganizationOf(userId),
       this.db
-        .select({ email: users.email, name: users.name })
+        .select({
+          email: users.email,
+          name: users.name,
+          passwordHash: users.passwordHash,
+        })
         .from(users)
         .where(eq(users.id, userId)),
     ]);

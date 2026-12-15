@@ -8,7 +8,7 @@ import { said } from './said';
  */
 export function expectPasswordRefused(
   res: { body: unknown },
-  reason: 'leaked' | 'obvious',
+  reason: 'leaked' | 'obvious' | 'sameAsCurrent',
   language: Locale = 'en',
 ): void {
   expect(body<{ message: string; code?: string }>(res)).toMatchObject({

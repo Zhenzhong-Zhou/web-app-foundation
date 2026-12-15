@@ -190,6 +190,24 @@ describe('Account (e2e)', () => {
       await signInAgain();
     });
 
+    // A change that keeps the password leaves the account where it was
+    // (#904); refused before the lookup is asked.
+    it('refuses the current password as the new one, changing nothing', async () => {
+      const agent = await register();
+      const [before] = await db.select().from(users);
+      leakLookupOf(app).reset();
+
+      const res = await agent
+        .post('/v1/account/password')
+        .send({ currentPassword: PASSWORD, newPassword: PASSWORD })
+        .expect(400);
+      expectPasswordRefused(res, 'sameAsCurrent');
+      expect(leakLookupOf(app).asked).toEqual([]);
+
+      const [after] = await db.select().from(users);
+      expect(after.passwordHash).toBe(before.passwordHash);
+    });
+
     it('takes the new password when the lookup does not answer (R4)', async () => {
       const agent = await register();
       leakLookupOf(app).answer = 'unknown';

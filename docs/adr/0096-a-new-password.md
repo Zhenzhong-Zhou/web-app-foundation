@@ -491,3 +491,17 @@ allowed.
    `ilovecoffee12345` as leaked, and nothing changes (MC-4302).
 4. An hour later the error tracker holds no report of the password
    leak lookup.
+
+## Amendment (December 2026) — the current password refused (#904)
+
+Decided on 14 December 2026: a reset or a change refuses the account's
+current password as the new one, since a reset after a break-in that keeps
+it leaves the account where it was. The current password only, no
+history; no standard asks for it here, NIST SP 800-63B-4 setting no such
+rule. `NewPasswordService.checkFor`, which both call, verifies the new
+password against the stored hash after the obvious list and before the
+lookup, so a password refused for it is never sent there; its refusal
+has a sentence of its own, with the same code. Registration and the two
+invitations do not run it, having no password yet. With it, Change
+password on Your account shows its way on for a forgotten password under
+Current password from the start, rather than only once refused.

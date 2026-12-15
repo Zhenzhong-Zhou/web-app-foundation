@@ -7607,6 +7607,17 @@ them: one for each of five partners, and one for our own people.
 Bugs a person could have noticed, checked again on every walkthrough. Newest
 first.
 
+- **MC-R134** *(A reset or a change kept the current password, #904)* On
+  Account, before typing anything, Change password shows Forgotten it?
+  Email me a reset link under Current password: press it, and it says a
+  link is on its way and you are still signed in. Type the right current
+  password and the same again as the new one: the refusal says This is the
+  password you use now. Choose a different one., on New password, and
+  nothing changes. A wrong current password shows the refusal with the
+  link still under the field, once. On Forgot your password, a reset link
+  given the current password refuses it the same way, the link kept; in
+  français and 简体中文 too.
+
 - **MC-R133** *(A name typed in Received by while Take from's places were
   read lost its end, #900)* As the demo Owner, with the browser's network
   slowed (DevTools, Slow 3G), open a lent record to hand over and press
@@ -11047,3 +11058,6 @@ first.
   added.
 - 2026-12-14: ADR-099, Take from leaves the focus in Received by where a
   name is being typed (#900): MC-R133 added.
+- 2026-12-14: ADR-096, a reset or a change refuses the current password,
+  and Change password offers the reset link from the start (#904): MC-R134
+  added.
