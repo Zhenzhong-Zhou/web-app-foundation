@@ -20,6 +20,7 @@ import {
 import { TenantDb } from '../../database/tenant-db.service';
 import { openNeedsCost } from '../costs/open-needs-cost';
 import { lateBorrowed, lateLent } from '../loans/due-back';
+import { LOANS_ONLY } from '../loans/loans-only';
 import { ofOurOwn } from '../locations/sites';
 import { lateOrder, outstandingOrder } from '../orders/orders.service';
 import {
@@ -424,9 +425,10 @@ async function totalsOf(
 
 /**
  * The branch of totalsOf() for Lent (ADR-099, S16a): the lent records the
- * Lent tab lists with Lent chosen, handed over and not closed, and the
- * late among them by that tab's own Late (lateLent), on the records'
- * status index. One filter of the list, as every tile opens.
+ * Lent tab lists with Lent chosen, handed over and not closed, loans alone
+ * as that tab keeps (CS2a), and the late among them by that tab's own
+ * Late (lateLent), on the records' status index. One filter of the list,
+ * as every tile opens.
  */
 function lentTotals(organizationId: string, today: string): SQL {
   return sql`
@@ -434,6 +436,7 @@ function lentTotals(organizationId: string, today: string): SQL {
       count(*) filter (where ${lateLent(today)})::int as late
     from lent_records r
     where r.organization_id = ${organizationId}::uuid
+      and ${LOANS_ONLY}
       and r.status = 'lent'
   `;
 }

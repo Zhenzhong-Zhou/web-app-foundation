@@ -14,7 +14,12 @@ import {
 import { IsCalendarDay } from '../../../common/dto/calendar-day';
 import { IsPositiveDecimal } from '../../../common/dto/decimal';
 import { trim } from '../../../common/dto/trim';
-import { LENT_PURPOSES, type LentPurpose } from '../../../database/schema';
+import {
+  LENT_PURPOSES,
+  LENT_RECORD_KINDS,
+  type LentPurpose,
+  type LentRecordKind,
+} from '../../../database/schema';
 
 /**
  * One item lent and how many (ADR-099, R2): no shelf, and no lot but the
@@ -43,9 +48,19 @@ export class LentRecordLineDto {
  * A lent record raised (ADR-099, R2): held by a partner, named by
  * `partnerId`, or with none by our own people, named in `whoAndWhere`;
  * why, a contact, the day expected back, their reference, a note, and its
- * items. Nothing moves.
+ * items. Nothing moves. A consignment record (ADR-099, amended, R2) is
+ * held by a partner, the store, and asks no why: its day is the store's
+ * next report.
  */
 export class RaiseLentRecordDto {
+  /**
+   * A loan, or a consignment record, given here and never changed. Left
+   * out, a loan.
+   */
+  @IsOptional()
+  @IsIn(LENT_RECORD_KINDS)
+  kind?: LentRecordKind;
+
   /** The partner who holds the goods; left out for our own people. */
   @IsOptional()
   @IsUUID()
@@ -61,8 +76,10 @@ export class RaiseLentRecordDto {
   @MaxLength(200)
   whoAndWhere?: string;
 
+  /** Why the goods go: a loan's, required; never sent for consignment. */
+  @IsOptional()
   @IsIn(LENT_PURPOSES)
-  purpose!: LentPurpose;
+  purpose?: LentPurpose;
 
   /** Whom to call about the goods. */
   @IsOptional()
@@ -71,7 +88,10 @@ export class RaiseLentRecordDto {
   @MaxLength(200)
   contact?: string;
 
-  /** YYYY-MM-DD: today or later, in the organization's days. */
+  /**
+   * YYYY-MM-DD: today or later, in the organization's days. A consignment
+   * record's is the day the store's next report is due.
+   */
   @IsCalendarDay()
   expectedBack!: string;
 

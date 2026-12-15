@@ -7602,6 +7602,20 @@ them: one for each of five partners, and one for our own people.
   hand. Help's Hand over section ends its first step with the same
   advice, in English, Français and 中文.
 
+## 47. Goods on consignment (ADR-099, amended)
+
+A consignment record is a second kind of lent record: goods at a store,
+a partner, that stay the organization's until the store reports them
+sold, numbered by a series of their own.
+
+- **MC-4701** *(ADR-099 amended, R2; ADR-073 amended)* Numbering has a
+  row for consignment records. As the demo Owner, open Settings,
+  Organization, Numbering: Consignment records follows Borrowed records,
+  CSG-, 6 digits, Never, Prints as CSG-000001. Type LN- as its prefix
+  and Save numbering: refused, "Lent records and consignment records
+  would print the same numbers. Give each its own prefix.", nothing
+  saved. In Français: Bons de consignation; in 中文: 寄售单.
+
 ## Regressions
 
 Bugs a person could have noticed, checked again on every walkthrough. Newest
@@ -11061,3 +11075,5 @@ first.
 - 2026-12-14: ADR-096, a reset or a change refuses the current password,
   and Change password offers the reset link from the start (#904): MC-R134
   added.
+- 2026-12-15: ADR-099 amended, consignment out: section 47 and MC-4701
+  added, Numbering's series for consignment records.

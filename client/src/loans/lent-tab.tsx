@@ -316,7 +316,9 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
                         <TableCell>
                           <HeldBy row={row} />
                         </TableCell>
-                        <TableCell>{lentPurposeWord(row.purpose)}</TableCell>
+                        <TableCell>
+                          {row.purpose && lentPurposeWord(row.purpose)}
+                        </TableCell>
                         <TableCell {...NUMBER_COLUMN}>
                           <StillWithThem row={row} />
                         </TableCell>
@@ -600,7 +602,9 @@ export function LentCard({
         <Box>
           <LentStatus row={row} />
         </Box>
-        <CardLine label={shown.why}>{lentPurposeWord(row.purpose)}</CardLine>
+        <CardLine label={shown.why}>
+          {row.purpose && lentPurposeWord(row.purpose)}
+        </CardLine>
         <CardLine label={shown.still}>
           <StillWithThem row={row} />
         </CardLine>

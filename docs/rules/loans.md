@@ -7,7 +7,8 @@ come back is written off, its day expected back moved, its late and
 Lent and borrowed's list with its filters, count and export, the paper
 that travels with the goods, a borrowed record kept outside stock with
 its give-backs, its corrections and its own paper, and a partner's page
-listing its records, as ADR-099's branch built them.
+listing its records, as ADR-099's branch built them; and a consignment
+record, a lent record's second kind, as its second amendment builds it.
 The place that stands for whoever holds the goods, and how Stock,
 Movements and a lot's trace read goods lent, stay in
 [Stock's file](stock.md#a-place-that-stands-for-whoever-holds-goods).
@@ -144,6 +145,42 @@ kept is in the [README](README.md).
   one, stock.move.** No permission of its own.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
+
+## A consignment record, raised
+
+- **A consignment record is a second kind of lent record, given at the
+  raise and never changed:** goods at a store that stay the
+  organization's until the store reports them sold. It is held by a
+  partner, the store, never by our own people, and asks no why; its
+  day is the store's next report. It takes the next number of a series
+  of its own, CSG- and six digits by default, never starting again, and
+  a loan raised beside it keeps LN-. It moves nothing, and is changed
+  and cancelled as a lent record is, while it is to hand over.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--a-series-for-consignment-records-adr-099) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "raises a consignment record numbered CSG-, held by a store, with no why, nothing moved; changes and cancels it; a loan keeps LN- (R2)" ·
+  MC-4701
+- **Refused, each saying what to do:** a consignment record held by our
+  own people, at the raise or by a change; a retired partner, "nothing
+  new can go to them on consignment"; an item twice; a day already
+  past; a why sent for it. A loan sent with no why is refused, "Choose
+  why the goods go." Nothing is saved, and no number is taken.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "refuses a consignment record with no store, a retired one, an item twice, a day already past or a why, each saying what to do, and takes no number (R2)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)"
+- **Raise and hand over now stays a loan's.** A consignment record is
+  raised, then handed over from its page; one sent to Raise and hand
+  over now is refused before anything is read, saying so.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)"
+- **Every read of Lent keeps to loans,** by one condition: the Lent
+  tab, its counts, its quick filters and its export, a partner's Lent
+  to them, Home's Lent tile and its late, the bell's late notice and
+  Reorder's first day back. A consignment record in any state, late
+  too, changes none of them. The walk of every record and the refusal
+  to retire a partner that holds goods count both kinds.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps every read of Lent to loans: a consignment record in each state, late too, beside a late loan, changes none of them (CS2a)"
 
 ## A lent record, handed over
 

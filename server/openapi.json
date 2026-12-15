@@ -13049,7 +13049,7 @@
   "info": {
     "title": "web-app-foundation API",
     "description": "",
-    "version": "1.9",
+    "version": "1.10",
     "contact": {}
   },
   "tags": [],
@@ -23517,6 +23517,9 @@
           "borrowedRecord": {
             "$ref": "#/components/schemas/NumberingSeries"
           },
+          "consignmentRecord": {
+            "$ref": "#/components/schemas/NumberingSeries"
+          },
           "documentsInDateOrder": {
             "type": "boolean"
           },
@@ -23534,6 +23537,7 @@
           "supplierReturn",
           "lentRecord",
           "borrowedRecord",
+          "consignmentRecord",
           "documentsInDateOrder",
           "today"
         ]
@@ -23610,6 +23614,9 @@
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "borrowedRecord": {
+            "$ref": "#/components/schemas/NumberingSeriesDto"
+          },
+          "consignmentRecord": {
             "$ref": "#/components/schemas/NumberingSeriesDto"
           },
           "documentsInDateOrder": {
@@ -31055,6 +31062,13 @@
           "number": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "consignment"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -31086,12 +31100,16 @@
             ]
           },
           "purpose": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "other",
               "try_or_use",
               "show",
-              "repair"
+              "repair",
+              null
             ]
           },
           "expectedBack": {
@@ -31126,6 +31144,7 @@
         "required": [
           "id",
           "number",
+          "kind",
           "status",
           "partlyBack",
           "partnerId",
@@ -31701,6 +31720,13 @@
           "number": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "consignment"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -31729,12 +31755,16 @@
             ]
           },
           "purpose": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "other",
               "try_or_use",
               "show",
-              "repair"
+              "repair",
+              null
             ]
           },
           "contact": {
@@ -31871,6 +31901,7 @@
         "required": [
           "id",
           "number",
+          "kind",
           "status",
           "partnerId",
           "partnerName",
@@ -31933,6 +31964,13 @@
       "RaiseLentRecordDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "consignment"
+            ]
+          },
           "partnerId": {
             "type": "string",
             "format": "uuid"
@@ -31979,7 +32017,6 @@
           }
         },
         "required": [
-          "purpose",
           "expectedBack",
           "lines"
         ]
@@ -32438,6 +32475,13 @@
       "HandOverNowDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "enum": [
+              "loan",
+              "consignment"
+            ],
+            "type": "string"
+          },
           "partnerId": {
             "type": "string",
             "format": "uuid"
@@ -32500,7 +32544,6 @@
           }
         },
         "required": [
-          "purpose",
           "expectedBack",
           "lines",
           "fromLocationId"

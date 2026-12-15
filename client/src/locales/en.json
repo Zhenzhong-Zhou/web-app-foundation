@@ -3013,6 +3013,7 @@
   "settings.numbering.confirm.next": "Next: {number}",
   "settings.numbering.confirm.note": "A number given after this keeps its form, even if you change the numbering back later.",
   "settings.numbering.confirm.title": "Change the numbering?",
+  "settings.numbering.consignmentRecord": "Consignment records",
   "settings.numbering.creditNote": "Credit notes",
   "settings.numbering.dateOrder": "Keep invoices and credit notes in date order",
   "settings.numbering.dateOrder.help": "An invoice or credit note can’t be dated before the latest one already given in its series. France requires this; most countries don’t.",

@@ -146,6 +146,8 @@ describe('NumberingSection', () => {
       // And lent and borrowed records (ADR-099, R2).
       lentRecord: { prefix: 'LN-', digits: 6, reset: 'never' },
       borrowedRecord: { prefix: 'BW-', digits: 6, reset: 'never' },
+      // And consignment records (ADR-099, amended).
+      consignmentRecord: { prefix: 'CSG-', digits: 6, reset: 'never' },
       documentsInDateOrder: false,
     });
   });
@@ -514,6 +516,7 @@ describe('NumberingSection', () => {
       'Supplier returns',
       'Lent records',
       'Borrowed records',
+      'Consignment records',
       'Sale orders',
       'Purchase orders',
       'Lot codes',
@@ -522,6 +525,8 @@ describe('NumberingSection', () => {
     // Lent and borrowed records after them (ADR-099, R2).
     expect(rows[5]).toHaveTextContent('LN-000001');
     expect(rows[6]).toHaveTextContent('BW-000001');
+    // Consignment records after them (ADR-099, amended).
+    expect(rows[7]).toHaveTextContent('CSG-000001');
 
     unmount();
     serve();

@@ -338,13 +338,24 @@ export class HandOverService {
    * Raise and hand over now (ADR-099, Q4b): a raise and its hand-over
    * saved as one, in one transaction, each with its own refusals, so a
    * refused hand-over leaves no record and no number taken. Lots chosen by
-   * hand name their line by its item's id, as `planNow` gives it.
+   * hand name their line by its item's id, as `planNow` gives it. A loan's
+   * alone: a consignment record is raised, then handed over from its page
+   * (ADR-099, amended), refused before anything is read.
    */
   async raiseAndHandOver(
     input: HandOverNowDto,
     actorId: string,
     seesOrders: boolean,
   ): Promise<{ id: string }> {
+    if (input.kind === 'consignment') {
+      throw new BadRequestException(
+        t({
+          id: 'loans.consignmentNotNow',
+          defaultMessage:
+            'Goods on consignment are raised first and handed over from the record’s page. Raise the record, then use Hand over….',
+        }),
+      );
+    }
     const done = await this.tenantDb.transaction(async (tx, organizationId) => {
       const raised = await raiseWithin(tx, organizationId, input, actorId);
       const lines = await linesOf(tx, organizationId, raised.id);

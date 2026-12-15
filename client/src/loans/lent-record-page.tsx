@@ -611,8 +611,12 @@ function Subtitle({ record }: { record: LentRecordDetail }) {
       ) : (
         holderName(record, intl)
       )}
-      {SEPARATOR}
-      {lentPurposeWord(record.purpose)}
+      {record.purpose && (
+        <>
+          {SEPARATOR}
+          {lentPurposeWord(record.purpose)}
+        </>
+      )}
       {SEPARATOR}
       {intl.formatMessage(
         {
@@ -665,10 +669,13 @@ function Fields({
         })}
         value={holderName(record, intl)}
       />
-      <LabelledValue
-        label={intl.formatMessage({ id: 'loans.why', defaultMessage: 'Why' })}
-        value={lentPurposeWord(record.purpose)}
-      />
+      {/* A consignment record asks no why (ADR-099, amended). */}
+      {record.purpose && (
+        <LabelledValue
+          label={intl.formatMessage({ id: 'loans.why', defaultMessage: 'Why' })}
+          value={lentPurposeWord(record.purpose)}
+        />
+      )}
       <LabelledValue
         label={intl.formatMessage({
           id: 'loans.expectedBack',

@@ -19,6 +19,7 @@ import { timeZoneOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import {
   type LentPurpose,
+  type LentRecordKind,
   type LentRecordStatus,
   products,
   productVariants,
@@ -37,6 +38,7 @@ import type {
   ListLentRecordsDto,
 } from './dto/list-lent-records.dto';
 import { daysLateOf, dueSoon, lateLent } from './due-back';
+import { LOANS_ONLY } from './loans-only';
 import { recordLots } from './record-lots';
 import { valueLent } from './value-lent';
 
@@ -44,11 +46,12 @@ import { valueLent } from './value-lent';
 type ListRow = {
   id: string;
   number: string;
+  kind: LentRecordKind;
   status: LentRecordStatus;
   partner_id: string | null;
   partner_name: string | null;
   who_and_where: string | null;
-  purpose: LentPurpose;
+  purpose: LentPurpose | null;
   expected_back: string;
   created_at: Date;
   day_moves: number;
@@ -152,7 +155,7 @@ export class LentRecordListService {
       const rows: ListRow[] = ids.length
         ? (
             await tx.execute<ListRow>(sql`
-            select r.id, r.number, r.status, r.partner_id,
+            select r.id, r.number, r.kind, r.status, r.partner_id,
               p.name as partner_name, r.who_and_where, r.purpose,
               r.expected_back::text as expected_back, r.created_at,
               (
@@ -209,6 +212,7 @@ export class LentRecordListService {
           return {
             id: row.id,
             number: row.number,
+            kind: row.kind,
             status: row.status,
             partlyBack: row.status === 'lent' && row.any_back,
             partnerId: row.partner_id,
@@ -271,7 +275,8 @@ async function countsOf(
 
 /**
  * The filters a list keeps besides its status and its day's quick
- * filters, so its counts follow them: the organization, why, the partner
+ * filters, so its counts follow them: the organization, loans alone
+ * (ADR-099, amended, CS2a), why, the partner
  * who holds the goods (S22a), the day raised in the organization's days,
  * and the search. A day is the moments from its start to the next day's,
  * in the organization's zone, worked out by today.ts and never by
@@ -285,6 +290,7 @@ function keptBy(
   const org = sql`${organizationId}::uuid`;
   return [
     sql`r.organization_id = ${org}`,
+    LOANS_ONLY,
     query.purpose ? sql`r.purpose = ${query.purpose}` : undefined,
     query.partnerId ? sql`r.partner_id = ${query.partnerId}::uuid` : undefined,
     query.from

@@ -3013,6 +3013,7 @@
   "settings.numbering.confirm.next": "Prochain : {number}",
   "settings.numbering.confirm.note": "Un numéro attribué après ce changement garde sa forme, même si vous revenez plus tard à l’ancienne numérotation.",
   "settings.numbering.confirm.title": "Modifier la numérotation?",
+  "settings.numbering.consignmentRecord": "Bons de consignation",
   "settings.numbering.creditNote": "Notes de crédit",
   "settings.numbering.dateOrder": "Garder les factures et les notes de crédit dans l’ordre des dates",
   "settings.numbering.dateOrder.help": "Une facture ou une note de crédit ne peut pas être datée avant la dernière déjà attribuée dans sa série. La France l’exige; la plupart des pays, non.",

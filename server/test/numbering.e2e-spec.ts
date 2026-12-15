@@ -311,7 +311,7 @@ describe('Numbering (e2e)', () => {
         .select()
         .from(documentNumbering)
         .where(eq(documentNumbering.organizationId, org.organizationId));
-      expect(rows).toHaveLength(9);
+      expect(rows).toHaveLength(10);
       // Lot codes made here, L-2026-11-21-1, again from 1 each day (ADR-094).
       expect(rows.find((row) => row.documentType === 'lot')).toMatchObject({
         prefix: 'L-{YYYY}-{MM}-{DD}-',
@@ -329,6 +329,10 @@ describe('Numbering (e2e)', () => {
       expect(
         rows.find((row) => row.documentType === 'borrowed_record'),
       ).toMatchObject({ prefix: 'BW-', digits: 6, reset: 'never' });
+      // Consignment records, CSG-000001 (ADR-099, amended).
+      expect(
+        rows.find((row) => row.documentType === 'consignment_record'),
+      ).toMatchObject({ prefix: 'CSG-', digits: 6, reset: 'never' });
 
       const shown = await numbering(org);
       expect(shown.invoice).toMatchObject({

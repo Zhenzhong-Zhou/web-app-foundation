@@ -13,6 +13,7 @@ import type { Database } from '../../database/database.module';
 import { UNSAFE_GLOBAL_DB } from '../../database/database.tokens';
 import { t } from '../../i18n/translate';
 import { lateBorrowed, lateLent } from './due-back';
+import { LOANS_ONLY } from './loans-only';
 
 /**
  * The numbers a notice about several records names before "and 3 more";
@@ -96,7 +97,8 @@ export class LateNoticesService {
   }
 
   /**
-   * In one statement: claims each lent record late and not yet told, and
+   * In one statement: claims each loan late and not yet told (a
+   * consignment record is not late back: CS2a), and
    * clears the claim of each no longer late, its day moved, taken back,
    * closed or its hand-over undone. The longest late first.
    */
@@ -118,6 +120,7 @@ export class LateNoticesService {
         set late_notified_at = now()
         where r.organization_id = ${org}
           and r.late_notified_at is null
+          and ${LOANS_ONLY}
           and ${lateLent(today)}
         returning r.id, r.number, r.partner_id, r.who_and_where,
           r.expected_back

@@ -17,6 +17,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { LOANS_ONLY } from '../loans/loans-only';
 import { recordLots } from '../loans/record-lots';
 import { itemMatches } from '../products/item-search';
 import { coverOf } from '../products/product-images';
@@ -523,6 +524,7 @@ export class ReorderPointsReadsService {
               from lent_records r
               cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
               where r.organization_id = ${org}
+                and ${LOANS_ONLY}
                 and r.status = 'lent'
                 and x.variant_id = ${item}
                 and x.still > 0

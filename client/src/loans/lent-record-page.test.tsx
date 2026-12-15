@@ -13,6 +13,7 @@ import { LentRecordPage } from './lent-record-page';
 const TO_HAND_OVER: LentRecordDetail = {
   id: 'lr-12',
   number: 'LN-000012',
+  kind: 'loan',
   status: 'to_hand_over',
   partnerId: 'acme',
   partnerName: 'Acme Retail',

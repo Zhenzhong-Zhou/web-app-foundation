@@ -137,6 +137,7 @@ erDiagram
   lent_records {
     uuid id PK
     text number
+    text kind
     uuid partner_id FK
     text who_and_where
     text purpose

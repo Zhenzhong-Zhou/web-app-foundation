@@ -100,6 +100,8 @@ export const NUMBERING = {
   // Goods lent and borrowed, LN-000001 and BW-000001 (ADR-099, R2).
   lentRecord: series('LN-'),
   borrowedRecord: series('BW-'),
+  // Goods on consignment, CSG-000001 (ADR-099, amended).
+  consignmentRecord: series('CSG-'),
   // A lot made for us, L-2026-10-17-1 today (ADR-094).
   lot: {
     prefix: 'L-{YYYY}-{MM}-{DD}-',

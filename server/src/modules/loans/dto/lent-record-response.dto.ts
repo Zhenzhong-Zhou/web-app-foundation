@@ -4,6 +4,7 @@ import {
   CLOSE_OUTCOMES,
   type CloseOutcome,
   type LentPurpose,
+  type LentRecordKind,
   type LentRecordStatus,
   LOT_EXPIRIES,
   type LotExpiry,
@@ -199,13 +200,16 @@ export class LentRecordValue {
 export class LentRecordDetail {
   id!: string;
   number!: string;
+  /** A loan, or a consignment record (ADR-099, amended), never changed. */
+  kind!: LentRecordKind;
   status!: LentRecordStatus;
   /** The partner who holds the goods; null for our own people. */
   partnerId!: string | null;
   partnerName!: string | null;
   /** Who of our own people holds them, and where; null for a partner. */
   whoAndWhere!: string | null;
-  purpose!: LentPurpose;
+  /** Why the goods go: a loan's; null on a consignment record. */
+  purpose!: LentPurpose | null;
   contact!: string | null;
   /** YYYY-MM-DD (ADR-052). */
   expectedBack!: string;
@@ -544,6 +548,8 @@ export class LentRecordQuantity {
 export class LentRecordSummary {
   id!: string;
   number!: string;
+  /** A loan, or a consignment record (ADR-099, amended). */
+  kind!: LentRecordKind;
   status!: LentRecordStatus;
   /** Lent with something back, worked out (ADR-099): never stored. */
   partlyBack!: boolean;
@@ -552,7 +558,8 @@ export class LentRecordSummary {
   partnerName!: string | null;
   /** Who of our own people holds them, and where; null for a partner. */
   whoAndWhere!: string | null;
-  purpose!: LentPurpose;
+  /** Why the goods go: a loan's; null on a consignment record. */
+  purpose!: LentPurpose | null;
   /** YYYY-MM-DD (ADR-052). */
   expectedBack!: string;
   /** As the record's page says it: null when not late. */

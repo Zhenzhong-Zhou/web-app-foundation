@@ -38,6 +38,8 @@ export const DEFAULT_NUMBERING: Record<
   // LN-000001 and BW-000001, never starting again (ADR-099).
   lent_record: { prefix: 'LN-', digits: 6, reset: 'never' },
   borrowed_record: { prefix: 'BW-', digits: 6, reset: 'never' },
+  // CSG-000001, never starting again (ADR-099, amended; ADR-073, amended).
+  consignment_record: { prefix: 'CSG-', digits: 6, reset: 'never' },
 };
 
 /**
@@ -77,7 +79,7 @@ export const documentNumbering = pgTable(
     }),
     check(
       'document_numbering_document_type_check',
-      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return', 'lent_record', 'borrowed_record')`,
+      sql`${t.documentType} in ('invoice', 'credit_note', 'return_authorization', 'sale_order', 'purchase_order', 'lot', 'supplier_return', 'lent_record', 'borrowed_record', 'consignment_record')`,
     ),
     check(
       'document_numbering_reset_check',

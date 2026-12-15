@@ -1120,6 +1120,14 @@ export const AUDIT_FIELDS = {
     }),
     read: 'text',
   },
+  // The consignment series' settings (ADR-099, amended).
+  consignmentRecord: {
+    name: t({
+      id: 'audit.field.consignmentRecord',
+      defaultMessage: 'Consignment records',
+    }),
+    read: 'text',
+  },
   // The supplier's own number for a return to them (ADR-098).
   supplierReturnNumber: {
     name: t({

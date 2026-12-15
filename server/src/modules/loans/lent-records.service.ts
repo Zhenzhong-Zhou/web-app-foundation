@@ -15,7 +15,9 @@ import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
 import {
   type CloseOutcome,
+  type DocumentType,
   type LentPurpose,
+  type LentRecordKind,
   lentRecordLines,
   lentRecords,
   type LentRecordStatus,
@@ -68,6 +70,13 @@ const WHO_AND_WHERE_NEEDED = () =>
     id: 'loans.whoAndWhereNeeded',
     defaultMessage:
       'Say who of our own people has the goods, and where, such as “Maria, sales car”.',
+  });
+
+const CONSIGNMENT_NEEDS_PARTNER = () =>
+  t({
+    id: 'loans.consignmentNeedsPartner',
+    defaultMessage:
+      'Goods on consignment are held by a store, one of your partners. Choose it in Held by.',
   });
 
 const OTHER_NEEDS_NOTE = () =>
@@ -156,11 +165,12 @@ export class LentRecordsService {
       const { rows } = await tx.execute<{
         id: string;
         number: string;
+        kind: LentRecordKind;
         status: LentRecordStatus;
         partner_id: string | null;
         partner_name: string | null;
         who_and_where: string | null;
-        purpose: LentPurpose;
+        purpose: LentPurpose | null;
         contact: string | null;
         expected_back: string;
         their_reference: string | null;
@@ -175,7 +185,7 @@ export class LentRecordsService {
         handed_over_by_name: string | null;
         received_by: string | null;
       }>(sql`
-        select r.id, r.number, r.status, r.partner_id,
+        select r.id, r.number, r.kind, r.status, r.partner_id,
           p.name as partner_name, r.who_and_where, r.purpose, r.contact,
           r.expected_back::text as expected_back, r.their_reference, r.note,
           u.name as raised_by_name, r.created_at, r.cancelled_at,
@@ -206,6 +216,7 @@ export class LentRecordsService {
       return {
         id: row.id,
         number: row.number,
+        kind: row.kind,
         status: row.status,
         partnerId: row.partner_id,
         partnerName: row.partner_name,
@@ -304,9 +315,17 @@ export class LentRecordsService {
         const before = await sentLinesOf(tx, organizationId, row.id);
 
         const holder = changedHolder(row, input);
-        const purpose = input.purpose ?? row.purpose;
+        // The kind stays as raised (ADR-099, amended): a store holds a
+        // consignment record, and it asks no why.
+        if (row.kind === 'consignment' && !holder.partnerId) {
+          throw new BadRequestException(CONSIGNMENT_NEEDS_PARTNER());
+        }
+        const purpose =
+          row.kind === 'consignment'
+            ? purposeOf(row.kind, input.purpose)
+            : (input.purpose ?? row.purpose);
         const note = input.note !== undefined ? input.note || null : row.note;
-        assertNoted(purpose, note);
+        if (purpose) assertNoted(purpose, note);
 
         const lines = input.lines
           ? await checkedLines(tx, organizationId, input.lines)
@@ -319,7 +338,7 @@ export class LentRecordsService {
           assertNotPast(input.expectedBack, await todayOf(tx, organizationId));
         }
         if (holder.partnerId && holder.partnerId !== row.partnerId) {
-          await assertLendable(tx, organizationId, holder.partnerId);
+          await assertLendable(tx, organizationId, holder.partnerId, row.kind);
         }
 
         await tx
@@ -456,6 +475,42 @@ function assertNoted(
   }
 }
 
+/** Each kind's series (ADR-099, amended; ADR-073, amended). */
+const SERIES_OF = {
+  loan: 'lent_record',
+  consignment: 'consignment_record',
+} as const satisfies Record<LentRecordKind, DocumentType>;
+
+/**
+ * Why, as the kind asks it (ADR-099, amended, R2): a loan's is required,
+ * and a consignment record has none, the kind being why. Refused before
+ * anything is read, each saying what to do.
+ */
+function purposeOf(
+  kind: LentRecordKind,
+  purpose: LentPurpose | undefined,
+): LentPurpose | null {
+  if (kind === 'consignment') {
+    if (purpose === undefined) return null;
+    throw new BadRequestException(
+      t({
+        id: 'loans.consignmentNoPurpose',
+        defaultMessage:
+          'Goods on consignment go to be sold, so they ask no reason. Leave Why out.',
+      }),
+    );
+  }
+  if (purpose === undefined) {
+    throw new BadRequestException(
+      t({
+        id: 'loans.purposeNeeded',
+        defaultMessage: 'Choose why the goods go.',
+      }),
+    );
+  }
+  return purpose;
+}
+
 /** A day expected back before the organization's today (R2). */
 function assertNotPast(expectedBack: string, today: string): void {
   if (expectedBack < today) {
@@ -481,28 +536,36 @@ export async function raiseWithin(
   actorId: string,
 ): Promise<{ id: string; number: string }> {
   await assertAskedPlace(tx, organizationId, input.askedLocationId);
+  const kind = input.kind ?? 'loan';
+  if (kind === 'consignment' && !input.partnerId) {
+    throw new BadRequestException(CONSIGNMENT_NEEDS_PARTNER());
+  }
   const holder = holderOf(input.partnerId ?? null, input.whoAndWhere);
-  assertNoted(input.purpose, input.note);
+  const purpose = purposeOf(kind, input.purpose);
+  if (purpose) assertNoted(purpose, input.note);
   const lines = await checkedLines(tx, organizationId, input.lines);
   const today = await todayOf(tx, organizationId);
   assertNotPast(input.expectedBack, today);
   if (holder.partnerId) {
-    await assertLendable(tx, organizationId, holder.partnerId);
+    await assertLendable(tx, organizationId, holder.partnerId, kind);
   }
 
   // After every refusal, so a refused record leaves no gap in the series;
   // opened first for an organization registered while the deploy went on,
-  // which has no row for it yet.
-  await openSeries(tx, organizationId, 'lent_record');
-  const number = await takeNumber(tx, organizationId, 'lent_record', today);
+  // which has no row for it yet. Each kind its own series (ADR-099,
+  // amended): LN- for a loan, CSG- for a consignment record.
+  const series = SERIES_OF[kind];
+  await openSeries(tx, organizationId, series);
+  const number = await takeNumber(tx, organizationId, series, today);
 
   const [row] = await tx
     .insert(lentRecords)
     .values({
       organizationId,
       number,
+      kind,
       ...holder,
-      purpose: input.purpose,
+      purpose,
       contact: input.contact || null,
       expectedBack: input.expectedBack,
       theirReference: input.theirReference || null,
@@ -553,6 +616,7 @@ async function assertLendable(
   tx: Transaction,
   organizationId: string,
   partnerId: string,
+  kind: LentRecordKind,
 ): Promise<void> {
   const [partner] = await tx
     .select({ name: partners.name, isActive: partners.isActive })
@@ -574,14 +638,23 @@ async function assertLendable(
   }
   if (!partner.isActive) {
     throw new ConflictException(
-      t(
-        {
-          id: 'loans.partnerRetired',
-          defaultMessage:
-            '{name} is retired, so nothing new can be lent to them. Choose another holder.',
-        },
-        { name: partner.name },
-      ),
+      kind === 'consignment'
+        ? t(
+            {
+              id: 'loans.partnerRetiredConsignment',
+              defaultMessage:
+                '{name} is retired, so nothing new can go to them on consignment. Choose another store.',
+            },
+            { name: partner.name },
+          )
+        : t(
+            {
+              id: 'loans.partnerRetired',
+              defaultMessage:
+                '{name} is retired, so nothing new can be lent to them. Choose another holder.',
+            },
+            { name: partner.name },
+          ),
     );
   }
 }

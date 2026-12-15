@@ -40,6 +40,8 @@ export class Numbering {
   lentRecord!: NumberingSeries;
   /** Goods borrowed, BW-000001 (ADR-099). */
   borrowedRecord!: NumberingSeries;
+  /** Goods on consignment at a store, CSG-000001 (ADR-099, amended). */
+  consignmentRecord!: NumberingSeries;
   documentsInDateOrder!: boolean;
   /** The organization's today (ADR-072), which a preview prints. */
   today!: string;

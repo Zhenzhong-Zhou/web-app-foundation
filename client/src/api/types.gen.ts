@@ -2843,6 +2843,7 @@ export type Numbering = {
   supplierReturn: NumberingSeries;
   lentRecord: NumberingSeries;
   borrowedRecord: NumberingSeries;
+  consignmentRecord: NumberingSeries;
   documentsInDateOrder: boolean;
   today: string;
 };
@@ -2868,6 +2869,7 @@ export type UpdateNumberingDto = {
   supplierReturn?: NumberingSeriesDto;
   lentRecord?: NumberingSeriesDto;
   borrowedRecord?: NumberingSeriesDto;
+  consignmentRecord?: NumberingSeriesDto;
   documentsInDateOrder: boolean;
 };
 
@@ -4567,12 +4569,13 @@ export type LentRecordQuantity = {
 export type LentRecordSummary = {
   id: string;
   number: string;
+  kind: 'loan' | 'consignment';
   status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
   partlyBack: boolean;
   partnerId: string | null;
   partnerName: string | null;
   whoAndWhere: string | null;
-  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair' | null;
   expectedBack: string;
   daysLate: number | null;
   dayMoves: number;
@@ -4718,11 +4721,12 @@ export type LentRecordDayMove = {
 export type LentRecordDetail = {
   id: string;
   number: string;
+  kind: 'loan' | 'consignment';
   status: 'lent' | 'closed' | 'cancelled' | 'to_hand_over';
   partnerId: string | null;
   partnerName: string | null;
   whoAndWhere: string | null;
-  purpose: 'other' | 'try_or_use' | 'show' | 'repair';
+  purpose: 'other' | 'try_or_use' | 'show' | 'repair' | null;
   contact: string | null;
   expectedBack: string;
   daysLate: number | null;
@@ -4758,9 +4762,10 @@ export type LentRecordLineDto = {
 };
 
 export type RaiseLentRecordDto = {
+  kind?: 'loan' | 'consignment';
   partnerId?: string;
   whoAndWhere?: string;
-  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
   contact?: string;
   expectedBack: string;
   theirReference?: string;
@@ -4877,9 +4882,10 @@ export type HandOverPickDto = {
 };
 
 export type HandOverNowDto = {
+  kind?: 'loan' | 'consignment';
   partnerId?: string;
   whoAndWhere?: string;
-  purpose: 'try_or_use' | 'show' | 'repair' | 'other';
+  purpose?: 'try_or_use' | 'show' | 'repair' | 'other';
   contact?: string;
   expectedBack: string;
   theirReference?: string;

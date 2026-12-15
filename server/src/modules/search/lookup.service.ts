@@ -155,6 +155,8 @@ const KIND_OF_SERIES: Record<DocumentType, LookupKind> = {
   supplier_return: 'supplierReturn',
   lent_record: 'lentRecord',
   borrowed_record: 'borrowedRecord',
+  // A consignment record is a lent record's kind (ADR-099, amended).
+  consignment_record: 'lentRecord',
 };
 
 /** A prefix's text before its date, and the kind it names. */

@@ -3013,6 +3013,7 @@
   "settings.numbering.confirm.next": "下一个：{number}",
   "settings.numbering.confirm.note": "在此之后给出的编号会保持新的格式，即使以后改回原来的编号方式。",
   "settings.numbering.confirm.title": "更改编号？",
+  "settings.numbering.consignmentRecord": "寄售单",
   "settings.numbering.creditNote": "贷项通知单",
   "settings.numbering.dateOrder": "发票和贷项通知单按日期顺序编号",
   "settings.numbering.dateOrder.help": "发票或贷项通知单的日期不能早于同一编号系列中最近开具的单据日期。法国有此要求，大多数国家没有。",

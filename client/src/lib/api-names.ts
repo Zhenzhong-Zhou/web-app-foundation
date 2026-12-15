@@ -198,8 +198,14 @@ export type SupplierReturnStatus = SupplierReturnDetail['status'];
  */
 export type LentRecordStatus = LentRecordSummary['status'];
 
-/** Why goods are lent: the fixed four (ADR-099, A7). */
-export type LentPurpose = LentRecordSummary['purpose'];
+/**
+ * Why goods are lent: the fixed four (ADR-099, A7). A consignment record
+ * has none (ADR-099, amended), so a record's own may be null.
+ */
+export type LentPurpose = NonNullable<LentRecordSummary['purpose']>;
+
+/** A lent record's two kinds (ADR-099, amended): a loan, or a consignment. */
+export type LentRecordKind = LentRecordSummary['kind'];
 
 /** How goods taken back are (ADR-099, R4, E1): good, or damaged. */
 export type TakeBackCondition = TakeBackPileDto['condition'];

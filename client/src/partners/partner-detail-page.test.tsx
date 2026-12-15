@@ -87,6 +87,7 @@ function lentTo(index: number, daysLate: number | null): LentRecordSummary {
   return {
     id: `ln-${index}`,
     number: `LN-00001${index}`,
+    kind: 'loan',
     status: 'lent',
     partlyBack: false,
     partnerId: 'partner-1',

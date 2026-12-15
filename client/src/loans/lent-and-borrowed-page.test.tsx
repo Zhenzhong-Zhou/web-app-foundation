@@ -22,6 +22,7 @@ import { LentAndBorrowedPage } from './lent-and-borrowed-page';
 const LATE: LentRecordSummary = {
   id: 'ln-12',
   number: 'LN-000012',
+  kind: 'loan',
   status: 'lent',
   partlyBack: true,
   partnerId: 'acme',
