@@ -493,4 +493,75 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     expect(closed).toMatchObject({ status: 'closed', expectedBack: newDay });
     expect(closed.dayMoves).toHaveLength(1);
   });
+
+  it('carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
+    const path = `/v1/lent-records/${record.id}`;
+    const why = { reason: 'Entered by mistake' };
+    await w.org.agent.post(`${path}/undo-hand-over`).send(why).expect(204);
+    await w.org.agent
+      .post(`${path}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    await takeBack(w, record, '2').expect(204);
+    const [takeBackRow] = (
+      (await read(w, record.id)) as unknown as { takeBacks: { id: string }[] }
+    ).takeBacks;
+    await w.org.agent
+      .post(`${path}/undo-take-back`)
+      .send({ takeBackId: takeBackRow.id, ...why })
+      .expect(204);
+    await close(w, record, '1').expect(204);
+    const [closeRow] = (
+      (await read(w, record.id)) as unknown as { closes: { id: string }[] }
+    ).closes;
+    await w.org.agent
+      .post(`${path}/undo-close`)
+      .send({ closeId: closeRow.id, ...why })
+      .expect(204);
+    await moveDay(w, record.id, dayFrom(w.today, 20)).expect(204);
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'loan',
+    );
+
+    const rows = await db
+      .select({
+        action: auditLog.action,
+        resourceId: auditLog.resourceId,
+        payload: auditLog.payload,
+      })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.resourceType, 'lent_record'),
+        ),
+      )
+      .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
+    const kindOf = (id: string) =>
+      rows
+        .filter((row) => row.resourceId === id)
+        .map((row) => [
+          row.action,
+          (row.payload as { recordKind?: string } | null)?.recordKind,
+        ]);
+    expect(kindOf(record.id)).toEqual([
+      ['lent_record.created', 'consignment'],
+      ['lent_record.handed_over', 'consignment'],
+      ['lent_record.hand_over_undone', 'consignment'],
+      ['lent_record.handed_over', 'consignment'],
+      ['lent_record.taken_back', 'consignment'],
+      ['lent_record.take_back_undone', 'consignment'],
+      ['lent_record.goods_closed', 'consignment'],
+      ['lent_record.close_undone', 'consignment'],
+      ['lent_record.day_moved', 'consignment'],
+    ]);
+    expect(kindOf(loan.id)).toEqual([
+      ['lent_record.created', undefined],
+      ['lent_record.handed_over', undefined],
+    ]);
+  });
 });

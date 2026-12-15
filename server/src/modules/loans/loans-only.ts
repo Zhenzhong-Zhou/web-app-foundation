@@ -1,5 +1,8 @@
 import { sql } from 'drizzle-orm';
 
+import type { FieldValues } from '../../core/audit/audit-context';
+import type { LentRecordKind } from '../../database/schema';
+
 /**
  * A loan, never a consignment record (ADR-099, amended, CS2a), on the
  * record aliased `r`: the one condition every read of Lent keeps to. The
@@ -11,3 +14,12 @@ import { sql } from 'drizzle-orm';
  * kinds, and leave it out.
  */
 export const LOANS_ONLY = sql`r.kind = 'loan'`;
+
+/**
+ * A consignment record's kind on each of its audit rows (ADR-099,
+ * amended), since a series' prefix may change and a number alone does
+ * not say it; a loan's rows carry none, as before.
+ */
+export function kindOnRow(row: { kind: LentRecordKind }): FieldValues {
+  return row.kind === 'consignment' ? { recordKind: 'consignment' } : {};
+}

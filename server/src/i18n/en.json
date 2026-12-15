@@ -951,6 +951,7 @@
   "loans.reportSold.notOnConsignment": "{status, select, to_hand_over {{number} has not been handed over yet, so the store has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the store, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}",
   "loans.reportSold.notOnRecord": "A line reported sold is not on {number}. Open the record again and report from its lines.",
   "loans.reportSold.priceNeeded": "Give {sku} a price: a sale is priced before it is confirmed. Zero is a price.",
+  "loans.reportSold.soldThroughLater": "Choose the last day the store’s report covers: today or an earlier day.",
   "loans.status.borrowed": "Borrowed",
   "loans.status.cancelled": "Cancelled",
   "loans.status.closed": "Closed",

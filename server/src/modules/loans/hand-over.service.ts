@@ -66,6 +66,7 @@ import {
   NO_SUCH_RECORD,
   raiseWithin,
 } from './lent-records.service';
+import { kindOnRow } from './loans-only';
 import { takeFromFigures } from './take-from';
 
 /** The record locked, as Hand over, Take back and their undos read it. */
@@ -397,6 +398,7 @@ export class HandOverService {
     // What left, for History, as a list its reader's language joins; the
     // place chosen by reference (ADR-076). Each shelf stays on Movements.
     recordContext({
+      ...kindOnRow(done.row),
       items: done.takes.map(
         (take) => `${take.sku} ${readableQuantity(take.quantity)}`,
       ),
@@ -637,6 +639,7 @@ export class HandOverService {
     // What was put back, for History; the reason stays on the record,
     // never in the audit payload (ADR-018).
     recordContext({
+      ...kindOnRow(undone.row),
       items: undone.moved.map(
         (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),

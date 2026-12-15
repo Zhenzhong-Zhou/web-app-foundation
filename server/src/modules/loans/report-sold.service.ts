@@ -294,6 +294,19 @@ export class ReportSoldService {
           : null;
       if (newDay) await assertMovable(tx, organizationId, row, newDay);
 
+      // A report covers days already past: Sold through no later than
+      // the organization's today (ADR-052).
+      const today = await todayOf(tx, organizationId);
+      if (input.soldThrough > today) {
+        throw new BadRequestException(
+          t({
+            id: 'loans.reportSold.soldThroughLater',
+            defaultMessage:
+              'Choose the last day the store’s report covers: today or an earlier day.',
+          }),
+        );
+      }
+
       const lines = await linesOf(tx, organizationId, row.id);
       const sold = heldToLines(row, lines, input.lines);
 
@@ -306,7 +319,7 @@ export class ReportSoldService {
       const takes = await lotsToSell(tx, organizationId, row.id, sold);
 
       const place = await holderPlace(tx, organizationId, store);
-      const today = await todayOf(tx, organizationId);
+      const listed = await asListed(tx, organizationId, store, sold);
 
       // A confirmed sale to the store (ADR-046): priced line by line, in
       // one currency, as insertLines holds it; its place in line for
@@ -324,6 +337,9 @@ export class ReportSoldService {
           partnerId: store,
           direction: 'sale',
           isSample: false,
+          // The store's report number, which the invoice prints as it
+          // prints a customer's order reference.
+          reference: input.reportNumber || null,
           status: 'confirmed',
           confirmedAt: new Date(),
           createdBy: actorId,
@@ -338,6 +354,9 @@ export class ReportSoldService {
           quantityOrdered: one.quantity,
           unitPrice: one.unitPrice,
           currency: one.currency,
+          ...(listed && listed.variants.has(one.line.variantId)
+            ? { priceSource: 'list' as const, priceListId: listed.listId }
+            : {}),
         })),
       );
 
@@ -593,6 +612,46 @@ function heldToLines(
     }
     return { ...one, line };
   });
+}
+
+/**
+ * The lines sent at the price Report sold's read proposed, the store's
+ * list's in its currency, compared in SQL (ADR-025): saved as the list's,
+ * as New order saves a price it proposed; any other as typed (manual).
+ * Null where the store has no list.
+ */
+async function asListed(
+  tx: Transaction,
+  organizationId: string,
+  store: string,
+  sold: Sold[],
+): Promise<{ listId: string; variants: Set<string> } | null> {
+  const list = await listForOrder(tx, organizationId, {
+    direction: 'sale',
+    isSample: false,
+    partnerId: store,
+  });
+  if (!list) return null;
+  const { rows } = await tx.execute<{ variant_id: string }>(sql`
+    select s.variant_id
+    from (values ${sql.join(
+      sold.map(
+        (one) =>
+          sql`(${one.line.variantId}::uuid, ${one.unitPrice}::numeric, ${one.currency}::text)`,
+      ),
+      sql`, `,
+    )}) as s(variant_id, unit_price, currency)
+    join price_list_items p
+      on p.organization_id = ${organizationId}::uuid
+      and p.price_list_id = ${list.id}::uuid
+      and p.variant_id = s.variant_id
+      and p.unit_price = s.unit_price
+    where s.currency = ${list.currency}
+  `);
+  return {
+    listId: list.id,
+    variants: new Set(rows.map((one) => one.variant_id)),
+  };
 }
 
 /** The store's name, for a refusal that says what is with it. */

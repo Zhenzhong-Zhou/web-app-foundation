@@ -279,11 +279,24 @@ kept is in the [README](README.md).
   since it raises and ships a sale; its read needs the same. Its
   Activity log row says the record's kind and names the sale and its
   draft invoice, never the store's report number, and a consignment
-  record's raise, change and cancel say its kind too. The draft's own
-  row, as the invoice route writes it, starts the invoice's History.
+  record's raise, change, cancel, Hand over, Take back, Close, their
+  undos and Move the day say its kind too; a loan's rows say none. The
+  draft's own row, as the invoice route writes it, starts the invoice's
+  History.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)" ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)"
+- **Sold through is today or an earlier day,** in the organization's
+  days: a later one is refused, "Choose the last day the store's report
+  covers: today or an earlier day.", nothing written. A line sent at
+  the price the read proposed, the store's list's in its currency, is
+  saved as the list's, as New order saves one; any other price as
+  typed. The store's report number is the sale's reference too, so the
+  invoice prints it as it prints a customer's order reference, and it
+  stays out of every audit row.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)"
 - **The sale's History starts as a sale made by hand starts:** Order
   created, its confirmation as Order updated, and Shipped, each as its
   route writes it and each naming the record, Reported from; then the

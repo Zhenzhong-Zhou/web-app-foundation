@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { recordPrevious } from '../../core/audit/audit-context';
+import { recordContext, recordPrevious } from '../../core/audit/audit-context';
 import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { lentRecordDayMoves, lentRecords } from '../../database/schema';
@@ -22,6 +22,7 @@ import type { MoveDayDto } from './dto/move-day.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
 import type { Locked } from './hand-over.service';
 import { NO_SUCH_RECORD } from './lent-records.service';
+import { kindOnRow } from './loans-only';
 import { recordLots } from './record-lots';
 
 /**
@@ -90,6 +91,7 @@ export class MoveDayService {
 
     // The day it had, in the shape it is sent (ADR-018): why stays out.
     recordPrevious({ expectedBack: moved.row.expectedBack });
+    recordContext(kindOnRow(moved.row));
     this.logger.log(`Lent record ${moved.row.number} day moved`);
   }
 }

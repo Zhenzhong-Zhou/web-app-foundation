@@ -969,7 +969,7 @@ describe('Consignment records: Report sold (e2e)', () => {
     ]);
     expect(kinds).toEqual([
       ['lent_record.created', 'consignment'],
-      ['lent_record.handed_over', undefined],
+      ['lent_record.handed_over', 'consignment'],
       ['lent_record.sold_reported', 'consignment'],
       ['lent_record.created', 'consignment'],
       ['lent_record.updated', 'consignment'],
@@ -988,6 +988,109 @@ describe('Consignment records: Report sold (e2e)', () => {
       items: ['SOAP 3'],
     });
     expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
+  });
+
+  it('saves a price the read proposed as the list’s and any other as typed; keeps the store’s report number as the sale’s reference, which its invoice prints, in no audit row; refuses a Sold through after today, nothing written (step 7’s leftovers)', async () => {
+    const w = await world();
+    const sponge = await item(w.org.agent, 'SPONGE');
+    await buy(
+      { agent: w.org.agent, supplier: w.supplier, shelf: w.main },
+      sponge,
+      '5',
+      cad('2.00'),
+    );
+    const listId = body<{ priceList: { id: string } }>(
+      await w.org.agent
+        .post('/v1/price-lists')
+        .send({ name: 'Stores CAD', direction: 'sale', currency: 'CAD' })
+        .expect(201),
+    ).priceList.id;
+    for (const [variant, price] of [
+      [w.soap, '7.25'],
+      [sponge, '3.00'],
+    ]) {
+      await w.org.agent
+        .put(`/v1/price-lists/${listId}/items/${variant}`)
+        .send({ unitPrice: price })
+        .expect(200);
+    }
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ salePriceListId: listId })
+      .expect(204);
+    const record = await consigned(w, [
+      { variantId: w.soap, quantity: '8' },
+      { variantId: sponge, quantity: '4' },
+    ]);
+    const lineOf = (variantId: string) =>
+      record.lines.find((one) => one.variantId === variantId)!.id;
+    const lines = [
+      // The price the read proposed, as the dialog sends it back.
+      {
+        lineId: lineOf(w.soap),
+        quantity: '2',
+        unitPrice: '7.2500',
+        currency: 'CAD',
+      },
+      // Another price, typed.
+      {
+        lineId: lineOf(sponge),
+        quantity: '1',
+        unitPrice: '2.75',
+        currency: 'CAD',
+      },
+    ];
+
+    // Sold through tomorrow: a report covers days already past.
+    const later = await report(w, record.id, {
+      soldThrough: dayFrom(w.today, 1),
+      reportNumber: 'ACME-R-12',
+      lines,
+    }).expect(400);
+    expect(body<{ message: string }>(later).message).toBe(
+      said('en', 'loans.reportSold.soldThroughLater'),
+    );
+    expect(
+      await db
+        .select({ id: lentRecordSales.id })
+        .from(lentRecordSales)
+        .where(eq(lentRecordSales.lentRecordId, record.id)),
+    ).toEqual([]);
+
+    const sale = body<{ reportedSale: Reported }>(
+      await report(w, record.id, { reportNumber: 'ACME-R-12', lines }).expect(
+        201,
+      ),
+    ).reportedSale;
+    const saved = await db
+      .select({
+        variantId: orderLines.variantId,
+        priceSource: orderLines.priceSource,
+        priceListId: orderLines.priceListId,
+      })
+      .from(orderLines)
+      .where(eq(orderLines.orderId, sale.orderId));
+    expect(saved).toEqual(
+      expect.arrayContaining([
+        { variantId: w.soap, priceSource: 'list', priceListId: listId },
+        { variantId: sponge, priceSource: 'manual', priceListId: null },
+      ]),
+    );
+
+    const [order] = await db
+      .select({ reference: orders.reference })
+      .from(orders)
+      .where(eq(orders.id, sale.orderId));
+    expect(order.reference).toBe('ACME-R-12');
+    const invoice = body<{ invoice: { orderReference: string | null } }>(
+      await w.org.agent.get(`/v1/invoices/${sale.invoiceId}`).expect(200),
+    ).invoice;
+    expect(invoice.orderReference).toBe('ACME-R-12');
+    const payloads = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(eq(auditLog.organizationId, w.org.organizationId));
+    expect(JSON.stringify(payloads)).not.toContain('ACME-R-12');
   });
 
   it('writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)', async () => {

@@ -28,6 +28,7 @@ import type {
   UndoTakeBackDto,
 } from './dto/take-back.dto';
 import { assertOwnPlaces, type Locked, lockRecord } from './hand-over.service';
+import { kindOnRow } from './loans-only';
 import {
   linesOf,
   lotNotLent,
@@ -152,6 +153,7 @@ export class TakeBackService {
       );
     const damaged = done.piles.filter((pile) => pile.condition === 'damaged');
     recordContext({
+      ...kindOnRow(done.row),
       items: said(done.piles),
       ...(damaged.length ? { damaged: said(damaged) } : {}),
       ...(done.closed ? { closed: true } : {}),
@@ -269,6 +271,7 @@ export class TakeBackService {
     // What went to the holder again, for History; the reason stays on the
     // take-back, never in the audit payload (ADR-018).
     recordContext({
+      ...kindOnRow(undone.row),
       items: undone.moved.map(
         (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),

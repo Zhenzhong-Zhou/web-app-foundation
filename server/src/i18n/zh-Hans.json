@@ -951,6 +951,7 @@
   "loans.reportSold.notOnConsignment": "{status, select, to_hand_over {{number} 还没有交出，对方店里没有可卖的货。请先交出。} closed {{number} 已没有仍在对方处的货，没有可登记售出的。} other {{number} 已取消，上面的货没有交出过。}}",
   "loans.reportSold.notOnRecord": "登记售出的行不在 {number} 上。请重新打开寄售单，从它的行登记。",
   "loans.reportSold.priceNeeded": "请给 {sku} 填价格：销售单确认前要定价。价格可以设为 0。",
+  "loans.reportSold.soldThroughLater": "请选择对方销售清单涵盖的最后一天：今天或更早。",
   "loans.status.borrowed": "借入中",
   "loans.status.cancelled": "已取消",
   "loans.status.closed": "已结清",

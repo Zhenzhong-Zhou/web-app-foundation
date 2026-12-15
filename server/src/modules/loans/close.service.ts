@@ -21,6 +21,7 @@ import { StockService } from '../stock/stock.service';
 import { atLine } from './at-line';
 import type { CloseDto, ClosePileDto, UndoCloseDto } from './dto/close.dto';
 import { type Locked, lockRecord } from './hand-over.service';
+import { kindOnRow } from './loans-only';
 import {
   linesOf,
   lotNotLent,
@@ -153,6 +154,7 @@ export class CloseService {
     const damaged = ended('damaged');
     const handedOut = ended('handed_out');
     recordContext({
+      ...kindOnRow(done.row),
       items: said(done.piles),
       ...(lost.length ? { lost: said(lost) } : {}),
       ...(damaged.length ? { damaged: said(damaged) } : {}),
@@ -247,6 +249,7 @@ export class CloseService {
     // What came back to the holder's place, for History; the reason stays
     // on the close, never in the audit payload (ADR-018).
     recordContext({
+      ...kindOnRow(undone.row),
       items: undone.moved.map(
         (movement) => `${movement.sku} ${readableQuantity(movement.quantity)}`,
       ),
