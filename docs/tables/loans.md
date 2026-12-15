@@ -105,6 +105,24 @@ erDiagram
     uuid movement_id FK
     numeric(18,4) quantity
   }
+  lent_record_sale_lots {
+    uuid id PK
+    uuid sale_id FK
+    uuid lent_record_line_id FK
+    uuid lot_id FK
+    uuid movement_id FK
+    numeric(18,4) quantity
+  }
+  lent_record_sales {
+    uuid id PK
+    uuid lent_record_id FK
+    uuid order_id FK
+    uuid shipment_id FK
+    text report_number
+    date sold_through
+    uuid reported_by FK
+    timestamptz created_at
+  }
   lent_record_take_back_lots {
     uuid id PK
     uuid take_back_id FK
@@ -186,6 +204,14 @@ erDiagram
   lent_record_lots }o--|| lent_record_lines : "lent_record_line_id"
   lent_record_lots }o--o| lots : "lot_id"
   lent_record_lots }o--|| stock_movements : "movement_id"
+  lent_record_sale_lots }o--|| lent_record_sales : "sale_id"
+  lent_record_sale_lots }o--|| lent_record_lines : "lent_record_line_id"
+  lent_record_sale_lots }o--o| lots : "lot_id"
+  lent_record_sale_lots }o--|| stock_movements : "movement_id"
+  lent_record_sales }o--|| lent_records : "lent_record_id"
+  lent_record_sales }o--|| orders : "order_id"
+  lent_record_sales }o--|| shipments : "shipment_id"
+  lent_record_sales }o--|| users : "reported_by"
   lent_record_take_back_lots }o--|| lent_record_take_backs : "take_back_id"
   lent_record_take_back_lots }o--|| lent_record_lines : "lent_record_line_id"
   lent_record_take_back_lots }o--o| lots : "lot_id"
@@ -207,6 +233,7 @@ erDiagram
 From other areas, drawn bare:
 
 - [locations](locations.md): `locations`
+- [orders](orders.md): `orders`, `shipments`
 - [partners](partners.md): `partners`
 - [products](products.md): `product_variants`
 - [stock](stock.md): `lots`, `stock_movements`

@@ -408,6 +408,10 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
     id: 'audit.action.lentRecordDayMoved',
     defaultMessage: 'Day expected back moved',
   }),
+  'lent_record.sold_reported': t({
+    id: 'audit.action.lentRecordSoldReported',
+    defaultMessage: 'Reported sold',
+  }),
   'borrowed_record.created': t({
     id: 'audit.action.borrowedRecordCreated',
     defaultMessage: 'Borrowed goods recorded',

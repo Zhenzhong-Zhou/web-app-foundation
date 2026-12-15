@@ -4965,6 +4965,79 @@ export type UndoCloseDto = {
   reason: string;
 };
 
+export type ReportSoldLot = {
+  lotId: string | null;
+  lotCode: string | null;
+  expiresAt: string | null;
+  expired: boolean;
+  stillWithThem: string;
+};
+
+export type ReportSoldPlanLine = {
+  lineId: string;
+  variantId: string;
+  sku: string;
+  tracksLots: boolean;
+  stillWithThem: string;
+  lots: Array<ReportSoldLot>;
+  unitPrice: string | null;
+  currency: string | null;
+};
+
+export type ReportSoldSameReport = {
+  recordedOn: string;
+  orderId: string;
+  orderNumber: string;
+};
+
+export type ReportSoldPlan = {
+  placeName: string;
+  currency: string | null;
+  lines: Array<ReportSoldPlanLine>;
+  sameReport: ReportSoldSameReport | null;
+};
+
+export type ReportSoldPlanEnvelope = {
+  reportSold: ReportSoldPlan;
+};
+
+export type ReportSoldLotDto = {
+  lotId: string;
+  quantity: string;
+};
+
+export type ReportSoldLineDto = {
+  lineId: string;
+  quantity: string;
+  unitPrice?: string;
+  currency?: string;
+  lots?: Array<ReportSoldLotDto>;
+};
+
+export type ReportSoldDto = {
+  reportNumber?: string;
+  soldThrough: string;
+  lines: Array<ReportSoldLineDto>;
+};
+
+export type ReportedExpiredLot = {
+  sku: string;
+  lotCode: string;
+  expiresAt: string;
+};
+
+export type ReportedSale = {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  recordClosed: boolean;
+  expiredLots: Array<ReportedExpiredLot>;
+};
+
+export type ReportedSaleEnvelope = {
+  reportedSale: ReportedSale;
+};
+
 export type MoveDayWarning = {
   lineId: string;
   sku: string;
@@ -5357,6 +5430,7 @@ export const AuditAction = {
   LENT_RECORD_GOODS_CLOSED: 'lent_record.goods_closed',
   LENT_RECORD_CLOSE_UNDONE: 'lent_record.close_undone',
   LENT_RECORD_DAY_MOVED: 'lent_record.day_moved',
+  LENT_RECORD_SOLD_REPORTED: 'lent_record.sold_reported',
   BORROWED_RECORD_CREATED: 'borrowed_record.created',
   BORROWED_RECORD_GIVEN_BACK: 'borrowed_record.given_back',
   BORROWED_RECORD_LOST_OR_DAMAGED: 'borrowed_record.lost_or_damaged',
@@ -6070,6 +6144,7 @@ export type AuditControllerListV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6220,6 +6295,7 @@ export type AuditControllerExportAuditV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6582,6 +6658,7 @@ export type WorkControllerActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -6732,6 +6809,7 @@ export type WorkControllerExportActivityV1Data = {
       | 'lent_record.goods_closed'
       | 'lent_record.close_undone'
       | 'lent_record.day_moved'
+      | 'lent_record.sold_reported'
       | 'borrowed_record.created'
       | 'borrowed_record.given_back'
       | 'borrowed_record.lost_or_damaged'
@@ -10737,6 +10815,40 @@ export type LentRecordsControllerUndoCloseV1Responses = {
 
 export type LentRecordsControllerUndoCloseV1Response =
   LentRecordsControllerUndoCloseV1Responses[keyof LentRecordsControllerUndoCloseV1Responses];
+
+export type LentRecordsControllerReportSoldPlanV1Data = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: {
+    reportNumber?: string;
+  };
+  url: '/v1/lent-records/{id}/report-sold';
+};
+
+export type LentRecordsControllerReportSoldPlanV1Responses = {
+  200: ReportSoldPlanEnvelope;
+};
+
+export type LentRecordsControllerReportSoldPlanV1Response =
+  LentRecordsControllerReportSoldPlanV1Responses[keyof LentRecordsControllerReportSoldPlanV1Responses];
+
+export type LentRecordsControllerReportSoldV1Data = {
+  body: ReportSoldDto;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/v1/lent-records/{id}/report-sold';
+};
+
+export type LentRecordsControllerReportSoldV1Responses = {
+  201: ReportedSaleEnvelope;
+};
+
+export type LentRecordsControllerReportSoldV1Response =
+  LentRecordsControllerReportSoldV1Responses[keyof LentRecordsControllerReportSoldV1Responses];
 
 export type LentRecordsControllerMoveDayPreviewV1Data = {
   body?: never;

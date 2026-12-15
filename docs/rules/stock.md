@@ -78,7 +78,13 @@ file is kept is in the [README](README.md).
   to an available location first. Move to another lot there is refused
   too, until the goods are taken back; Start tracking lots puts the
   goods there into the start lot, where they are, as at every place.
+  The one shipment that leaves such a place is a sale a store reported
+  on a consignment record, from that record's own lots, and its void
+  puts them back there
+  ([Lent and borrowed's](loans.md#a-consignment-record-reported-sold)).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [ADR-042, amended](../adr/0042-samples-and-stock-that-is-not-for-sending.md#amendment-december-2026--a-second-exception-for-a-place-not-available-a-sale-reported-from-a-store-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "says so for our own people’s place, and in the reader’s language" ·

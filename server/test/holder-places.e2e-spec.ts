@@ -637,6 +637,14 @@ describe('A place that stands for whoever holds goods lent (ADR-099, R1)', () =>
     expect(placeFieldsOf(document).sort()).toEqual(
       [...Object.keys(REFUSE), ...PLACES_READ_AS_IS, ...NOT_A_PLACE].sort(),
     );
+    // Report sold and its read name no place: the shipment leaves from the
+    // store's place, which the record names (ADR-099, amended, R4), so the
+    // guard has nothing to read and keeps no exception for it.
+    const reportSold = document.paths['/v1/lent-records/{id}/report-sold'];
+    expect(Object.keys(reportSold).sort()).toEqual(['get', 'post']);
+    expect(
+      placeFieldsOf(document).filter((field) => field.includes('report-sold')),
+    ).toEqual([]);
     // A field named as a place's that the guard does not read: its name
     // goes in PLACE_FIELDS, or its route in NOT_A_PLACE.
     expect(

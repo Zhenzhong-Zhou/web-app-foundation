@@ -1,0 +1,978 @@
+import type { INestApplication } from '@nestjs/common';
+import { and, asc, eq, sql } from 'drizzle-orm';
+
+import {
+  type Database,
+  UNSAFE_GLOBAL_DB,
+} from '../src/database/database.module';
+import {
+  auditLog,
+  lots,
+  orderLines,
+  orders,
+  shipments,
+  stockLevels,
+  valuationPools,
+} from '../src/database/schema';
+import { holdersApart } from '../src/modules/loans/holders-apart';
+import { todayFor } from './utils/code-facts';
+import {
+  body,
+  createE2eApp,
+  createLocation,
+  createPartner,
+  registerOrganization,
+} from './utils/fixtures';
+import { holderPlaceOf } from './utils/holders';
+import { item, receive } from './utils/reorder-world';
+import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
+import {
+  buy,
+  cad,
+  expectBooksToReconcile,
+  valuationOf,
+} from './utils/valuation';
+
+/** The day `days` after a YYYY-MM-DD day, before it when negative. */
+function dayFrom(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function message(res: { body: unknown }): string {
+  return body<{ message: string }>(res).message;
+}
+
+interface Record {
+  id: string;
+  number: string;
+  status: string;
+  lines: { id: string; variantId: string; quantity: string }[];
+}
+
+interface Plan {
+  placeName: string;
+  currency: string | null;
+  lines: {
+    lineId: string;
+    sku: string;
+    stillWithThem: string;
+    unitPrice: string | null;
+    currency: string | null;
+    lots: {
+      lotCode: string | null;
+      expired: boolean;
+      stillWithThem: string;
+    }[];
+  }[];
+  sameReport: {
+    recordedOn: string;
+    orderId: string;
+    orderNumber: string;
+  } | null;
+}
+
+interface Reported {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  recordClosed: boolean;
+  expiredLots: { sku: string; lotCode: string; expiresAt: string }[];
+}
+
+/**
+ * Report sold on the server (ADR-099, amended, R1, R4, R5; CE1, CE4,
+ * CE10): a store's sale makes a confirmed sale order to it, at the prices
+ * given, and its one shipment, whole, out of the store's place, from the
+ * record's own lots; still with them falls, and the record closes itself
+ * at none. Voiding that shipment undoes it. The walk of every record holds
+ * the store's place to both kinds of record, sold counted; every other way
+ * out of a holder's place is still refused.
+ */
+describe('Consignment records: Report sold (e2e)', () => {
+  let app: INestApplication;
+  let db: Database;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    db = app.get<Database>(UNSAFE_GLOBAL_DB);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+
+  afterEach(async () => {
+    await expectBooksToReconcile(db);
+  });
+
+  /**
+   * Acme Retail, a store; Harbour Supply, a supplier; Main, a site; CAD
+   * the base currency; Vancouver's days. SOAP, an item without lots, 10
+   * bought at 5.00 and 10 at 6.00 onto Main.
+   */
+  async function world() {
+    const org = await registerOrganization(app, 'alpha');
+    await org.agent
+      .patch('/v1/organization')
+      .send({ baseCurrency: 'CAD', timeZone: 'America/Vancouver' })
+      .expect(204);
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const supplier = await createPartner(org.agent, {
+      name: 'Harbour Supply',
+    });
+    const main = await createLocation(org.agent, {
+      type: 'site',
+      name: 'Main',
+    });
+    const soap = await item(org.agent, 'SOAP');
+    const s = { agent: org.agent, supplier, shelf: main };
+    await buy(s, soap, '10', cad('5.00'));
+    await buy(s, soap, '10', cad('6.00'));
+    const today = await todayFor(db, org.organizationId);
+    return { org, acme, supplier, main, soap, today };
+  }
+
+  type World = Awaited<ReturnType<typeof world>>;
+
+  /** A consignment record of `lines` to Acme, raised and handed over. */
+  async function consigned(
+    w: World,
+    lines: { variantId: string; quantity: string }[],
+  ): Promise<Record> {
+    const raised = body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind: 'consignment',
+          partnerId: w.acme,
+          expectedBack: dayFrom(w.today, 30),
+          lines,
+        })
+        .expect(201),
+    ).lentRecord;
+    await w.org.agent
+      .post(`/v1/lent-records/${raised.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    return read(w, raised.id);
+  }
+
+  async function read(w: World, id: string): Promise<Record> {
+    return body<{ lentRecord: Record }>(
+      await w.org.agent.get(`/v1/lent-records/${id}`).expect(200),
+    ).lentRecord;
+  }
+
+  function report(w: World, id: string, fields: object) {
+    return w.org.agent
+      .post(`/v1/lent-records/${id}/report-sold`)
+      .send({ soldThrough: w.today, ...fields });
+  }
+
+  async function reported(
+    w: World,
+    record: Record,
+    quantity: string,
+    unitPrice = '5.50',
+    fields: object = {},
+  ): Promise<Reported> {
+    return body<{ reportedSale: Reported }>(
+      await report(w, record.id, {
+        lines: [
+          {
+            lineId: record.lines[0].id,
+            quantity,
+            unitPrice,
+            currency: 'CAD',
+          },
+        ],
+        ...fields,
+      }).expect(201),
+    ).reportedSale;
+  }
+
+  async function plan(w: World, id: string, reportNumber?: string) {
+    return body<{ reportSold: Plan }>(
+      await w.org.agent
+        .get(`/v1/lent-records/${id}/report-sold`)
+        .query(reportNumber ? { reportNumber } : {})
+        .expect(200),
+    ).reportSold;
+  }
+
+  function voidShipment(w: World, sale: Reported) {
+    return w.org.agent
+      .post(`/v1/orders/${sale.orderId}/shipments/${sale.shipmentId}/void`)
+      .send({ reason: 'The store counted wrong' });
+  }
+
+  /** Units and value of the organization's stock, to the cent. */
+  async function books(w: World) {
+    const [row] = await db
+      .select({
+        units: sql<string>`coalesce(sum(quantity), 0)::text`,
+        value: sql<string>`coalesce(sum(value), 0)::numeric(18, 2)::text`,
+      })
+      .from(valuationPools)
+      .where(eq(valuationPools.organizationId, w.org.organizationId));
+    return [row.units, row.value];
+  }
+
+  /** What the store's place holds of a code, all lots together. */
+  async function atStore(w: World, variantId: string) {
+    const place = await holderPlaceOf(app, w.org, w.acme);
+    const [row] = await db
+      .select({ quantity: sql<string>`coalesce(sum(quantity), 0)::text` })
+      .from(stockLevels)
+      .where(
+        and(
+          eq(stockLevels.locationId, place),
+          eq(stockLevels.variantId, variantId),
+        ),
+      );
+    return row.quantity;
+  }
+
+  async function apart(w: World) {
+    return (await db.execute(holdersApart(w.org.organizationId))).rows;
+  }
+
+  it('makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)', async () => {
+    const w = await world();
+    expect(await books(w)).toEqual(['20.0000', '110.00']);
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    expect(await books(w)).toEqual(['20.0000', '110.00']);
+    expect(await atStore(w, w.soap)).toBe('8.0000');
+
+    const sale = await reported(w, record, '6', '5.50', {
+      reportNumber: 'ACME-2026-11',
+    });
+    expect(sale).toMatchObject({ recordClosed: false, expiredLots: [] });
+    // 6 units leave at their pool's average, 5.50, so 33.00 of 110.00.
+    expect(await books(w)).toEqual(['14.0000', '77.00']);
+    expect(await atStore(w, w.soap)).toBe('2.0000');
+    expect(await apart(w)).toEqual([]);
+    expect((await read(w, record.id)).status).toBe('lent');
+
+    // A confirmed sale to the store, priced as given and shipped whole,
+    // out of the store's place, with no pick list.
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, sale.orderId));
+    expect(order).toMatchObject({
+      partnerId: w.acme,
+      direction: 'sale',
+      status: 'confirmed',
+      number: sale.orderNumber,
+    });
+    expect(order.confirmedAt).not.toBeNull();
+    const lines = await db
+      .select()
+      .from(orderLines)
+      .where(eq(orderLines.orderId, sale.orderId));
+    expect(lines).toEqual([
+      expect.objectContaining({
+        variantId: w.soap,
+        quantityOrdered: '6.0000',
+        quantityFulfilled: '6.0000',
+        unitPrice: '5.5000',
+        currency: 'CAD',
+      }),
+    ]);
+    const [shipment] = await db
+      .select()
+      .from(shipments)
+      .where(eq(shipments.id, sale.shipmentId));
+    expect(shipment).toMatchObject({
+      orderId: sale.orderId,
+      fromLocationId: await holderPlaceOf(app, w.org, w.acme),
+      pickListId: null,
+      voidedAt: null,
+    });
+
+    // The void puts the 6 back at the store at the value that left.
+    await voidShipment(w, sale).expect(204);
+    expect(await books(w)).toEqual(['20.0000', '110.00']);
+    expect(await atStore(w, w.soap)).toBe('8.0000');
+    expect(await apart(w)).toEqual([]);
+
+    // Reported again, then the 2 unsold taken back: nothing is with the
+    // store, so the record closes itself.
+    await reported(w, record, '6');
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '2',
+            condition: 'good',
+            toLocationId: w.main,
+          },
+        ],
+      })
+      .expect(204);
+    expect(await books(w)).toEqual(['14.0000', '77.00']);
+    expect(await atStore(w, w.soap)).toBe('0.0000');
+    expect((await read(w, record.id)).status).toBe('closed');
+    expect(await apart(w)).toEqual([]);
+  });
+
+  it('closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    await reported(w, record, '3');
+    const last = await reported(w, record, '5');
+    expect(last.recordClosed).toBe(true);
+    expect((await read(w, record.id)).status).toBe('closed');
+
+    // A closed record reports nothing more.
+    const refused = await report(w, record.id, {
+      lines: [
+        {
+          lineId: record.lines[0].id,
+          quantity: '1',
+          unitPrice: '5.50',
+          currency: 'CAD',
+        },
+      ],
+    }).expect(409);
+    expect(message(refused)).toBe(
+      said('en', 'loans.reportSold.notOnConsignment', {
+        number: record.number,
+        status: 'closed',
+      }),
+    );
+
+    // Refused while an invoice stands on it, as every void is.
+    const invoice = body<{ invoice: { id: string } }>(
+      await w.org.agent
+        .post('/v1/invoices')
+        .send({ shipmentId: last.shipmentId })
+        .expect(201),
+    ).invoice;
+    const billed = await voidShipment(w, last).expect(409);
+    expect(message(billed)).toBe(said('en', 'orders.void.draftInvoice'));
+    expect((await read(w, record.id)).status).toBe('closed');
+    await w.org.agent.delete(`/v1/invoices/${invoice.id}`).expect(204);
+
+    await voidShipment(w, last).expect(204);
+    expect((await read(w, record.id)).status).toBe('lent');
+    expect(await atStore(w, w.soap)).toBe('5.0000');
+    expect(await apart(w)).toEqual([]);
+  });
+
+  describe('a late cost, a report and its void, in each order (R5): the pool ends where it would be had nothing been reported', () => {
+    /** SOAP2: 10 received with no price, its cost to come. */
+    async function unpriced(w: World) {
+      const goods = await item(w.org.agent, 'SOAP2');
+      const receipt = await buy(
+        { agent: w.org.agent, supplier: w.supplier, shelf: w.main },
+        goods,
+        '10',
+      );
+      return { goods, valuation: (await valuationOf(db, receipt)).id };
+    }
+
+    const setCost = (w: World, valuationId: string) =>
+      w.org.agent
+        .put(`/v1/costs/valuations/${valuationId}`)
+        .send(cad('5.00'))
+        .expect(200);
+
+    async function pool(goods: string) {
+      const [row] = await db
+        .select({
+          quantity: valuationPools.quantity,
+          value: valuationPools.value,
+        })
+        .from(valuationPools)
+        .where(eq(valuationPools.variantId, goods));
+      return [row.quantity, row.value];
+    }
+
+    async function soldAndVoided(
+      w: World,
+      goods: string,
+      between?: () => Promise<unknown>,
+    ) {
+      const record = await consigned(w, [{ variantId: goods, quantity: '4' }]);
+      const sale = await reported(w, { ...record }, '1', '9.00');
+      await between?.();
+      await voidShipment(w, sale).expect(204);
+    }
+
+    it('the cost, then the report, then its void', async () => {
+      const w = await world();
+      const { goods, valuation } = await unpriced(w);
+      await setCost(w, valuation);
+      await soldAndVoided(w, goods);
+      expect(await pool(goods)).toEqual(['10.0000', '50.000000']);
+      expect(await apart(w)).toEqual([]);
+    });
+
+    it('the report, then the cost, then its void', async () => {
+      const w = await world();
+      const { goods, valuation } = await unpriced(w);
+      await soldAndVoided(w, goods, () => setCost(w, valuation));
+      expect(await pool(goods)).toEqual(['10.0000', '50.000000']);
+      expect(await apart(w)).toEqual([]);
+    });
+
+    it('the report, then its void, then the cost', async () => {
+      const w = await world();
+      const { goods, valuation } = await unpriced(w);
+      await soldAndVoided(w, goods);
+      await setCost(w, valuation);
+      expect(await pool(goods)).toEqual(['10.0000', '50.000000']);
+      expect(await apart(w)).toEqual([]);
+    });
+  });
+
+  it('takes the record’s lots at the store earliest expiry first, an expired one all the same, and says so; lots chosen by hand are taken as chosen (R4, CE4)', async () => {
+    const w = await world();
+    const bottle = await item(w.org.agent, 'BOTTLE', true);
+    for (const [code, days, quantity] of [
+      ['B-SOON', 40, '4'],
+      ['B-LONG', 90, '6'],
+    ] as const) {
+      await receive(w.org.agent, bottle, w.main, quantity, {
+        code,
+        expiry: 'date',
+        expiresAt: dayFrom(w.today, days),
+      });
+    }
+    const record = await consigned(w, [{ variantId: bottle, quantity: '10' }]);
+    // B-SOON has since expired at the store.
+    const expiredOn = dayFrom(w.today, -1);
+    await db
+      .update(lots)
+      .set({ expiresAt: expiredOn })
+      .where(eq(lots.code, 'B-SOON'));
+
+    const opened = await plan(w, record.id);
+    expect(opened).toMatchObject({ placeName: 'Acme Retail', currency: 'CAD' });
+    expect(opened.lines).toEqual([
+      expect.objectContaining({
+        sku: 'BOTTLE',
+        stillWithThem: '10.0000',
+        unitPrice: null,
+        lots: [
+          expect.objectContaining({
+            lotCode: 'B-SOON',
+            expired: true,
+            stillWithThem: '4.0000',
+          }),
+          expect.objectContaining({
+            lotCode: 'B-LONG',
+            expired: false,
+            stillWithThem: '6.0000',
+          }),
+        ],
+      }),
+    ]);
+
+    const sale = await reported(w, record, '5', '12.00');
+    expect(sale.expiredLots).toEqual([
+      { sku: 'BOTTLE', lotCode: 'B-SOON', expiresAt: expiredOn },
+    ]);
+    expect(
+      (await plan(w, record.id)).lines[0].lots.map((lot) => [
+        lot.lotCode,
+        lot.stillWithThem,
+      ]),
+    ).toEqual([['B-LONG', '5.0000']]);
+
+    // By hand: 2 of B-LONG, whatever comes first.
+    const longId = (
+      await db.select({ id: lots.id }).from(lots).where(eq(lots.code, 'B-LONG'))
+    )[0].id;
+    await report(w, record.id, {
+      lines: [
+        {
+          lineId: record.lines[0].id,
+          quantity: '2',
+          unitPrice: '12.00',
+          currency: 'CAD',
+          lots: [{ lotId: longId, quantity: '2' }],
+        },
+      ],
+    }).expect(201);
+    expect(
+      (await plan(w, record.id)).lines[0].lots.map((lot) => lot.stillWithThem),
+    ).toEqual(['3.0000']);
+    expect(await apart(w)).toEqual([]);
+  });
+
+  it('proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)', async () => {
+    const w = await world();
+    const listId = body<{ priceList: { id: string } }>(
+      await w.org.agent
+        .post('/v1/price-lists')
+        .send({ name: 'Stores CAD', direction: 'sale', currency: 'CAD' })
+        .expect(201),
+    ).priceList.id;
+    await w.org.agent
+      .put(`/v1/price-lists/${listId}/items/${w.soap}`)
+      .send({ unitPrice: '7.25' })
+      .expect(200);
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ salePriceListId: listId })
+      .expect(204);
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+
+    expect((await plan(w, record.id)).lines[0]).toMatchObject({
+      unitPrice: '7.2500',
+      currency: 'CAD',
+    });
+  });
+
+  it('says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)', async () => {
+    const w = await world();
+    const first = await consigned(w, [{ variantId: w.soap, quantity: '4' }]);
+    const second = await consigned(w, [{ variantId: w.soap, quantity: '4' }]);
+    expect((await plan(w, second.id, 'ACME-11')).sameReport).toBeNull();
+
+    const sale = await reported(w, first, '1', '5.50', {
+      reportNumber: 'ACME-11',
+    });
+    expect((await plan(w, second.id, 'ACME-11')).sameReport).toEqual({
+      recordedOn: w.today,
+      orderId: sale.orderId,
+      orderNumber: sale.orderNumber,
+    });
+    expect((await plan(w, second.id, 'ACME-12')).sameReport).toBeNull();
+    // Recorded again all the same.
+    await reported(w, second, '1', '5.50', { reportNumber: 'ACME-11' });
+
+    await voidShipment(w, sale).expect(204);
+    const again = await plan(w, first.id, 'ACME-11');
+    expect(again.sameReport?.orderId).not.toBe(sale.orderId);
+  });
+
+  it('refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const lineId = record.lines[0].id;
+    const line = (fields: object) => ({
+      lineId,
+      quantity: '1',
+      unitPrice: '5.50',
+      currency: 'CAD',
+      ...fields,
+    });
+    const ordersBefore = await db.select({ id: orders.id }).from(orders);
+
+    const loan = body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 5),
+          lines: [{ variantId: w.soap, quantity: '1' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    const notConsignment = await report(w, loan.id, {
+      lines: [line({ lineId: loan.lines[0].id })],
+    }).expect(409);
+    expect(message(notConsignment)).toBe(
+      said('en', 'loans.reportSold.notConsignment', { number: loan.number }),
+    );
+    await w.org.agent
+      .get(`/v1/lent-records/${loan.id}/report-sold`)
+      .expect(409);
+
+    const raised = body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind: 'consignment',
+          partnerId: w.acme,
+          expectedBack: dayFrom(w.today, 30),
+          lines: [{ variantId: w.soap, quantity: '1' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    const toHandOver = await report(w, raised.id, {
+      lines: [line({ lineId: raised.lines[0].id })],
+    }).expect(409);
+    expect(message(toHandOver)).toBe(
+      said('en', 'loans.reportSold.notOnConsignment', {
+        number: raised.number,
+        status: 'to_hand_over',
+      }),
+    );
+
+    const notOnIt = await report(w, record.id, {
+      lines: [line({ lineId: raised.lines[0].id })],
+    }).expect(400);
+    expect(message(notOnIt)).toBe(
+      said('en', 'loans.reportSold.notOnRecord', { number: record.number }),
+    );
+
+    const atItsLine = [
+      [
+        [line({}), line({})],
+        400,
+        said('en', 'loans.reportSold.lineTwice', { sku: 'SOAP' }),
+      ],
+      [
+        [line({ unitPrice: undefined, currency: undefined })],
+        400,
+        said('en', 'loans.reportSold.priceNeeded', { sku: 'SOAP' }),
+      ],
+      [
+        [line({ currency: undefined })],
+        400,
+        said('en', 'loans.reportSold.currencyNeeded', { sku: 'SOAP' }),
+      ],
+      [
+        [line({ quantity: '9' })],
+        409,
+        said('en', 'loans.reportSold.moreThanWithStore', {
+          count: '8',
+          sku: 'SOAP',
+          lot: '',
+          tracked: 'no',
+          store: 'Acme Retail',
+        }),
+      ],
+    ] as const;
+    for (const [lines, status, words] of atItsLine) {
+      const res = await report(w, record.id, { lines }).expect(status);
+      expect(message(res)).toBe(words);
+      expect(body<{ code: string; details: object }>(res)).toMatchObject({
+        code: 'loan_line_refused',
+        details: { lineId },
+      });
+    }
+
+    // No lots on an item without them.
+    const lotOfLine = await report(w, record.id, {
+      lines: [
+        line({
+          lots: [{ lotId: record.id, quantity: '1' }],
+        }),
+      ],
+    }).expect(400);
+    expect(message(lotOfLine)).toBe(
+      said('en', 'loans.reportSold.lotOfLine', {
+        sku: 'SOAP',
+        number: record.number,
+        tracked: 'no',
+      }),
+    );
+
+    // Nothing written by any refusal.
+    expect(await db.select({ id: orders.id }).from(orders)).toHaveLength(
+      ordersBefore.length,
+    );
+    expect(await atStore(w, w.soap)).toBe('8.0000');
+  });
+
+  it('refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)', async () => {
+    const w = await world();
+    const bottle = await item(w.org.agent, 'BOTTLE', true);
+    await receive(w.org.agent, bottle, w.main, '6', {
+      code: 'B-ONE',
+      expiry: 'none',
+    });
+    const record = await consigned(w, [{ variantId: bottle, quantity: '6' }]);
+    const lotId = (
+      await db.select({ id: lots.id }).from(lots).where(eq(lots.code, 'B-ONE'))
+    )[0].id;
+    const sent = (quantity: string, lotQuantity: string) =>
+      report(w, record.id, {
+        lines: [
+          {
+            lineId: record.lines[0].id,
+            quantity,
+            unitPrice: '12.00',
+            currency: 'CAD',
+            lots: [{ lotId, quantity: lotQuantity }],
+          },
+        ],
+      });
+
+    const apartLots = await sent('3', '2').expect(400);
+    expect(message(apartLots)).toBe(
+      said('en', 'loans.reportSold.lotsAddUp', {
+        sku: 'BOTTLE',
+        chosen: '2',
+        quantity: '3',
+      }),
+    );
+    const over = await sent('7', '7').expect(409);
+    expect(message(over)).toBe(
+      said('en', 'loans.reportSold.moreThanWithStore', {
+        count: '6',
+        sku: 'BOTTLE',
+        lot: 'B-ONE',
+        tracked: 'yes',
+        store: 'Acme Retail',
+      }),
+    );
+    expect(body<{ details: object }>(over).details).toEqual({
+      lineId: record.lines[0].id,
+      lotId,
+    });
+  });
+
+  it('leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const [sold, back] = await Promise.all([
+      report(w, record.id, {
+        lines: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '6',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      }),
+      w.org.agent.post(`/v1/lent-records/${record.id}/take-back`).send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '4',
+            condition: 'good',
+            toLocationId: w.main,
+          },
+        ],
+      }),
+    ]);
+    // 6 and 4 are more than the 8 handed over: one of them is refused.
+    expect([sold.status, back.status].sort()).toEqual(
+      sold.status === 201 ? [201, 409] : [204, 409],
+    );
+    expect(await apart(w)).toEqual([]);
+    expect(await atStore(w, w.soap)).toBe(
+      sold.status === 201 ? '2.0000' : '4.0000',
+    );
+  });
+
+  it('keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    await reported(w, record, '2');
+    const held = await holderPlaceOf(app, w.org, w.acme);
+    const holderWords = said('en', 'locations.holder.movesByRecord', {
+      holder: 'Acme Retail',
+    });
+
+    const order = body<{ order: { id: string; lines: { id: string }[] } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'sale',
+          lines: [
+            {
+              variantId: w.soap,
+              quantityOrdered: '2',
+              unitPrice: '10',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201),
+    ).order;
+    await w.org.agent
+      .patch(`/v1/orders/${order.id}`)
+      .send({ status: 'confirmed' })
+      .expect(204);
+    const shipLines = [{ lineId: order.lines[0].id, quantity: '2' }];
+
+    const refusals = [
+      await w.org.agent
+        .post(`/v1/orders/${order.id}/shipments`)
+        .send({ fromLocationId: held, lines: shipLines }),
+      await w.org.agent
+        .post(`/v1/orders/${order.id}/shipments/preview`)
+        .send({ fromLocationId: held, lines: shipLines }),
+      await w.org.agent.post('/v1/stock/movements').send({
+        variantId: w.soap,
+        fromLocationId: held,
+        quantity: '1',
+        reason: 'shipment',
+      }),
+      await w.org.agent.post('/v1/stock/movements').send({
+        variantId: w.soap,
+        fromLocationId: held,
+        quantity: '1',
+        reason: 'sample',
+        recipientPartnerId: w.acme,
+      }),
+      await w.org.agent.post('/v1/stock/movements').send({
+        variantId: w.soap,
+        fromLocationId: held,
+        toLocationId: w.main,
+        quantity: '1',
+        reason: 'transfer',
+      }),
+    ];
+    for (const res of refusals) {
+      expect(res.status).toBe(409);
+      expect(message(res)).toBe(holderWords);
+    }
+
+    // A sale shipped from Main is voided back onto Main, as before.
+    const shipment = body<{ shipment: { id: string } }>(
+      await w.org.agent
+        .post(`/v1/orders/${order.id}/shipments`)
+        .send({ fromLocationId: w.main, lines: shipLines })
+        .expect(201),
+    ).shipment;
+    await w.org.agent
+      .post(`/v1/orders/${order.id}/shipments/${shipment.id}/void`)
+      .send({ reason: 'Packed twice' })
+      .expect(204);
+    const back = await db.execute<{ to_location_id: string }>(sql`
+      select to_location_id from stock_movements
+      where reference_id = ${shipment.id}::uuid and reason = 'adjustment'
+    `);
+    expect(back.rows).toEqual([{ to_location_id: w.main }]);
+    expect(await atStore(w, w.soap)).toBe('6.0000');
+    expect(await apart(w)).toEqual([]);
+  });
+
+  it('refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '2');
+
+    const refused = await w.org.agent
+      .post(`/v1/lent-records/${record.id}/undo-hand-over`)
+      .send({ reason: 'Wrong store' })
+      .expect(409);
+    expect(message(refused)).toBe(
+      said('en', 'loans.undoHandOver.sold', { number: record.number }),
+    );
+
+    await voidShipment(w, sale).expect(204);
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/undo-hand-over`)
+      .send({ reason: 'Wrong store' })
+      .expect(204);
+    expect(await atStore(w, w.soap)).toBe('0.0000');
+
+    const other = await item(w.org.agent, 'SPONGE');
+    const kept = await w.org.agent
+      .patch(`/v1/lent-records/${record.id}`)
+      .send({ lines: [{ variantId: other, quantity: '1' }] })
+      .expect(409);
+    expect(message(kept)).toBe(
+      said('en', 'loans.lineHoldsHistory', { item: 'SOAP' }),
+    );
+  });
+
+  it('writes the start lot onto what a store reported sold when an item’s lot tracking starts, so the walk still agrees, and a void after it comes back into the lot (S2a)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const before = await reported(w, record, '2');
+    await reported(w, record, '3');
+
+    const [{ product_id: productId }] = (
+      await db.execute<{ product_id: string }>(
+        sql`select product_id from product_variants where id = ${w.soap}::uuid`,
+      )
+    ).rows;
+    const { lot } = body<{ lot: { id: string } }>(
+      await w.org.agent
+        .post(`/v1/products/${productId}/variants/${w.soap}/lot-tracking`)
+        .send({ expiry: 'unknown' })
+        .expect(201),
+    );
+    expect(await apart(w)).toEqual([]);
+    expect(
+      (await plan(w, record.id)).lines[0].lots.map((one) => one.stillWithThem),
+    ).toEqual(['3.0000']);
+
+    await voidShipment(w, before).expect(204);
+    expect(await apart(w)).toEqual([]);
+    const [pile] = await db
+      .select({ lotId: stockLevels.lotId, quantity: stockLevels.quantity })
+      .from(stockLevels)
+      .where(
+        and(
+          eq(stockLevels.locationId, await holderPlaceOf(app, w.org, w.acme)),
+          eq(stockLevels.variantId, w.soap),
+          sql`${stockLevels.quantity} > 0`,
+        ),
+      );
+    expect(pile).toEqual({ lotId: lot.id, quantity: '5.0000' });
+  });
+
+  it('carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '3', '5.50', {
+      reportNumber: 'ACME-SECRET-7',
+    });
+    const raised = body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind: 'consignment',
+          partnerId: w.acme,
+          expectedBack: dayFrom(w.today, 30),
+          lines: [{ variantId: w.soap, quantity: '1' }],
+        })
+        .expect(201),
+    ).lentRecord;
+    await w.org.agent
+      .patch(`/v1/lent-records/${raised.id}`)
+      .send({ expectedBack: dayFrom(w.today, 31) })
+      .expect(204);
+    await w.org.agent.post(`/v1/lent-records/${raised.id}/cancel`).expect(204);
+
+    const rows = await db
+      .select({ action: auditLog.action, payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.resourceType, 'lent_record'),
+        ),
+      )
+      .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
+    const kinds = rows.map((row) => [
+      row.action,
+      (row.payload as { recordKind?: string } | null)?.recordKind,
+    ]);
+    expect(kinds).toEqual([
+      ['lent_record.created', 'consignment'],
+      ['lent_record.handed_over', undefined],
+      ['lent_record.sold_reported', 'consignment'],
+      ['lent_record.created', 'consignment'],
+      ['lent_record.updated', 'consignment'],
+      ['lent_record.cancelled', 'consignment'],
+    ]);
+    const reportRow = rows.find(
+      (row) => row.action === 'lent_record.sold_reported',
+    )!;
+    expect(reportRow.payload).toMatchObject({
+      // The sale by reference, labelled as it was then.
+      orderId: {
+        id: sale.orderId,
+        label: `${sale.orderNumber} · Acme Retail`,
+      },
+      soldThrough: w.today,
+      items: ['SOAP 3'],
+    });
+    expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
+  });
+});

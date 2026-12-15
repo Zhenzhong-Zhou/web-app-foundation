@@ -1,0 +1,793 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, eq, sql } from 'drizzle-orm';
+
+import { readableQuantity } from '../../common/readable-quantity';
+import { dayIn, todayIn } from '../../common/today';
+import { recordContext } from '../../core/audit/audit-context';
+import { documentLanguages } from '../../core/organizations/document-languages';
+import { timeZoneOf, todayOf } from '../../core/organizations/time-zone';
+import type { Transaction } from '../../database/database.module';
+import {
+  lentRecords,
+  lentRecordSaleLots,
+  lentRecordSales,
+  orders,
+  partners,
+  shipments,
+} from '../../database/schema';
+import { TenantDb } from '../../database/tenant-db.service';
+import { t } from '../../i18n/translate';
+import { holderPlace, isHolderPlaceOf } from '../locations/holder-places';
+import { orderSeries, takeNumber } from '../numbering/document-numbers';
+import { insertLines } from '../orders/order-line-pricing';
+import { listForOrder } from '../price-lists/list-price';
+import { inVariantOrder } from '../stock/availability';
+import { keepCodeFacts, lockCodes } from '../stock/code-facts';
+import { notExpired } from '../stock/not-expired';
+import { StockService } from '../stock/stock.service';
+import { atLine } from './at-line';
+import type { ReportSoldDto, ReportSoldLineDto } from './dto/report-sold.dto';
+import type {
+  ReportedSale,
+  ReportSoldPlan,
+  ReportSoldPlanLine,
+} from './dto/report-sold-response.dto';
+import { type Locked, lockRecord } from './hand-over.service';
+import { NO_SUCH_RECORD } from './lent-records.service';
+import { recordLots } from './record-lots';
+import {
+  linesOf,
+  lotNotLent,
+  nothingWithThem,
+  overWithThem,
+  type RecordLine,
+  setStatus,
+} from './record-piles';
+
+/** A line sent, held to the record's line. */
+type Sold = ReportSoldLineDto & { line: RecordLine };
+
+/** What leaves the store's place for one line: a lot of it, or none. */
+interface Take {
+  line: RecordLine;
+  lotId: string | null;
+  quantity: string;
+}
+
+/**
+ * Report sold (ADR-099, amended, R4, R5, CE1, CE4, CE10): a store says
+ * what it sold, and one save, the record's row locked first (E7), makes a
+ * confirmed sale to the store at the prices given, its one shipment,
+ * whole, out of the store's place, from the record's own lots there,
+ * earliest expiry first or as chosen by hand, an expired lot taken all the
+ * same; and the record closes itself at none still with them. No pick list
+ * is asked for, whatever the organization's choice (ADR-097, amended): the
+ * goods are on no shelf of ours.
+ *
+ * The shipment is the one the guard on a holder's place lets through
+ * (reported-sales.ts): its movements are the record's own (`byRecord`),
+ * from the place the record names, never one a request does. Its undo is
+ * Void shipment, on the sale (R5).
+ */
+@Injectable()
+export class ReportSoldService {
+  private readonly logger = new Logger(ReportSoldService.name);
+
+  constructor(
+    private readonly tenantDb: TenantDb,
+    private readonly stock: StockService,
+  ) {}
+
+  /**
+   * Report sold's read, before the dialog (R4, CE10): each line with what
+   * is still with the store, its lots there earliest expiry first, each
+   * saying whether it has expired, and its price proposed as New order
+   * proposes it, from the store's list; the store's place; and, for a
+   * report number asked of, the sale it was recorded with before for this
+   * store, while that sale's shipment stands. Nothing is written.
+   */
+  async plan(
+    lentRecordId: string,
+    reportNumber: string | undefined,
+  ): Promise<ReportSoldPlan> {
+    return this.tenantDb.transaction(async (tx, organizationId) => {
+      const org = sql`${organizationId}::uuid`;
+      const [row] = await tx
+        .select()
+        .from(lentRecords)
+        .where(
+          and(
+            eq(lentRecords.organizationId, organizationId),
+            eq(lentRecords.id, lentRecordId),
+          ),
+        );
+      if (!row) throw new NotFoundException(NO_SUCH_RECORD());
+      if (row.kind !== 'consignment') throw notConsignment(row);
+      if (row.status !== 'lent') throw notOnConsignment(row);
+      const store = row.partnerId!;
+
+      const timeZone = await timeZoneOf(tx, organizationId);
+      const today = todayIn(timeZone);
+      const list = await listForOrder(tx, organizationId, {
+        direction: 'sale',
+        isSample: false,
+        partnerId: store,
+      });
+
+      const { rows } = await tx.execute<{
+        line_id: string;
+        variant_id: string;
+        sku: string;
+        tracks_lots: boolean;
+        lot_id: string | null;
+        lot_code: string | null;
+        expires_at: string | null;
+        expired: boolean;
+        still: string | null;
+        line_still: string;
+        unit_price: string | null;
+        place_name: string;
+        base_currency: string | null;
+      }>(sql`
+        select l.id as line_id, l.variant_id, l.sku, v.tracks_lots,
+          f.lot_id, lt.code as lot_code, lt.expires_at::text as expires_at,
+          (f.lot_id is not null and not ${notExpired(today)}) as expired,
+          f.still::numeric(18, 4)::text as still,
+          coalesce(sum(f.still) over (partition by l.id), 0)
+            ::numeric(18, 4)::text as line_still,
+          p.unit_price::text as unit_price,
+          loc.name as place_name, o.base_currency
+        from lent_record_lines l
+        join product_variants v
+          on v.id = l.variant_id
+          and v.organization_id = ${org}
+        join organizations o
+          on o.id = ${org}
+        join locations loc
+          on loc.organization_id = ${org}
+          and ${isHolderPlaceOf(sql`loc`, sql`${store}::uuid`)}
+        left join (${recordLots(organizationId, lentRecordId)}) f
+          on f.line_id = l.id
+          and f.still > 0
+        left join lots lt
+          on lt.id = f.lot_id
+          and lt.organization_id = ${org}
+        left join price_list_items p
+          on p.organization_id = ${org}
+          and p.price_list_id = ${list?.id ?? null}::uuid
+          and p.variant_id = l.variant_id
+        where l.organization_id = ${org}
+          and l.lent_record_id = ${lentRecordId}::uuid
+        order by l.id, lt.expires_at nulls last, lt.code, f.lot_id
+      `);
+
+      const lines = new Map<string, ReportSoldPlanLine>();
+      for (const one of rows) {
+        const line = lines.get(one.line_id) ?? {
+          lineId: one.line_id,
+          variantId: one.variant_id,
+          sku: one.sku,
+          tracksLots: one.tracks_lots,
+          stillWithThem: one.line_still,
+          lots: [],
+          unitPrice: list ? one.unit_price : null,
+          currency: list && one.unit_price !== null ? list.currency : null,
+        };
+        lines.set(one.line_id, line);
+        if (one.still !== null) {
+          line.lots.push({
+            lotId: one.lot_id,
+            lotCode: one.lot_code,
+            expiresAt: one.expires_at,
+            expired: one.expired,
+            stillWithThem: one.still,
+          });
+        }
+      }
+
+      return {
+        placeName: rows[0]?.place_name ?? '',
+        currency: list?.currency ?? rows[0]?.base_currency ?? null,
+        lines: [...lines.values()],
+        sameReport: reportNumber
+          ? await sameReport(tx, organizationId, store, reportNumber, timeZone)
+          : null,
+      };
+    });
+  }
+
+  /**
+   * Report sold (R4): the sale, its shipment and the record's figures, in
+   * one transaction. Refused before anything is written: a record not a
+   * consignment record, or not on consignment (409); a line not on it,
+   * sent twice, with no price or no currency, a lot not one it has at the
+   * store or lots not adding up to the line's quantity (400, at its line);
+   * more than is still with the store, of a line or of a lot, saying how
+   * many are (409, at its line).
+   */
+  async report(
+    lentRecordId: string,
+    input: ReportSoldDto,
+    actorId: string,
+  ): Promise<ReportedSale> {
+    const done = await this.tenantDb.transaction(async (tx, organizationId) => {
+      const row = await lockRecord(tx, organizationId, lentRecordId);
+      if (row.kind !== 'consignment') throw notConsignment(row);
+      if (row.status !== 'lent') throw notOnConsignment(row);
+      const store = row.partnerId!;
+
+      const lines = await linesOf(tx, organizationId, row.id);
+      const sold = heldToLines(row, lines, input.lines);
+
+      // The codes' locks before what is with the store is read (ADR-095,
+      // 11a), as Take back and Close take them.
+      const codes = [...new Set(sold.map((one) => one.line.variantId))];
+      await lockCodes(tx, organizationId, codes);
+      await assertLotsChosen(tx, organizationId, row, store, sold);
+      await assertWithStore(tx, organizationId, row, store, sold);
+      const takes = await lotsToSell(tx, organizationId, row.id, sold);
+
+      const place = await holderPlace(tx, organizationId, store);
+      const today = await todayOf(tx, organizationId);
+
+      // A confirmed sale to the store (ADR-046): priced line by line, in
+      // one currency, as insertLines holds it; its place in line for
+      // stock is now, though it takes none of ours (ADR-045).
+      const [order] = await tx
+        .insert(orders)
+        .values({
+          organizationId,
+          number: await takeNumber(
+            tx,
+            organizationId,
+            orderSeries('sale'),
+            today,
+          ),
+          partnerId: store,
+          direction: 'sale',
+          isSample: false,
+          status: 'confirmed',
+          confirmedAt: new Date(),
+          createdBy: actorId,
+        })
+        .returning({ id: orders.id, number: orders.number });
+      await insertLines(
+        tx,
+        organizationId,
+        { id: order.id, direction: 'sale', isSample: false, partnerId: store },
+        sold.map((one) => ({
+          variantId: one.line.variantId,
+          quantityOrdered: one.quantity,
+          unitPrice: one.unitPrice,
+          currency: one.currency,
+        })),
+      );
+
+      // Its one shipment, out of the store's place; no pick list, whatever
+      // the organization's choice (ADR-097, amended). The packing slip's
+      // languages, fixed as the goods are sold (ADR-054).
+      const [shipment] = await tx
+        .insert(shipments)
+        .values({
+          organizationId,
+          orderId: order.id,
+          fromLocationId: place,
+          ...(await documentLanguages(tx, organizationId, store)),
+          createdBy: actorId,
+        })
+        .returning({ id: shipments.id });
+
+      const [sale] = await tx
+        .insert(lentRecordSales)
+        .values({
+          organizationId,
+          lentRecordId: row.id,
+          orderId: order.id,
+          shipmentId: shipment.id,
+          reportNumber: input.reportNumber || null,
+          soldThrough: input.soldThrough,
+          reportedBy: actorId,
+        })
+        .returning({ id: lentRecordSales.id });
+
+      // In variant order, as Ship takes them (ADR-023).
+      for (const take of inVariantOrder(takes, (one) => one.line.variantId)) {
+        const movement = await this.stock.recordWithin(
+          tx,
+          organizationId,
+          {
+            variantId: take.line.variantId,
+            lotId: take.lotId,
+            fromLocationId: place,
+            quantity: take.quantity,
+            reason: 'shipment',
+            referenceType: 'shipment',
+            referenceId: shipment.id,
+            // The record's own move out of its holder's place: the one
+            // shipment the guard lets through (reported-sales.ts).
+            byRecord: true,
+          },
+          actorId,
+        );
+        await tx.insert(lentRecordSaleLots).values({
+          organizationId,
+          saleId: sale.id,
+          lentRecordLineId: take.line.id,
+          lotId: take.lotId,
+          movementId: movement.id,
+          quantity: take.quantity,
+        });
+      }
+
+      // Shipped whole: each line's fulfilled is what was ordered.
+      await tx.execute(sql`
+        update order_lines
+        set quantity_fulfilled = quantity_ordered
+        where organization_id = ${organizationId}::uuid
+          and order_id = ${order.id}::uuid
+      `);
+
+      // At none still with the store, the record closes itself (R7).
+      const closed = await nothingWithThem(tx, organizationId, row.id);
+      if (closed) await setStatus(tx, organizationId, row.id, 'closed');
+
+      await keepCodeFacts(tx, organizationId, codes);
+
+      return {
+        row,
+        sold,
+        closed,
+        reported: {
+          orderId: order.id,
+          orderNumber: order.number,
+          shipmentId: shipment.id,
+          recordClosed: closed,
+          expiredLots: await expiredSold(tx, organizationId, sale.id, today),
+        },
+      };
+    });
+
+    // The kind, since a series' prefix may change (step 7), and the sale
+    // by reference; the report number stays on the sale, out of the
+    // payload (ADR-018).
+    recordContext({
+      recordKind: 'consignment',
+      orderId: done.reported.orderId,
+      items: done.sold.map(
+        (one) => `${one.line.sku} ${readableQuantity(one.quantity)}`,
+      ),
+      ...(done.closed ? { closed: true } : {}),
+    });
+    this.logger.log(
+      `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}`,
+    );
+    return done.reported;
+  }
+}
+
+/** Why a loan has no Report sold. */
+function notConsignment(row: Locked) {
+  return new ConflictException(
+    t(
+      {
+        id: 'loans.reportSold.notConsignment',
+        defaultMessage:
+          '{number} is a loan, and a loan is not sold. Take the goods back, or close what will not come back.',
+      },
+      { number: row.number },
+    ),
+  );
+}
+
+/** Why a consignment record in this status has nothing to report sold. */
+function notOnConsignment(row: Locked) {
+  return new ConflictException(
+    t(
+      {
+        id: 'loans.reportSold.notOnConsignment',
+        defaultMessage:
+          '{status, select, to_hand_over {{number} has not been handed over yet, so the store has nothing of it to sell. Hand it over first.} closed {Nothing on {number} is still with the store, so there is nothing to report sold.} other {{number} is cancelled, so nothing on it was handed over.}}',
+      },
+      { number: row.number, status: row.status },
+    ),
+  );
+}
+
+/**
+ * Each line sent held to the record (400): one of its lines, once, with a
+ * price and its currency, since a sale is priced before it is confirmed
+ * (ADR-046).
+ */
+function heldToLines(
+  row: Locked,
+  lines: RecordLine[],
+  sent: ReportSoldLineDto[],
+): Sold[] {
+  const seen = new Set<string>();
+  return sent.map((one) => {
+    const line = lines.find((each) => each.id === one.lineId);
+    if (!line) {
+      throw new BadRequestException(
+        t(
+          {
+            id: 'loans.reportSold.notOnRecord',
+            defaultMessage:
+              'A line reported sold is not on {number}. Open the record again and report from its lines.',
+          },
+          { number: row.number },
+        ),
+      );
+    }
+    if (seen.has(line.id)) {
+      throw new BadRequestException(
+        atLine(
+          t(
+            {
+              id: 'loans.reportSold.lineTwice',
+              defaultMessage:
+                '{sku} is reported twice. Give it once, with all that was sold.',
+            },
+            { sku: line.sku },
+          ),
+          line.id,
+        ),
+      );
+    }
+    seen.add(line.id);
+    if (one.unitPrice === undefined) {
+      throw new BadRequestException(
+        atLine(
+          t(
+            {
+              id: 'loans.reportSold.priceNeeded',
+              defaultMessage:
+                'Give {sku} a price: a sale is priced before it is confirmed. Zero is a price.',
+            },
+            { sku: line.sku },
+          ),
+          line.id,
+        ),
+      );
+    }
+    if (one.currency === undefined) {
+      throw new BadRequestException(
+        atLine(
+          t(
+            {
+              id: 'loans.reportSold.currencyNeeded',
+              defaultMessage: 'Say which currency the price of {sku} is in.',
+            },
+            { sku: line.sku },
+          ),
+          line.id,
+        ),
+      );
+    }
+    return { ...one, line };
+  });
+}
+
+/** The store's name, for a refusal that says what is with it. */
+async function storeName(
+  tx: Transaction,
+  organizationId: string,
+  store: string,
+): Promise<string> {
+  const [partner] = await tx
+    .select({ name: partners.name })
+    .from(partners)
+    .where(
+      and(eq(partners.organizationId, organizationId), eq(partners.id, store)),
+    );
+  return partner.name;
+}
+
+/**
+ * Lots chosen by hand (400, at their line): each one the record has of
+ * the line's item, none for an item without lots, adding up to the line's
+ * quantity, compared in SQL (ADR-025); then none more than is still with
+ * the store (409, at its line).
+ */
+async function assertLotsChosen(
+  tx: Transaction,
+  organizationId: string,
+  row: Locked,
+  store: string,
+  sold: Sold[],
+): Promise<void> {
+  const piles = sold.flatMap((one) =>
+    (one.lots ?? []).map((lot) => ({
+      line: one.line,
+      lotId: lot.lotId,
+      quantity: lot.quantity,
+    })),
+  );
+  if (!piles.length) return;
+
+  const strange = await lotNotLent(tx, organizationId, row.id, piles);
+  if (strange) {
+    throw new BadRequestException(
+      atLine(
+        t(
+          {
+            id: 'loans.reportSold.lotOfLine',
+            defaultMessage:
+              '{tracked, select, yes {Choose lots of {sku} that {number} has at the store.} other {{sku} has no lots, so report it sold without one.}}',
+          },
+          {
+            sku: strange.line.sku,
+            number: row.number,
+            tracked: strange.line.tracksLots ? 'yes' : 'no',
+          },
+        ),
+        strange.line.id,
+        strange.lotId,
+      ),
+    );
+  }
+
+  const chosen = sold.filter((one) => one.lots);
+  const { rows } = await tx.execute<{ line_id: string; chosen: string }>(sql`
+    select p.line_id, sum(p.quantity)::numeric(18, 4)::text as chosen
+    from (values ${sql.join(
+      chosen.flatMap((one) =>
+        one.lots!.map(
+          (lot) =>
+            sql`(${one.line.id}::uuid, ${lot.quantity}::numeric, ${one.quantity}::numeric)`,
+        ),
+      ),
+      sql`, `,
+    )}) as p(line_id, quantity, sold)
+    group by p.line_id, p.sold
+    having sum(p.quantity) <> p.sold
+    limit 1
+  `);
+  const [apart] = rows;
+  if (apart) {
+    const one = chosen.find((each) => each.line.id === apart.line_id)!;
+    throw new BadRequestException(
+      atLine(
+        t(
+          {
+            id: 'loans.reportSold.lotsAddUp',
+            defaultMessage:
+              'The lots chosen for {sku} add up to {chosen}, not the {quantity} sold. Make them add up, or leave the lots to be taken earliest expiry first.',
+          },
+          {
+            sku: one.line.sku,
+            chosen: readableQuantity(apart.chosen),
+            quantity: readableQuantity(one.quantity),
+          },
+        ),
+        one.line.id,
+      ),
+    );
+  }
+
+  const over = await overWithThem(tx, organizationId, row.id, piles);
+  if (over)
+    throw moreThanWithStore(over, await storeName(tx, organizationId, store));
+}
+
+/**
+ * No line more than is still with the store, its lots together (R4),
+ * compared in SQL (ADR-025): refused at its line, saying how many are.
+ */
+async function assertWithStore(
+  tx: Transaction,
+  organizationId: string,
+  row: Locked,
+  store: string,
+  sold: Sold[],
+): Promise<void> {
+  const { rows } = await tx.execute<{
+    line_id: string;
+    sku: string;
+    still: string;
+  }>(sql`
+    select p.line_id, l.sku,
+      coalesce(sum(f.still), 0)::numeric(18, 4)::text as still
+    from (values ${sql.join(
+      sold.map((one) => sql`(${one.line.id}::uuid, ${one.quantity}::numeric)`),
+      sql`, `,
+    )}) as p(line_id, quantity)
+    join lent_record_lines l
+      on l.id = p.line_id
+      and l.organization_id = ${organizationId}::uuid
+    left join (${recordLots(organizationId, row.id)}) f
+      on f.line_id = p.line_id
+    group by p.line_id, p.quantity, l.sku
+    having p.quantity > coalesce(sum(f.still), 0)
+    order by l.sku
+    limit 1
+  `);
+  const [over] = rows;
+  if (over) {
+    throw moreThanWithStore(
+      { ...over, lot_id: null, lot_code: null },
+      await storeName(tx, organizationId, store),
+    );
+  }
+}
+
+function moreThanWithStore(
+  over: {
+    line_id: string;
+    lot_id: string | null;
+    sku: string;
+    lot_code: string | null;
+    still: string;
+  },
+  store: string,
+) {
+  const count = readableQuantity(over.still);
+  return new ConflictException(
+    atLine(
+      t(
+        {
+          id: 'loans.reportSold.moreThanWithStore',
+          defaultMessage:
+            'Only {count} of {tracked, select, yes {lot {lot}} other {{sku}}} {count, select, 1 {is} other {are}} with {store}. Report no more than that sold.',
+        },
+        {
+          count,
+          sku: over.sku,
+          lot: over.lot_code ?? '',
+          tracked: over.lot_code ? 'yes' : 'no',
+          store,
+        },
+      ),
+      over.line_id,
+      over.lot_id,
+    ),
+  );
+}
+
+/**
+ * What leaves the store's place, line by line: the lots chosen by hand,
+ * else the record's lots there earliest expiry first, an expired one
+ * among them, since the store sold it (CE4); an item without lots, its
+ * one pile. Worked out in SQL, in one statement (ADR-025).
+ */
+async function lotsToSell(
+  tx: Transaction,
+  organizationId: string,
+  lentRecordId: string,
+  sold: Sold[],
+): Promise<Take[]> {
+  const byHand: Take[] = sold.flatMap((one) =>
+    (one.lots ?? []).map((lot) => ({
+      line: one.line,
+      lotId: lot.lotId,
+      quantity: lot.quantity,
+    })),
+  );
+  const rest = sold.filter((one) => !one.lots);
+  if (!rest.length) return byHand;
+
+  const { rows } = await tx.execute<{
+    line_id: string;
+    lot_id: string | null;
+    quantity: string;
+  }>(sql`
+    select x.line_id, x.lot_id,
+      least(x.still, x.need - (x.reached - x.still))
+        ::numeric(18, 4)::text as quantity
+    from (
+      select p.line_id, f.lot_id, f.still, p.need,
+        sum(f.still) over (
+          partition by p.line_id
+          order by lt.expires_at nulls last, lt.code, f.lot_id
+          rows unbounded preceding
+        ) as reached
+      from (values ${sql.join(
+        rest.map(
+          (one) => sql`(${one.line.id}::uuid, ${one.quantity}::numeric)`,
+        ),
+        sql`, `,
+      )}) as p(line_id, need)
+      join (${recordLots(organizationId, lentRecordId)}) f
+        on f.line_id = p.line_id
+        and f.still > 0
+      left join lots lt
+        on lt.id = f.lot_id
+        and lt.organization_id = ${organizationId}::uuid
+    ) x
+    where x.reached - x.still < x.need
+    order by x.line_id, x.reached
+  `);
+  return [
+    ...byHand,
+    ...rows.map((one) => ({
+      line: rest.find((each) => each.line.id === one.line_id)!.line,
+      lotId: one.lot_id,
+      quantity: one.quantity,
+    })),
+  ];
+}
+
+/** The lots a reported sale took that had expired by today (CE4). */
+async function expiredSold(
+  tx: Transaction,
+  organizationId: string,
+  saleId: string,
+  today: string,
+): Promise<ReportedSale['expiredLots']> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    sku: string;
+    lot_code: string;
+    expires_at: string;
+  }>(sql`
+    select distinct l.sku, lt.code as lot_code,
+      lt.expires_at::text as expires_at
+    from lent_record_sale_lots sl
+    join lent_record_lines l
+      on l.id = sl.lent_record_line_id
+      and l.organization_id = ${org}
+    join lots lt
+      on lt.id = sl.lot_id
+      and lt.organization_id = ${org}
+    where sl.organization_id = ${org}
+      and sl.sale_id = ${saleId}::uuid
+      and not ${notExpired(today)}
+    order by l.sku, lt.code
+  `);
+  return rows.map((one) => ({
+    sku: one.sku,
+    lotCode: one.lot_code,
+    expiresAt: one.expires_at,
+  }));
+}
+
+/**
+ * A report number recorded before for this store (CE10), on any of its
+ * consignment records, while its sale's shipment stands: a voided one is
+ * undone, so typing its number again is the correction. Never refused.
+ */
+async function sameReport(
+  tx: Transaction,
+  organizationId: string,
+  store: string,
+  reportNumber: string,
+  timeZone: string,
+): Promise<ReportSoldPlan['sameReport']> {
+  const org = sql`${organizationId}::uuid`;
+  const { rows } = await tx.execute<{
+    created_at: Date;
+    order_id: string;
+    order_number: string;
+  }>(sql`
+    select s.created_at, o.id as order_id, o.number as order_number
+    from lent_record_sales s
+    join lent_records r
+      on r.id = s.lent_record_id
+      and r.organization_id = ${org}
+      and r.partner_id = ${store}::uuid
+    join shipments sh
+      on sh.id = s.shipment_id
+      and sh.organization_id = ${org}
+      and sh.voided_at is null
+    join orders o
+      on o.id = s.order_id
+      and o.organization_id = ${org}
+    where s.organization_id = ${org}
+      and s.report_number = ${reportNumber}
+    order by s.id
+    limit 1
+  `);
+  const [found] = rows;
+  return found
+    ? {
+        recordedOn: dayIn(timeZone, found.created_at),
+        orderId: found.order_id,
+        orderNumber: found.order_number,
+      }
+    : null;
+}

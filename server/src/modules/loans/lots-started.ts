@@ -13,8 +13,9 @@ import { recordLots } from './record-lots';
  * stock at every place, a holder's among them, into the start lot.
  *
  * The lot is written onto what each record handed over says left with no
- * lot of the code, onto what its take-backs say is back, and onto what
- * its closes say will not come back, so each lot's figures on the record
+ * lot of the code, onto what its take-backs say is back, onto what its
+ * closes say will not come back, and onto what a store reported sold
+ * (ADR-099, amended), so each lot's figures on the record
  * still add up and Take back, Close, their undos and the walk over every
  * holder's place read that lot, as the stock now is. A record handed over
  * and closed takes it too, since its last take-back, or a close, may be
@@ -79,12 +80,29 @@ export async function lentGoodsIntoLot(
         and l.organization_id = ${org}
         and l.variant_id = ${variantId}::uuid
       returning l.lent_record_id
+    ),
+    sold as (
+      update lent_record_sale_lots sl
+      set lot_id = ${lot.id}::uuid
+      from lent_record_lines l
+      join lent_records r
+        on r.id = l.lent_record_id
+        and r.organization_id = ${org}
+        and r.status in ('lent', 'closed')
+      where sl.organization_id = ${org}
+        and sl.lot_id is null
+        and l.id = sl.lent_record_line_id
+        and l.organization_id = ${org}
+        and l.variant_id = ${variantId}::uuid
+      returning l.lent_record_id
     )
     select lent_record_id from handed_over
     union
     select lent_record_id from back
     union
     select lent_record_id from closed
+    union
+    select lent_record_id from sold
     -- The records in the order they were raised, so their History lines
     -- are too (UUIDv7, ADR-010).
     order by lent_record_id

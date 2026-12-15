@@ -20,6 +20,7 @@ import { LentRecordPrintService } from './lent-record-print.service';
 import { LentRecordsController } from './lent-records.controller';
 import { LentRecordsService } from './lent-records.service';
 import { MoveDayService } from './move-day.service';
+import { ReportSoldService } from './report-sold.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -28,8 +29,8 @@ import { TakeBackService } from './take-back.service';
  */
 @Module({
   // For PermissionsService: whether the reader may see places (ADR-080);
-  // for StockService: Hand over, Take back, Close and their undos write
-  // movements (ADR-023); for DocumentsService: Goods on loan (R9) and
+  // for StockService: Hand over, Take back, Close, Report sold and their
+  // undos write movements (ADR-023); for DocumentsService: Goods on loan (R9) and
   // Borrowed goods (R14); for NotificationsService: a record turned late,
   // in the bell (R14).
   imports: [
@@ -51,6 +52,7 @@ import { TakeBackService } from './take-back.service';
     HandOverService,
     TakeBackService,
     CloseService,
+    ReportSoldService,
     LentRecordPrintService,
     BorrowedRecordsService,
     BorrowedRecordListService,

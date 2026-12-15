@@ -1,6 +1,7 @@
 import {
   BORROWED_PURPOSE_WORDS,
   LENT_PURPOSE_WORDS,
+  LENT_RECORD_KIND_WORDS,
 } from '../../common/lent-record-words';
 import {
   LOT_CHANGE_WORDS,
@@ -618,6 +619,19 @@ export const AUDIT_FIELDS = {
   purpose: {
     name: t({ id: 'audit.field.purpose', defaultMessage: 'Why' }),
     read: { set: { ...LENT_PURPOSE_WORDS, ...BORROWED_PURPOSE_WORDS } },
+  },
+  // A lent record's kind, a loan or a consignment record (ADR-099,
+  // amended): a consignment record's raise, change, cancel and Report sold
+  // carry it, since a series' prefix may change.
+  recordKind: {
+    name: t({ id: 'audit.field.recordKind', defaultMessage: 'Kind' }),
+    read: { set: LENT_RECORD_KIND_WORDS },
+  },
+  // The last day a store's report covers, on Report sold (ADR-099,
+  // amended, CE1).
+  soldThrough: {
+    name: t({ id: 'audit.field.soldThrough', defaultMessage: 'Sold through' }),
+    read: 'day',
   },
   // The holder's own number for a lent record, a repair shop's ticket.
   theirReference: {

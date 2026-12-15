@@ -17,6 +17,7 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { afterVoid, reportedFrom } from '../loans/reported-sales';
 import { keepCodeFacts } from '../stock/code-facts';
 import { StockService } from '../stock/stock.service';
 import type { VoidShipmentDto } from './dto/void-shipment.dto';
@@ -63,6 +64,12 @@ export class ShipmentVoidsService {
    *
    * Refused while an invoice stands on the shipment; allowed on a closed
    * order, which it reopens (ADR-046).
+   *
+   * A sale a store reported from a consignment record (ADR-099, amended,
+   * R5) is voided the same way: its goods go back to the store's place as
+   * the record's own move (reported-sales.ts), the record's row locked
+   * before the codes, as its own saves lock it; its Sold falls and a
+   * record the report had closed reads On consignment again.
    */
   async void(
     orderId: string,
@@ -72,6 +79,10 @@ export class ShipmentVoidsService {
   ): Promise<void> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
+      // The consignment record a reported sale came from, locked before
+      // the codes, as Report sold and Take back lock it; null for any
+      // other shipment.
+      const reported = await reportedFrom(tx, organizationId, shipmentId);
       // Every code on the order (ADR-095, 11a): what the shipment carried
       // comes back, and a closed order reopens, so each open line is still
       // needed again.
@@ -267,6 +278,8 @@ export class ShipmentVoidsService {
             referenceType: 'shipment',
             referenceId: shipmentId,
             note: input.reason,
+            // Back to the store's place, a reported sale's alone.
+            byRecord: reported !== null,
           },
           actorId,
         );
@@ -314,6 +327,8 @@ export class ShipmentVoidsService {
           voidReason: input.reason,
         })
         .where(eq(shipments.id, shipmentId));
+
+      if (reported) await afterVoid(tx, organizationId, reported);
 
       // Part of the same transaction and the same audit row as the void.
       const reopened = order.status === 'fulfilled';

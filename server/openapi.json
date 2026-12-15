@@ -998,6 +998,7 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "lent_record.sold_reported",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -1218,6 +1219,7 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "lent_record.sold_reported",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -1819,6 +1821,7 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "lent_record.sold_reported",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -2039,6 +2042,7 @@
                 "lent_record.goods_closed",
                 "lent_record.close_undone",
                 "lent_record.day_moved",
+                "lent_record.sold_reported",
                 "borrowed_record.created",
                 "borrowed_record.given_back",
                 "borrowed_record.lost_or_damaged",
@@ -12246,6 +12250,83 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      }
+    },
+    "/v1/lent-records/{id}/report-sold": {
+      "get": {
+        "operationId": "LentRecordsController_reportSoldPlan_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportNumber",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSoldPlanEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LentRecords"
+        ]
+      },
+      "post": {
+        "operationId": "LentRecordsController_reportSold_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportSoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportedSaleEnvelope"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -32812,6 +32893,287 @@
           "reason"
         ]
       },
+      "ReportSoldLot": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "stillWithThem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "lotCode",
+          "expiresAt",
+          "expired",
+          "stillWithThem"
+        ]
+      },
+      "ReportSoldPlanLine": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "variantId": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "stillWithThem": {
+            "type": "string"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSoldLot"
+            }
+          },
+          "unitPrice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "variantId",
+          "sku",
+          "tracksLots",
+          "stillWithThem",
+          "lots",
+          "unitPrice",
+          "currency"
+        ]
+      },
+      "ReportSoldSameReport": {
+        "type": "object",
+        "properties": {
+          "recordedOn": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recordedOn",
+          "orderId",
+          "orderNumber"
+        ]
+      },
+      "ReportSoldPlan": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSoldPlanLine"
+            }
+          },
+          "sameReport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportSoldSameReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "placeName",
+          "currency",
+          "lines",
+          "sameReport"
+        ]
+      },
+      "ReportSoldPlanEnvelope": {
+        "type": "object",
+        "properties": {
+          "reportSold": {
+            "$ref": "#/components/schemas/ReportSoldPlan"
+          }
+        },
+        "required": [
+          "reportSold"
+        ]
+      },
+      "ReportSoldLotDto": {
+        "type": "object",
+        "properties": {
+          "lotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lotId",
+          "quantity"
+        ]
+      },
+      "ReportSoldLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lots": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSoldLotDto"
+            }
+          }
+        },
+        "required": [
+          "lineId",
+          "quantity"
+        ]
+      },
+      "ReportSoldDto": {
+        "type": "object",
+        "properties": {
+          "reportNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "soldThrough": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSoldLineDto"
+            }
+          }
+        },
+        "required": [
+          "soldThrough",
+          "lines"
+        ]
+      },
+      "ReportedExpiredLot": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "lotCode": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "lotCode",
+          "expiresAt"
+        ]
+      },
+      "ReportedSale": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "shipmentId": {
+            "type": "string"
+          },
+          "recordClosed": {
+            "type": "boolean"
+          },
+          "expiredLots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportedExpiredLot"
+            }
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber",
+          "shipmentId",
+          "recordClosed",
+          "expiredLots"
+        ]
+      },
+      "ReportedSaleEnvelope": {
+        "type": "object",
+        "properties": {
+          "reportedSale": {
+            "$ref": "#/components/schemas/ReportedSale"
+          }
+        },
+        "required": [
+          "reportedSale"
+        ]
+      },
       "MoveDayWarning": {
         "type": "object",
         "properties": {
@@ -33865,6 +34227,7 @@
           "lent_record.goods_closed",
           "lent_record.close_undone",
           "lent_record.day_moved",
+          "lent_record.sold_reported",
           "borrowed_record.created",
           "borrowed_record.given_back",
           "borrowed_record.lost_or_damaged",

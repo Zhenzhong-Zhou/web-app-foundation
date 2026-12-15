@@ -46,6 +46,11 @@ import type {
 import { ListLentRecordsDto } from './dto/list-lent-records.dto';
 import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
+import { ReportSoldDto, ReportSoldQueryDto } from './dto/report-sold.dto';
+import type {
+  ReportedSaleEnvelope,
+  ReportSoldPlanEnvelope,
+} from './dto/report-sold-response.dto';
 import { TakeBackDto, UndoTakeBackDto } from './dto/take-back.dto';
 import { UpdateLentRecordDto } from './dto/update-lent-record.dto';
 import { HandOverService } from './hand-over.service';
@@ -53,6 +58,7 @@ import { lentRecordColumns, lentRecordLines } from './lent-record-exports';
 import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordsService } from './lent-records.service';
 import { MoveDayService } from './move-day.service';
+import { ReportSoldService } from './report-sold.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -74,6 +80,7 @@ export class LentRecordsController {
     private readonly handOvers: HandOverService,
     private readonly takeBacks: TakeBackService,
     private readonly closes: CloseService,
+    private readonly reports: ReportSoldService,
     private readonly permissions: PermissionsService,
   ) {}
 
@@ -476,6 +483,56 @@ export class LentRecordsController {
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
     await this.closes.undo(id, dto, user.userId);
+  }
+
+  /**
+   * Report sold's read (ADR-099, amended, R4, CE10): each line with what
+   * is still with the store, its lots there and its price proposed, and
+   * whether the report number asked of was recorded before for the store.
+   * Nothing is written. A sale is made, so whoever may make and ship one.
+   */
+  @Get(':id/report-sold')
+  @RequirePermissions(
+    PERMISSIONS.STOCK_MOVE,
+    PERMISSIONS.ORDERS_CREATE,
+    PERMISSIONS.ORDERS_SHIP,
+  )
+  async reportSoldPlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ReportSoldQueryDto,
+  ): Promise<ReportSoldPlanEnvelope> {
+    return {
+      reportSold: await this.reports.plan(id, query.reportNumber),
+    };
+  }
+
+  /**
+   * Report sold (R4, A2): a confirmed sale to the store at the prices
+   * given, its shipment out of the store's place, and the record's
+   * figures; the record closes itself at none still with the store. What
+   * it made, for the message; the page reads the record again. The
+   * store's report number stays on the sale, out of the payload
+   * (ADR-018).
+   */
+  @Post(':id/report-sold')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermissions(
+    PERMISSIONS.STOCK_MOVE,
+    PERMISSIONS.ORDERS_CREATE,
+    PERMISSIONS.ORDERS_SHIP,
+  )
+  @Audited({
+    action: AUDIT_ACTIONS.LENT_RECORD_SOLD_REPORTED,
+    resourceType: 'lent_record',
+    resourceId: (_response, request) => request.params.id,
+    fields: ['soldThrough'],
+  })
+  async reportSold(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReportSoldDto,
+    @CurrentUser() user: RequestContext,
+  ): Promise<ReportedSaleEnvelope> {
+    return { reportedSale: await this.reports.report(id, dto, user.userId) };
   }
 
   /**

@@ -739,9 +739,10 @@ function notLent(row: Locked) {
 }
 
 /**
- * Undo hand-over is refused once anything is back or closed (R3, E11;
- * F62): the goods already back are undone first, the last first, or the
- * rest taken back; a close is undone first.
+ * Undo hand-over is refused once anything is back, closed or sold (R3,
+ * E11; F62; amended, R3): the goods already back are undone first, the
+ * last first, or the rest taken back; a close is undone first; a sale a
+ * store reported, by voiding its shipment, a voided one counting as none.
  */
 async function assertNothingBack(
   tx: Transaction,
@@ -763,6 +764,34 @@ async function assertNothingBack(
           id: 'loans.undoHandOver.closed',
           defaultMessage:
             'Goods on {number} are already closed as not coming back, so its hand-over can no longer be undone. Take the rest back, or undo the close first.',
+        },
+        { number: row.number },
+      ),
+    );
+  }
+
+  // Only a consignment record is sold (ADR-099, amended).
+  const { rows: sold } =
+    row.kind !== 'consignment'
+      ? { rows: [] }
+      : await tx.execute(sql`
+    select 1
+    from lent_record_sales s
+    join shipments sh
+      on sh.id = s.shipment_id
+      and sh.organization_id = ${organizationId}::uuid
+      and sh.voided_at is null
+    where s.organization_id = ${organizationId}::uuid
+      and s.lent_record_id = ${row.id}::uuid
+    limit 1
+  `);
+  if (sold.length) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'loans.undoHandOver.sold',
+          defaultMessage:
+            'Goods on {number} are already reported sold, so its hand-over can no longer be undone. Take the rest back, or void each sale’s shipment first.',
         },
         { number: row.number },
       ),

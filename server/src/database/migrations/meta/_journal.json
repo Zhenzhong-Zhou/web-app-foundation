@@ -827,6 +827,13 @@
       "when": 1797363592497,
       "tag": "0117_consignment_records",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797369622089,
+      "tag": "0118_consignment_sales",
+      "breakpoints": true
     }
   ]
 }

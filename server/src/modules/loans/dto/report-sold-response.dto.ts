@@ -1,0 +1,83 @@
+/**
+ * Report sold as the API returns it (ADR-068; ADR-099, amended, R4),
+ * described for the OpenAPI document by the CLI plugin.
+ */
+
+/** One of the record's lots at the store, and how many of it are there. */
+export class ReportSoldLot {
+  /** Null for an item without lots. */
+  lotId!: string | null;
+  lotCode!: string | null;
+  /** YYYY-MM-DD (ADR-052); null where the lot has no day. */
+  expiresAt!: string | null;
+  /** Expired by the organization's today: sold all the same (CE4). */
+  expired!: boolean;
+  /** Handed over less sold, back and closed, worked out by the server. */
+  stillWithThem!: string;
+}
+
+/** One of the record's lines as the dialog opens it. */
+export class ReportSoldPlanLine {
+  lineId!: string;
+  variantId!: string;
+  sku!: string;
+  tracksLots!: boolean;
+  /** The line's lots at the store together. */
+  stillWithThem!: string;
+  /** Earliest expiry first, as Report sold takes them; none at zero. */
+  lots!: ReportSoldLot[];
+  /** Proposed as New order proposes it, from the store's list; else null. */
+  unitPrice!: string | null;
+  currency!: string | null;
+}
+
+/** A report number recorded before for the store, still standing (CE10). */
+export class ReportSoldSameReport {
+  /** YYYY-MM-DD, the day it was recorded, in the organization's days. */
+  recordedOn!: string;
+  orderId!: string;
+  orderNumber!: string;
+}
+
+/** Report sold's read, before the dialog (R4, CE10). */
+export class ReportSoldPlan {
+  /** The store's place, which the shipment leaves from. */
+  placeName!: string;
+  /**
+   * The currency a typed price is in: the store's list's, or the
+   * organization's own; null where neither is set.
+   */
+  currency!: string | null;
+  lines!: ReportSoldPlanLine[];
+  /** Null where no report number was asked of, or none was recorded. */
+  sameReport!: ReportSoldSameReport | null;
+}
+
+export class ReportSoldPlanEnvelope {
+  reportSold!: ReportSoldPlan;
+}
+
+/** A lot that had expired when the store sold it (CE4). */
+export class ReportedExpiredLot {
+  sku!: string;
+  lotCode!: string;
+  /** YYYY-MM-DD (ADR-052). */
+  expiresAt!: string;
+}
+
+/**
+ * What Report sold made: its sale and the sale's shipment, whether the
+ * record closed at none still with them, and the expired lots taken all
+ * the same, for the message; the record's page reads it again.
+ */
+export class ReportedSale {
+  orderId!: string;
+  orderNumber!: string;
+  shipmentId!: string;
+  recordClosed!: boolean;
+  expiredLots!: ReportedExpiredLot[];
+}
+
+export class ReportedSaleEnvelope {
+  reportedSale!: ReportedSale;
+}

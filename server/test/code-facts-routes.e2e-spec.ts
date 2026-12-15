@@ -92,6 +92,10 @@ const KEEPS_FACTS = new Map<string, string>([
     'What the close took back at the holder’s place: on hand rises, usable unchanged (R5)',
   ],
   [
+    'LentRecordsController.reportSold',
+    'A confirmed sale shipped whole out of the store’s place: on hand falls, usable unchanged; every code locked before what is with the store is read (ADR-099, amended, R4)',
+  ],
+  [
     'ProductionOrdersController.release',
     'The output’s coming; each stocked component’s usable stock, issued in place with no movement',
   ],

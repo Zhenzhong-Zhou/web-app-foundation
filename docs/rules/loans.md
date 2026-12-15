@@ -198,6 +198,78 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "keeps every read of Lent to loans: a consignment record in each state, late too, beside a late loan, changes none of them (CS2a)"
 
+## A consignment record, reported sold
+
+- **Report sold is a consignment record's alone,** while it is on
+  consignment: what the store says it sold, line by line, with the
+  store's report number and the day the report sold through. One save
+  makes a confirmed sale to the store at the prices given, its one
+  shipment, whole, out of the store's place, and the record's Sold; at
+  none still with the store the record closes itself. No pick list is
+  asked for, whatever the organization's choice. A loan, a record to
+  hand over, a closed and a cancelled one are refused, saying why.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [ADR-097, amended](../adr/0097-expired-lots-and-the-pick-list.md#amendment-december-2026--a-sale-reported-from-a-store-asks-for-no-pick-list-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)"
+- **Still with them is what left less what is back, closed and sold,**
+  worked out by the server in one place; a sale whose shipment is
+  voided counts as none sold. Each line's price is proposed from the
+  store's list, as New order proposes it, and the record's lots at the
+  store are taken earliest expiry first, or as chosen by hand; a lot
+  that has expired is taken all the same, and the answer names it.
+  Start tracking lots writes its start lot onto what was sold with no
+  lot, as onto what left, so the figures still add up.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the start lot onto what a store reported sold when an item’s lot tracking starts, so the walk still agrees, and a void after it comes back into the lot (S2a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes the record’s lots at the store earliest expiry first, an expired one all the same, and says so; lots chosen by hand are taken as chosen (R4, CE4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "proposes each line’s price from the store’s list, as New order does, in its currency (R4, CQ3a)"
+- **Refused at its line, nothing written:** a line sent twice; a line
+  with no price, "Give {sku} a price: a sale is priced before it is
+  confirmed. Zero is a price."; a price with no currency; lots by hand
+  that do not add up to the line, or are not the record's at the store;
+  and more than is with the store, of a line or a lot, "Only {count}
+  of {sku} are with {store}." A line not on the record is refused
+  above the lines.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses lots by hand that do not add up to the line, or that are more of a lot than is with the store, at its line (R4)"
+- **A report number recorded before for the store is said, never
+  refused:** Report sold's read names the day it was recorded and its
+  sale, on any of the store's records, while that sale's shipment
+  stands; one voided is not said.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)"
+- **A wrong report is undone by voiding its shipment,** on the sale:
+  the goods are at the store's place again at the value that left, the
+  record's Sold falls, and a record the report had closed reads On
+  consignment again. It is refused while an invoice stands, as every
+  void is. Undo hand-over is refused while anything is reported sold,
+  and Edit keeps a line a voided sale names.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the cost, then the report, then its void" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then the cost, then its void" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then its void, then the cost" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)"
+- **The shipment is the one way a sale leaves a holder's place,** from
+  the record's own place and lots alone. Ship, Ship's preview, Ship
+  out, a sample and a Move from such a place are still refused, and a
+  void of any other shipment goes back to its own shelf. A report and
+  a take-back sent at once wait for each other, the second held to
+  what is left.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
+  [ADR-042, amended](../adr/0042-samples-and-stock-that-is-not-for-sending.md#amendment-december-2026--a-second-exception-for-a-place-not-available-a-sale-reported-from-a-store-adr-099) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves the figures right when a report and a take-back are sent at once: one waits for the other, and the second is held to what is left (R7, E7)"
+- **Report sold needs stock.move with orders.create and orders.ship,**
+  since it raises and ships a sale; its read needs the same. Its
+  Activity log row says the record's kind and names the sale, never
+  the store's report number, and a consignment record's raise, change
+  and cancel say its kind too.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)"
+
 ## A lent record, handed over
 
 - **Hand over proposes each line's lots and shelves from the place
@@ -402,8 +474,9 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-take-back.e2e-spec.ts) "takes back an item lent before its lot tracking started in its start lot, each record naming the lot with a line in its History; Undo hand-over refused after that, the last take-back still undone (S2a, F62)" ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **What each holder's place holds is what its records say is still with
-  that holder,** what left less what is back less what is closed, walked over every record
-  by a test and by the demo's read-back. What such a place is, and how
+  that holder,** what left less what is back, closed and sold, walked
+  over every record of both kinds by a test and by the demo's
+  read-back. What such a place is, and how
   Stock reads it, are
   [Stock's rules](stock.md#a-place-that-stands-for-whoever-holds-goods).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
@@ -543,7 +616,8 @@ kept is in the [README](README.md).
   [test](../../server/test/lent-close.e2e-spec.ts) "names our own people and their words as whoever received goods they handed out, in the reader’s language, so a recall reaches them (2nd 26)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "names our own people by their words where goods they held were handed out, as text, never as no recipient (2nd 26)"
 - **Still with them is what left less what is back less what is
-  closed;** the record closes itself when nothing is still with them.
+  closed,** less what a store reported sold on a consignment record;
+  the record closes itself when nothing is still with them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-will-not-come-back-is-closed-at-the-value-that-left-r5) ·
   [test](../../server/test/lent-close.e2e-spec.ts) "refuses a record not handed over, a line not on it, lost or damaged with nothing said, a lot for an item without lots and more than is still with them, nothing moved; closes the rest and the record with it, its undo lending it again; Undo hand-over refused once anything is closed (R5, F62)"
 - **Refused at its line, nothing moved:** more of a lot, or of an item

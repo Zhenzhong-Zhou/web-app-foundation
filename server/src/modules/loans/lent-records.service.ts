@@ -284,6 +284,11 @@ export class LentRecordsService {
       raiseWithin(tx, organizationId, input, actorId),
     );
 
+    // A consignment record's audit rows carry its kind: a series' prefix
+    // may change, so its number alone does not say it (ADR-099, amended).
+    if (input.kind === 'consignment') {
+      recordContext({ recordKind: 'consignment' });
+    }
     this.logger.log(`Lent record ${raised.number} raised`);
     return { id: raised.id };
   }
@@ -398,12 +403,15 @@ export class LentRecordsService {
         lines: { from: previous.lines.before, to: previous.lines.after },
       });
     }
+    if (previous.row.kind === 'consignment') {
+      recordContext({ recordKind: 'consignment' });
+    }
     this.logger.log(`Lent record ${previous.row.number} changed`);
   }
 
   /** Cancelled while to hand over: nothing has left, so nothing comes back. */
   async cancel(lentRecordId: string, actorId: string): Promise<void> {
-    await this.tenantDb.transaction(async (tx, organizationId) => {
+    const kind = await this.tenantDb.transaction(async (tx, organizationId) => {
       const row = await lockToHandOver(
         tx,
         organizationId,
@@ -423,7 +431,9 @@ export class LentRecordsService {
             eq(lentRecords.id, row.id),
           ),
         );
+      return row.kind;
     });
+    if (kind === 'consignment') recordContext({ recordKind: 'consignment' });
   }
 }
 
@@ -848,6 +858,9 @@ async function replaceLines(
         union all
         select cl.lent_record_line_id from lent_record_close_lots cl
         where cl.organization_id = ${organizationId}::uuid
+        union all
+        select sl.lent_record_line_id from lent_record_sale_lots sl
+        where sl.organization_id = ${organizationId}::uuid
       )`,
     );
     await tx.delete(lentRecordLines).where(

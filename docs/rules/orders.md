@@ -809,6 +809,16 @@ follows is what the order itself allows.
   [test](../../server/test/shipments.e2e-spec.ts) "reopens a closed order" ·
   [test](../../client/src/orders/void-shipment-dialog.test.tsx) "warns that voiding reopens a closed order" ·
   partly tested
+- **A sale a store reported from a consignment record is voided the
+  same way,** its goods back at the store's place, the one place a void
+  may put them that stands for a holder; the record's Sold falls, and a
+  record the report had closed reads On consignment again. Every other
+  void goes back to its own shelf. What Report sold makes is
+  [Lent and borrowed's](loans.md#a-consignment-record-reported-sold).
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)"
 - **Another organization's shipment is not found.**
   [ADR-003](../adr/0003-multi-tenancy.md#decision) ·
   [test](../../server/test/shipments.e2e-spec.ts) "does not find another organization shipment"
