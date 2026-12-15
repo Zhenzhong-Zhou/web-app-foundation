@@ -1,4 +1,4 @@
-import { Button, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
@@ -87,39 +87,41 @@ export function ChangePasswordForm() {
       </Typography>
 
       {/* FormError, as the two deletion dialogs: the field points at the
-          refusal's words alone, and the way on goes on its own line under
-          them (conventions.md, "Error codes"). */}
-      {error && (
-        <FormError id="change-password-error" message={error}>
-          {wrongPassword && <ForgottenPasswordHint />}
-        </FormError>
-      )}
+          refusal's words alone. The way on for a forgotten password is
+          under the field from the start (#904), so never here too. */}
+      {error && <FormError id="change-password-error" message={error} />}
 
       {/* Required even though the caller is signed in: without it a stolen
           session converts into a permanent takeover. The session proves
           someone is using this browser; this proves someone knows the
-          secret. */}
-      <PasswordField
-        id="currentPassword"
-        label={intl.formatMessage({
-          id: 'account.password.current',
-          defaultMessage: 'Current password',
-        })}
-        autoComplete="current-password"
-        required
-        fullWidth
-        value={form.currentPassword}
-        onChange={update('currentPassword')}
-        error={wrongPassword}
-        slotProps={{
-          htmlInput: {
-            maxLength: PASSWORD_MAX_LENGTH,
-            'aria-describedby': wrongPassword
-              ? 'change-password-error'
-              : undefined,
-          },
-        }}
-      />
+          secret. Under it from the start, not only once it is refused,
+          the way on for someone who knows they have forgotten it (#904). */}
+      <Box>
+        <PasswordField
+          id="currentPassword"
+          label={intl.formatMessage({
+            id: 'account.password.current',
+            defaultMessage: 'Current password',
+          })}
+          autoComplete="current-password"
+          required
+          fullWidth
+          value={form.currentPassword}
+          onChange={update('currentPassword')}
+          error={wrongPassword}
+          slotProps={{
+            htmlInput: {
+              maxLength: PASSWORD_MAX_LENGTH,
+              'aria-describedby': wrongPassword
+                ? 'change-password-error'
+                : undefined,
+            },
+          }}
+        />
+        <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
+          <ForgottenPasswordHint />
+        </Typography>
+      </Box>
 
       <NewPasswordField
         id="newPassword"

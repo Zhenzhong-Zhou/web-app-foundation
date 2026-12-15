@@ -670,6 +670,22 @@ describe('Auth (e2e)', () => {
         .expect(200);
     });
 
+    // A reset after a break-in that keeps the password leaves the account
+    // where it was (#904): refused before the lookup, the link kept.
+    it('refuses the current password, never asking the lookup, and keeps the link', async () => {
+      const token = await resetLink();
+      leakLookupOf(app).reset();
+
+      const refused = await authedAgent(app)
+        .post('/v1/auth/reset-password')
+        .send({ token, password: PASSWORD })
+        .expect(400);
+      expectPasswordRefused(refused, 'sameAsCurrent');
+      expect(leakLookupOf(app).asked).toEqual([]);
+      expect(await resetLinkSpent()).toBe(false);
+      expect(await db.select().from(sessions)).toHaveLength(1);
+    });
+
     it('takes the password when the lookup does not answer (R4)', async () => {
       const token = await resetLink();
       leakLookupOf(app).answer = 'unknown';

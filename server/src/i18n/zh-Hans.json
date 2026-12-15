@@ -454,6 +454,7 @@
   "auth.noRole": "在当前组织中没有角色",
   "auth.password.leaked": "此密码曾出现在已知的数据泄露中。请换一个不同的密码，不要只在这个密码上稍作改动。",
   "auth.password.obvious": "此密码太容易被猜到。请换一个不同的密码，不要只在这个密码上稍作改动。",
+  "auth.password.sameAsCurrent": "这是您当前使用的密码。请换一个不同的密码。",
   "auth.registrationClosed": "这里创建新组织需要邀请。请打开收到的链接，或请您所在组织的同事邀请您。",
   "auth.required": "需要登录",
   "auth.start.alreadyMember": "您的账户已属于一个组织，目前一个账户只能属于一个组织。请先离开该组织，再创建新组织。",

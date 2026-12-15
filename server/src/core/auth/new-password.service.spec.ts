@@ -4,6 +4,7 @@ import { StandInLeakLookup } from '../../../test/utils/leak-lookup';
 import type { Database } from '../../database/database.module';
 import type { MailBrand } from '../../shared/mail/mail-brand';
 import { NewPasswordService } from './new-password.service';
+import type { PasswordService } from './password.service';
 import type { PasswordLeakService } from './password-leak.service';
 import type { SessionService } from './session.service';
 
@@ -16,16 +17,37 @@ const ADA = {
 /** A passphrase on neither list. */
 const GOOD = 'a lantern by the quiet harbour';
 
-/** The check with a stand-in lookup and the product named Panivo. */
+/** Ada's password now, which a change or a reset must not set again. */
+const CURRENT = 'the kettle sings at seven';
+
+/** A stand-in hash: the password, marked, so verify compares the two. */
+const hashOf = (password: string) => `hashed:${password}`;
+
+/**
+ * The check with a stand-in lookup and the product named Panivo. Its
+ * database holds Ada alone, with CURRENT as her password and no
+ * organization.
+ */
 function checkWith(
   lookup: StandInLeakLookup,
   productName: string | null = 'Panivo',
 ): NewPasswordService {
+  const rows = [
+    { email: ADA.email, name: ADA.name, passwordHash: hashOf(CURRENT) },
+  ];
   return new NewPasswordService(
-    {} as Database,
+    {
+      select: () => ({ from: () => ({ where: () => Promise.resolve(rows) }) }),
+    } as unknown as Database,
     lookup as unknown as PasswordLeakService,
     { name: productName } as MailBrand,
-    {} as SessionService,
+    {
+      firstOrganizationOf: () => Promise.resolve(null),
+    } as unknown as SessionService,
+    {
+      verify: (hash: string, password: string) =>
+        Promise.resolve(hash === hashOf(password)),
+    } as PasswordService,
   );
 }
 
@@ -106,6 +128,24 @@ describe('NewPasswordService', () => {
     expect(await refusalOf(checkWith(lookup).check(GOOD, ADA))).toBeNull();
     lookup.answer = 'no';
     expect(await refusalOf(checkWith(lookup).check(GOOD, ADA))).toBeNull();
+  });
+
+  // A change (AccountService) and a reset (AuthService) both call
+  // checkFor, which new-password-routes.spec.ts holds them to (#904).
+  it('refuses the current password for a change or a reset, never asking the lookup', async () => {
+    expect(await refusalOf(checkWith(lookup).checkFor('ada', CURRENT))).toEqual(
+      { messageId: 'auth.password.sameAsCurrent', code: 'password_refused' },
+    );
+    expect(lookup.asked).toEqual([]);
+
+    expect(await refusalOf(checkWith(lookup).checkFor('ada', GOOD))).toBeNull();
+    expect(lookup.asked).toEqual([GOOD]);
+  });
+
+  it('checks the obvious list before the current password', async () => {
+    expect(
+      await refusalOf(checkWith(lookup).checkFor('ada', 'Ada Lovelace')),
+    ).toEqual({ messageId: 'auth.password.obvious', code: 'password_refused' });
   });
 
   it('checks the obvious list alone for the demo seed’s colleagues, never the lookup', async () => {
