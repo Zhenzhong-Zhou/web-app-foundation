@@ -42,6 +42,9 @@ export const REFERENCE_KINDS = {
   askedLotId: 'lot',
   // The place a lent record asks its goods to leave from (S30a).
   askedLocationId: 'location',
+  // The consignment record a sale was reported from (ADR-099, amended,
+  // CS9a), on the sale's own rows and its void's.
+  lentRecordId: 'lent_record',
   actorId: 'person',
   resourceId: 'record',
 } as const;

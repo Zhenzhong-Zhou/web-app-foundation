@@ -65,6 +65,15 @@ interface Take {
 }
 
 /**
+ * What Report sold made, and what its sale's own Shipped row says (CS9a):
+ * what left, as Ship's row lists it, and the place it left from.
+ */
+export interface ReportSoldDone {
+  reportedSale: ReportedSale;
+  shipped: { items: string[]; locationId: string };
+}
+
+/**
  * The most members a reader is told may make the draft, as whom to ask
  * names (ADR-079).
  */
@@ -265,7 +274,7 @@ export class ReportSoldService {
     input: ReportSoldDto,
     actorId: string,
     membershipId: string | null,
-  ): Promise<ReportedSale> {
+  ): Promise<ReportSoldDone> {
     // Read in the save, before its transaction opens, which then waits on
     // no second connection.
     const mayInvoice = await this.mayInvoice(membershipId);
@@ -437,6 +446,7 @@ export class ReportSoldService {
         sold,
         closed,
         dayMoved,
+        place,
         reported: {
           orderId: order.id,
           orderNumber: order.number,
@@ -467,8 +477,18 @@ export class ReportSoldService {
       `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}, its draft invoice ${done.reported.invoiceId ?? 'still to make'}`,
     );
     return {
-      ...done.reported,
-      invoiceMakers: await this.invoiceMakers(done.organizationId, mayInvoice),
+      reportedSale: {
+        ...done.reported,
+        invoiceMakers: await this.invoiceMakers(
+          done.organizationId,
+          mayInvoice,
+        ),
+      },
+      // As Ship's row says what left, each line as it was sent.
+      shipped: {
+        items: done.sold.map((one) => `${one.line.sku} ${one.quantity}`),
+        locationId: done.place,
+      },
     };
   }
 }

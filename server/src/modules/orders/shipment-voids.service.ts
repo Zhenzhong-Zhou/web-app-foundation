@@ -353,6 +353,9 @@ export class ShipmentVoidsService {
       recordContext({
         items: moved.map((movement) => `${movement.sku} ${movement.quantity}`),
         ...(reopened ? { reopened: true } : {}),
+        // A reported sale's void names the record it was reported from
+        // (ADR-099, amended, CS9a).
+        ...(reported ? { lentRecordId: reported.id } : {}),
       });
 
       this.logger.log(`Order ${orderId} shipment ${shipmentId} voided`);

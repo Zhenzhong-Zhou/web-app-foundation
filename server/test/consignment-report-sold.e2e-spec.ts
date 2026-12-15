@@ -990,6 +990,103 @@ describe('Consignment records: Report sold (e2e)', () => {
     expect(JSON.stringify(reportRow.payload)).not.toContain('ACME-SECRET-7');
   });
 
+  it('writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const place = await holderPlaceOf(app, w.org, w.acme);
+    const rowsOf = () =>
+      db
+        .select({
+          id: auditLog.id,
+          action: auditLog.action,
+          resourceId: auditLog.resourceId,
+          payload: auditLog.payload,
+          actorId: auditLog.actorId,
+          ip: auditLog.ip,
+          userAgent: auditLog.userAgent,
+        })
+        .from(auditLog)
+        .where(eq(auditLog.organizationId, w.org.organizationId))
+        .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
+    const sell = (quantity: string) =>
+      w.org.agent
+        .post(`/v1/lent-records/${record.id}/report-sold`)
+        .set('User-Agent', 'Till/2.1')
+        .send({
+          soldThrough: w.today,
+          lines: [
+            {
+              lineId: record.lines[0].id,
+              quantity,
+              unitPrice: '5.50',
+              currency: 'CAD',
+            },
+          ],
+        });
+    const before = (await rowsOf()).length;
+
+    // Refused: more than is with the store, so no row of any kind.
+    await sell('9').expect(409);
+    expect(await rowsOf()).toHaveLength(before);
+
+    const sale = body<{ reportedSale: Reported }>(
+      await sell('3').expect(201),
+    ).reportedSale;
+    const rows = (await rowsOf()).slice(before);
+    expect(rows.map((row) => [row.action, row.resourceId])).toEqual([
+      ['order.created', sale.orderId],
+      ['order.updated', sale.orderId],
+      ['order.shipped', sale.orderId],
+      ['invoice.created', sale.invoiceId],
+      ['lent_record.sold_reported', record.id],
+    ]);
+    const theRecord = {
+      id: record.id,
+      label: `Acme Retail · ${record.number}`,
+    };
+    expect(rows.map((row) => row.payload)).toEqual([
+      { lentRecordId: theRecord },
+      { status: 'confirmed', lentRecordId: theRecord },
+      {
+        items: ['SOAP 3'],
+        locationId: { id: place, label: expect.any(String) as string },
+        lentRecordId: theRecord,
+      },
+      {
+        shipmentId: expect.objectContaining({
+          id: sale.shipmentId,
+        }) as unknown,
+      },
+      expect.objectContaining({ recordKind: 'consignment' }),
+    ]);
+    // One request: one actor, one IP, one user agent on every row.
+    expect(
+      new Set(rows.map((row) => `${row.actorId} ${row.ip} ${row.userAgent}`)),
+    ).toEqual(new Set([`${w.org.userId} ${rows[0].ip} Till/2.1`]));
+    expect(rows[0].ip).toBeTruthy();
+
+    // The sale's History, which holds its shipment's, as a sale made by
+    // hand: created, confirmed, shipped.
+    const history = body<{ entries: { action: string }[] }>(
+      await w.org.agent
+        .get('/v1/audit')
+        .query({ resourceId: sale.orderId })
+        .expect(200),
+    ).entries;
+    expect(history.map((entry) => entry.action).sort()).toEqual([
+      'order.created',
+      'order.shipped',
+      'order.updated',
+    ]);
+
+    // Its void names the record in its own row.
+    await undo(w, sale);
+    const [voided] = (await rowsOf()).filter(
+      (row) => row.action === 'order.shipment_voided',
+    );
+    expect(voided.payload).toMatchObject({ lentRecordId: theRecord });
+  });
+
   describe('the draft invoice, and who may make it (R4, CE11)', () => {
     it('drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued', async () => {
       const w = await world();

@@ -284,6 +284,15 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)"
+- **The sale's History starts as a sale made by hand starts:** Order
+  created, its confirmation as Order updated, and Shipped, each as its
+  route writes it and each naming the record, Reported from; then the
+  draft's Invoice created, then the record's own row. Every row of one
+  report carries the request's actor, IP and user agent, and is written
+  only once the save commits, so a refused report writes none. Void
+  shipment on a reported sale names the record in its row.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)"
 
 ## A consignment record, taken back, closed and late
 

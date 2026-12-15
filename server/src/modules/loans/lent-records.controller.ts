@@ -16,7 +16,7 @@ import type { Response } from 'express';
 
 import { csvFile, everyRow, exportFilters } from '../../common/export';
 import { reportFault } from '../../common/faults/tracker';
-import { AuditService } from '../../core/audit/audit.service';
+import { type AuditEntry, AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { recordContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
@@ -51,7 +51,6 @@ import { MoveDayDto, MoveDayPreviewQueryDto } from './dto/move-day.dto';
 import { RaiseLentRecordDto } from './dto/raise-lent-record.dto';
 import { ReportSoldDto, ReportSoldQueryDto } from './dto/report-sold.dto';
 import type {
-  ReportedSale,
   ReportedSaleEnvelope,
   ReportSoldPlanEnvelope,
 } from './dto/report-sold-response.dto';
@@ -62,7 +61,7 @@ import { lentRecordColumns, lentRecordLines } from './lent-record-exports';
 import { LentRecordListService } from './lent-record-list.service';
 import { LentRecordsService } from './lent-records.service';
 import { MoveDayService } from './move-day.service';
-import { ReportSoldService } from './report-sold.service';
+import { type ReportSoldDone, ReportSoldService } from './report-sold.service';
 import { TakeBackService } from './take-back.service';
 
 /**
@@ -545,36 +544,74 @@ export class LentRecordsController {
     @Body() dto: ReportSoldDto,
     @CurrentUser() user: RequestContext,
   ): Promise<ReportedSaleEnvelope> {
-    const reportedSale = await this.reports.report(
+    const done = await this.reports.report(
       id,
       dto,
       user.userId,
       user.membershipId,
     );
-    if (reportedSale.invoiceId) await this.invoiceCreated(user, reportedSale);
-    return { reportedSale };
+    await this.saleRows(user, id, done);
+    return { reportedSale: done.reportedSale };
   }
 
   /**
-   * The draft's own row, as POST /invoices writes it, so the invoice's
-   * History starts with it (CE11): the decorator writes the record's row
-   * alone. As the interceptor does, a failed write is logged rather than
-   * reported as a failed report, which has happened.
+   * The sale's own rows, as a sale made by hand has them (CS9a): Order
+   * created, its confirmation as Order updated, and Shipped, each as its
+   * route writes it and naming the record; then the draft's Invoice
+   * created, as POST /invoices writes it (CE11). The decorator writes the
+   * record's row alone. Each carries the request's actor, IP and user
+   * agent (ADR-012), and all are written once the save has committed, so a
+   * refused report writes none. As the interceptor does, a failed write is
+   * logged rather than reported as a failed report, which has happened.
    */
-  private async invoiceCreated(
+  private async saleRows(
     user: RequestContext,
-    reported: ReportedSale,
+    lentRecordId: string,
+    done: ReportSoldDone,
   ): Promise<void> {
-    try {
-      await this.audit.record({
+    const { orderId, shipmentId, invoiceId } = done.reportedSale;
+    const rows: AuditEntry[] = [
+      {
         actorId: user.userId,
-        action: AUDIT_ACTIONS.INVOICE_CREATED,
-        resourceType: 'invoice',
-        resourceId: reported.invoiceId!,
-        payload: { shipmentId: reported.shipmentId },
-        ip: user.ip,
-        userAgent: user.userAgent,
-      });
+        action: AUDIT_ACTIONS.ORDER_CREATED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { lentRecordId },
+      },
+      {
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_UPDATED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { status: 'confirmed', lentRecordId },
+      },
+      {
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_SHIPPED,
+        resourceType: 'order',
+        resourceId: orderId,
+        payload: { ...done.shipped, lentRecordId },
+      },
+      ...(invoiceId
+        ? [
+            {
+              actorId: user.userId,
+              action: AUDIT_ACTIONS.INVOICE_CREATED,
+              resourceType: 'invoice',
+              resourceId: invoiceId,
+              payload: { shipmentId },
+            },
+          ]
+        : []),
+    ];
+    try {
+      for (const row of rows) {
+        await this.audit.record({
+          ...row,
+          ip: user.ip,
+          userAgent: user.userAgent,
+        });
+      }
     } catch (error) {
       this.logger.error(`Audit write failed: ${String(error)}`);
       reportFault(error, { failed: 'an audit write' });

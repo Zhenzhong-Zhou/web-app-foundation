@@ -14900,6 +14900,7 @@
               "role",
               "invoice",
               "lot",
+              "lent_record",
               "order",
               "product",
               "product_category",

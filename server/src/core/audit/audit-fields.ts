@@ -346,6 +346,7 @@ export const KIND_WORDS: Record<ReferenceKind, Translatable> = {
     defaultMessage: 'a category',
   }),
   lot: t({ id: 'audit.kind.lot', defaultMessage: 'a lot' }),
+  lent_record: t({ id: 'audit.kind.lentRecord', defaultMessage: 'a record' }),
   person: t({ id: 'audit.kind.person', defaultMessage: 'one person' }),
   record: t({ id: 'audit.kind.record', defaultMessage: 'a record' }),
 };
@@ -1220,6 +1221,15 @@ export const AUDIT_FIELDS = {
   },
   invoiceId: {
     name: t({ id: 'audit.field.invoiceId', defaultMessage: 'Invoice' }),
+    read: 'reference',
+  },
+  // The consignment record a sale was reported from (ADR-099, amended,
+  // CS9a): on the sale's rows Report sold writes, and its void's.
+  lentRecordId: {
+    name: t({
+      id: 'audit.field.lentRecordId',
+      defaultMessage: 'Reported from',
+    }),
     read: 'reference',
   },
   taxCodeId: {

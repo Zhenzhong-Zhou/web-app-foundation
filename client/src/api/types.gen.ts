@@ -799,6 +799,7 @@ export type AuditLink = {
     | 'role'
     | 'invoice'
     | 'lot'
+    | 'lent_record'
     | 'order'
     | 'product'
     | 'product_category'
