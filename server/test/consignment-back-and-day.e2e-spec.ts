@@ -1,0 +1,381 @@
+import type { INestApplication } from '@nestjs/common';
+import { and, eq, sql } from 'drizzle-orm';
+
+import {
+  type Database,
+  UNSAFE_GLOBAL_DB,
+} from '../src/database/database.module';
+import {
+  lentRecords,
+  stockLevels,
+  valuationPools,
+} from '../src/database/schema';
+import { calendarDay } from '../src/i18n/translate';
+import { holdersApart } from '../src/modules/loans/holders-apart';
+import { todayFor } from './utils/code-facts';
+import {
+  body,
+  createE2eApp,
+  createLocation,
+  createPartner,
+  registerOrganization,
+} from './utils/fixtures';
+import { holderPlaceOf } from './utils/holders';
+import { item, receive } from './utils/reorder-world';
+import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
+import { buy, cad, expectBooksToReconcile } from './utils/valuation';
+
+/** The day `days` after a YYYY-MM-DD day, before it when negative. */
+function dayFrom(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function message(res: { body: unknown }): string {
+  return body<{ message: string }>(res).message;
+}
+
+interface Record {
+  id: string;
+  number: string;
+  kind: string;
+  status: string;
+  expectedBack: string;
+  daysLate: number | null;
+  lines: {
+    id: string;
+    quantity: string;
+    back: string;
+    closed: string;
+    stillWithThem: string;
+  }[];
+  dayMoves: { fromDay: string; toDay: string; reason: string }[];
+}
+
+interface Warning {
+  lotCode: string;
+}
+
+/**
+ * A consignment record taken back, closed and late (ADR-099, amended, R7,
+ * R8; CE2, CS3a): Take back and Close what will not come back are the lent
+ * record's, held to what is still with the store, what it reported sold
+ * counted, and the record closes itself at none. Its day is the next
+ * report's, late the day after it by the lent record's rule; Move the day
+ * moves it with why, and warns of no lot, since the day is a report's.
+ */
+describe('Consignment records: taken back, closed and late (e2e)', () => {
+  let app: INestApplication;
+  let db: Database;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    db = app.get<Database>(UNSAFE_GLOBAL_DB);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(app);
+  });
+
+  afterEach(async () => {
+    await expectBooksToReconcile(db);
+  });
+
+  /**
+   * Acme Retail, a store asking no minimum days left; Main, a site; CAD
+   * the base currency; Vancouver's days. SOAP, an item without lots, 10
+   * bought at 5.00 and 10 at 6.00 onto Main; BOTTLE, by lot, 4 of lot SOON,
+   * which expires in 20 days.
+   */
+  async function world() {
+    const org = await registerOrganization(app, 'alpha');
+    await org.agent
+      .patch('/v1/organization')
+      .send({ baseCurrency: 'CAD', timeZone: 'America/Vancouver' })
+      .expect(204);
+    const acme = await createPartner(org.agent, { name: 'Acme Retail' });
+    const supplier = await createPartner(org.agent, {
+      name: 'Harbour Supply',
+    });
+    const main = await createLocation(org.agent, {
+      type: 'site',
+      name: 'Main',
+    });
+    const soap = await item(org.agent, 'SOAP');
+    const s = { agent: org.agent, supplier, shelf: main };
+    await buy(s, soap, '10', cad('5.00'));
+    await buy(s, soap, '10', cad('6.00'));
+    const today = await todayFor(db, org.organizationId);
+    const bottle = await item(org.agent, 'BOTTLE', true);
+    await receive(org.agent, bottle, main, '4', {
+      code: 'SOON',
+      expiry: 'date',
+      expiresAt: dayFrom(today, 20),
+    });
+    return { org, acme, main, soap, bottle, today };
+  }
+
+  type World = Awaited<ReturnType<typeof world>>;
+
+  /** A record of `kind` for Acme, its day in 10 days, raised. */
+  async function raised(
+    w: World,
+    lines: { variantId: string; quantity: string }[],
+    kind: 'consignment' | 'loan' = 'consignment',
+  ): Promise<Record> {
+    return body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind,
+          partnerId: w.acme,
+          ...(kind === 'loan' ? { purpose: 'show' } : {}),
+          expectedBack: dayFrom(w.today, 10),
+          lines,
+        })
+        .expect(201),
+    ).lentRecord;
+  }
+
+  /** Raised, then handed over from Main as Hand over proposes. */
+  async function handedOver(
+    w: World,
+    lines: { variantId: string; quantity: string }[],
+    kind: 'consignment' | 'loan' = 'consignment',
+  ): Promise<Record> {
+    const record = await raised(w, lines, kind);
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    return read(w, record.id);
+  }
+
+  async function read(w: World, id: string): Promise<Record> {
+    return body<{ lentRecord: Record }>(
+      await w.org.agent.get(`/v1/lent-records/${id}`).expect(200),
+    ).lentRecord;
+  }
+
+  /** The day as the clock would leave it, a day passing. */
+  async function setDay(id: string, day: string) {
+    await db
+      .update(lentRecords)
+      .set({ expectedBack: day })
+      .where(eq(lentRecords.id, id));
+  }
+
+  function takeBack(w: World, record: Record, quantity: string) {
+    return w.org.agent.post(`/v1/lent-records/${record.id}/take-back`).send({
+      piles: [
+        {
+          lineId: record.lines[0].id,
+          quantity,
+          condition: 'good',
+          toLocationId: w.main,
+        },
+      ],
+    });
+  }
+
+  function close(w: World, record: Record, quantity: string) {
+    return w.org.agent.post(`/v1/lent-records/${record.id}/close`).send({
+      piles: [
+        {
+          lineId: record.lines[0].id,
+          quantity,
+          outcome: 'lost',
+          note: 'Broken on the store’s shelf',
+        },
+      ],
+    });
+  }
+
+  function moveDay(w: World, id: string, expectedBack: string) {
+    return w.org.agent
+      .post(`/v1/lent-records/${id}/move-day`)
+      .send({ expectedBack, reason: 'The store reports at month end' });
+  }
+
+  async function warnings(w: World, id: string, expectedBack: string) {
+    return body<{ moveDay: { warnings: Warning[] } }>(
+      await w.org.agent
+        .get(`/v1/lent-records/${id}/move-day`)
+        .query({ expectedBack })
+        .expect(200),
+    ).moveDay.warnings;
+  }
+
+  /** Units and value of the organization's stock, to the cent. */
+  async function books(w: World) {
+    const [row] = await db
+      .select({
+        units: sql<string>`coalesce(sum(quantity), 0)::text`,
+        value: sql<string>`coalesce(sum(value), 0)::numeric(18, 2)::text`,
+      })
+      .from(valuationPools)
+      .where(
+        and(
+          eq(valuationPools.organizationId, w.org.organizationId),
+          eq(valuationPools.variantId, w.soap),
+        ),
+      );
+    return [row.units, row.value];
+  }
+
+  /** What the store's place holds of SOAP. */
+  async function atStore(w: World) {
+    const place = await holderPlaceOf(app, w.org, w.acme);
+    const [row] = await db
+      .select({ quantity: sql<string>`coalesce(sum(quantity), 0)::text` })
+      .from(stockLevels)
+      .where(
+        and(
+          eq(stockLevels.locationId, place),
+          eq(stockLevels.variantId, w.soap),
+        ),
+      );
+    return row.quantity;
+  }
+
+  it('closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
+    expect(await books(w)).toEqual(['20.0000', '110.00']);
+    expect(await atStore(w)).toBe('10.0000');
+
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/report-sold`)
+      .send({
+        soldThrough: w.today,
+        lines: [
+          {
+            lineId: record.lines[0].id,
+            quantity: '6',
+            unitPrice: '5.50',
+            currency: 'CAD',
+          },
+        ],
+      })
+      .expect(201);
+    expect(await books(w)).toEqual(['14.0000', '77.00']);
+
+    // 4 are still with the store, not the 10 handed over.
+    const tooMany = await takeBack(w, record, '5').expect(409);
+    expect(message(tooMany)).toBe(
+      said('en', 'loans.takeBack.moreThanWithThem', {
+        count: '4',
+        sku: 'SOAP',
+        lot: '',
+        tracked: 'no',
+      }),
+    );
+    await takeBack(w, record, '3').expect(204);
+    expect((await read(w, record.id)).status).toBe('lent');
+
+    // 1 is still with the store, not the 10 handed over less the 3 back.
+    const closeTooMany = await close(w, record, '2').expect(409);
+    expect(message(closeTooMany)).toBe(
+      said('en', 'loans.close.moreThanWithThem', {
+        count: '1',
+        sku: 'SOAP',
+        lot: '',
+        tracked: 'no',
+      }),
+    );
+    await close(w, record, '1').expect(204);
+
+    const closed = await read(w, record.id);
+    expect(closed.status).toBe('closed');
+    expect(closed.lines[0]).toMatchObject({
+      quantity: '10.0000',
+      back: '3.0000',
+      closed: '1.0000',
+      stillWithThem: '0.0000',
+    });
+    // The 3 back on Main moved no value; the 1 lost left at the pool's
+    // average, 5.50.
+    expect(await books(w)).toEqual(['13.0000', '71.50']);
+    expect(await atStore(w)).toBe('0.0000');
+    expect((await db.execute(holdersApart(w.org.organizationId))).rows).toEqual(
+      [],
+    );
+
+    // Closed, nothing more is taken back or closed.
+    const ended = await takeBack(w, record, '1').expect(409);
+    expect(message(ended)).toBe(
+      said('en', 'loans.takeBack.notLent', {
+        number: record.number,
+        status: 'closed',
+      }),
+    );
+  });
+
+  it('is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [
+      { variantId: w.bottle, quantity: '2' },
+    ]);
+    expect(record.kind).toBe('consignment');
+
+    await setDay(record.id, w.today);
+    expect(await read(w, record.id)).toMatchObject({
+      status: 'lent',
+      daysLate: null,
+    });
+    await setDay(record.id, dayFrom(w.today, -1));
+    expect((await read(w, record.id)).daysLate).toBe(1);
+
+    // One to hand over is never late, its day past or not.
+    const toHandOver = await raised(w, [{ variantId: w.soap, quantity: '1' }]);
+    await setDay(toHandOver.id, dayFrom(w.today, -3));
+    expect((await read(w, toHandOver.id)).daysLate).toBeNull();
+
+    // SOON expires in 20 days. A loan of the same lot is warned of it at a
+    // new day in 30; the consignment record never is.
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.bottle, quantity: '2' }],
+      'loan',
+    );
+    const newDay = dayFrom(w.today, 30);
+    expect(
+      (await warnings(w, loan.id, newDay)).map((one) => one.lotCode),
+    ).toEqual(['SOON']);
+    expect(await warnings(w, record.id, newDay)).toEqual([]);
+
+    await moveDay(w, record.id, newDay).expect(204);
+    const moved = await read(w, record.id);
+    expect(moved).toMatchObject({ expectedBack: newDay, daysLate: null });
+    expect(
+      moved.dayMoves.map((move) => [move.fromDay, move.toDay, move.reason]),
+    ).toEqual([
+      [dayFrom(w.today, -1), newDay, 'The store reports at month end'],
+    ]);
+
+    // Refused, nothing written, in the words of the next report due.
+    const same = await moveDay(w, record.id, newDay).expect(400);
+    expect(message(same)).toBe(
+      said('en', 'loans.moveDay.sameReportDay', {
+        number: record.number,
+        day: calendarDay(newDay),
+      }),
+    );
+    const notYet = await moveDay(w, toHandOver.id, newDay).expect(409);
+    expect(message(notYet)).toBe(
+      said('en', 'loans.moveDay.notOnConsignment', {
+        number: toHandOver.number,
+        status: 'to_hand_over',
+      }),
+    );
+    const past = await moveDay(w, record.id, dayFrom(w.today, -1)).expect(400);
+    expect(message(past)).toBe(said('en', 'loans.dayPast'));
+    expect((await read(w, record.id)).dayMoves).toHaveLength(1);
+  });
+});

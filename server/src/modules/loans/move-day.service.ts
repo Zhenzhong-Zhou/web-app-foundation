@@ -20,6 +20,7 @@ import type {
 } from './dto/lent-record-response.dto';
 import type { MoveDayDto } from './dto/move-day.dto';
 import { daysToDue, expiresBeforeDue } from './due-back';
+import type { Locked } from './hand-over.service';
 import { NO_SUCH_RECORD } from './lent-records.service';
 import { recordLots } from './record-lots';
 
@@ -31,6 +32,11 @@ import { recordLots } from './record-lots';
  * proposal reads (expiresBeforeDue); a warning, never a refusal, since the
  * goods are already out. The save keeps the day and answers nothing
  * (review 58): the page reads the record again.
+ *
+ * A consignment record's day is its next report due (ADR-099, amended,
+ * CE2): moved the same way, and late by the same rule, but its preview
+ * warns of no lot (CS3a), since the day is a report's, not the goods'
+ * return; its lots are held to the store's minimum days left instead.
  */
 @Injectable()
 export class MoveDayService {
@@ -48,7 +54,10 @@ export class MoveDayService {
       await assertMovable(tx, organizationId, row, expectedBack);
       return {
         expectedBack,
-        warnings: await warningsOf(tx, organizationId, row.id, expectedBack),
+        warnings:
+          row.kind === 'consignment'
+            ? []
+            : await warningsOf(tx, organizationId, row.id, expectedBack),
       };
     });
   }
@@ -116,23 +125,36 @@ async function lentOne(
   if (!row) throw new NotFoundException(NO_SUCH_RECORD());
   if (row.status === 'lent') return row;
 
+  const said = { number: row.number, status: row.status };
   throw new ConflictException(
-    t(
-      {
-        id: 'loans.moveDay.notLent',
-        defaultMessage:
-          '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}',
-      },
-      { number: row.number, status: row.status },
-    ),
+    row.kind === 'consignment'
+      ? t(
+          {
+            id: 'loans.moveDay.notOnConsignment',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its next report due.} closed {{number} is closed, so no report is due from the store.} other {{number} is cancelled, so no report is due from the store.}}',
+          },
+          said,
+        )
+      : t(
+          {
+            id: 'loans.moveDay.notLent',
+            defaultMessage:
+              '{status, select, to_hand_over {{number} has not been handed over yet. Change the record to change its day expected back.} closed {{number} is closed, so it is expected back no more.} other {{number} is cancelled, so it is expected back no more.}}',
+          },
+          said,
+        ),
   );
 }
 
-/** A day before today, or the day it already has: refused at its field. */
+/**
+ * A day before today, or the day it already has: refused at its field, a
+ * consignment record's in the words of its next report due.
+ */
 async function assertMovable(
   tx: Transaction,
   organizationId: string,
-  row: { number: string; expectedBack: string },
+  row: Pick<Locked, 'number' | 'kind' | 'expectedBack'>,
   expectedBack: string,
 ): Promise<void> {
   if (expectedBack < (await todayOf(tx, organizationId))) {
@@ -144,15 +166,25 @@ async function assertMovable(
     );
   }
   if (expectedBack === row.expectedBack) {
+    const said = { number: row.number, day: calendarDay(row.expectedBack) };
     throw new BadRequestException(
-      t(
-        {
-          id: 'loans.moveDay.sameDay',
-          defaultMessage:
-            '{number} is already expected back on {day}. Choose another day.',
-        },
-        { number: row.number, day: calendarDay(row.expectedBack) },
-      ),
+      row.kind === 'consignment'
+        ? t(
+            {
+              id: 'loans.moveDay.sameReportDay',
+              defaultMessage:
+                'The next report on {number} is already due on {day}. Choose another day.',
+            },
+            said,
+          )
+        : t(
+            {
+              id: 'loans.moveDay.sameDay',
+              defaultMessage:
+                '{number} is already expected back on {day}. Choose another day.',
+            },
+            said,
+          ),
     );
   }
 }

@@ -285,6 +285,25 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)"
 
+## A consignment record, taken back, closed and late
+
+- **Take back and Close what will not come back are the lent
+  record's,** held to what is still with the store, what it reported
+  sold counted: of 10 handed over and 6 sold, 5 taken back is refused,
+  "Only 4 of SOAP are still with them". The record closes itself when
+  handed over equals sold, back and closed together.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)"
+- **Its day is the next report due,** required at the raise, and late
+  the day after it, never on it, by the lent record's rule; one to hand
+  over is never late. Move the day… moves it with why, kept in History,
+  and its refusals name the next report due. Its preview warns of no
+  lot, where a loan's warns of a lot that expires before the new day:
+  the day is a report's, not the goods' return, and its lots are held
+  to the store's minimum days left at Hand over.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "is late the day after its next report due, never on it, nor while to hand over; Move the day moves it with why and clears it, warning of no lot that expires before the new day, where a loan’s warns; its refusals say the next report (R8, CE2, CS3a)"
+
 ## A lent record, handed over
 
 - **Hand over proposes each line's lots and shelves from the place
