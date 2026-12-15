@@ -28,7 +28,9 @@ import { resetDatabase } from './utils/reset-db';
  * expired, expire before the day back, last, or never expire; one unit of
  * the first lent to a holder already; confirmed sales that hold part of an
  * item's usable stock or all of it; and a record of two to four lines, a
- * tracked line's lot asked for in some runs. Then it reads Take from's
+ * tracked line's lot asked for in some runs, a loan or a consignment
+ * record, whose lots are held to its store's minimum days left in place
+ * of a day back (ADR-099, amended, CE9). Then it reads Take from's
  * places, and the proposal at each place returned, and holds each line
  * there to it:
  *
@@ -66,8 +68,13 @@ interface Goods {
 }
 
 interface Run {
-  /** The days from today to the day expected back. */
+  /**
+   * The days from today to the day expected back; for a consignment
+   * record, the store's minimum days left, its own day tomorrow.
+   */
   back: number;
+  /** A consignment record (ADR-099, amended, CE9), or a loan. */
+  consignment: boolean;
   setApart: Shelf;
   goods: Goods[];
   /** The record's lines, one an item in order, `asked` a pile's lot. */
@@ -99,6 +106,7 @@ const goodsOf: fc.Arbitrary<Goods> = fc.record({
 
 const runOf: fc.Arbitrary<Run> = fc.record({
   back: fc.integer({ min: 2, max: 20 }),
+  consignment: fc.boolean(),
   setApart: shelfOf,
   goods: fc.array(goodsOf, { minLength: 3, maxLength: 4 }),
   lines: fc.array(
@@ -123,6 +131,7 @@ const CASES = [
   'untracked',
   'nothing anywhere',
   'a holder’s place',
+  'a consignment record',
 ] as const;
 type Case = (typeof CASES)[number];
 
@@ -354,17 +363,26 @@ describe('Take from’s places against the proposal at each place, over generate
           });
         }
         const expectedBack = addDays(today, spec.back);
+        // A consignment record is held to its store's minimum days left,
+        // `back` days, never to its own day (CE9); a loan to its day, the
+        // store's minimum, set all the same, left aside.
+        await agent
+          .patch(`/v1/partners/${acme}`)
+          .send({ minDaysLeft: spec.consignment ? spec.back : spec.back + 7 })
+          .expect(204);
         const record = body<{ lentRecord: { id: string } }>(
           await agent
             .post('/v1/lent-records')
             .send({
               partnerId: acme,
-              purpose: 'show',
-              expectedBack,
+              ...(spec.consignment
+                ? { kind: 'consignment', expectedBack: addDays(today, 1) }
+                : { purpose: 'show', expectedBack }),
               lines: sent,
             })
             .expect(201),
         ).lentRecord;
+        if (spec.consignment) reach('a consignment record');
 
         const read = body<Places>(
           await agent
@@ -523,7 +541,9 @@ describe('Take from’s places against the proposal at each place, over generate
           }),
         );
 
-        // The lines typed before a record exists, answered as the record.
+        // The lines typed before a record exists, answered as the record:
+        // a loan due back in `back` days, as a consignment record whose
+        // store asks `back` days is.
         const typed = body<Places>(
           await agent
             .post('/v1/lent-records/hand-over-now/places')

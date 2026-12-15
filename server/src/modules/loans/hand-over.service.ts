@@ -14,11 +14,13 @@ import { todayOf } from '../../core/organizations/time-zone';
 import type { Transaction } from '../../database/database.module';
 import { assertOwnIds } from '../../database/own-ids';
 import {
+  type LentRecordKind,
   lentRecordLines,
   lentRecordLots,
   lentRecords,
   lentRecordUndoneHandOvers,
   locations,
+  partners,
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { calendarDay, t } from '../../i18n/translate';
@@ -154,7 +156,7 @@ export class HandOverService {
   ): Promise<LentRecordHandOver> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [record] = await tx
-        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .select(HELD_TO_COLUMNS)
         .from(lentRecords)
         .where(
           and(
@@ -170,7 +172,7 @@ export class HandOverService {
         organizationId,
         await linesOf(tx, organizationId, record.id),
         fromLocationId,
-        record.expectedBack,
+        await heldToOf(tx, organizationId, record),
         seesPlaces,
         seesOrders,
       );
@@ -187,7 +189,7 @@ export class HandOverService {
   places(lentRecordId: string, seesPlaces: boolean): Promise<HandOverPlaces> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const [record] = await tx
-        .select({ id: lentRecords.id, expectedBack: lentRecords.expectedBack })
+        .select(HELD_TO_COLUMNS)
         .from(lentRecords)
         .where(
           and(
@@ -200,7 +202,7 @@ export class HandOverService {
         tx,
         organizationId,
         await linesOf(tx, organizationId, record.id),
-        record.expectedBack,
+        await heldToOf(tx, organizationId, record),
         seesPlaces,
       );
     });
@@ -221,7 +223,7 @@ export class HandOverService {
         tx,
         organizationId,
         await draftLinesOf(tx, organizationId, checked),
-        input.expectedBack,
+        aLoan(input.expectedBack),
         seesPlaces,
       );
     });
@@ -233,7 +235,7 @@ export class HandOverService {
     organizationId: string,
     lines: Line[],
     fromLocationId: string,
-    expectedBack: string,
+    heldTo: HeldTo,
     seesPlaces: boolean,
     seesOrders: boolean,
   ): Promise<LentRecordHandOver> {
@@ -242,7 +244,7 @@ export class HandOverService {
       organizationId,
       lines,
       fromLocationId,
-      expectedBack,
+      heldTo,
     );
     const seen = await placesSeen(
       tx,
@@ -252,7 +254,7 @@ export class HandOverService {
     );
     return {
       fromLocationId,
-      expectedBack,
+      expectedBack: heldTo.expectedBack,
       lines: proposed.map(({ line, piles, heldForSales, ...figures }) => ({
         lineId: line.id,
         variantId: line.variantId,
@@ -327,7 +329,7 @@ export class HandOverService {
         organizationId,
         lines,
         input.fromLocationId,
-        input.expectedBack,
+        aLoan(input.expectedBack),
         seesPlaces,
         seesOrders,
       );
@@ -428,12 +430,13 @@ export class HandOverService {
 
     const named = await namedTakes(tx, organizationId, row, lines, byHand, now);
     const chosen = new Set(byHand.map((pick) => pick.lineId));
+    const heldTo = await heldToOf(tx, organizationId, row);
     const proposed = await proposalOf(
       tx,
       organizationId,
       lines.filter((line) => !chosen.has(line.id)),
       input.fromLocationId,
-      row.expectedBack,
+      heldTo,
     );
     for (const each of proposed) {
       if (each.shortBy !== null) {
@@ -441,7 +444,7 @@ export class HandOverService {
           tx,
           organizationId,
           each,
-          row.expectedBack,
+          heldTo,
           input.fromLocationId,
           { now, seesOrders },
         );
@@ -924,13 +927,13 @@ async function proposalOf(
   organizationId: string,
   lines: Line[],
   fromLocationId: string,
-  expectedBack: string,
+  heldTo: HeldTo,
 ): Promise<Proposed[]> {
   const { today, days, held } = await proposing(
     tx,
     organizationId,
     lines,
-    expectedBack,
+    heldTo,
   );
   const proposed: Proposed[] = [];
   // Two quantities a line adds, each added by Postgres in one statement
@@ -1065,9 +1068,68 @@ async function proposalOf(
 }
 
 /**
+ * What a lot is held to at Hand over: a loan's day expected back (S6a,
+ * S11a); a consignment record's store's minimum days left (ADR-099,
+ * amended, CE9), the test a sale's Ship applies to the same customer,
+ * none where the store asks none. Its day, the next report's, is kept to
+ * answer with.
+ */
+interface HeldTo {
+  kind: LentRecordKind;
+  expectedBack: string;
+  /** The store's, for a consignment record; null for a loan or none. */
+  minDaysLeft: number | null;
+}
+
+/** What a record is read for to say what its lots are held to. */
+const HELD_TO_COLUMNS = {
+  id: lentRecords.id,
+  kind: lentRecords.kind,
+  partnerId: lentRecords.partnerId,
+  expectedBack: lentRecords.expectedBack,
+};
+
+/** A loan, held to its day: Raise and hand over now's, always a loan's. */
+function aLoan(expectedBack: string): HeldTo {
+  return { kind: 'loan', expectedBack, minDaysLeft: null };
+}
+
+/** The record's own, a consignment record's store read for its days. */
+async function heldToOf(
+  tx: Transaction,
+  organizationId: string,
+  record: {
+    kind: LentRecordKind;
+    partnerId: string | null;
+    expectedBack: string;
+  },
+): Promise<HeldTo> {
+  if (record.kind === 'loan' || !record.partnerId) {
+    return aLoan(record.expectedBack);
+  }
+  const [store] = await tx
+    .select({ minDaysLeft: partners.minDaysLeft })
+    .from(partners)
+    .where(
+      and(
+        eq(partners.organizationId, organizationId),
+        eq(partners.id, record.partnerId),
+      ),
+    );
+  return {
+    kind: 'consignment',
+    expectedBack: record.expectedBack,
+    minDaysLeft: store?.minDaysLeft ?? null,
+  };
+}
+
+/**
  * What a proposal at any place shares (review 50): the organization's
- * today, the days to the day expected back, and what confirmed sales leave
- * short, worked out once for Take from's every place.
+ * today, the days a lot must have left, and what confirmed sales leave
+ * short, worked out once for Take from's every place. The days are the
+ * one rule both copies read, the proposal's and takeFromFigures': to the
+ * day expected back for a loan, the store's minimum for a consignment
+ * record (CE9), 0, none, where it asks none.
  */
 interface Proposing {
   today: string;
@@ -1079,12 +1141,15 @@ async function proposing(
   tx: Transaction,
   organizationId: string,
   lines: Line[],
-  expectedBack: string,
+  heldTo: HeldTo,
 ): Promise<Proposing> {
   const today = await todayOf(tx, organizationId);
   return {
     today,
-    days: await daysToDue(tx, today, expectedBack),
+    days:
+      heldTo.kind === 'consignment'
+        ? (heldTo.minDaysLeft ?? 0)
+        : await daysToDue(tx, today, heldTo.expectedBack),
     held: await heldForSales(tx, organizationId, today, lines),
   };
 }
@@ -1428,7 +1493,7 @@ async function placesFor(
   tx: Transaction,
   organizationId: string,
   lines: Line[],
-  expectedBack: string,
+  heldTo: HeldTo,
   seesPlaces: boolean,
 ): Promise<HandOverPlaces> {
   const org = sql`${organizationId}::uuid`;
@@ -1479,7 +1544,7 @@ async function placesFor(
     organizationId,
     candidates,
     lines,
-    await proposing(tx, organizationId, lines, expectedBack),
+    await proposing(tx, organizationId, lines, heldTo),
   );
 
   const { rows: figures } = await tx.execute<{
@@ -1664,7 +1729,7 @@ async function proposalShort(
   tx: Transaction,
   organizationId: string,
   proposed: Proposed,
-  expectedBack: string,
+  heldTo: HeldTo,
   fromLocationId: string,
   saying: Saying,
 ): Promise<ConflictException> {
@@ -1691,6 +1756,29 @@ async function proposalShort(
   ).rows;
   const count = readableQuantity(figures.count);
 
+  if (proposed.expiresBeforeDue !== null && heldTo.kind === 'consignment') {
+    // The store's minimum days left, as Ship holds a lot to its
+    // customer's (ADR-099, amended, CE9).
+    return new ConflictException(
+      atLine(
+        t(
+          {
+            id: 'loans.handOver.tooFewDaysLeft',
+            defaultMessage:
+              '{sku}: only {count} of {quantity} have the {days, plural, one {# day} other {# days}} left the store needs. Choose the other {rest} by hand if the store agrees.',
+          },
+          {
+            sku: line.sku,
+            count,
+            quantity: readableQuantity(line.quantity),
+            days: heldTo.minDaysLeft ?? 0,
+            rest: readableQuantity(proposed.shortBy ?? '0'),
+          },
+        ),
+        line.id,
+      ),
+    );
+  }
   if (proposed.expiresBeforeDue !== null) {
     return new ConflictException(
       atLine(
@@ -1704,7 +1792,7 @@ async function proposalShort(
             sku: line.sku,
             count,
             quantity: readableQuantity(line.quantity),
-            due: calendarDay(expectedBack),
+            due: calendarDay(heldTo.expectedBack),
             rest: readableQuantity(proposed.shortBy ?? '0'),
           },
         ),

@@ -1,11 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
-import { documentSequences, lentRecords } from '../src/database/schema';
+import {
+  documentSequences,
+  lentRecords,
+  valuationPools,
+} from '../src/database/schema';
 import { LateNoticesService } from '../src/modules/loans/late-notices.service';
 import { todayFor } from './utils/code-facts';
 import {
@@ -17,6 +21,7 @@ import {
 } from './utils/fixtures';
 import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
+import { buy, cad } from './utils/valuation';
 
 /** The day `days` after a YYYY-MM-DD day, before it when negative. */
 function dayFrom(day: string, days: number): string {
@@ -456,5 +461,229 @@ describe('Consignment records (e2e)', () => {
       await w.org.agent.get('/v1/notifications').expect(200),
     ).entries.filter((entry) => entry.type === 'lent_record.late');
     expect(bell.map((entry) => entry.resourceId)).toEqual([loan.id]);
+  });
+  /** Each line of a Hand over proposal, as the dialog reads it. */
+  interface PlanLine {
+    lineId: string;
+    shortBy: string | null;
+    piles: {
+      lotCode: string | null;
+      take: string;
+      expired: boolean;
+      expiresBeforeDue: boolean;
+    }[];
+  }
+
+  async function plan(w: World, id: string, fromLocationId: string) {
+    return body<{ handOver: { expectedBack: string; lines: PlanLine[] } }>(
+      await w.org.agent
+        .get(`/v1/lent-records/${id}/hand-over`)
+        .query({ fromLocationId })
+        .expect(200),
+    ).handOver;
+  }
+
+  /** BOTTLE's lots at Main: one expired, one with 10 days left, one with 60. */
+  async function bottleLots(w: World) {
+    const bottle = await item(w.org.agent, 'BOTTLE', true);
+    await receive(w.org.agent, bottle, w.main, '3', {
+      code: 'B-OLD',
+      expiry: 'date',
+      expiresAt: dayFrom(w.today, -1),
+    });
+    await receive(w.org.agent, bottle, w.main, '5', {
+      code: 'B-SOON',
+      expiry: 'date',
+      expiresAt: dayFrom(w.today, 10),
+    });
+    await receive(w.org.agent, bottle, w.main, '20', {
+      code: 'B-LONG',
+      expiry: 'date',
+      expiresAt: dayFrom(w.today, 60),
+    });
+    return bottle;
+  }
+
+  it('hands a consignment record over by the store’s minimum days left, not by its day: a lot with fewer is by hand only, an expired lot always left out; a loan to the same store by its day (R3, CE9)', async () => {
+    const w = await world();
+    const bottle = await bottleLots(w);
+    await w.org.agent
+      .patch(`/v1/partners/${w.acme}`)
+      .send({ minDaysLeft: 30 })
+      .expect(204);
+    const lines = [{ variantId: bottle, quantity: '22' }];
+    const rows = (proposal: { lines: PlanLine[] }) =>
+      proposal.lines[0].piles.map((pile) => [
+        pile.lotCode,
+        pile.take,
+        pile.expired,
+        pile.expiresBeforeDue,
+      ]);
+
+    // Its day, the next report, is in 5 days: B-SOON lasts to it, and
+    // still has fewer than the 30 days the store needs.
+    const record = body<{ lentRecord: Record }>(
+      await raise(w, { expectedBack: dayFrom(w.today, 5), lines }).expect(201),
+    ).lentRecord;
+    const proposal = await plan(w, record.id, w.main);
+    expect(proposal.expectedBack).toBe(dayFrom(w.today, 5));
+    expect(rows(proposal)).toEqual([
+      ['B-LONG', '20.0000', false, false],
+      ['B-SOON', '0', false, true],
+      ['B-OLD', '0', true, false],
+    ]);
+    expect(proposal.lines[0].shortBy).toBe('2.0000');
+
+    // A loan to the same store, due back the same day, is held to its day.
+    const loan = body<{ lentRecord: Record }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          partnerId: w.acme,
+          purpose: 'show',
+          expectedBack: dayFrom(w.today, 5),
+          lines,
+        })
+        .expect(201),
+    ).lentRecord;
+    expect(rows(await plan(w, loan.id, w.main))).toEqual([
+      ['B-SOON', '5.0000', false, false],
+      ['B-LONG', '17.0000', false, false],
+      ['B-OLD', '0', true, false],
+    ]);
+
+    // Take from's places read the same rule: Main hands over what lasts.
+    const places = body<{
+      places: {
+        locationId: string;
+        byHandOnly: boolean;
+        lines: { canHandOver: string; byHand: string }[];
+      }[];
+    }>(
+      await w.org.agent
+        .get(`/v1/lent-records/${record.id}/hand-over/places`)
+        .expect(200),
+    ).places;
+    expect(places.find((place) => place.locationId === w.main)).toMatchObject({
+      byHandOnly: false,
+      lines: [{ canHandOver: '20.0000', byHand: '28.0000' }],
+    });
+
+    // Hand over refuses the short line in the store's words; by hand,
+    // the lot with too few days goes.
+    const refused = body<{ message: string }>(
+      await w.org.agent
+        .post(`/v1/lent-records/${record.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(409),
+    );
+    expect(refused.message).toBe(
+      'BOTTLE: only 20 of 22 have the 30 days left the store needs. Choose the other 2 by hand if the store agrees.',
+    );
+    const lots = async (code: string) =>
+      (
+        await db.execute<{ id: string }>(sql`
+          select id from lots
+          where organization_id = ${w.org.organizationId}::uuid
+            and code = ${code}
+        `)
+      ).rows[0].id;
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({
+        fromLocationId: w.main,
+        byHand: [
+          {
+            lineId: record.lines[0].id,
+            lotId: await lots('B-LONG'),
+            locationId: w.main,
+            quantity: '20',
+          },
+          {
+            lineId: record.lines[0].id,
+            lotId: await lots('B-SOON'),
+            locationId: w.main,
+            quantity: '2',
+          },
+        ],
+      })
+      .expect(204);
+    expect((await read(w, record.id)).status).toBe('lent');
+  });
+
+  it('leaves out only the expired lot where the store asks no minimum (R3, CE9)', async () => {
+    const w = await world();
+    const bottle = await bottleLots(w);
+    const record = body<{ lentRecord: Record }>(
+      await raise(w, {
+        expectedBack: dayFrom(w.today, 30),
+        lines: [{ variantId: bottle, quantity: '6' }],
+      }).expect(201),
+    ).lentRecord;
+    const proposal = await plan(w, record.id, w.main);
+    expect(
+      proposal.lines[0].piles.map((pile) => [
+        pile.lotCode,
+        pile.take,
+        pile.expiresBeforeDue,
+      ]),
+    ).toEqual([
+      ['B-SOON', '5.0000', false],
+      ['B-LONG', '1.0000', false],
+      ['B-OLD', '0', false],
+    ]);
+  });
+
+  it('keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)', async () => {
+    const w = await world();
+    const supplier = await createPartner(w.org.agent, {
+      name: 'Harbour Supply',
+    });
+    const goods = await item(w.org.agent, 'SOAP');
+    const s = { agent: w.org.agent, supplier, shelf: w.main };
+    await buy(s, goods, '10', cad('5.00'));
+    await buy(s, goods, '10', cad('6.00'));
+    const value = async () =>
+      (
+        await db
+          .select({ value: sql<string>`coalesce(sum(value), 0)::text` })
+          .from(valuationPools)
+          .where(eq(valuationPools.organizationId, w.org.organizationId))
+      )[0].value;
+    const row = async () =>
+      body<{
+        entries: { variantId: string; onHand: string; usable: string }[];
+      }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries.find(
+        (entry) => entry.variantId === goods,
+      )!;
+
+    const record = body<{ lentRecord: Record }>(
+      await raise(w, { lines: [{ variantId: goods, quantity: '8' }] }).expect(
+        201,
+      ),
+    ).lentRecord;
+    const valueBefore = await value();
+    expect(Number(valueBefore)).toBeGreaterThan(0);
+    const before = await row();
+    expect(before).toMatchObject({ onHand: '20.0000', usable: '20.0000' });
+
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/hand-over`)
+      .send({ fromLocationId: w.main })
+      .expect(204);
+    expect(await value()).toBe(valueBefore);
+    expect(await row()).toMatchObject({ onHand: '20.0000', usable: '12.0000' });
+    expect(await read(w, record.id)).toMatchObject({
+      kind: 'consignment',
+      status: 'lent',
+    });
+
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/undo-hand-over`)
+      .send({ reason: 'Sent to the wrong store' })
+      .expect(204);
+    expect(await value()).toBe(valueBefore);
+    expect(await row()).toMatchObject({ onHand: '20.0000', usable: '20.0000' });
+    expect((await read(w, record.id)).status).toBe('to_hand_over');
   });
 });

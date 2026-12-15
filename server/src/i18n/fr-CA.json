@@ -913,6 +913,7 @@
   "loans.handOver.notOnRecord": "Un lot choisi renvoie à une ligne qui n’est pas sur {number}. Choisissez à nouveau les lots.",
   "loans.handOver.notToHandOver": "{status, select, lent {{number} est déjà remis.} closed {{number} est clos : il n’y a rien à remettre.} other {{number} est annulé : rien ne peut y être remis. « Prêter… » établit un nouveau bon.}}",
   "loans.handOver.shelfShort": "{place} contient {onHand} de {tracked, select, yes {lot {lot}} other {{sku}}}, et non {quantity}. Choisissez à nouveau les lots; rien n’a bougé.",
+  "loans.handOver.tooFewDaysLeft": "{sku} : seulement {count} sur {quantity} ont les {days, plural, one {# jour} other {# jours}} restants que le magasin exige. Choisissez les {rest} autres à la main si le magasin est d’accord.",
   "loans.handOver.tooFewLast": "{sku} : seulement {count} sur {quantity} durent jusqu’au {due}. Choisissez les {rest} autres à la main.",
   "loans.handOver.tooFewThere": "{now, select, yes {Seulement {count} de {sku} peuvent partir de {place}. Prêtez plutôt {count}, ou attendez du stock.} other {Seulement {count} de {sku} peuvent partir de {place}. Ramenez d’abord le bon à {count}, ou attendez du stock.}}",
   "loans.itemTwice": "{sku} figure deux fois sur ce bon. Regroupez toute sa quantité sur une seule ligne.",

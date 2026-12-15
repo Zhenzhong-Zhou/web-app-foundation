@@ -146,7 +146,7 @@ kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/lent-records.e2e-spec.ts) "is read with stock.view and raised, changed and cancelled with stock.move, and never across organizations (A3)"
 
-## A consignment record, raised
+## A consignment record, raised and handed over
 
 - **A consignment record is a second kind of lent record, given at the
   raise and never changed:** goods at a store that stay the
@@ -173,6 +173,22 @@ kept is in the [README](README.md).
   over now is refused before anything is read, saying so.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "asks a loan its why, and keeps Raise and hand over now a loan’s (R2, G3)"
+- **Hand over is the lent record's, its lots held to the store's
+  minimum days left, never to the record's day.** For a consignment
+  record the proposal and Take from's places leave out a lot with fewer
+  days left than the store asks, the test a sale's Ship applies to the
+  same customer, and an expired lot always; where the store asks none,
+  only the expired. Such a lot goes by hand only; a line it leaves short
+  is refused, "{sku}: only {count} of {quantity} have the {days} days
+  left the store needs. Choose the other {rest} by hand if the store
+  agrees." A loan to the same store is held to its own day. On hand and
+  Stock value stay to the cent, Usable falls by what left, and Undo
+  hand-over puts it back, as for a loan.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--lots-by-the-stores-minimum-days-left-ce9) ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "hands a consignment record over by the store’s minimum days left, not by its day: a lot with fewer is by hand only, an expired lot always left out; a loan to the same store by its day (R3, CE9)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "leaves out only the expired lot where the store asks no minimum (R3, CE9)" ·
+  [test](../../server/test/consignment-records.e2e-spec.ts) "keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)" ·
+  [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)"
 - **Every read of Lent keeps to loans,** by one condition: the Lent
   tab, its counts, its quick filters and its export, a partner's Lent
   to them, Home's Lent tile and its late, the bell's late notice and
