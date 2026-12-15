@@ -6,6 +6,7 @@ import {
   createProduct,
   type SeededProduct,
 } from './support/api';
+import { choose } from './support/choose';
 
 /**
  * Stock's actions on a row that already exists: the variant, the location
@@ -124,7 +125,7 @@ test('moves stock between locations without changing the total', async ({
 
   const dialog = await rowAction(page, product, from.name, 'Move…');
   await dialog.getByLabel('To').click();
-  await page.getByRole('option', { name: to.name }).click();
+  await choose(page, dialog.getByLabel('To'), to.name);
   await dialog.getByLabel('Quantity').fill('15');
   await dialog.getByRole('button', { name: 'Move' }).click();
 

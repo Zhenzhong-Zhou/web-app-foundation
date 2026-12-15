@@ -9,6 +9,7 @@ import {
   daysFromNow,
   signInAs,
 } from './support/api';
+import { choose } from './support/choose';
 import { folded, inGroup, listed } from './support/partner-picker';
 import { saidOn } from './support/said';
 
@@ -844,7 +845,7 @@ test('a purchase’s page, a replacement to come: Receive takes up to what is to
   await receive.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Into').click();
-  await page.getByRole('option', { name: /Main/ }).click();
+  await choose(page, dialog.getByLabel('Into'), /Main/);
   await dialog.getByLabel('Quantity').fill('5');
   await dialog.getByRole('button', { name: 'Receive' }).click();
   await expect(
