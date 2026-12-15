@@ -87,6 +87,7 @@ erDiagram
     date from_day
     date to_day
     text reason
+    uuid sale_id FK
     uuid moved_by FK
     timestamptz created_at
   }
@@ -197,6 +198,7 @@ erDiagram
   lent_record_closes }o--|| users : "closed_by"
   lent_record_closes }o--o| users : "undone_by"
   lent_record_day_moves }o--|| lent_records : "lent_record_id"
+  lent_record_day_moves }o--o| lent_record_sales : "sale_id"
   lent_record_day_moves }o--|| users : "moved_by"
   lent_record_lines }o--|| lent_records : "lent_record_id"
   lent_record_lines }o--|| product_variants : "variant_id"

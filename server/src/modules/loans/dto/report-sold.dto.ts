@@ -90,6 +90,15 @@ export class ReportSoldDto {
   @IsCalendarDay()
   soldThrough!: string;
 
+  /**
+   * YYYY-MM-DD, the next report due, where it moves at this report
+   * (CS8a): held to Move the day's own check; the day the record has
+   * already moves nothing, and nor does a report that closes the record.
+   */
+  @IsOptional()
+  @IsCalendarDay()
+  expectedBack?: string;
+
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)

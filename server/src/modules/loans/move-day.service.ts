@@ -76,25 +76,14 @@ export class MoveDayService {
       async (tx, organizationId) => {
         const row = await lentOne(tx, organizationId, lentRecordId, true);
         await assertMovable(tx, organizationId, row, input.expectedBack);
-
-        await tx.insert(lentRecordDayMoves).values({
+        await moveDayWithin(
+          tx,
           organizationId,
-          lentRecordId: row.id,
-          fromDay: row.expectedBack,
-          toDay: input.expectedBack,
-          reason: input.reason,
-          movedBy: actorId,
-        });
-        await tx
-          .update(lentRecords)
-          .set({ expectedBack: input.expectedBack })
-          .where(
-            and(
-              eq(lentRecords.organizationId, organizationId),
-              eq(lentRecords.id, row.id),
-            ),
-          );
-
+          row,
+          input.expectedBack,
+          { reason: input.reason },
+          actorId,
+        );
         return { row };
       },
     );
@@ -148,10 +137,44 @@ async function lentOne(
 }
 
 /**
- * A day before today, or the day it already has: refused at its field, a
- * consignment record's in the words of its next report due.
+ * The move, kept, and the record's day: the one write of Move the day…
+ * and of Report sold's new day (CS8a), inside the caller's transaction,
+ * the record already locked and its day already checked (assertMovable).
+ * A move made at a report names its sale in place of a reason.
  */
-async function assertMovable(
+export async function moveDayWithin(
+  tx: Transaction,
+  organizationId: string,
+  row: Pick<Locked, 'id' | 'expectedBack'>,
+  expectedBack: string,
+  why: { reason: string } | { saleId: string },
+  actorId: string,
+): Promise<void> {
+  await tx.insert(lentRecordDayMoves).values({
+    organizationId,
+    lentRecordId: row.id,
+    fromDay: row.expectedBack,
+    toDay: expectedBack,
+    ...why,
+    movedBy: actorId,
+  });
+  await tx
+    .update(lentRecords)
+    .set({ expectedBack })
+    .where(
+      and(
+        eq(lentRecords.organizationId, organizationId),
+        eq(lentRecords.id, row.id),
+      ),
+    );
+}
+
+/**
+ * A day before today, or the day it already has: refused at its field, a
+ * consignment record's in the words of its next report due. Report sold's
+ * new day is held to it too (CS8a), never a copy.
+ */
+export async function assertMovable(
   tx: Transaction,
   organizationId: string,
   row: Pick<Locked, 'number' | 'kind' | 'expectedBack'>,

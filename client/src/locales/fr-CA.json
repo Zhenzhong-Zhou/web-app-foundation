@@ -1480,6 +1480,7 @@
   "loans.history.handedOver": "{received, select, none {Remis} other {Remis, reçu par {received}}} · {name}",
   "loans.history.lostOrDamaged": "Perdu ou endommagé ici, {what} : « {happened} »; propriétaire avisé le {told} · {name}",
   "loans.history.moved": "Retour prévu déplacé du {from} au {to} : « {reason} » · {name}",
+  "loans.history.movedAtReport": "Prochain relevé prévu déplacé du {from} au {to}, lors des ventes déclarées {sale} · {name}",
   "loans.history.pile": "{quantity} de {what}, {condition, select, damaged {endommagé} other {en bon état}}",
   "loans.history.raised": "Établi · {name}",
   "loans.history.recorded": "Enregistré · {name}",

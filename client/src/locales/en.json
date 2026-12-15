@@ -1480,6 +1480,7 @@
   "loans.history.handedOver": "{received, select, none {Handed over} other {Handed over, received by {received}}} · {name}",
   "loans.history.lostOrDamaged": "Lost or damaged here, {what}: “{happened}”; owner told {told} · {name}",
   "loans.history.moved": "Expected back moved from {from} to {to}: “{reason}” · {name}",
+  "loans.history.movedAtReport": "Next report due moved from {from} to {to}, at report {sale} · {name}",
   "loans.history.pile": "{quantity} of {what}, {condition, select, damaged {damaged} other {good}}",
   "loans.history.raised": "Raised · {name}",
   "loans.history.recorded": "Recorded · {name}",

@@ -176,11 +176,20 @@ export class LentRecordUndoneHandOver {
 }
 
 /** One Move the day… (R6, E8): from which day to which, why, who, when. */
+/** The reported sale a day moved at (CS8a), by its number, a link. */
+export class LentRecordDayMoveSale {
+  orderId!: string;
+  orderNumber!: string;
+}
+
 export class LentRecordDayMove {
   /** YYYY-MM-DD (ADR-052). */
   fromDay!: string;
   toDay!: string;
-  reason!: string;
+  /** Why, as typed; null for a move made at a report. */
+  reason!: string | null;
+  /** The reported sale it moved at (CS8a); null for Move the day…. */
+  sale!: LentRecordDayMoveSale | null;
   movedByName!: string;
   movedAt!: Date;
 }

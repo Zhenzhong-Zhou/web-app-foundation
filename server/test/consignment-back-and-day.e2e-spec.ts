@@ -1,12 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import {
+  auditLog,
   lentRecords,
+  lentRecordSales,
   stockLevels,
   valuationPools,
 } from '../src/database/schema';
@@ -51,7 +53,20 @@ interface Record {
     closed: string;
     stillWithThem: string;
   }[];
-  dayMoves: { fromDay: string; toDay: string; reason: string }[];
+  dayMoves: {
+    fromDay: string;
+    toDay: string;
+    reason: string | null;
+    sale: { orderId: string; orderNumber: string } | null;
+  }[];
+}
+
+interface Reported {
+  orderId: string;
+  orderNumber: string;
+  shipmentId: string;
+  invoiceId: string | null;
+  recordClosed: boolean;
 }
 
 interface Warning {
@@ -201,6 +216,27 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     return w.org.agent
       .post(`/v1/lent-records/${id}/move-day`)
       .send({ expectedBack, reason: 'The store reports at month end' });
+  }
+
+  /** Report sold of SOAP at 5.50, the next report due where one is sent. */
+  function report(
+    w: World,
+    record: Record,
+    quantity: string,
+    expectedBack?: string,
+  ) {
+    return w.org.agent.post(`/v1/lent-records/${record.id}/report-sold`).send({
+      soldThrough: w.today,
+      lines: [
+        {
+          lineId: record.lines[0].id,
+          quantity,
+          unitPrice: '5.50',
+          currency: 'CAD',
+        },
+      ],
+      ...(expectedBack ? { expectedBack } : {}),
+    });
   }
 
   async function warnings(w: World, id: string, expectedBack: string) {
@@ -377,5 +413,84 @@ describe('Consignment records: taken back, closed and late (e2e)', () => {
     const past = await moveDay(w, record.id, dayFrom(w.today, -1)).expect(400);
     expect(message(past)).toBe(said('en', 'loans.dayPast'));
     expect((await read(w, record.id)).dayMoves).toHaveLength(1);
+  });
+
+  it('moves its next report due at a report, in the same save, kept as a move at that report with its sale and left out of the moved count; a day before today refused by Move the day’s check, nothing written; the day it has, or a report that closes it, moves none; the void leaves the day where it is; the audit row carries the day from and to (CS8a)', async () => {
+    const w = await world();
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '10' }]);
+    const twoDaysAgo = dayFrom(w.today, -2);
+    await setDay(record.id, twoDaysAgo);
+    expect((await read(w, record.id)).daysLate).toBe(2);
+    const sales = () =>
+      db
+        .select({ id: lentRecordSales.id })
+        .from(lentRecordSales)
+        .where(eq(lentRecordSales.lentRecordId, record.id));
+
+    // A day before today, by Move the day's own check: nothing written.
+    const past = await report(w, record, '2', dayFrom(w.today, -1)).expect(400);
+    expect(message(past)).toBe(said('en', 'loans.dayPast'));
+    expect(await sales()).toEqual([]);
+    expect(await books(w)).toEqual(['20.0000', '110.00']);
+
+    // The day it has: no move and no error, though that day is past.
+    await report(w, record, '2', twoDaysAgo).expect(201);
+    expect(await read(w, record.id)).toMatchObject({
+      expectedBack: twoDaysAgo,
+      daysLate: 2,
+      dayMoves: [],
+    });
+
+    // A new day moves in the report's save: late no more.
+    const newDay = dayFrom(w.today, 30);
+    const moving = body<{ reportedSale: Reported }>(
+      await report(w, record, '2', newDay).expect(201),
+    ).reportedSale;
+    const moved = await read(w, record.id);
+    expect(moved).toMatchObject({ expectedBack: newDay, daysLate: null });
+    expect(moved.dayMoves).toEqual([
+      expect.objectContaining({
+        fromDay: twoDaysAgo,
+        toDay: newDay,
+        reason: null,
+        sale: { orderId: moving.orderId, orderNumber: moving.orderNumber },
+      }),
+    ]);
+
+    // Report sold's audit row carries the day from and to.
+    const rows = await db
+      .select({ payload: auditLog.payload })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.organizationId, w.org.organizationId),
+          eq(auditLog.action, 'lent_record.sold_reported'),
+        ),
+      )
+      .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
+    expect(
+      rows.map(
+        (row) => (row.payload as { expectedBack?: unknown }).expectedBack,
+      ),
+    ).toEqual([undefined, { from: twoDaysAgo, to: newDay }]);
+
+    // Its void leaves the day where it is; History keeps the move.
+    await w.org.agent.delete(`/v1/invoices/${moving.invoiceId}`).expect(204);
+    await w.org.agent
+      .post(`/v1/orders/${moving.orderId}/shipments/${moving.shipmentId}/void`)
+      .send({ reason: 'The store counted wrong' })
+      .expect(204);
+    const voided = await read(w, record.id);
+    expect(voided.expectedBack).toBe(newDay);
+    expect(voided.dayMoves).toEqual(moved.dayMoves);
+
+    // A report that closes the record moves no day: none is due.
+    const closing = body<{ reportedSale: Reported }>(
+      await report(w, record, '8', dayFrom(w.today, 40)).expect(201),
+    ).reportedSale;
+    expect(closing.recordClosed).toBe(true);
+    const closed = await read(w, record.id);
+    expect(closed).toMatchObject({ status: 'closed', expectedBack: newDay });
+    expect(closed.dayMoves).toHaveLength(1);
   });
 });

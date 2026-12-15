@@ -455,6 +455,7 @@ export {
   type LentRecordClosePile,
   type LentRecordCounts,
   type LentRecordDayMove,
+  type LentRecordDayMoveSale,
   type LentRecordDetail,
   type LentRecordDocumentsControllerPdfV1Data,
   type LentRecordDocumentsControllerPdfV1Response,

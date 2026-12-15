@@ -1480,6 +1480,7 @@
   "loans.history.handedOver": "{received, select, none {已交出} other {已交出，接收人 {received}}} · {name}",
   "loans.history.lostOrDamaged": "在我方丢失或损坏，{what}：“{happened}”；已于 {told} 告知物主 · {name}",
   "loans.history.moved": "预计取回日从 {from} 改为 {to}：“{reason}” · {name}",
+  "loans.history.movedAtReport": "下次对账日由 {from} 改为 {to}，登记售出 {sale} 时 · {name}",
   "loans.history.pile": "{what} {quantity}，{condition, select, damaged {损坏} other {完好}}",
   "loans.history.raised": "开单 · {name}",
   "loans.history.recorded": "登记 · {name}",

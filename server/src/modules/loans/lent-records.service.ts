@@ -1347,7 +1347,8 @@ async function undoneHandOversOf(
 
 /**
  * Each Move the day… on the record, the last first (R6, E8): its History,
- * with why, which the audit payload never carries (ADR-018).
+ * with why, which the audit payload never carries (ADR-018); a move made
+ * at a report with its sale in place of why (CS8a).
  */
 async function dayMovesOf(
   tx: Transaction,
@@ -1358,14 +1359,23 @@ async function dayMovesOf(
   const { rows } = await tx.execute<{
     from_day: string;
     to_day: string;
-    reason: string;
+    reason: string | null;
+    order_id: string | null;
+    order_number: string | null;
     moved_by_name: string;
     created_at: Date;
   }>(sql`
     select dm.from_day::text as from_day, dm.to_day::text as to_day,
-      dm.reason, u.name as moved_by_name, dm.created_at
+      dm.reason, s.order_id, o.number as order_number,
+      u.name as moved_by_name, dm.created_at
     from lent_record_day_moves dm
     join users u on u.id = dm.moved_by
+    left join lent_record_sales s
+      on s.id = dm.sale_id
+      and s.organization_id = ${org}
+    left join orders o
+      on o.id = s.order_id
+      and o.organization_id = ${org}
     where dm.organization_id = ${org}
       and dm.lent_record_id = ${lentRecordId}::uuid
     order by dm.id desc
@@ -1374,6 +1384,10 @@ async function dayMovesOf(
     fromDay: row.from_day,
     toDay: row.to_day,
     reason: row.reason,
+    sale:
+      row.order_id && row.order_number
+        ? { orderId: row.order_id, orderNumber: row.order_number }
+        : null,
     movedByName: row.moved_by_name,
     movedAt: new Date(row.created_at),
   }));

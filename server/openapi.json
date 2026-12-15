@@ -31764,6 +31764,21 @@
           "undoReason"
         ]
       },
+      "LentRecordDayMoveSale": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "orderNumber"
+        ]
+      },
       "LentRecordDayMove": {
         "type": "object",
         "properties": {
@@ -31774,7 +31789,20 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LentRecordDayMoveSale"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "movedByName": {
             "type": "string"
@@ -31788,6 +31816,7 @@
           "fromDay",
           "toDay",
           "reason",
+          "sale",
           "movedByName",
           "movedAt"
         ]
@@ -33108,6 +33137,9 @@
             "maxLength": 100
           },
           "soldThrough": {
+            "type": "string"
+          },
+          "expectedBack": {
             "type": "string"
           },
           "lines": {

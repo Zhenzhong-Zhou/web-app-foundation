@@ -162,6 +162,9 @@ export class LentRecordListService {
                 select count(*)::int from lent_record_day_moves dm
                 where dm.organization_id = ${org}
                   and dm.lent_record_id = r.id
+                  -- Moved by hand: a move at a report is the store's
+                  -- next report, not the day slipping (CS8a).
+                  and dm.sale_id is null
               ) as day_moves,
               (
                 select count(*)::int from lent_record_lines l

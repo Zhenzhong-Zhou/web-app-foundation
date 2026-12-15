@@ -43,6 +43,7 @@ import type {
 } from './dto/report-sold-response.dto';
 import { type Locked, lockRecord } from './hand-over.service';
 import { NO_SUCH_RECORD } from './lent-records.service';
+import { assertMovable, moveDayWithin } from './move-day.service';
 import { recordLots } from './record-lots';
 import {
   linesOf,
@@ -256,7 +257,8 @@ export class ReportSoldService {
    * store or lots not adding up to the line's quantity (400, at its line);
    * more than is still with the store, of a line or of a lot, saying how
    * many are (409, at its line); and whatever the draft refuses, in the
-   * invoice's words.
+   * invoice's words. A next report due sent moves the record's day in the
+   * same save (CS8a): a day before today refused, by Move the day's check.
    */
   async report(
     lentRecordId: string,
@@ -272,6 +274,16 @@ export class ReportSoldService {
       if (row.kind !== 'consignment') throw notConsignment(row);
       if (row.status !== 'lent') throw notOnConsignment(row);
       const store = row.partnerId!;
+
+      // The next report due, where the report moves it (CS8a), held to
+      // Move the day's own check; the day it already has is no move and
+      // no error.
+      const newDay =
+        input.expectedBack !== undefined &&
+        input.expectedBack !== row.expectedBack
+          ? input.expectedBack
+          : null;
+      if (newDay) await assertMovable(tx, organizationId, row, newDay);
 
       const lines = await linesOf(tx, organizationId, row.id);
       const sold = heldToLines(row, lines, input.lines);
@@ -388,6 +400,21 @@ export class ReportSoldService {
       const closed = await nothingWithThem(tx, organizationId, row.id);
       if (closed) await setStatus(tx, organizationId, row.id, 'closed');
 
+      // The day moves in this save, kept as a move at this report (CS8a);
+      // a record the report closed has no next report, so its day stays.
+      const dayMoved =
+        newDay && !closed ? { from: row.expectedBack, to: newDay } : null;
+      if (dayMoved) {
+        await moveDayWithin(
+          tx,
+          organizationId,
+          row,
+          dayMoved.to,
+          { saleId: sale.id },
+          actorId,
+        );
+      }
+
       await keepCodeFacts(tx, organizationId, codes);
 
       // Its draft invoice, by the code that drafts one from any shipment
@@ -409,6 +436,7 @@ export class ReportSoldService {
         row,
         sold,
         closed,
+        dayMoved,
         reported: {
           orderId: order.id,
           orderNumber: order.number,
@@ -433,6 +461,7 @@ export class ReportSoldService {
         (one) => `${one.line.sku} ${readableQuantity(one.quantity)}`,
       ),
       ...(done.closed ? { closed: true } : {}),
+      ...(done.dayMoved ? { expectedBack: done.dayMoved } : {}),
     });
     this.logger.log(
       `Consignment record ${done.row.number} reported sold as ${done.reported.orderId}, its draft invoice ${done.reported.invoiceId ?? 'still to make'}`,

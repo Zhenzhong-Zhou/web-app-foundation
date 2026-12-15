@@ -4710,10 +4710,16 @@ export type LentRecordUndoneClose = {
   undoReason: string;
 };
 
+export type LentRecordDayMoveSale = {
+  orderId: string;
+  orderNumber: string;
+};
+
 export type LentRecordDayMove = {
   fromDay: string;
   toDay: string;
-  reason: string;
+  reason: string | null;
+  sale: LentRecordDayMoveSale | null;
   movedByName: string;
   movedAt: string;
 };
@@ -5018,6 +5024,7 @@ export type ReportSoldLineDto = {
 export type ReportSoldDto = {
   reportNumber?: string;
   soldThrough: string;
+  expectedBack?: string;
   lines: Array<ReportSoldLineDto>;
 };
 

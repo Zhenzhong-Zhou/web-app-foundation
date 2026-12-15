@@ -685,7 +685,11 @@ function Fields({
           <>
             {formatDay(record.expectedBack)}
             <LateChip days={record.daysLate} />
-            <Moved times={record.dayMoves.length} />
+            {/* Moved by hand: a move at a report is the store's next
+                report, not the day slipping, as the list counts (CS8a). */}
+            <Moved
+              times={record.dayMoves.filter((move) => !move.sale).length}
+            />
           </>
         }
       />
@@ -1095,19 +1099,42 @@ function History({ record }: { record: LentRecordDetail }) {
     entries.push({
       key: `move-${index}`,
       at: move.movedAt,
-      text: intl.formatMessage(
-        {
-          id: 'loans.history.moved',
-          defaultMessage:
-            'Expected back moved from {from} to {to}: “{reason}” · {name}',
-        },
-        {
-          from: formatDay(move.fromDay),
-          to: formatDay(move.toDay),
-          reason: move.reason,
-          name: move.movedByName,
-        },
-      ),
+      // A move made at a report names its sale, a link, in place of why
+      // (CS8a), worded here in the reader's language.
+      text: move.sale
+        ? intl.formatMessage(
+            {
+              id: 'loans.history.movedAtReport',
+              defaultMessage:
+                'Next report due moved from {from} to {to}, at report {sale} · {name}',
+            },
+            {
+              from: formatDay(move.fromDay),
+              to: formatDay(move.toDay),
+              sale: (
+                <Link
+                  component={RouterLink}
+                  to={`/orders/${move.sale.orderId}`}
+                >
+                  {move.sale.orderNumber}
+                </Link>
+              ),
+              name: move.movedByName,
+            },
+          )
+        : intl.formatMessage(
+            {
+              id: 'loans.history.moved',
+              defaultMessage:
+                'Expected back moved from {from} to {to}: “{reason}” · {name}',
+            },
+            {
+              from: formatDay(move.fromDay),
+              to: formatDay(move.toDay),
+              reason: move.reason,
+              name: move.movedByName,
+            },
+          ),
     }),
   );
   const tookBack = (takeBack: LentRecordTakeBack) =>

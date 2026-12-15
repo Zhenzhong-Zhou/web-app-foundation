@@ -123,6 +123,7 @@ const LENT: LentRecordDetail = {
       fromDay: '2026-11-30',
       toDay: '2026-12-06',
       reason: 'The show runs two more days',
+      sale: null,
       movedByName: 'Anika Sharma',
       movedAt: '2026-11-29T18:00:00.000Z',
     },
@@ -268,6 +269,39 @@ describe('LentRecordPage', () => {
       ),
       expect.stringContaining('Raised · Anika Sharma'),
     ]);
+  });
+
+  it('words a day moved at a report in History with its sale a link, and counts it not as moved (CS8a)', async () => {
+    renderPage(
+      {
+        ...LENT,
+        dayMoves: [
+          {
+            fromDay: '2026-12-06',
+            toDay: '2026-12-20',
+            reason: null,
+            sale: { orderId: 'order-31', orderNumber: 'SO-000031' },
+            movedByName: 'Daniel Okafor',
+            movedAt: '2026-12-09T18:00:00.000Z',
+          },
+          ...LENT.dayMoves,
+        ],
+      },
+      ['stock.view', 'stock.move'],
+    );
+
+    await screen.findByRole('heading', { name: 'LN-000012' });
+    expect(screen.getByText('moved once')).toBeVisible();
+    const history = within(screen.getByRole('region', { name: 'History' }));
+    const line = history
+      .getAllByRole('listitem')
+      .find((entry) => entry.textContent?.includes('Next report due moved'));
+    expect(line).toHaveTextContent(
+      'Next report due moved from Dec 6, 2026 to Dec 20, 2026, at report SO-000031 · Daniel Okafor',
+    );
+    expect(
+      within(line!).getByRole('link', { name: 'SO-000031' }),
+    ).toHaveAttribute('href', '/orders/order-31');
   });
 
   it('keeps in History a hand-over, a take-back and a close undone, each greyed with “undone” after it, its undo a line of its own with what, why and who (S29a)', async () => {
