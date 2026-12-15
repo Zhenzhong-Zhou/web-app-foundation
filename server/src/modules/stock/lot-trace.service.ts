@@ -14,6 +14,7 @@ import { requestTimeZone } from '../../database/tenant-context';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t, translate } from '../../i18n/translate';
 import { recordLots } from '../loans/record-lots';
+import { isHolderPlaceOf } from '../locations/holder-places';
 import type { LotLentOn, LotSourceKind } from './dto/lot-trace-response.dto';
 import { codeThen } from './former-codes';
 import { itemName, namesIn } from './item-name';
@@ -915,8 +916,7 @@ async function lentOnOf(
       on p.id = r.partner_id and p.organization_id = ${org}
     join locations hp
       on hp.organization_id = ${org}
-      and (case when r.partner_id is null then hp.holder = 'own_people'
-        else hp.holder = 'partner' and hp.partner_id = r.partner_id end)
+      and ${isHolderPlaceOf(sql`hp`, sql`r.partner_id`)}
     cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
     where r.organization_id = ${org}
       and r.status = 'lent'

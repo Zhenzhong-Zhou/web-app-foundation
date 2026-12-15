@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import type { Transaction } from '../../database/database.module';
+import { isHolderPlaceOf } from '../locations/holder-places';
 import type { PileLentOn } from '../stock/dto/lot-trace-response.dto';
 import { recordLots } from './record-lots';
 
@@ -52,14 +53,12 @@ export async function lentOnPlaces(
     join lent_records r
       on r.organization_id = ${org}
       and r.status = 'lent'
-      and r.partner_id is not distinct from hp.partner_id
+      and ${isHolderPlaceOf(sql`hp`, sql`r.partner_id`)}
     left join partners p
       on p.id = r.partner_id and p.organization_id = ${org}
     cross join lateral (${recordLots(organizationId, sql`r.id`)}) x
     where hp.organization_id = ${org}
       and hp.holder is not null
-      and hp.holder = case when r.partner_id is null
-        then 'own_people' else 'partner' end
       and hp.id in (${sql.join(
         ids.map((id) => sql`${id}::uuid`),
         sql`, `,

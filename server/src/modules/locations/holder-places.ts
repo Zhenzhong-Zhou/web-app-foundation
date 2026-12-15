@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
 
 import {
   type LocationHolder,
@@ -104,6 +104,20 @@ export async function holderPlace(
   }
 
   return place.id;
+}
+
+/**
+ * Whether `place`, a query's alias for `locations`, is the place that
+ * stands for the holder `partnerId` names: that partner's, or our own
+ * people's when it is null, as `holderPlace` makes it. The one join from
+ * a lent record to its holder's place (#874's 48), so the walk of every
+ * record, a pile's records and a lot's trace find the same place; the
+ * partial unique indexes give each holder one.
+ */
+export function isHolderPlaceOf(place: SQL, partnerId: SQL): SQL {
+  return sql`(${place}.holder = case when ${partnerId} is null
+      then 'own_people' else 'partner' end
+    and ${place}.partner_id is not distinct from ${partnerId})`;
 }
 
 /**

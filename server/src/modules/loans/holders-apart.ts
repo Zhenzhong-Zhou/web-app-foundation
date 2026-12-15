@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 
+import { isHolderPlaceOf } from '../locations/holder-places';
 import { recordLots } from './record-lots';
 
 /**
@@ -29,9 +30,7 @@ export function holdersApart(organizationId: string): SQL {
         and r.organization_id = ${org}
       join locations loc
         on loc.organization_id = ${org}
-        and loc.holder = case when r.partner_id is null
-          then 'own_people' else 'partner' end
-        and loc.partner_id is not distinct from r.partner_id
+        and ${isHolderPlaceOf(sql`loc`, sql`r.partner_id`)}
       union all
       select sl.location_id, sl.variant_id, sl.lot_id,
         0::numeric as said, sl.quantity as there
