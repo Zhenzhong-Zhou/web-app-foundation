@@ -351,3 +351,41 @@ amendment writes down what holds today.
   December. The copy by its folder, not by the day, is #869's part 3.
 - **Wrangler is pinned** where the runbook uses it, at a version at
   least 7 days old on the day, as the repository's packages are.
+
+## Amendment (December 2026) — the first restore by hand, and the key's copies (#869)
+
+On 15 December 2026 a restore was practised on a Mac, the first outside
+Actions. It passed: the newest backup restored in 1 second, about a minute
+from the download to the last count, and four counts matched the live site
+as of the backup's time. What it met is in [#869]'s comment of that day;
+what holds since:
+
+- **The key's copies were never tried, and one was wrong.** The file kept
+  on the Mac since setup opened no backup; only GitHub's secret did, and a
+  secret cannot be read back. This is the gap the amendment above named,
+  "the key's two other copies". Since 15 December one pair is in the file,
+  both secrets and the password manager, and each copy has opened a
+  backup. Backups made before 16:26 UTC that day were locked to a key of
+  which no copy remains, and cannot be opened; they held made-up data
+  only. The runbook now writes the public key down, so a copy can be
+  checked without a backup, and changes a key in an order that proves the
+  new one before the old is given up.
+- **The key stays classic for now.** `age` 1.4.0, of 1 December 2026,
+  makes post-quantum pairs by default, warns on every use of a classic
+  key, and says later versions will refuse to lock to one. The workflows
+  install Ubuntu's `age`, which cannot lock to a post-quantum key: a
+  backup with one failed that day. So the pair is made with
+  `age-keygen -pq=false` until the workflows install an `age` of 1.3 or
+  newer; the move is tracked in #869. The runners are pinned to
+  `ubuntu-24.04`, so their `age` does not change by itself.
+- **The restore's tools match the server's major.** A `pg_restore` newer
+  than the server it restores into can send a setting that server does
+  not know. On a Mac that is `postgresql@18`, not `libpq`, which follows
+  the newest major. `scripts/lib-backup.sh` still accepts 18 or newer;
+  holding the restore to its target's major, and a check that every place
+  naming the major agrees, are #869's.
+- **A restore by hand reads the bucket with a token made for it:**
+  *Object Read only*, the backups bucket alone, one day, deleted after.
+  The drill's login lives only in GitHub's secrets.
+
+[#869]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/869

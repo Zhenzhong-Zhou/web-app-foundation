@@ -49,12 +49,34 @@ On your Mac:
 
 ```bash
 brew install age
-age-keygen -o ~/foundation-backup-key.txt
+age-keygen -pq=false -o ~/foundation-backup-key.txt
 ```
 
+- **A classic key, for now.** `age` 1.4.0 and newer make a post-quantum
+  pair unless told `-pq=false`, and the workflows install Ubuntu's `age`,
+  which cannot lock to one: a backup to such a key fails with
+  "age-plugin-pq not found" (15 December 2026). An `age` before 1.3.0
+  does not know the flag: leave it out there, since it makes only the
+  classic kind. The move to a post-quantum key, once the workflows
+  install an `age` of 1.3 or newer, is tracked in [#869].
 - Copy the whole file into your password manager as a secure note, and
-  print one copy. Losing both means every backup is unreadable.
+  print one copy. GitHub's secret can never be read back, so these are the
+  only copies a person can use; losing them all means every backup is
+  unreadable.
 - The line `# public key: age1…` is the public key. It can only lock.
+  Write it in "The key in use", below.
+- **Try every copy on a backup the day it is made** (section 3). On 15
+  December 2026 the file kept since setup was found never to have been
+  the key the backups were locked to: only GitHub's secret opened them.
+
+### The key in use
+
+| Since            | Public key                                                       |
+|------------------|------------------------------------------------------------------|
+| 15 December 2026 | `age1rj8lha0p2g05krnltfy4jhytsxvyygt2uds3nhw5ktdjmjmek44qaet8ss` |
+
+A copy of the private key is the right one when `age-keygen -y <copy>`
+prints this line. It is not a secret.
 
 ### GitHub secrets
 
@@ -68,8 +90,9 @@ secret:
 | `BACKUP_AGE_IDENTITY`  | The private key: the line starting `AGE-SECRET-KEY-1` |
 
 For `s3`, also `BACKUP_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`
-(empty for AWS), the write-only login `BACKUP_S3_ACCESS_KEY_ID` and
-`BACKUP_S3_SECRET_ACCESS_KEY`, and the read-only login the drill uses,
+(empty for AWS), the backup job's login `BACKUP_S3_ACCESS_KEY_ID` and
+`BACKUP_S3_SECRET_ACCESS_KEY` (Object Read & Write: R2 has no write-only
+key, ADR-053), and the read-only login the drill uses,
 `BACKUP_S3_READ_ACCESS_KEY_ID` and `BACKUP_S3_READ_SECRET_ACCESS_KEY`. Then
 Settings → Variables: `BACKUP_DESTINATION` = `s3`.
 
@@ -102,10 +125,13 @@ how to read them.
 Actions → **Backup** → Run workflow. Green, and with `artifact`, the run
 lists `backup-production-<time>`.
 
-From a Mac instead (needs `brew install libpq && brew link --force libpq`
-for the version 18 tools):
+From a Mac instead, with the server's own major of the Postgres tools,
+first on `PATH` for the shell (`libpq` follows the newest major: 19 on 15
+December 2026):
 
 ```bash
+brew install postgresql@18
+export PATH="$(brew --prefix postgresql@18)/bin:$PATH"
 read -s "BACKUP_DATABASE_URL?Paste the External URL once, then Enter: "; echo
 export BACKUP_DATABASE_URL
 export BACKUP_AGE_RECIPIENT=$(age-keygen -y ~/foundation-backup-key.txt)
@@ -114,26 +140,67 @@ BACKUP_DIR=~/foundation-backups scripts/backup.sh
 
 ## 3. Practise a restore on your Mac
 
-Into the local Docker database, never production:
+Into the local Docker database, never production. About 10 minutes
+the first time; the restore itself took 1 second on 15 December 2026.
+
+**What it needs:**
+
+- The Postgres tools of the server's major, as in section 2: `brew
+  install postgresql@18`. A `pg_restore` newer than the server it
+  restores into can send a setting that server does not know, and
+  `restore.sh` stops on the first error.
+- `brew install age awscli`.
+- A copy of the private key: the file, or the password manager's note
+  saved to a file only you can read.
+- **A read-only login made for this restore.** The drill's lives only in
+  GitHub's secrets, which never show it again. In Cloudflare: R2 →
+  Manage API tokens → Create Account API token: *Object Read only*, the
+  `waf-backups` bucket alone, a TTL of one day. Copy its Access Key ID
+  and Secret Access Key, shown once, and delete the token afterwards.
+- The bucket's endpoint: R2 → `waf-backups` → Settings → S3 API, the
+  address **without** `/waf-backups` at its end.
 
 ```bash
+export PATH="$(brew --prefix postgresql@18)/bin:$PATH"
 docker compose up -d postgres
 docker compose exec postgres createdb -U app foundation_restore
 
-BACKUP_DIR=~/foundation-backups scripts/backup-latest.sh --download /tmp/drill
+read -r "BACKUP_S3_ACCESS_KEY_ID?The day's read-only key id: "
+read -rs "BACKUP_S3_SECRET_ACCESS_KEY?Its secret: "; echo
+export BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY
+BACKUP_DESTINATION=s3 BACKUP_BUCKET=waf-backups BACKUP_S3_REGION=auto \
+  BACKUP_S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com \
+  scripts/backup-latest.sh --download /tmp/drill
 BACKUP_AGE_IDENTITY_FILE=~/foundation-backup-key.txt \
   scripts/restore.sh /tmp/drill/<name>.dump.age \
   "postgresql://app:<local password>@localhost:5432/foundation_restore"
 
 docker compose exec postgres dropdb -U app foundation_restore
+rm -rf /tmp/drill
 ```
 
-To practise with a backup kept as an artifact, download it from the
-Backup run's page and unzip it; the `.sha256` comes with it.
+The local password is `POSTGRES_PASSWORD` in `.env`, `change_me_locally`
+when unset. A key that is not the backups' fails at the restore with
+"no identity matched any of the recipients": compare its public half with
+"The key in use". For a backup taken on this Mac, drop the `s3` settings:
+`BACKUP_DIR=~/foundation-backups scripts/backup-latest.sh --download
+/tmp/drill`. To practise with a backup kept as an artifact, download it
+from the Backup run's page and unzip it; the `.sha256` comes with it.
 
 `restore.sh` checks the file's checksum, refuses a database that already has
 tables, stops on the first error, then checks that organizations came back
-and that the migrations match the code.
+and that the migrations match the code. A script that also compares four
+counts with the live site as of the backup's time, and times the whole,
+is [#869]'s.
+
+### The log of restores by hand
+
+The monthly drill's runs are its log. A restore by hand gets a row here,
+in the same pull request as whatever it found:
+
+| Date             | Where | Backup                                 | Its age      | Download to last count | Result                                             |
+|------------------|-------|----------------------------------------|--------------|------------------------|----------------------------------------------------|
+| 15 December 2026 | Mac   | `production-20261215T162626Z.dump.age` | about 1 hour | about 1 minute         | Four counts matched the live site as of the backup |
 
 ## 4. The three kinds of restore
 
@@ -227,9 +294,18 @@ work since the backup.
 
 - **Database URL or password:** change the password at the host, then update
   `BACKUP_DATABASE_URL` and the server's `DATABASE_URL`.
-- **Private key:** make a new key pair, update `BACKUP_AGE_RECIPIENT` and
-  `BACKUP_AGE_IDENTITY`, take a backup now, and keep the old key until every
-  backup made with it has expired.
+- **Private key:** in this order, so a key that works is never lost
+  before its successor is proved:
+  1. Make a new key pair (section 1), its copies saved, and write its
+     public key in "The key in use".
+  2. Set `BACKUP_AGE_RECIPIENT` to the new public key, and take a backup
+     by hand (section 2).
+  3. Restore that backup on a Mac with the new file (section 3).
+  4. Only then set `BACKUP_AGE_IDENTITY` from the new file, and run the
+     drill by hand.
+  5. Keep the old key's file until every backup made with it has
+     expired: GitHub's secret cannot be read back, so a file is the only
+     copy that can open them.
 - **Bucket login:** delete the access key at the provider and make another.
 - **A files token:** roll it in R2 → Manage API tokens, then update where it
   lives: the server's `FILES_S3_*` for `waf-files-app`, GitHub's
@@ -305,3 +381,5 @@ Each alarm reaches one person: GitHub's email goes to whoever last changed
 the workflow file, the outside monitor's (healthchecks.io) to its own
 account's address. Both are
 named again when the repository or the accounts change hands.
+
+[#869]: https://github.com/Zhenzhong-Zhou/web-app-foundation/issues/869

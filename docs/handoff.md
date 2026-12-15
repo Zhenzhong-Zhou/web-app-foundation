@@ -48,6 +48,20 @@ On 13 December 2026:
   **Left:** its merge, and after it the planning skill packed from
   `main` and uploaded. **Next:** the fix runs ([#730], [#870], [#887],
   then [#893]), then branch 4.
+- **The first restore by hand** ([#869]), with
+  [ADR-053's amendment](adr/0053-backups.md) and
+  [the restore runbook](runbooks/restore.md#3-practise-a-restore-on-your-mac):
+  docs only, on `docs-869-restore-by-hand`, from `main` at 336dcb14. On
+  15 December a restore on a Mac passed, about a minute from the download
+  to the last count. It found the key file kept since setup was not the
+  backups' key; one pair is now in the file, both secrets and the password
+  manager, each copy tried, its public key written in the runbook. The
+  runbook now makes a classic key with `-pq=false` (`age` 1.4.0 makes
+  post-quantum ones, which the workflows' `age` cannot use), takes the
+  Postgres tools from `postgresql@18`, makes a one-day read-only token for
+  a restore by hand, logs each one, and changes a key in a proved order.
+  **Left:** its merge; [#869]'s parts, now with the restore script, the
+  version check and the post-quantum key.
 - **The backups' bucket rules, read by command** ([#869]), with
   [ADR-053's amendment](adr/0053-backups.md) and
   [the restore runbook](runbooks/restore.md#7-reading-the-buckets-rules):
