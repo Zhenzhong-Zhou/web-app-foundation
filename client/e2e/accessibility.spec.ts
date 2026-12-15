@@ -429,7 +429,14 @@ const SCREENS: Screen[] = [
       const panel = page.getByRole('region', { name: 'Customise Home' });
       const tiles = shownCards(panel);
       await expect(tiles.first()).toHaveAccessibleName('To ship');
-      await tiles.first().getByRole('button', { name: 'Hide' }).focus();
+      // The panel focuses its heading as it mounts; on a slow runner that
+      // comes after a focus on Hide and takes it back (#560).
+      await expect(
+        panel.getByRole('heading', { name: 'Customise Home' }),
+      ).toBeFocused();
+      const hide = tiles.first().getByRole('button', { name: 'Hide' });
+      await hide.focus();
+      await expect(hide).toBeFocused();
       await page.keyboard.press('Tab');
       const handle = panel.getByRole('button', {
         name: 'Drag To receive',
