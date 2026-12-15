@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-02
 areas: [orders, stock, documents]
 amends: [ADR-032, ADR-039, ADR-041, ADR-052, ADR-054, ADR-071]
-amended-by: [ADR-098]
+amended-by: [ADR-098, ADR-099]
 ---
 
 # ADR-097 — Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf (amends ADR-032, ADR-039, ADR-041, ADR-052, ADR-054, ADR-071)
@@ -697,3 +697,15 @@ expired lot's refusal tells a person to do, since no screen did it
 (review 46). ADR-098 builds that screen, so the refusals at Ship, at
 Release and for a lot chosen by hand, and the item's Where it stands,
 offer it again beside the write-off, as a link to the lot's page.
+
+## Amendment (December 2026) — a sale reported from a store asks for no pick list (ADR-099)
+
+An organization may choose that Ship needs a pick list. A sale that
+ADR-099's Report sold makes is shipped by that save, out of a store's
+place, where nothing is picked from a shelf of the organization's own:
+it asks for no pick list, whatever the choice. A lot that has expired
+is recorded as sold there all the same, under one amber line, since
+the store sold it; Ship's own rule, that picking never takes an
+expired lot, is unchanged for every other sale. For a consignment
+record, Hand over leaves a lot out by the customer's minimum days
+left, the test this ADR gave Ship.

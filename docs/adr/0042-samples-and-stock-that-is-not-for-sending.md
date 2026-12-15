@@ -75,3 +75,11 @@ existing `return` reason.
   a place not available.
 - **"Anything not in inventory stays out of it" holds for borrowed
   goods:** ADR-099 records them outside stock.
+
+## Amendment (December 2026) — a second exception for a place not available: a sale reported from a store (ADR-099)
+
+ADR-099's amendment for consignment lets one more thing leave a
+holder's place, which is never available: the shipment of a sale
+reported sold from a consignment record, out of that record's own
+place and lots. Every other shipment, sample and move still refuses
+such a place, by one guard in the shared place checks.

@@ -637,3 +637,15 @@ signing block for Given back by and Received by. Once anything is
 given back, Given back and Still with us stand beside each line, so
 the paper is also the owner's statement. It has no prices, since the
 goods were never the organization's.
+
+## Amendment (December 2026) — an eleventh document, Goods on consignment (ADR-099)
+
+ADR-099's amendment for consignment adds the paper that travels with
+goods sent to a store. It is the Goods on loan paper with one line
+changed: the goods remain the organization's property until sold.
+Before hand-over it lists items; after, their lots; and once anything
+is sold or back it gives Handed over, Sold, Back and Still with you
+beside each line, as of the day it is printed, with a third signing
+line for the store to confirm the figures, so the paper is also the
+store's statement. It has no prices and prints in the holder's
+document languages.

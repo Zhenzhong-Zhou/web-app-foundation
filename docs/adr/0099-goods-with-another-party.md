@@ -2,10 +2,10 @@
 status: accepted
 date: 2026-12-09
 areas: [loans, locations, partners, stock]
-amends: [ADR-027, ADR-030, ADR-042, ADR-071, ADR-073, ADR-091, ADR-093]
+amends: [ADR-027, ADR-030, ADR-042, ADR-046, ADR-071, ADR-073, ADR-091, ADR-093, ADR-097]
 ---
 
-# ADR-099 — Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock (amends ADR-027, ADR-030, ADR-042, ADR-071, ADR-073, ADR-091, ADR-093)
+# ADR-099 — Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock (amends ADR-027, ADR-030, ADR-042, ADR-046, ADR-071, ADR-073, ADR-091, ADR-093, ADR-097)
 
 ## Context
 
@@ -1130,3 +1130,431 @@ package needed newer ranges of its siblings than the lock held, one
 install took `--before` at the day's cutoff, the ranges put back
 after, and each moved version's day was read: none was under 7 days
 old.
+
+## Amendment (December 2026) — consignment out, its second branch
+
+Goods at a retail store, the organization's own until the store
+reports them sold, have no record. A lent record carries them to the
+store's place and back, and has no way to say that some were sold
+there: its N1 left that to this branch. This amendment decides
+consignment out on the model above, as the decision "branch 4,
+consignment, on the same model" promised, and is the first commit of
+`adr-099-consignment`, from `main` at 4842c1c4, with the handoff.
+
+The maintainer confirmed the requirements on 15 December 2026, before
+drafting, and chose each decision as recommended: CQ1a to CQ6a at the
+playback; CD1a and CD3a, the improvements CE1 to CE14 from two passes
+against what production systems do; CD2a, the riders; and CD4a to
+CD7a, the words and the boards. This branch's letters are CQ, CD, CE
+and, for a choice made while building, CS: none that #883 or #885
+used.
+
+### Requirements, as confirmed
+
+Each names its step in the brief, and the as-built marks each met,
+changed or deferred.
+
+| R | What | Done when | Step |
+| --- | --- | --- | --- |
+| R1 | Goods on consignment sit at the store's place, the one this ADR makes for a partner, and stay the organization's own: On hand, in Stock value at the same cost, never usable | A server test: after a hand-over On hand and Stock value are unchanged to the cent, Usable lower by the quantity. The test that walks every record holds the stock at each holder's place to what its records, of both kinds, say is still with them | 6, 7 |
+| R2 | A consignment record is raised for a partner, always: items and quantities, a contact, their reference, a note and its day, the next report due (CQ4a, CE2). Nothing moves; it can be edited or cancelled; it has a number from a series of its own (CD6a) | Server tests raise, edit and cancel one; no partner, a retired partner, an item twice and a day already past are refused, each saying what to do | 6 |
+| R3 | Hand over is the lent record's, lots and shelves chosen then (CD5a), with one rule changed: a lot is left out by the store's minimum days left, as a sale's Ship leaves it out, not by the day (CE9). Undo hand-over while nothing is sold, back or closed | Hand over's tests pass for a consignment record; a lot with fewer days left than the store asks is by hand only | 6 |
+| R4 | Report sold: how many of each line the store sold, the store's report number and the day sold through (CE1). One save makes a confirmed sale at the prices given, proposed as New order proposes them (CQ3a), its shipment out of the store's place, the record's lots earliest expiry first or chosen by hand, and a draft invoice (CQ2a, CE11). An expired lot is recorded as sold all the same (CE4); the same report number twice is one amber line (CE10) | 10 handed over and 6 reported: the store's place holds 4, Stock value falls by 6 units' cost to the cent, the sale is confirmed and shipped whole, a draft invoice bills 6. More than is still with them is refused at its line. Every other shipment from a holder's place is still refused | 7, 8, 13 |
+| R5 | A wrong report is undone by voiding its shipment: the goods are at the store's place again and the record's figures are as before; refused while an invoice stands, as any void is | Tests in each order of a report, a late cost and the void: the pool ends where it would be had nothing been reported | 7 |
+| R6 | Returned after a sale: the customer return the application has, on the sale Report sold made, onto a shelf of the organization's own, credited by a credit note (CQ5a) | A browser test walks the return and its credit from a reported sale | 15 |
+| R7 | Take back in parts, Good or Damaged, and Close what will not come back are the lent record's. The record closes itself once handed over equals sold, back and closed together | 10 handed over, 6 sold, 3 back, 1 lost: Closed. Two saves sent at once, a report and a take-back, leave the figures right | 9 |
+| R8 | The day, and late after it: on the list, the record's page, Home's panel of what is late and, where built, the bell. Report sold offers to move the day forward, the change kept in History (CE2) | A test with a set clock: late the day after its day, not on it; a moved day clears it | 9, 10 |
+| R9 | The list's third tab, On consignment, each tab saying how many it holds: number, held by, sent on (CE12), handed over, sold, back, still with them, the day and its status, each figure with its unit; quick filters, search, the partner's chip, count and CSV; cards below 600 px. The record's page: its lines with Sold beside the lent record's figures, the sales reported, each linked with its invoice, and History | Each row of the interaction table is a browser test; the five states drawn where they differ | 10, 12, 15 |
+| R10 | A paper, Goods on consignment: the lent record's paper with one line changed, that the goods stay the organization's until sold. Printed again once anything is sold or back, it is the store's statement: handed over, sold, back and still with them, as of a day, with a line for the store to confirm (CE3). No prices | A document test of each field, before hand-over, after it, and as a statement | 11 |
+| R11 | It reads right everywhere its need arises: Stock's not-usable line, on consignment a part of its own; the Lot view; Where it stands; Movements, its export and the stock card; a lot's page and trace; Stock value; the partner's page and retiring a partner that holds goods; Locations; Reorder; Home's panel; the top bar's search and Recently opened; the Activity log; Numbering; roles; the sale's own page, Invoices and Returns; the organization's export and deletion | Each place is a row of the inventory step's list, with its test or its manual check | 4, 14 |
+| R12 | Help, the rules files of loans, orders and invoices, the manual checks, three languages, the demo and volume seeds, the timed reads, and a walkthrough journey for goods on consignment | The full verify passes; the reviews walk the journey | 16, 17, 18, 28 |
+| R13 | The docs: this amendment, five short ones beside it, the handoff, the glossary's words | The docs' verify passes; the index lists the two ADRs this amendment adds to `amends` | 1, 18 |
+| R14 | The riders that must ride (CD2a): one home for the guard on a holder's place, and one helper for a record's holder place (#874's 54 and 48); a lot's trace that counts the organization's own people apart, each such row with a key of its own (#881); the list's search reading the holder's reference, and a count on each tab (#873's 16 and 17); Help's line on stock held, in three languages (#878) | Each named in the pull request with the commit that did it | 5, 10, 14, 18 |
+| R15 | What may drop, built in this order after everything else, the last the first to drop: a return after a sale landing back at the store's place (CE6, CE13); Report sold for a store (CE7); Report sold on a lent record a partner holds (CQ6a); a Home tile, hidden until shown; the bell's notice when a record's day passes; then the riders that may drop, the lookup's close pass skipped on an exact match (#884, after #872), Locations' With others rows saying what each holder has (#873), and #874's 49 and 56 | Each is built whole or left whole; one left is marked deferred in the as-built, with its issue | 19 to 24 |
+
+- **Assumptions:**
+  - A1: no new module and no link in the rail, which is full: the
+    records live in `loans`, in a third tab of Lent and borrowed.
+  - A2: no new permission. Seeing is `stock.view`; raising, handing
+    over, taking back and moving the day are `stock.move`; closing is
+    `stock.adjust`. Report sold needs `stock.move` with `orders.create`
+    and `orders.ship`, since it raises and ships a sale; the draft
+    invoice is made only for whoever holds `invoices.create` (CE11).
+  - A3: no movement reason is added. A reported sale leaves as a
+    shipment that names its order, and the record is found through
+    the sale.
+  - A4: the migrations add only: a kind on a lent record, with the
+    checks that follow from it; a table that ties a reported sale to
+    its record's lines; and one number series, in the two tables that
+    name document types.
+  - A5: planned on 15 December, built on 16 and 17, its reviews and
+    merge on 18 December, the branch's last planned day.
+  - A6: one cloud review, after the fixes, of the fixes' range (S36a).
+  - A7: the brief's time guesses come from the summaries of #883 and
+    #885, kept on the maintainer's Mac.
+- **Not included:**
+  - N1: consignment in, a supplier's goods held and paid for when
+    sold.
+  - N2: payments, and a store's commission or fee.
+  - N3: a store reporting by itself, by a portal or a file.
+  - N4: goods moved from one store to another.
+  - N5: a hand-over in parts, and a pick list for it.
+  - N6: the count sheet at a store: branch 5.
+  - N7: reports, sell-through by store among them: Open decisions,
+    "Reports".
+  - N8: a simpler menu, December's row 8, where this tab moves under
+    Orders with the page it sits in.
+  - N9: a price agreed at the hand-over and printed (CQ3b).
+
+Checked before drafting, for the areas loans, stock, orders, invoices,
+partners, documents, numbering and home, on 15 December 2026, from
+`scripts/adr-check.mjs` (132 open issues, 83 with their text). The
+file was not read whole. Its 132 titles were, and so were 15 issues:
+seven older ones (#159, #164, #177, #713, #814, #820 and #832) and
+the eight nearest this branch (#872, #873, #874, #876, #878, #881,
+with #884 and #890). The rest was searched for this branch, this ADR
+and its subjects as a trigger, and for the files the branch changes.
+Read beside it: this ADR whole; the Deferred lines of
+ADR-026, ADR-045, ADR-046, ADR-071, ADR-073, ADR-097 and ADR-098; and
+Open decisions.
+
+- **Fired, and taken here:**
+  - this ADR's deferred "sold while lent, and consignment out";
+  - #874, whose trigger is this branch: its 48 and the guard of its
+    54 must ride, its 49 and 56 may drop; its 52, 53 and 66 are left,
+    since each extraction changes the proposal the generated test
+    referees;
+  - #884, whose trigger is this branch's change to the lookup, after
+    #872: one quiet round at large in the timed step confirms it
+    first, and its cure may drop;
+  - #881, `fix-now`, since a store that sold joins the same rows;
+  - #873's 16 and 17, since the new tab reads the same list, and its
+    With others rows, which may drop;
+  - #878's line of Help.
+- **Not fired, and left:**
+  - #814, unless a step changes `server/src/modules/stock/valuation.ts`,
+    when its two tests ride;
+  - #264's first item, unless a step changes `createDraft`;
+  - #784's 3 and 28, #797, #820, #871, #674, #832, #795, #796, #890
+    and #646's rest: screens and lines this branch does not change;
+  - #713, which would cover #884's cure and needs ADR-056 amended;
+  - ADR-046's deferred invoice over several shipments: one report
+    makes one invoice;
+  - Open decisions, "Reports" and "Counting a shelf".
+- **Found while checking:**
+  - **Ship refuses a holder's place** (`refuseHolderPlaces` in
+    `server/src/modules/orders/shipping.service.ts`), so Report sold
+    is the rule's one exception for a shipment, as a record's close
+    is for a sample.
+  - **A voided shipment's stock goes back to the place each movement
+    left** (`shipment-voids.service.ts`), so a report undone lands at
+    the store's place by the code there is; a test holds it.
+  - **An invoice bills one shipment of a sale** (ADR-046), so a
+    reported sale has to be a sale order.
+  - **A partner has one holder's place,** whatever the number and
+    kind of its records. So lent and on consignment are told apart by
+    the records, never by the place.
+  - **Four client tests use `consignment` and `CS-000001` as the kind
+    a reader does not know.** The kind stays a lent record's and the
+    series is not `CS-`, so they stand.
+  - **"Settle" names the borrowed record's give-back dialog in code,
+    and 结清 is Close,** so the day is no settlement day.
+
+Checked against practice, on 15 December 2026, each source read and
+none quoted:
+
+| Our way | What practice does | Verdict |
+| --- | --- | --- |
+| Four moves: hand over, report sold, return after a sale, take back | SAP's consignment process has the same four: fill-up, issue, returns and pick-up | Holds |
+| No price and no invoice at the hand-over | SAP prices and bills nothing at fill-up, the goods being the sender's still | Holds |
+| A sale when the store reports it | IFRS 15 asks when control passes, which delivery to a store does not settle | Holds |
+| One required day, late after it | Agreements say how often a store reports its sales and stock; no standard sets the days | Holds, the day meaning the next report (CE2) |
+| A return after a sale lands on a shelf of our own | In SAP it lands back in the store's consignment stock, with a credit after it | Differs: CE6, which may drop |
+| Take back never above what is still with them | SAP's public cloud does not check a pick-up against its fill-up by default, as its own knowledge base says | Stricter |
+| The figures agreed with the store | Inventory vendors' guides ask for a count agreed at set times | The statement here (CE3); the count sheet in branch 5 |
+| Who pays for loss or damage | The agreement says; goods a store pays for are goods sold to it | One line in Close (CE5) |
+
+### Decision — a consignment record is a second kind of lent record (CQ1a, CD5a, CD6a)
+
+A lent record gains a kind, a loan or a consignment. A consignment
+record uses the lent record's tables, its two moments, its Hand over
+with Take from, its Take back, its close and its History, and adds
+what the store sold.
+
+- **It always names a partner,** and asks no reason: why is the kind.
+- **Its statuses are the lent record's,** kept as they are; Lent
+  reads On consignment for this kind, and Partly back is worked out
+  as before.
+- **It is numbered by a series of its own,** `CSG-` and six digits,
+  with no reset (ADR-073, amended).
+- **It lives in the third tab of Lent and borrowed.** The Lent tab's
+  read keeps to loans, so a tab left open across the deploy shows
+  nothing it does not know.
+- **Hand over keeps its word and its dialog** (CD5a): one act, one
+  name, whichever kind.
+- **Still with them is handed over less sold, less back, less
+  closed,** worked out by the server, and the record closes itself at
+  none.
+- **The store's place is the partner's one place.** A partner that
+  holds a loan and a consignment has both there, so the not-usable
+  line's two parts, lent and on consignment, are read from the
+  records' lots, and the walk of every record (E10) holds the place
+  to both kinds together.
+
+The code's names keep "lent": a rename is #874's kind of work, not
+this branch's.
+
+### Decision — Report sold makes a sale, its shipment and a draft invoice (CQ2a, CQ3a, CE1, CE4, CE10, CE11)
+
+The store says what it sold; a person records it on the record's
+page. One save, in one transaction, with the record's row locked
+first (E7):
+
+- **A sale order, confirmed,** to the store, each line at the price
+  given. The price is proposed from the store's price list as New
+  order proposes it, and may be changed; a line without one is
+  refused at its field, since a sale is priced before it is confirmed
+  (ADR-046). The store counts as a customer by this sale (ADR-026).
+- **Its shipment, whole, out of the store's place,** taking the
+  record's lots there earliest expiry first, or as chosen by hand.
+  It is the one shipment the guard on a holder's place lets through,
+  and only from the record's own place and lots. It asks for no pick
+  list, whatever the organization's choice (ADR-097, amended): the
+  goods are not on a shelf of ours.
+- **A lot that has expired is recorded as sold all the same,** under
+  one amber line (CE4): the store sold it, and a record that refuses
+  the fact would be wrong from then on.
+- **A draft invoice for that shipment,** by the code that drafts one
+  from any shipment (ADR-046, amended), for a person who may create
+  invoices. For anyone else the sale and its shipment are made, the
+  message says an invoice is still to make, and who can (CE11).
+- **The store's report number and the day sold through** are kept
+  with the sale (CE1). A number already recorded for this store
+  shows one amber line naming the day and the sale, and never
+  refuses (CE10).
+- **More than is still with them is refused** at its line, saying
+  how many are.
+
+The record's page lists its sales, each with its report number, its
+quantity and its invoice; the sale's page says which record it was
+reported from.
+
+### Decision — a wrong report is undone by voiding its shipment (R5)
+
+No new undo is built. Void shipment, on the sale Report sold made,
+sends each lot back to the place it left, the store's, at the value
+that left (ADR-098's rule); the record's Sold falls and Still with
+them rises by the same save. It is refused while an invoice stands,
+as every void is (ADR-046): the draft is deleted, or the issued
+invoice voided, first. A record that the report had closed reads On
+consignment again.
+
+### Decision — no new rule for money
+
+Tried to the cent before it was written, an item without lots, 10
+received at 5.00 and 10 more at 6.00, 8 of them handed over:
+
+| Event | Units | Stock value | At the store |
+| --- | --- | --- | --- |
+| Both receipts | 20 | 110.00 | 0 |
+| 8 handed over | 20 | 110.00 | 8 |
+| 6 reported sold, at 5.50 each | 14 | 77.00 | 2 |
+| That report voided | 20 | 110.00 | 8 |
+| Or: 2 of the 6 returned and credited | 16 | 88.00 | 2, or 4 with CE6 |
+| The 2 unsold taken back | 16 | 88.00 | 0 |
+
+Each line is a rule there is: a shipment leaves at its pool's cost
+(ADR-048); a void and a customer's return come back at the value that
+left, with every correction since (ADR-098). A hand-over and a
+take-back are moves between places, which change no value.
+
+### Decision — the day is the next report's (CQ4a, CE2, CE12)
+
+A consignment record has one day, required: the day the store's next
+report is due. It is late from the day after, in the organization's
+days, on its list, its card, its page and Home's panel, by the read
+the lent record has. Report sold offers to move it forward, and Move
+the day… stays, each change in History with its reason. No standard
+sets the number of days, so none is proposed; a default for each
+organization is deferred. The list has a Sent on column, sortable, so
+the goods that have sat longest show first (CE12).
+
+### Decision — lots by the store's minimum days left (CE9)
+
+A lent record's Hand over leaves out a lot that expires before the day
+expected back (S6a, S11a). That rule does not fit: the day is now the
+next report's, and the goods are meant to be sold where they go. For
+a consignment record Hand over leaves out a lot by the store's own
+minimum days left, the test a sale's Ship applies to the same
+customer (ADR-097), and an expired lot always. Such a lot is by hand
+only, under the sentence Ship has for it.
+
+### Decision — returned after a sale (CQ5a, CE6, CE13)
+
+Goods a store sends back after it reported them sold come back by a
+customer return on that sale, onto a shelf of the organization's own,
+and are credited by a credit note: nothing new is built for it.
+
+Production systems put such goods back into the store's consignment
+stock. That is CE6, which may drop: Take a return's place offers the
+store's place, for a sale reported from a consignment record that is
+still open; the goods land there, the record's Sold falls and Still
+with them rises, and the credit note is made as usual. A record
+already closed is not opened again by a return: its goods land on a
+shelf of ours (CE13).
+
+### Decision — the paper is also the statement (CE3)
+
+Goods on consignment is the eleventh document (ADR-071, amended): the
+Goods on loan paper with its ownership line changed, that the goods
+remain the organization's property until sold. Before hand-over it
+lists items; after, their lots; and once anything is sold or back it
+gives Handed over, Sold, Back and Still with you for each line, as of
+the day it is printed, with a third signing line for the store to
+confirm the figures. It has no prices and prints in the holder's
+document languages.
+
+### Decision — what may drop, and when (R15, CD1a, CD2a)
+
+R15's parts are built after everything else and before the reviews,
+in the order given. Any not reached when the branch's last planned
+day comes, 18 December 2026, is left whole, and the as-built marks it
+deferred with its issue.
+
+- **Report sold for a store (CE7)** takes quantities by item for all
+  of a store's open records and spreads each over them, the record
+  handed over first taking first. Since a partner has one place, it
+  makes one sale and one draft invoice, and each record's Sold rises
+  by its part; the dialog lists the spread before it saves.
+- **Report sold on a lent record (CQ6a)** is the same dialog without
+  the day, under More, only where a partner holds the goods.
+
+### Decision — how it behaves
+
+Its boards are the canvas's row "借出与借入 第十三版 · Lent and
+borrowed v13：寄售 · Consignment", three of them: the flow and its
+words, which is also its wireflow; the list's third tab, the record's
+page and Report sold, with how it reads elsewhere; and the choices set
+against practice, the paper, and the three parts that may drop, each
+drawn. Hand over, Take back, Close and Move the day are as the rows
+v1 to v12 drew them.
+
+| Where | You do | What happens | You land | Back |
+| --- | --- | --- | --- | --- |
+| Lent and borrowed, On consignment | Press Consign… | The dialog opens, empty | The dialog, focus on Held by | Cancel or Escape: the list, focus on Consign… |
+| Consign | Press Raise | The record is raised with its number; stock is unchanged; the message says nothing has moved yet | The record's page, focus on its title | The browser's Back: the list |
+| Consign | Leave Held by empty, or choose a day already past | Refused at its field, nothing saved | The same dialog, focus on that field | — |
+| The record's page, To hand over | Hand over… | The lent record's dialog, each line's lots proposed by the store's minimum days left | The dialog, focus on Take from | Cancel or Escape: the page, focus on Hand over… |
+| Hand over | Press Hand over | Each lot moves to the store's place; the record reads On consignment | The record's page | The browser's Back: the list |
+| The record's page, On consignment | Report sold… | The dialog opens, each line with what is still with them and its price proposed | The dialog, focus on the store's report number | Cancel or Escape: the page, focus on Report sold… |
+| Report sold | Press Report sold | A confirmed sale, its shipment out of the store's place and a draft invoice are made; the figures change; at none still with them the record closes | The record's page, focus on its title; the message names the sale | — |
+| Report sold | Type more than is still with them | Refused at its field, saying how many are | The same dialog, focus on that quantity | — |
+| Report sold | Leave a price empty | Refused at its field | The same dialog, focus on that price | — |
+| Report sold | Type a report number already recorded for this store | One amber line naming the day and the sale; Report sold still works | The same dialog | — |
+| Report sold | Report a lot that has expired | One amber line; the sale is recorded | The same dialog | — |
+| Report sold, as a role that may not create invoices | Press Report sold | The sale and its shipment are made, no invoice; the message says who can make one | The record's page | — |
+| The record's page | Open a sale under Sales reported | The sale's page, its line naming this record | The sale's page | Back: the record's page |
+| The sale's page | Void its shipment | Asks why; the goods are at the store's place again and the record's Sold falls. With an invoice standing it is refused, saying so | The sale's page | — |
+| The record's page | Take back… | The lent record's dialog, each line with what is still with them | The dialog, focus on the first quantity | Cancel or Escape: the page, focus on Take back… |
+| The record's page | More, then Close what will not come back… | The lent record's dialog, with one line more: goods the store pays for are reported sold | The dialog | Cancel or Escape: the page |
+| The record's page | Print | The PDF opens in a new tab: the paper, or the statement once anything is sold or back | The PDF | Close the tab |
+| Lent and borrowed, On consignment | Press Late | The list shows the records past their day, the longest first; the address keeps the filter | The list | Back: the list as it was |
+| Lent and borrowed, On consignment | Open a row | The record's page | The record's page | Back: the list as it was, its scroll and focus on that row |
+| Home's panel of what is late | Open its line for consignment records | The list, On consignment, Late chosen | The list | Back: Home |
+
+Each row is a browser test. The five states of the tab, the record's
+page and the Report sold dialog are drawn only where they differ from
+the design language's States section; the tab's empty state says what
+consignment is and offers Consign….
+
+### Considered and not done
+
+- **A fifth reason on a lent record (CQ1b).** A store's goods would
+  read Lent, under a day expected back.
+- **A module and tables of its own (CQ1c).** The cleanest names, and
+  a second copy of Hand over, Take from and the close; about two days
+  the branch does not have.
+- **An invoice with no order (CQ2c).** An invoice bills one shipment
+  of a sale (ADR-046), and every credit, return and total rests on
+  it.
+- **The stock leaving by a movement of the record's own, the invoice
+  made from it.** The same change to invoices, and a reason more in
+  the twelve places a reason's facts sit (#825's 52).
+- **A price agreed at the hand-over (CQ3b).** A second place a price
+  is typed; the store's price list is the agreed price.
+- **An undo of a report on the record's own page.** Void shipment is
+  that undo, with its reason, its refusal while an invoice stands and
+  its cost rule.
+- **Send to the store as the hand-over's word (CD5b).** A second word
+  for one act and one dialog.
+- **One running record for a store, topped up.** Hand over is once
+  and whole (this ADR's N7); a top-up is a new record, and CE7 reports
+  over them together.
+
+### Deferred — each with what brings it in
+
+- **A limit on the value at one store.** Trigger: the first store
+  that may hold only so much.
+- **A store's sales read from a file, or sent by the store itself.**
+  Trigger: the first store that sends one each month.
+- **A default number of days for the day, by organization.** Trigger:
+  the first one that asks, or one whose law sets an outer limit:
+  China's tax rules have counted goods sent for sale by another as
+  sold after 180 days with no sales list and no payment, which is not
+  checked against the law in force since 2026.
+- **One invoice over several reports.** Trigger: ADR-046's
+  consolidated invoices.
+- **Sell-through by store, and goods that sit unsold.** Trigger:
+  Reports (Open decisions).
+- **A store's own count on a count sheet.** Trigger: branch 5.
+- **Whether ownership of goods at a store must be registered** is
+  outside the application, differs by place and is not checked; the
+  handover guide says so in a line.
+
+### Consequences
+
+- **`loans` gains the kind and Report sold;** `orders` gains the one
+  shipment the guard lets through and the sale's line naming its
+  record; `invoices` is called, not changed. The guard on a holder's
+  place moves into the shared place checks (#874's 54), so a new
+  route cannot forget it.
+- **Migrations add only:** the kind and its checks on lent records;
+  a table of reported sales by record line; the series in the two
+  tables that name document types. Each is followed by `npm run
+  migrate:all`, then each volume database. Each new table carries the
+  organization, so it is in the export and goes with a deletion.
+- **`npm run api` adds** the kind, the sold figures, the reported
+  sales and Report sold's routes. The as-built says whether the API
+  revision rises.
+- **Rules files:** `docs/rules/loans.md`, `docs/rules/orders.md`,
+  `docs/rules/invoices.md` and `docs/rules/stock.md` each take what
+  changes in their area.
+- **Every write is audited,** a report number and a note out of the
+  payload.
+- **The seeds grow:** the demo gains a store with a record partly
+  sold and late, one to hand over and one closed; the volume seed
+  gains consignment records with their sales. The tab, the record's
+  page and Report sold are timed at large beside two controls, on a
+  quiet Mac, and the lookup by a record's number is timed quiet for
+  #884.
+- **The reviews walk a new journey for goods on consignment,** named
+  in the brief from the walkthrough skill's list, with the journey
+  for goods lent; the cloud review reads the fixes' range once.
+- **The build order,** each a commit or a few, the brief's steps: (1)
+  this amendment, with ADR-042's, ADR-046's, ADR-071's, ADR-073's and
+  ADR-097's, and the handoff; (2) the dependencies; (3) the pictures
+  before; (4) the inventory of every reader of a lent record, every
+  caller of the guard and every place a record's kind or status is
+  worded; (5) the guard's one home and the holder's place by one
+  helper; (6) the kind, the series, raising, changing and cancelling,
+  and Hand over's rule for this kind; (7) Report sold on the server,
+  its undo by a void, and the walk of every record; (8) the draft
+  invoice, and who may make it; (9) Take back, Close and the day for
+  this kind; (10) the reads, with `npm run api`; (11) the paper and
+  the statement; (12) the tab, Consign… and the record's page; (13)
+  the Report sold dialog; (14) everywhere else it reads; (15) the
+  browser tests; (16) the seeds; (17) the timed step; (18) Help, the
+  rules, the glossary, the manual checks and the journey; (19) to
+  (24) what may drop; (25) the pictures after; (26) the maintainer's
+  look; (27) the dependencies again and the suites whole; (28) the
+  reviews; (29) the as-built; (30) the merge and what follows it.

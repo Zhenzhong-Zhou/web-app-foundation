@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-09-25
 areas: [invoices, orders, tax-codes]
-amended-by: [ADR-071, ADR-073]
+amended-by: [ADR-071, ADR-073, ADR-099]
 ---
 
 # ADR-046 — Invoicing: an invoice bills one shipment, and is reversed, never edited
@@ -353,3 +353,14 @@ first only where something is still outstanding. A partly shipped or
 partly received order closes, nothing more being expected. The code
 and Help agree with each other, and `docs/rules/orders.md` holds the
 rule with its tests.
+
+## Amendment (December 2026) — a draft made when a store reports a sale (ADR-099)
+
+ADR-099's amendment for consignment makes a sale, its shipment and its
+draft invoice in one save, when a store reports goods sold. The
+invoice is the one this ADR decides: it bills that one shipment, at
+the order's prices, and is drafted by the code that drafts any other;
+nothing is issued by the save. A person who may not create invoices
+gets the sale and its shipment alone, and the invoice is drafted later
+from the shipment, as for any sale. One invoice over several reports
+stays with the consolidated invoices deferred above.

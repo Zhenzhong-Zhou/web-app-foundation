@@ -83,7 +83,7 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-043] | Customer returns | accepted | 2026-09-23 | | [ADR-098] |
 | [ADR-044] | Lot trace | accepted | 2026-09-23 | | [ADR-093], [ADR-094] |
 | [ADR-045] | Reservations: available to promise, computed rather than stored | accepted | 2026-09-23 | | [ADR-093], [ADR-095] |
-| [ADR-046] | Invoicing: an invoice bills one shipment, and is reversed, never edited | accepted | 2026-09-25 | | [ADR-071], [ADR-073] |
+| [ADR-046] | Invoicing: an invoice bills one shipment, and is reversed, never edited | accepted | 2026-09-25 | | [ADR-071], [ADR-073], [ADR-099] |
 | [ADR-047] | Return authorizations, and credit notes for what comes back | accepted | 2026-09-26 | | [ADR-073], [ADR-098] |
 | [ADR-048] | Cost: value is a ledger, like quantity | accepted | 2026-09-28 | | [ADR-092], [ADR-094], [ADR-098] |
 | [ADR-049] | Price lists: a default that becomes the line's price | accepted | 2026-09-28 | | |
@@ -134,9 +134,9 @@ decided is in [Open decisions](open-decisions.md).
 | [ADR-094] | Lots at receipt: a code made for us, the supplier's lot later, tracking started with stock | accepted | 2026-11-21 | [ADR-023], [ADR-044], [ADR-048], [ADR-056], [ADR-073], [ADR-074], [ADR-076], [ADR-093] | [ADR-098] |
 | [ADR-095] | The counts kept ready: facts for each code, written with the save | accepted | 2026-11-27 | [ADR-045], [ADR-051], [ADR-093] | |
 | [ADR-096] | A new password: fifteen characters, and never a leaked or obvious one | accepted | 2026-11-30 | [ADR-011] | |
-| [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-054], [ADR-071] | [ADR-098] |
+| [ADR-097] | Expired lots and the pick list: picking never takes an expired lot, Ship takes from a whole site, and a list goes to the shelf | accepted | 2026-12-02 | [ADR-032], [ADR-039], [ADR-041], [ADR-052], [ADR-054], [ADR-071] | [ADR-098], [ADR-099] |
 | [ADR-098] | Returns to a supplier: raised against what was received, shipped back, and the supplier's answer recorded | accepted | 2026-12-04 | [ADR-027], [ADR-043], [ADR-047], [ADR-048], [ADR-071], [ADR-073], [ADR-080], [ADR-091], [ADR-094], [ADR-097] | |
-| [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-071], [ADR-073], [ADR-091], [ADR-093] | |
+| [ADR-099] | Goods with another party: lent on a record and taken back, at a place that stands for whoever holds them, and borrowed goods kept outside stock | accepted | 2026-12-09 | [ADR-027], [ADR-030], [ADR-042], [ADR-046], [ADR-071], [ADR-073], [ADR-091], [ADR-093], [ADR-097] | |
 
 [ADR-001]: 0001-nestjs-as-the-server-framework.md
 [ADR-002]: 0002-postgresql-as-the-database.md
