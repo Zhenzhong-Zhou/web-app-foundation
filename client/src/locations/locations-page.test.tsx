@@ -124,7 +124,7 @@ describe('LocationsPage', () => {
 
     const apart = await screen.findByRole('region', { name: 'With others' });
     expect(apart).toHaveTextContent(
-      'A lent record makes these places the first time goods go to whoever holds them. Their goods move only on that record, in Lent and borrowed.',
+      'A lent record or a consignment record makes these places the first time goods go to whoever holds them. Their goods move only on such a record, in Lent and borrowed.',
     );
     expect(within(apart).getByText('With Acme Retail')).toBeInTheDocument();
     expect(within(apart).getByText('With our own people')).toBeInTheDocument();

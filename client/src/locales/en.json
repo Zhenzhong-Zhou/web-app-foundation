@@ -1781,7 +1781,7 @@
   "locations.type.zone": "Zone",
   "locations.typeLabel": "Type",
   "locations.withOthers": "With others",
-  "locations.withOthers.help": "A lent record makes these places the first time goods go to whoever holds them. Their goods move only on that record, in Lent and borrowed.",
+  "locations.withOthers.help": "A lent record or a consignment record makes these places the first time goods go to whoever holds them. Their goods move only on such a record, in Lent and borrowed.",
   "members.cannot.beyond": "Your roles don’t include everything {name}’s roles can do, so you can’t change their roles or remove them. An Owner can.",
   "members.cannot.changeTitle": "You can’t change {name}’s roles",
   "members.cannot.owner": "{name} is an Owner. Only an Owner can change or remove an Owner.",

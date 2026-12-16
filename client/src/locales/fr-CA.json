@@ -1781,7 +1781,7 @@
   "locations.type.zone": "Zone",
   "locations.typeLabel": "Type",
   "locations.withOthers": "Chez des tiers",
-  "locations.withOthers.help": "Un bon de prêt crée ces emplacements la première fois que des marchandises partent chez leur détenteur. Ces marchandises ne bougent que sur ce bon de prêt, dans Prêts et emprunts.",
+  "locations.withOthers.help": "Un bon de prêt ou un bon de consignation crée ces emplacements la première fois que des marchandises partent chez leur détenteur. Ces marchandises ne bougent que sur un tel bon, dans Prêts et emprunts.",
   "members.cannot.beyond": "Vos rôles n’accordent pas toutes les permissions de ceux de {name}. Vous ne pouvez donc ni modifier ses rôles ni retirer cette personne de l’organisation. Un propriétaire peut le faire.",
   "members.cannot.changeTitle": "Vous ne pouvez pas modifier les rôles de {name}",
   "members.cannot.owner": "{name} est propriétaire. Seul un propriétaire peut modifier ou retirer un propriétaire.",

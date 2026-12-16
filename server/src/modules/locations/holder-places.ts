@@ -182,7 +182,7 @@ export function movesByRecord(held: HolderRow): ConflictException {
       {
         id: 'locations.holder.movesByRecord',
         defaultMessage:
-          'That place stands for goods with {holder}, which move only on their lent record, in Lent and borrowed. Choose another place.',
+          'That place stands for goods with {holder}, which move only on their record, in Lent and borrowed. Choose another place.',
       },
       { holder: holderOf(held) },
     ),
@@ -242,7 +242,7 @@ export async function refuseLotChangeAtHolder(
       {
         id: 'locations.holder.changeLot',
         defaultMessage:
-          'Goods with {holder} change lot only once they are taken back on their lent record.',
+          'Goods with {holder} change lot only once they are taken back on their record.',
       },
       { holder: holderOf(held) },
     ),
@@ -266,7 +266,7 @@ export async function refuseHolderPlaceChange(
       {
         id: 'locations.holder.keptByRecords',
         defaultMessage:
-          'This place stands for goods with {holder} and is kept by their lent records: it cannot be edited, retired or given an address, nor hold other places.',
+          'This place stands for goods with {holder} and is kept by their lent and consignment records: it cannot be edited, retired or given an address, nor hold other places.',
       },
       { holder: holderOf(held) },
     ),

@@ -70,9 +70,9 @@ file is kept is in the [README](README.md).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../server/test/holder-places.e2e-spec.ts) "is made once for each partner and once for our own people: a site at the top, with no code, not available, named for the partner" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "is held by the table: a site, not available, a partner’s naming the partner, one each"
-- **Only a lent record moves stock into or out of such a place.** Every
-  route that takes a place refuses it, saying the goods move only on
-  their lent record: Move, Receive stock, Count it in, Correct the
+- **Only a lent record moves stock into or out of such a place,** a
+  loan or a consignment record. Every route that takes a place refuses
+  it, saying the goods move only on their record: Move, Receive stock, Count it in, Correct the
   count, Ship out, Send a sample, an order's Receive, Ship, its preview
   and pick list, Take a return, Deliver to, Send back to, a run's place,
   its issue plan and Release, Ship back, and a lent record's Hand over,
@@ -91,7 +91,8 @@ file is kept is in the [README](README.md).
   [test](../../server/test/holder-places.e2e-spec.ts) "names every route that takes a place, and each refuses a holder’s place in words that send the person to the record (F57)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "refuses Ship, Ship out and a sample from it in its own words, never “Move it to an available location first” (F55)" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "says so for our own people’s place, and in the reader’s language" ·
-  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)"
+  [test](../../server/test/holder-places.e2e-spec.ts) "lets Start tracking lots put the goods there into the start lot, where they are (S2a)" ·
+  MC-4715
 - **Locations keeps such a place as its records made it:** it cannot be
   renamed, given a code, retired, marked available, given an address,
   or hold other places.
@@ -115,7 +116,8 @@ file is kept is in the [README](README.md).
   filters list them last, under With others, each "With" its partner or
   "With our own people"; chosen, Stock says what is with them.
   Locations lists them apart, under With others, with a line saying a
-  lent record makes them, and no Edit, Address or Add inside.
+  lent record or a consignment record makes them, and no Edit, Address
+  or Add inside.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
   [test](../../client/src/lib/use-locations.test.ts) "leaves the places that stand for whoever holds goods lent out of its places, and gives them apart" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "offers the places that stand for whoever holds goods lent in the Location filter alone, under With others" ·
@@ -126,7 +128,7 @@ file is kept is in the [README](README.md).
   [test](../../client/src/rmas/send-back-to-dialog.test.tsx) "offers our own sites alone, never a place that stands for whoever holds goods lent" ·
   [test](../../client/src/production/create-run-dialog.test.tsx) "offers only active places of our own that hold stock, each as its path" ·
   [test](../../client/src/production/release-run-dialog.test.tsx) "offers only active, available places of our own that hold stock, each as its path" ·
-  MC-4601 · MC-4602
+  MC-4601 · MC-4602 · MC-4715
 - **Such a place is no site of our own.** "The one site" a document
   takes when nobody chose, New order's Deliver to, a new RMA's Send back
   to and a supplier return paper's From, counts our own sites alone, and

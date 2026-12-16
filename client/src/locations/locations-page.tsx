@@ -158,7 +158,7 @@ export function LocationsPage() {
             {intl.formatMessage({
               id: 'locations.withOthers.help',
               defaultMessage:
-                'A lent record makes these places the first time goods go to whoever holds them. Their goods move only on that record, in Lent and borrowed.',
+                'A lent record or a consignment record makes these places the first time goods go to whoever holds them. Their goods move only on such a record, in Lent and borrowed.',
             })}
           </Typography>
           <Paper variant="outlined">

@@ -6743,9 +6743,10 @@ them: one for each of five partners, and one for our own people.
 
 - **MC-4601** *(ADR-099, R1)* Locations lists the places made for goods
   lent apart. As the demo Owner, open Locations: below the tree, a
-  heading With others, the line "A lent record makes these places the
-  first time goods go to whoever holds them. Their goods move only on
-  that record, in Lent and borrowed.", and a row for each, "With" its
+  heading With others, the line "A lent record or a consignment record
+  makes these places the first time goods go to whoever holds them.
+  Their goods move only on such a record, in Lent and borrowed.", and a
+  row for each, "With" its
   partner's name, and With our own people. None has Edit, Address or Add
   inside, and none is in the tree above. Edit Main and open Inside:
   neither is offered. In Français: Chez des tiers, Chez
@@ -7814,6 +7815,15 @@ sold, numbered by a series of their own.
   close what will not come back, on each record. Then retire {store}."
   In 中文: 寄售给对方, 仍持有寄售单 CSG-… 上的货; in Français: En
   consignation chez ce partenaire.
+- **MC-4715** *(ADR-099 amended, R11)* A store's place. As the demo
+  Owner, open Locations: With others' line says "A lent record or a
+  consignment record makes these places…", and a store a consignment
+  record handed goods to is a row, "With {store}". Choose that place as
+  Move's To, or edit it by its id in an old tab: refused, "That place
+  stands for goods with {store}, which move only on their record, in
+  Lent and borrowed.", and "… is kept by their lent and consignment
+  records". In 中文: 借出单或寄售单; in Français: un bon de prêt ou un bon
+  de consignation.
 
 ## Regressions
 
@@ -11303,3 +11313,6 @@ first.
 - 2026-12-15: ADR-099 amended, a partner's page lists Consigned to
   them, and retiring a store names its consignment records apart:
   MC-4714 added.
+- 2026-12-15: ADR-099 amended, Locations' With others and a holder's
+  place's refusals say a consignment record makes and moves such a
+  place too: MC-4601 changed, MC-4715 added.
