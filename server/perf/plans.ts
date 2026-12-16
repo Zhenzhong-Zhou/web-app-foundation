@@ -183,6 +183,11 @@ interface Probe {
   name: string;
   run: () => Promise<unknown>;
   /**
+   * A save: its reads are explained as any probe's, and every statement it
+   * sends, a write too, is counted and printed beside the table.
+   */
+  counted?: true;
+  /**
    * A plan kept on purpose though it grows with the data: past `ms` for
    * its slowest statement, the check fails, saying what to do then.
    */
@@ -268,6 +273,12 @@ async function main(): Promise<number> {
 
     const markdown = summary(probes, explained, violations, slow, minRows);
     console.log(`\n${markdown}`);
+
+    for (const probe of probes.filter(({ counted }) => counted)) {
+      console.log(
+        `\n${probe.name}: ${capture.sent.get(probe.name) ?? 0} statements sent, ${explained.filter((entry) => entry.probe === probe.name).length} of them reads.`,
+      );
+    }
 
     mkdirSync(REPORTS, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -1525,6 +1536,61 @@ async function buildProbes(
     {
       name: 'lookup: a consignment record’s number',
       run: () => lookups.lookup('CSG-000012', EVERY_PERMISSION, 'en'),
+    },
+  );
+
+  // Report sold's save (ADR-099, amended, CS19a): one unit of each line of
+  // the record on consignment with eight lines, at the price the read
+  // proposes, saved as the Owner saves it, who may create invoices, so its
+  // draft is made; and one unit of its first line alone. The save runs in
+  // a transaction rolled back, so the probe writes nothing and uses no
+  // unit: the capture keeps its reads for the plan check, and every
+  // statement it sends is counted. The record's lines are read first, here,
+  // outside the capture; a record the timed saves have sold out is refused
+  // with its reason.
+  const reportable = (
+    await reportSold.plan(
+      consigned.onConsignmentId,
+      undefined,
+      ownerMembership.id,
+    )
+  ).lines.filter((line) => toUnits(line.stillWithThem) >= toUnits('1'));
+  if (reportable.length === 0) {
+    throw new Error(
+      'The record on consignment holds no unit to report: the timed saves of a step used it up. Seed again, or read another.',
+    );
+  }
+  const yesterday = new Date(Date.now() - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const saveOf = (taken: typeof reportable) => () =>
+    reportSold.report(
+      consigned.onConsignmentId!,
+      {
+        soldThrough: yesterday,
+        lines: taken.map((line) => ({
+          lineId: line.lineId,
+          quantity: '1',
+          // A line the store's list prices not is priced by hand, as a
+          // person types it.
+          unitPrice: line.unitPrice ?? '1.00',
+          currency: line.currency ?? 'CAD',
+        })),
+      },
+      org.userId,
+      ownerMembership.id,
+    );
+  probes.push(
+    {
+      name: 'consignment record: Report sold’s save, every line, one unit each',
+      counted: true,
+      run: () => writtenAndRolledBack(app.get(TenantDb), saveOf(reportable)),
+    },
+    {
+      name: 'consignment record: Report sold’s save, one line',
+      counted: true,
+      run: () =>
+        writtenAndRolledBack(app.get(TenantDb), saveOf(reportable.slice(0, 1))),
     },
   );
 

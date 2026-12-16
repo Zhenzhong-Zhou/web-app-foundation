@@ -508,6 +508,18 @@ from the confirmed orders and runs that name a partner. `partners:
 search` beside them is the same read with a search. Each reads the
 orders once for all the partners, not once for each.
 
+Two probes, `consignment record: Report sold's save, every line, one unit
+each` and `… one line` (ADR-099, amended, CS19a), run Report sold's save for
+the record on consignment with eight lines, as the Owner saves it, who may
+create invoices, so its draft is made: one unit of each line, or of the
+first alone, at the price the read proposes. Each runs in the save's own
+transaction, rolled back once the save is done, so no unit is used and the
+record keeps what it holds. The save's reads are explained as any probe's,
+and every statement it sends, a write too, is counted and printed beside
+the table, the transaction's own `begin` and `commit` apart: the service's
+own, without the audit rows the route writes after it. A record the timed
+saves of a step have sold out is refused with its reason.
+
 Three probes, `late costs: a voided shipment`, `a customer's return` and
 `an undone ship back`, each run on the pool the seed gave 24 late costs
 (ADR-098, R4; #693) and rolled back, so none is used up. Each is also timed

@@ -21,6 +21,12 @@ export interface Captured {
 export class QueryCapture {
   private probe: string | null = null;
   readonly statements: Captured[] = [];
+  /**
+   * How many statements each probe sent, of every kind: its reads are kept
+   * above, its writes only counted (a save's statements, ADR-099's CS19a).
+   * Transaction control is no statement of the probe's.
+   */
+  readonly sent = new Map<string, number>();
 
   install(): void {
     // Unbound on purpose: it is called below with apply(this, …).
@@ -68,6 +74,15 @@ export class QueryCapture {
       typeof config === 'string'
         ? { text: config, values }
         : (config as { text?: string; values?: unknown } | null);
+
+    if (
+      query?.text &&
+      !/^\s*(begin|commit|rollback|start transaction|savepoint|release)\b/i.test(
+        query.text,
+      )
+    ) {
+      this.sent.set(this.probe, (this.sent.get(this.probe) ?? 0) + 1);
+    }
 
     // A union of parenthesised selects opens with "(", as Home's totals
     // do; read as a select, or the plan check would never see it.
