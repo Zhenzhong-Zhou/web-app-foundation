@@ -1396,6 +1396,20 @@ const SCREENS: Screen[] = [
     ready: (page) => page.getByRole('button', { name: 'Take back…' }),
   },
   {
+    // Report sold… (ADR-099, amended, R4): each line with what is still
+    // with them, Sold and its price, the lots' line, Next report due.
+    name: 'a consignment record, Report sold…',
+    path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api, seed) => lentRecordOf(api, seed, 'late', 'consignment'),
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Report sold…' }).click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: /^Report sold · CSG-/ })
+        .getByRole('textbox', { name: /^Sold of / }),
+  },
+  {
     // A lent record late (ADR-099, R6, R8): its lots, the late chip,
     // Received by and Take back….
     name: 'a lent record, lent and late',

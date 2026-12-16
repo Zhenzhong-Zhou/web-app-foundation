@@ -65,6 +65,7 @@ import {
   UndoDialog,
 } from './lent-record-dialogs';
 import { MoveDayDialog } from './move-day-dialog';
+import { ReportSoldDialog } from './report-sold-dialog';
 import { TakeBackDialog } from './take-back-dialog';
 import { ValueLentAmount } from './value-lent';
 import { holderName, lentPurposeWord, lentStatusWord } from './words';
@@ -109,6 +110,40 @@ const NO_TAKE_BACK = defineMessages({
   },
 });
 
+/**
+ * Where Report sold…, Take back… and Move the day… would be on a
+ * consignment record, to a role without stock.move (ADR-099, amended, A2).
+ */
+const NO_TAKE_BACK_CONSIGNMENT = defineMessages({
+  ask: {
+    id: 'loans.noTakeBack.consignment.ask',
+    defaultMessage:
+      'Your role does not include reporting goods sold, taking goods back or moving their day. To do more, ask {names}.',
+  },
+  none: {
+    id: 'loans.noTakeBack.consignment.none',
+    defaultMessage:
+      'Your role does not include reporting goods sold, taking goods back or moving their day.',
+  },
+});
+
+/**
+ * Where Report sold… would be, to a role that moves stock but may not
+ * create and ship a sale, which Report sold makes (ADR-099, amended, A2).
+ */
+const NO_REPORT_SOLD = defineMessages({
+  ask: {
+    id: 'loans.noReportSold.ask',
+    defaultMessage:
+      'Your role does not include reporting goods sold, which makes a sale and ships it. To do that, ask {names}.',
+  },
+  none: {
+    id: 'loans.noReportSold.none',
+    defaultMessage:
+      'Your role does not include reporting goods sold, which makes a sale and ships it.',
+  },
+});
+
 /** Where Close what will not come back… would be, without stock.adjust. */
 const NO_CLOSE = defineMessages({
   ask: {
@@ -125,6 +160,7 @@ const NO_CLOSE = defineMessages({
 
 /** A dialog the page opens over itself, one at a time. */
 type Acting =
+  | 'reportSold'
   | 'takeBack'
   | 'close'
   | 'moveDay'
@@ -147,7 +183,10 @@ type Acting =
  * hand-over, greyed with its reason once anything is back or closed;
  * Undo the last take-back and Undo the last close, each naming what it
  * undoes, on a closed record too (R4, R5, R6; v1's record board).
- * Closing and its undo are stock.adjust's, the rest stock.move's.
+ * Closing and its undo are stock.adjust's, the rest stock.move's. A
+ * consignment record on consignment has Report sold… beside Take back…,
+ * its main action, for whoever may also create and ship a sale (ADR-099,
+ * amended, R4, A2); a role without one of them is told whom to ask.
  */
 export function LentRecordPage() {
   const intl = useIntl();
@@ -208,6 +247,9 @@ export function LentRecordPage() {
     : '/lent-records';
   const canMove = can('stock.move');
   const canAdjust = can('stock.adjust');
+  // Report sold makes a sale and ships it (ADR-099, amended, A2).
+  const canReport =
+    consignment && canMove && can('orders.create') && can('orders.ship');
   const partlyBack =
     record.status === 'lent' && record.lines.some((line) => !isZero(line.back));
   const anyClosed = record.lines.some((line) => !isZero(line.closed));
@@ -352,10 +394,22 @@ export function LentRecordPage() {
             )}
             <MoreMenu actions={more} />
             {lent && canMove && (
-              <Button onClick={openDialog(() => setActing('takeBack'))}>
+              <Button
+                // A consignment record's main action is Report sold… (R4).
+                variant={canReport ? 'outlined' : undefined}
+                onClick={openDialog(() => setActing('takeBack'))}
+              >
                 {intl.formatMessage({
                   id: 'loans.takeBack.open',
                   defaultMessage: 'Take back…',
+                })}
+              </Button>
+            )}
+            {lent && canReport && (
+              <Button onClick={openDialog(() => setActing('reportSold'))}>
+                {intl.formatMessage({
+                  id: 'loans.reportSold.open',
+                  defaultMessage: 'Report sold…',
                 })}
               </Button>
             )}
@@ -364,7 +418,14 @@ export function LentRecordPage() {
       />
 
       {toHandOver && !canMove && <WhomToAskRead {...NO_LEND} />}
-      {lent && !canMove && <WhomToAskRead {...NO_TAKE_BACK} />}
+      {lent && !canMove && (
+        <WhomToAskRead
+          {...(consignment ? NO_TAKE_BACK_CONSIGNMENT : NO_TAKE_BACK)}
+        />
+      )}
+      {lent && consignment && canMove && !canReport && (
+        <WhomToAskRead {...NO_REPORT_SOLD} />
+      )}
       {lent && canMove && !canAdjust && <WhomToAskRead {...NO_CLOSE} />}
 
       {toHandOver && lastUndone && (
@@ -437,6 +498,13 @@ export function LentRecordPage() {
           record={record}
           onClose={() => setCorrecting(false)}
           onSaved={reload}
+        />
+      )}
+      {acting === 'reportSold' && (
+        <ReportSoldDialog
+          record={record}
+          onClose={() => setActing(null)}
+          onReported={acted}
         />
       )}
       {acting === 'takeBack' && (

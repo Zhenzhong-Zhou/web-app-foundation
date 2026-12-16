@@ -88,6 +88,7 @@ export function LotPickTable<L extends PickableLot>({
   values,
   onChange,
   column,
+  held,
   fieldLabel,
   focusFirst = false,
   minDaysLeft = null,
@@ -104,6 +105,11 @@ export function LotPickTable<L extends PickableLot>({
   onChange: (key: string, value: string) => void;
   /** The action's column: Ship, Use. */
   column: string;
+  /**
+   * What the lot's figure is, where it is not what is on hand: Report
+   * sold's Still with them, at a store (ADR-099, amended, R4).
+   */
+  held?: string;
   /**
    * Each field's name to a screen reader, from its lot: "Use from lot
    * L-0412", or with its shelf where one lot sits on two, "Ship from lot
@@ -169,10 +175,11 @@ export function LotPickTable<L extends PickableLot>({
                 </TableCell>
               )}
               <TableCell align="right">
-                {intl.formatMessage({
-                  id: 'common.onHand',
-                  defaultMessage: 'On hand',
-                })}
+                {held ??
+                  intl.formatMessage({
+                    id: 'common.onHand',
+                    defaultMessage: 'On hand',
+                  })}
               </TableCell>
               <TableCell align="right">{column}</TableCell>
             </TableRow>

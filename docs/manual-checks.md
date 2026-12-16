@@ -7708,6 +7708,43 @@ sold, numbered by a series of their own.
   中文: 借出与借入 · 寄售中, 寄售单 1 张过了对账日, 没有寄售中的货; in
   Français: Prêts et emprunts · En consignation, 1 bon de consignation en
   retard de relevé, Rien en consignation. Hide it again.
+- **MC-4707** *(ADR-099 amended, R4, CE4, CE10, CE11; CS8a)* Report
+  sold…. As the demo Owner, open a consignment record on consignment at
+  a store with a price list, one of its lots expired: Report sold… is
+  the main button, Take back… beside it. Press it: the dialog Report
+  sold · CSG-… · the store opens on Store's report no.; Sold through is
+  today; each line, in the record's order, reads Still with them, an
+  empty Sold and its Unit price from the store's list; under them,
+  "Prices come from this store's price list and can be changed. Lots
+  are taken earliest expiry first." and Choose the lots by hand; Next
+  report due is the record's day; above the buttons, "Saving makes a
+  confirmed sale, ships it from {the store}, and makes a draft
+  invoice.". Type a report number already reported for this store: one
+  amber line, "… was already recorded for this store on {day}, as
+  SO-…", and Report sold still works. Type more than Still with them on
+  a line and press Report sold: refused under that Sold, "Only 6 of …
+  are with {the store}…", the focus there; empty a price: refused under
+  it, the focus there; a Sold through after today, and a Next report
+  due before today, each refused at its field; nothing saved. Type a
+  figure on the line with the expired lot: one amber line, "Lot …
+  expired on …. It is recorded as sold all the same.". Move Next report
+  due later: "It was {day}. The change is kept in History.". Choose the
+  lots by hand: each lot starts as the save would take it, "6 of 6
+  chosen"; empty one and press Report sold: "The lots chosen add up to
+  …, not the … sold.", nothing saved. Put it back and press Report
+  sold: the record's page, focus on its title, the message "CSG-…: 4 of
+  … reported sold. Sale SO-… is shipped, and a draft invoice is made.";
+  Sales reported lists the sale with its Draft, History says the day
+  moved at the report, and Still with them is lower. As a role with
+  stock.move but not orders.create: no Report sold…, and the line "Your
+  role does not include reporting goods sold, which makes a sale and
+  ships it. To do that, ask …". As a role that may not create invoices:
+  "Saving makes a confirmed sale and ships it from …", then "Your role
+  does not create invoices. The sale will say an invoice is still to
+  make; ask …", and after the save "… An invoice is still to make: ask
+  …". In 中文: 登记售出…, 对方销售清单编号, 销售截至日, 下次对账日,
+  原来是 …。改了会记在历史里。; in Français: Déclarer les ventes…, No de
+  relevé du magasin, Vendu jusqu’au, Prochain relevé prévu.
 
 ## Regressions
 
@@ -11177,3 +11214,5 @@ first.
   MC-4703 to MC-4705 added.
 - 2026-12-15: ADR-099 amended, Home's Lent and borrowed · On
   consignment, hidden until shown, and its late line: MC-4706 added.
+- 2026-12-15: ADR-099 amended, the Report sold dialog, its amber lines
+  and whom to ask: MC-4707 added.

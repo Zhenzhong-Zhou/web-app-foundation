@@ -891,6 +891,116 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
     );
   });
 
+  it('offers Report sold… to whoever moves stock and may create and ship a sale, Take back… beside it; it opens on the store’s report number, and after its save the page lands at its title (R4; the table’s rows 6 and 7)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderPage(CONSIGNED, [
+      'stock.view',
+      'stock.move',
+      'orders.create',
+      'orders.ship',
+    ]);
+    server.use(
+      http.get('/api/v1/lent-records/lr-12/report-sold', () =>
+        HttpResponse.json({
+          reportSold: {
+            placeName: 'Harbour Health',
+            currency: 'CAD',
+            sameReport: null,
+            invoiceMakers: null,
+            lines: [
+              {
+                lineId: 'line-1',
+                variantId: 'v-1',
+                sku: 'VITC-100',
+                tracksLots: true,
+                stillWithThem: '9.0000',
+                lots: [],
+                unitPrice: '9.0000',
+                currency: 'CAD',
+              },
+            ],
+          },
+        }),
+      ),
+      http.post(
+        '/api/v1/lent-records/lr-12/report-sold',
+        async ({ request }) => {
+          sent.push(await request.json());
+          return HttpResponse.json({
+            reportedSale: {
+              orderId: 'so-41',
+              orderNumber: 'SO-000041',
+              shipmentId: 'sh-41',
+              invoiceId: 'inv-50',
+              invoiceMakers: null,
+              recordClosed: false,
+              expiredLots: [],
+            },
+          });
+        },
+      ),
+    );
+
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(screen.getByRole('button', { name: 'Take back…' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Report sold…' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Report sold · CSG-000003 · Harbour Health',
+    });
+    expect(
+      within(dialog).getByRole('textbox', { name: 'Store’s report no.' }),
+    ).toHaveFocus();
+    await user.type(
+      await within(dialog).findByRole('textbox', { name: 'Sold of VITC-100' }),
+      '2',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Report sold' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'CSG-000003' })).toHaveFocus(),
+    );
+    expect(sent).toEqual([
+      expect.objectContaining({
+        lines: [
+          { lineId: 'line-1', quantity: '2', unitPrice: '9', currency: 'CAD' },
+        ],
+      }),
+    ]);
+  });
+
+  it('offers no Report sold… where the role lacks a right it needs, the nearest line saying whom to ask (A2)', async () => {
+    const { unmount } = renderPage(CONSIGNED, ['stock.view', 'stock.move']);
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(
+      screen.queryByRole('button', { name: 'Report sold…' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take back…' })).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Your role does not include reporting goods sold, which makes a sale and ships it.',
+      ),
+    ).toBeVisible();
+    unmount();
+
+    renderPage(CONSIGNED, ['stock.view', 'orders.create', 'orders.ship']);
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(
+      screen.queryByRole('button', { name: 'Report sold…' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Your role does not include reporting goods sold, taking goods back or moving their day.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(
+        'Your role does not include taking goods back or moving their day.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it('greys Undo hand-over once anything is sold, saying why (R3)', async () => {
     const user = userEvent.setup();
     renderPage(CONSIGNED, ['stock.view', 'stock.move', 'stock.adjust']);
