@@ -412,6 +412,7 @@ describe('Where it stands (ADR-093, R8)', () => {
                     {
                       lentRecordId: 'record-12',
                       number: 'LN-000012',
+                      kind: 'loan',
                       partnerId: 'partner-acme',
                       holderName: 'Acme Retail',
                       expectedBack: '2026-12-14',

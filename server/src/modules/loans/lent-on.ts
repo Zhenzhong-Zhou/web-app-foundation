@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import type { Transaction } from '../../database/database.module';
+import type { LentRecordKind } from '../../database/schema';
 import { isHolderPlaceOf } from '../locations/holder-places';
 import type { PileLentOn } from '../stock/dto/lot-trace-response.dto';
 import { recordLots } from './record-lots';
@@ -22,7 +23,9 @@ export function pileKey(
  * one figure (recordLots), the day back first. A place of our own is
  * never read, so every other pile has none. Stock's opened code, the Lot
  * view, Where it stands and Start tracking lots read it, so a pile there
- * reads "with {holder}, lent on {record}" and links the record.
+ * reads "with {holder}, lent on {record}", or "on consignment on
+ * {record}" by the record's kind (ADR-099, amended), and links the
+ * record.
  */
 export async function lentOnPlaces(
   tx: Transaction,
@@ -39,13 +42,14 @@ export async function lentOnPlaces(
     lot_id: string | null;
     lent_record_id: string;
     number: string;
+    kind: LentRecordKind;
     partner_id: string | null;
     holder_name: string;
     expected_back: string;
     quantity: string;
   }>(sql`
     select hp.id as location_id, x.variant_id, x.lot_id,
-      r.id as lent_record_id, r.number, r.partner_id,
+      r.id as lent_record_id, r.number, r.kind, r.partner_id,
       coalesce(p.name, r.who_and_where) as holder_name,
       r.expected_back::text as expected_back,
       x.still::numeric(18, 4)::text as quantity
@@ -72,6 +76,7 @@ export async function lentOnPlaces(
     on.push({
       lentRecordId: row.lent_record_id,
       number: row.number,
+      kind: row.kind,
       partnerId: row.partner_id,
       holderName: row.holder_name,
       expectedBack: row.expected_back,

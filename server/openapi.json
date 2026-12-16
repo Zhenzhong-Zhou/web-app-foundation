@@ -20547,6 +20547,13 @@
           "number": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "loan",
+              "consignment"
+            ]
+          },
           "partnerId": {
             "type": [
               "string",
@@ -20566,6 +20573,7 @@
         "required": [
           "lentRecordId",
           "number",
+          "kind",
           "partnerId",
           "holderName",
           "expectedBack",
@@ -21150,6 +21158,13 @@
           "number": {
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "loan",
+              "consignment"
+            ],
+            "type": "string"
+          },
           "partnerId": {
             "type": [
               "string",
@@ -21175,6 +21190,7 @@
         "required": [
           "lentRecordId",
           "number",
+          "kind",
           "partnerId",
           "holderName",
           "expectedBack",

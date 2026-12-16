@@ -6,6 +6,7 @@ import { detailOf } from '../../common/movement-reasons';
 import { searchTerms } from '../../common/search';
 import { dayIn, todayIn } from '../../common/today';
 import type {
+  LentRecordKind,
   LotExpiry,
   ReleaseLicenceStatus,
   SupplierReturnStatus,
@@ -901,6 +902,7 @@ async function lentOnOf(
     location_id: string;
     lent_record_id: string;
     number: string;
+    kind: LentRecordKind;
     partner_id: string | null;
     holder_name: string;
     contact: string | null;
@@ -908,7 +910,7 @@ async function lentOnOf(
     quantity: string;
   }>(sql`
     select x.lot_id, hp.id as location_id, r.id as lent_record_id,
-      r.number, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
+      r.number, r.kind, r.partner_id, coalesce(p.name, r.who_and_where) as holder_name, r.contact,
       r.expected_back::text as expected_back,
       x.still::numeric(18, 4)::text as quantity
     from lent_records r
@@ -938,6 +940,7 @@ async function lentOnOf(
     on.push({
       lentRecordId: row.lent_record_id,
       number: row.number,
+      kind: row.kind,
       partnerId: row.partner_id,
       holderName: row.holder_name,
       contact: row.contact,

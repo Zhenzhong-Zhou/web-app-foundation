@@ -47,7 +47,8 @@ export function withHolder(records: PileLentOn[], intl: IntlShape): string {
 
 /**
  * "{quantity} with {holder}, lent on {record}", in place of "{quantity}
- * at {place}" wherever a message puts a place after "at" (F61).
+ * at {place}" wherever a message puts a place after "at" (F61); "on
+ * consignment on {record}" for a consignment record's goods.
  */
 export function withHolderOn(
   quantity: string,
@@ -55,6 +56,34 @@ export function withHolderOn(
   intl: IntlShape,
 ): string {
   const [first] = records;
+  // On a consignment record, "on consignment on {record}" (ADR-099,
+  // amended, words ①); a store holding goods on both kinds says both.
+  const consigned = records.filter((on) => on.kind === 'consignment');
+  if (consigned.length > 0) {
+    const loans = records.filter((on) => on.kind !== 'consignment');
+    return intl.formatMessage(
+      {
+        id: 'loans.lentOn.withHolderOnConsignment',
+        defaultMessage:
+          '{loans, select, none {{quantity} with {name}, on consignment on {consignments}} other {{quantity} with {name}, lent on {loans} and on consignment on {consignments}}}',
+      },
+      {
+        quantity,
+        name: first.holderName,
+        loans:
+          loans.length > 0
+            ? intl.formatList(
+                loans.map((on) => on.number),
+                { type: 'conjunction' },
+              )
+            : 'none',
+        consignments: intl.formatList(
+          consigned.map((on) => on.number),
+          { type: 'conjunction' },
+        ),
+      },
+    );
+  }
   return intl.formatMessage(
     {
       id: 'loans.lentOn.withHolderOn',

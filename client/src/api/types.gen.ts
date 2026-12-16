@@ -2071,6 +2071,7 @@ export type IssuedRun = {
 export type PileLentOn = {
   lentRecordId: string;
   number: string;
+  kind: 'loan' | 'consignment';
   partnerId: string | null;
   holderName: string;
   expectedBack: string;
@@ -2193,6 +2194,7 @@ export type TracedLot = {
 export type LotLentOn = {
   lentRecordId: string;
   number: string;
+  kind: 'loan' | 'consignment';
   partnerId: string | null;
   holderName: string;
   expectedBack: string;

@@ -768,4 +768,47 @@ describe('Consignment records: the reads (e2e)', () => {
     expect(csv).toContain('on consignment');
     expect(csv).toContain(`${sale.orderNumber} · ${record.number}`);
   });
+
+  it('names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace (R11)', async () => {
+    const w = await world();
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.bottle, quantity: '2' }],
+      'loan',
+    );
+    const record = await handedOver(w, [
+      { variantId: w.bottle, quantity: '4' },
+    ]);
+    const kinds = (lentOn: { number: string; kind: string }[]) =>
+      lentOn.map((on) => [on.number, on.kind]);
+    const both = [
+      [loan.number, 'loan'],
+      [record.number, 'consignment'],
+    ];
+
+    type Pile = {
+      locationId: string;
+      lotId: string | null;
+      lentOn: { number: string; kind: string }[];
+    };
+    const places = body<{ places: { locationId: string; lots: Pile[] }[] }>(
+      await w.org.agent.get(`/v1/stock/by-code/${w.bottle}/places`).expect(200),
+    ).places;
+    const atStore = places.find((place) => place.lots[0].lentOn.length > 0)!;
+    expect(kinds(atStore.lots[0].lentOn)).toEqual(expect.arrayContaining(both));
+
+    const byLot = body<{ entries: Pile[] }>(
+      await w.org.agent.get('/v1/stock/by-lot').expect(200),
+    ).entries.find((pile) => pile.locationId === atStore.locationId)!;
+    expect(kinds(byLot.lentOn)).toEqual(expect.arrayContaining(both));
+
+    const trace = body<{
+      balances: { lentOn: { number: string; kind: string }[] }[];
+    }>(
+      await w.org.agent.get(`/v1/stock/lots/${byLot.lotId}/trace`).expect(200),
+    );
+    expect(kinds(trace.balances.flatMap((place) => place.lentOn))).toEqual(
+      expect.arrayContaining(both),
+    );
+  });
 });

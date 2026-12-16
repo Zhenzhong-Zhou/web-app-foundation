@@ -423,6 +423,7 @@ describe('InventoryPage', () => {
       const record = {
         lentRecordId: 'record-12',
         number: 'LN-000012',
+        kind: 'loan' as const,
         partnerId: 'partner-acme',
         holderName: 'Acme Retail',
         contact: null,
@@ -1635,6 +1636,7 @@ describe('InventoryPage', () => {
                 {
                   lentRecordId: 'record-14',
                   number: 'LN-000014',
+                  kind: 'loan',
                   partnerId: null,
                   holderName: 'Maria, sales car',
                   contact: null,

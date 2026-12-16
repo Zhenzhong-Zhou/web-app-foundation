@@ -319,6 +319,7 @@ describe('LotTracePage', () => {
               {
                 lentRecordId: 'record-12',
                 number: 'LN-000012',
+                kind: 'loan',
                 partnerId: 'partner-acme',
                 holderName: 'Acme Retail',
                 contact: 'Li Wei · 604-555-0142',

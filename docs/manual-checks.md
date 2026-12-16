@@ -7766,6 +7766,15 @@ sold, numbered by a series of their own.
   link to its page. Open the item's stock card and export Movements:
   the same words, and For "SO-… · CSG-…". In 中文: 移库：寄售; in
   Français: Déplacé : mis en consignation.
+- **MC-4710** *(ADR-099 amended, R11)* A pile at a store. As the demo
+  Owner, open Stock and an item a store holds on a loan and on a
+  consignment record, then its row: the store's place reads "With
+  {store}", then "Lent on LN-…" and, on a line of its own, "On
+  consignment on CSG-…", each number a link. The Lot view and the lot's
+  page say the same; on Stock, the lots' button and Start tracking lots
+  read "… with {store}, lent on LN-… and on consignment on CSG-…". In
+  中文: 寄售单 CSG-…, … 在 {store} 处，借出单 LN-…，寄售单 CSG-…; in
+  Français: En consignation sur CSG-….
 
 ## Regressions
 
@@ -11243,3 +11252,5 @@ first.
 - 2026-12-15: ADR-099 amended, Movements, the stock card and the stock
   export word a hand-over to a store on consignment, and a reported
   sale's shipment names its record: MC-4709 added.
+- 2026-12-15: ADR-099 amended, a pile at a store reads on consignment
+  on its record, beside a loan's: MC-4710 added.

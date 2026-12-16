@@ -15,6 +15,7 @@ const on = (
 ): PileLentOn => ({
   lentRecordId: `record-${number}`,
   number,
+  kind: number.startsWith('CSG-') ? 'consignment' : 'loan',
   partnerId,
   holderName,
   expectedBack: '2026-12-14',
@@ -48,6 +49,25 @@ describe('lent on', () => {
     );
     expect(withHolderOn('4', ACME, intlFor('fr-CA', fr))).toBe(
       '4 chez Acme Retail, prêtés sur LN-000012',
+    );
+  });
+
+  // ADR-099, amended, words ①: a consignment record's goods are on
+  // consignment, and a store holding both kinds says both.
+  it('names a store’s goods on consignment on their record, beside a loan’s, in each language', () => {
+    const consigned = on('CSG-000003', 'partner-acme', 'Acme Retail');
+    const english = intlFor('en', en);
+    expect(withHolderOn('4 each', [consigned], english)).toBe(
+      '4 each with Acme Retail, on consignment on CSG-000003',
+    );
+    expect(withHolderOn('6 each', [...ACME, consigned], english)).toBe(
+      '6 each with Acme Retail, lent on LN-000012 and on consignment on CSG-000003',
+    );
+    expect(withHolderOn('4 个', [consigned], intlFor('zh-Hans', zh))).toBe(
+      '4 个 在 Acme Retail 处，寄售单 CSG-000003',
+    );
+    expect(withHolderOn('4', [consigned], intlFor('fr-CA', fr))).toBe(
+      '4 chez Acme Retail, en consignation sur CSG-000003',
     );
   });
 

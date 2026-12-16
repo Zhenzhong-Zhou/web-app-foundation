@@ -156,8 +156,14 @@ file is kept is in the [README](README.md).
   LN-000012": the lots' button on Stock, Edit lot details and Start
   tracking lots; and Movements says what such a place counts as "what is
   with Acme Retail". Move to another lot there, from an old tab or the
-  API, names the record the goods are on.
+  API, names the record the goods are on. A consignment record's goods
+  read "On consignment on CSG-000003", on a line of its own beside a
+  loan's, and "4 each with Acme Retail, on consignment on CSG-000003"
+  (ADR-099, amended).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace (R11)" ·
+  [test](../../client/src/loans/lent-on-line.test.tsx) "says a loan’s goods are lent and a consignment record’s on consignment, each on its own line" ·
+  [test](../../client/src/loans/lent-on.test.ts) "names a store’s goods on consignment on their record, beside a loan’s, in each language" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names the lent records on each pile at a holder’s place, with how many are still with the holder, on Stock’s opened code, the Lot view and Where it stands; every pile of ours names none (R10, S5a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses Move to another lot at a holder’s place, naming the record the goods are on (S2a)" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "reads a holder’s place as with the holder, each record a link, its lots behind a button named its own way, with no actions but Take it back first" ·

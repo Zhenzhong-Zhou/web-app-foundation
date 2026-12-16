@@ -646,6 +646,7 @@ describe('Lent records read (e2e)', () => {
       {
         lentRecordId: record.id,
         number: record.number,
+        kind: 'loan',
         partnerId: w.acme,
         holderName: 'Acme Retail',
         contact: 'Li Wei · 604-555-0142',
