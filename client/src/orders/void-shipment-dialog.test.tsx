@@ -92,6 +92,51 @@ describe('VoidShipmentDialog', () => {
     expect(screen.queryByText(/Voiding reopens it/)).not.toBeInTheDocument();
   });
 
+  /**
+   * The warning says what this void does (ADR-099, amended, R5; CS14a): an
+   * ordinary shipment's order can ship again, a reported sale's is cancelled
+   * and its goods go back to the store on its record.
+   */
+  it("warns that an ordinary shipment's order can ship again", () => {
+    render(
+      <VoidShipmentDialog
+        open
+        orderId="order-1"
+        shipment={SHIPMENT}
+        orderClosed={false}
+        onClose={() => undefined}
+        onVoided={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText(/the order can ship again/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/this sale is cancelled/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('warns that a reported sale is cancelled, its goods going back to the store on the record, and never that the order can ship again', () => {
+    render(
+      <VoidShipmentDialog
+        open
+        orderId="order-1"
+        shipment={SHIPMENT}
+        orderClosed={false}
+        reportedFrom={{ lentRecordId: 'record-3', number: 'CSG-000003' }}
+        storeName="Kerrisdale Natural Health"
+        onClose={() => undefined}
+        onVoided={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'Only for a report that was wrong. The goods go back to Kerrisdale Natural Health on CSG-000003, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/can ship again/)).not.toBeInTheDocument();
+  });
+
   describe('in Vancouver', () => {
     afterEach(() => setOrganizationTimeZone(null));
 

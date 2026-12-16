@@ -23,6 +23,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import type {
   InvoicePage,
   InvoiceSummary,
+  OrderReportedFrom,
   Shipment,
   ShipmentDifference,
   ShipmentPickList,
@@ -94,6 +95,8 @@ export function ShipmentsList({
   canVoid,
   canEditDetails,
   orderClosed,
+  reportedFrom = null,
+  storeName = '',
   canViewInvoices,
   canInvoice,
   onVoided,
@@ -110,6 +113,10 @@ export function ShipmentsList({
   canEditDetails: boolean;
   /** Voiding a closed order's shipment reopens it, and the dialog says so. */
   orderClosed: boolean;
+  /** A sale a store's report made: its void is worded for that (CS14a). */
+  reportedFrom?: OrderReportedFrom | null;
+  /** The store, which a reported sale's void says the goods go back to. */
+  storeName?: string;
   /** invoices.view: whether to look up which shipments are billed. */
   canViewInvoices: boolean;
   /** invoices.create, on a sale that is not a sample — samples are never invoiced. */
@@ -463,6 +470,8 @@ export function ShipmentsList({
         orderId={orderId}
         shipment={voiding}
         orderClosed={orderClosed}
+        reportedFrom={reportedFrom}
+        storeName={storeName}
         onClose={() => setVoiding(null)}
         onVoided={onVoided}
       />

@@ -53,6 +53,8 @@ Everything listed ships together, or nothing does: set a line to 0 to leave it f
 
 No carrier or tracking number yet? Ship without them. Once you have them, press **Edit shipment details** on the shipment, on **Shipments**: an emptied field clears it, and its packing slip prints what you saved. A voided shipment keeps them as they were.
 
+A sale made from a store’s report on a consignment record is confirmed and shipped in one save, from the store’s place: its page names the record, and it has no pick list. Voiding its shipment cancels the sale and puts the goods back at the store, as [Lent and borrowed](/lent-records#report-sold) says.
+
 > Only someone who may receive goods sees **Receive**, and only someone who may ship sees **Ship**. To do either, ask someone who may change roles.
 
 ## Why a quantity is less than ordered {#less}

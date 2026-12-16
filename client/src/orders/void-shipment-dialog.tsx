@@ -10,7 +10,7 @@ import {
 import { type SubmitEvent, useState } from 'react';
 import { useIntl } from 'react-intl';
 
-import type { Shipment } from '../api/types.gen';
+import type { OrderReportedFrom, Shipment } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { api } from '../lib/api';
@@ -28,12 +28,19 @@ import { useSubmit } from '../lib/use-submit';
  *
  * On a closed order it says what else happens: the order reopens, because
  * it was closed on the understanding that its goods had left (ADR-046).
+ *
+ * A sale a store's report made from a consignment record (ADR-099, amended,
+ * R5) is cancelled by its void and its goods go back to the store's place on
+ * that record, so its warning says that instead of "the order can ship again"
+ * (CS14a, words ⑨).
  */
 export function VoidShipmentDialog({
   open,
   orderId,
   shipment,
   orderClosed,
+  reportedFrom = null,
+  storeName = '',
   onClose,
   onVoided,
 }: {
@@ -41,6 +48,10 @@ export function VoidShipmentDialog({
   orderId: string;
   shipment: Shipment | null;
   orderClosed: boolean;
+  /** The consignment record this sale was reported from, if it was. */
+  reportedFrom?: OrderReportedFrom | null;
+  /** The store, the sale's partner: where a reported sale's goods go back. */
+  storeName?: string;
   onClose: () => void;
   onVoided: () => Promise<void> | void;
 }) {
@@ -118,11 +129,20 @@ export function VoidShipmentDialog({
             )}
 
             <Alert severity="warning">
-              {intl.formatMessage({
-                id: 'orders.void.warning',
-                defaultMessage:
-                  'Only for a box that has not left. Everything on it goes back where it came from and the order can ship again. The shipment stays on the order, struck through, with your reason. If the box did leave and came back, take a return instead.',
-              })}
+              {reportedFrom
+                ? intl.formatMessage(
+                    {
+                      id: 'orders.void.warningReported',
+                      defaultMessage:
+                        'Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.',
+                    },
+                    { store: storeName, record: reportedFrom.number },
+                  )
+                : intl.formatMessage({
+                    id: 'orders.void.warning',
+                    defaultMessage:
+                      'Only for a box that has not left. Everything on it goes back where it came from and the order can ship again. The shipment stays on the order, struck through, with your reason. If the box did leave and came back, take a return instead.',
+                  })}
             </Alert>
 
             {orderClosed && (

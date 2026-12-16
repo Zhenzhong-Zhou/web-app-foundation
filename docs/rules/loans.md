@@ -159,6 +159,7 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [ADR-073, amended](../adr/0073-each-organizations-document-numbering.md#amendment-december-2026--a-series-for-consignment-records-adr-099) ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "raises a consignment record numbered CSG-, held by a store, with no why, nothing moved; changes and cancels it; a loan keeps LN- (R2)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
   MC-4701
 - **Refused, each saying what to do:** a consignment record held by our
   own people, at the raise or by a change; a retired partner, "nothing
@@ -188,7 +189,8 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-records.e2e-spec.ts) "hands a consignment record over by the store’s minimum days left, not by its day: a lot with fewer is by hand only, an expired lot always left out; a loan to the same store by its day (R3, CE9)" ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "leaves out only the expired lot where the store asks no minimum (R3, CE9)" ·
   [test](../../server/test/consignment-records.e2e-spec.ts) "keeps goods handed over to a store the organization’s: On hand and Stock value unchanged to the cent, Usable lower by what left; Undo hand-over puts them back (R1, R3)" ·
-  [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)"
+  [test](../../server/test/lent-hand-over-places-generated.e2e-spec.ts) "gives at each place what the proposal there hands over, what it lists by hand and whether any of it is within reach, and lists every place of our own that holds some, over generated places, lots, holds and lines asked for (R3)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)
 - **Every read of Lent keeps to loans,** by one condition: the Lent
   tab, its counts, its quick filters and its export, a partner's Lent
   to them, Home's Lent tile and its late, the bell's late notice and
@@ -212,7 +214,8 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [ADR-097, amended](../adr/0097-expired-lots-and-the-pick-list.md#amendment-december-2026--a-sale-reported-from-a-store-asks-for-no-pick-list-adr-099) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
 - **Still with them is what left less what is back, closed and sold,**
   worked out by the server in one place; a sale whose shipment is
   voided counts as none sold. Each line's price is proposed from the
@@ -264,7 +267,8 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the cost, then the report, then its void" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then the cost, then its void" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then its void, then the cost" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
 - **The shipment is the one way a sale leaves a holder's place,** from
   the record's own place and lots alone. Ship, Ship's preview, Ship
   out, a sample and a Move from such a place are still refused, and a
@@ -328,7 +332,8 @@ kept is in the [README](README.md).
   "Only 4 of SOAP are still with them". The record closes itself when
   handed over equals sold, back and closed together.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
-  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)"
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment)
 - **Close says that goods the store pays for are reported sold
   instead:** goods a store pays for are goods sold to it, so Close
   what will not come back… on a consignment record reads "If the store
@@ -381,7 +386,9 @@ kept is in the [README](README.md).
   and On consignment's to hand over or out, Borrowed's still here;
   closed and cancelled ones are left out.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
-  [test](../../server/test/consignment-reads.e2e-spec.ts) "counts the open records each tab holds in one read, closed and cancelled left out (#873’s 17)"
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "counts the open records each tab holds in one read, closed and cancelled left out (#873’s 17)" ·
+  [Help](../../client/src/help/guides/en/loans.md#read-the-list-list) ·
+  MC-4721
 - **The record says each line's and lot's Sold, and the sales
   reported,** the last first: each with its sale, the store's report
   number, the day sold through, how many and its invoice still
@@ -435,6 +442,7 @@ kept is in the [README](README.md).
   [ADR-071, amended](../adr/0071-documents-as-pdf-drawn-on-the-server.md#amendment-december-2026--an-eleventh-document-goods-on-consignment-adr-099) ·
   [test](../../server/test/documents.e2e-spec.ts) "prints each field and no price: no why and the next report due, items before hand-over, their lots Sent after, and once anything is sold or back the store’s statement as of today, Sold beside Back, with a third block for the store; a cancelled one as cancelled (R10, CE3)" ·
   [test](../../server/src/core/documents/two-languages.spec.ts) "prints each value of the ten once, its dates as YYYY-MM-DD" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
   MC-4702
 - **It has no price and prints as a loan's does:** for whoever may see
   the record, in the store's document languages, a label in each and

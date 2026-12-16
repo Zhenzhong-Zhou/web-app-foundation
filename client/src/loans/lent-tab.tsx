@@ -499,6 +499,7 @@ export function LentTab({
           // amended, R9), and Lend… or Consign…, or whom to ask for it.
           consignment ? (
             <EmptyState
+              learnMore={{ guide: 'loans', section: 'consignment' }}
               action={
                 canLend ? (
                   <Button onClick={openDialog(() => setLending(true))}>

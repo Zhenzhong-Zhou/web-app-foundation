@@ -2240,6 +2240,7 @@
   "orders.void.reopens": "This order is closed. Voiding reopens it, since what it was closed on never left.",
   "orders.void.title": "Void this shipment",
   "orders.void.warning": "Only for a box that has not left. Everything on it goes back where it came from and the order can ship again. The shipment stays on the order, struck through, with your reason. If the box did leave and came back, take a return instead.",
+  "orders.void.warningReported": "Only for a report that was wrong. The goods go back to {store} on {record}, and this sale is cancelled. The shipment stays on the sale, struck through, with your reason. If the store sent goods back, take a return instead.",
   "orders.void.why.help": "Customer cancelled before pickup, recorded on the wrong order, clicked too early.",
   "partners.add": "Add partner",
   "partners.added": "Added “{name}”.",

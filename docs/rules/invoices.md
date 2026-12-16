@@ -53,7 +53,9 @@ is kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was" ·
+  [Help](../../client/src/help/guides/en/invoices.md#create-and-issue-an-invoice-issue) ·
+  MC-4707
 - **A draft's quantities never change; its prices, tax codes, due date
   and note do.** A different quantity is a different shipment. An empty
   due date or note clears it.

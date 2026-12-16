@@ -1,9 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import type { Shipment, ShipmentPickList } from '../api/types.gen';
+import type {
+  OrderReportedFrom,
+  Shipment,
+  ShipmentPickList,
+} from '../api/types.gen';
 import { ToastProvider } from '../components/toast-provider';
 import { server } from '../test/setup';
 import { ShipmentsList } from './shipments-list';
@@ -49,7 +54,14 @@ function serve(shipments: Shipment[]) {
   );
 }
 
-function renderList(arrived: Arrived | null = null) {
+function renderList(
+  arrived: Arrived | null = null,
+  reported: {
+    storeName: string;
+    reportedFrom: OrderReportedFrom;
+  } | null = null,
+  canVoid = false,
+) {
   render(
     <MemoryRouter>
       <ToastProvider>
@@ -57,9 +69,11 @@ function renderList(arrived: Arrived | null = null) {
           orderId="order-1"
           arrived={arrived}
           refreshKey={0}
-          canVoid={false}
+          canVoid={canVoid}
           canEditDetails={false}
           orderClosed={false}
+          reportedFrom={reported?.reportedFrom}
+          storeName={reported?.storeName}
           canViewInvoices={false}
           canInvoice={false}
           onVoided={() => undefined}
@@ -277,5 +291,28 @@ describe('ShipmentsList', () => {
       within(one).queryByText(/Picked by|Checked by/),
     ).not.toBeInTheDocument();
     expect(within(one).getAllByText(/Shipped by/)).toHaveLength(1);
+  });
+
+  // ADR-099, amended, R5 and CS14a: the page hands a reported sale's record
+  // and store to the Void dialog, which then words its warning for it.
+  it("words Void's warning for a sale a store's report made, naming the store and the record", async () => {
+    const user = userEvent.setup();
+    serve([shipment('shipment-1', null)]);
+    renderList(
+      null,
+      {
+        storeName: 'Kerrisdale Natural Health',
+        reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+      },
+      true,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Void' }));
+
+    expect(
+      await screen.findByText(
+        /The goods go back to Kerrisdale Natural Health on CSG-000003, and this sale is cancelled\./,
+      ),
+    ).toBeInTheDocument();
   });
 });

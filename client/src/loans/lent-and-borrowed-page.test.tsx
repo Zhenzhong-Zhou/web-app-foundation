@@ -632,6 +632,28 @@ describe('Lent and borrowed, On consignment (ADR-099, amended, R9)', () => {
     );
   });
 
+  it('opens Help at goods on consignment from the tab with none (R12)', async () => {
+    const user = userEvent.setup();
+    answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });
+    renderAt('/lent-records?tab=consignment', ['stock.view'], true);
+
+    const empty = (
+      await screen.findByText(/^Goods at a store stay yours until the store/)
+    ).closest('div');
+    expect(empty).not.toBeNull();
+    await user.click(
+      within(empty!).getByRole('button', { name: 'Learn more' }),
+    );
+
+    const help = screen.getByRole('complementary', { name: 'Help' });
+    expect(
+      await within(help).findByRole('heading', {
+        level: 3,
+        name: 'Goods on consignment',
+      }),
+    ).toBeVisible();
+  });
+
   it('says what consignment is while there is none, and offers Consign…, which opens with Held by and no why', async () => {
     const user = userEvent.setup();
     answer([], { ...COUNTS, late: 0, toHandOver: 0, lent: 0, all: 0 });

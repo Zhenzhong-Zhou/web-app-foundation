@@ -889,6 +889,8 @@ export function OrderDetailPage() {
                         // status: the server refuses only a voided one.
                         canEditDetails={canShip}
                         orderClosed={order.status === 'fulfilled'}
+                        reportedFrom={order.reportedFrom}
+                        storeName={order.partnerName}
                         canViewInvoices={canViewInvoices}
                         canInvoice={canInvoice && !order.isSample}
                         onVoided={async () => {

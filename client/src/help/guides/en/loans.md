@@ -1,6 +1,6 @@
 # Lent and borrowed
 
-Lent and borrowed has two tabs. **Lent** is for your goods that are with someone else for a while, to try, for a show or for repair, and the day each is expected back. **Borrowed** is for someone else’s goods kept here, which never enter your stock. Each lists what is late first, the longest late at the top.
+Lent and borrowed has three tabs. **Lent** is for your goods that are with someone else for a while, to try, for a show or for repair, and the day each is expected back. **On consignment** is for your goods at a store, which stay yours until the store reports them sold, and the day its next report is due. **Borrowed** is for someone else’s goods kept here, which never enter your stock. Each lists what is late first, the longest late at the top.
 
 ## Lend goods {#lend}
 
@@ -70,6 +70,38 @@ Once goods are back or closed, **Undo hand-over** is refused, and so it is once 
 
 Nothing undone leaves the record’s History: the step stays where it was, in grey with the word “undone” after it, and the undo is a line of its own above it with what it moved, why and who. The figures, **Back**, **Closed** and **Still with them** among them, count only what stands.
 
+## Goods on consignment {#consignment}
+
+Goods on consignment are yours, at a store, until the store reports them sold. A consignment record works as a lent record does, with three differences: a store holds it, never your own people; it asks no why; and its day is **Next report due**, when the store’s next report of what it sold is due, never a day the goods come back. It takes a number of its own, CSG-000001 by default.
+
+1. On the **On consignment** tab, press **Consign…**. Under **Held by**, choose the store, a customer or supplier, and under **Next report due**, the day its next report is due. Add a **Contact**, **Their reference**, the store’s own reference if it gave one, and a note if you want them, then each item and how many.
+2. Press **Raise**. The record reads **To hand over**, nothing moves and every count is as it was. Handing over comes next, from the record’s page: there is no raising and handing over at once.
+
+Handing over works as above, with one difference: its lots are held to the days left the store asks, never to a day back, as Ship holds a sale to a customer’s ([Orders](/orders#days-left)). A lot with fewer days left than the store needs, or an expired one, is never proposed: it goes only if you choose it by hand, and one with too few days says so in one amber line. The goods stay yours: On hand and Stock value do not change, and Stock says them as on consignment, a part of what is not usable beside what is lent.
+
+Taking back and closing, by **Take back…** and **Close what will not come back…**, are the lent record’s, held to what is still with the store: what it reported sold is no longer there. Goods a store pays for are goods sold to it, so use **Report sold**, below, in place of Close. The record closes itself when nothing is still with the store.
+
+A record is late the day after its **Next report due**, as a loan is the day after its day expected back, and Home’s panel of what is late counts it. **Move the day…** moves it with a reason, and warns of no lot, since the day is a report’s, not the goods’ return.
+
+Press **Print** for Goods on consignment, the paper that travels with the goods, with no prices and no why: it says the goods remain yours until sold. Printed again once anything is sold or back, it is the store’s statement as of that day, with **Sold** and **Back** beside each lot, and a third block where the store confirms the figures.
+
+> Only someone who may move stock sees **Consign…**, **Hand over…**, **Take back…** and **Move the day…**; **Report sold…** also needs the right to raise and ship orders. Each says whom to ask when you may not.
+
+## Report what the store sold {#report-sold}
+
+When the store reports what it sold, record it on the record’s page while the record is **On consignment**.
+
+1. Press **Report sold…**. Type the **Store’s report no.**, the store’s own number for its report, and choose **Sold through**, the last day the report covers: today or an earlier day.
+2. On each line, type how many the store sold; a line that sold none stays empty. The price is proposed from the store’s price list and can be changed, and the lots are taken earliest expiry first, or chosen by hand. More than is with the store is refused at its line.
+3. If the day of the next report has changed, choose the new **Next report due**; the change is kept in History.
+4. Press **Report sold**.
+
+One save makes a confirmed sale to the store at those prices, ships it whole from the store’s place, and makes a draft invoice, which is yours to issue ([Invoices](/invoices)). A role that may not create invoices still makes the sale and its shipment: the sale says an invoice is still to make, and the dialog names whom to ask. The record lists each report under **Sales reported**, the newest first, with its sale, the store’s report number, the day it sold through, how many and its invoice; the sale’s own page names the record, a link back. At none still with the store the record closes itself.
+
+Two amber lines never refuse a report: a report number already recorded for this store, and a lot that has expired, which is recorded as sold all the same.
+
+A wrong report is undone on the sale, never on the record. Delete its draft invoice, or void it if it was issued, then press **Void** on the sale’s shipment and say why: the goods go back to the store’s place, **Sold** falls and the sale is cancelled. The report stays under **Sales reported**, shown as undone, and **Undo hand-over** is refused while anything stands reported sold. If the store sent goods back after reporting them sold, take a return on the sale instead ([Returns](/return-authorizations)).
+
 ## Borrowed goods {#borrowed}
 
 Borrowed goods are another party’s, kept here. They are never in Stock, On hand or Stock value: only their record holds them, so a count never takes them for yours.
@@ -89,20 +121,21 @@ Press **Print** for Borrowed goods, the paper that goes back with the goods and 
 
 ## Read the list {#list}
 
-Choose **Lent** or **Borrowed**. The quick filters say what they count: **All**, **Late**, **Due back within 7 days** (**Due to give back within 7 days** on Borrowed), and each status, such as **To hand over**, **Lent**, **Closed** and **Cancelled**. Search finds a number, the holder, their reference, an item’s code or a lot. Choose a range of days, then **Export** for what the filters keep. Below 600 px each record is a card.
+Choose **Lent**, **On consignment** or **Borrowed**. The number on each tab counts its open records: a closed or cancelled one is under **All**, not in the number. The quick filters say what they count: **All**, **Late**, **Due back within 7 days** (**Due within 7 days** on On consignment, **Due to give back within 7 days** on Borrowed), and each status, such as **To hand over**, **Lent**, **On consignment**, **Closed** and **Cancelled**. Search finds a number, the holder, their reference, an item’s code or a lot. Choose a range of days, then **Export** for what the filters keep. Below 600 px each record is a card.
 
-Whoever may see costs also reads **Value lent, at cost** on a lent record’s page, and under the Lent list for every record it keeps: what is still with the holders, each lot at today’s cost, equipment too, which Stock value leaves out. It says **Provisional** while some of it still waits for a cost, as Stock value does. A record to hand over, closed or cancelled has nothing with a holder, so shows none.
+Whoever may see costs also reads **Value lent, at cost** on a lent record’s page, and under the Lent list for every record it keeps: what is still with the holders, each lot at today’s cost, equipment too, which Stock value leaves out. It says **Provisional** while some of it still waits for a cost, as Stock value does. A record to hand over, closed or cancelled has nothing with a holder, so shows none. On consignment reads **Value on consignment, at cost** the same way, for what is still with the stores.
 
-Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowed**, wait hidden until shown in Customise Home, each opening its tab with its status chosen. While one is hidden, what is late still shows in the panel of what is late.
+Home’s tiles, **Lent and borrowed · Lent**, **Lent and borrowed · On consignment** and **Lent and borrowed · Borrowed**, wait hidden until shown in Customise Home, each opening its tab with its status chosen. While one is hidden, what is late still shows in the panel of what is late.
 
 ## What other screens say {#elsewhere}
 
 - **Inventory** reads goods lent as with their holder, each record a link, and a row there has no actions, only a line naming the record to take it back on, a link to it. See [Read the stock](/inventory#stock).
-- **Reorder** leaves lent stock out of what is usable and says so, and a lot that expires while lent still counts as expired.
+- **Inventory** and **Where it stands** say goods on consignment as their own part of what is not usable, beside what is lent, and a pile at a store reads “on consignment on CSG-000003”. **Movements** says a hand-over to a store “Moved: on consignment”.
+- **Reorder** leaves lent stock and goods on consignment out of what is usable and says so, and a lot that expires while lent still counts as expired.
 - **Start tracking lots…** puts the lent goods into the lot too, naming each record, which then names the lot.
 - **Trace a lot** finds who holds a lent lot, with the contact on its record. See [Trace a lot](/lots#trace).
-- **Partners** refuses to retire a partner who still holds goods lent or whose goods are still here, naming the records.
-- A partner’s page lists, under **Lent and borrowed**, the records **Lent to them**, those still **To hand over** after them, and **Borrowed from them**, the longest late first, five of each; **See all in Lent and borrowed** opens the list for that partner alone, and the chip under its filters removes it.
+- **Partners** refuses to retire a partner who still holds goods lent or on consignment or whose goods are still here, naming the records.
+- A partner’s page lists, under **Lent and borrowed**, the records **Lent to them**, those still **To hand over** after them, **Consigned to them** and **Borrowed from them**, the longest late first, five of each; **See all in Lent and borrowed** opens the list for that partner alone, and the chip under its filters removes it.
 
 ## Words you’ll meet {#words}
 
@@ -112,6 +145,8 @@ Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowe
 - **Still with them**: lent less what is back and what is closed. **Still here** is the same for borrowed goods.
 - **Free now**: what is free on the shelf when the record is raised, never kept.
 - **Late**: past its day by at least a day.
+- **On consignment**: your goods at a store, still yours until it reports them sold. **Sold** is what the store has reported sold of a line.
+- **Next report due**: the day a store’s next report of what it sold is due, as **Expected back** is for a loan.
 
 ## If something is refused {#refused}
 
@@ -123,3 +158,7 @@ Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowe
 - A record handed over cannot be changed or cancelled: use **Move the day…** and **Take back…**, or undo the hand-over first.
 - Goods lent move only on their record. A move that names the place made for their holder is refused: take the goods back first.
 - **Undo hand-over** after goods are back or closed is refused. Undo each take-back or close first, the last first.
+- A consignment record is held by a store, a partner, never by your own people, and a store that is retired cannot be consigned to. Choose a store in use.
+- **Report sold…** is for a record that is **On consignment**: a lent record, one still to hand over, a closed one and a cancelled one are refused, saying why.
+- A report of more than is still with the store is refused at its line, naming how many are, and lots chosen by hand must add up to the line.
+- **Undo hand-over** is refused while anything stands reported sold. Delete the draft invoice and void the sale’s shipment first.

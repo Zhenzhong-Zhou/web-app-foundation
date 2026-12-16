@@ -109,7 +109,7 @@ export const GUIDES = {
     // lent or borrowed, which the menu names Lent and borrowed.
     routes: ['/lent-records', '/lent-records/:id', '/borrowed-records/:id'],
     label: NAV_LABELS.lentAndBorrowed,
-    sections: ['lend', 'borrowed'],
+    sections: ['lend', 'consignment', 'borrowed'],
   },
   movements: {
     routes: ['/movements'],

@@ -7882,6 +7882,24 @@ sold, numbered by a series of their own.
   sold again with the same report number: no amber line, and a new sale
   with a new number. In Français: Commande modifiée, Statut, Annulée,
   Expédition; in 中文: 订单已更新, 状态, 已取消, 发货.
+- **MC-4720** *(ADR-099 amended, R5; CS14a)* The void dialog's warning.
+  As the demo Owner, open the sale a report made (from MC-4707's) and,
+  on its Shipments tab, press Void on the shipment: the warning reads
+  "Only for a report that was wrong. The goods go back to {the store} on
+  CSG-… , and this sale is cancelled…", with the store's name and the
+  record's number, and never "the order can ship again". Cancel, then
+  press Void on an ordinary sale's shipment: it reads "Only for a box
+  that has not left…", as before. In Français: "Utilisez cette option
+  seulement si les ventes déclarées étaient erronées…"; in 中文: "仅用于
+  登记有误的情况。作废后，货物回到…处（寄售单 CSG-…）".
+- **MC-4721** *(ADR-099 amended, R12, R13; CS11a)* Help on goods on
+  consignment. On On consignment's empty state (a new organization, or
+  one with no record), Learn more opens Help at "Goods on consignment";
+  open Lent and borrowed's guide: it says what the tab is, how to
+  Consign…, Hand over, Report sold, what Take back and Close do and that
+  a tab's number counts its open records, closed ones being under All. In
+  Orders' guide, the line on a reported sale's Void; in Invoices', the
+  line on the draft invoice a report makes. The same in Français and 中文.
 
 ## Regressions
 
@@ -11388,3 +11406,6 @@ first.
   (CS12a): MC-4719 added.
 - 2026-12-15: ADR-099 amended, the cancel's row above the void's (CS15a):
   MC-4719 says where it stands and that it names the shipment.
+- 2026-12-16: ADR-099 amended, the void dialog's warning for a reported sale
+  (CS14a) and Help's consignment section (R12, R13): MC-4720 and MC-4721
+  added.

@@ -53,6 +53,8 @@ Tout ce qui est listé part ensemble, ou rien ne part : mettez une ligne à 0 p
 
 Pas encore de transporteur ni de numéro de suivi? Expédiez sans eux. Une fois que vous les avez, appuyez sur **Modifier les détails de l’expédition** sur l’expédition, sous **Expéditions** : un champ vidé est effacé, et son bordereau d’expédition imprime ce que vous avez enregistré. Une expédition annulée les garde tels qu’ils étaient.
 
+Une vente faite d’après le relevé d’un magasin sur un bon de consignation est confirmée et expédiée en une seule sauvegarde, depuis l’emplacement du magasin : sa page nomme le bon, et elle n’a pas de liste de prélèvement. Annuler son expédition annule la vente et remet les marchandises chez le magasin, comme le dit [Prêts et emprunts](/lent-records#report-sold).
+
 > Seule une personne qui peut recevoir des marchandises voit **Recevoir**, et seule une personne qui peut expédier voit **Expédier**. Pour l’un ou l’autre, demandez à quelqu’un qui peut changer les rôles.
 
 ## Pourquoi une quantité est inférieure à la commande {#less}
