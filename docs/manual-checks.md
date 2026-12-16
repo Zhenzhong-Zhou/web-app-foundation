@@ -7824,6 +7824,16 @@ sold, numbered by a series of their own.
   Lent and borrowed.", and "… is kept by their lent and consignment
   records". In 中文: 借出单或寄售单; in Français: un bon de prêt ou un bon
   de consignation.
+- **MC-4716** *(ADR-099 amended, R11)* The Activity log and the
+  export. As the demo Owner, raise a consignment record, hand it over
+  and move its day, then open Settings, Activity log: the rows read
+  "Consignment record raised", "Consignment record handed over" and
+  "Next report due moved", each for a Consignment record CSG-…; a
+  loan's rows still read "Lent record raised". Numbering lists
+  Consignment records, CSG-. Export the organization's data: README.txt
+  says what lent_record_sales.csv and lent_record_sale_lots.csv hold,
+  and both files are in the zip. In 中文: 寄售单已开, 下次对账日已改期; in
+  Français: Bon de consignation établi.
 
 ## Regressions
 
@@ -11316,3 +11326,6 @@ first.
 - 2026-12-15: ADR-099 amended, Locations' With others and a holder's
   place's refusals say a consignment record makes and moves such a
   place too: MC-4601 changed, MC-4715 added.
+- 2026-12-15: ADR-099 amended, the Activity log names a consignment
+  record's rows by its kind, and the export's README its reported
+  sales: MC-4716 added.

@@ -459,3 +459,63 @@ describe('wordEntry, a time zone', () => {
     expect(detail.value?.text).toBe('Mars/Olympus_Mons');
   });
 });
+
+// ADR-099, amended, R11: a consignment record's rows read as its own
+// kind, a loan's as before; an action naming no kind reads alike.
+describe('wordEntry, a consignment record', () => {
+  const row = (action: string, payload: Record<string, unknown> | null) =>
+    wordEntry({ action, resourceType: 'lent_record', payload }, IN_ENGLISH);
+
+  it('names a consignment record’s raise, change, cancel, hand-over and day by its kind, a loan’s as Lent record', () => {
+    const consignment = { recordKind: 'consignment' };
+    expect(
+      [
+        'lent_record.created',
+        'lent_record.updated',
+        'lent_record.cancelled',
+        'lent_record.handed_over',
+        'lent_record.day_moved',
+        'lent_record.sold_reported',
+      ].map((action) => row(action, consignment).actionName),
+    ).toEqual([
+      'Consignment record raised',
+      'Consignment record changed',
+      'Consignment record cancelled',
+      'Consignment record handed over',
+      'Next report due moved',
+      'Reported sold',
+    ]);
+    expect(row('lent_record.created', consignment).resourceTypeName).toBe(
+      'Consignment record',
+    );
+
+    const loan = row('lent_record.created', { purpose: 'show' });
+    expect([loan.actionName, loan.resourceTypeName]).toEqual([
+      'Lent record raised',
+      'Lent record',
+    ]);
+    expect(row('lent_record.created', null).actionName).toBe(
+      'Lent record raised',
+    );
+  });
+
+  it('names it in each language', () => {
+    expect(
+      SUPPORTED_LOCALES.map(
+        (locale: Locale) =>
+          wordEntry(
+            {
+              action: 'lent_record.created',
+              resourceType: 'lent_record',
+              payload: { recordKind: 'consignment' },
+            },
+            { ...IN_ENGLISH, locale },
+          ).actionName,
+      ),
+    ).toEqual([
+      'Consignment record raised',
+      'Bon de consignation établi',
+      '寄售单已开',
+    ]);
+  });
+});

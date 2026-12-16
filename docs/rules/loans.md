@@ -282,14 +282,23 @@ kept is in the [README](README.md).
   Activity log row says the record's kind and names the sale and its
   draft invoice, never the store's report number, and a consignment
   record's raise, change, cancel, Hand over, Take back, Close, their
-  undos and Move the day say its kind too; a loan's rows say none. The
+  undos and Move the day say its kind too; a loan's rows say none. So
+  the Activity log names a consignment record's raise, change, cancel,
+  hand-over and day by its kind, "Consignment record raised", "Next
+  report due moved", its kind of record Consignment record, where a
+  loan's read Lent record. The
   draft's own row, as the invoice route writes it, starts the invoice's
-  History.
+  History. The organization's export's README says what
+  lent_record_sales.csv and lent_record_sale_lots.csv hold.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
   [test](../../client/src/loans/lent-record-page.test.tsx) "offers no Report sold… where the role lacks a right it needs, the nearest line saying whom to ask (A2)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "carries the kind in a consignment record’s audit rows, and Report sold names its sale, never the store’s report number (ADR-018)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the draft’s own Invoice created row as the invoice route writes it, so the invoice’s History starts with it; the record’s row names the sale and the invoice (ADR-018)" ·
-  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)"
+  [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "carries the kind on the audit rows of Hand over, Take back, Close, their undos and Move the day, as a raise and Report sold do; a loan’s carry none (step 7’s leftovers)" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names a consignment record’s raise, change, cancel, hand-over and day by its kind, a loan’s as Lent record" ·
+  [test](../../server/src/core/audit/audit-words.spec.ts) "names it in each language" ·
+  [test](../../server/test/organization-deletion.e2e-spec.ts) "writes its README in the language the app shows, with a glossary (ADR-071)" ·
+  MC-4716
 - **Sold through is today or an earlier day,** in the organization's
   days: a later one is refused, "Choose the last day the store's report
   covers: today or an earlier day.", nothing written. A line sent at

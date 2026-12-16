@@ -515,6 +515,43 @@ export const ACTION_NAMES: Record<AuditAction, Translatable> = {
 };
 
 /**
+ * A consignment record's actions whose name says "Lent record", or a
+ * loan's day, by its own kind (ADR-099, amended, R11): its rows carry
+ * `recordKind`, since a series' prefix may change. The rest, Taken back,
+ * Reported sold and the undos, name no kind and read alike.
+ */
+export const CONSIGNMENT_ACTION_NAMES: Partial<
+  Record<AuditAction, Translatable>
+> = {
+  'lent_record.created': t({
+    id: 'audit.action.consignmentRecordCreated',
+    defaultMessage: 'Consignment record raised',
+  }),
+  'lent_record.updated': t({
+    id: 'audit.action.consignmentRecordUpdated',
+    defaultMessage: 'Consignment record changed',
+  }),
+  'lent_record.cancelled': t({
+    id: 'audit.action.consignmentRecordCancelled',
+    defaultMessage: 'Consignment record cancelled',
+  }),
+  'lent_record.handed_over': t({
+    id: 'audit.action.consignmentRecordHandedOver',
+    defaultMessage: 'Consignment record handed over',
+  }),
+  'lent_record.day_moved': t({
+    id: 'audit.action.consignmentRecordDayMoved',
+    defaultMessage: 'Next report due moved',
+  }),
+};
+
+/** A consignment record's kind of record, beside a loan's Lent record. */
+export const CONSIGNMENT_RECORD_TYPE = t({
+  id: 'audit.type.consignmentRecord',
+  defaultMessage: 'Consignment record',
+});
+
+/**
  * Each kind of record a row is about, and each list an export names, in
  * words. A type with no entry reads as a record, never as its key.
  */
