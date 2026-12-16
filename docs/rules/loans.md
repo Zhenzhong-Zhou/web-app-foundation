@@ -317,7 +317,8 @@ kept is in the [README](README.md).
   only once the save commits, so a refused report writes none. Void
   shipment on a reported sale names the record in its row.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#requirements-as-confirmed-2) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes the sale’s own rows as a sale made by hand has them, each as its route writes it and naming the record, once the save commits, every row of the report with the request’s actor, IP and user agent; a refused report writes none; the void’s row names the record (CS9a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "reads a reported sale’s History oldest first as created, confirmed and shipped, and its draft invoice’s as created (CS15a)"
 
 ## A consignment record, taken back, closed and late
 

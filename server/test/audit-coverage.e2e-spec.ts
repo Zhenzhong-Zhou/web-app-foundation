@@ -126,6 +126,10 @@ const NOT_AUDITED = new Map<string, string>([
     'Audited by the route, one entry for each member moved, so each person’s history says what happened to them (ADR-080)',
   ],
   [
+    'ShipmentsController.void',
+    'Audited by the route: the void’s entry, as the decorator wrote it, then, where a reported sale’s void cancels its order, the order’s own entry after it, so its History reads the cancel above the void; the decorator’s entry would come after the handler’s (ADR-099, amended, CS15a)',
+  ],
+  [
     'InvoicesController.previewCredit',
     'Computes a credit and stores nothing — a POST only because it carries a body (ADR-047)',
   ],

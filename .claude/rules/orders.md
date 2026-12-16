@@ -40,7 +40,8 @@ places are [`stock.md`](../../docs/rules/stock.md)'s.
   counts, each kept a boolean the planner can walk (ADR-058; ADR-051).
 - **A write is `@Audited` under `resourceType: 'order'` with its `fields`
   named;** free text, a note or a reason, never in the payload, a change
-  naming both sides by `recordPrevious` (ADR-018, ADR-076).
+  naming both sides by `recordPrevious` (ADR-018, ADR-076). The void
+  writes its own rows, a reported sale's cancel after its own (CS15a).
 - **A notice is sent after the transaction,** to `TOLD.closedShort` (ADR-036).
 - **Picking is `stock/lot-allocation.ts`'s,** the expired test
   `stock/not-expired.ts`'s: no second copy, on either side (ADR-097).

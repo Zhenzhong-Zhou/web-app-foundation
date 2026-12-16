@@ -824,11 +824,14 @@ follows is what the order itself allows.
   by the order's own rule, since the store's report is undone: nothing
   on it waits to ship, it holds no stock, and its number stays used.
   Its History says so in a row of its own, Status Cancelled, naming the
-  record. Every other void leaves its order confirmed, to ship again.
+  record and the shipment voided, never the reason; written after the
+  void's row, it stands just above it. Every other void leaves its order
+  confirmed, to ship again.
   Reported again, the record makes a new sale with a new number.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "cancels a reported sale’s order when its shipment is voided, by the order’s own rule, its number kept: nothing waits to ship, so Free, Home’s orders to ship and Reorder read as before the report; the order’s History says so in its own row, naming the record, with the void’s actor, IP and user agent and never its reason; reported again, a new sale with a new number, the voided one not said (CS12a)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "writes a reported sale’s void, then its cancel, one after the other: each of 20 orders’ History reads the void, then the cancel above it, naming the shipment voided and never the reason (CS15a)" ·
   [test](../../client/e2e/consignment.spec.ts) "a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down, the sale cancelled and Free as before the report (row 14)" ·
   MC-4719
 - **A sale a store reported names its consignment record** on its page,

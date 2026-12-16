@@ -1268,34 +1268,38 @@ describe('Consignment records: Report sold (e2e)', () => {
       }),
     );
 
-    // The order's own row, as PATCH /orders/:id writes a cancel, naming
-    // the record; one actor, IP and user agent with the void's row; the
-    // void's reason on neither (ADR-018).
+    // The order's own row after the void's, as PATCH /orders/:id writes a
+    // cancel, naming the record and the shipment voided (CS15a); one
+    // actor, IP and user agent with the void's row; the void's reason on
+    // neither (ADR-018).
     const rows = (await auditRows(w)).slice(from);
     expect(
-      rows.map((row) => [row.action, row.resourceId, row.payload]).sort(),
-    ).toEqual(
+      rows.map((row) => [row.action, row.resourceId, row.payload]),
+    ).toEqual([
       [
-        [
-          'order.shipment_voided',
-          sale.orderId,
-          expect.objectContaining({
-            lentRecordId: expect.anything() as unknown,
-          }) as unknown,
-        ],
-        [
-          'order.updated',
-          sale.orderId,
-          {
-            status: 'cancelled',
-            lentRecordId: {
-              id: record.id,
-              label: `Acme Retail · ${record.number}`,
-            },
+        'order.shipment_voided',
+        sale.orderId,
+        expect.objectContaining({
+          lentRecordId: expect.anything() as unknown,
+        }) as unknown,
+      ],
+      [
+        'order.updated',
+        sale.orderId,
+        {
+          status: 'cancelled',
+          lentRecordId: {
+            id: record.id,
+            label: `Acme Retail · ${record.number}`,
           },
-        ],
-      ].sort(),
-    );
+          shipmentId: {
+            id: sale.shipmentId,
+            label: sale.orderNumber,
+            orderId: sale.orderId,
+          },
+        },
+      ],
+    ]);
     expect(
       new Set(rows.map((row) => `${row.actorId} ${row.ip} ${row.userAgent}`)),
     ).toEqual(new Set([`${w.org.userId} ${rows[0].ip} Till/2.1`]));
@@ -1366,6 +1370,78 @@ describe('Consignment records: Report sold (e2e)', () => {
 
     await ship();
   });
+
+  /** A record's History, the newest first, as its tab reads it. */
+  async function historyOf(w: World, resourceId: string) {
+    return body<{
+      entries: { action: string; payload: { [key: string]: unknown } | null }[];
+    }>(await w.org.agent.get('/v1/audit').query({ resourceId }).expect(200))
+      .entries;
+  }
+
+  /** Each entry by its action, and the status it set where it set one. */
+  function actions(entries: Awaited<ReturnType<typeof historyOf>>) {
+    return entries.map((entry) => [
+      entry.action,
+      entry.payload?.status ?? null,
+    ]);
+  }
+
+  it('reads a reported sale’s History oldest first as created, confirmed and shipped, and its draft invoice’s as created (CS15a)', async () => {
+    const w = await world();
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const sale = await reported(w, record, '3');
+
+    expect(actions(await historyOf(w, sale.orderId)).reverse()).toEqual([
+      ['order.created', null],
+      ['order.updated', 'confirmed'],
+      ['order.shipped', null],
+    ]);
+    expect(actions(await historyOf(w, sale.invoiceId!))).toEqual([
+      ['invoice.created', null],
+    ]);
+  });
+
+  /** Enough voids, each two rows, for a tie between them to show. */
+  const VOIDS = 20;
+
+  it(
+    'writes a reported sale’s void, then its cancel, one after the other: each of 20 orders’ History reads the void, then the cancel above it, naming the shipment voided and never the reason (CS15a)',
+    { timeout: VOIDS * 1_500 },
+    async () => {
+      const w = await world();
+      const record = await consigned(w, [
+        { variantId: w.soap, quantity: String(VOIDS) },
+      ]);
+      const sales: Reported[] = [];
+      for (let n = 0; n < VOIDS; n += 1) {
+        sales.push(await reported(w, record, '1'));
+      }
+      for (const sale of sales) await undo(w, sale);
+
+      for (const sale of sales) {
+        const entries = await historyOf(w, sale.orderId);
+        expect(actions(entries)).toEqual([
+          ['order.updated', 'cancelled'],
+          ['order.shipment_voided', null],
+          ['order.shipped', null],
+          ['order.updated', 'confirmed'],
+          ['order.created', null],
+        ]);
+        expect(entries[0].payload).toEqual({
+          status: 'cancelled',
+          lentRecordId: expect.objectContaining({ id: record.id }) as unknown,
+          shipmentId: expect.objectContaining({
+            id: sale.shipmentId,
+            orderId: sale.orderId,
+          }) as unknown,
+        });
+      }
+      expect(JSON.stringify(await auditRows(w))).not.toContain(
+        'The store counted wrong',
+      );
+    },
+  );
 
   describe('the draft invoice, and who may make it (R4, CE11)', () => {
     it('drafts an invoice of exactly what was reported, at the prices given, in the same save: no tax code, nothing issued', async () => {

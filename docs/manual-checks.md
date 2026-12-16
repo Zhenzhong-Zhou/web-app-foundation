@@ -7870,17 +7870,18 @@ sold, numbered by a series of their own.
   record to what can go, and that another lot does not help; goods
   issued to a run, to choose another place or close the run first.
   Never "choose another lot". The same in Français and 中文.
-- **MC-4719** *(ADR-099 amended, R5; CS12a)* A reported sale's void
+- **MC-4719** *(ADR-099 amended, R5; CS12a, CS15a)* A reported sale's void
   cancels the sale. As the demo Owner, note an item's Free on Stock and
   Home's To ship, then on a consignment record with that item at the
   store, Report sold 2 of it. On the sale, delete its draft invoice,
   then Void its shipment with a reason: the sale reads Cancelled, with
   nothing left to ship and no Ship; Free and To ship read as before the
-  report. The sale's History has, beside Shipment voided, a row Order
-  updated, Status Cancelled, Reported from the record. Report sold
-  again with the same report number: no amber line, and a new sale with
-  a new number. In Français: Commande modifiée, Statut, Annulée; in
-  中文: 订单已更新, 状态, 已取消.
+  report. The sale's History has, just above Shipment voided, a row
+  Order updated, Status Cancelled, Reported from the record, Shipment
+  the sale's own number, as a shipment is named, and no reason. Report
+  sold again with the same report number: no amber line, and a new sale
+  with a new number. In Français: Commande modifiée, Statut, Annulée,
+  Expédition; in 中文: 订单已更新, 状态, 已取消, 发货.
 
 ## Regressions
 
@@ -11385,3 +11386,5 @@ first.
   records, CSG-000001 to CSG-000004.
 - 2026-12-15: ADR-099 amended, a reported sale's void cancels the sale
   (CS12a): MC-4719 added.
+- 2026-12-15: ADR-099 amended, the cancel's row above the void's (CS15a):
+  MC-4719 says where it stands and that it names the shipment.

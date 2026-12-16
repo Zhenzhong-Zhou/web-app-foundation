@@ -15,8 +15,9 @@ import {
 import type { Response } from 'express';
 
 import { reportFault } from '../../common/faults/tracker';
-import { AuditService } from '../../core/audit/audit.service';
+import { type AuditEntry, AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
+import { enterAuditContext, takeContext } from '../../core/audit/audit-context';
 import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
 import type { RequestContext } from '../../core/auth/request-context';
@@ -42,7 +43,10 @@ import { UpdateShipmentDto } from './dto/update-shipment.dto';
 import { VoidShipmentDto } from './dto/void-shipment.dto';
 import { sightOf } from './orders.service';
 import { printablePackingSlip } from './packing-slip-document';
-import { ShipmentVoidsService } from './shipment-voids.service';
+import {
+  type CancelledByVoid,
+  ShipmentVoidsService,
+} from './shipment-voids.service';
 import { ShipmentsService } from './shipments.service';
 import { ShippingService } from './shipping.service';
 
@@ -207,40 +211,73 @@ export class ShipmentsController {
    *
    * A reported sale's void also cancels its order (ADR-099, amended,
    * CS12a), and the order's History says so in a row of its own, as
-   * PATCH /orders/:id writes a cancel, naming the record; with the void's
-   * actor, IP and user agent, written once the save has committed. The
-   * void's reason stays on the shipment (ADR-018). As the interceptor
-   * does, a failed write is logged rather than reported as a failed void.
+   * PATCH /orders/:id writes a cancel, naming the record and the shipment
+   * voided; never the void's reason, which stays on the shipment
+   * (ADR-018; CS13a).
+   *
+   * So this route writes its rows itself, rather than by @Audited, whose
+   * row comes only after the handler: the void's row, as the decorator
+   * wrote it, then the cancel's, each awaited, so History, newest first by
+   * id, reads the cancel above the void (CS15a). Both carry the request's
+   * actor, IP and user agent and are written once the save has committed,
+   * so a refused void writes none. As the interceptor does, a failed write
+   * is logged rather than reported as a failed void.
    */
   @Post(':shipmentId/void')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermissions(PERMISSIONS.ORDERS_SHIP)
-  @Audited({
-    action: AUDIT_ACTIONS.ORDER_SHIPMENT_VOIDED,
-    resourceType: 'order',
-    resourceId: (_response, request) => request.params.id,
-  })
   async void(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('shipmentId', ParseUUIDPipe) shipmentId: string,
     @Body() dto: VoidShipmentDto,
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
+    // Where the service records what was put back, as the interceptor
+    // opens it for an @Audited route.
+    enterAuditContext();
     const cancelled = await this.voids.void(id, shipmentId, dto, user.userId);
-    if (!cancelled) return;
-    try {
-      await this.audit.record({
+    await this.voidRows(user, id, shipmentId, cancelled);
+  }
+
+  /** The void's row, then a reported sale's cancel (CS12a, CS15a). */
+  private async voidRows(
+    user: RequestContext,
+    orderId: string,
+    shipmentId: string,
+    cancelled: CancelledByVoid | null,
+  ): Promise<void> {
+    const rows: AuditEntry[] = [
+      {
         actorId: user.userId,
-        action: AUDIT_ACTIONS.ORDER_UPDATED,
+        action: AUDIT_ACTIONS.ORDER_SHIPMENT_VOIDED,
         resourceType: 'order',
-        resourceId: id,
-        payload: {
-          status: 'cancelled',
-          lentRecordId: cancelled.lentRecordId,
-        },
-        ip: user.ip,
-        userAgent: user.userAgent,
-      });
+        resourceId: orderId,
+        payload: takeContext(),
+      },
+      ...(cancelled
+        ? [
+            {
+              actorId: user.userId,
+              action: AUDIT_ACTIONS.ORDER_UPDATED,
+              resourceType: 'order',
+              resourceId: orderId,
+              payload: {
+                status: 'cancelled',
+                lentRecordId: cancelled.lentRecordId,
+                shipmentId,
+              },
+            },
+          ]
+        : []),
+    ];
+    try {
+      for (const row of rows) {
+        await this.audit.record({
+          ...row,
+          ip: user.ip,
+          userAgent: user.userAgent,
+        });
+      }
     } catch (error) {
       this.logger.error(`Audit write failed: ${String(error)}`);
       reportFault(error, { failed: 'an audit write' });
