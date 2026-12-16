@@ -41,7 +41,7 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
-import { useFocusEach, useFocusWhen } from '../lib/use-focus-when';
+import { useFocusWhen } from '../lib/use-focus-when';
 import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
@@ -126,7 +126,7 @@ export function BorrowedRecordPage() {
     'recorded' in location.state;
   useFocusWhen(title, recorded && record !== null);
   const [landed, setLanded] = useState(0);
-  useFocusEach(title, landed);
+  useFocusWhen(title, landed);
 
   const listLabel = intl.formatMessage(NAV_LABELS.lentAndBorrowed);
   const list = '/lent-records?tab=borrowed';

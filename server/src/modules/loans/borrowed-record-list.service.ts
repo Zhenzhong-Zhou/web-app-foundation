@@ -35,7 +35,7 @@ import type {
   BorrowedRecordFiltersDto,
   ListBorrowedRecordsDto,
 } from './dto/list-borrowed-records.dto';
-import { daysLateToGiveBack, dueSoonBorrowed, lateBorrowed } from './due-back';
+import { daysLateOf, dueSoonBorrowed, lateBorrowed } from './due-back';
 
 /** A page's row as the second statement reads it. */
 type ListRow = {
@@ -203,7 +203,7 @@ export class BorrowedRecordListService {
             partnerName: row.partner_name,
             purpose: row.purpose,
             giveBackBy: row.give_back_by,
-            daysLate: daysLateToGiveBack(row.status, row.give_back_by, today),
+            daysLate: daysLateOf(row.status, row.give_back_by, today),
             dayMoves: row.day_moves,
             quantities: row.quantities,
             lineCount: row.line_count,

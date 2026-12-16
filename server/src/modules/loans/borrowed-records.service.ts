@@ -41,7 +41,7 @@ import type {
   LostOrDamagedDto,
   RecordBorrowedDto,
 } from './dto/record-borrowed.dto';
-import { daysLateToGiveBack } from './due-back';
+import { daysLateOf } from './due-back';
 import { assertOwnPlaces } from './hand-over.service';
 
 /** A borrowed record that does not exist, or is another organization's. */
@@ -133,7 +133,7 @@ export class BorrowedRecordsService {
         purpose: row.purpose,
         contact: row.contact,
         giveBackBy: row.give_back_by,
-        daysLate: daysLateToGiveBack(row.status, row.give_back_by, today),
+        daysLate: daysLateOf(row.status, row.give_back_by, today),
         theirReference: row.their_reference,
         conditionOnArrival: row.condition_on_arrival,
         note: row.note,

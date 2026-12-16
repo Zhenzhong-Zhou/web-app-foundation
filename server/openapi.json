@@ -32991,11 +32991,11 @@
         "type": "object",
         "properties": {
           "kind": {
+            "type": "string",
             "enum": [
               "loan",
               "consignment"
-            ],
-            "type": "string"
+            ]
           },
           "partnerId": {
             "type": "string",
@@ -33006,13 +33006,13 @@
             "maxLength": 200
           },
           "purpose": {
+            "type": "string",
             "enum": [
               "try_or_use",
               "show",
               "repair",
               "other"
-            ],
-            "type": "string"
+            ]
           },
           "contact": {
             "type": "string",
@@ -33041,13 +33041,13 @@
             "type": "string",
             "format": "uuid"
           },
-          "fromLocationId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "receivedBy": {
             "type": "string",
             "maxLength": 100
+          },
+          "fromLocationId": {
+            "type": "string",
+            "format": "uuid"
           },
           "byHand": {
             "minItems": 1,

@@ -4968,8 +4968,8 @@ export type HandOverNowDto = {
   note?: string;
   lines: Array<LentRecordLineDto>;
   askedLocationId?: string;
-  fromLocationId: string;
   receivedBy?: string;
+  fromLocationId: string;
   byHand?: Array<HandOverPickDto>;
 };
 

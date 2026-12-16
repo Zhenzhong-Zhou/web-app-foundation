@@ -53,7 +53,7 @@ import { openDialog } from '../lib/open-dialog';
 import { useRecordOpened } from '../lib/recent';
 import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
-import { useFocusEach, useFocusWhen } from '../lib/use-focus-when';
+import { useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
 import { displayWithUnit } from '../products/units';
 import { isMore } from '../supplier-returns/raise-body';
@@ -171,6 +171,10 @@ const NO_CLOSE = defineMessages({
 
 /** A dialog the page opens over itself, one at a time. */
 type Acting =
+  | 'edit'
+  | 'cancel'
+  | 'handOver'
+  | 'correct'
   | 'reportSold'
   | 'takeBack'
   | 'close'
@@ -212,10 +216,6 @@ export function LentRecordPage() {
   const record = data?.lentRecord ?? null;
   useRecordOpened('lentRecord', id, record !== null);
   const showSkeleton = useDelayedFlag(loading);
-  const [editing, setEditing] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-  const [handingOver, setHandingOver] = useState(false);
-  const [correcting, setCorrecting] = useState(false);
   const [acting, setActing] = useState<Acting | null>(null);
 
   // Just raised: focus on its title, where the page begins (ADR-099's
@@ -227,7 +227,7 @@ export function LentRecordPage() {
     'raised' in location.state;
   useFocusWhen(title, raised && record !== null);
   const [landed, setLanded] = useState(0);
-  useFocusEach(title, landed);
+  useFocusWhen(title, landed);
 
   const listLabel = intl.formatMessage(NAV_LABELS.lentAndBorrowed);
 
@@ -389,7 +389,7 @@ export function LentRecordPage() {
               <Button
                 variant="text"
                 color="error"
-                onClick={openDialog(() => setCancelling(true))}
+                onClick={openDialog(() => setActing('cancel'))}
               >
                 {intl.formatMessage({
                   id: 'loans.cancel.action',
@@ -400,7 +400,7 @@ export function LentRecordPage() {
             {toHandOver && canMove && (
               <Button
                 variant="outlined"
-                onClick={openDialog(() => setEditing(true))}
+                onClick={openDialog(() => setActing('edit'))}
               >
                 {intl.formatMessage({
                   id: 'common.edit',
@@ -409,7 +409,7 @@ export function LentRecordPage() {
               </Button>
             )}
             {toHandOver && canMove && (
-              <Button onClick={openDialog(() => setHandingOver(true))}>
+              <Button onClick={openDialog(() => setActing('handOver'))}>
                 {intl.formatMessage({
                   id: 'loans.handOver.open',
                   defaultMessage: 'Hand over…',
@@ -470,7 +470,7 @@ export function LentRecordPage() {
         record={record}
         onCorrect={
           canMove && record.handedOverAt
-            ? openDialog(() => setCorrecting(true))
+            ? openDialog(() => setActing('correct'))
             : undefined
         }
       />
@@ -481,43 +481,33 @@ export function LentRecordPage() {
 
       <History record={record} />
 
-      {editing && (
+      {acting === 'edit' && (
         <LendDialog
           record={record}
-          onClose={() => setEditing(false)}
+          onClose={() => setActing(null)}
           onSaved={reload}
         />
       )}
-      {handingOver && (
+      {acting === 'handOver' && (
         <HandOverDialog
           record={record}
-          onClose={() => setHandingOver(false)}
-          onHandedOver={async () => {
-            setHandingOver(false);
-            await reloadAtTitle();
-          }}
+          onClose={() => setActing(null)}
+          onHandedOver={acted}
           // Where sales hold some, Edit the record beside Cancel (K31).
-          onEdit={
-            toHandOver && canMove
-              ? () => {
-                  setHandingOver(false);
-                  setEditing(true);
-                }
-              : undefined
-          }
+          onEdit={toHandOver && canMove ? () => setActing('edit') : undefined}
         />
       )}
-      {cancelling && (
+      {acting === 'cancel' && (
         <CancelLentRecordDialog
           record={record}
-          onClose={() => setCancelling(false)}
+          onClose={() => setActing(null)}
           onCancelled={reloadAtTitle}
         />
       )}
-      {correcting && (
+      {acting === 'correct' && (
         <ReceivedByDialog
           record={record}
-          onClose={() => setCorrecting(false)}
+          onClose={() => setActing(null)}
           onSaved={reload}
         />
       )}

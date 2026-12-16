@@ -81,17 +81,20 @@ export function dueSoon(today: string): SQL {
 }
 
 /**
- * While lent, the days since the day expected back, as the list's Late
- * reads it: null on the day itself and before it, and for any other
- * status. By the server's one reading of a day (today.ts).
+ * While lent or borrowed, the days since its day, expected back or to
+ * give back, as its tab's Late reads it: null on the day itself and
+ * before it, and for any other status. By the server's one reading of a
+ * day (today.ts).
  */
 export function daysLateOf(
-  status: LentRecordStatus,
-  expectedBack: string,
+  status: LentRecordStatus | BorrowedRecordStatus,
+  day: string,
   today: string,
 ): number | null {
-  if (status !== 'lent' || expectedBack >= today) return null;
-  return daysBetween(expectedBack, today);
+  if ((status !== 'lent' && status !== 'borrowed') || day >= today) {
+    return null;
+  }
+  return daysBetween(day, today);
 }
 
 /**
@@ -111,18 +114,4 @@ export function lateBorrowed(today: string): SQL {
 export function dueSoonBorrowed(today: string): SQL {
   return sql`(b.status = 'borrowed'
     and b.give_back_by between ${today}::date and ${addDays(today, 7)}::date)`;
-}
-
-/**
- * While borrowed, the days since the day to give back, as the Borrowed
- * tab's Late reads it: null on the day itself and before it, and once
- * closed.
- */
-export function daysLateToGiveBack(
-  status: BorrowedRecordStatus,
-  giveBackBy: string,
-  today: string,
-): number | null {
-  if (status !== 'borrowed' || giveBackBy >= today) return null;
-  return daysBetween(giveBackBy, today);
 }
