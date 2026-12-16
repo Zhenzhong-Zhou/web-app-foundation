@@ -34,6 +34,50 @@ const RECORD = {
 } as unknown as LentRecordDetail;
 
 describe('CloseDialog', () => {
+  // ADR-099, amended, CE5: goods a store pays for are reported sold.
+  it('tells a consignment record’s Close that goods the store pays for are reported sold instead, and a loan’s nothing of it', async () => {
+    const view = renderWithAuth(
+      <MemoryRouter>
+        <CloseDialog
+          record={
+            {
+              ...RECORD,
+              number: 'CSG-000003',
+              kind: 'consignment',
+            } as LentRecordDetail
+          }
+          onClose={() => {}}
+          onClosed={async () => {}}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'stock.adjust'] },
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Close what will not come back · CSG-000003',
+    });
+    expect(
+      within(dialog).getByText(
+        'If the store pays for goods lost in its care, use Report sold instead.',
+      ),
+    ).toBeVisible();
+    view.unmount();
+
+    renderWithAuth(
+      <MemoryRouter>
+        <CloseDialog
+          record={{ ...RECORD, kind: 'loan' } as LentRecordDetail}
+          onClose={() => {}}
+          onClosed={async () => {}}
+        />
+      </MemoryRouter>,
+      { permissions: ['stock.view', 'stock.move', 'stock.adjust'] },
+    );
+    await screen.findByRole('dialog', {
+      name: 'Close what will not come back · LN-000012',
+    });
+    expect(screen.queryByText(/use Report sold instead/)).toBeNull();
+  });
+
   it('refuses more than is still with them, no choice of what happened and lost with nothing said, each at its field; then sends lost and handed out (R5; the table’s rows 14 and 15)', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

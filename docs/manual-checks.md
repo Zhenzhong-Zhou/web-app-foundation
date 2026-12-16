@@ -7782,6 +7782,13 @@ sold, numbered by a series of their own.
   it is shipped, so no Ship and no Pick list. Back returns to the
   record's page. In 中文: 由寄售单 CSG-… 登记售出; in Français: déclarée
   vendue sur le bon de consignation CSG-….
+- **MC-4712** *(ADR-099 amended, CE5)* Close on a consignment record.
+  As the demo Owner, on a consignment record with goods at the store,
+  More, then Close what will not come back…: under the rows, "If the
+  store pays for goods lost in its care, use Report sold instead."; on a
+  loan's Close, no such line. In 中文: 如果由对方赔付，请改用“登记售出”。;
+  in Français: Si le magasin paie les marchandises perdues pendant
+  qu’il les avait, déclarez-les plutôt vendues.
 
 ## Regressions
 
@@ -11263,3 +11270,5 @@ first.
   on its record, beside a loan's: MC-4710 added.
 - 2026-12-15: ADR-099 amended, a sale a store reported names its
   consignment record: MC-4711 added.
+- 2026-12-15: ADR-099 amended, Close on a consignment record says goods
+  the store pays for are reported sold: MC-4712 added.

@@ -1405,6 +1405,7 @@
   "loans.close.pending": "正在结清…",
   "loans.close.quantity": "不会取回的数量",
   "loans.close.quantity.help": "还可能取回的，留空。",
+  "loans.close.storePays": "如果由对方赔付，请改用“登记售出”。",
   "loans.close.title": "结清未取回的 · {number}",
   "loans.col.back": "已取回",
   "loans.col.borrowed": "借入",

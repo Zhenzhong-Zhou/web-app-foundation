@@ -1405,6 +1405,7 @@
   "loans.close.pending": "Closing…",
   "loans.close.quantity": "How many will not come back",
   "loans.close.quantity.help": "Leave it empty for what may still be taken back.",
+  "loans.close.storePays": "If the store pays for goods lost in its care, use Report sold instead.",
   "loans.close.title": "Close what will not come back · {number}",
   "loans.col.back": "Back",
   "loans.col.borrowed": "Borrowed",

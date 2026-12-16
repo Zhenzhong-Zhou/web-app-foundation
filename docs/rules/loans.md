@@ -319,6 +319,14 @@ kept is in the [README](README.md).
   handed over equals sold, back and closed together.
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-consignment-record-is-a-second-kind-of-lent-record-cq1a-cd5a-cd6a) ·
   [test](../../server/test/consignment-back-and-day.e2e-spec.ts) "closes itself at 10 handed over, 6 sold, 3 back and 1 lost; a take-back or a close of more than is still with the store is refused, saying how many, what it sold counted (R7)"
+- **Close says that goods the store pays for are reported sold
+  instead:** goods a store pays for are goods sold to it, so Close
+  what will not come back… on a consignment record reads "If the store
+  pays for goods lost in its care, use Report sold instead."; a loan's
+  says nothing of it.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--how-it-behaves) ·
+  [test](../../client/src/loans/close-dialog.test.tsx) "tells a consignment record’s Close that goods the store pays for are reported sold instead, and a loan’s nothing of it" ·
+  MC-4712
 - **Its day is the next report due,** required at the raise, and late
   the day after it, never on it, by the lent record's rule; one to hand
   over is never late. Move the day… moves it with why, kept in History,

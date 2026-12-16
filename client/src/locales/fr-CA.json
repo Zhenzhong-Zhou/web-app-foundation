@@ -1405,6 +1405,7 @@
   "loans.close.pending": "Clôture…",
   "loans.close.quantity": "Combien ne reviendront pas",
   "loans.close.quantity.help": "Laissez vide ce qui peut encore être repris.",
+  "loans.close.storePays": "Si le magasin paie les marchandises perdues pendant qu’il les avait, déclarez-les plutôt vendues.",
   "loans.close.title": "Clôturer ce qui ne reviendra pas · {number}",
   "loans.col.back": "Repris",
   "loans.col.borrowed": "Emprunté",
