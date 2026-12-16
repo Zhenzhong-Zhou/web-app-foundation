@@ -1019,12 +1019,24 @@ kept is in the [README](README.md).
   [test](../../server/test/late-notices.e2e-spec.ts) "groups several turned late in one check into one notice a kind, naming the first numbers, opening the tab (R14)" ·
   [test](../../client/src/layout/notification-bell.test.tsx) "opens each late notice where it leads: one record its page, several their tab with Late chosen (ADR-099, R14)" ·
   MC-4641
+- **A consignment record past its Next report due is told in a notice
+  of its own,** one for each record, never grouped and never as late
+  back: by its number and the store, opening its page, the longest late
+  at the top. It is told by the same check and claim as a loan, the day
+  after its day and only once handed over, and again once a moved day
+  passes; a loan's notice keeps to loans.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r15-cd1a-cd2a) ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells a consignment record the day after its next report is due, never on it nor while still to hand over, once, and again once its moved day passes too (R15, R8)" ·
+  [test](../../server/test/late-notices.e2e-spec.ts) "tells each consignment record past its day in a notice of its own, never grouped nor as late back, the longest late at the top, in the reader’s language (R15)" ·
+  [Help](../../client/src/help/guides/en/loans.md#goods-on-consignment-consignment) ·
+  MC-4725
 - **It goes to whoever may take back, give back or move the day,**
   stock.move, never to one who only sees stock, nor to another
-  organization; the role editor says so beside that permission.
+  organization; the role editor says so beside that permission, the
+  consignment record's notice included.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--no-new-permission-a3) ·
   [test](../../server/test/late-notices.e2e-spec.ts) "tells whoever may take back or move the day, never one who only sees stock, nor another organization (R14, A3)" ·
-  MC-4641
+  MC-4641 · MC-4725
 
 ## The value lent, at cost
 

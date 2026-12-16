@@ -7341,7 +7341,8 @@ them: one for each of five partners, and one for our own people.
   and nothing more is told until that day has passed. A member whose
   role only sees stock is told nothing; one with Warehouse is. In Roles,
   Receive, ship or transfer stock says "Also told when a lent record is
-  late back, or a borrowed one late to give back." In Français
+  late back, a borrowed one late to give back, or a consignment record
+  past its report day." In Français
   « LN-… : en retard de retour »; in 中文 "LN-… 逾期未取回" and
   "BW-… 逾期未归还".
 - **MC-4642** *(ADR-099, S30a)* Lend… from a place's row keeps that
@@ -7945,6 +7946,20 @@ sold, numbered by a series of their own.
   with Priya, our own people: More has no Report sold…. In 中文: 更多 里有
   “登记售出…”，销售单上 “由借出单 LN-… 登记售出”; in Français: « déclarée
   vendue sur le bon de prêt LN-… ».
+- **MC-4725** *(ADR-099 amended, R15)* A consignment record past its
+  day, in the bell. As the demo Owner, start the server and wait a
+  minute: beside MC-4641's notices, the bell holds "CSG-000001 is past
+  its report day", "Kerrisdale Natural Health. Report what the store
+  sold, or move the day.", a notice of its own; it opens CSG-000001.
+  CSG-000004, due in 5 days, and CSG-000002, still to hand over, are
+  not told. Restart the server: no second notice. On CSG-000001, Move
+  the day… to a day ahead, and nothing more is told until that day has
+  passed. A member whose role only sees stock is told nothing; one with
+  Warehouse is. In Roles, Receive, ship or transfer stock says "Also
+  told when a lent record is late back, a borrowed one late to give
+  back, or a consignment record past its report day." In 中文
+  "CSG-000001 已过对账日" and "Kerrisdale Natural Health。请登记售出，或改期。";
+  in Français « CSG-000001 : en retard de relevé ».
 
 ## Regressions
 
@@ -11461,3 +11476,6 @@ first.
   added.
 - 2026-12-16: ADR-099 amended, Report sold on a loan a partner holds,
   under More, without the day (CQ6a): MC-4724 added.
+- 2026-12-16: ADR-099 amended, a consignment record past its next
+  report's day told in the bell, one notice for each record (R15):
+  MC-4725 added, and MC-4641's line in Roles names it.

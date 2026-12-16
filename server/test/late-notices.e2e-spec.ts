@@ -49,7 +49,8 @@ function noonOn(day: string): Date {
  * each time a lent record turns late back, or a borrowed one late to give
  * back, told once, the day after its day and never on it, to whoever may
  * take back, give back or move the day, one notice a kind per person per
- * check.
+ * check; a consignment record past its next report's day in a notice of
+ * its own (amended, R15).
  */
 describe('Late lent and borrowed records in the bell (e2e)', () => {
   let app: INestApplication;
@@ -136,6 +137,33 @@ describe('Late lent and borrowed records in the bell (e2e)', () => {
       .post(`/v1/lent-records/${lentRecord.id}/hand-over`)
       .send({ fromLocationId: w.main })
       .expect(204);
+    return lentRecord;
+  }
+
+  /**
+   * One STAND on consignment with Acme, its next report due in `days`:
+   * handed over, unless `handOver` is false.
+   */
+  async function consigned(w: World, days: number, handOver = true) {
+    const { lentRecord } = body<{
+      lentRecord: { id: string; number: string };
+    }>(
+      await w.org.agent
+        .post('/v1/lent-records')
+        .send({
+          kind: 'consignment',
+          partnerId: w.acme,
+          expectedBack: dayFrom(w.today, days),
+          lines: [{ variantId: w.stand, quantity: '1' }],
+        })
+        .expect(201),
+    );
+    if (handOver) {
+      await w.org.agent
+        .post(`/v1/lent-records/${lentRecord.id}/hand-over`)
+        .send({ fromLocationId: w.main })
+        .expect(204);
+    }
     return lentRecord;
   }
 
@@ -238,10 +266,86 @@ describe('Late lent and borrowed records in the bell (e2e)', () => {
     );
   });
 
+  it('tells a consignment record the day after its next report is due, never on it nor while still to hand over, once, and again once its moved day passes too (R15, R8)', async () => {
+    const w = await world();
+    const record = await consigned(w, 2);
+    // Raised, never handed over, its day passed: nothing is at the store.
+    await consigned(w, 1, false);
+
+    expect(await notices.check(noonOn(dayFrom(w.today, 2)))).toBe(0);
+    expect(await bell(w.org.agent)).toEqual([]);
+
+    expect(await notices.check(noonOn(dayFrom(w.today, 3)))).toBe(1);
+    expect(await notices.check(noonOn(dayFrom(w.today, 4)))).toBe(0);
+    expect(await bell(w.org.agent)).toEqual([
+      {
+        type: 'consignment_record.late',
+        title: 'CSG-000001 is past its report day',
+        body: 'Acme Retail. Report what the store sold, or move the day.',
+        resourceType: 'lent_record',
+        resourceId: record.id,
+      },
+    ]);
+
+    // Moved to a later day: its claim clears, and the new day passing is
+    // told again.
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/move-day`)
+      .send({
+        expectedBack: dayFrom(w.today, 6),
+        reason: 'The store reports at month end',
+      })
+      .expect(204);
+    expect(await notices.check(noonOn(dayFrom(w.today, 4)))).toBe(0);
+    expect(await notices.check(noonOn(dayFrom(w.today, 7)))).toBe(1);
+    expect(await bell(w.org.agent)).toHaveLength(2);
+  });
+
+  it('tells each consignment record past its day in a notice of its own, never grouped nor as late back, the longest late at the top, in the reader’s language (R15)', async () => {
+    const w = await world();
+    const later = await consigned(w, 2);
+    const earlier = await consigned(w, 1);
+    const loan = await lent(w, 1);
+
+    expect(await notices.check(noonOn(dayFrom(w.today, 3)))).toBe(3);
+    expect(await bell(w.org.agent)).toEqual([
+      {
+        type: 'consignment_record.late',
+        title: 'CSG-000002 is past its report day',
+        body: 'Acme Retail. Report what the store sold, or move the day.',
+        resourceType: 'lent_record',
+        resourceId: earlier.id,
+      },
+      {
+        type: 'consignment_record.late',
+        title: 'CSG-000001 is past its report day',
+        body: 'Acme Retail. Report what the store sold, or move the day.',
+        resourceType: 'lent_record',
+        resourceId: later.id,
+      },
+      {
+        type: 'lent_record.late',
+        title: 'LN-000001 is late back',
+        body: 'Acme Retail. Take it back, or move the day.',
+        resourceType: 'lent_record',
+        resourceId: loan.id,
+      },
+    ]);
+    expect((await bell(w.org.agent, 'zh-Hans'))[0]).toMatchObject({
+      title: 'CSG-000002 已过对账日',
+      body: 'Acme Retail。请登记售出，或改期。',
+    });
+    expect((await bell(w.org.agent, 'fr-CA'))[0]).toMatchObject({
+      title: 'CSG-000002\u00a0: en retard de relevé',
+      body: 'Acme Retail. Déclarez les ventes, ou déplacez la date.',
+    });
+  });
+
   it('tells whoever may take back or move the day, never one who only sees stock, nor another organization (R14, A3)', async () => {
     const w = await world();
     const other = await world('beta');
     await lent(w, 1);
+    await consigned(w, 1);
     await lent(other, 5);
     await customRole(
       app,
@@ -261,9 +365,9 @@ describe('Late lent and borrowed records in the bell (e2e)', () => {
     );
     const lookUp = await addMember(app, w.org, 'lookup@alpha.test', 'Look-up');
 
-    expect(await notices.check(noonOn(dayFrom(w.today, 2)))).toBe(1);
-    expect(await bell(w.org.agent)).toHaveLength(1);
-    expect(await bell(warehouse)).toHaveLength(1);
+    expect(await notices.check(noonOn(dayFrom(w.today, 2)))).toBe(2);
+    expect(await bell(w.org.agent)).toHaveLength(2);
+    expect(await bell(warehouse)).toHaveLength(2);
     expect(await bell(lookUp)).toEqual([]);
     expect(await bell(other.org.agent)).toEqual([]);
   });

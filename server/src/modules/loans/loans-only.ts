@@ -19,7 +19,8 @@ export const LOANS_ONLY = sql`r.kind = 'loan'`;
  * The records of the kind a list asks for, on the record aliased `r`: a
  * loan's by LOANS_ONLY, so a list that names no kind, as a tab opened
  * before the kind did, keeps to loans; consignment records only when
- * asked for, by On consignment's tab (ADR-099, amended, R9).
+ * asked for, by On consignment's tab (ADR-099, amended, R9) and the
+ * bell's notice of one past its day (R15).
  */
 export function ofKind(kind: LentRecordKind | undefined): SQL {
   return kind === 'consignment' ? sql`r.kind = 'consignment'` : LOANS_ONLY;

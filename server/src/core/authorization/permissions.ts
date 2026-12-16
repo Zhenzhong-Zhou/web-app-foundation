@@ -514,8 +514,9 @@ export const NEVER_OFFERED: readonly Permission[] = [
  * each of those permissions has in the editor (PERMISSION_NOTES). An item
  * fallen low goes to whoever may order it, or plan its run, by how it is
  * replenished (ADR-085), and only with TOLD_LOW_NEEDS held too. A lent or
- * borrowed record turned late goes to whoever may take it back, give it
- * back or move its day (ADR-099, R14).
+ * borrowed record turned late, or a consignment record past its next
+ * report's day, goes to whoever may take it back, give it back or move
+ * its day (ADR-099, R14; amended, R15).
  */
 export const TOLD = {
   licenceExpiring: [
@@ -563,7 +564,7 @@ const TOLD_NOTES: Record<keyof typeof TOLD, Translatable> = {
   late: t({
     id: 'permissions.note.late',
     defaultMessage:
-      'Also told when a lent record is late back, or a borrowed one late to give back.',
+      'Also told when a lent record is late back, a borrowed one late to give back, or a consignment record past its report day.',
   }),
 };
 

@@ -463,9 +463,9 @@ describe('Consignment records (e2e)', () => {
 
     expect(await reads()).toEqual(loansAlone);
 
-    // The bell tells the late loan alone: a consignment record is not
-    // late back, and its own notice may come later (step 23).
-    expect(await notices.check(noonOn(w.today))).toBe(1);
+    // The bell tells the late loan alone as late back: the consignment
+    // record past its day is told in a notice of its own (R15).
+    expect(await notices.check(noonOn(w.today))).toBe(2);
     const bell = body<{ entries: { type: string; resourceId: string }[] }>(
       await w.org.agent.get('/v1/notifications').expect(200),
     ).entries.filter((entry) => entry.type === 'lent_record.late');

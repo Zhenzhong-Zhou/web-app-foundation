@@ -81,7 +81,7 @@ Handing over works as above, with one difference: its lots are held to the days 
 
 Taking back and closing, by **Take back…** and **Close what will not come back…**, are the lent record’s, held to what is still with the store: what it reported sold is no longer there. Goods a store pays for are goods sold to it, so use **Report sold**, below, in place of Close. The record closes itself when nothing is still with the store.
 
-A record is late the day after its **Next report due**, as a loan is the day after its day expected back, and Home’s panel of what is late counts it. **Move the day…** moves it with a reason, and warns of no lot, since the day is a report’s, not the goods’ return.
+A record is late the day after its **Next report due**, as a loan is the day after its day expected back, and Home’s panel of what is late counts it. **Move the day…** moves it with a reason, and warns of no lot, since the day is a report’s, not the goods’ return. The day it turns late, the next hourly check tells whoever may move stock in the bell, one notice for each record, such as “CSG-000001 is past its report day”, opening its page.
 
 Press **Print** for Goods on consignment, the paper that travels with the goods, with no prices and no why: it says the goods remain yours until sold. Printed again once anything is sold or back, it is the store’s statement as of that day, with **Sold** and **Back** beside each lot, and a third block where the store confirms the figures.
 
