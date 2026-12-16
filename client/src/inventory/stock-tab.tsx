@@ -70,7 +70,7 @@ import { useLocations } from '../lib/use-locations';
 import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LendDialog } from '../loans/lend-dialog';
-import { ofOurOwn, placeLabel } from '../locations/holders';
+import { holderWords, ofOurOwn, placeLabel } from '../locations/holders';
 import { leavesOf } from '../locations/tree';
 import { ReceiveLineDialog } from '../orders/receive-line-dialog';
 import { categoryPlaces } from '../products/item-list';
@@ -884,7 +884,7 @@ export function StockTab({ tabs }: { tabs: ReactNode }) {
                   defaultMessage:
                     'Showing what is {holder, select, own_people {with our own people} other {with {name}}}. Free and Held count every place, since a sale is not held on a shelf.',
                 },
-                { holder: place.holder ?? 'partner', name: place.name },
+                holderWords(place),
               )}
         </Typography>
       )}

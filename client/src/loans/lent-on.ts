@@ -1,6 +1,7 @@
 import type { IntlShape } from 'react-intl';
 
 import type { PileLentOn } from '../api/types.gen';
+import { holderWords } from '../locations/holders';
 
 /**
  * Goods at a holder's place as stock reads them (ADR-099, R10; S5a, F61):
@@ -27,25 +28,6 @@ export function recordsOf(
 }
 
 /**
- * "With Acme Retail" or "With our own people": the place as its records
- * name it, in the reader's language, in place of the name it is kept by.
- */
-export function withHolder(records: PileLentOn[], intl: IntlShape): string {
-  const [first] = records;
-  return intl.formatMessage(
-    {
-      id: 'locations.holder.placeName',
-      defaultMessage:
-        '{holder, select, own_people {With our own people} other {With {name}}}',
-    },
-    {
-      holder: first?.partnerId ? 'partner' : 'own_people',
-      name: first?.holderName ?? '',
-    },
-  );
-}
-
-/**
  * "{quantity} with {holder}, lent on {record}", in place of "{quantity}
  * at {place}" wherever a message puts a place after "at" (F61); "on
  * consignment on {record}" for a consignment record's goods.
@@ -55,7 +37,7 @@ export function withHolderOn(
   records: PileLentOn[],
   intl: IntlShape,
 ): string {
-  const [first] = records;
+  const holder = holderWords(records);
   // On a consignment record, "on consignment on {record}" (ADR-099,
   // amended, words ①); a store holding goods on both kinds says both.
   const consigned = records.filter((on) => on.kind === 'consignment');
@@ -69,7 +51,7 @@ export function withHolderOn(
       },
       {
         quantity,
-        name: first.holderName,
+        name: holder.name,
         loans:
           loans.length > 0
             ? intl.formatList(
@@ -92,8 +74,7 @@ export function withHolderOn(
     },
     {
       quantity,
-      holder: first?.partnerId ? 'partner' : 'own_people',
-      name: first?.holderName ?? '',
+      ...holder,
       record: intl.formatList(
         records.map((on) => on.number),
         { type: 'conjunction' },

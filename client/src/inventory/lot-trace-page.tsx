@@ -66,9 +66,9 @@ import { useResource } from '../lib/use-resource';
 import { useRowReturn } from '../lib/use-row-return';
 import { LicenceAtRelease } from '../licences/licence-at-release';
 import { LendDialog } from '../loans/lend-dialog';
-import { withHolder } from '../loans/lent-on';
 import { LentOnLine } from '../loans/lent-on-line';
 import { lendWord } from '../loans/words';
+import { holderPlaceName } from '../locations/holders';
 import { displayWithUnit } from '../products/units';
 import { ReturnToSupplierLauncher } from '../supplier-returns/return-to-supplier-launcher';
 import { wantsReturnToSupplier } from '../supplier-returns/to-return-to-supplier';
@@ -750,7 +750,7 @@ function LentHere({ records }: { records: LotLentOn[] }) {
   const intl = useIntl();
   return (
     <Stack sx={{ minWidth: 0 }}>
-      <span>{withHolder(records, intl)}</span>
+      <span>{holderPlaceName(records, intl)}</span>
       <LentOnLine records={records} />
       {records
         .filter((on) => on.contact)

@@ -67,6 +67,7 @@ import { FINGERTIP_LINK, TOUCH_LABELS } from './touch';
 import { ValueLentTotal } from './value-lent';
 import {
   consignWord,
+  holderName,
   lendWord,
   lentPurposeWord,
   lentStatusWord,
@@ -673,12 +674,7 @@ function NumberLink({
 /** Whoever holds the goods: a partner, or our own people and their words. */
 function HeldBy({ row }: { row: LentRecordSummary }) {
   const intl = useIntl();
-  if (row.partnerName) return <>{row.partnerName}</>;
-  const own = intl.formatMessage({
-    id: 'loans.ownPeople',
-    defaultMessage: 'Our own people',
-  });
-  return <>{row.whoAndWhere ? `${own}${SEPARATOR}${row.whoAndWhere}` : own}</>;
+  return <>{holderName(row, intl)}</>;
 }
 
 /**

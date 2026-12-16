@@ -5,7 +5,8 @@ import type { PileLentOn } from '../api/types.gen';
 import en from '../locales/en.json';
 import fr from '../locales/fr-CA.json';
 import zh from '../locales/zh-Hans.json';
-import { recordsOf, withHolder, withHolderOn } from './lent-on';
+import { holderPlaceName } from '../locations/holders';
+import { recordsOf, withHolderOn } from './lent-on';
 import { recordStatusWord } from './words';
 
 const on = (
@@ -35,8 +36,8 @@ const OWN = [on('LN-000014', null, 'Maria, sales car')];
 describe('lent on', () => {
   it('names a holder’s place, and what is there on its records, in each language', () => {
     const english = intlFor('en', en);
-    expect(withHolder(ACME, english)).toBe('With Acme Retail');
-    expect(withHolder(OWN, english)).toBe('With our own people');
+    expect(holderPlaceName(ACME, english)).toBe('With Acme Retail');
+    expect(holderPlaceName(OWN, english)).toBe('With our own people');
     expect(withHolderOn('4 each', ACME, english)).toBe(
       '4 each with Acme Retail, lent on LN-000012',
     );

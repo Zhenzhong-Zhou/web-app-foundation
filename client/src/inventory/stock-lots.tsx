@@ -21,8 +21,8 @@ import type { StockLotSort } from '../lib/api-names';
 import { itemName, NO_VALUE } from '../lib/format';
 import type { SortOrder } from '../lib/use-list-sort';
 import type { RowReturn } from '../lib/use-row-return';
-import { withHolder } from '../loans/lent-on';
 import { LentOnLine } from '../loans/lent-on-line';
+import { holderPlaceName } from '../locations/holders';
 import { NameAndCode } from '../products/name-and-code';
 import { displayWithUnit } from '../products/units';
 import { EmptiedLine } from './emptied-line';
@@ -253,7 +253,7 @@ function Where({ row, index }: { row: StockLotRow; index: number }) {
   return (
     <Stack sx={{ minWidth: 0 }}>
       {lent ? (
-        <span>{withHolder(row.lentOn, intl)}</span>
+        <span>{holderPlaceName(row.lentOn, intl)}</span>
       ) : (
         <PlacePath place={row} />
       )}
