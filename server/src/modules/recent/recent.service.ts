@@ -7,6 +7,7 @@ import type { Transaction } from '../../database/database.module';
 import {
   borrowedRecords,
   invoices,
+  type LentRecordKind,
   lentRecords,
   lots,
   orders,
@@ -56,6 +57,8 @@ export interface RecentEntry {
   /** The record's name now; null where it has none yet (a draft invoice). */
   title: string | null;
   detail: string | null;
+  /** A lent record's kind (ADR-099, amended, R11); null for other kinds. */
+  lentKind: LentRecordKind | null;
   openedAt: Date;
 }
 
@@ -63,6 +66,7 @@ interface Named {
   id: string;
   title: string | null;
   detail: string | null;
+  lentKind?: LentRecordKind;
 }
 
 /**
@@ -170,6 +174,7 @@ export class RecentService {
           id: row.recordId,
           title: named.title,
           detail: named.detail,
+          lentKind: named.lentKind ?? null,
           openedAt: row.openedAt,
         });
         if (entries.length === limit) break;
@@ -350,12 +355,13 @@ export class RecentService {
             ),
           );
       // The number, and the holder: a partner, or our own people's words
-      // (ADR-099, Q3a).
+      // (ADR-099, Q3a); its kind, to name it (amended, R11).
       case 'lentRecord':
         return tx
           .select({
             id: lentRecords.id,
             title: lentRecords.number,
+            lentKind: lentRecords.kind,
             detail: sql<
               string | null
             >`coalesce(${partners.name}, ${lentRecords.whoAndWhere})`,

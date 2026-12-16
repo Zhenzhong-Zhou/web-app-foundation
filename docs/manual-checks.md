@@ -7834,6 +7834,13 @@ sold, numbered by a series of their own.
   says what lent_record_sales.csv and lent_record_sale_lots.csv hold,
   and both files are in the zip. In 中文: 寄售单已开, 下次对账日已改期; in
   Français: Bon de consignation établi.
+- **MC-4717** *(ADR-099 amended, R11)* Recently opened and Movements'
+  chip. As the demo Owner, open a consignment record, then a loan, then
+  Home: Recently opened reads "CSG-… · Consignment record" under the
+  store's name, and "LN-… · Lent record"; the top bar's Recently opened
+  says the same. On Movements, find the record by its CSG- number and
+  choose it: the chip reads "Consignment record: CSG-…". In 中文: 寄售单,
+  寄售单：CSG-…; in Français: Bon de consignation.
 
 ## Regressions
 
@@ -11329,3 +11336,5 @@ first.
 - 2026-12-15: ADR-099 amended, the Activity log names a consignment
   record's rows by its kind, and the export's README its reported
   sales: MC-4716 added.
+- 2026-12-15: ADR-099 amended, Recently opened and Movements' chip name
+  a consignment record by its kind: MC-4717 added.

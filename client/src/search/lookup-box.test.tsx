@@ -706,6 +706,7 @@ describe('LookupBox', () => {
               id: 'cs-1',
               title: 'CS-000001',
               detail: 'Acme Retail',
+              lentKind: null,
               openedAt: new Date().toISOString(),
             },
             {
@@ -713,6 +714,7 @@ describe('LookupBox', () => {
               id: 'lot-1',
               title: 'BF-2609',
               detail: 'FOCUS-60',
+              lentKind: null,
               openedAt: new Date().toISOString(),
             },
           ],

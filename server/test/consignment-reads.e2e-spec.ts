@@ -842,6 +842,37 @@ describe('Consignment records: the reads (e2e)', () => {
     ).toBe('3.0000');
   });
 
+  it('says a record’s kind in Recently opened, a consignment record’s and a loan’s; other kinds none (R11)', async () => {
+    const w = await world();
+    const loan = await raised(
+      w,
+      [{ variantId: w.soap, quantity: '1' }],
+      'loan',
+    );
+    const record = await raised(w, [{ variantId: w.soap, quantity: '1' }]);
+    for (const opened of [loan, record]) {
+      await w.org.agent
+        .post('/v1/recent')
+        .send({ kind: 'lentRecord', id: opened.id })
+        .expect(204);
+    }
+    await w.org.agent
+      .post('/v1/recent')
+      .send({ kind: 'partner', id: w.acme })
+      .expect(204);
+
+    const recent = body<{
+      recent: { kind: string; title: string | null; lentKind: string | null }[];
+    }>(await w.org.agent.get('/v1/recent').expect(200)).recent;
+    expect(
+      recent.map((entry) => [entry.kind, entry.title, entry.lentKind]),
+    ).toEqual([
+      ['partner', 'Acme Retail', null],
+      ['lentRecord', record.number, 'consignment'],
+      ['lentRecord', loan.number, 'loan'],
+    ]);
+  });
+
   it('refuses to retire a store holding goods on consignment and on a loan, naming each record by its kind; a record reported sold whole is named no more (R11)', async () => {
     const w = await world();
     const loan = await handedOver(

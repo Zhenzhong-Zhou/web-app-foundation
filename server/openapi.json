@@ -23352,6 +23352,17 @@
       "RecentEntry": {
         "type": "object",
         "properties": {
+          "lentKind": {
+            "enum": [
+              "loan",
+              "consignment",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -23389,6 +23400,7 @@
           }
         },
         "required": [
+          "lentKind",
           "kind",
           "id",
           "title",

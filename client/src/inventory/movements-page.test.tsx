@@ -1226,6 +1226,30 @@ describe('MovementsPage', () => {
       ).toBeInTheDocument();
     });
 
+    // ADR-099, amended, R11: a consignment record's chip says its kind.
+    it('names a consignment record’s chip by its kind', async () => {
+      answer([
+        movement({
+          variantId: ITEM,
+          reason: 'transfer',
+          document: {
+            kind: 'lentRecord',
+            id: LENT_RECORD,
+            number: 'CSG-000003',
+            lentKind: 'consignment',
+            reportedFrom: null,
+          },
+        }),
+      ]);
+      renderAt(`/movements?lentRecordId=${LENT_RECORD}`);
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Remove filter: Consignment record: CSG-000003',
+        }),
+      ).toBeVisible();
+    });
+
     // 126's polish: an exact match leaves the close ones out, a typo's.
     it('offers only the exact matches while any match exactly', async () => {
       const user = userEvent.setup();

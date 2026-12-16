@@ -40,7 +40,7 @@ import { SEPARATOR } from '../lib/format';
 import { OFFER_BACK } from '../lib/offer-back';
 import { openDialog } from '../lib/open-dialog';
 import { isKnownRecent, RECENT_PATHS, type RecentEntry } from '../lib/recent';
-import { RECENT_KIND_LABELS, recentTitle } from '../lib/recent-labels';
+import { recentKindWord, recentTitle } from '../lib/recent-labels';
 import { useExpiryStatus } from '../lib/use-expiry-status';
 import { recordStatusWord } from '../loans/words';
 import { productTypeIcon, typeAfter } from '../products/product-types';
@@ -635,7 +635,7 @@ function RecentOption({ entry }: { entry: RecentEntry }) {
         )}
       </Typography>
       <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-        {intl.formatMessage(RECENT_KIND_LABELS[entry.kind])}
+        {recentKindWord(intl, entry)}
       </Typography>
     </Stack>
   );

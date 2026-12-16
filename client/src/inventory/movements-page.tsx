@@ -288,14 +288,17 @@ export function MovementsPage() {
     rows?.find(
       (row) =>
         row.document?.kind === 'lentRecord' && row.document.id === lentRecordId,
-    )?.document?.number ?? null;
+    )?.document ?? null;
   const readRecord =
     useResource<LentRecordEnvelope>(
       lentRecordId && rows?.length === 0
         ? `/lent-records/${lentRecordId}`
         : null,
-    ).data?.lentRecord.number ?? null;
-  const recordNumber = listedRecord ?? readRecord;
+    ).data?.lentRecord ?? null;
+  const recordNumber = listedRecord?.number ?? readRecord?.number ?? null;
+  // The chip names a consignment record by its kind (ADR-099, amended).
+  const recordConsigned =
+    (listedRecord?.lentKind ?? readRecord?.kind) === 'consignment';
   // A code the picker does not list, an archived one opened from Where
   // it stands, named from its rows (review 32), and kept while a filter
   // added after leaves none to name it.
@@ -634,13 +637,21 @@ export function MovementsPage() {
           },
           lentRecordId !== '' && {
             id: 'lentRecord',
-            label: intl.formatMessage(
-              {
-                id: 'inventory.movements.lentRecordChip',
-                defaultMessage: 'Lent record: {number}',
-              },
-              { number: recordNumber ?? '…' },
-            ),
+            label: recordConsigned
+              ? intl.formatMessage(
+                  {
+                    id: 'inventory.movements.consignmentRecordChip',
+                    defaultMessage: 'Consignment record: {number}',
+                  },
+                  { number: recordNumber ?? '…' },
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'inventory.movements.lentRecordChip',
+                    defaultMessage: 'Lent record: {number}',
+                  },
+                  { number: recordNumber ?? '…' },
+                ),
             onRemove: () => setFilters({ lentRecordId: '' }),
           },
           reason !== '' && {

@@ -2750,6 +2750,7 @@ export type HomeLayoutDto = {
 };
 
 export type RecentEntry = {
+  lentKind: 'loan' | 'consignment' | null;
   kind:
     | 'run'
     | 'partner'

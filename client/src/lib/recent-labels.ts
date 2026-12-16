@@ -1,4 +1,4 @@
-import { defineMessages, type IntlShape } from 'react-intl';
+import { defineMessage, defineMessages, type IntlShape } from 'react-intl';
 
 import type { RecentEntry, RecentKind } from './recent';
 
@@ -23,6 +23,24 @@ export const RECENT_KIND_LABELS = defineMessages<RecentKind>({
   },
 });
 
+/** A consignment record, a lent record of that kind (ADR-099, amended). */
+const CONSIGNMENT_RECORD = defineMessage({
+  id: 'recent.kind.consignmentRecord',
+  defaultMessage: 'Consignment record',
+});
+
+/**
+ * What the entry is, in words: its kind's, a consignment record by its own
+ * kind, where a loan reads Lent record (ADR-099, amended, R11).
+ */
+export function recentKindWord(intl: IntlShape, entry: RecentEntry): string {
+  return intl.formatMessage(
+    entry.kind === 'lentRecord' && entry.lentKind === 'consignment'
+      ? CONSIGNMENT_RECORD
+      : RECENT_KIND_LABELS[entry.kind],
+  );
+}
+
 /** The record's name, or what it is while it has none (a draft invoice). */
 export function recentTitle(intl: IntlShape, entry: RecentEntry): string {
   return (
@@ -32,7 +50,7 @@ export function recentTitle(intl: IntlShape, entry: RecentEntry): string {
         id: 'recent.untitled',
         defaultMessage: '{kind} (draft)',
       },
-      { kind: intl.formatMessage(RECENT_KIND_LABELS[entry.kind]) },
+      { kind: recentKindWord(intl, entry) },
     )
   );
 }
