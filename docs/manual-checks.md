@@ -232,6 +232,27 @@ once, 2 rolls given back in two parts and 1 lost; and **BW-000003**,
 cancelled, from **Fraser Valley Labels**. Home's two tiles, shown, read
 "4 · 1 late" and "2 · 1 late".
 
+For goods on consignment (ADR-099, amended, R12), the seed reads each
+back and stops if one is gone. **PO-DEMO-21** bought two items of their
+own, all on Main's **Shelf**: the ashwagandha gummies **GUM-ASH-60**,
+200, in **AG-2609**, 80, expiring in 100 days, and **AG-2611**, 120; and
+the elderberry syrup **SYR-ELD-250**, 150, lot **ES-2611**. Every lot
+expires after the 90 days Expiring soon counts, so its figures stay as
+they were. **Kerrisdale Natural Health**, a customer who asks 120 days
+left on a lot, with the sale list **Retail stores CAD** and a billing
+address, holds three consignment records: **CSG-000001**, 80 gummies, 60
+of AG-2611 and 20 of AG-2609 chosen by hand, which the store's minimum
+would leave out, and 24 syrups, with its next report due 6 days ago, the
+only consignment record late, 30 gummies and 10 syrups reported sold on
+the store's report **KNH-0412**, the sale shipped and its invoice in
+draft; **CSG-000002**, 30 gummies still to hand over, so Hand over
+proposes AG-2611 and leaves AG-2609 to be chosen by hand; and
+**CSG-000003**, closed, 12 syrups, 9 reported sold on **KNH-0388** and 3
+taken back. **Granville Island Apothecary**, which holds the loan
+LN-000005 too, holds **CSG-000004**, 20 syrups, its next report due in 5
+days. The tab reads "3 open" and Home's late line "1 consignment record
+past its report day"; Home's two tiles for loans are as they were.
+
 Keep a second browser profile, or a private window, for one of the team or
 a second organization.
 
@@ -7643,9 +7664,10 @@ sold, numbered by a series of their own.
   consignment, the third tab of Lent and borrowed, and Consign…. As the
   demo Owner, open Lent and borrowed: three tabs, Lent, Borrowed and On
   consignment, each with its number of open records in grey beside it;
-  a screen reader reads "On consignment, 2 open". With no consignment
-  record, On consignment says "Goods at a store stay yours until the
-  store reports them sold. Start with Consign…." with Consign…. Press
+  a screen reader reads "On consignment, 3 open". In a second
+  organization, with no consignment record, On consignment says "Goods
+  at a store stay yours until the store reports them sold. Start with
+  Consign…." with Consign…. Press
   it: the dialog Consign opens on Held by, with no Our own people, no
   Why and no Raise and hand over now; the day reads Next report due.
   Press Raise with nothing chosen: Held by and Next report due each say
@@ -7666,21 +7688,21 @@ sold, numbered by a series of their own.
   Français, En consignation, Remis le, Remis, Vendu, Repris, Prochain
   relevé prévu.
 - **MC-4704** *(ADR-099 amended, R3, R9; CS3a, CS9a)* A consignment
-  record's page. As the demo Owner, open a consignment record handed
-  over to a store that asks a minimum of days left: its header reads
+  record's page. As the demo Owner, open CSG-000001, handed over to
+  Kerrisdale Natural Health, which asks 120 days left: its header reads
   On consignment, and late, how many days; Next report due in place of
   Expected back, and no Why; the trail Lent and borrowed opens On
   consignment. Each lot reads Sent, Sold, Back, Closed and Still with
-  them; a lot with fewer days left than the store asks reads "Fewer than
-  60 days left", never "Expires before it is due back". Hand over… on
-  one to hand over: under Take from, "The store needs 60 days left: a
-  lot with fewer is not taken unless you choose it."; Choose the lots by
-  hand and type a figure on such a lot: "… has fewer than 60 days left,
-  which the store needs. Hand it over only if the store agrees.". After
-  a report, Sales reported lists it, the newest first: its sale a link,
-  the store's report number, Sold through, the quantity with its unit
-  and the invoice, Draft a link; History reads "Reported sold 3 each,
-  SO-… · name". Void that sale's shipment and come back: the report is
+  them; AG-2609, which has fewer days left than the store asks, reads
+  "Fewer than 120 days left", never "Expires before it is due back".
+  Hand over… on CSG-000002: under Take from, "The store needs 120 days
+  left: a lot with fewer is not taken unless you choose it."; Choose
+  the lots by hand and type a figure on AG-2609: "… has fewer than 120
+  days left, which the store needs. Hand it over only if the store
+  agrees.". After a report, Sales reported lists it, the newest first:
+  its sale a link, the store's report number, Sold through, the
+  quantity with its unit and the invoice, Draft a link; History reads
+  "Reported sold 3 each, SO-… · name". Void that sale's shipment and come back: the report is
   greyed with "· undone", its line in History too, and a line "Report
   sold undone, SO-…: “why” · name". Under More, Undo hand-over is greyed,
   "Not once goods are sold". At 390 px each sale is a card. In 中文:
@@ -7710,9 +7732,9 @@ sold, numbered by a series of their own.
   Français: Prêts et emprunts · En consignation, 1 bon de consignation en
   retard de relevé, Rien en consignation. Hide it again.
 - **MC-4707** *(ADR-099 amended, R4, CE4, CE10, CE11; CS8a)* Report
-  sold…. As the demo Owner, open a consignment record on consignment at
-  a store with a price list, one of its lots expired: Report sold… is
-  the main button, Take back… beside it. Press it: the dialog Report
+  sold…. As the demo Owner, open CSG-000001, at Kerrisdale Natural
+  Health, whose list Retail stores CAD prices both items: Report sold…
+  is the main button, Take back… beside it. Press it: the dialog Report
   sold · CSG-… · the store opens on Store's report no.; Sold through is
   today; each line, in the record's order, reads Still with them, an
   empty Sold and its Unit price from the store's list; under them,
@@ -7720,14 +7742,15 @@ sold, numbered by a series of their own.
   are taken earliest expiry first." and Choose the lots by hand; Next
   report due is the record's day; above the buttons, "Saving makes a
   confirmed sale, ships it from {the store}, and makes a draft
-  invoice.". Type a report number already reported for this store: one
-  amber line, "… was already recorded for this store on {day}, as
-  SO-…", and Report sold still works. Type more than Still with them on
+  invoice.". Type KNH-0412, already reported for this store: one amber
+  line, "… was already recorded for this store on {day}, as SO-…", and
+  Report sold still works. Type more than Still with them on
   a line and press Report sold: refused under that Sold, "Only 6 of …
   are with {the store}…", the focus there; empty a price: refused under
   it, the focus there; a Sold through after today, and a Next report
-  due before today, each refused at its field; nothing saved. Type a
-  figure on the line with the expired lot: one amber line, "Lot …
+  due before today, each refused at its field; nothing saved. On a
+  record with a lot that has expired at the store, which the demo has
+  none of, a figure on that lot's line shows one amber line, "Lot …
   expired on …. It is recorded as sold all the same.". Move Next report
   due later: "It was {day}. The change is kept in History.". Choose the
   lots by hand: each lot starts as the save would take it, "6 of 6
@@ -11346,3 +11369,6 @@ first.
   a consignment record by its kind: MC-4717 added.
 - 2026-12-15: ADR-099 amended, Help's line on goods held for a sale no
   longer says to choose another lot (#878): MC-4718 added.
+- 2026-12-15: ADR-099 amended, the demo's goods on consignment (R12): the
+  header's new paragraph, and MC-4703, MC-4704 and MC-4707 name the demo's
+  records, CSG-000001 to CSG-000004.

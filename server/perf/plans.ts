@@ -30,6 +30,7 @@ import { BorrowedRecordsService } from '../src/modules/loans/borrowed-records.se
 import { HandOverService } from '../src/modules/loans/hand-over.service';
 import { LentRecordListService } from '../src/modules/loans/lent-record-list.service';
 import { LentRecordsService } from '../src/modules/loans/lent-records.service';
+import { ReportSoldService } from '../src/modules/loans/report-sold.service';
 import { OrderReceiptsService } from '../src/modules/orders/order-receipts.service';
 import { OrdersService, sightOf } from '../src/modules/orders/orders.service';
 import { PickListsService } from '../src/modules/orders/pick-lists.service';
@@ -442,6 +443,7 @@ async function buildProbes(
   const lentList = app.get(LentRecordListService);
   const lentRecords = app.get(LentRecordsService);
   const handOvers = app.get(HandOverService);
+  const reportSold = app.get(ReportSoldService);
   const borrowedList = app.get(BorrowedRecordListService);
   const borrowedRecords = app.get(BorrowedRecordsService);
 
@@ -1424,6 +1426,105 @@ async function buildProbes(
     {
       name: 'borrowed record: one partly given back',
       run: () => borrowedRecords.findById(borrowedId, 'en'),
+    },
+  );
+
+  // Goods on consignment (ADR-099, amended, R12): the third tab's first
+  // page with its counts, its quick filters of the day, a status, a find
+  // by a lot's code, the next page; a record's page, the one partly sold
+  // with six lines and the one to hand over with eight; Hand over's
+  // proposal; Report sold's read for the record on consignment with eight
+  // lines, and again for a report number asked of (CE10); Movements for
+  // one record; and the lookup by a record's number. Report sold's read
+  // as the Owner reads it, who may create invoices (CE11).
+  const consigned = org.consignment;
+  if (
+    !consigned?.toHandOverId ||
+    !consigned.onConsignmentId ||
+    !consigned.partlySoldId
+  ) {
+    throw new Error('No consignment record named: seed again.');
+  }
+  const firstConsigned = await lentList.list({ kind: 'consignment' });
+  if (!firstConsigned.nextCursor) {
+    throw new Error('One page of consignment records: seed again.');
+  }
+  const consignedNext = firstConsigned.nextCursor;
+  const {
+    rows: [ownerMembership],
+  } = await pg.query<{ id: string }>(
+    'select id from memberships where user_id = $1 and organization_id = $2',
+    [org.userId, org.organizationId],
+  );
+  if (!ownerMembership) throw new Error('The Owner has no membership.');
+  probes.push(
+    {
+      name: 'consignment records: the first page, with its counts',
+      run: () => lentList.list({ kind: 'consignment' }),
+    },
+    {
+      name: 'consignment records: late',
+      run: () => lentList.list({ kind: 'consignment', due: 'late' }),
+    },
+    {
+      name: 'consignment records: due within 7 days',
+      run: () => lentList.list({ kind: 'consignment', due: 'soon' }),
+    },
+    {
+      name: 'consignment records: on consignment, by the day sent',
+      run: () =>
+        lentList.list({
+          kind: 'consignment',
+          status: 'lent',
+          sort: 'sentOn',
+        }),
+    },
+    {
+      name: 'consignment records: a find by a lot’s code',
+      run: () => lentList.list({ kind: 'consignment', search: valuationLot }),
+    },
+    {
+      name: 'consignment records: a next page',
+      run: () => lentList.list({ kind: 'consignment', cursor: consignedNext }),
+    },
+    {
+      name: 'consignment record: one partly sold, six lines',
+      run: () => lentRecords.findById(consigned.partlySoldId!, 'en'),
+    },
+    {
+      name: 'consignment record: one to hand over, eight lines',
+      run: () => lentRecords.findById(consigned.toHandOverId!, 'en'),
+    },
+    {
+      name: 'consignment record: Hand over’s proposal, eight lines',
+      run: () => handOvers.plan(consigned.toHandOverId!, siteId, true, true),
+    },
+    {
+      name: 'consignment record: Report sold’s read, eight lines',
+      run: () =>
+        reportSold.plan(
+          consigned.onConsignmentId!,
+          undefined,
+          ownerMembership.id,
+        ),
+    },
+    {
+      name: 'consignment record: Report sold’s read for a report number',
+      run: () =>
+        reportSold.plan(consigned.onConsignmentId!, 'R-3', ownerMembership.id),
+    },
+    {
+      name: 'movements: one consignment record',
+      run: () =>
+        stock.listMovements(
+          { lentRecordId: consigned.partlySoldId! },
+          'en',
+          EVERY_PART,
+        ),
+    },
+    {
+      name: 'lookup: a consignment record’s number',
+      run: () => lookups.lookup('CSG-000012', EVERY_PERMISSION, 'en'),
     },
   );
 

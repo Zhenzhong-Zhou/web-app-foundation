@@ -205,6 +205,26 @@ server refuses is counted and left, as a person's would be: none at small.
 A volume seeded before 9 December 2026 has no loans and no `loans` in its
 manifest; reseed it.
 
+Goods on consignment (ADR-099, amended, R12), right after the loans: 80
+consignment records at small (800 at large), by position and never from
+the random source, each raised to a customer, of what the loans left free
+(a quarter of an item's, as theirs). Of every ten, one is left to hand
+over, two are on consignment with nothing reported, one is partly sold, one
+partly sold with its day moved at the report, two sold out by a report that
+closed them, one taken back whole, one with part reported sold and the rest
+taken back, and one cancelled. Each report is a sale at the item's price,
+its shipment out of the store's place and a draft invoice, with its rows in
+`lent_record_sales` and `lent_record_sale_lots`: five records in ten, 40 at
+small. The first to hand over and the first on consignment have 8 lines,
+for Hand over's proposal and Report sold's read, and the first partly sold
+6, for the record's page; the manifest's `consignment` names them, with a
+record closed by a report and a take-back and a record cancelled. The
+records are dated with the loans by `dateLoans`, each kind numbered apart
+so the loans are dated as before, and each report three days after its
+record was handed over. A step the server refuses is counted and left. A
+volume seeded before 15 December 2026 has no consignment records and no
+`consignment` in its manifest; reseed it.
+
 A pool that has had many late costs (ADR-098, R4; #693), last of all: the
 good `LATE-0001`, 600 received with no price, so its stock waits for a cost;
 a shipment of 5 that a void could reverse, a shipment of 5 with a return

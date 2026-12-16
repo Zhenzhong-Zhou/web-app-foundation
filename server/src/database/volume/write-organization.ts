@@ -10,6 +10,7 @@ import {
   typeAt,
   writeCategories,
 } from './write-categories';
+import { type ConsignmentAnchors, writeConsignment } from './write-consignment';
 import { LATE_COSTS, type LatePool, writeLatePool } from './write-late-pool';
 import { type LoanAnchors, writeLoans } from './write-loans';
 import {
@@ -37,6 +38,8 @@ export interface Anchors {
   latePool: LatePool;
   /** The site goods are lent from, and a record of each kind (ADR-099). */
   loans: LoanAnchors & { siteId: string };
+  /** A consignment record in each state a screen reads (ADR-099, amended). */
+  consignment: ConsignmentAnchors;
 }
 
 /**
@@ -277,6 +280,8 @@ export class OrganizationWriter {
     private readonly volume: Volume,
     private readonly random: Random,
     private readonly actorId: string,
+    /** The Owner's, whose right to create invoices Report sold reads. */
+    private readonly membershipId: string,
     private readonly logger: LoggerService,
   ) {}
 
@@ -374,17 +379,17 @@ export class OrganizationWriter {
     // year's end, so no sale is left short by a hand-over. After the
     // returns, which took what they needed first; one the server refuses
     // is counted, not a fault. Dated afterwards (seed-volume.ts).
+    const lendable = this.items
+      .filter((item) => item.type === 'good' && free(item) - item.expired >= 40)
+      .map((item) => ({
+        variantId: item.variantId,
+        homeBinId: item.homeBinId,
+        free: free(item) - item.expired,
+        price: money(item.priceCents),
+      }));
     const loans = await writeLoans(
       this.services,
-      this.items
-        .filter(
-          (item) => item.type === 'good' && free(item) - item.expired >= 40,
-        )
-        .map((item) => ({
-          variantId: item.variantId,
-          homeBinId: item.homeBinId,
-          free: free(item) - item.expired,
-        })),
+      lendable,
       { customers: this.customers, suppliers: this.suppliers },
       { siteId: this.siteId, keptAtId: this.aisleBinIds[0] },
       {
@@ -397,6 +402,25 @@ export class OrganizationWriter {
     this.calls += loans.calls;
     this.logger.log(
       `Lent and borrowed: ${loans.lent} lent records and ${loans.borrowed} borrowed${loans.refused > 0 ? `, ${loans.refused} refused` : ''}`,
+    );
+
+    // Goods on consignment (ADR-099, amended, R12): consignment records to
+    // customers in every state by position, with the sales their stores
+    // reported, each a sale, its shipment and its draft invoice. Of what
+    // the loans left free, so no sale is left short; one the server
+    // refuses is counted, not a fault. Dated afterwards (seed-volume.ts).
+    const consigned = await writeConsignment(
+      this.services,
+      lendable,
+      this.customers,
+      { siteId: this.siteId, keptAtId: this.aisleBinIds[0] },
+      this.volume.consignmentRecords,
+      { userId: this.actorId, membershipId: this.membershipId },
+      this.today,
+    );
+    this.calls += consigned.calls;
+    this.logger.log(
+      `Consignment: ${consigned.records} consignment records, ${consigned.sales} sales reported${consigned.refused > 0 ? `, ${consigned.refused} refused` : ''}`,
     );
 
     // A pool that has had many late costs, last of all (ADR-098, R4).
@@ -419,6 +443,7 @@ export class OrganizationWriter {
       traceLotId: this.traceLotId,
       latePool,
       loans: { ...loans.anchors, siteId: this.siteId },
+      consignment: consigned.anchors,
     };
   }
 

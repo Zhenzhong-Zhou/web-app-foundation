@@ -46,6 +46,7 @@ import {
 } from './schema';
 import { auditor, recordOpeningHistory } from './seed-demo-audit';
 import { addCategories } from './seed-demo-categories';
+import { addConsignment } from './seed-demo-consignment';
 import { addLoans } from './seed-demo-loans';
 import { addLots } from './seed-demo-lots';
 import { addMarkets } from './seed-demo-markets';
@@ -1056,6 +1057,18 @@ async function seedDemo(): Promise<void> {
           secondCustomerId: secondCustomer.id,
         });
 
+        // Goods on consignment (ADR-099, amended): four records at two
+        // stores, one late and partly sold, on items of their own, after
+        // every figure above; before the read-back below, which walks every
+        // holder's place.
+        const consignmentStates = await addConsignment(app, db, audited, {
+          actorId: actor,
+          organizationId: account.organizationId,
+          siteId: site.id,
+          shelfId: shelf.id,
+          supplierId: supplier.id,
+        });
+
         // What Inventory's screens read (ADR-093), read back through its
         // own reads, so a step above that stops making one fails the seed.
         const stockStates = await readBackStock(
@@ -1072,6 +1085,7 @@ async function seedDemo(): Promise<void> {
         logger.log(lotStates);
         logger.log(returnStates);
         logger.log(loanStates);
+        logger.log(consignmentStates);
         logger.log(describeTeam(team, DEMO_PASSWORD));
       },
     );

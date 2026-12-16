@@ -76,6 +76,8 @@ const COUNTED = [
   'supplier_return_lines',
   'lent_records',
   'lent_record_lines',
+  'lent_record_sales',
+  'lent_record_sale_lots',
   'borrowed_records',
   'stock_levels',
   'stock_movements',
@@ -212,15 +214,16 @@ async function seedVolume(): Promise<void> {
      * they are mid-transaction.
      */
     const results = await Promise.allSettled(
-      accounts.map((account, index) =>
+      accounts.map(async (account, index) =>
         runInTenantContext(
           { userId: account.userId, organizationId: account.organizationId },
-          () =>
+          async () =>
             new OrganizationWriter(
               services,
               volume,
               new Random(options.seed + index),
               account.userId,
+              await ownerMembership(db, account),
               new ConsoleLogger(`SeedVolume ${index + 1}`),
             ).write(),
         ),
@@ -332,6 +335,26 @@ async function seedVolume(): Promise<void> {
   } finally {
     await app.close();
   }
+}
+
+/**
+ * The Owner's membership, which the request context carries and which
+ * Report sold reads for the right to create invoices (ADR-099, amended).
+ */
+async function ownerMembership(
+  db: Database,
+  account: Account,
+): Promise<string> {
+  const [row] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.userId, account.userId),
+        eq(memberships.organizationId, account.organizationId),
+      ),
+    );
+  return row.id;
 }
 
 /**

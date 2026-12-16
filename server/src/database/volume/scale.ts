@@ -83,6 +83,13 @@ export interface Volume {
    */
   lentRecords: number;
   borrowedRecords: number;
+  /**
+   * Goods on consignment (ADR-099, amended): consignment records raised to
+   * customers, each in a state by its position and with the sales its
+   * store reported (write-consignment.ts), in the same number as lent
+   * records.
+   */
+  consignmentRecords: number;
 }
 
 const SMALL: Volume = {
@@ -117,6 +124,7 @@ const SMALL: Volume = {
   openShare: 0.05,
   lentRecords: 80,
   borrowedRecords: 16,
+  consignmentRecords: 80,
 };
 
 /**
@@ -142,6 +150,7 @@ const LARGE: Volume = {
   samples: 3_000,
   lentRecords: 800,
   borrowedRecords: 160,
+  consignmentRecords: 800,
 };
 
 export const VOLUMES: Record<Scale, Volume> = { small: SMALL, large: LARGE };
