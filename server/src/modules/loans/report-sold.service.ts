@@ -80,6 +80,12 @@ export interface ReportSoldDone {
 const INVOICE_MAKERS = 3;
 
 /**
+ * The most earlier sales of the same report number the amber line names,
+ * then how many more (CS25a).
+ */
+const SAME_REPORTS_NAMED = 3;
+
+/**
  * Report sold (ADR-099, amended, R4, R5, CE1, CE4, CE10): a store says
  * what it sold, and one save, the record's row locked first (E7), makes a
  * confirmed sale to the store at the prices given, its one shipment,
@@ -135,9 +141,10 @@ export class ReportSoldService {
    * is still with the store, its lots there earliest expiry first, each
    * saying whether it has expired, and its price proposed as New order
    * proposes it, from the store's list; the store's place; and, for a
-   * report number asked of, the sale it was recorded with before for this
-   * store, while that sale's shipment stands; and, for a reader who may
-   * not create invoices, who may (CE11). Nothing is written.
+   * report number asked of, the sales it was recorded with before for this
+   * store, each with its record, while each one's shipment stands (CS25a);
+   * and, for a reader who may not create invoices, who may (CE11). Nothing
+   * is written.
    */
   async plan(
     lentRecordId: string,
@@ -245,14 +252,15 @@ export class ReportSoldService {
         placeName: rows[0]?.place_name ?? '',
         currency: list?.currency ?? rows[0]?.base_currency ?? null,
         lines: [...lines.values()],
-        sameReport: reportNumber
-          ? await sameReport(tx, organizationId, store, reportNumber, timeZone)
+        sameReports: reportNumber
+          ? await sameReports(tx, organizationId, store, reportNumber, timeZone)
           : null,
       };
     });
     const { organizationId, ...plan } = read;
     return {
       ...plan,
+      sameReport: plan.sameReports?.sales[0] ?? null,
       invoiceMakers: await this.invoiceMakers(organizationId, mayInvoice),
     };
   }
@@ -928,29 +936,36 @@ async function expiredSold(
 }
 
 /**
- * A report number recorded before for this store (CE10), on any of its
- * consignment records, while its sale's shipment stands: a voided one is
- * undone, so typing its number again is the correction. Never refused.
+ * The sales a report number was recorded with before for this store (CE10,
+ * CS25a), on this record or another of its, while each one's shipment
+ * stands: a voided one is undone, so typing its number again is the
+ * correction. Numbers match whatever their case and outer spaces. Up to
+ * three, the first recorded first, and how many more; read from the
+ * store's records, so the read is bounded by its sales. Never refused.
  */
-async function sameReport(
+async function sameReports(
   tx: Transaction,
   organizationId: string,
   store: string,
   reportNumber: string,
   timeZone: string,
-): Promise<ReportSoldPlan['sameReport']> {
+): Promise<ReportSoldPlan['sameReports']> {
   const org = sql`${organizationId}::uuid`;
   const { rows } = await tx.execute<{
     created_at: Date;
     order_id: string;
     order_number: string;
+    lent_record_id: string;
+    record_number: string;
+    total: number;
   }>(sql`
-    select s.created_at, o.id as order_id, o.number as order_number
-    from lent_record_sales s
-    join lent_records r
-      on r.id = s.lent_record_id
-      and r.organization_id = ${org}
-      and r.partner_id = ${store}::uuid
+    select s.created_at, o.id as order_id, o.number as order_number,
+      r.id as lent_record_id, r.number as record_number,
+      (count(*) over ())::int as total
+    from lent_records r
+    join lent_record_sales s
+      on s.lent_record_id = r.id
+      and s.organization_id = ${org}
     join shipments sh
       on sh.id = s.shipment_id
       and sh.organization_id = ${org}
@@ -958,17 +973,21 @@ async function sameReport(
     join orders o
       on o.id = s.order_id
       and o.organization_id = ${org}
-    where s.organization_id = ${org}
-      and s.report_number = ${reportNumber}
+    where r.organization_id = ${org}
+      and r.partner_id = ${store}::uuid
+      and lower(btrim(s.report_number)) = lower(btrim(${reportNumber}))
     order by s.id
-    limit 1
+    limit ${SAME_REPORTS_NAMED}
   `);
-  const [found] = rows;
-  return found
-    ? {
-        recordedOn: dayIn(timeZone, found.created_at),
-        orderId: found.order_id,
-        orderNumber: found.order_number,
-      }
-    : null;
+  if (rows.length === 0) return null;
+  return {
+    sales: rows.map((found) => ({
+      recordedOn: dayIn(timeZone, found.created_at),
+      orderId: found.order_id,
+      orderNumber: found.order_number,
+      lentRecordId: found.lent_record_id,
+      recordNumber: found.record_number,
+    })),
+    more: rows[0].total - rows.length,
+  };
 }

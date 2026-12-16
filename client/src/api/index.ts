@@ -1057,6 +1057,7 @@ export {
   type ReportSoldPlanEnvelope,
   type ReportSoldPlanLine,
   type ReportSoldSameReport,
+  type ReportSoldSameReports,
   type ResetPasswordDto,
   type ReturnableFromBefore,
   type ReturnableLine,

@@ -907,6 +907,7 @@ describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
             placeName: 'Harbour Health',
             currency: 'CAD',
             sameReport: null,
+            sameReports: null,
             invoiceMakers: null,
             lines: [
               {

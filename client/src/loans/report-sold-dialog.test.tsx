@@ -8,6 +8,8 @@ import type {
   LentRecordDetail,
   ReportedSale,
   ReportSoldPlan,
+  ReportSoldSameReport,
+  ReportSoldSameReports,
 } from '../api/types.gen';
 import { ToastContext } from '../components/toast-context';
 import { apiError } from '../test/handlers';
@@ -58,6 +60,7 @@ const PLAN: ReportSoldPlan = {
   placeName: 'Harbour Health',
   currency: 'CAD',
   sameReport: null,
+  sameReports: null,
   invoiceMakers: null,
   lines: [
     {
@@ -104,6 +107,40 @@ const PLAN: ReportSoldPlan = {
   ],
 };
 
+/** A sale recorded before with a report number, on record `record`. */
+const earlier = (
+  day: number,
+  record: 'CSG-000002' | 'CSG-000003' | 'CSG-000004',
+): ReportSoldSameReport => ({
+  recordedOn: `2026-12-0${day}`,
+  orderId: `so-3${day + 5}`,
+  orderNumber: `SO-00003${day + 5}`,
+  lentRecordId: `lr-${record.slice(-1)}`,
+  recordNumber: record,
+});
+
+/**
+ * What the read says of each report number, by the number in capitals, as
+ * the server matches it whatever its case (CS25a): recorded before on this
+ * record alone; on another; on both; on four, three named; none.
+ */
+const SAME_REPORTS: Record<string, ReportSoldSameReports> = {
+  'HH-NOV-02': { sales: [earlier(1, 'CSG-000003')], more: 0 },
+  'HH-NOV-03': { sales: [earlier(1, 'CSG-000002')], more: 0 },
+  'HH-NOV-04': {
+    sales: [earlier(1, 'CSG-000002'), earlier(2, 'CSG-000003')],
+    more: 0,
+  },
+  'HH-NOV-05': {
+    sales: [
+      earlier(1, 'CSG-000002'),
+      earlier(2, 'CSG-000004'),
+      earlier(3, 'CSG-000002'),
+    ],
+    more: 2,
+  },
+};
+
 const REPORTED: ReportedSale = {
   orderId: 'so-41',
   orderNumber: 'SO-000041',
@@ -124,18 +161,11 @@ function renderDialog({
     http.get('/api/v1/lent-records/lr-3/report-sold', ({ request }) => {
       const number = new URL(request.url).searchParams.get('reportNumber');
       asked.push(number);
+      const same = (number && SAME_REPORTS[number.toUpperCase()]) || null;
       return HttpResponse.json({
-        reportSold:
-          number === 'HH-NOV-02'
-            ? {
-                ...plan,
-                sameReport: {
-                  recordedOn: '2026-12-01',
-                  orderId: 'so-36',
-                  orderNumber: 'SO-000036',
-                },
-              }
-            : plan,
+        reportSold: same
+          ? { ...plan, sameReport: same.sales[0], sameReports: same }
+          : plan,
       });
     }),
     http.post('/api/v1/lent-records/lr-3/report-sold', async ({ request }) => {
@@ -329,6 +359,50 @@ describe('ReportSoldDialog (ADR-099, amended, R4)', () => {
     );
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ reportNumber: 'HH-NOV-02' });
+  });
+
+  it.each([
+    {
+      what: 'on another record, naming it',
+      typed: 'HH-NOV-03',
+      line: 'HH-NOV-03 was already recorded for this store on Dec 1, 2026, as SO-000036 on CSG-000002. That is expected when one report covers several records.',
+    },
+    {
+      what: 'in another case, as typed',
+      typed: 'hh-nov-03',
+      line: 'hh-nov-03 was already recorded for this store on Dec 1, 2026, as SO-000036 on CSG-000002. That is expected when one report covers several records.',
+    },
+    {
+      what: 'on another record and on this one, each with its record',
+      typed: 'HH-NOV-04',
+      line: 'HH-NOV-04 was already recorded for this store: on Dec 1, 2026 as SO-000036 on CSG-000002 and on Dec 2, 2026 as SO-000037 on this record. That is expected when one report covers several records.',
+    },
+    {
+      what: 'on several, three named, then how many more',
+      typed: 'HH-NOV-05',
+      line: 'HH-NOV-05 was already recorded for this store: on Dec 1, 2026 as SO-000036 on CSG-000002, on Dec 2, 2026 as SO-000037 on CSG-000004, on Dec 3, 2026 as SO-000038 on CSG-000002 and 2 more. That is expected when one report covers several records.',
+    },
+  ])(
+    'says a report number recorded before for this store $what, in one amber line (CS25a)',
+    async ({ typed, line }) => {
+      const user = userEvent.setup();
+      const { asked } = renderDialog();
+      const dialog = await opened();
+
+      await user.type(field(dialog, 'Store’s report no.'), typed);
+      await vi.waitFor(() => expect(amber(dialog)).toEqual([line]));
+      expect(asked).toContain(typed);
+    },
+  );
+
+  it('says nothing of a report number whose sale was voided, which the read no longer names (CS25a)', async () => {
+    const user = userEvent.setup();
+    const { asked } = renderDialog();
+    const dialog = await opened();
+
+    await user.type(field(dialog, 'Store’s report no.'), 'HH-NOV-06');
+    await vi.waitFor(() => expect(asked).toContain('HH-NOV-06'));
+    expect(amber(dialog)).toEqual([]);
   });
 
   it('says in one amber line a lot that has expired, taken earliest expiry first, and still saves; none while it is not taken (CE4; the table’s row 11)', async () => {

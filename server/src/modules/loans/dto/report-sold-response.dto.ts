@@ -37,6 +37,24 @@ export class ReportSoldSameReport {
   recordedOn!: string;
   orderId!: string;
   orderNumber!: string;
+  /**
+   * The consignment record it was reported on, this one or another of the
+   * store's: one report may cover several (CS25a).
+   */
+  lentRecordId!: string;
+  /** That record's number, CSG- and six digits. */
+  recordNumber!: string;
+}
+
+/**
+ * Every sale this report number was recorded with before for the store,
+ * still standing (CE10, CS25a): up to three named, the first recorded
+ * first, and how many more.
+ */
+export class ReportSoldSameReports {
+  sales!: ReportSoldSameReport[];
+  /** How many more there are than those named. */
+  more!: number;
 }
 
 /** Report sold's read, before the dialog (R4, CE10). */
@@ -49,8 +67,16 @@ export class ReportSoldPlan {
    */
   currency!: string | null;
   lines!: ReportSoldPlanLine[];
-  /** Null where no report number was asked of, or none was recorded. */
+  /**
+   * The first of `sameReports`' sales, kept for a tab that reads it alone;
+   * null where no report number was asked of, or none was recorded.
+   */
   sameReport!: ReportSoldSameReport | null;
+  /**
+   * Null where no report number was asked of, or none was recorded; its
+   * case and outer spaces aside (CS25a).
+   */
+  sameReports!: ReportSoldSameReports | null;
   /**
    * Null where the reader may create invoices, so the save drafts the
    * invoice too (CE11); else up to three members who may, by name, those

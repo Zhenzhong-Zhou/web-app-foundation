@@ -15,7 +15,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, useMemo, useState } from 'react';
+import {
+  type FormEvent,
+  Fragment,
+  type ReactNode,
+  useMemo,
+  useState,
+} from 'react';
 import { defineMessages, type IntlShape, useIntl } from 'react-intl';
 
 import type {
@@ -25,10 +31,12 @@ import type {
   ReportSoldLot,
   ReportSoldPlanEnvelope,
   ReportSoldPlanLine,
+  ReportSoldSameReports,
 } from '../api/types.gen';
 import { DialogFooter } from '../components/dialog-footer';
 import { FormError } from '../components/form-error';
 import { Reference } from '../components/reference';
+import { listNameParts } from '../i18n/list-names';
 import { LotPickTable } from '../inventory/lot-pick-table';
 import { api, messageFor, withQuery } from '../lib/api';
 import { fromScaled, sumDecimals, toScaled } from '../lib/decimal';
@@ -187,9 +195,9 @@ export function ReportSoldDialog({
   const answer = useDebouncedRead<ReportSoldPlanEnvelope>(
     askedPath ? { path: askedPath } : null,
   );
-  const sameReport =
+  const sameReports =
     askedPath && answer?.question.path === askedPath
-      ? (answer.value?.reportSold.sameReport ?? null)
+      ? (answer.value?.reportSold.sameReports ?? null)
       : null;
 
   const {
@@ -512,20 +520,9 @@ export function ReportSoldDialog({
                 sx={{ maxWidth: { sm: rem(224) } }}
               />
             </Stack>
-            {sameReport && (
+            {sameReports && (
               <Alert severity="warning">
-                {intl.formatMessage(
-                  {
-                    id: 'loans.reportSold.sameReport',
-                    defaultMessage:
-                      '{reference} was already recorded for this store on {day}, as {order}.',
-                  },
-                  {
-                    reference: <Reference>{asked}</Reference>,
-                    day: formatDay(sameReport.recordedOn),
-                    order: <Reference>{sameReport.orderNumber}</Reference>,
-                  },
-                )}
+                {sameReportWords(sameReports, asked, record.id, intl)}
               </Alert>
             )}
 
@@ -928,6 +925,112 @@ function ChosenOf({
 }
 
 /** The message after saving: the sale, and the draft invoice or whom to ask. */
+/**
+ * The amber line for a report number recorded before for this store
+ * (CE10, CS25a): one earlier sale on this record as the line has always
+ * read; on another record, which one, since one report may cover several
+ * (words ⑩); several, up to three named, each with its record, then how
+ * many more, saying it is expected where one is on another record.
+ */
+function sameReportWords(
+  same: ReportSoldSameReports,
+  asked: string,
+  recordId: string,
+  intl: IntlShape,
+): ReactNode {
+  const reference = <Reference>{asked}</Reference>;
+  const [first] = same.sales;
+  if (same.sales.length === 1 && same.more === 0) {
+    const values = {
+      reference,
+      day: formatDay(first.recordedOn),
+      order: <Reference>{first.orderNumber}</Reference>,
+    };
+    return first.lentRecordId === recordId
+      ? intl.formatMessage(
+          {
+            id: 'loans.reportSold.sameReport',
+            defaultMessage:
+              '{reference} was already recorded for this store on {day}, as {order}.',
+          },
+          values,
+        )
+      : intl.formatMessage(
+          {
+            id: 'loans.reportSold.sameReportOtherRecord',
+            defaultMessage:
+              '{reference} was already recorded for this store on {day}, as {order} on {record}. That is expected when one report covers several records.',
+          },
+          { ...values, record: <Reference>{first.recordNumber}</Reference> },
+        );
+  }
+
+  // Each sale as a phrase, drawn with its numbers as codes; the join reads
+  // the same phrase as text.
+  const sale = (index: number, code: (text: string) => ReactNode) => {
+    const one = same.sales[index];
+    const values = {
+      day: formatDay(one.recordedOn),
+      order: code(one.orderNumber),
+      record: code(one.recordNumber),
+    };
+    return one.lentRecordId === recordId
+      ? intl.formatMessage(
+          {
+            id: 'loans.reportSold.sameReportSaleHere',
+            defaultMessage: 'on {day} as {order} on this record',
+          },
+          values,
+        )
+      : intl.formatMessage(
+          {
+            id: 'loans.reportSold.sameReportSale',
+            defaultMessage: 'on {day} as {order} on {record}',
+          },
+          values,
+        );
+  };
+  const more =
+    same.more > 0
+      ? intl.formatMessage(
+          {
+            id: 'loans.reportSold.sameReportMore',
+            defaultMessage: '{count, plural, one {# more} other {# more}}',
+          },
+          { count: same.more },
+        )
+      : null;
+  const phrases = [
+    ...same.sales.map((_, index) => String(sale(index, (text) => text))),
+    ...(more ? [more] : []),
+  ];
+  return intl.formatMessage(
+    {
+      id: 'loans.reportSold.sameReports',
+      defaultMessage:
+        '{reference} was already recorded for this store: {sales}.{elsewhere, select, yes { That is expected when one report covers several records.} other {}}',
+    },
+    {
+      reference,
+      sales: listNameParts(
+        intl,
+        phrases,
+        { type: 'conjunction' },
+        (text, index) => (
+          <Fragment key={index}>
+            {index < same.sales.length
+              ? sale(index, (code) => <Reference>{code}</Reference>)
+              : text}
+          </Fragment>
+        ),
+      ),
+      elsewhere: same.sales.some((one) => one.lentRecordId !== recordId)
+        ? 'yes'
+        : 'no',
+    },
+  );
+}
+
 function doneWords(
   number: string,
   reported: ReportedSale,

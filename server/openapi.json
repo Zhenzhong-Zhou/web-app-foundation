@@ -33414,12 +33414,38 @@
           },
           "orderNumber": {
             "type": "string"
+          },
+          "lentRecordId": {
+            "type": "string"
+          },
+          "recordNumber": {
+            "type": "string"
           }
         },
         "required": [
           "recordedOn",
           "orderId",
-          "orderNumber"
+          "orderNumber",
+          "lentRecordId",
+          "recordNumber"
+        ]
+      },
+      "ReportSoldSameReports": {
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSoldSameReport"
+            }
+          },
+          "more": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sales",
+          "more"
         ]
       },
       "ReportSoldPlan": {
@@ -33450,6 +33476,16 @@
               }
             ]
           },
+          "sameReports": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportSoldSameReports"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "invoiceMakers": {
             "type": [
               "array",
@@ -33465,6 +33501,7 @@
           "currency",
           "lines",
           "sameReport",
+          "sameReports",
           "invoiceMakers"
         ]
       },

@@ -250,11 +250,15 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the sale and its shipment alone for a member who may not create invoices, naming who may, before the save and after; the invoice is drafted later from the shipment" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses the whole report in the invoice’s words when the draft refuses: no sale, no shipment, no invoice, the stock as it was"
 - **A report number recorded before for the store is said, never
-  refused:** Report sold's read names the day it was recorded and its
-  sale, on any of the store's records, while that sale's shipment
-  stands; one voided is not said.
+  refused:** Report sold's read names the day it was recorded, its sale
+  and its record, on any of the store's records, while that sale's
+  shipment stands; one voided is not said. Numbers match whatever their
+  case and outer spaces, and each is kept as typed. Up to three earlier
+  sales are named, then how many more; one on another record says that
+  is expected, since one report may cover several records (CS25a).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
-  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)"
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "says a report number already recorded for this store, with its day and its sale, never refusing it; a voided one is not said (CE10)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)"
 - **A wrong report is undone by voiding its shipment,** on the sale:
   the goods are at the store's place again at the value that left, the
   record's Sold falls, and a record the report had closed reads On

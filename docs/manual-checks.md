@@ -7914,6 +7914,21 @@ sold, numbered by a series of their own.
   In Français: "Chez Kerrisdale Natural Health (bon de consignation
   CSG-000001)"; in 中文: "在 Kerrisdale Natural Health 处（寄售单
   CSG-000001）".
+- **MC-4723** *(ADR-099 amended, CE10; CS25a)* A report number on another
+  record. As the demo Owner, open CSG-000001 at Kerrisdale Natural
+  Health and press Report sold…. Type knh-0412, in small letters: the
+  line of MC-4707, "knh-0412 was already recorded for this store on
+  {day}, as SO-…", the number as typed. Type KNH-0388, reported on the
+  closed CSG-000003: "KNH-0388 was already recorded for this store on
+  {day}, as SO-… on CSG-000003. That is expected when one report covers
+  several records."; report 1 sold with it, and the save works. Press
+  Report sold… again and type KNH-0388: one line naming both sales, "…
+  on CSG-000003 and on {day} as SO-… on this record.", then the same
+  sentence. Delete the new sale's draft invoice and void its shipment:
+  KNH-0388 names CSG-000003 alone again. In 中文: "这家的 KNH-0388 已在 … 登记过（SO-…，寄售单
+  CSG-000003）。一份清单包含几张寄售单时，这是正常的。"; in Français:
+  "… sous SO-…, sur CSG-000003. C’est normal quand un même relevé
+  couvre plusieurs bons de consignation."
 
 ## Regressions
 
@@ -11425,3 +11440,6 @@ first.
   added.
 - 2026-12-16: ADR-099 amended, a return after a reported sale back with the
   store while its record is open (CE6, CE13): MC-4722 added.
+- 2026-12-16: ADR-099 amended, the amber line for a report number recorded
+  on another record of the store names that record (CS25a): MC-4723
+  added.

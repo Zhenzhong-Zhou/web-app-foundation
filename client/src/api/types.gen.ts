@@ -5063,6 +5063,13 @@ export type ReportSoldSameReport = {
   recordedOn: string;
   orderId: string;
   orderNumber: string;
+  lentRecordId: string;
+  recordNumber: string;
+};
+
+export type ReportSoldSameReports = {
+  sales: Array<ReportSoldSameReport>;
+  more: number;
 };
 
 export type ReportSoldPlan = {
@@ -5070,6 +5077,7 @@ export type ReportSoldPlan = {
   currency: string | null;
   lines: Array<ReportSoldPlanLine>;
   sameReport: ReportSoldSameReport | null;
+  sameReports: ReportSoldSameReports | null;
   invoiceMakers: Array<string> | null;
 };
 

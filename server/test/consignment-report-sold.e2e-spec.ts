@@ -72,12 +72,17 @@ interface Plan {
       stillWithThem: string;
     }[];
   }[];
-  sameReport: {
-    recordedOn: string;
-    orderId: string;
-    orderNumber: string;
-  } | null;
+  sameReport: SameReport | null;
+  sameReports: { sales: SameReport[]; more: number } | null;
   invoiceMakers: string[] | null;
+}
+
+interface SameReport {
+  recordedOn: string;
+  orderId: string;
+  orderNumber: string;
+  lentRecordId: string;
+  recordNumber: string;
 }
 
 interface Reported {
@@ -563,6 +568,8 @@ describe('Consignment records: Report sold (e2e)', () => {
       recordedOn: w.today,
       orderId: sale.orderId,
       orderNumber: sale.orderNumber,
+      lentRecordId: first.id,
+      recordNumber: first.number,
     });
     expect((await plan(w, second.id, 'ACME-12')).sameReport).toBeNull();
     // Recorded again all the same.
@@ -571,6 +578,77 @@ describe('Consignment records: Report sold (e2e)', () => {
     await undo(w, sale);
     const again = await plan(w, first.id, 'ACME-11');
     expect(again.sameReport?.orderId).not.toBe(sale.orderId);
+  });
+
+  it('names each earlier sale of a report number with its record, this one or another of the store’s, whatever the number’s case and outer spaces, kept as typed; up to three, then how many more; a voided one not counted (CE10, CS25a)', async () => {
+    const w = await world();
+    const first = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
+    const second = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
+    const named = (sale: Reported, record: Record) => ({
+      recordedOn: w.today,
+      orderId: sale.orderId,
+      orderNumber: sale.orderNumber,
+      lentRecordId: record.id,
+      recordNumber: record.number,
+    });
+
+    const one = await reported(w, first, '1', '5.50', {
+      reportNumber: 'Acme-Dec',
+    });
+    // Another record, asked in another case and with outer spaces.
+    const onAnother = await plan(w, second.id, '  ACME-DEC ');
+    expect(onAnother.sameReports).toEqual({
+      sales: [named(one, first)],
+      more: 0,
+    });
+    expect(onAnother.sameReport).toEqual(named(one, first));
+    // The same record.
+    expect((await plan(w, first.id, 'acme-dec')).sameReports).toEqual({
+      sales: [named(one, first)],
+      more: 0,
+    });
+
+    // Both: one on this record, one on another, each with its record.
+    const two = await reported(w, second, '1', '5.50', {
+      reportNumber: 'ACME-DEC',
+    });
+    expect((await plan(w, first.id, 'Acme-Dec')).sameReports).toEqual({
+      sales: [named(one, first), named(two, second)],
+      more: 0,
+    });
+
+    // Up to three named, the first recorded first, then how many more.
+    const three = await reported(w, first, '1', '5.50', {
+      reportNumber: 'acme-dec',
+    });
+    const four = await reported(w, second, '1', '5.50', {
+      reportNumber: 'ACME-dec',
+    });
+    expect((await plan(w, second.id, 'ACME-DEC')).sameReports).toEqual({
+      sales: [named(one, first), named(two, second), named(three, first)],
+      more: 1,
+    });
+
+    // Each number is kept as typed.
+    const kept = await db
+      .select({ reportNumber: lentRecordSales.reportNumber })
+      .from(lentRecordSales)
+      .where(eq(lentRecordSales.organizationId, w.org.organizationId))
+      .orderBy(lentRecordSales.id);
+    expect(kept.map((row) => row.reportNumber)).toEqual([
+      'Acme-Dec',
+      'ACME-DEC',
+      'acme-dec',
+      'ACME-dec',
+    ]);
+
+    // A voided sale no longer counts.
+    await undo(w, one);
+    expect((await plan(w, second.id, 'acme-dec')).sameReports).toEqual({
+      sales: [named(two, second), named(three, first), named(four, second)],
+      more: 0,
+    });
+    expect((await plan(w, second.id, 'ACME-11')).sameReports).toBeNull();
   });
 
   it('refuses, each saying what to do and nothing written: a loan, a record to hand over, a line not on it or twice, no price, no currency, lots not adding up or not its own, and more than is with the store, at its line (R4)', async () => {
