@@ -301,18 +301,21 @@ async function authorizedSale(api: APIRequestContext): Promise<More> {
  * back in 10 days, which its lot outlasts; handed over by the proposal
  * where asked; and late where asked, its day set back in the database.
  * Due back in 30 days, the lot expires before it: its place is by hand
- * only, so Hand over chooses none and says why (S6a, S32a).
+ * only, so Hand over chooses none and says why (S6a, S32a). With `kind`
+ * consignment, a consignment record to the same partner, its next report
+ * due in 10 days, with no why (ADR-099, amended, R9).
  */
 async function lentRecordOf(
   api: APIRequestContext,
   seed: Seed,
   moment: 'raised' | 'outlasted' | 'lent' | 'late' = 'raised',
+  kind: 'loan' | 'consignment' = 'loan',
 ): Promise<More> {
   const { lentRecord } = await created<{ lentRecord: { id: string } }>(
     await api.post('/v1/lent-records', {
       data: {
         partnerId: seed.partnerId,
-        purpose: 'show',
+        ...(kind === 'consignment' ? { kind } : { purpose: 'show' }),
         expectedBack: daysFromNow(moment === 'outlasted' ? 30 : 10),
         contact: 'Dana Ruiz, 604 555 0134',
         lines: [{ variantId: seed.variantId, quantity: '4' }],
@@ -1306,6 +1309,38 @@ const SCREENS: Screen[] = [
         .getByRole('dialog', { name: 'Lend' })
         .getByRole('radio', { name: 'A customer or supplier' }),
   },
+  ...([null, 390] as const).map((width) => ({
+    // Lent and borrowed, On consignment (ADR-099, amended, R9): a record
+    // late, as a row with Sent on, Sent, Sold, Back and Still with them,
+    // and at a phone's width as a card.
+    name: `lent and borrowed, On consignment${width ? ` at ${width} px, its cards` : ''}`,
+    path: () => '/lent-records?tab=consignment',
+    more: (api: APIRequestContext, seed: Seed) =>
+      lentRecordOf(api, seed, 'late', 'consignment'),
+    open: width
+      ? (page: Page) => page.setViewportSize({ width, height: 844 })
+      : undefined,
+    ready: (page: Page) => page.getByRole('link', { name: 'CSG-000001' }),
+  })),
+  {
+    // Nothing on consignment yet: what consignment is, and Consign….
+    name: 'lent and borrowed, nothing on consignment yet',
+    path: () => '/lent-records?tab=consignment',
+    ready: (page) =>
+      page.getByRole('main').getByRole('button', { name: 'Consign…' }).last(),
+  },
+  {
+    // Consign… (ADR-099, amended, R2, R9): Held by first, no why.
+    name: 'lent and borrowed, Consign…',
+    path: () => '/lent-records?tab=consignment',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Consign…' }).first().click();
+    },
+    ready: (page) =>
+      page
+        .getByRole('dialog', { name: 'Consign' })
+        .getByRole('combobox', { name: 'Held by' }),
+  },
   {
     // Lent and borrowed, Borrowed (ADR-099, R7, R8): a record late.
     name: 'lent and borrowed, Borrowed',
@@ -1351,6 +1386,14 @@ const SCREENS: Screen[] = [
         .getByText(
           'No lot can be proposed for this record. Choose a place and pick the lots by hand.',
         ),
+  },
+  {
+    // A consignment record late (ADR-099, amended, R9): its lots with
+    // Sent and Sold, Next report due and its late chip, and Take back….
+    name: 'a consignment record, on consignment and late',
+    path: (seed) => `/lent-records/${seed.more.lentRecordId}`,
+    more: (api, seed) => lentRecordOf(api, seed, 'late', 'consignment'),
+    ready: (page) => page.getByRole('button', { name: 'Take back…' }),
   },
   {
     // A lent record late (ADR-099, R6, R8): its lots, the late chip,
