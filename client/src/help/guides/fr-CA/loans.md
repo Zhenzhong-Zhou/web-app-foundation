@@ -118,7 +118,7 @@ Les tuiles de l’accueil, **Prêts et emprunts · Prêté** et **Prêts et empr
 - On ne peut prêter à un partenaire retiré, ni l’avoir comme propriétaire. Remettez-le en usage dans les [Partenaires](/partners) d’abord, ou choisissez-en un autre.
 - Un bon de prêt a un seul détenteur, un partenaire ou votre personnel, pas les deux.
 - Une remise exige que les lots choisis totalisent ce que le bon prête. Choisissez des lots pour exactement cette quantité, ou modifiez d’abord le bon.
-- Des marchandises réservées pour une vente confirmée, ou délivrées à une fabrication, ne peuvent être remises : expédiez d’abord cette commande, choisissez un autre lot, ou modifiez le bon à ce qui peut partir.
+- Des marchandises réservées pour une vente confirmée ne peuvent être remises : expédiez d’abord cette commande, ou modifiez le bon à ce qui peut partir. Un autre lot n’y change rien, puisqu’une vente réserve l’article, pas un lot. Des marchandises attribuées à une fabrication ne peuvent partir de leur emplacement : choisissez un autre emplacement, ou clôturez d’abord la fabrication.
 - Une remise, une reprise ou une clôture de plus que ce qu’il y a est refusée sur sa ligne, en disant combien il y en a.
 - Un bon remis ne peut être modifié ni annulé : utilisez **Déplacer la date…** et **Reprendre…**, ou annulez d’abord la remise.
 - Les marchandises prêtées ne bougent que sur leur bon. Un déplacement qui nomme l’emplacement fait pour leur détenteur est refusé : reprenez d’abord les marchandises.

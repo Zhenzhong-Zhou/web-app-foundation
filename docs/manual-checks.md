@@ -7841,6 +7841,12 @@ sold, numbered by a series of their own.
   says the same. On Movements, find the record by its CSG- number and
   choose it: the chip reads "Consignment record: CSG-…". In 中文: 寄售单,
   寄售单：CSG-…; in Français: Bon de consignation.
+- **MC-4718** *(ADR-099 amended, R14; #878)* Help on goods held. Open
+  Help, Lent and borrowed, If something is refused: the line on goods
+  held for a confirmed sale says to ship that order first, or edit the
+  record to what can go, and that another lot does not help; goods
+  issued to a run, to choose another place or close the run first.
+  Never "choose another lot". The same in Français and 中文.
 
 ## Regressions
 
@@ -11338,3 +11344,5 @@ first.
   sales: MC-4716 added.
 - 2026-12-15: ADR-099 amended, Recently opened and Movements' chip name
   a consignment record by its kind: MC-4717 added.
+- 2026-12-15: ADR-099 amended, Help's line on goods held for a sale no
+  longer says to choose another lot (#878): MC-4718 added.

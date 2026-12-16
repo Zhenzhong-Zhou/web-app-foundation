@@ -118,7 +118,7 @@ Home’s tiles, **Lent and borrowed · Lent** and **Lent and borrowed · Borrowe
 - A partner who is retired cannot be lent to, nor be an owner. Bring them back into use on [Partners](/partners) first, or choose another.
 - A lent record is for one holder, a partner or your own people, not both.
 - A hand-over needs the lots chosen to add up to what the record lends. Choose lots for exactly that, or edit the record first.
-- Goods held for a confirmed sale, or issued to a run, cannot be handed over: ship that order first, choose another lot, or edit the record to what can go.
+- Goods held for a confirmed sale cannot be handed over: ship that order first, or edit the record to what can go. Another lot does not help, since a sale holds the item, not a lot. Goods issued to a run cannot go from their place: choose another place, or close the run first.
 - A hand-over, a take-back or a close of more than is there is refused at its line, saying how many are.
 - A record handed over cannot be changed or cancelled: use **Move the day…** and **Take back…**, or undo the hand-over first.
 - Goods lent move only on their record. A move that names the place made for their holder is refused: take the goods back first.
