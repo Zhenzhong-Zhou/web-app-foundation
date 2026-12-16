@@ -458,7 +458,10 @@ fix that brings the budget back.
 access query (ADR-080), in the first seeded organization of its `--scale`
 (small by default), records the SQL they send, and runs
 `EXPLAIN (ANALYZE, BUFFERS)` on each statement in a transaction it rolls
-back. It fails on a sequential scan of a table the planner estimates at
+back, after the settings the service had in force there, as the lookup's
+close-match threshold: without them the lookup's close pass was explained
+at the default 0.6, not 0.3, and read 38 ms where it took 152 (#872). It
+fails on a sequential scan of a table the planner estimates at
 10,000 rows or more (`--min-rows` to change). It warns when the manifest
 lists one organization: every row is then that organization's, so a full
 scan is the right plan and says nothing about a busier database. A scan

@@ -1821,6 +1821,11 @@ async function explain(
   try {
     // Rolled back whatever happens: ANALYZE runs the statement for real.
     await client.query('begin');
+    // The settings the service had in force, as the close-match threshold
+    // the lookup sets for its transaction (#872).
+    for (const setting of statement.settings) {
+      await client.query({ text: setting.text, values: setting.values });
+    }
     const { rows } = await client.query<{
       'QUERY PLAN': {
         Plan: PlanNode;
