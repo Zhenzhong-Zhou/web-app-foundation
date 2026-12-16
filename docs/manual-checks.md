@@ -7802,6 +7802,18 @@ sold, numbered by a series of their own.
   received reads "Received by 1 partner and 1 of our own people". In
   中文: 2 位本公司人员已收货; in Français: Reçu par 2 membres de notre
   personnel.
+- **MC-4714** *(ADR-099 amended, R11)* A store's page. As the demo
+  Owner, open the page of a store that holds goods on a loan and on a
+  consignment record: Lent and borrowed lists "Lent to them · 1" with
+  the LN- record alone, and beside it "Consigned to them · 1" with the
+  CSG- record, its card saying Sent on; its See all opens On
+  consignment filtered to the store, and Back returns. Turn off In use:
+  refused, "{store} still holds goods lent on LN-…: take them back, or
+  close what will not come back, on each record. {store} still holds
+  goods on consignment on CSG-…: report them sold, take them back, or
+  close what will not come back, on each record. Then retire {store}."
+  In 中文: 寄售给对方, 仍持有寄售单 CSG-… 上的货; in Français: En
+  consignation chez ce partenaire.
 
 ## Regressions
 
@@ -11288,3 +11300,6 @@ first.
 - 2026-12-15: ADR-099 amended, a lot's trace at a store then sold to
   it, and our own people counted apart from partners (#881): MC-4713
   added.
+- 2026-12-15: ADR-099 amended, a partner's page lists Consigned to
+  them, and retiring a store names its consignment records apart:
+  MC-4714 added.

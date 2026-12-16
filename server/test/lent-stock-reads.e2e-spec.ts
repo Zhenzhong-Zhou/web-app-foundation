@@ -493,6 +493,7 @@ describe('Lent goods where stock reads them (e2e)', () => {
         name: 'Acme Retail',
         lent: 'some',
         lentRecords: record.number,
+        consigned: 'none',
         borrowed: 'some',
         borrowedRecords: borrowed.number,
       }),

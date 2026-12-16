@@ -16,6 +16,7 @@ import {
 } from './utils/fixtures';
 import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
+import { said } from './utils/said';
 import { buy, cad, expectBooksToReconcile } from './utils/valuation';
 
 /** The day `days` after a YYYY-MM-DD day, before it when negative. */
@@ -839,5 +840,47 @@ describe('Consignment records: the reads (e2e)', () => {
       sold.balances.find((place) => place.locationId === atStore.locationId)
         ?.quantity,
     ).toBe('3.0000');
+  });
+
+  it('refuses to retire a store holding goods on consignment and on a loan, naming each record by its kind; a record reported sold whole is named no more (R11)', async () => {
+    const w = await world();
+    const loan = await handedOver(
+      w,
+      [{ variantId: w.soap, quantity: '2' }],
+      'loan',
+    );
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '5' }]);
+    const retire = async () =>
+      body<{ message: string }>(
+        await w.org.agent
+          .patch(`/v1/partners/${w.acme}`)
+          .send({ isActive: false })
+          .expect(409),
+      ).message;
+
+    expect(await retire()).toBe(
+      said('en', 'partners.retireGoodsOut', {
+        name: 'Acme Retail',
+        lent: 'some',
+        lentRecords: loan.number,
+        consigned: 'some',
+        consignmentRecords: record.number,
+        borrowed: 'none',
+      }),
+    );
+    expect(await retire()).toContain(
+      `still holds goods on consignment on ${record.number}: report them sold`,
+    );
+
+    await reported(w, record, '5');
+    expect(await retire()).toBe(
+      said('en', 'partners.retireGoodsOut', {
+        name: 'Acme Retail',
+        lent: 'some',
+        lentRecords: loan.number,
+        consigned: 'none',
+        borrowed: 'none',
+      }),
+    );
   });
 });

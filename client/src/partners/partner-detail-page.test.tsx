@@ -141,17 +141,25 @@ function records(
   lentCount: number,
   borrowed: BorrowedRecordSummary[],
   toHandOver: LentRecordSummary[] = [],
+  /** On consignment's, read by its kind; none unless given. */
+  consigned: { lent: LentRecordSummary[]; toHandOver: LentRecordSummary[] } = {
+    lent: [],
+    toHandOver: [],
+  },
 ) {
   const asked: URL[] = [];
-  const lentCounts: LentRecordCounts = {
+  const countsOf = (
+    count: number,
+    waitingRows: LentRecordSummary[],
+  ): LentRecordCounts => ({
     late: 0,
     soon: 0,
-    toHandOver: toHandOver.length,
-    lent: lentCount,
+    toHandOver: waitingRows.length,
+    lent: count,
     closed: 0,
     cancelled: 0,
-    all: lentCount + toHandOver.length,
-  };
+    all: count + waitingRows.length,
+  });
   const borrowedCounts: BorrowedRecordCounts = {
     late: 0,
     soon: 0,
@@ -165,10 +173,17 @@ function records(
       const url = new URL(request.url);
       asked.push(url);
       const waiting = url.searchParams.get('status') === 'to_hand_over';
+      if (url.searchParams.get('kind') === 'consignment') {
+        return HttpResponse.json({
+          entries: waiting ? consigned.toHandOver : consigned.lent,
+          nextCursor: null,
+          counts: countsOf(consigned.lent.length, consigned.toHandOver),
+        });
+      }
       return HttpResponse.json({
         entries: waiting ? toHandOver : lent,
         nextCursor: !waiting && lent.length < lentCount ? 'more' : null,
-        counts: lentCounts,
+        counts: countsOf(lentCount, toHandOver),
       });
     }),
     http.get('/api/v1/borrowed-records', ({ request }) => {
@@ -250,8 +265,11 @@ describe('PartnerDetailPage, Lent and borrowed', () => {
     );
 
     // The list's own reads, filtered to this partner and that status.
+    // Loans, the Lent tab's default, name no kind (CS2a).
     const lentRead = asked.find(
-      (url) => url.pathname === '/api/v1/lent-records',
+      (url) =>
+        url.pathname === '/api/v1/lent-records' &&
+        !url.searchParams.has('kind'),
     )!;
     // Its value lent is never shown here, so never asked (review 16).
     expect(Object.fromEntries(lentRead.searchParams)).toEqual({
@@ -357,12 +375,76 @@ describe('PartnerDetailPage, Lent and borrowed', () => {
     ).toBeVisible();
   });
 
+  // ADR-099, amended, R11: its consignment records beside its loans, by
+  // On consignment's own read, See all opening that tab.
+  it('lists the consignment records held by this partner as Consigned to them, beside Lent to them, by the tab’s own read of its kind (R11)', async () => {
+    const consignment = (index: number): LentRecordSummary => ({
+      ...lentTo(index, null),
+      id: `csg-${index}`,
+      number: `CSG-00000${index}`,
+      kind: 'consignment',
+      purpose: null,
+      sentOn: '2026-11-28',
+    });
+    const asked = records([lentTo(1, null)], 1, [], [], {
+      lent: [consignment(3)],
+      toHandOver: [{ ...consignment(4), status: 'to_hand_over' }],
+    });
+    renderPage(PARTNER, ['partners.view', 'stock.view']);
+
+    const group = (
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Consigned to them · 2',
+      })
+    ).closest('div')!;
+    // Those To hand over are read once the count says there are.
+    await within(group).findByRole('link', { name: 'CSG-000004' });
+    expect(
+      within(group)
+        .getAllByRole('link', { name: /^CSG-/ })
+        .map((link) => link.textContent),
+    ).toEqual(['CSG-000003', 'CSG-000004']);
+    expect(
+      within(group).getByRole('link', { name: 'See all in Lent and borrowed' }),
+    ).toHaveAttribute(
+      'href',
+      '/lent-records?tab=consignment&partnerId=partner-1',
+    );
+    const lentGroup = screen
+      .getByRole('heading', { level: 3, name: 'Lent to them · 1' })
+      .closest('div')!;
+    expect(
+      within(lentGroup).queryByRole('link', { name: /^CSG-/ }),
+    ).not.toBeInTheDocument();
+
+    const consignmentReads = asked
+      .filter((url) => url.searchParams.get('kind') === 'consignment')
+      .map((url) => Object.fromEntries(url.searchParams));
+    expect(consignmentReads).toEqual([
+      {
+        partnerId: 'partner-1',
+        kind: 'consignment',
+        status: 'lent',
+        limit: '5',
+        withoutValue: 'true',
+      },
+      {
+        partnerId: 'partner-1',
+        kind: 'consignment',
+        status: 'to_hand_over',
+        limit: '5',
+        withoutValue: 'true',
+      },
+    ]);
+  });
+
   it('shows no section while the partner holds nothing of ours and nothing of theirs is here (S22a)', async () => {
     const asked = records([], 0, []);
     renderPage(PARTNER, ['partners.view', 'stock.view']);
 
     await screen.findByRole('heading', { level: 2, name: 'Contacts' });
-    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    await vi.waitFor(() => expect(asked).toHaveLength(3));
     expect(
       screen.queryByRole('heading', { name: 'Lent and borrowed' }),
     ).not.toBeInTheDocument();

@@ -1255,7 +1255,7 @@
   "partners.codeCodeUsedAnother": "编码 {code} 已被另一个合作伙伴使用",
   "partners.giveEmailOrPhone": "请填写电子邮箱或电话，以便联系到对方",
   "partners.makeAnotherAddressDefault": "归档此地址前，请先将另一个地址设为默认",
-  "partners.retireGoodsOut": "{lent, select, none {} other {{name} 仍持有借出单 {lentRecords} 上的货：请在每张单上取回，或结清不会取回的货。}}{borrowed, select, none {} other {{name} 的货仍在我方，见借入单 {borrowedRecords}：请归还，或登记为在我方丢失或损坏。}}然后再归档 {name}。",
+  "partners.retireGoodsOut": "{lent, select, none {} other {{name} 仍持有借出单 {lentRecords} 上的货：请在每张单上取回，或结清不会取回的货。}}{consigned, select, none {} other {{name} 仍持有寄售单 {consignmentRecords} 上的货：请在每张单上登记售出、取回，或结清不会取回的货。}}{borrowed, select, none {} other {{name} 的货仍在我方，见借入单 {borrowedRecords}：请归还，或登记为在我方丢失或损坏。}}然后再归档 {name}。",
   "partners.suchAddress": "未找到该地址",
   "partners.suchContact": "未找到该联系人",
   "partners.suchPartner": "未找到该合作伙伴",

@@ -1255,7 +1255,7 @@
   "partners.codeCodeUsedAnother": "Le code {code} est déjà utilisé par un autre partenaire",
   "partners.giveEmailOrPhone": "Indiquez une adresse courriel ou un numéro de téléphone pour qu’on puisse joindre cette personne",
   "partners.makeAnotherAddressDefault": "Faites d’une autre adresse l’adresse par défaut avant de retirer celle-ci",
-  "partners.retireGoodsOut": "{lent, select, none {} other {{name} détient encore des marchandises prêtées sur {lentRecords} : reprenez-les, ou clôturez ce qui ne reviendra pas, sur chaque bon. }}{borrowed, select, none {} other {Les marchandises de {name} sont encore chez nous sur {borrowedRecords} : rendez-les, ou indiquez-les perdues ou endommagées ici. }}Retirez ensuite {name}.",
+  "partners.retireGoodsOut": "{lent, select, none {} other {{name} détient encore des marchandises prêtées sur {lentRecords} : reprenez-les, ou clôturez ce qui ne reviendra pas, sur chaque bon. }}{consigned, select, none {} other {{name} détient encore des marchandises en consignation sur {consignmentRecords} : déclarez-les vendues, reprenez-les, ou clôturez ce qui ne reviendra pas, sur chaque bon. }}{borrowed, select, none {} other {Les marchandises de {name} sont encore chez nous sur {borrowedRecords} : rendez-les, ou indiquez-les perdues ou endommagées ici. }}Retirez ensuite {name}.",
   "partners.suchAddress": "Adresse introuvable",
   "partners.suchContact": "Contact introuvable",
   "partners.suchPartner": "Partenaire introuvable",

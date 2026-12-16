@@ -1231,8 +1231,11 @@ kept is in the [README](README.md).
   to the page. With records To hand over, See all opens the partner's
   records whatever their status. A read that fails is said where its
   records would be, with Try again, those To hand over's under the
-  records lent.
+  records lent. Consigned to them, beside Lent to them, lists its
+  consignment records the same way, by On consignment's own read, its
+  See all opening that tab (ADR-099, amended).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--what-may-drop-and-when-r14-d4a) ·
+  [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the consignment records held by this partner as Consigned to them, beside Lent to them, by the tab’s own read of its kind (R11)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "says a failed read of the records still To hand over, with Try again, under those lent (2nd 8)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "lists the first five of seven lent to them in the list’s order, late first, the heading counting all seven, each row the list’s own card, and See all opening that tab filtered (S22a)" ·
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows a group only with a record, and no section with neither (S22a)" ·
@@ -1242,4 +1245,4 @@ kept is in the [README](README.md).
   [test](../../client/src/partners/partner-detail-page.test.tsx) "shows no section, and asks for none, without stock.view (S22a)" ·
   [test](../../client/e2e/lent-and-borrowed.spec.ts) "a partner’s page, Lent and borrowed: a record’s page from its row and Back; See all, the tab filtered to that partner and status, and Back (S22a)" ·
   [Help](../../client/src/help/guides/en/loans.md#what-other-screens-say-elsewhere) ·
-  MC-4634
+  MC-4634 · MC-4714

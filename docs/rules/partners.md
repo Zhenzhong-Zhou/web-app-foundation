@@ -153,16 +153,18 @@ kept is in the [README](README.md).
   MC-3904
 - **A partner still holding goods of ours, or whose goods are still
   here, is not retired.** Turning off In use is refused, naming each lent
-  record whose goods are still with them and each borrowed record whose
-  goods are still here, and what settles each: take the goods back or
-  close what will not come back, give theirs back or record them lost or
-  damaged here; then it retires. A record still to hand over holds
+  record whose goods are still with them, each consignment record apart
+  from the loans, and each borrowed record whose goods are still here,
+  and what settles each: take the goods back or close what will not
+  come back, report them sold too for goods on consignment, give theirs
+  back or record them lost or damaged here; then it retires. A record still to hand over holds
   nothing yet and stops nothing, as a draft order does not, and it can
   still be handed over afterwards.
   [ADR-099](../adr/0099-goods-with-another-party.md) ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "refuses to retire a partner still holding goods lent, or whose goods are still here, naming each record; retires it once each is settled (R10; #307’s 21)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "retires a partner whose record is still To hand over, as a draft order does not stop it, and the record still hands over (review 13, K11)" ·
-  MC-4627
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "refuses to retire a store holding goods on consignment and on a loan, naming each record by its kind; a record reported sold whole is named no more (R11)" ·
+  MC-4627 · MC-4714
 - **A partner's page lists those records** in a section Lent and
   borrowed, for whoever may see stock, as
   [Lent and borrowed's rules](loans.md#a-partners-page) say.
