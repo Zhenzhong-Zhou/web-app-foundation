@@ -1876,10 +1876,17 @@ export type RecordedMovementEnvelope = {
   lotCode: string | null;
 };
 
+export type OrderReportedFrom = {
+  lentRecordId: string;
+  number: string;
+};
+
 export type MovementDocument = {
   kind: 'run' | 'order' | 'supplierReturn' | 'lentRecord';
   id: string;
   number: string | null;
+  lentKind: 'loan' | 'consignment' | null;
+  reportedFrom: OrderReportedFrom | null;
 };
 
 export type MovementRecipient = {
@@ -3316,11 +3323,6 @@ export type Delivery = {
   expectedAt: string | null;
   late: boolean;
   line: DeliveryLine;
-};
-
-export type OrderReportedFrom = {
-  lentRecordId: string;
-  number: string;
 };
 
 export type PickList = {

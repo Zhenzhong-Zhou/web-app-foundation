@@ -672,6 +672,7 @@
   "inventory.detail.lent": "Lent",
   "inventory.detail.lost": "Lost",
   "inventory.detail.miscount": "Miscount",
+  "inventory.detail.onConsignment": "On consignment",
   "inventory.detail.opening": "Opening stock",
   "inventory.detail.other": "Other",
   "inventory.detail.returned": "Returned",

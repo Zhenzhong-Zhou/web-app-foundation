@@ -672,6 +672,7 @@
   "inventory.detail.lent": "Prêté",
   "inventory.detail.lost": "Perdu",
   "inventory.detail.miscount": "Erreur de comptage",
+  "inventory.detail.onConsignment": "Mis en consignation",
   "inventory.detail.opening": "Stock d’ouverture",
   "inventory.detail.other": "Autre",
   "inventory.detail.returned": "Retourné",

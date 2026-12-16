@@ -1463,6 +1463,7 @@
   "stock.detail.lent": "lent",
   "stock.detail.lost": "lost",
   "stock.detail.miscount": "miscount",
+  "stock.detail.onConsignment": "on consignment",
   "stock.detail.opening": "opening stock",
   "stock.detail.other": "other",
   "stock.detail.returned": "returned",

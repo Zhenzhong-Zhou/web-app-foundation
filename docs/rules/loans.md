@@ -389,6 +389,15 @@ kept is in the [README](README.md).
   [test](../../server/test/home.e2e-spec.ts) "keeps a Home saved before On consignment as it was, the new tile hidden after Lent (CS10a)" ·
   [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
   MC-4706
+- **Movements, the stock card and the stock export word a hand-over
+  to a store Moved: on consignment,** from the record's kind, where a
+  loan's reads Moved: lent; nothing new is stored. A shipment Report
+  sold made names its record beside its sale, For SO-… · CSG-…, each a
+  link on the screen.
+  [ADR-099](../adr/0099-goods-with-another-party.md#amendment-december-2026--consignment-out-its-second-branch) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "words a hand-over to a store On consignment in Movements and its export, from the record’s kind, a loan’s Lent; a reported sale’s shipment names its record beside the sale (CS4a, R11)" ·
+  [test](../../client/src/inventory/movements-page.test.tsx) "names a reported sale’s consignment record beside the sale, each a link" ·
+  MC-4709
 
 ## A consignment record's paper, Goods on consignment
 

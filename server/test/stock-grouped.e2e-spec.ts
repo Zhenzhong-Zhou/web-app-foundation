@@ -792,13 +792,25 @@ describe('Inventory, grouped (e2e)', () => {
       [
         'shipment',
         '4.0000',
-        { kind: 'order', id: sold.id, number: sold.number },
+        {
+          kind: 'order',
+          id: sold.id,
+          number: sold.number,
+          lentKind: null,
+          reportedFrom: null,
+        },
       ],
       ['receipt', '3.0000', null],
       [
         'receipt',
         '20.0000',
-        { kind: 'order', id: bought.id, number: bought.number },
+        {
+          kind: 'order',
+          id: bought.id,
+          number: bought.number,
+          lentKind: null,
+          reportedFrom: null,
+        },
       ],
     ]);
 

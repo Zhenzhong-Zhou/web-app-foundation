@@ -16,7 +16,7 @@ import { NUMBER_COLUMN } from '../components/number-column';
 import { Reference } from '../components/reference';
 import { NameAndEmail } from '../components/who-and-when';
 import type { MovementDocumentKind } from '../lib/api-names';
-import { itemName, NO_VALUE } from '../lib/format';
+import { itemName, NO_VALUE, SEPARATOR } from '../lib/format';
 import { HIDDEN } from '../lib/hidden';
 import { OFFER_BACK } from '../lib/offer-back';
 import type { RowReturn } from '../lib/use-row-return';
@@ -676,7 +676,7 @@ export function MovementFor({ movement }: { movement: Movement }) {
     );
   }
 
-  return (
+  const link = (
     <Link
       component={RouterLink}
       to={DOCUMENT_PATHS[document.kind](document.id)}
@@ -691,6 +691,23 @@ export function MovementFor({ movement }: { movement: Movement }) {
         })
       )}
     </Link>
+  );
+  // A shipment Report sold made names its consignment record beside its
+  // sale, each a link (ADR-099, amended, R11).
+  const { reportedFrom } = document;
+  if (!reportedFrom) return link;
+  return (
+    <>
+      {link}
+      {SEPARATOR}
+      <Link
+        component={RouterLink}
+        to={`/lent-records/${reportedFrom.lentRecordId}`}
+        state={OFFER_BACK}
+      >
+        <Reference>{reportedFrom.number}</Reference>
+      </Link>
+    </>
   );
 }
 

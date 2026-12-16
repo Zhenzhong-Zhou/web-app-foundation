@@ -396,13 +396,61 @@ describe('MovementsPage', () => {
   it('links the document it was for', async () => {
     const row = await rowFor(
       movement({
-        document: { kind: 'order', id: ORDER, number: 'SO-000013' },
+        document: {
+          kind: 'order',
+          id: ORDER,
+          number: 'SO-000013',
+          lentKind: null,
+          reportedFrom: null,
+        },
       }),
     );
 
     expect(
       within(row).getByRole('link', { name: 'SO-000013' }),
     ).toHaveAttribute('href', `/orders/${ORDER}`);
+  });
+
+  // ADR-099, amended, R11 and CS4a: a hand-over to a store reads On
+  // consignment, as the server words it by the record's kind, and a
+  // shipment Report sold made names its record beside its sale.
+  it('reads a hand-over to a store On consignment, as the server words it by the record’s kind', async () => {
+    const handOver = await rowFor(
+      movement({
+        reason: 'transfer',
+        reasonDetail: 'on_consignment',
+        document: {
+          kind: 'lentRecord',
+          id: 'record-3',
+          number: 'CSG-000003',
+          lentKind: 'consignment',
+          reportedFrom: null,
+        },
+      }),
+    );
+    expect(
+      within(handOver).getByText('Moved: on consignment'),
+    ).toBeInTheDocument();
+  });
+
+  it('names a reported sale’s consignment record beside the sale, each a link', async () => {
+    const shipped = await rowFor(
+      movement({
+        document: {
+          kind: 'order',
+          id: ORDER,
+          number: 'SO-000013',
+          lentKind: null,
+          reportedFrom: { lentRecordId: 'record-3', number: 'CSG-000003' },
+        },
+      }),
+    );
+    expect(
+      within(shipped).getByRole('link', { name: 'SO-000013' }),
+    ).toHaveAttribute('href', `/orders/${ORDER}`);
+    expect(
+      within(shipped).getByRole('link', { name: 'CSG-000003' }),
+    ).toHaveAttribute('href', '/lent-records/record-3');
   });
 
   // 125: a sample reads like a shipment, "→ sample" in grey words and
@@ -551,6 +599,8 @@ describe('MovementsPage', () => {
       kind: 'supplierReturn',
       id: SUPPLIER_RETURN,
       number: 'SR-000007',
+      lentKind: null,
+      reportedFrom: null,
     },
     recipient: { id: PARTNER, name: 'Pacific Extracts', end: 'to' },
   });
@@ -672,7 +722,13 @@ describe('MovementsPage', () => {
   it('reads a lent record’s move For the record, a link to its page (ADR-099)', async () => {
     const row = await rowFor(
       movement({
-        document: { kind: 'lentRecord', id: 'lr-1', number: 'LN-000001' },
+        document: {
+          kind: 'lentRecord',
+          id: 'lr-1',
+          number: 'LN-000001',
+          lentKind: 'loan',
+          reportedFrom: null,
+        },
       }),
     );
 
@@ -690,6 +746,8 @@ describe('MovementsPage', () => {
           kind: 'consignment' as 'order',
           id: 'cs-1',
           number: 'CS-000001',
+          lentKind: null,
+          reportedFrom: null,
         },
       }),
     );
@@ -789,7 +847,13 @@ describe('MovementsPage', () => {
       movement({
         lotId: LOT,
         lotCode: 'VC-0302',
-        document: { kind: 'order', id: ORDER, number: 'PO-000009' },
+        document: {
+          kind: 'order',
+          id: ORDER,
+          number: 'PO-000009',
+          lentKind: null,
+          reportedFrom: null,
+        },
       }),
     ]);
     renderAt(
@@ -826,7 +890,13 @@ describe('MovementsPage', () => {
         variantId: ITEM,
         lotId: LOT,
         lotCode: 'VC-0302',
-        document: { kind: 'order', id: ORDER, number: 'PO-000009' },
+        document: {
+          kind: 'order',
+          id: ORDER,
+          number: 'PO-000009',
+          lentKind: null,
+          reportedFrom: null,
+        },
       }),
     ]);
     renderAt(
@@ -1046,6 +1116,8 @@ describe('MovementsPage', () => {
             kind: 'supplierReturn',
             id: SUPPLIER_RETURN,
             number: 'SR-000007',
+            lentKind: null,
+            reportedFrom: null,
           },
         }),
       ]);
@@ -1108,6 +1180,8 @@ describe('MovementsPage', () => {
             kind: 'lentRecord',
             id: LENT_RECORD,
             number: 'LN-000012',
+            lentKind: 'loan',
+            reportedFrom: null,
           },
         }),
       ]);
@@ -1320,7 +1394,13 @@ describe('MovementsPage', () => {
       const user = userEvent.setup();
       answer([
         movement({
-          document: { kind: 'order', id: ORDER, number: 'PO-000009' },
+          document: {
+            kind: 'order',
+            id: ORDER,
+            number: 'PO-000009',
+            lentKind: null,
+            reportedFrom: null,
+          },
         }),
       ]);
       found();
@@ -2006,7 +2086,13 @@ describe('MovementsPage', () => {
         movement({
           lotId: LOT,
           lotCode: 'VC-0302',
-          document: { kind: 'order', id: ORDER, number: 'PO-000009' },
+          document: {
+            kind: 'order',
+            id: ORDER,
+            number: 'PO-000009',
+            lentKind: null,
+            reportedFrom: null,
+          },
         }),
       ]);
       renderAt(

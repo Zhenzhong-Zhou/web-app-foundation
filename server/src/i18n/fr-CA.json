@@ -1463,6 +1463,7 @@
   "stock.detail.lent": "prêté",
   "stock.detail.lost": "perdu",
   "stock.detail.miscount": "erreur de comptage",
+  "stock.detail.onConsignment": "mis en consignation",
   "stock.detail.opening": "stock d’ouverture",
   "stock.detail.other": "autre",
   "stock.detail.returned": "retourné",

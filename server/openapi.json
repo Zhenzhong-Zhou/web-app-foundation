@@ -19624,6 +19624,21 @@
           "lotCode"
         ]
       },
+      "OrderReportedFrom": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number"
+        ]
+      },
       "MovementDocument": {
         "type": "object",
         "properties": {
@@ -19644,12 +19659,35 @@
               "string",
               "null"
             ]
+          },
+          "lentKind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "loan",
+              "consignment",
+              null
+            ]
+          },
+          "reportedFrom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderReportedFrom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "kind",
           "id",
-          "number"
+          "number",
+          "lentKind",
+          "reportedFrom"
         ]
       },
       "MovementRecipient": {
@@ -25651,21 +25689,6 @@
           "expectedAt",
           "late",
           "line"
-        ]
-      },
-      "OrderReportedFrom": {
-        "type": "object",
-        "properties": {
-          "lentRecordId": {
-            "type": "string"
-          },
-          "number": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "lentRecordId",
-          "number"
         ]
       },
       "PickList": {

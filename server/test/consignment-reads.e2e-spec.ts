@@ -718,4 +718,54 @@ describe('Consignment records: the reads (e2e)', () => {
       .expect(204);
     expect(await parts()).toEqual(of('2', '2'));
   });
+
+  it('words a hand-over to a store On consignment in Movements and its export, from the record’s kind, a loan’s Lent; a reported sale’s shipment names its record beside the sale (CS4a, R11)', async () => {
+    const w = await world();
+    await handedOver(w, [{ variantId: w.soap, quantity: '2' }], 'loan');
+    const record = await handedOver(w, [{ variantId: w.soap, quantity: '5' }]);
+    const sale = await reported(w, record, '3');
+
+    const entries = body<{
+      entries: {
+        reason: string;
+        reasonDetail: string | null;
+        document: {
+          kind: string;
+          number: string | null;
+          lentKind: string | null;
+          reportedFrom: { lentRecordId: string; number: string } | null;
+        } | null;
+      }[];
+    }>(
+      await w.org.agent
+        .get(`/v1/stock/movements?variantId=${w.soap}`)
+        .expect(200),
+    ).entries;
+    const handOvers = entries
+      .filter((entry) => entry.document?.kind === 'lentRecord')
+      .map((entry) => [entry.reasonDetail, entry.document?.lentKind]);
+    expect(handOvers).toEqual(
+      expect.arrayContaining([
+        ['on_consignment', 'consignment'],
+        ['lent', 'loan'],
+      ]),
+    );
+    expect(handOvers).toHaveLength(2);
+    const shipped = entries.find((entry) => entry.reason === 'shipment');
+    expect(shipped?.document).toEqual({
+      kind: 'order',
+      id: sale.orderId,
+      number: sale.orderNumber,
+      lentKind: null,
+      reportedFrom: { lentRecordId: record.id, number: record.number },
+    });
+
+    const csv = (
+      await w.org.agent
+        .get(`/v1/stock/movements/export?variantId=${w.soap}`)
+        .expect(200)
+    ).text;
+    expect(csv).toContain('on consignment');
+    expect(csv).toContain(`${sale.orderNumber} · ${record.number}`);
+  });
 });

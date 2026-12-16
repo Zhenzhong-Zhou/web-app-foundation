@@ -7757,6 +7757,15 @@ sold, numbered by a series of their own.
   out" on a line of its own, never in "… left out as lent", with no day.
   In 中文: 寄售中 …, … 寄售在外，不算可用; in Français: en consignation
   (…), … en consignation, exclus.
+- **MC-4709** *(ADR-099 amended, R11; CS4a)* Movements of goods on
+  consignment. As the demo Owner, open Movements for an item handed
+  over on a consignment record and on a loan: the consignment record's
+  hand-over reads "Moved: on consignment", For its CSG- number, and the
+  loan's "Moved: lent". Report some of the record sold: its shipment
+  reads "Shipped", from the store's place, For "SO-… · CSG-…", each a
+  link to its page. Open the item's stock card and export Movements:
+  the same words, and For "SO-… · CSG-…". In 中文: 移库：寄售; in
+  Français: Déplacé : mis en consignation.
 
 ## Regressions
 
@@ -11231,3 +11240,6 @@ first.
 - 2026-12-15: ADR-099 amended, the not-usable line's part on
   consignment, on Stock, Where it stands, its export and Reorder:
   MC-4708 added.
+- 2026-12-15: ADR-099 amended, Movements, the stock card and the stock
+  export word a hand-over to a store on consignment, and a reported
+  sale's shipment names its record: MC-4709 added.

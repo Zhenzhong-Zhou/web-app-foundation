@@ -7,6 +7,7 @@ import {
   LENT,
   LOT_CHANGE_WORDS,
   MOVEMENT_REASON_WORDS,
+  ON_CONSIGNMENT,
   type ReceiptDetail,
   SHIP_BACK_UNDONE,
   SHIPMENT_VOIDED,
@@ -277,6 +278,11 @@ const DETAIL_WORDS: Record<string, Translatable> = {
   // A lent record's moves (ADR-099, R10), "Moved: lent", "Moved: taken
   // back", "Corrected: close undone", each naming the record as For.
   [LENT]: t({ id: 'stock.detail.lent', defaultMessage: 'lent' }),
+  // A hand-over to a store, by its record's kind (ADR-099, amended, CS4a).
+  [ON_CONSIGNMENT]: t({
+    id: 'stock.detail.onConsignment',
+    defaultMessage: 'on consignment',
+  }),
   [TAKEN_BACK]: t({
     id: 'stock.detail.takenBack',
     defaultMessage: 'taken back',
@@ -680,10 +686,15 @@ export function movementColumns(options: {
       // The document, or a partner at neither end, a sample's; a
       // receipt's partner is its From (ADR-094, D3), a ship back's its To
       // (ADR-098, R8), as the server says (#669's 56).
-      value: of(
-        (movement) =>
-          movement.document?.number ??
-          (movement.recipient?.end === null ? movement.recipient.name : null),
+      // A shipment Report sold made names its record beside its sale
+      // (ADR-099, amended, R11).
+      value: of((movement) =>
+        movement.document?.reportedFrom
+          ? `${movement.document.number} · ${movement.document.reportedFrom.number}`
+          : (movement.document?.number ??
+            (movement.recipient?.end === null
+              ? movement.recipient.name
+              : null)),
       ),
     },
     {

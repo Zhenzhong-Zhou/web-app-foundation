@@ -1,10 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import {
+  type LentRecordKind,
   LOT_EXPIRIES,
   type LotExpiry,
   type ProductType,
 } from '../../../database/schema';
+import { OrderReportedFrom } from '../../orders/dto/order-response.dto';
 
 /**
  * Stock as the API returns it (ADR-068): levels, movements, lots and the
@@ -67,6 +69,16 @@ export class MovementDocument {
    * run's reference, null when it has none.
    */
   number!: string | null;
+  /**
+   * A lent record's kind, a loan or a consignment record, which words its
+   * hand-over (ADR-099, amended, CS4a); null for any other document.
+   */
+  lentKind!: LentRecordKind | null;
+  /**
+   * The consignment record a sale's shipment was reported from, named
+   * beside the sale (ADR-099, amended, R11); null for any other.
+   */
+  reportedFrom!: OrderReportedFrom | null;
 }
 
 /**

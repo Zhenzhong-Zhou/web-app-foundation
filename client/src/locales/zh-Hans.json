@@ -672,6 +672,7 @@
   "inventory.detail.lent": "借出",
   "inventory.detail.lost": "丢失",
   "inventory.detail.miscount": "计数错误",
+  "inventory.detail.onConsignment": "寄售",
   "inventory.detail.opening": "期初库存",
   "inventory.detail.other": "其他",
   "inventory.detail.returned": "退回",
