@@ -841,6 +841,13 @@
       "when": 1797375744264,
       "tag": "0119_day_moved_at_report",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797439699542,
+      "tag": "0120_lent_record_lines_by_item",
+      "breakpoints": true
     }
   ]
 }

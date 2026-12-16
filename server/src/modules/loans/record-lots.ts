@@ -15,18 +15,22 @@ import { type SQL, sql } from 'drizzle-orm';
  * is lent less back less closed less sold, worked out here and never
  * kept. Every record of the
  * organization, or the one named, by its id or a column a query reads it
- * from. The record's page, Take back, Close, Report sold,
- * the record closing at none, and the walk over every holder's place read
- * this one figure.
+ * from; and of every item, or only the lines of the items in `variants`,
+ * a parenthesised list or subquery of ids, inside each arm, never after
+ * the grouping, so a save's last statement reads its codes' lines alone
+ * (onConsignmentByItem; #874). The record's page, Take back, Close,
+ * Report sold, the record closing at none, and the walk over every
+ * holder's place read this one figure.
  */
 export function recordLots(
   organizationId: string,
   lentRecordId?: string | SQL,
+  variants?: SQL,
 ): SQL {
   const org = sql`${organizationId}::uuid`;
-  const one = lentRecordId
-    ? sql`and l.lent_record_id = ${lentRecordId}::uuid`
-    : sql``;
+  const one = sql`${
+    lentRecordId ? sql`and l.lent_record_id = ${lentRecordId}::uuid` : sql``
+  } ${variants ? sql`and l.variant_id in ${variants}` : sql``}`;
   return sql`
     select x.lent_record_id, x.line_id, x.variant_id, x.lot_id,
       sum(x.lent) as lent, sum(x.back) as back, sum(x.closed) as closed,

@@ -19,13 +19,12 @@ export function onConsignmentByItem(
   const org = sql`${organizationId}::uuid`;
   return sql`
     select f.variant_id, sum(f.still) as consignment
-    from (${recordLots(organizationId)}) f
+    from (${recordLots(organizationId, undefined, variants)}) f
     join lent_records r
       on r.id = f.lent_record_id
       and r.organization_id = ${org}
       and r.kind = 'consignment'
-    where f.variant_id in ${variants}
-      and f.still <> 0
+    where f.still <> 0
     group by f.variant_id
   `;
 }

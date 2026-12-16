@@ -1,12 +1,17 @@
 import type { INestApplication } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import {
   type Database,
   UNSAFE_GLOBAL_DB,
 } from '../src/database/database.module';
 import { lentRecords } from '../src/database/schema';
-import { todayFor } from './utils/code-facts';
+import { fillOrganization } from '../src/modules/stock/code-facts-upkeep';
+import {
+  expectFactsKept,
+  keptAndWorkedOut,
+  todayFor,
+} from './utils/code-facts';
 import {
   body,
   createE2eApp,
@@ -718,6 +723,76 @@ describe('Consignment records: the reads (e2e)', () => {
       })
       .expect(204);
     expect(await parts()).toEqual(of('2', '2'));
+  });
+
+  it('reads each code’s part on consignment from its own records alone: a loan and a consignment record on another code change neither part, and after saves of both kinds on both codes the kept facts equal a fresh fill (#874)', async () => {
+    const w = await world();
+    const organizationId = w.org.organizationId;
+    const { rows } = await db.execute<{ id: string; product_id: string }>(
+      sql`select id, product_id from product_variants
+        where id in (${w.soap}::uuid, ${w.bottle}::uuid)`,
+    );
+    const productOf = new Map(rows.map((row) => [row.id, row.product_id]));
+
+    /**
+     * Each code's parts, as Stock's list reads them for both codes in one
+     * read, and as Where it stands reads each code alone: the two must
+     * agree, since each reads only its own codes' records.
+     */
+    async function parts() {
+      const listed = body<{
+        entries: { variantId: string; lent: string; consignment: string }[];
+      }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries;
+      const each = async (variantId: string) => {
+        const row = listed.find((entry) => entry.variantId === variantId)!;
+        const alone = body<{
+          codes: { variantId: string; lent: string; consignment: string }[];
+        }>(
+          await w.org.agent
+            .get(`/v1/products/${productOf.get(variantId)}/stock`)
+            .expect(200),
+        ).codes.find((code) => code.variantId === variantId)!;
+        expect({ lent: alone.lent, consignment: alone.consignment }).toEqual({
+          lent: row.lent,
+          consignment: row.consignment,
+        });
+        return `${Number(row.lent)} lent, ${Number(row.consignment)} on consignment`;
+      };
+      return { bottle: await each(w.bottle), soap: await each(w.soap) };
+    }
+
+    // BOTTLE at Acme: a loan of 2 and a consignment record of 3.
+    await handedOver(w, [{ variantId: w.bottle, quantity: '2' }], 'loan');
+    await handedOver(w, [{ variantId: w.bottle, quantity: '3' }]);
+    expect(await parts()).toEqual({
+      bottle: '2 lent, 3 on consignment',
+      soap: '0 lent, 0 on consignment',
+    });
+
+    // SOAP at the same store, both kinds, then 2 of it reported sold:
+    // BOTTLE's parts do not move.
+    await handedOver(w, [{ variantId: w.soap, quantity: '4' }], 'loan');
+    const soap = await handedOver(w, [{ variantId: w.soap, quantity: '5' }]);
+    expect(await parts()).toEqual({
+      bottle: '2 lent, 3 on consignment',
+      soap: '4 lent, 5 on consignment',
+    });
+    await reported(w, soap, '2');
+    expect(await parts()).toEqual({
+      bottle: '2 lent, 3 on consignment',
+      soap: '4 lent, 3 on consignment',
+    });
+
+    // Every save kept its own codes; a fill from scratch writes the same.
+    const kept = await expectFactsKept(db, organizationId);
+    expect(kept.kept).toHaveLength(2);
+    expect(await fillOrganization(db, organizationId)).toEqual({
+      filled: true,
+      codes: 2,
+    });
+    const filled = await keptAndWorkedOut(db, organizationId);
+    expect(filled.kept).toEqual(kept.kept);
+    expect(filled.keptPools).toEqual(kept.keptPools);
   });
 
   it('words a hand-over to a store On consignment in Movements and its export, from the record’s kind, a loan’s Lent; a reported sale’s shipment names its record beside the sale (CS4a, R11)', async () => {
