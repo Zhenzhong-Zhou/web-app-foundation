@@ -372,6 +372,20 @@ kept is in the [README](README.md).
   [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--report-sold-makes-a-sale-its-shipment-and-a-draft-invoice-cq2a-cq3a-ce1-ce4-ce10-ce11) ·
   [test](../../server/test/consignment-reads.e2e-spec.ts) "reads each line’s Sold and the sales reported with their invoices, a voided one kept with who, when and why; a lot flagged by the store’s minimum days left, a loan’s by its day (R9, CS3a, CS9a)" ·
   [test](../../server/test/consignment-reads.e2e-spec.ts) "names the record a sale was reported from on the sale’s read, and the lookup says a record’s kind (R9)"
+- **Home's tile Lent and borrowed · On consignment** counts the
+  consignment records On consignment lists with On consignment chosen,
+  and their late by that tab's own Late, by the one condition the list
+  counts by, in the same read as Lent's, whose figures are unchanged
+  beside it. It waits hidden beside Lent, seen with the stock and
+  leading for whoever moves it; its late records are a line of their
+  own in Home's panel, hidden or not, which opens On consignment with
+  Late chosen. A Home saved before the tile came keeps its tiles, their
+  order and what was hidden, the new tile hidden after Lent.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--the-day-is-the-next-reports-cq4a-ce2-ce12) ·
+  [test](../../server/test/home.e2e-spec.ts) "opens, from each tile, as many rows as it counts, the late among them" ·
+  [test](../../server/test/home.e2e-spec.ts) "keeps a Home saved before On consignment as it was, the new tile hidden after Lent (CS10a)" ·
+  [test](../../client/src/home/home-cards.test.ts) "opens each tab with its status chosen, and its late line with Late chosen" ·
+  MC-4706
 
 ## A consignment record's paper, Goods on consignment
 

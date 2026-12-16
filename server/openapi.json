@@ -23079,6 +23079,7 @@
               "lent",
               "production",
               "borrowed",
+              "consignment",
               "expiring",
               "toShip",
               "toReceive",
@@ -23127,6 +23128,7 @@
                 "lent",
                 "production",
                 "borrowed",
+                "consignment",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -23149,6 +23151,7 @@
                 "lent",
                 "production",
                 "borrowed",
+                "consignment",
                 "expiring",
                 "toShip",
                 "toReceive",
@@ -23223,7 +23226,7 @@
           "order": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 14,
+            "maxItems": 15,
             "items": {
               "type": "string",
               "enum": [
@@ -23238,6 +23241,7 @@
                 "toShipBack",
                 "waitingForSupplier",
                 "lent",
+                "consignment",
                 "borrowed",
                 "production",
                 "licences"
@@ -23247,7 +23251,7 @@
           "hidden": {
             "type": "array",
             "uniqueItems": true,
-            "maxItems": 14,
+            "maxItems": 15,
             "items": {
               "type": "string",
               "enum": [
@@ -23262,6 +23266,7 @@
                 "toShipBack",
                 "waitingForSupplier",
                 "lent",
+                "consignment",
                 "borrowed",
                 "production",
                 "licences"

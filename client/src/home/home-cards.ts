@@ -11,6 +11,7 @@ import OutboxOutlined from '@mui/icons-material/OutboxOutlined';
 import PaidOutlined from '@mui/icons-material/PaidOutlined';
 import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import PrecisionManufacturingOutlined from '@mui/icons-material/PrecisionManufacturingOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
 import {
   defineMessages,
@@ -99,6 +100,10 @@ const TITLES = defineMessages<HomeKind>({
     defaultMessage: 'Waiting for the supplier',
   },
   lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
+  consignment: {
+    id: 'loans.status.onConsignment',
+    defaultMessage: 'On consignment',
+  },
   borrowed: { id: 'loans.status.borrowed', defaultMessage: 'Borrowed' },
   production: {
     id: 'production.status.released',
@@ -147,6 +152,10 @@ const EMPTY = defineMessages<HomeKind>({
     defaultMessage: 'No returns waiting for a supplier',
   },
   lent: { id: 'home.empty.lent', defaultMessage: 'Nothing lent' },
+  consignment: {
+    id: 'home.empty.consignment',
+    defaultMessage: 'Nothing on consignment',
+  },
   borrowed: { id: 'home.empty.borrowed', defaultMessage: 'Nothing borrowed' },
   production: {
     id: 'home.empty.production',
@@ -241,6 +250,11 @@ const BUTTONS = defineMessages({
     id: 'home.late.lent',
     defaultMessage:
       '{count, plural, one {<b>#</b> lent record late back} other {<b>#</b> lent records late back}}',
+  },
+  consignment: {
+    id: 'home.late.consignment',
+    defaultMessage:
+      '{count, plural, one {<b>#</b> consignment record past its report day} other {<b>#</b> consignment records past their report day}}',
   },
   borrowed: {
     id: 'home.late.borrowed',
@@ -417,6 +431,23 @@ export const CARDS: Record<HomeKind, CardMeta> = {
       pill: PILLS.late,
       button: BUTTONS.lent,
       list: '/lent-records?status=late',
+      hidden: HIDDEN_LATE.records,
+    },
+  },
+  // Lent and borrowed · On consignment (ADR-099, amended, CS10a): the
+  // On consignment tab with On consignment chosen, and with Late chosen
+  // for the stores past their next report due, by the list's own Late.
+  // Hidden until shown, its late line still in the panel (ADR-091).
+  consignment: {
+    title: TITLES.consignment,
+    page: NAV_LABELS.lentAndBorrowed,
+    empty: EMPTY.consignment,
+    icon: StorefrontOutlined,
+    list: '/lent-records?tab=consignment&status=lent',
+    late: {
+      pill: PILLS.late,
+      button: BUTTONS.consignment,
+      list: '/lent-records?tab=consignment&status=late',
       hidden: HIDDEN_LATE.records,
     },
   },

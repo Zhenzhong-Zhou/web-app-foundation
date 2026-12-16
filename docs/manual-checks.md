@@ -7692,6 +7692,22 @@ sold, numbered by a series of their own.
   consignment record share part of, such as 000003: each row says its
   own status, and each kind has its own Show all, the loan's opening
   Lent.
+- **MC-4706** *(ADR-099 amended, CS10a; ADR-091)* Home's Lent and
+  borrowed · On consignment waits hidden. As the demo Owner, open
+  Customise Home: Lent and borrowed · On consignment is listed after
+  Lent and borrowed · Lent, hidden; every other tile is where it was.
+  With a consignment record past its next report due, Home's panel of
+  what is late has a line of its own, "1 consignment record past its
+  report day", beside the lent records' line, whose figure is
+  unchanged, and a line saying the hidden tile's late record still
+  shows there; it opens On consignment with Late chosen, the same
+  number of rows. Show the tile and press Done: its figure is the tab's
+  with On consignment chosen, and it opens that tab; with none, it reads
+  "Nothing on consignment". Move that record's day to a later one with
+  Move the day… and go back to Home: the line is gone, with no reload. In
+  中文: 借出与借入 · 寄售中, 寄售单 1 张过了对账日, 没有寄售中的货; in
+  Français: Prêts et emprunts · En consignation, 1 bon de consignation en
+  retard de relevé, Rien en consignation. Hide it again.
 
 ## Regressions
 
@@ -11159,3 +11175,5 @@ first.
 - 2026-12-15: ADR-099 amended, On consignment's tab with each tab's
   count, Consign…, a consignment record's page and the lookup's row:
   MC-4703 to MC-4705 added.
+- 2026-12-15: ADR-099 amended, Home's Lent and borrowed · On
+  consignment, hidden until shown, and its late line: MC-4706 added.

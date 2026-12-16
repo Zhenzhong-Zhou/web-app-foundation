@@ -128,6 +128,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'consignment',
       'borrowed',
       'production',
       'licences',
@@ -162,7 +163,7 @@ describe('Home (e2e)', () => {
     expect(card(cards, 'lowStock')?.anyPoint).toBe(false);
     expect(
       cards.filter((entry) => entry.kind !== 'lowStock').map((e) => e.anyPoint),
-    ).toEqual(Array(13).fill(null));
+    ).toEqual(Array(14).fill(null));
   });
 
   it('counts confirmed purchases to receive as their list does, the overdue late', async () => {
@@ -709,6 +710,36 @@ describe('Home (e2e)', () => {
       })
       .expect(201);
 
+    // On consignment (ADR-099, amended, CS10a): two at a store, one past
+    // its next report due, beside the loans above, which stay Lent's; the
+    // On consignment tab with On consignment chosen, its Late the late,
+    // by the one condition the list counts by.
+    const store = await item(agent, 'STORE');
+    await receive(agent, store, shelf, '5');
+    const consign = async (expectedBack: string) => {
+      const { lentRecord } = body<{ lentRecord: { id: string } }>(
+        await agent
+          .post('/v1/lent-records')
+          .send({
+            kind: 'consignment',
+            partnerId: customer,
+            expectedBack: day(1),
+            lines: [{ variantId: store, quantity: '1' }],
+          })
+          .expect(201),
+      );
+      await agent
+        .post(`/v1/lent-records/${lentRecord.id}/hand-over`)
+        .send({ fromLocationId: shelf })
+        .expect(204);
+      await db
+        .update(lentRecords)
+        .set({ expectedBack })
+        .where(eq(lentRecords.id, lentRecord.id));
+    };
+    await consign(day(-4));
+    await consign(day(6));
+
     // Borrowed (ADR-099, S16a): two still here, one past its day to give
     // back; one given back whole; the Borrowed tab with Borrowed chosen,
     // its Late the late.
@@ -770,6 +801,7 @@ describe('Home (e2e)', () => {
       toShipBack: '/v1/supplier-returns?status=open',
       waitingForSupplier: '/v1/supplier-returns?status=sent',
       lent: '/v1/lent-records?status=lent',
+      consignment: '/v1/lent-records?kind=consignment&status=lent',
       borrowed: '/v1/borrowed-records?status=borrowed',
       production: '/v1/production-orders?status=released',
       licences: '/v1/product-licences?expiring=true',
@@ -783,6 +815,7 @@ describe('Home (e2e)', () => {
       expiring: `${opened.expiring}&expired=true`,
       licences: `${opened.licences}&expired=true`,
       lent: '/v1/lent-records?due=late',
+      consignment: '/v1/lent-records?kind=consignment&due=late',
       borrowed: '/v1/borrowed-records?due=late',
     };
 
@@ -815,6 +848,7 @@ describe('Home (e2e)', () => {
       toShipBack: 0,
       waitingForSupplier: 0,
       lent: 1,
+      consignment: 1,
       borrowed: 1,
       production: 0,
       licences: 1,
@@ -989,6 +1023,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'consignment',
       'borrowed',
     ]);
     // A card the member may not view is never counted: no statement reads
@@ -1026,6 +1061,7 @@ describe('Home (e2e)', () => {
       'lowStock',
       'expiring',
       'lent',
+      'consignment',
       'borrowed',
     ]);
     expect(statements.map(({ text }) => text).join('\n')).not.toMatch(
@@ -1148,6 +1184,7 @@ describe('Home (e2e)', () => {
       'toShipBack',
       'waitingForSupplier',
       'lent',
+      'consignment',
       'borrowed',
       'production',
       'licences',
@@ -1376,6 +1413,7 @@ describe('Home (e2e)', () => {
         'production',
         'waitingForSupplier',
         'lent',
+        'consignment',
         'borrowed',
         'toShipBack',
         'expiring',
@@ -1409,6 +1447,7 @@ describe('Home (e2e)', () => {
           'toShipBack',
           'waitingForSupplier',
           'lent',
+          'consignment',
           'borrowed',
           'production',
           'licences',
@@ -1418,6 +1457,7 @@ describe('Home (e2e)', () => {
           'toShipBack',
           'waitingForSupplier',
           'lent',
+          'consignment',
           'borrowed',
         ],
         recent: true,
@@ -1466,9 +1506,49 @@ describe('Home (e2e)', () => {
         ['toShipBack', true],
         ['waitingForSupplier', true],
         ['lent', true],
+        ['consignment', true],
         ['borrowed', true],
         ['production', false],
         ['licences', false],
+      ]);
+    });
+
+    /**
+     * A Home saved before On consignment came (ADR-099, amended, CS10a):
+     * every tile as it was saved, in its order and hidden as it was, the
+     * new one after Lent, hidden, as by default.
+     */
+    it('keeps a Home saved before On consignment as it was, the new tile hidden after Lent (CS10a)', async () => {
+      const alpha = await registerOrganization(app, 'alpha');
+      const order = [
+        'licences',
+        'lent',
+        'borrowed',
+        'toShip',
+        'toReceive',
+        'drafts',
+        'lowStock',
+        'expiring',
+        'costsWaiting',
+        'invoicesToIssue',
+        'returnsOpen',
+        'toShipBack',
+        'waitingForSupplier',
+        'production',
+      ];
+      await db
+        .update(memberships)
+        .set({ homeLayout: { order, hidden: ['toShip'], recent: true } })
+        .where(eq(memberships.userId, alpha.userId));
+
+      const cards = await home(alpha);
+      expect(cards.map(({ kind, hidden }) => [kind, hidden])).toEqual([
+        ['licences', false],
+        ['lent', false],
+        ['consignment', true],
+        ['borrowed', false],
+        ['toShip', true],
+        ...order.slice(4).map((kind) => [kind, false]),
       ]);
     });
 

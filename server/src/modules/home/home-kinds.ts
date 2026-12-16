@@ -13,6 +13,7 @@ export type HomeKind =
   | 'toShipBack'
   | 'waitingForSupplier'
   | 'lent'
+  | 'consignment'
   | 'borrowed'
   | 'production'
   | 'licences';
@@ -74,6 +75,15 @@ const TILES: {
   // still show in the panel of what is late.
   {
     kind: 'lent',
+    permission: 'stock.view',
+    leads: ['stock.move'],
+    hidden: true,
+  },
+  // Lent and borrowed · On consignment (ADR-099, amended, CS10a): the
+  // same for goods at a store, beside Lent; its late, those past their
+  // next report due, in the panel while the tile is hidden.
+  {
+    kind: 'consignment',
     permission: 'stock.view',
     leads: ['stock.move'],
     hidden: true,

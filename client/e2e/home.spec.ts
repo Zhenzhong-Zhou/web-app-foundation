@@ -616,7 +616,8 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
     card(page, 'To receive').getByRole('button', { name: 'Drag To receive' }),
   ).toBeFocused();
   // The two of returns to suppliers wait there too, hidden until shown
-  // (ADR-098, S11a), and the two of Lent and borrowed (ADR-099, S16a).
+  // (ADR-098, S11a), and the three of Lent and borrowed (ADR-099, S16a;
+  // amended, CS10a).
   const hidden = panel.getByRole('region', { name: 'Hidden tiles' });
   await expect(hidden.getByRole('listitem')).toHaveText([
     /^To ship/,
@@ -624,6 +625,7 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
     /^Returns to suppliers · To ship back/,
     /^Returns to suppliers · Waiting for the supplier/,
     /^Lent and borrowed · Lent/,
+    /^Lent and borrowed · On consignment/,
     /^Lent and borrowed · Borrowed/,
   ]);
 
@@ -646,10 +648,17 @@ test('Customise Home by buttons: moved, hidden and shown, kept by Done, on reloa
   await panel.getByRole('button', { name: 'Done' }).click();
   const write = await saved;
   expect(write.method()).toBe('PUT');
-  // Hidden as hidden in turn: the two of returns to suppliers and the two
-  // of Lent and borrowed by default, then To ship.
+  // Hidden as hidden in turn: the two of returns to suppliers and the
+  // three of Lent and borrowed by default, then To ship.
   expect(write.postDataJSON()).toMatchObject({
-    hidden: ['toShipBack', 'waitingForSupplier', 'lent', 'borrowed', 'toShip'],
+    hidden: [
+      'toShipBack',
+      'waitingForSupplier',
+      'lent',
+      'consignment',
+      'borrowed',
+      'toShip',
+    ],
     recent: true,
   });
   await expect(panel).toBeHidden();
