@@ -39,6 +39,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import type { ReturnToStore } from '../loans/dto/report-sold-response.dto';
+import { returnToStoreOf } from '../loans/reported-sales';
 import { partnerMatches } from '../partners/partner-search';
 import { itemName, namesIn } from '../stock/item-name';
 import type { Tx } from '../stock/stock.service';
@@ -458,6 +460,11 @@ export class OrdersService {
             where s.organization_id = ${organizationId}::uuid
               and s.order_id = ${orders.id}
           )`,
+          // Where Take a return may put the goods back (CE6, CE13).
+          returnToStore: sql<ReturnToStore | null>`${returnToStoreOf(
+            organizationId,
+            sql`${orders.id}`,
+          )}`,
           deliverToId: orders.deliverToId,
           deliverToName: locations.name,
 

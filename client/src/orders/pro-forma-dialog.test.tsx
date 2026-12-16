@@ -31,6 +31,7 @@ function sale(over: Partial<OrderDetail> = {}): OrderDetail {
     pickingNote: null,
     duplicatedFromId: null,
     reportedFrom: null,
+    returnToStore: null,
     deliverTo: null,
     fullyFulfilled: false,
     fulfillment: 'none',

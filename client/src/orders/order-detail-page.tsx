@@ -1066,6 +1066,7 @@ export function OrderDetailPage() {
         open={returning}
         orderId={order.id}
         locations={leaves}
+        returnToStore={order.returnToStore}
         canSeeRmas={can('return_authorizations.view')}
         onClose={() => setReturning(false)}
         onReturned={async () => {

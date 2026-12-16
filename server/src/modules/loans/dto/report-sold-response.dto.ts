@@ -100,3 +100,17 @@ export class ReportedSale {
 export class ReportedSaleEnvelope {
   reportedSale!: ReportedSale;
 }
+
+/**
+ * Where a return on a reported sale may go back to (ADR-099, amended, CE6,
+ * CE13): the store's place, on the consignment record the sale was
+ * reported from, while that record is open. Take a return offers it, and
+ * sends the record, never the place.
+ */
+export class ReturnToStore {
+  lentRecordId!: string;
+  /** The record's number, CSG- and six digits. */
+  number!: string;
+  /** The store, as the record's partner is named now. */
+  storeName!: string;
+}

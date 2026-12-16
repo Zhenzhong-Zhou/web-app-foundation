@@ -1107,6 +1107,7 @@ export {
   type ReturnsControllerReturnableV1Data,
   type ReturnsControllerReturnableV1Response,
   type ReturnsControllerReturnableV1Responses,
+  type ReturnToStore,
   type Role,
   type RoleCatalogue,
   type RoleDetail,

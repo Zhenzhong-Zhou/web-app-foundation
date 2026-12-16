@@ -2081,6 +2081,7 @@
   "orders.return.putIn.help": "Habituellement dans un casier marqué non disponible, pour éviter toute réexpédition avant la vérification.",
   "orders.return.rmaAllows": "Autorisation {rma} : quantité permise {quantity}, quantité déjà reçue en retour {received}",
   "orders.return.rmaStillExpected": "{rma} · {quantity} encore attendus",
+  "orders.return.withStore": "Chez {store} (bon de consignation {number})",
   "orders.returnReason.damaged": "endommagé",
   "orders.returnReason.expired": "périmé",
   "orders.returnReason.notWanted": "non désiré",

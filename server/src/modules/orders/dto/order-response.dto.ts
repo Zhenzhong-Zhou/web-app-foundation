@@ -8,6 +8,7 @@ import {
   type OrderStatus,
   type ProductType,
 } from '../../../database/schema';
+import type { ReturnToStore } from '../../loans/dto/report-sold-response.dto';
 import type { ChosenSite } from '../../locations/dto/location-response.dto';
 import type { OrderFulfillment } from '../order-fulfillment';
 import type { PickList } from './pick-list-response.dto';
@@ -202,6 +203,12 @@ export class OrderDetail {
    * on the sale's page (ADR-099, amended, R9); null for any other order.
    */
   reportedFrom!: OrderReportedFrom | null;
+  /**
+   * Where Take a return may put the goods back: the store, on the record
+   * above while it is open (ADR-099, amended, CE6, CE13); null for any
+   * other sale, and once that record is closed.
+   */
+  returnToStore!: ReturnToStore | null;
   status!: OrderStatus;
   reference!: string | null;
   expectedAt!: string | null;

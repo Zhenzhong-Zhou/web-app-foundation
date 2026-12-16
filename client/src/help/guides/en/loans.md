@@ -100,7 +100,7 @@ One save makes a confirmed sale to the store at those prices, ships it whole fro
 
 Two amber lines never refuse a report: a report number already recorded for this store, and a lot that has expired, which is recorded as sold all the same.
 
-A wrong report is undone on the sale, never on the record. Delete its draft invoice, or void it if it was issued, then press **Void** on the sale’s shipment and say why: the goods go back to the store’s place, **Sold** falls and the sale is cancelled. The report stays under **Sales reported**, shown as undone, and **Undo hand-over** is refused while anything stands reported sold. If the store sent goods back after reporting them sold, take a return on the sale instead ([Returns](/return-authorizations)).
+A wrong report is undone on the sale, never on the record. Delete its draft invoice, or void it if it was issued, then press **Void** on the sale’s shipment and say why: the goods go back to the store’s place, **Sold** falls and the sale is cancelled. The report stays under **Sales reported**, shown as undone, and **Undo hand-over** is refused while anything stands reported sold. If the store sent goods back after reporting them sold, take a return on the sale instead ([Returns](/return-authorizations)). While the record is open, its **Put it in** offers the store last, With the store (consignment record CSG-…): the goods go back to the store’s place, **Sold** falls and **Still with them** rises, and the credit note is made as usual. Once the record is closed, they come back to a place of ours.
 
 ## Borrowed goods {#borrowed}
 

@@ -2081,6 +2081,7 @@
   "orders.return.putIn.help": "通常是标记为不可发货的货位，以免在检查前再次发出。",
   "orders.return.rmaAllows": "{rma} 授权 {quantity}，目前已退回 {received}",
   "orders.return.rmaStillExpected": "{rma} · 还应退回 {quantity}",
+  "orders.return.withStore": "在 {store} 处（寄售单 {number}）",
   "orders.returnReason.damaged": "损坏",
   "orders.returnReason.expired": "过期",
   "orders.returnReason.notWanted": "不需要",

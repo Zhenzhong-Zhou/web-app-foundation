@@ -27,6 +27,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import type { ReturnToStore } from '../loans/dto/report-sold-response.dto';
+import { returnToStoreOf } from '../loans/reported-sales';
 import { assertSite, onlySite, siteShippedFrom } from '../locations/sites';
 import { takeNumber } from '../numbering/document-numbers';
 import { loadOrder } from '../orders/load-order';
@@ -140,6 +142,11 @@ export class ReturnAuthorizationsService {
           orderReference: orders.reference,
           invoiceNumber: invoices.number,
           sendBackToName: locations.name,
+          // Where Take a return may put the goods back (ADR-099, CE6).
+          returnToStore: sql<ReturnToStore | null>`${returnToStoreOf(
+            organizationId,
+            sql`${returnAuthorizations.orderId}`,
+          )}`,
           ...goodsOf(organizationId),
         })
         .from(returnAuthorizations)
@@ -194,6 +201,7 @@ export class ReturnAuthorizationsService {
           rma.sendBackToId && row.sendBackToName
             ? { id: rma.sendBackToId, name: row.sendBackToName }
             : null,
+        returnToStore: row.returnToStore,
         note: rma.note,
         createdAt: rma.createdAt,
         closedAt: rma.closedAt,

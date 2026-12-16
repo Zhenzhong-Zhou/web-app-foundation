@@ -1753,4 +1753,286 @@ describe('Consignment records: Report sold (e2e)', () => {
       });
     });
   });
+
+  describe('a return after a sale, back with the store (CE6, CE13)', () => {
+    interface Store {
+      lentRecordId: string;
+      number: string;
+      storeName: string;
+    }
+
+    async function returnToStoreOf(w: World, orderId: string) {
+      return body<{ returnToStore: Store | null }>(
+        await w.org.agent.get(`/v1/orders/${orderId}`).expect(200),
+      ).returnToStore;
+    }
+
+    async function saleLineOf(orderId: string) {
+      const [line] = await db
+        .select({ id: orderLines.id, returned: orderLines.quantityReturned })
+        .from(orderLines)
+        .where(eq(orderLines.orderId, orderId));
+      return line;
+    }
+
+    function takeReturn(w: World, orderId: string, fields: object) {
+      return w.org.agent
+        .post(`/v1/orders/${orderId}/returns`)
+        .send({ reason: 'Customer changed their mind', ...fields });
+    }
+
+    it('takes a customer’s return on a reported sale back to the store’s place, sent as the record: the record’s Sold falls and Still with them rises, the books as the ADR’s example has them, the walk agreeing; the return names the record in its row', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      const sale = await reported(w, record, '6');
+      expect(await books(w)).toEqual(['14.0000', '77.00']);
+
+      // The sale's read, and an RMA's on it, offer the store while the
+      // record is open.
+      const store = {
+        lentRecordId: record.id,
+        number: record.number,
+        storeName: 'Acme Retail',
+      };
+      expect(await returnToStoreOf(w, sale.orderId)).toEqual(store);
+      const line = await saleLineOf(sale.orderId);
+      const rma = body<{ returnAuthorization: { id: string } }>(
+        await w.org.agent
+          .post('/v1/return-authorizations')
+          .send({
+            orderId: sale.orderId,
+            reason: 'Damaged on the shelf',
+            lines: [{ lineId: line.id, quantity: '2', resolution: 'credit' }],
+          })
+          .expect(201),
+      ).returnAuthorization;
+      expect(
+        body<{ returnAuthorization: { returnToStore: Store | null } }>(
+          await w.org.agent
+            .get(`/v1/return-authorizations/${rma.id}`)
+            .expect(200),
+        ).returnAuthorization.returnToStore,
+      ).toEqual(store);
+
+      await takeReturn(w, sale.orderId, {
+        lentRecordId: record.id,
+        returnAuthorizationId: rma.id,
+        lines: [{ lineId: line.id, quantity: '2' }],
+      }).expect(201);
+
+      // 2 of the 6 back, at the store: 16 units, 88.00, 4 with the store
+      // (ADR-099's example, "4 with CE6").
+      expect(await books(w)).toEqual(['16.0000', '88.00']);
+      expect(await atStore(w, w.soap)).toBe('4.0000');
+      expect((await saleLineOf(sale.orderId)).returned).toBe('2.0000');
+      expect((await plan(w, record.id)).lines[0].stillWithThem).toBe('4.0000');
+      expect(await apart(w)).toEqual([]);
+      const [landed] = (
+        await db.execute<{ to_location_id: string }>(sql`
+          select r.to_location_id from order_returns r
+          where r.order_id = ${sale.orderId}::uuid
+        `)
+      ).rows;
+      expect(landed.to_location_id).toBe(
+        await holderPlaceOf(app, w.org, w.acme),
+      );
+      const [row] = await db
+        .select({ payload: auditLog.payload })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, w.org.organizationId),
+            eq(auditLog.action, 'order.return_received'),
+          ),
+        );
+      expect(row.payload).toMatchObject({
+        lentRecordId: {
+          id: record.id,
+          label: `Acme Retail · ${record.number}`,
+        },
+      });
+
+      // The 4 still with the store reported sold in turn, so the record
+      // closes itself.
+      await reported(w, record, '4');
+      expect((await read(w, record.id)).status).toBe('closed');
+      expect(await atStore(w, w.soap)).toBe('0.0000');
+      expect(await apart(w)).toEqual([]);
+    });
+
+    it('offers no store once the record is closed, and refuses one sent then, nothing written; the goods then land on a shelf of ours (CE13)', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '6' }]);
+      const sale = await reported(w, record, '6');
+      expect((await read(w, record.id)).status).toBe('closed');
+      expect(await returnToStoreOf(w, sale.orderId)).toBeNull();
+      const line = await saleLineOf(sale.orderId);
+
+      const refused = await takeReturn(w, sale.orderId, {
+        lentRecordId: record.id,
+        lines: [{ lineId: line.id, quantity: '2' }],
+      }).expect(409);
+      expect(message(refused)).toBe(
+        said('en', 'orders.return.recordClosed', { number: record.number }),
+      );
+      expect((await saleLineOf(sale.orderId)).returned).toBe('0.0000');
+      expect(await atStore(w, w.soap)).toBe('0.0000');
+
+      await takeReturn(w, sale.orderId, {
+        toLocationId: w.main,
+        lines: [{ lineId: line.id, quantity: '2' }],
+      }).expect(201);
+      expect(await books(w)).toEqual(['16.0000', '88.00']);
+      expect(await atStore(w, w.soap)).toBe('0.0000');
+      expect((await read(w, record.id)).status).toBe('closed');
+      expect(await apart(w)).toEqual([]);
+    });
+
+    it('refuses, each saying what to do and nothing written: a place and the record both, a record the sale was not reported from, a sale reported from none, and the store’s place by its id', async () => {
+      const w = await world();
+      const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+      const other = await consigned(w, [{ variantId: w.soap, quantity: '2' }]);
+      const sale = await reported(w, record, '4');
+      const line = await saleLineOf(sale.orderId);
+      const lines = [{ lineId: line.id, quantity: '1' }];
+
+      const both = await takeReturn(w, sale.orderId, {
+        toLocationId: w.main,
+        lentRecordId: record.id,
+        lines,
+      }).expect(400);
+      expect(message(both)).toBe(said('en', 'orders.return.onePlace'));
+
+      const notItsOwn = await takeReturn(w, sale.orderId, {
+        lentRecordId: other.id,
+        lines,
+      }).expect(400);
+      expect(message(notItsOwn)).toBe(
+        said('en', 'orders.return.notReportedFrom'),
+      );
+
+      const byPlace = await takeReturn(w, sale.orderId, {
+        toLocationId: await holderPlaceOf(app, w.org, w.acme),
+        lines,
+      }).expect(409);
+      expect(message(byPlace)).toBe(
+        said('en', 'locations.holder.movesByRecord', {
+          holder: 'Acme Retail',
+        }),
+      );
+
+      // A sale made by hand, shipped from Main.
+      const order = body<{ order: { id: string; lines: { id: string }[] } }>(
+        await w.org.agent
+          .post('/v1/orders')
+          .send({
+            partnerId: w.acme,
+            direction: 'sale',
+            lines: [
+              {
+                variantId: w.soap,
+                quantityOrdered: '1',
+                unitPrice: '10',
+                currency: 'CAD',
+              },
+            ],
+          })
+          .expect(201),
+      ).order;
+      await w.org.agent
+        .patch(`/v1/orders/${order.id}`)
+        .send({ status: 'confirmed' })
+        .expect(204);
+      await w.org.agent
+        .post(`/v1/orders/${order.id}/shipments`)
+        .send({
+          fromLocationId: w.main,
+          lines: [{ lineId: order.lines[0].id, quantity: '1' }],
+        })
+        .expect(201);
+      expect(await returnToStoreOf(w, order.id)).toBeNull();
+      const byHand = await takeReturn(w, order.id, {
+        lentRecordId: record.id,
+        lines: [{ lineId: order.lines[0].id, quantity: '1' }],
+      }).expect(400);
+      expect(message(byHand)).toBe(said('en', 'orders.return.notReportedFrom'));
+
+      expect((await saleLineOf(sale.orderId)).returned).toBe('0.0000');
+      expect(await atStore(w, w.soap)).toBe('6.0000');
+      expect(await apart(w)).toEqual([]);
+    });
+
+    it('takes a lot back to the store by its lot, the record’s lot rising, and keeps the walk agreeing when an item returned with no lot starts tracking lots (S2a)', async () => {
+      const w = await world();
+      const bottle = await item(w.org.agent, 'BOTTLE', true);
+      await receive(w.org.agent, bottle, w.main, '6', {
+        code: 'B-ONE',
+        expiry: 'date',
+        expiresAt: dayFrom(w.today, 90),
+      });
+      const record = await consigned(w, [
+        { variantId: bottle, quantity: '6' },
+        { variantId: w.soap, quantity: '4' },
+      ]);
+      const sale = body<{ reportedSale: Reported }>(
+        await report(w, record.id, {
+          lines: record.lines.map((one) => ({
+            lineId: one.id,
+            quantity: '3',
+            unitPrice: '12.00',
+            currency: 'CAD',
+          })),
+        }).expect(201),
+      ).reportedSale;
+      const orderLinesOf = await db
+        .select({ id: orderLines.id, variantId: orderLines.variantId })
+        .from(orderLines)
+        .where(eq(orderLines.orderId, sale.orderId));
+      const lineOf = (variantId: string) =>
+        orderLinesOf.find((one) => one.variantId === variantId)!.id;
+      const lotId = (
+        await db
+          .select({ id: lots.id })
+          .from(lots)
+          .where(eq(lots.code, 'B-ONE'))
+      )[0].id;
+
+      await takeReturn(w, sale.orderId, {
+        lentRecordId: record.id,
+        lines: [
+          { lineId: lineOf(bottle), lots: [{ lotId, quantity: '2' }] },
+          { lineId: lineOf(w.soap), quantity: '1' },
+        ],
+      }).expect(201);
+      const opened = await plan(w, record.id);
+      expect(
+        opened.lines.map((one) => [
+          one.sku,
+          one.stillWithThem,
+          one.lots.map((lot) => [lot.lotCode, lot.stillWithThem]),
+        ]),
+      ).toEqual([
+        ['BOTTLE', '5.0000', [['B-ONE', '5.0000']]],
+        ['SOAP', '2.0000', [[null, '2.0000']]],
+      ]);
+      expect(await apart(w)).toEqual([]);
+
+      // SOAP starts tracking lots: what is at the store, the 1 back
+      // included, goes into its start lot, and the walk still agrees.
+      const [{ product_id: productId }] = (
+        await db.execute<{ product_id: string }>(
+          sql`select product_id from product_variants where id = ${w.soap}::uuid`,
+        )
+      ).rows;
+      await w.org.agent
+        .post(`/v1/products/${productId}/variants/${w.soap}/lot-tracking`)
+        .send({ expiry: 'unknown' })
+        .expect(201);
+      expect(await apart(w)).toEqual([]);
+      expect(
+        (await plan(w, record.id)).lines.find((one) => one.sku === 'SOAP')!
+          .stillWithThem,
+      ).toBe('2.0000');
+    });
+  });
 });

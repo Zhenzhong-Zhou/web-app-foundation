@@ -124,6 +124,7 @@ function answer(rmas: ReturnAuthorizationSummary[], allBack = false) {
         invoiceId: null,
         invoiceNumber: null,
         sendBackTo: null,
+        returnToStore: null,
         note: null,
         closedAt: null,
         cancelledAt: null,
@@ -173,6 +174,62 @@ const dialogOf = (over: { rmaId?: string; onRmaPage?: boolean } = {}) => (
 );
 
 describe('ReturnOrderDialog', () => {
+  /**
+   * A sale a store reported from a consignment record still open: the
+   * store is Put it in's last choice, and the return names the record,
+   * never the store's place (ADR-099, amended, CE6, CE13).
+   */
+  it('offers the store on its record as the last place to put it in, and sends the record, never a place', async () => {
+    const user = userEvent.setup();
+    const sent = answer([]) as unknown as Record<string, unknown>[];
+    render(
+      <ReturnOrderDialog
+        open
+        orderId="order-1"
+        locations={[BIN]}
+        returnToStore={{
+          lentRecordId: 'record-3',
+          number: 'CSG-000003',
+          storeName: 'Harbour Health',
+        }}
+        canSeeRmas
+        onClose={() => undefined}
+        onReturned={() => undefined}
+      />,
+    );
+
+    await user.type(await screen.findByLabelText('Return SCOOP'), '2');
+    await user.click(screen.getByLabelText(/Put it in/));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Returns (not available)',
+      'With Harbour Health (consignment record CSG-000003)',
+    ]);
+    await user.click(options[1]!);
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({
+      lentRecordId: 'record-3',
+      lines: [{ lineId: 'l-scoop', quantity: '2' }],
+    });
+    expect(sent[0]).not.toHaveProperty('toLocationId');
+  });
+
+  it('offers no store for any other sale, nor once its record is closed', async () => {
+    const user = userEvent.setup();
+    answer([]);
+    render(dialogOf());
+
+    await screen.findByLabelText('Return SCOOP');
+    await user.click(screen.getByLabelText(/Put it in/));
+    expect(
+      (await screen.findAllByRole('option')).map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(['Returns (not available)']);
+  });
+
   /**
    * Tracked lines go out as lots and untracked as a quantity, and a line
    * left empty is not sent at all. The dialog never sums the lots itself.
@@ -456,6 +513,7 @@ describe('ReturnOrderDialog', () => {
             invoiceId: null,
             invoiceNumber: null,
             sendBackTo: null,
+            returnToStore: null,
             note: null,
             closedAt: null,
             cancelledAt: null,

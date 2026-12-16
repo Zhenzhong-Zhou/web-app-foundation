@@ -269,6 +269,26 @@ kept is in the [README](README.md).
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "the report, then its void, then the cost" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses Undo hand-over once anything is reported sold, and allows it once that sale is voided; Edit then keeps the line the voided sale names (R3, review 2)" ·
   [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold)
+- **A customer's return on a reported sale may go back to the store**
+  while its record is open: Take a return's Put it in offers the store
+  last, "With {store} (consignment record {number})", on the sale's page
+  and its RMA's. The return names the record, never the store's place,
+  which every route that takes a place still refuses; the goods land
+  there, the record's Sold falls and Still with them rises, and the
+  credit note is made as usual. Once the record is closed the store is
+  not offered and is refused, "{number} is closed, so goods sent back on
+  this sale come back to us. Choose a place of ours to put them in.":
+  the record is not opened again. A record the sale was not reported
+  from, or a place and the record both, is refused too, nothing written.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--returned-after-a-sale-cq5a-ce6-ce13) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a customer’s return on a reported sale back to the store’s place, sent as the record: the record’s Sold falls and Still with them rises, the books as the ADR’s example has them, the walk agreeing; the return names the record in its row" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "offers no store once the record is closed, and refuses one sent then, nothing written; the goods then land on a shelf of ours (CE13)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "refuses, each saying what to do and nothing written: a place and the record both, a record the sale was not reported from, a sale reported from none, and the store’s place by its id" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a lot back to the store by its lot, the record’s lot rising, and keeps the walk agreeing when an item returned with no lot starts tracking lots (S2a)" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "offers the store on its record as the last place to put it in, and sends the record, never a place" ·
+  [test](../../client/src/orders/return-order-dialog.test.tsx) "offers no store for any other sale, nor once its record is closed" ·
+  [Help](../../client/src/help/guides/en/loans.md#report-what-the-store-sold-report-sold) ·
+  MC-4722
 - **The shipment is the one way a sale leaves a holder's place,** from
   the record's own place and lots alone. Ship, Ship's preview, Ship
   out, a sample and a Move from such a place are still refused, and a

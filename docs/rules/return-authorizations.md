@@ -188,6 +188,13 @@ supplier is not an RMA: it is the supplier return, in
   [ADR-047](../adr/0047-return-authorizations-and-credit-notes-for-what-comes-back.md#decision--a-return-may-name-an-rma-and-is-held-to-it) ·
   [test](../../server/test/return-authorizations.e2e-spec.ts) "still receives a return that names no RMA" ·
   MC-1514
+- **A return on a sale a store reported may go back to the store,**
+  while the consignment record it came from is open, by the record, not
+  a place; its rules are
+  [Lent and borrowed's](loans.md#a-consignment-record-reported-sold).
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--returned-after-a-sale-cq5a-ce6-ce13) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "takes a customer’s return on a reported sale back to the store’s place, sent as the record: the record’s Sold falls and Still with them rises, the books as the ADR’s example has them, the walk agreeing; the return names the record in its row" ·
+  MC-4722
 - **A return received before its RMA is linked to it, once.** Link a
   return counts it as if it had named the RMA at the dock: every item it
   brought must be on the RMA, within what is left, or the link is refused

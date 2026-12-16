@@ -11,7 +11,10 @@ import { type SQL, sql } from 'drizzle-orm';
  * Lent is what left (lent_record_lots); back is what the take-backs still
  * standing brought back, closed what the closes still standing took, an
  * undone one left out of each; sold is what Report sold's shipments took,
- * a voided shipment's left out (R5), and none on a loan; still with them
+ * a voided shipment's left out (R5), less what a customer return on such
+ * a sale brought back to the store's place (CE6): the only return that
+ * lands at a holder's place, by the record (`storeOfReturn`), each line
+ * found by its item, which a record holds once; none on a loan. Still with them
  * is lent less back less closed less sold, worked out here and never
  * kept. Every record of the
  * organization, or the one named, by its id or a column a query reads it
@@ -108,6 +111,38 @@ export function recordLots(
         on l.id = sl.lent_record_line_id
         and l.organization_id = ${org}
       where sl.organization_id = ${org}
+        ${one}
+      union all
+      -- Back with no lot, before the item's lot tracking started: in its
+      -- start lot now, as the store's place and the record's lots are
+      -- (lentGoodsIntoLot), since the ledger's row stays as it was.
+      select l.lent_record_id, l.id as line_id, l.variant_id,
+        coalesce(sm.lot_id, (
+          select st.id from lots st
+          where st.organization_id = ${org}
+            and st.variant_id = sm.variant_id
+            and st.note = 'tracking_started'
+        )) as lot_id,
+        0::numeric as lent, 0::numeric as back, 0::numeric as closed,
+        -sm.quantity as sold
+      from lent_record_sales s
+      join lent_record_lines l
+        on l.lent_record_id = s.lent_record_id
+        and l.organization_id = ${org}
+      join order_returns r
+        on r.order_id = s.order_id
+        and r.organization_id = ${org}
+      join locations p
+        on p.id = r.to_location_id
+        and p.organization_id = ${org}
+        and p.holder is not null
+      join stock_movements sm
+        on sm.organization_id = ${org}
+        and sm.reference_type = 'order_return'
+        and sm.reference_id = r.id
+        and sm.reason = 'return'
+        and sm.variant_id = l.variant_id
+      where s.organization_id = ${org}
         ${one}
     ) x
     group by x.lent_record_id, x.line_id, x.variant_id, x.lot_id

@@ -7900,6 +7900,20 @@ sold, numbered by a series of their own.
   a tab's number counts its open records, closed ones being under All. In
   Orders' guide, the line on a reported sale's Void; in Invoices', the
   line on the draft invoice a report makes. The same in Français and 中文.
+- **MC-4722** *(ADR-099 amended, CE6, CE13)* A return after a reported
+  sale, back with the store. As the demo Owner, open CSG-000001 and
+  note its Sold and Still with them; open the sale a report made on it
+  (Sales reported), and press Take a return: Put it in lists our places,
+  then last "With Kerrisdale Natural Health (consignment record
+  CSG-000001)". Choose it, return 1 of a line, and Receive return: back
+  on CSG-000001, that line's Sold is 1 lower and Still with them 1
+  higher, and the store's place on Stock holds 1 more on consignment;
+  the order's History row names the record. Report the rest of the
+  record sold, so it closes, then open Take a return on that sale
+  again: the store is not offered, and the goods go to a place of ours.
+  In Français: "Chez Kerrisdale Natural Health (bon de consignation
+  CSG-000001)"; in 中文: "在 Kerrisdale Natural Health 处（寄售单
+  CSG-000001）".
 
 ## Regressions
 
@@ -11409,3 +11423,5 @@ first.
 - 2026-12-16: ADR-099 amended, the void dialog's warning for a reported sale
   (CS14a) and Help's consignment section (R12, R13): MC-4720 and MC-4721
   added.
+- 2026-12-16: ADR-099 amended, a return after a reported sale back with the
+  store while its record is open (CE6, CE13): MC-4722 added.

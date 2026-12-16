@@ -2081,6 +2081,7 @@
   "orders.return.putIn.help": "Usually a bin marked not available, so nothing ships it again before it is checked.",
   "orders.return.rmaAllows": "{rma} authorizes {quantity}, {received} back against it so far",
   "orders.return.rmaStillExpected": "{rma} · {quantity} still expected",
+  "orders.return.withStore": "With {store} (consignment record {number})",
   "orders.returnReason.damaged": "damaged",
   "orders.returnReason.expired": "expired",
   "orders.returnReason.notWanted": "not wanted",

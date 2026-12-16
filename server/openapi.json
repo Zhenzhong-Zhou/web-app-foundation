@@ -25719,6 +25719,25 @@
           "line"
         ]
       },
+      "ReturnToStore": {
+        "type": "object",
+        "properties": {
+          "lentRecordId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lentRecordId",
+          "number",
+          "storeName"
+        ]
+      },
       "PickList": {
         "type": "object",
         "properties": {
@@ -26162,6 +26181,16 @@
               }
             ]
           },
+          "returnToStore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnToStore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26278,6 +26307,7 @@
           "fulfillment",
           "duplicatedFromId",
           "reportedFrom",
+          "returnToStore",
           "status",
           "reference",
           "expectedAt",
@@ -28220,6 +28250,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "lentRecordId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "returnAuthorizationId": {
             "type": "string",
             "format": "uuid"
@@ -28243,7 +28277,6 @@
           }
         },
         "required": [
-          "toLocationId",
           "lines"
         ]
       },
@@ -28524,6 +28557,16 @@
               }
             ]
           },
+          "returnToStore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReturnToStore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "type": [
               "string",
@@ -28571,6 +28614,7 @@
           "quantities",
           "allBack",
           "sendBackTo",
+          "returnToStore",
           "note",
           "createdAt",
           "closedAt",

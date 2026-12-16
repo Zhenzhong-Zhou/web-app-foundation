@@ -20,6 +20,7 @@ const SOLD: OrderDetail = {
   pickingNote: null,
   duplicatedFromId: null,
   reportedFrom: null,
+  returnToStore: null,
   deliverTo: null,
   fullyFulfilled: true,
   fulfillment: null,

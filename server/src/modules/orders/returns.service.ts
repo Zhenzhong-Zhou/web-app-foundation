@@ -18,6 +18,8 @@ import {
 } from '../../database/schema';
 import { TenantDb } from '../../database/tenant-db.service';
 import { t } from '../../i18n/translate';
+import { storeOfReturn } from '../loans/reported-sales';
+import { holderPlace } from '../locations/holder-places';
 import { ReturnAuthorizationReceiptsService } from '../return-authorizations/return-authorization-receipts.service';
 import { inVariantOrder } from '../stock/availability';
 import { keepCodeFacts, lockCodes } from '../stock/code-facts';
@@ -185,6 +187,34 @@ export class ReturnsService {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       await this.loadReturnable(tx, organizationId, orderId);
 
+      if (
+        input.toLocationId !== undefined &&
+        input.lentRecordId !== undefined
+      ) {
+        throw new BadRequestException(
+          t({
+            id: 'orders.return.onePlace',
+            defaultMessage:
+              'Choose one place to put the goods in: a place of ours, or back with the store on its record.',
+          }),
+        );
+      }
+
+      /**
+       * Back with the store, on the consignment record the sale was
+       * reported from (ADR-099, amended, CE6): the record's row locked
+       * before the codes, as a void locks it, and its store's place found
+       * from it, never named by the request. The return's movements are
+       * then the record's own (`byRecord`), and `recordLots` counts what
+       * came back there as sold no more.
+       */
+      const store = input.lentRecordId
+        ? await storeOfReturn(tx, organizationId, orderId, input.lentRecordId)
+        : null;
+      const toLocationId = store
+        ? await holderPlace(tx, organizationId, store.partnerId)
+        : input.toLocationId!;
+
       const ids = input.lines.map((line) => line.lineId);
 
       const lines = await requestedLines(tx, organizationId, orderId, ids);
@@ -212,7 +242,7 @@ export class ReturnsService {
         .values({
           organizationId,
           orderId,
-          toLocationId: input.toLocationId,
+          toLocationId,
           returnAuthorizationId: authorization?.rma.id ?? null,
           reason: input.reason,
           note: input.note,
@@ -265,7 +295,8 @@ export class ReturnsService {
               // With no lot, as it left: into the start lot after, where
               // the code tracks lots now (ADR-094, Q3a).
               fromBefore: part.lotId === null,
-              toLocationId: input.toLocationId,
+              toLocationId,
+              byRecord: store !== null,
               quantity: part.quantity,
               reason: 'return',
               reasonDetail: input.reason,
@@ -327,6 +358,8 @@ export class ReturnsService {
         ...(authorization
           ? { returnAuthorization: authorization.rma.number }
           : {}),
+        // Back with the store, as a reported sale's void names its record.
+        ...(store ? { lentRecordId: store.id } : {}),
       });
 
       this.logger.log(

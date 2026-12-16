@@ -3328,6 +3328,12 @@ export type Delivery = {
   line: DeliveryLine;
 };
 
+export type ReturnToStore = {
+  lentRecordId: string;
+  number: string;
+  storeName: string;
+};
+
 export type PickList = {
   id: string;
   number: number;
@@ -3436,6 +3442,7 @@ export type OrderDetail = {
   fulfillment: 'part' | 'none' | 'all' | null;
   duplicatedFromId: string | null;
   reportedFrom: OrderReportedFrom | null;
+  returnToStore: ReturnToStore | null;
   status: 'draft' | 'cancelled' | 'confirmed' | 'fulfilled';
   reference: string | null;
   expectedAt: string | null;
@@ -3889,7 +3896,8 @@ export type ReturnLineDto = {
 };
 
 export type ReturnOrderDto = {
-  toLocationId: string;
+  toLocationId?: string;
+  lentRecordId?: string;
   returnAuthorizationId?: string;
   lines: Array<ReturnLineDto>;
   reason?: string;
@@ -3964,6 +3972,7 @@ export type ReturnAuthorizationDetail = {
   quantities: ReturnAuthorizationQuantities | null;
   allBack: boolean;
   sendBackTo: ChosenSite | null;
+  returnToStore: ReturnToStore | null;
   note: string | null;
   createdAt: string;
   closedAt: string | null;
