@@ -773,6 +773,57 @@ describe('LotTracePage, ADR-094', () => {
     ).not.toBeInTheDocument();
   });
 
+  // #881: our own people are counted apart from the partners, and each
+  // of their rows has a key of its own, so both are drawn.
+  it('counts our own people apart where only they received it, each row its own (#881)', async () => {
+    const unnamed = MOVED.recipients.find((row) => !row.partnerId)!;
+    const error = vi.spyOn(console, 'error');
+    renderTraced(
+      {
+        ...MOVED,
+        recipients: [
+          { ...unnamed, partnerName: 'Our own people · Maria, sales car' },
+          { ...unnamed, partnerName: 'Our own people · Ken, Vancouver show' },
+        ],
+      },
+      ['stock.view', 'partners.view'],
+    );
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Received by 2 of our own people',
+      }),
+    ).toBeVisible();
+    const table = screen.getByRole('table', { name: 'Who received it' });
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(table).toHaveTextContent('Maria, sales car');
+    expect(table).toHaveTextContent('Ken, Vancouver show');
+    expect(
+      error.mock.calls.filter((call) => call.join(' ').includes('same key')),
+    ).toEqual([]);
+    error.mockRestore();
+  });
+
+  it('says partners and our own people apart where both received it (#881)', async () => {
+    const unnamed = MOVED.recipients.find((row) => !row.partnerId)!;
+    renderTraced(
+      {
+        ...MOVED,
+        recipients: [
+          MOVED.recipients[0]!,
+          { ...unnamed, partnerName: 'Our own people · Maria, sales car' },
+        ],
+      },
+      ['stock.view', 'partners.view'],
+    );
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Received by 1 partner and 1 of our own people',
+      }),
+    ).toBeVisible();
+  });
+
   it('says above when nothing has left, and when no recipient was recorded at all', async () => {
     const { unmount } = renderTraced({ ...TRACE, recipients: [] }, [
       'stock.view',

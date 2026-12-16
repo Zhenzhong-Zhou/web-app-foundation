@@ -161,7 +161,7 @@ file is kept is in the [README](README.md).
   loan's, and "4 each with Acme Retail, on consignment on CSG-000003"
   (ADR-099, amended).
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--a-place-that-stands-for-whoever-holds-the-goods-r1-q3a) ·
-  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace (R11)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace, which then names the store as receiving what it reported sold (R11)" ·
   [test](../../client/src/loans/lent-on-line.test.tsx) "says a loan’s goods are lent and a consignment record’s on consignment, each on its own line" ·
   [test](../../client/src/loans/lent-on.test.ts) "names a store’s goods on consignment on their record, beside a loan’s, in each language" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names the lent records on each pile at a holder’s place, with how many are still with the holder, on Stock’s opened code, the Lot view and Where it stands; every pile of ours names none (R10, S5a)" ·
@@ -883,12 +883,19 @@ follow.
   and after is two rows adding up to what one said; a return is counted
   under the code its boxes left under, the latest shipment of the lot
   on its order before it, never the code on the day it came back; a lot
-  never corrected reads as before.
+  never corrected reads as before. Goods on consignment are at the
+  store's place until it reports them sold; then the store received
+  them, through the sale. The count above the list says partners and
+  our own people apart, "Received by 1 partner and 2 of our own
+  people", each of our own people by their words, a row of their own.
   [ADR-044, amended](../adr/0044-lot-trace.md#amendment-november-2026--the-recall-lists-export-and-a-lots-expired-days-adr-093) ·
   [ADR-044, amended again](../adr/0044-lot-trace.md#amendment-november-2026--the-trace-follows-a-move-between-lots-and-one-rule-for-the-lot-search-adr-094) ·
   [ADR-044, amended for a former code](../adr/0044-lot-trace.md#amendment-november-2026--a-lot-found-by-its-former-code-and-a-recall-that-names-the-code-on-the-boxes-adr-094s-amendment-665) ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "splits a recipient’s row by the code the stock left under, saying it on the page and after today’s code in the export (E3a, F1)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "counts a return under the code its shipment left under, not the code on the day it came back (review 76)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace, which then names the store as receiving what it reported sold (R11)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "counts our own people apart where only they received it, each row its own (#881)" ·
+  [test](../../client/src/inventory/lot-trace-page.test.tsx) "says partners and our own people apart where both received it (#881)" ·
   [test](../../client/src/inventory/lot-trace-page.test.tsx) "says “shipped as” in Through lot for what left before a correction, a row a code" ·
   [test](../../client/e2e/lots-at-receipt.spec.ts) "Edit lot details, Save, the code changed: one write; the message names both codes, with Open the lot; Stock, the lot reading “was”; its page, “was” by its title, Former codes and “shipped as” in Who received it (R9)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "follows an ingredient through the batch to everyone who received it" ·
@@ -896,7 +903,7 @@ follow.
   [test](../../server/test/lot-trace.e2e-spec.ts) "lists on the first lot’s recall list a customer who received only the second lot, with the lot it came through, on the page and in the export (R21)" ·
   [test](../../server/test/lot-trace.e2e-spec.ts) "follows a chain of three moves and a move back, each lot once, the recall list naming each lot’s supplier’s lot (R21)" ·
   [Help](../../client/src/help/guides/en/lots.md#read-a-trace-read) ·
-  MC-906 · MC-908 · MC-911
+  MC-906 · MC-908 · MC-911 · MC-4713
 - **A corrected lot says so on its page:** "was {code}", its newest
   former code, beside its title, and Former codes under it lists every
   one, newest first, with Used until, Changed by and Why; a lot never

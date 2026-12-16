@@ -769,7 +769,7 @@ describe('Consignment records: the reads (e2e)', () => {
     expect(csv).toContain(`${sale.orderNumber} · ${record.number}`);
   });
 
-  it('names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace (R11)', async () => {
+  it('names each record on a pile at the store by its kind, a loan’s and a consignment record’s, on Stock’s opened code, the Lot view and a lot’s trace, which then names the store as receiving what it reported sold (R11)', async () => {
     const w = await world();
     const loan = await handedOver(
       w,
@@ -804,11 +804,40 @@ describe('Consignment records: the reads (e2e)', () => {
 
     const trace = body<{
       balances: { lentOn: { number: string; kind: string }[] }[];
+      recipients: unknown[];
     }>(
       await w.org.agent.get(`/v1/stock/lots/${byLot.lotId}/trace`).expect(200),
     );
     expect(kinds(trace.balances.flatMap((place) => place.lentOn))).toEqual(
       expect.arrayContaining(both),
     );
+    expect(trace.recipients).toEqual([]);
+
+    // Then sold to it: the store received what it reported, through the
+    // sale, and the rest is still at its place (R11).
+    const sale = await reported(w, record, '3');
+    const sold = body<{
+      balances: { locationId: string; quantity: string }[];
+      recipients: {
+        partnerId: string | null;
+        partnerName: string | null;
+        orderId: string | null;
+        shipped: string;
+      }[];
+    }>(
+      await w.org.agent.get(`/v1/stock/lots/${byLot.lotId}/trace`).expect(200),
+    );
+    expect(
+      sold.recipients.map((row) => [
+        row.partnerId,
+        row.partnerName,
+        row.orderId,
+        row.shipped,
+      ]),
+    ).toEqual([[w.acme, 'Acme Retail', sale.orderId, '3.0000']]);
+    expect(
+      sold.balances.find((place) => place.locationId === atStore.locationId)
+        ?.quantity,
+    ).toBe('3.0000');
   });
 });

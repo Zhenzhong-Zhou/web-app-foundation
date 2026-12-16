@@ -935,7 +935,8 @@ const NONE_RECEIVED_SENT_BACK = defineMessage({
 /**
  * How many the recall must reach, under the lot's title (#620): the
  * partners who received it or anything made from it or moved out of it,
- * and whether some left with no recipient recorded; pressed, the list
+ * and our own people apart (#881), and whether some left with no
+ * recipient recorded; pressed, the list
  * itself, its heading focused. A supplier the lot went back to is not
  * among them (ADR-098, R8).
  */
@@ -965,15 +966,47 @@ function ReceivedCount({
   }
 
   // Each one named once, a partner by its id, our own people by their
-  // words (2nd 26); no recipient recorded where none is named.
+  // words (2nd 26), each counted apart (#881); no recipient recorded
+  // where none is named.
+  const named = recipients.filter((row) => row.partnerName);
   const partners = new Set(
-    recipients.flatMap((row) =>
-      row.partnerName ? [row.partnerId ?? row.partnerName] : [],
-    ),
+    named.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
   ).size;
-  const unnamed = recipients.some((row) => !row.partnerName);
+  const ownPeople = new Set(
+    named.flatMap((row) => (row.partnerId ? [] : [row.partnerName])),
+  ).size;
+  const unnamed = named.length < recipients.length;
+  const who = intl.formatList(
+    [
+      ...(partners > 0
+        ? [
+            intl.formatMessage(
+              {
+                id: 'inventory.trace.receivedBy.partners',
+                defaultMessage:
+                  '{count, plural, one {# partner} other {# partners}}',
+              },
+              { count: partners },
+            ),
+          ]
+        : []),
+      ...(ownPeople > 0
+        ? [
+            intl.formatMessage(
+              {
+                id: 'inventory.trace.receivedBy.ownPeople',
+                defaultMessage:
+                  '{count, plural, one {# of our own people} other {# of our own people}}',
+              },
+              { count: ownPeople },
+            ),
+          ]
+        : []),
+    ],
+    { type: 'conjunction' },
+  );
   const words =
-    partners === 0
+    named.length === 0
       ? intl.formatMessage({
           id: 'inventory.trace.receivedCount.unnamed',
           defaultMessage: 'Left with no recipient recorded',
@@ -981,19 +1014,18 @@ function ReceivedCount({
       : unnamed
         ? intl.formatMessage(
             {
-              id: 'inventory.trace.receivedCount.some',
+              id: 'inventory.trace.receivedBy.whoAndSome',
               defaultMessage:
-                'Received by {count, plural, one {# partner} other {# partners}}, and some with no recipient recorded',
+                'Received by {who}, and some with no recipient recorded',
             },
-            { count: partners },
+            { who },
           )
         : intl.formatMessage(
             {
-              id: 'inventory.trace.receivedCount',
-              defaultMessage:
-                'Received by {count, plural, one {# partner} other {# partners}}',
+              id: 'inventory.trace.receivedBy.who',
+              defaultMessage: 'Received by {who}',
             },
-            { count: partners },
+            { who },
           );
 
   return (
@@ -1058,9 +1090,16 @@ function Recipients({
       defaultMessage: 'Date',
     }),
   };
-  // A row is also the code its lot had as the stock left (F1).
+  // A row is also the code its lot had as the stock left (F1); our own
+  // people, with no partner, each by their words, a key of its own
+  // (#881).
   const keyOf = (row: LotRecipient) =>
-    [row.partnerId, row.orderId, row.lotId, row.lotCodeThen].join('-');
+    [
+      row.partnerId ?? row.partnerName,
+      row.orderId,
+      row.lotId,
+      row.lotCodeThen,
+    ].join('-');
 
   // A partner a link; our own people, who handed goods out, by their
   // words as text (2nd 26); else no recipient recorded.

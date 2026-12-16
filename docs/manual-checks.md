@@ -7789,6 +7789,19 @@ sold, numbered by a series of their own.
   loan's Close, no such line. In 中文: 如果由对方赔付，请改用“登记售出”。;
   in Français: Si le magasin paie les marchandises perdues pendant
   qu’il les avait, déclarez-les plutôt vendues.
+- **MC-4713** *(ADR-099 amended, R11, R14; #881)* A lot at a store,
+  then sold to it. As the demo Owner, open the page of a lot a
+  consignment record handed over: its places list the store's place,
+  "On consignment on CSG-…", and above Who received it, "Nothing from
+  this lot has left the business." Report some of it sold: the store's
+  place holds the rest, and Who received it names the store with the
+  sale, "Received by 1 partner". On a lot only our own people received,
+  as in MC-4670, two of them under different words: "Received by 2 of
+  our own people", never "partner", each its own row; Back from a row's
+  link puts focus on that row. A lot a partner and our own people
+  received reads "Received by 1 partner and 1 of our own people". In
+  中文: 2 位本公司人员已收货; in Français: Reçu par 2 membres de notre
+  personnel.
 
 ## Regressions
 
@@ -11272,3 +11285,6 @@ first.
   consignment record: MC-4711 added.
 - 2026-12-15: ADR-099 amended, Close on a consignment record says goods
   the store pays for are reported sold: MC-4712 added.
+- 2026-12-15: ADR-099 amended, a lot's trace at a store then sold to
+  it, and our own people counted apart from partners (#881): MC-4713
+  added.
