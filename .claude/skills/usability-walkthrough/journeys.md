@@ -229,6 +229,47 @@ to taking the goods back or closing what will not come (ADR-099).
   then a phone, 390 × 844; customer service on a laptop, 1366 × 768; the
   senior on a phone, 390 × 844.
 
+## consign
+
+Goods at a store that stay ours until the store reports them sold, from
+raising the record to the store's report, its sale and what a wrong one
+undoes (ADR-099, its second branch).
+
+- **Starts on:** the demo's Lent and borrowed page, its On consignment
+  tab, or Home.
+- **Personas:** the warehouse worker, customer service, the senior who
+  reads only Chinese.
+- **Tasks:** find which consignment record is past its next report due
+  and which store holds it (CSG-000001, Kerrisdale Natural Health); consign
+  30 units of an item to a store with a next report due, and see that
+  stock has not moved; hand it over, a lot with fewer days left than the
+  store asks being left to choose by hand, and read the amber line;
+  print the paper that goes with the goods; report 5 of it sold on the
+  store's own report number (KNH-0412 is the demo's), reading what the
+  dialog says it will make before saving, and find the sale it made and
+  its draft invoice; move the next report due; report the same number
+  again and read the amber line; void the report's shipment on the sale
+  after deleting its draft, and see that the sale is cancelled and the
+  report undone on the record; take part of what is left back and close
+  the record; and find where the store's goods are from Inventory and
+  from the store's page, and why a store's pile has no actions.
+- **For the warehouse worker:** handing over with the lots and shelves,
+  the lot the store's minimum leaves out, printing the paper and taking
+  back; the record, its day and the report are customer service's, and
+  the worker says where they looked to learn what is past its report.
+- **For customer service:** raising the record, finding what is late,
+  reporting what the store sold, the sale and its invoice, the void of a
+  wrong report, and moving the next report due; and says whether the
+  words, Next report due, Sold through and Still with them, said what
+  each means.
+- **For the senior:** by reading alone: which record is past its report,
+  what Stock says of an item on consignment beside what is lent, what
+  the void's warning says will happen to the sale, and why the store's
+  pile has no actions, in 中文.
+- **Sizes:** the warehouse worker on a tablet held sideways, 1180 × 820,
+  then a phone, 390 × 844; customer service on a laptop, 1366 × 768; the
+  senior on a phone, 390 × 844.
+
 ## trace
 
 - **Starts on:** the lookup in the top bar.

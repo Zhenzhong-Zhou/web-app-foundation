@@ -334,6 +334,12 @@ answers:
     shelves Ship back proposes for an open one, and what may still go back
     for the purchase with the most lines, of the latest 250 received in
     full, which perf finds and does not assume;
+  - Lent and borrowed (ADR-099, R11), from the manifest's `loans`: the
+    lent list (all, late, lent, searched and a second page), a lent
+    record and one still to hand over, Hand over's read and Take from's
+    places (#882), a partner's page's three short lists, every item's
+    on hand for Lend (`lend: every item's on hand`), and the borrowed
+    list (all, late, searched) with one borrowed record;
   - On consignment (ADR-099, amended, R12), from the manifest's
     `consignment`: the list by kind with its counts, the tab counts, the
     record partly sold, Report sold's read for the record of eight lines,

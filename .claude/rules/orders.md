@@ -41,7 +41,8 @@ places are [`stock.md`](../../docs/rules/stock.md)'s.
 - **A write is `@Audited` under `resourceType: 'order'` with its `fields`
   named;** free text, a note or a reason, never in the payload, a change
   naming both sides by `recordPrevious` (ADR-018, ADR-076). The void
-  writes its own rows, a reported sale's cancel after its own (CS15a).
+  writes its own rows, awaited in order: a reported sale's cancel, by
+  the order's own rule, after its own (CS12a, CS15a).
 - **A notice is sent after the transaction,** to `TOLD.closedShort` (ADR-036).
 - **Picking is `stock/lot-allocation.ts`'s,** the expired test
   `stock/not-expired.ts`'s: no second copy, on either side (ADR-097).
