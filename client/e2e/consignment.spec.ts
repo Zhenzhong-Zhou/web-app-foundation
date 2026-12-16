@@ -649,7 +649,7 @@ test('a record’s Sales reported, a sale: its page, its line naming this record
   await expect(titleOf(page, record.number)).toBeVisible();
 });
 
-test('a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down (row 14)', async ({
+test('a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down, the sale cancelled and Free as before the report (row 14)', async ({
   page,
   freshOrg,
 }) => {
@@ -686,8 +686,16 @@ test('a reported sale’s page, its shipment: no Void while its invoice stands; 
     sold: '0.0000',
     stillWithThem: '4.0000',
   });
-  // Back at the store's place: on hand as before the report.
-  expect((await figures(api, scene.vitamin)).onHand).toBe('20.0000');
+  // Back at the store's place, and its sale cancelled, so nothing holds
+  // the goods: on hand and free as before the report (CS12a).
+  expect(await figures(api, scene.vitamin)).toEqual({
+    onHand: '20.0000',
+    free: '16.0000',
+  });
+  const order = await created<{ status: string }>(
+    await api.get(`/v1/orders/${sale.orderId}`),
+  );
+  expect(order.status).toBe('cancelled');
 });
 
 test('a record on consignment, Take back…: each line still with them, Sold counted, focus on the first quantity; Escape or Cancel, focus on Take back… (row 15)', async ({

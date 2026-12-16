@@ -12,6 +12,7 @@ import { isCheckViolation } from '../../database/errors';
 import {
   invoices,
   orders,
+  type OrderStatus,
   shipments,
   stockMovements,
 } from '../../database/schema';
@@ -22,6 +23,16 @@ import { keepCodeFacts } from '../stock/code-facts';
 import { StockService } from '../stock/stock.service';
 import type { VoidShipmentDto } from './dto/void-shipment.dto';
 import { loadOrder, lockOrderCodes } from './load-order';
+import { assertMayGo, assertNothingMoved } from './order-lifecycle.service';
+
+/**
+ * A reported sale's order its void cancelled, and the record the sale was
+ * reported from, for the order's own row (ADR-099, amended, CS12a); null
+ * for every other void, whose order stays confirmed.
+ */
+export interface CancelledByVoid {
+  lentRecordId: string;
+}
 
 /**
  * Voiding a shipment recorded before the box left (ADR-041, ADR-046).
@@ -69,14 +80,15 @@ export class ShipmentVoidsService {
    * R5) is voided the same way: its goods go back to the store's place as
    * the record's own move (reported-sales.ts), the record's row locked
    * before the codes, as its own saves lock it; its Sold falls and a
-   * record the report had closed reads On consignment again.
+   * record the report had closed reads On consignment again; its order is
+   * cancelled (CS12a).
    */
   async void(
     orderId: string,
     shipmentId: string,
     input: VoidShipmentDto,
     actorId: string,
-  ): Promise<void> {
+  ): Promise<CancelledByVoid | null> {
     return this.tenantDb.transaction(async (tx, organizationId) => {
       const order = await loadOrder(tx, organizationId, orderId);
       // The consignment record a reported sale came from, locked before
@@ -330,13 +342,27 @@ export class ShipmentVoidsService {
 
       if (reported) await afterVoid(tx, organizationId, reported);
 
-      // Part of the same transaction and the same audit row as the void.
-      const reopened = order.status === 'fulfilled';
+      /**
+       * Part of the same transaction as the void. Its goods back, the order
+       * is confirmed, a closed one reopened, to ship again. A reported
+       * sale's is then cancelled (ADR-099, amended, CS12a): the store's
+       * report is undone, so the sale never happened, and left confirmed
+       * it would hold the goods and wait to ship them from a shelf of ours.
+       * By the order's own rule, from confirmed, nothing moved against it;
+       * cancelled stays terminal, and its number used.
+       */
+      let status: OrderStatus = 'confirmed';
+      if (reported) {
+        assertMayGo(status, 'cancelled');
+        await assertNothingMoved(tx, organizationId, orderId);
+        status = 'cancelled';
+      }
+      const reopened = order.status === 'fulfilled' && status === 'confirmed';
 
-      if (reopened) {
+      if (status !== order.status) {
         await tx
           .update(orders)
-          .set({ status: 'confirmed' })
+          .set({ status })
           .where(
             and(
               eq(orders.organizationId, organizationId),
@@ -359,6 +385,8 @@ export class ShipmentVoidsService {
       });
 
       this.logger.log(`Order ${orderId} shipment ${shipmentId} voided`);
+
+      return reported ? { lentRecordId: reported.id } : null;
     });
   }
 }

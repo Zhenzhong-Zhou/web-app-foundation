@@ -39,6 +39,59 @@ const ALLOWED_FROM: Record<string, readonly string[]> = {
   cancelled: ['draft', 'confirmed'],
 };
 
+/**
+ * Refused unless ALLOWED_FROM lets an order go from one status to another:
+ * the one check, read by `update` and by a reported sale's void (ADR-099,
+ * amended, CS12a).
+ */
+export function assertMayGo(from: string, to: string): void {
+  if (!(ALLOWED_FROM[to] ?? []).includes(from)) {
+    throw new ConflictException(
+      t(
+        {
+          id: 'orders.orderGoStatusStatus',
+          defaultMessage: 'An order cannot go from {from} to {to}',
+        },
+        { from, to },
+      ),
+    );
+  }
+}
+
+/**
+ * Cancelling says the order never happened. Once goods have moved
+ * against it, that is untrue — close it short instead, which keeps what
+ * shipped or arrived on the record (ADR-023). Read inside the order's
+ * lock, by `update` and by a reported sale's void (CS12a).
+ */
+export async function assertNothingMoved(
+  tx: Tx,
+  organizationId: string,
+  orderId: string,
+): Promise<void> {
+  const [moved] = await tx
+    .select({ id: orderLines.id })
+    .from(orderLines)
+    .where(
+      and(
+        eq(orderLines.organizationId, organizationId),
+        eq(orderLines.orderId, orderId),
+        gt(orderLines.quantityFulfilled, '0'),
+      ),
+    )
+    .limit(1);
+
+  if (moved) {
+    throw new ConflictException(
+      t({
+        id: 'orders.goodsMovedAgainstOrder',
+        defaultMessage:
+          'Goods have already moved against this order, so it cannot be cancelled — close it instead',
+      }),
+    );
+  }
+}
+
 /** Refused on a sale's create or update (ADR-071, amended). */
 const DELIVER_TO_PURCHASE = () =>
   t({
@@ -430,19 +483,7 @@ export class OrderLifecycleService {
         }
 
         if (input.status && input.status !== order.status) {
-          const from = ALLOWED_FROM[input.status] ?? [];
-
-          if (!from.includes(order.status)) {
-            throw new ConflictException(
-              t(
-                {
-                  id: 'orders.orderGoStatusStatus',
-                  defaultMessage: 'An order cannot go from {from} to {to}',
-                },
-                { from: order.status, to: input.status },
-              ),
-            );
-          }
+          assertMayGo(order.status, input.status);
         }
 
         /** This order's lines, read inside the lock. */
@@ -473,23 +514,8 @@ export class OrderLifecycleService {
           this.assertSaleIsInvoiceable(await lines());
         }
 
-        /**
-         * Cancelling says the order never happened. Once goods have moved
-         * against it, that is untrue — close it short instead, which keeps
-         * what shipped or arrived on the record (ADR-023).
-         */
         if (input.status === 'cancelled') {
-          const [moved] = await lines(gt(orderLines.quantityFulfilled, '0'));
-
-          if (moved) {
-            throw new ConflictException(
-              t({
-                id: 'orders.goodsMovedAgainstOrder',
-                defaultMessage:
-                  'Goods have already moved against this order, so it cannot be cancelled — close it instead',
-              }),
-            );
-          }
+          await assertNothingMoved(tx, organizationId, orderId);
         }
 
         /**

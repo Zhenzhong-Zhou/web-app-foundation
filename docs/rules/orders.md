@@ -820,6 +820,17 @@ follows is what the order itself allows.
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "makes the ADR’s example to the cent: 8 handed over, 6 reported sold at 5.50, a confirmed sale shipped whole from the store’s place; the void puts the 6 back at their cost; the rest taken back closes the record (R1, R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "closes the record when the report takes all that is still with the store, and its void, refused while an invoice stands, opens it again, On consignment (R4, R5)" ·
   [test](../../server/test/consignment-report-sold.e2e-spec.ts) "keeps every other way out of the store’s place refused once a sale is reported: Ship, Ship’s preview, Ship out, a sample and a Move; a void of any other shipment goes back to its own shelf (R4)"
+- **A reported sale's void also cancels the sale,** in the same save and
+  by the order's own rule, since the store's report is undone: nothing
+  on it waits to ship, it holds no stock, and its number stays used.
+  Its History says so in a row of its own, Status Cancelled, naming the
+  record. Every other void leaves its order confirmed, to ship again.
+  Reported again, the record makes a new sale with a new number.
+  [ADR-099, amended](../adr/0099-goods-with-another-party.md#decision--a-wrong-report-is-undone-by-voiding-its-shipment-r5) ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "cancels a reported sale’s order when its shipment is voided, by the order’s own rule, its number kept: nothing waits to ship, so Free, Home’s orders to ship and Reorder read as before the report; the order’s History says so in its own row, naming the record, with the void’s actor, IP and user agent and never its reason; reported again, a new sale with a new number, the voided one not said (CS12a)" ·
+  [test](../../server/test/consignment-report-sold.e2e-spec.ts) "leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)" ·
+  [test](../../client/e2e/consignment.spec.ts) "a reported sale’s page, its shipment: no Void while its invoice stands; with the draft deleted, Void asks why, and the goods are with the store again, Sold back down, the sale cancelled and Free as before the report (row 14)" ·
+  MC-4719
 - **A sale a store reported names its consignment record** on its page,
   "reported sold from consignment record CSG-000003", a link back to
   it; shipped whole by the report, it asks no pick list.

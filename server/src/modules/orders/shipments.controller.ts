@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,6 +14,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 
+import { reportFault } from '../../common/faults/tracker';
+import { AuditService } from '../../core/audit/audit.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-actions';
 import { Audited } from '../../core/audit/audited.decorator';
 import { CurrentUser } from '../../core/auth/current-user.decorator';
@@ -50,12 +53,15 @@ import { ShippingService } from './shipping.service';
  */
 @Controller({ path: 'orders/:id/shipments', version: '1' })
 export class ShipmentsController {
+  private readonly logger = new Logger(ShipmentsController.name);
+
   constructor(
     private readonly shipments: ShipmentsService,
     private readonly shipping: ShippingService,
     private readonly voids: ShipmentVoidsService,
     private readonly documents: DocumentsService,
     private readonly permissions: PermissionsService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -198,6 +204,13 @@ export class ShipmentsController {
    * orders.ship, because it is the same act run backwards by the same
    * person — the one who clicked Ship too early. Audited under the order, so
    * its History shows the shipment and its void side by side.
+   *
+   * A reported sale's void also cancels its order (ADR-099, amended,
+   * CS12a), and the order's History says so in a row of its own, as
+   * PATCH /orders/:id writes a cancel, naming the record; with the void's
+   * actor, IP and user agent, written once the save has committed. The
+   * void's reason stays on the shipment (ADR-018). As the interceptor
+   * does, a failed write is logged rather than reported as a failed void.
    */
   @Post(':shipmentId/void')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -213,7 +226,25 @@ export class ShipmentsController {
     @Body() dto: VoidShipmentDto,
     @CurrentUser() user: RequestContext,
   ): Promise<void> {
-    await this.voids.void(id, shipmentId, dto, user.userId);
+    const cancelled = await this.voids.void(id, shipmentId, dto, user.userId);
+    if (!cancelled) return;
+    try {
+      await this.audit.record({
+        actorId: user.userId,
+        action: AUDIT_ACTIONS.ORDER_UPDATED,
+        resourceType: 'order',
+        resourceId: id,
+        payload: {
+          status: 'cancelled',
+          lentRecordId: cancelled.lentRecordId,
+        },
+        ip: user.ip,
+        userAgent: user.userAgent,
+      });
+    } catch (error) {
+      this.logger.error(`Audit write failed: ${String(error)}`);
+      reportFault(error, { failed: 'an audit write' });
+    }
   }
 
   /**

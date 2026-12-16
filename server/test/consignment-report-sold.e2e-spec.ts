@@ -29,7 +29,7 @@ import {
   registerOrganization,
 } from './utils/fixtures';
 import { holderPlaceOf } from './utils/holders';
-import { item, receive } from './utils/reorder-world';
+import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { said } from './utils/said';
 import {
@@ -1188,6 +1188,183 @@ describe('Consignment records: Report sold (e2e)', () => {
       (row) => row.action === 'order.shipment_voided',
     );
     expect(voided.payload).toMatchObject({ lentRecordId: theRecord });
+  });
+
+  /** The organization's audit rows, the oldest first. */
+  function auditRows(w: World) {
+    return db
+      .select({
+        action: auditLog.action,
+        resourceId: auditLog.resourceId,
+        payload: auditLog.payload,
+        actorId: auditLog.actorId,
+        ip: auditLog.ip,
+        userAgent: auditLog.userAgent,
+      })
+      .from(auditLog)
+      .where(eq(auditLog.organizationId, w.org.organizationId))
+      .orderBy(asc(auditLog.createdAt), asc(auditLog.id));
+  }
+
+  it('cancels a reported sale’s order when its shipment is voided, by the order’s own rule, its number kept: nothing waits to ship, so Free, Home’s orders to ship and Reorder read as before the report; the order’s History says so in its own row, naming the record, with the void’s actor, IP and user agent and never its reason; reported again, a new sale with a new number, the voided one not said (CS12a)', async () => {
+    const w = await world();
+    await point(w.org.agent, w.soap, '30');
+    const record = await consigned(w, [{ variantId: w.soap, quantity: '8' }]);
+    const figures = async () => {
+      const home = body<{ cards: { kind: string }[] }>(
+        await w.org.agent.get('/v1/home').expect(200),
+      ).cards;
+      const reorder = body<{ entries: { variantId: string }[] }>(
+        await w.org.agent.get('/v1/stock/reorder-points').expect(200),
+      ).entries;
+      const stock = body<{
+        entries: { variantId: string; onHand: string; free: string }[];
+      }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries;
+      const soap = stock.find((row) => row.variantId === w.soap);
+      return {
+        toShip: home.find((card) => card.kind === 'toShip'),
+        reorder: reorder.find((row) => row.variantId === w.soap),
+        stock: { onHand: soap?.onHand, free: soap?.free },
+      };
+    };
+    const before = await figures();
+    expect(before.toShip).toBeDefined();
+    expect(before.reorder).toBeDefined();
+    expect(before.stock).toEqual({ onHand: '20.0000', free: '12.0000' });
+
+    const sale = await reported(w, record, '6', '5.50', {
+      reportNumber: 'ACME-12',
+    });
+    await w.org.agent.delete(`/v1/invoices/${sale.invoiceId}`).expect(204);
+    const from = (await auditRows(w)).length;
+    await voidShipment(w, sale).set('User-Agent', 'Till/2.1').expect(204);
+
+    // Cancelled, its number kept, nothing on it shipped.
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, sale.orderId));
+    expect(order).toMatchObject({
+      status: 'cancelled',
+      number: sale.orderNumber,
+    });
+    const lines = await db
+      .select({ quantityFulfilled: orderLines.quantityFulfilled })
+      .from(orderLines)
+      .where(eq(orderLines.orderId, sale.orderId));
+    expect(lines).toEqual([{ quantityFulfilled: '0.0000' }]);
+    // The holds let go: everything reads as before the report.
+    expect(await figures()).toEqual(before);
+
+    // Cancelled stays terminal.
+    const confirmed = await w.org.agent
+      .patch(`/v1/orders/${sale.orderId}`)
+      .send({ status: 'confirmed' })
+      .expect(409);
+    expect(message(confirmed)).toBe(
+      said('en', 'orders.orderGoStatusStatus', {
+        from: 'cancelled',
+        to: 'confirmed',
+      }),
+    );
+
+    // The order's own row, as PATCH /orders/:id writes a cancel, naming
+    // the record; one actor, IP and user agent with the void's row; the
+    // void's reason on neither (ADR-018).
+    const rows = (await auditRows(w)).slice(from);
+    expect(
+      rows.map((row) => [row.action, row.resourceId, row.payload]).sort(),
+    ).toEqual(
+      [
+        [
+          'order.shipment_voided',
+          sale.orderId,
+          expect.objectContaining({
+            lentRecordId: expect.anything() as unknown,
+          }) as unknown,
+        ],
+        [
+          'order.updated',
+          sale.orderId,
+          {
+            status: 'cancelled',
+            lentRecordId: {
+              id: record.id,
+              label: `Acme Retail · ${record.number}`,
+            },
+          },
+        ],
+      ].sort(),
+    );
+    expect(
+      new Set(rows.map((row) => `${row.actorId} ${row.ip} ${row.userAgent}`)),
+    ).toEqual(new Set([`${w.org.userId} ${rows[0].ip} Till/2.1`]));
+    expect(rows[0].ip).toBeTruthy();
+    expect(JSON.stringify(rows)).not.toContain('The store counted wrong');
+
+    // Reported again: the voided report is not said, and the new sale has
+    // a number of its own.
+    expect((await plan(w, record.id, 'ACME-12')).sameReport).toBeNull();
+    const again = await reported(w, record, '6', '5.50', {
+      reportNumber: 'ACME-12',
+    });
+    expect(again.orderId).not.toBe(sale.orderId);
+    expect(again.orderNumber).not.toBe(sale.orderNumber);
+    const [next] = await db
+      .select({ status: orders.status })
+      .from(orders)
+      .where(eq(orders.id, again.orderId));
+    expect(next.status).toBe('confirmed');
+  });
+
+  it('leaves any other sale’s order confirmed when its shipment is voided, to ship again, with no row of its own (CS12a)', async () => {
+    const w = await world();
+    const order = body<{ order: { id: string; lines: { id: string }[] } }>(
+      await w.org.agent
+        .post('/v1/orders')
+        .send({
+          partnerId: w.acme,
+          direction: 'sale',
+          lines: [
+            {
+              variantId: w.soap,
+              quantityOrdered: '2',
+              unitPrice: '10',
+              currency: 'CAD',
+            },
+          ],
+        })
+        .expect(201),
+    ).order;
+    await w.org.agent
+      .patch(`/v1/orders/${order.id}`)
+      .send({ status: 'confirmed' })
+      .expect(204);
+    const ship = () =>
+      w.org.agent
+        .post(`/v1/orders/${order.id}/shipments`)
+        .send({
+          fromLocationId: w.main,
+          lines: [{ lineId: order.lines[0].id, quantity: '2' }],
+        })
+        .expect(201);
+    const shipment = body<{ shipment: { id: string } }>(await ship()).shipment;
+
+    const from = (await auditRows(w)).length;
+    await w.org.agent
+      .post(`/v1/orders/${order.id}/shipments/${shipment.id}/void`)
+      .send({ reason: 'Packed twice' })
+      .expect(204);
+    const [row] = await db
+      .select({ status: orders.status })
+      .from(orders)
+      .where(eq(orders.id, order.id));
+    expect(row.status).toBe('confirmed');
+    expect(
+      (await auditRows(w)).slice(from).map((entry) => entry.action),
+    ).toEqual(['order.shipment_voided']);
+
+    await ship();
   });
 
   describe('the draft invoice, and who may make it (R4, CE11)', () => {
