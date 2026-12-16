@@ -117,7 +117,7 @@ export class LentRecordsService {
    * What is on hand of each item at places of our own, for Lend's item
    * list (ADR-099, S33a): every unit at a place whose holder is empty,
    * usable or not, and what of it is not usable, by the one rule
-   * (onHandByUse), lent left out. One read for the whole list: the items
+   * (onHandByUse), lent and on consignment left out. One read for the whole list: the items
    * with stock anywhere, as the stock levels keep it (ADR-023), its parts
    * summed by Postgres (ADR-025).
    */
@@ -135,11 +135,12 @@ export class LentRecordsService {
         not_usable: string;
       }>(sql`
         select u.variant_id,
-          (u.on_hand - u.lent)::numeric(18, 4)::text as on_hand,
+          (u.on_hand - u.lent - u.consignment)::numeric(18, 4)::text
+            as on_hand,
           (u.expired + u.issued + u.unavailable)::numeric(18, 4)::text
             as not_usable
         from (${onHandByUse(organizationId, today, stocked)}) u
-        where u.on_hand - u.lent > 0
+        where u.on_hand - u.lent - u.consignment > 0
         order by u.variant_id
       `);
       return {

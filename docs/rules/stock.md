@@ -31,15 +31,18 @@ file is kept is in the [README](README.md).
   MC-607 · MC-309
 - **On hand is every unit at every place, usable or not;** what is not
   usable is said beside it, by why: expired, issued to a run, at a
-  place not available, such as quarantine, or lent, at a place that
-  stands for whoever holds it, never counted as at a place not
-  available. Usable and not usable add up to on hand, and the four
-  parts to not usable.
+  place not available, such as quarantine, or at a place that stands
+  for whoever holds it, never counted as at a place not available:
+  there on consignment, what open consignment records still have with
+  their stores, read from the records' lots, and lent, the rest. Usable
+  and not usable add up to on hand, the five parts to not usable, and
+  lent and on consignment to the stock at holders' places.
   [ADR-093](../adr/0093-inventory-and-movements.md#decision--one-rule-for-usable-stock-and-figures-that-add-up) ·
   [ADR-042](../adr/0042-samples-and-stock-that-is-not-for-sending.md#decision--unavailable-locations-hold-stock-that-is-not-for-sending) ·
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../server/test/reservations.e2e-spec.ts) "leaves an expired lot, an issued quantity and a place not available out of Free, each said beside On hand" ·
   [test](../../server/test/holder-places.e2e-spec.ts) "counts its stock as lent, a part of not usable of its own, never at a place not available (D3a)" ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "splits the not-usable line by the records: a loan and a consignment record holding the same lot at one store each read as their own part, to the unit, after a hand-over, a report, its void, a take-back and a close; Reorder names each apart (CS6a)" ·
   [test](../../server/test/code-figures.e2e-spec.ts) "walks every code of an organization: on hand is the ledger’s, held the holds’ total, and every sum holds" ·
   [Help](../../client/src/help/guides/en/inventory.md#read-the-stock-stock) ·
   MC-309 · MC-312
@@ -205,9 +208,10 @@ follow.
   [Help](../../client/src/help/guides/en/items.md#where-it-stands-stands) ·
   MC-219
 - **What of on hand is not usable says each part with its quantity,**
-  lent a part of its own: "28 not usable: 8 expired, 4 at a place not
-  available and 16 lent", a part with none left out, on Where it stands
-  and on Stock's card below 600 px.
+  lent a part of its own and on consignment another: "28 not usable: 8
+  expired, 4 at a place not available, 6 lent and 10 on consignment", a
+  part with none left out, on Where it stands and on Stock's card below
+  600 px. Stock's export has On consignment beside Not usable.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
   [test](../../client/src/products/where-it-stands.test.tsx) "says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first" ·
   [test](../../client/src/inventory/inventory-page.test.tsx) "says on a card why Free is less than On hand" ·
@@ -1065,8 +1069,12 @@ follow.
   buyer never reads a past day as goods already back. Its usable, its
   position and Stock's export are as they were. How many is the figure
   Stock's row reads as lent, what is at the holders' places, so the two
-  never disagree.
+  never disagree. Goods on consignment are a line of their own, "18 on
+  consignment, left out", never in the lent quantity, with no day back
+  and never counted as coming, since a store sells them.
   [ADR-099](../adr/0099-goods-with-another-party.md#decision--lent-is-a-part-of-not-usable-each-part-with-its-quantity-d3a-646) ·
+  [test](../../server/test/consignment-reads.e2e-spec.ts) "splits the not-usable line by the records: a loan and a consignment record holding the same lot at one store each read as their own part, to the unit, after a hand-over, a report, its void, a take-back and a close; Reorder names each apart (CS6a)" ·
+  [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names stock on consignment left out on a line of its own, never in the lent quantity and with no day back" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "names lent stock left out on Reorder’s opened row with the first day it is due back, late once that day has passed; the row’s usable and position as before (S4a, S7a)" ·
   [test](../../server/test/lent-stock-reads.e2e-spec.ts) "takes Reorder’s Lent line from the figure the row reads, so the two agree even where a holder’s place holds goods no record names (review 55)" ·
   [test](../../client/src/inventory/reorder-points-tab.test.tsx) "names lent stock left out beside expired, with the first day it is due back, and late back since that day once it has passed (ADR-099, S4a, S7a)" ·

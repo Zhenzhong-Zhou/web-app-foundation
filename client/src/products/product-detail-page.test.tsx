@@ -914,6 +914,7 @@ describe('Start tracking lots', () => {
         issued: none,
         unavailable: none,
         lent: none,
+        consignment: none,
         held: none,
         free: onHand,
         stillNeeded: none,

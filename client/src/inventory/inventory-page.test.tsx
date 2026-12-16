@@ -77,6 +77,7 @@ const CODE: StockCodeRow = {
   issued: '0.0000',
   unavailable: '12.0000',
   lent: '0.0000',
+  consignment: '0.0000',
   held: '30.0000',
   free: '0.0000',
   short: '20.0000',

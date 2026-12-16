@@ -1,0 +1,31 @@
+import { type SQL, sql } from 'drizzle-orm';
+
+import { recordLots } from './record-lots';
+
+/**
+ * What open consignment records still have with their stores, per item
+ * (ADR-099, amended, CS6a): rows `variant_id, consignment`, for the items
+ * in `variants` with any, from the records' lots (recordLots), never from
+ * the place. A store has one place for both kinds of record, so the place
+ * cannot tell a loan's goods from a consignment record's; the records
+ * can. onHandByUse reads it, the one place the part on consignment is
+ * taken out of what sits at holders' places, so lent is the rest and the
+ * two add up to the stock there, as the walk of every record holds it.
+ */
+export function onConsignmentByItem(
+  organizationId: string,
+  variants: SQL,
+): SQL {
+  const org = sql`${organizationId}::uuid`;
+  return sql`
+    select f.variant_id, sum(f.still) as consignment
+    from (${recordLots(organizationId)}) f
+    join lent_records r
+      on r.id = f.lent_record_id
+      and r.organization_id = ${org}
+      and r.kind = 'consignment'
+    where f.variant_id in ${variants}
+      and f.still <> 0
+    group by f.variant_id
+  `;
+}

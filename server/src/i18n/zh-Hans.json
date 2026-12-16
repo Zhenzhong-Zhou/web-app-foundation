@@ -739,6 +739,7 @@
   "exports.column.notUsable": "现有不可用",
   "exports.column.note": "备注",
   "exports.column.number": "编号",
+  "exports.column.onConsignment": "寄售中",
   "exports.column.onHand": "现有",
   "exports.column.onHandHere": "此处现有",
   "exports.column.order": "订单",

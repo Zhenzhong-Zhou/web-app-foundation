@@ -7745,6 +7745,18 @@ sold, numbered by a series of their own.
   …". In 中文: 登记售出…, 对方销售清单编号, 销售截至日, 下次对账日,
   原来是 …。改了会记在历史里。; in Français: Déclarer les ventes…, No de
   relevé du magasin, Vendu jusqu’au, Prochain relevé prévu.
+- **MC-4708** *(ADR-099 amended, R11; CS6a)* The not-usable line's
+  part on consignment. As the demo Owner, with a store holding the same
+  item on a loan and on a consignment record, open Stock and the item's
+  code: below 600 px its card reads "… not usable: … lent and … on
+  consignment", each part to the unit, and the two add up to what the
+  store's place holds; Where it stands says the same line. Report some
+  of the consignment record sold, then reload: on consignment falls by
+  what was sold and lent stays. Export Stock: On consignment sits beside
+  Not usable. Open Reorder and the item's row: "… on consignment, left
+  out" on a line of its own, never in "… left out as lent", with no day.
+  In 中文: 寄售中 …, … 寄售在外，不算可用; in Français: en consignation
+  (…), … en consignation, exclus.
 
 ## Regressions
 
@@ -11216,3 +11228,6 @@ first.
   consignment, hidden until shown, and its late line: MC-4706 added.
 - 2026-12-15: ADR-099 amended, the Report sold dialog, its amber lines
   and whom to ask: MC-4707 added.
+- 2026-12-15: ADR-099 amended, the not-usable line's part on
+  consignment, on Stock, Where it stands, its export and Reorder:
+  MC-4708 added.

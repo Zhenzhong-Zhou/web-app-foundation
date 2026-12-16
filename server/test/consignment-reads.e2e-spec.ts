@@ -14,7 +14,7 @@ import {
   createPartner,
   registerOrganization,
 } from './utils/fixtures';
-import { item, receive } from './utils/reorder-world';
+import { item, point, receive } from './utils/reorder-world';
 import { resetDatabase } from './utils/reset-db';
 import { buy, cad, expectBooksToReconcile } from './utils/valuation';
 
@@ -53,6 +53,7 @@ interface Page {
 }
 
 interface Lot {
+  lotId: string | null;
   lotCode: string | null;
   sold: string;
   stillWithThem: string;
@@ -625,5 +626,96 @@ describe('Consignment records: the reads (e2e)', () => {
     expect(await found(loan.number)).toEqual([
       expect.objectContaining({ id: loan.id, lentKind: 'loan' }),
     ]);
+  });
+
+  it('splits the not-usable line by the records: a loan and a consignment record holding the same lot at one store each read as their own part, to the unit, after a hand-over, a report, its void, a take-back and a close; Reorder names each apart (CS6a)', async () => {
+    const w = await world();
+    await point(w.org.agent, w.bottle, '10');
+
+    /** BOTTLE's parts as Stock's row, Where it stands and Reorder read them. */
+    async function parts() {
+      const row = body<{
+        entries: {
+          variantId: string;
+          notUsable: string;
+          lent: string;
+          consignment: string;
+        }[];
+      }>(await w.org.agent.get('/v1/stock/by-code').expect(200)).entries.find(
+        (entry) => entry.variantId === w.bottle,
+      )!;
+      const reorder = body<{ lent: string; consignment: string }>(
+        await w.org.agent
+          .get(`/v1/stock/reorder-points/${w.bottle}`)
+          .expect(200),
+      );
+      return {
+        notUsable: row.notUsable,
+        lent: row.lent,
+        consignment: row.consignment,
+        reorder: { lent: reorder.lent, consignment: reorder.consignment },
+      };
+    }
+
+    const of = (lent: string, consignment: string) => ({
+      notUsable: `${Number(lent) + Number(consignment)}.0000`,
+      lent: `${lent}.0000`,
+      consignment: `${consignment}.0000`,
+      reorder: { lent: `${lent}.0000`, consignment: `${consignment}.0000` },
+    });
+
+    // A loan of 2 and a consignment record of 4, both of lot SOON, at
+    // Acme's one place.
+    await handedOver(w, [{ variantId: w.bottle, quantity: '2' }], 'loan');
+    expect(await parts()).toEqual(of('2', '0'));
+    const record = await handedOver(w, [
+      { variantId: w.bottle, quantity: '4' },
+    ]);
+    expect(await parts()).toEqual(of('2', '4'));
+
+    // 3 reported sold leave the store: on consignment falls, lent stays.
+    const sale = await reported(w, record, '3');
+    expect(await parts()).toEqual(of('2', '1'));
+
+    // The report undone, its draft invoice deleted first: back to 4.
+    await w.org.agent.delete(`/v1/invoices/${sale.invoiceId}`).expect(204);
+    await w.org.agent
+      .post(`/v1/orders/${sale.orderId}/shipments/${sale.shipmentId}/void`)
+      .send({ reason: 'The store counted wrong' })
+      .expect(204);
+    expect(await parts()).toEqual(of('2', '4'));
+
+    // 1 taken back onto Main, then 1 closed as lost, each of lot SOON.
+    const { lotId } = (await read(w, record.id)).lines[0].lots[0];
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/take-back`)
+      .send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            lotId,
+            quantity: '1',
+            condition: 'good',
+            toLocationId: w.main,
+          },
+        ],
+      })
+      .expect(204);
+    expect(await parts()).toEqual(of('2', '3'));
+    await w.org.agent
+      .post(`/v1/lent-records/${record.id}/close`)
+      .send({
+        piles: [
+          {
+            lineId: record.lines[0].id,
+            lotId,
+            quantity: '1',
+            outcome: 'lost',
+            note: 'Broken on the store’s shelf',
+          },
+        ],
+      })
+      .expect(204);
+    expect(await parts()).toEqual(of('2', '2'));
   });
 });

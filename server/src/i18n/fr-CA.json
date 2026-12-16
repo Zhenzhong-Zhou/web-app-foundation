@@ -739,6 +739,7 @@
   "exports.column.notUsable": "Inutilisable",
   "exports.column.note": "Note",
   "exports.column.number": "Numéro",
+  "exports.column.onConsignment": "En consignation",
   "exports.column.onHand": "En stock",
   "exports.column.onHandHere": "En stock ici",
   "exports.column.order": "Commande",

@@ -2024,6 +2024,7 @@ export type StockCodeRow = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
   held: string;
   free: string;
   short: string;
@@ -2381,6 +2382,7 @@ export type ReorderPointDetail = {
   expired: string;
   issued: string;
   lent: string;
+  consignment: string;
   lentFirstDueBack: string | null;
   lentLate: boolean;
   coming: Array<ComingSupply>;
@@ -2456,6 +2458,7 @@ export type CodeStanding = {
   issued: string;
   unavailable: string;
   lent: string;
+  consignment: string;
   held: string;
   free: string;
   stillNeeded: string;

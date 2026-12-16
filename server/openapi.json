@@ -20319,6 +20319,9 @@
           "lent": {
             "type": "string"
           },
+          "consignment": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -20406,6 +20409,7 @@
           "issued",
           "unavailable",
           "lent",
+          "consignment",
           "held",
           "free",
           "short",
@@ -22022,6 +22026,9 @@
           "lent": {
             "type": "string"
           },
+          "consignment": {
+            "type": "string"
+          },
           "lentFirstDueBack": {
             "type": [
               "string",
@@ -22050,6 +22057,7 @@
           "expired",
           "issued",
           "lent",
+          "consignment",
           "lentFirstDueBack",
           "lentLate",
           "coming",
@@ -22356,6 +22364,9 @@
           "lent": {
             "type": "string"
           },
+          "consignment": {
+            "type": "string"
+          },
           "held": {
             "type": "string"
           },
@@ -22493,6 +22504,7 @@
           "issued",
           "unavailable",
           "lent",
+          "consignment",
           "held",
           "free",
           "stillNeeded",

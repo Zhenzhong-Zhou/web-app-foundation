@@ -48,7 +48,7 @@ import {
 import { positionsOf } from './reorder-position';
 import { type ReorderStatus, statusOf } from './reorder-status';
 import type { Tx } from './stock.service';
-import { onHandByItem, usableByLocation } from './usable-stock';
+import { onHandByUse, usableByLocation } from './usable-stock';
 
 /** A page of the list unless the caller asks for fewer (ADR-051). */
 const PAGE_SIZE = 50;
@@ -506,19 +506,22 @@ export class ReorderPointsReadsService {
       `);
       const [anywhere] = usable.rows;
 
-      // Lent, left out too and named (ADR-099, S4a, S7a): what is at the
-      // holders' places, by the figure the row reads (review 55), from
-      // onHandByItem, the half of onHandByUse that holds it, never the
-      // usable half this read has just worked out (C5); and the first day
-      // a record lent still holding some is expected back.
+      // Lent and on consignment, left out too and each named (ADR-099,
+      // S4a, S7a; amended, CS6a): what is at the holders' places, split
+      // by the figures the row reads (review 55), from onHandByUse; and
+      // the first day a loan still holding some is expected back. Goods
+      // on consignment have no day back and are never coming: a store
+      // sells them.
       const {
         rows: [lent],
-      } = await tx.execute<{ lent: string; first_due_back: string | null }>(
+      } = await tx.execute<{
+        lent: string;
+        consignment: string;
+        first_due_back: string | null;
+      }>(
         sql`
-          select ${quantity(sql`coalesce((
-              select h.lent
-              from (${onHandByItem(organizationId, sql`(${item})`)}) h
-            ), 0)`)} as lent,
+          select ${quantity(sql`coalesce(h.lent, 0)`)} as lent,
+            ${quantity(sql`coalesce(h.consignment, 0)`)} as consignment,
             (
               select min(r.expected_back)::text
               from lent_records r
@@ -529,6 +532,9 @@ export class ReorderPointsReadsService {
                 and x.variant_id = ${item}
                 and x.still > 0
             ) as first_due_back
+          from (select 1) one
+          left join (${onHandByUse(organizationId, today, sql`(${item})`)}) h
+            on true
         `,
       );
 
@@ -581,6 +587,7 @@ export class ReorderPointsReadsService {
         expired: anywhere?.expired_in_all ?? '0.0000',
         issued: anywhere?.issued_in_all ?? '0.0000',
         lent: lent.lent,
+        consignment: lent.consignment,
         lentFirstDueBack: lent.first_due_back,
         lentLate: !!lent.first_due_back && lent.first_due_back < today,
         coming: coming.rows.map((row): ComingSupply => ({

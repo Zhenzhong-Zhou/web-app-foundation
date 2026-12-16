@@ -39,6 +39,7 @@ function standing(over: Partial<CodeStanding> = {}): CodeStanding {
     issued: '0.0000',
     unavailable: '4.0000',
     lent: '0.0000',
+    consignment: '0.0000',
     held: '70.0000',
     free: '0.0000',
     stillNeeded: '90.0000',
@@ -366,7 +367,8 @@ describe('Where it stands (ADR-093, R8)', () => {
   // Review 3, 115: why no place is named, once a page, in the first card
   // with stock, never for a reader who may see places.
   // ADR-099, D3a, R10, S5a; #646: lent a part of its own with each part's
-  // quantity, and a pile with a holder read as theirs, with no actions.
+  // quantity, on consignment another (amended, CS6a), and a pile with a
+  // holder read as theirs, with no actions.
   it('says each part of not usable with its quantity, lent its own, and reads a pile with a holder as with them on its record, with no actions but Take it back first', async () => {
     renderStanding(
       [
@@ -375,7 +377,8 @@ describe('Where it stands (ADR-093, R8)', () => {
           notUsable: '28.0000',
           expired: '8.0000',
           unavailable: '4.0000',
-          lent: '16.0000',
+          lent: '6.0000',
+          consignment: '10.0000',
           places: [
             {
               locationId: 'held-acme',
@@ -426,7 +429,7 @@ describe('Where it stands (ADR-093, R8)', () => {
 
     expect(
       await screen.findByText(
-        '28 not usable: 8 expired, 4 at a place not available and 16 lent',
+        '28 not usable: 8 expired, 4 at a place not available, 6 lent and 10 on consignment',
       ),
     ).toBeVisible();
     const row = screen
@@ -538,6 +541,7 @@ describe('Where it stands (ADR-093, R8)', () => {
       expired: '0.0000',
       issued: '0.0000',
       lent: '0.0000',
+      consignment: '0.0000',
       lentFirstDueBack: null,
       lentLate: false,
       coming: [],

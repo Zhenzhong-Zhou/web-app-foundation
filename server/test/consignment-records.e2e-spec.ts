@@ -387,6 +387,7 @@ describe('Consignment records (e2e)', () => {
         (card) => card.kind === 'lent',
       );
       const reorder = body<{
+        lent: string;
         lentFirstDueBack: string | null;
         lentLate: boolean;
       }>(
@@ -394,8 +395,13 @@ describe('Consignment records (e2e)', () => {
           .get(`/v1/stock/reorder-points/${w.stand}`)
           .expect(200),
       );
+      // The not-usable line's lent part, on Stock's row (CS6a).
+      const stock = body<{ entries: { variantId: string; lent: string }[] }>(
+        await w.org.agent.get('/v1/stock/by-code').expect(200),
+      ).entries.find((entry) => entry.variantId === w.stand);
       return {
         list: list.entries.map((entry) => entry.number),
+        lentPart: stock?.lent,
         counts: list.counts,
         valueLent: list.valueLent,
         late: late.entries.map((entry) => entry.number),
@@ -404,6 +410,7 @@ describe('Consignment records (e2e)', () => {
         csv,
         home,
         reorder: {
+          lent: reorder.lent,
           lentFirstDueBack: reorder.lentFirstDueBack,
           lentLate: reorder.lentLate,
         },
@@ -413,7 +420,9 @@ describe('Consignment records (e2e)', () => {
     const loansAlone = await reads();
     expect(loansAlone.late).toEqual([loan.number]);
     expect(loansAlone.home).toMatchObject({ count: 1, late: 1 });
+    expect(loansAlone.lentPart).toBe('4.0000');
     expect(loansAlone.reorder).toEqual({
+      lent: '4.0000',
       lentFirstDueBack: dayFrom(w.today, -2),
       lentLate: true,
     });

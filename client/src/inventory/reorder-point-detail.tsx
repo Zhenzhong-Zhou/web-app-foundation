@@ -191,6 +191,17 @@ export function ReorderPointDetail({ row }: { row: ReorderPointRow }) {
           late: String(data.lentLate),
         },
       ),
+    // On consignment, on a line of its own, never in the lent quantity:
+    // a store sells it, so it has no day back and is never coming
+    // (ADR-099, amended, CS6a).
+    !atOrBelowZero(data.consignment) &&
+      intl.formatMessage(
+        {
+          id: 'inventory.reorder.leftOutConsignment',
+          defaultMessage: '{quantity} on consignment, left out',
+        },
+        { quantity: displayQuantity(data.consignment) },
+      ),
   ].filter((line): line is string => !!line);
 
   const rule = intl.formatMessage(

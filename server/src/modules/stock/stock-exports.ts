@@ -163,6 +163,15 @@ export function stockCodeColumns(here: boolean): ExportColumn<StockCodeRow>[] {
             }),
             (row: StockCodeRow) => row.notUsable,
           ),
+          // Its part on consignment beside it (ADR-099, amended, CS6a):
+          // goods a store holds, the organization's until sold.
+          asQuantity(
+            t({
+              id: 'exports.column.onConsignment',
+              defaultMessage: 'On consignment',
+            }),
+            (row: StockCodeRow) => row.consignment,
+          ),
         ]),
     asQuantity(
       here
