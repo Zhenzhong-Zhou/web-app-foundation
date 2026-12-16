@@ -334,6 +334,10 @@ answers:
     shelves Ship back proposes for an open one, and what may still go back
     for the purchase with the most lines, of the latest 250 received in
     full, which perf finds and does not assume;
+  - On consignment (ADR-099, amended, R12), from the manifest's
+    `consignment`: the list by kind with its counts, the tab counts, the
+    record partly sold, Report sold's read for the record of eight lines,
+    and the lookup by a record's number;
   - Home (ADR-058), an owner's and a newcomer's, and Recently opened;
   - dates and sorting (ADR-057): the first page of the invoices by total
     and the orders by expected date, and the invoices and movements of the
@@ -537,6 +541,14 @@ a transaction it rolls back itself (ADR-095, S19a). Its trigger, 9 ms,
 twice the slowest of five runs at large and under the 16.7 ms of the plan
 before, says what to read when the code's soonest expiry on hand finds its
 lots' stock by the code again, every stock row of the code for each lot.
+On 16 December 2026 it read 14.26 ms at large and 9.28 on the volume of
+10 December, past it on both: the part on consignment, which every save
+reads, went through every lent record of the organization. Bounded to the
+saved codes' lines, by `lent_record_lines_org_variant_idx`, it read 2.94
+and 4.67 ms, a median of five runs on each volume in turn (ADR-099's
+amendment, CS23a). The code with the most lots holds 25 at large today and
+392 on the volume of 10 December, so only that volume tries the
+lot-heavy plan the trigger watches.
 
 ## Reports
 
