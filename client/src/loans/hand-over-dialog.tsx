@@ -161,6 +161,10 @@ export function HandOverDialog({
   const intl = useIntl();
   const can = useCan();
   const seesPlaces = can('locations.view');
+  // A consignment record's lots are held to the store's minimum days
+  // left, never its day (ADR-099, amended, R3; CS3a), in Ship's words.
+  const minDays =
+    record?.kind === 'consignment' ? { days: record.minDaysLeft } : null;
   const pdf = usePdfLinks()(`/lent-records/${record?.id ?? ''}/pdf`);
   const { locations } = useLocations(seesPlaces);
   const ours = locations.filter((place) => place.isActive);
@@ -402,7 +406,7 @@ export function HandOverDialog({
     if (short) {
       setLineRefusal({
         lineId: short.lineId,
-        message: shortWords(short, plan.expectedBack, !record, intl),
+        message: shortWords(short, plan.expectedBack, !record, intl, minDays),
       });
       focusLine(short.lineId);
       return;
@@ -699,6 +703,22 @@ export function HandOverDialog({
                       })}
                     </Typography>
                   )}
+                  {/* Under Take from, the store's minimum (words.md's ⑤). */}
+                  {minDays?.days != null && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'text.secondary' }}
+                    >
+                      {intl.formatMessage(
+                        {
+                          id: 'loans.handOver.storeMinDays',
+                          defaultMessage:
+                            'The store needs {days, plural, one {# day} other {# days}} left: a lot with fewer is not taken unless you choose it.',
+                        },
+                        { days: minDays.days },
+                      )}
+                    </Typography>
+                  )}
                   {unlisted > 0 && (
                     <Typography
                       variant="caption"
@@ -919,6 +939,7 @@ export function HandOverDialog({
                         line={line}
                         due={plan.expectedBack}
                         chosen={picking}
+                        minDays={minDays}
                       />
                       {!picking && line.askedLot && (
                         <AskedLotNote
@@ -935,7 +956,13 @@ export function HandOverDialog({
                           <HeldLine line={line} now={!record} />
                         ) : (
                           <Alert severity="warning">
-                            {shortWords(line, plan.expectedBack, !record, intl)}
+                            {shortWords(
+                              line,
+                              plan.expectedBack,
+                              !record,
+                              intl,
+                              minDays,
+                            )}
                           </Alert>
                         ))}
                       {!picking &&
@@ -953,11 +980,17 @@ export function HandOverDialog({
                       variant="body2"
                       sx={{ color: 'text.secondary' }}
                     >
-                      {intl.formatMessage({
-                        id: 'loans.handOver.proposed',
-                        defaultMessage:
-                          'Earliest expiry first. An expired lot, or one that expires before it is due back, is never proposed.',
-                      })}
+                      {minDays
+                        ? intl.formatMessage({
+                            id: 'loans.handOver.proposedConsignment',
+                            defaultMessage:
+                              'Earliest expiry first. An expired lot is never proposed.',
+                          })
+                        : intl.formatMessage({
+                            id: 'loans.handOver.proposed',
+                            defaultMessage:
+                              'Earliest expiry first. An expired lot, or one that expires before it is due back, is never proposed.',
+                          })}
                     </Typography>
                     <Button variant="outlined" onClick={chooseByHand}>
                       {intl.formatMessage({
@@ -1120,7 +1153,24 @@ function shortWords(
   /** Raise and hand over now, which has no record to edit yet (K7). */
   now: boolean,
   intl: ReturnType<typeof useIntl>,
+  /** A consignment record's, the store's minimum days left (CS3a). */
+  minDays: { days: number | null } | null = null,
 ): string {
+  if (minDays && line.expiresBeforeDue !== null && line.lasting !== null) {
+    return intl.formatMessage(
+      {
+        id: 'loans.handOver.tooFewDaysLeft',
+        defaultMessage:
+          'Only {count} of {quantity} have the {days, plural, one {# day} other {# days}} left the store needs. Choose the other {rest} by hand.',
+      },
+      {
+        count: displayQuantity(line.lasting),
+        quantity: displayQuantity(line.quantity),
+        days: minDays.days ?? 0,
+        rest: displayQuantity(line.shortBy ?? '0'),
+      },
+    );
+  }
   if (line.expiresBeforeDue !== null && line.lasting !== null) {
     return intl.formatMessage(
       {
@@ -1332,10 +1382,17 @@ function LineNotes({
   line,
   due,
   chosen,
+  minDays,
 }: {
   line: HandOverPlanLine;
   due: string;
   chosen: Record<string, string> | null;
+  /**
+   * A consignment record's, the store's minimum days left: a lot chosen
+   * with fewer says so in Ship's words (words.md's ④), and one left out
+   * for it is said once under Take from (⑤), not lot by lot.
+   */
+  minDays: { days: number | null } | null;
 }) {
   const intl = useIntl();
   const seen = new Set<string>();
@@ -1352,6 +1409,8 @@ function LineNotes({
       const value = toApiDecimal(typed);
       if (value === null || isZero(value)) return false;
     } else if (!pile.expiresBeforeDue && !pile.expired) {
+      return false;
+    } else if (minDays && !pile.expired) {
       return false;
     }
     seen.add(pile.lotId);
@@ -1371,40 +1430,52 @@ function LineNotes({
                 },
                 { lot: <Reference>{pile.lotCode}</Reference> },
               )
-            : byHand(pile)
+            : byHand(pile) && minDays
               ? intl.formatMessage(
                   {
-                    id: 'loans.handOver.expiresBeforeDue',
+                    id: 'loans.handOver.fewerDaysByHand',
                     defaultMessage:
-                      '{lot} expires on {date}, before it is due back on {due}. It can still go.',
+                      '{lot} has fewer than {days, plural, one {# day} other {# days}} left, which the store needs. Hand it over only if the store agrees.',
                   },
                   {
                     lot: <Reference>{pile.lotCode}</Reference>,
-                    date: formatDay(pile.expiresAt ?? ''),
-                    due: formatDay(due),
+                    days: minDays.days ?? 0,
                   },
                 )
-              : pile.expired
+              : byHand(pile)
                 ? intl.formatMessage(
                     {
-                      id: 'loans.handOver.notProposedExpired',
+                      id: 'loans.handOver.expiresBeforeDue',
                       defaultMessage:
-                        'Not proposed: {lot} has expired. Choose it by hand to send it, for repair or to be checked.',
-                    },
-                    { lot: <Reference>{pile.lotCode}</Reference> },
-                  )
-                : intl.formatMessage(
-                    {
-                      id: 'loans.handOver.notProposed',
-                      defaultMessage:
-                        'Not proposed: {lot} expires {date}, before it is due back on {due}.',
+                        '{lot} expires on {date}, before it is due back on {due}. It can still go.',
                     },
                     {
                       lot: <Reference>{pile.lotCode}</Reference>,
                       date: formatDay(pile.expiresAt ?? ''),
                       due: formatDay(due),
                     },
-                  )}
+                  )
+                : pile.expired
+                  ? intl.formatMessage(
+                      {
+                        id: 'loans.handOver.notProposedExpired',
+                        defaultMessage:
+                          'Not proposed: {lot} has expired. Choose it by hand to send it, for repair or to be checked.',
+                      },
+                      { lot: <Reference>{pile.lotCode}</Reference> },
+                    )
+                  : intl.formatMessage(
+                      {
+                        id: 'loans.handOver.notProposed',
+                        defaultMessage:
+                          'Not proposed: {lot} expires {date}, before it is due back on {due}.',
+                      },
+                      {
+                        lot: <Reference>{pile.lotCode}</Reference>,
+                        date: formatDay(pile.expiresAt ?? ''),
+                        due: formatDay(due),
+                      },
+                    )}
         </Alert>
       ))}
     </Stack>

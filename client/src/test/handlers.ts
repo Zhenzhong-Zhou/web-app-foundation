@@ -143,6 +143,10 @@ export const handlers = [
   http.get(`${BASE}/lent-records/items-on-hand`, () =>
     HttpResponse.json({ items: [] }),
   ),
+  // Lent and borrowed's tab counts (#873's 17): none open in any.
+  http.get(`${BASE}/lent-records/tab-counts`, () =>
+    HttpResponse.json({ lent: 0, consignment: 0, borrowed: 0 }),
+  ),
   // The items Add reorder point's picker marks (#538): none.
   http.get(`${BASE}/stock/reorder-points/items`, () =>
     HttpResponse.json({ variantIds: [] }),

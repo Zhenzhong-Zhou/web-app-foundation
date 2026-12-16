@@ -769,6 +769,51 @@ describe('LookupBox', () => {
     expect(screen.getByTestId('where').textContent).toBe('/lent-records/lr-1');
   });
 
+  it('words a consignment record by its kind, On consignment, a Show all for each kind found, each opening its own tab (ADR-099, amended, R9)', async () => {
+    server.use(
+      http.get('/api/v1/lookup', () =>
+        HttpResponse.json({
+          groups: [
+            {
+              kind: 'lentRecord',
+              results: [
+                found('CSG-000003', {
+                  id: 'csg-3',
+                  detail: 'Harbour Health',
+                  status: 'lent',
+                  lentKind: 'consignment',
+                  expiry: null,
+                }),
+                found('LN-000003', {
+                  id: 'lr-3',
+                  detail: 'Acme Retail',
+                  status: 'lent',
+                  lentKind: 'loan',
+                  expiry: null,
+                }),
+              ],
+            },
+          ],
+        } satisfies LookupResponse),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBox();
+
+    await user.type(await openLookup(user), '000003');
+    expect(
+      await screen.findByText('Harbour Health · On consignment'),
+    ).toBeTruthy();
+    expect(screen.getByText('Acme Retail · Lent')).toBeTruthy();
+    expect(screen.getByText('Show all in Lent and borrowed')).toBeTruthy();
+    await user.click(
+      screen.getByText('Show all in Lent and borrowed · On consignment'),
+    );
+    expect(screen.getByTestId('where').textContent).toBe(
+      '/lent-records?tab=consignment&search=000003',
+    );
+  });
+
   it('says when nothing is found', async () => {
     server.use(
       http.get('/api/v1/lookup', () => HttpResponse.json({ groups: [] })),

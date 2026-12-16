@@ -7638,6 +7638,60 @@ sold, numbered by a series of their own.
   the store, each value once, every date like 2026-12-05. In Français:
   Marchandises en consignation, Expéditeur, Prochain relevé prévu, En
   date du, Remis, Vendu, Encore chez vous, Confirmé par le magasin.
+- **MC-4703** *(ADR-099 amended, R9, CE12; #873's 17; CS11a)* On
+  consignment, the third tab of Lent and borrowed, and Consign…. As the
+  demo Owner, open Lent and borrowed: three tabs, Lent, Borrowed and On
+  consignment, each with its number of open records in grey beside it;
+  a screen reader reads "On consignment, 2 open". With no consignment
+  record, On consignment says "Goods at a store stay yours until the
+  store reports them sold. Start with Consign…." with Consign…. Press
+  it: the dialog Consign opens on Held by, with no Our own people, no
+  Why and no Raise and hand over now; the day reads Next report due.
+  Press Raise with nothing chosen: Held by and Next report due each say
+  what is missing, nothing saved. Raise one for a store: its page opens
+  at its title, "Raised CSG-… Nothing has moved yet.". Back on the tab,
+  its number has grown by one with no reload; the row reads its number,
+  Held by, Sent on —, Sent "12 each to hand over", Sold, Back and Still
+  with them —, its Next report due and To hand over. Hand it over and
+  come back: Sent on is today, Sent the figure, Still with them the
+  same, the status On consignment. Press Sent on: the longest at a store
+  first, the address keeping sort=sentOn; again, the latest first. Late
+  and Due within 7 days each count their records. Export downloads
+  consignment-records.csv. At 390 px each record is a card: its number
+  and store, its status, Sent on, Still with them and Next report due.
+  A role without stock.move sees no Consign…, and the empty tab says
+  whom to ask. In 中文 the tab reads 寄售, the status 寄售中, the
+  columns 交出日, 交出, 已售出, 已取回, 仍在对方处, 下次对账日; in
+  Français, En consignation, Remis le, Remis, Vendu, Repris, Prochain
+  relevé prévu.
+- **MC-4704** *(ADR-099 amended, R3, R9; CS3a, CS9a)* A consignment
+  record's page. As the demo Owner, open a consignment record handed
+  over to a store that asks a minimum of days left: its header reads
+  On consignment, and late, how many days; Next report due in place of
+  Expected back, and no Why; the trail Lent and borrowed opens On
+  consignment. Each lot reads Sent, Sold, Back, Closed and Still with
+  them; a lot with fewer days left than the store asks reads "Fewer than
+  60 days left", never "Expires before it is due back". Hand over… on
+  one to hand over: under Take from, "The store needs 60 days left: a
+  lot with fewer is not taken unless you choose it."; Choose the lots by
+  hand and type a figure on such a lot: "… has fewer than 60 days left,
+  which the store needs. Hand it over only if the store agrees.". After
+  a report, Sales reported lists it, the newest first: its sale a link,
+  the store's report number, Sold through, the quantity with its unit
+  and the invoice, Draft a link; History reads "Reported sold 3 each,
+  SO-… · name". Void that sale's shipment and come back: the report is
+  greyed with "· undone", its line in History too, and a line "Report
+  sold undone, SO-…: “why” · name". Under More, Undo hand-over is greyed,
+  "Not once goods are sold". At 390 px each sale is a card. In 中文:
+  登记过的销售, 对方销售清单编号, 销售截至日, 已撤回登记售出; in
+  Français: Ventes déclarées, No de relevé du magasin, Vendu jusqu’au.
+- **MC-4705** *(ADR-099 amended, R9)* The top bar's search finds a
+  consignment record. Type a CSG- number: its row reads the store and
+  On consignment, and Show all in Lent and borrowed · On consignment
+  opens that tab with the search kept. Type a number both a loan and a
+  consignment record share part of, such as 000003: each row says its
+  own status, and each kind has its own Show all, the loan's opening
+  Lent.
 
 ## Regressions
 
@@ -11102,3 +11156,6 @@ first.
   added, Numbering's series for consignment records.
 - 2026-12-15: ADR-099 amended, Goods on consignment, a consignment
   record's paper and the store's statement: MC-4702 added.
+- 2026-12-15: ADR-099 amended, On consignment's tab with each tab's
+  count, Consign…, a consignment record's page and the lookup's row:
+  MC-4703 to MC-4705 added.

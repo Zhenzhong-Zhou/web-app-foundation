@@ -1247,3 +1247,57 @@ describe('HandOverDialog, one site a hand-over (review 38, K30)', () => {
     );
   });
 });
+
+describe('HandOverDialog for a consignment record (ADR-099, amended, R3; CS3a)', () => {
+  /** A store that asks 60 days left; VC-0301 has fewer. */
+  const CONSIGNED = {
+    ...RECORD,
+    number: 'CSG-000003',
+    kind: 'consignment',
+    minDaysLeft: 60,
+  } as LentRecordDetail;
+
+  it('says under Take from what the store needs, never “due back”, and the line short in its days (words.md’s ⑤)', async () => {
+    const sent: unknown[] = [];
+    renderDialog(SHORT, sent, AT_MAIN, CONSIGNED);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(
+        'The store needs 60 days left: a lot with fewer is not taken unless you choose it.',
+      ),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent(
+      'Only 5 of 12 have the 60 days left the store needs. Choose the other 7 by hand.',
+    );
+    expect(dialog).toHaveTextContent(
+      'Earliest expiry first. An expired lot is never proposed.',
+    );
+    expect(dialog).not.toHaveTextContent(/due back/);
+    expect(within(dialog).queryByText(/^Not proposed: /)).toBeNull();
+  });
+
+  it('says a lot chosen by hand with too few days left in Ship’s words for the store (words.md’s ④)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    renderDialog(SHORT, sent, AT_MAIN, CONSIGNED);
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Choose the lots by hand',
+      }),
+    );
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Take VC-0301 from Main Site › Shelf 1-A',
+      }),
+      '7',
+    );
+    expect(
+      within(dialog).getByText(/has fewer than 60 days left/),
+    ).toHaveTextContent(
+      'VC-0301 has fewer than 60 days left, which the store needs. Hand it over only if the store agrees.',
+    );
+  });
+});

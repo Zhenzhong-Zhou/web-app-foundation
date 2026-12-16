@@ -24,6 +24,7 @@ import type {
   LentRecordDetail,
   LentRecordEnvelope,
   LentRecordLine,
+  LentRecordSale,
   LentRecordTakeBack,
 } from '../api/types.gen';
 import { HistoryButton } from '../audit/history-button';
@@ -39,6 +40,7 @@ import { Reference } from '../components/reference';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
 import { LoadFailure } from '../errors/load-failure';
+import { invoiceStatus } from '../invoices/invoice-status';
 import { NAV_LABELS } from '../layout/navigation';
 import { isZero } from '../lib/decimal';
 import { displayQuantity, formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
@@ -48,6 +50,7 @@ import { organizationDayOf } from '../lib/time-zone';
 import { useDelayedFlag } from '../lib/use-delayed-flag';
 import { useFocusEach, useFocusWhen } from '../lib/use-focus-when';
 import { useResource } from '../lib/use-resource';
+import { displayWithUnit } from '../products/units';
 import { isMore } from '../supplier-returns/raise-body';
 import { COLOR_OF_TONE, STATUS_TONES } from '../theme/status';
 import { CloseDialog } from './close-dialog';
@@ -71,6 +74,8 @@ const LINE_WORDS = defineMessages({
   quantity: { id: 'inventory.quantity', defaultMessage: 'Quantity' },
   freeNow: { id: 'loans.freeNow', defaultMessage: 'Free now' },
   lent: { id: 'loans.col.lent', defaultMessage: 'Lent' },
+  sent: { id: 'loans.col.sent', defaultMessage: 'Sent' },
+  sold: { id: 'loans.col.sold', defaultMessage: 'Sold' },
   back: { id: 'loans.col.back', defaultMessage: 'Back' },
   closed: { id: 'loans.col.closed', defaultMessage: 'Closed' },
   still: { id: 'loans.stillWithThem', defaultMessage: 'Still with them' },
@@ -196,11 +201,17 @@ export function LentRecordPage() {
   // The hand-over undone that brought it back, the last first (S41a).
   const lastUndone = record.undoneHandOvers[0];
   const lent = record.status === 'lent';
+  const consignment = record.kind === 'consignment';
+  // Its own tab of the list (ADR-099, amended, R9).
+  const listPath = consignment
+    ? '/lent-records?tab=consignment'
+    : '/lent-records';
   const canMove = can('stock.move');
   const canAdjust = can('stock.adjust');
   const partlyBack =
     record.status === 'lent' && record.lines.some((line) => !isZero(line.back));
   const anyClosed = record.lines.some((line) => !isZero(line.closed));
+  const anySold = record.lines.some((line) => !isZero(line.sold));
   const lastTakeBack = record.takeBacks[0] ?? null;
   const lastClose = record.closes[0] ?? null;
   const holder = holderName(record, intl);
@@ -267,16 +278,19 @@ export function LentRecordPage() {
           {
             label: intl.formatMessage(UNDO.handOver),
             onSelect: () => setActing('undoHandOver'),
-            // Greyed with its reason, as the board draws it (R3, F62).
+            // Greyed with its reason, as the board draws it (R3, F62);
+            // a consignment record's once anything is sold too (R9).
             unavailable:
-              partlyBack || anyClosed
+              partlyBack || anyClosed || anySold
                 ? intl.formatMessage(
                     {
                       id: 'loans.undoHandOver.unavailable',
                       defaultMessage:
-                        '{back, select, yes {Not once goods are back} other {Not once goods are closed}}',
+                        '{why, select, sold {Not once goods are sold} back {Not once goods are back} other {Not once goods are closed}}',
                     },
-                    { back: partlyBack ? 'yes' : 'no' },
+                    {
+                      why: anySold ? 'sold' : partlyBack ? 'back' : 'closed',
+                    },
                   )
                 : undefined,
           },
@@ -287,12 +301,12 @@ export function LentRecordPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        crumbs={[{ label: listLabel, to: '/lent-records' }]}
+        crumbs={[{ label: listLabel, to: listPath }]}
         title={record.number}
         headingRef={title}
         status={[
           {
-            label: lentStatusWord(record.status, partlyBack),
+            label: lentStatusWord(record.status, partlyBack, record.kind),
             color: COLOR_OF_TONE[STATUS_TONES.lentRecord[record.status]],
           },
           ...lateStatus(record.daysLate, intl),
@@ -380,6 +394,8 @@ export function LentRecordPage() {
       />
 
       <Lines record={record} />
+
+      {consignment && <SalesReported record={record} />}
 
       <History record={record} />
 
@@ -677,10 +693,17 @@ function Fields({
         />
       )}
       <LabelledValue
-        label={intl.formatMessage({
-          id: 'loans.expectedBack',
-          defaultMessage: 'Expected back',
-        })}
+        label={
+          record.kind === 'consignment'
+            ? intl.formatMessage({
+                id: 'loans.nextReportDue',
+                defaultMessage: 'Next report due',
+              })
+            : intl.formatMessage({
+                id: 'loans.expectedBack',
+                defaultMessage: 'Expected back',
+              })
+        }
         value={
           <>
             {formatDay(record.expectedBack)}
@@ -751,10 +774,17 @@ function Fields({
       {/* Only to a reader with costs.view, while Lent (R14, E9). */}
       {record.valueLent && (
         <LabelledValue
-          label={intl.formatMessage({
-            id: 'loans.valueLent',
-            defaultMessage: 'Value lent, at cost',
-          })}
+          label={
+            record.kind === 'consignment'
+              ? intl.formatMessage({
+                  id: 'loans.valueOnConsignment',
+                  defaultMessage: 'Value on consignment, at cost',
+                })
+              : intl.formatMessage({
+                  id: 'loans.valueLent',
+                  defaultMessage: 'Value lent, at cost',
+                })
+          }
           value={<ValueLentAmount value={record.valueLent} />}
         />
       )}
@@ -781,6 +811,8 @@ function Lines({ record }: { record: LentRecordDetail }) {
   const intl = useIntl();
   const toHandOver = record.status === 'to_hand_over';
   const cancelled = record.status === 'cancelled';
+  // A consignment record's lots read Sent and Sold (the board's ②).
+  const consignment = record.kind === 'consignment';
 
   const label = (id: keyof typeof LINE_WORDS) =>
     intl.formatMessage(LINE_WORDS[id]);
@@ -841,11 +873,11 @@ function Lines({ record }: { record: LentRecordDetail }) {
                     })}
                   </TableCell>
                   <TableCell align="right">
-                    {intl.formatMessage({
-                      id: 'loans.col.lent',
-                      defaultMessage: 'Lent',
-                    })}
+                    {label(consignment ? 'sent' : 'lent')}
                   </TableCell>
+                  {consignment && (
+                    <TableCell align="right">{label('sold')}</TableCell>
+                  )}
                   <TableCell align="right">
                     {intl.formatMessage({
                       id: 'loans.col.back',
@@ -892,11 +924,16 @@ function Lines({ record }: { record: LentRecordDetail }) {
                       {index === 0 && <ItemCell line={line} />}
                     </TableCell>
                     <TableCell>
-                      <LotCell lot={lot} />
+                      <LotCell lot={lot} record={record} />
                     </TableCell>
                     <TableCell align="right">
                       {displayQuantity(lot.quantity)}
                     </TableCell>
+                    {consignment && (
+                      <TableCell align="right">
+                        {displayQuantity(lot.sold)}
+                      </TableCell>
+                    )}
                     <TableCell align="right">
                       {displayQuantity(lot.back)}
                     </TableCell>
@@ -950,10 +987,15 @@ function Lines({ record }: { record: LentRecordDetail }) {
               ) : (
                 line.lots.map((lot) => (
                   <Stack key={lot.lotId ?? ''} spacing={1}>
-                    <LotCell lot={lot} />
-                    <CardLine label={label('lent')}>
+                    <LotCell lot={lot} record={record} />
+                    <CardLine label={label(consignment ? 'sent' : 'lent')}>
                       {displayQuantity(lot.quantity)}
                     </CardLine>
+                    {consignment && (
+                      <CardLine label={label('sold')}>
+                        {displayQuantity(lot.sold)}
+                      </CardLine>
+                    )}
                     <CardLine label={label('back')}>
                       {displayQuantity(lot.back)}
                     </CardLine>
@@ -976,9 +1018,20 @@ function Lines({ record }: { record: LentRecordDetail }) {
   return <TableOrCards loading={false} table={table} cards={cards} />;
 }
 
-/** A lot of a line: its link, its expiry, and whether it outlasts the day. */
-function LotCell({ lot }: { lot: LentRecordLine['lots'][number] }) {
+/**
+ * A lot of a line: its link, its expiry, and whether it outlasts the day;
+ * a consignment record's, whether it has the days left the store needs,
+ * in Ship's own words (CS3a).
+ */
+function LotCell({
+  lot,
+  record,
+}: {
+  lot: LentRecordLine['lots'][number];
+  record: LentRecordDetail;
+}) {
   const intl = useIntl();
+  const minDays = record.kind === 'consignment' ? record.minDaysLeft : null;
   return lot.lotId && lot.lotCode ? (
     <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
       <LotLink id={lot.lotId} code={lot.lotCode} />
@@ -986,15 +1039,32 @@ function LotCell({ lot }: { lot: LentRecordLine['lots'][number] }) {
         expiresAt={lot.expiresAt}
         expiry={lot.expiresAt ? 'date' : null}
       />
-      {lot.expiresBeforeDue && (
-        <StatusChip
-          tone="warning"
-          label={intl.formatMessage({
-            id: 'loans.expiresBeforeDue',
-            defaultMessage: 'Expires before it is due back',
-          })}
-        />
-      )}
+      {/* An expired lot's own chip says so; a consignment record's is
+          flagged only by the store's minimum (CS3a). */}
+      {lot.expiresBeforeDue &&
+        !(
+          record.kind === 'consignment' &&
+          (lot.expired || minDays === null)
+        ) && (
+          <StatusChip
+            tone="warning"
+            label={
+              record.kind === 'consignment'
+                ? intl.formatMessage(
+                    {
+                      id: 'orders.ship.fewerDaysLeft',
+                      defaultMessage:
+                        'Fewer than {days, plural, one {# day} other {# days}} left',
+                    },
+                    { days: minDays ?? 0 },
+                  )
+                : intl.formatMessage({
+                    id: 'loans.expiresBeforeDue',
+                    defaultMessage: 'Expires before it is due back',
+                  })
+            }
+          />
+        )}
     </Stack>
   ) : (
     intl.formatMessage({
@@ -1253,6 +1323,44 @@ function History({ record }: { record: LentRecordDetail }) {
       },
     ),
   );
+  // Each report of a consignment record, and its undo where its
+  // shipment was voided, the sale a link (CS9a; words.md's ⑦).
+  record.sales.forEach((sale) => {
+    const link = <SaleLink sale={sale} />;
+    entries.push({
+      key: `sale-${sale.orderId}`,
+      at: sale.reportedAt,
+      text: intl.formatMessage(
+        {
+          id: 'loans.history.reportedSold',
+          defaultMessage: 'Reported sold {quantity}, {sale} · {name}',
+        },
+        {
+          quantity: saleQuantity(sale, intl),
+          sale: link,
+          name: sale.reportedByName,
+        },
+      ),
+      undone: !!sale.voidedAt,
+    });
+    if (sale.voidedAt) {
+      entries.push({
+        key: `sale-undone-${sale.orderId}`,
+        at: sale.voidedAt,
+        text: intl.formatMessage(
+          {
+            id: 'loans.history.reportUndone',
+            defaultMessage: 'Report sold undone, {sale}: “{reason}” · {name}',
+          },
+          {
+            sale: link,
+            reason: sale.voidReason ?? NO_VALUE,
+            name: sale.voidedByName ?? NO_VALUE,
+          },
+        ),
+      });
+    }
+  });
   if (record.cancelledAt) {
     entries.push({
       key: 'cancelled',
@@ -1275,6 +1383,201 @@ function History({ record }: { record: LentRecordDetail }) {
           <HistoryLine key={entry.key} entry={entry} />
         ))}
       </Stack>
+    </Stack>
+  );
+}
+
+/** A reported sale's figures, each unit's own: "6 each and 2 kg". */
+function saleQuantity(sale: LentRecordSale, intl: IntlShape): string {
+  return intl.formatList(
+    sale.quantities.map((each) =>
+      displayWithUnit(each.quantity, each.unitOfMeasure, intl),
+    ),
+  );
+}
+
+/** A reported sale's number, a link to the sale for whoever may see orders. */
+function SaleLink({ sale }: { sale: LentRecordSale }) {
+  const can = useCan();
+  const number = <Reference>{sale.orderNumber}</Reference>;
+  return can('orders.view') ? (
+    <Link component={RouterLink} to={`/orders/${sale.orderId}`}>
+      {number}
+    </Link>
+  ) : (
+    number
+  );
+}
+
+/** A reported sale's invoice: its number and status, or still to make. */
+function SaleInvoice({ sale }: { sale: LentRecordSale }) {
+  const intl = useIntl();
+  const can = useCan();
+  const { invoice } = sale;
+  if (!invoice) {
+    return sale.voidedAt
+      ? NO_VALUE
+      : intl.formatMessage({
+          id: 'loans.sales.noInvoice',
+          defaultMessage: 'Still to make',
+        });
+  }
+  const status = invoiceStatus(invoice.status);
+  const name = invoice.number ? (
+    <Reference>{invoice.number}</Reference>
+  ) : (
+    status.label
+  );
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      {can('invoices.view') ? (
+        <Link component={RouterLink} to={`/invoices/${invoice.id}`}>
+          {name}
+        </Link>
+      ) : (
+        <span>{name}</span>
+      )}
+      {invoice.number && (
+        <StatusChip
+          tone={STATUS_TONES.invoice[invoice.status]}
+          label={status.label}
+        />
+      )}
+    </Stack>
+  );
+}
+
+/** The sales reported's words, heads in the table and labels on a card. */
+const SALE_WORDS = defineMessages({
+  sale: { id: 'loans.sales.sale', defaultMessage: 'Sale' },
+  reportNumber: {
+    id: 'loans.sales.reportNumber',
+    defaultMessage: 'Store’s report no.',
+  },
+  soldThrough: {
+    id: 'loans.sales.soldThrough',
+    defaultMessage: 'Sold through',
+  },
+  quantity: { id: 'inventory.quantity', defaultMessage: 'Quantity' },
+  invoice: { id: 'loans.sales.invoice', defaultMessage: 'Invoice' },
+});
+
+/**
+ * A consignment record's Sales reported (ADR-099, amended, R9; board 2's
+ * ②): each report, the newest first, with its sale, the store's report
+ * number, the day sold through, how many and its invoice. A report whose
+ * shipment was voided stays, greyed and marked undone, as History marks
+ * an undone take-back (S29a, CS9a). Nothing while none is reported.
+ */
+function SalesReported({ record }: { record: LentRecordDetail }) {
+  const intl = useIntl();
+  if (!record.sales.length) return null;
+  const word = (id: keyof typeof SALE_WORDS) =>
+    intl.formatMessage(SALE_WORDS[id]);
+  const named = intl.formatMessage({
+    id: 'loans.sales.title',
+    defaultMessage: 'Sales reported',
+  });
+  const undone = (sale: LentRecordSale) =>
+    sale.voidedAt && (
+      <>
+        {' '}
+        {intl.formatMessage({
+          id: 'loans.history.undoneMark',
+          defaultMessage: '· undone',
+        })}
+      </>
+    );
+  const grey = (sale: LentRecordSale) =>
+    sale.voidedAt ? { color: 'text.secondary' } : undefined;
+
+  const table = (
+    <Paper variant="outlined">
+      <TableContainer>
+        <Table size="small" aria-labelledby="lent-sales">
+          <TableHead>
+            <TableRow>
+              <TableCell>{word('sale')}</TableCell>
+              <TableCell>{word('reportNumber')}</TableCell>
+              <TableCell>{word('soldThrough')}</TableCell>
+              <TableCell align="right">{word('quantity')}</TableCell>
+              <TableCell>{word('invoice')}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {record.sales.map((sale) => (
+              <TableRow key={sale.orderId}>
+                <TableCell sx={grey(sale)}>
+                  <SaleLink sale={sale} />
+                  {undone(sale)}
+                </TableCell>
+                <TableCell sx={grey(sale)}>
+                  {sale.reportNumber ? (
+                    <Reference>{sale.reportNumber}</Reference>
+                  ) : (
+                    NO_VALUE
+                  )}
+                </TableCell>
+                <TableCell sx={grey(sale)}>
+                  {formatDay(sale.soldThrough)}
+                </TableCell>
+                <TableCell align="right" sx={grey(sale)}>
+                  {saleQuantity(sale, intl)}
+                </TableCell>
+                <TableCell>
+                  <SaleInvoice sale={sale} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Paper>
+  );
+
+  const cards = (
+    <Paper variant="outlined">
+      <Stack component="ul" aria-labelledby="lent-sales" sx={{ m: 0, p: 0 }}>
+        {record.sales.map((sale) => (
+          <Box
+            component="li"
+            key={sale.orderId}
+            sx={{
+              listStyle: 'none',
+              p: 2,
+              '& + &': { borderTop: 1, borderColor: 'divider' },
+            }}
+          >
+            <Stack spacing={1}>
+              <Typography sx={grey(sale)}>
+                <SaleLink sale={sale} />
+                {undone(sale)}
+              </Typography>
+              <CardLine label={word('reportNumber')}>
+                {sale.reportNumber ?? NO_VALUE}
+              </CardLine>
+              <CardLine label={word('soldThrough')}>
+                {formatDay(sale.soldThrough)}
+              </CardLine>
+              <CardLine label={word('quantity')}>
+                {saleQuantity(sale, intl)}
+              </CardLine>
+              <CardLine label={word('invoice')}>
+                <SaleInvoice sale={sale} />
+              </CardLine>
+            </Stack>
+          </Box>
+        ))}
+      </Stack>
+    </Paper>
+  );
+
+  return (
+    <Stack spacing={1} component="section" aria-labelledby="lent-sales">
+      <Typography id="lent-sales" variant="h6" component="h2">
+        {named}
+      </Typography>
+      <TableOrCards loading={false} table={table} cards={cards} />
     </Stack>
   );
 }

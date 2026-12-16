@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 
 import type { LentRecordValue } from '../api/types.gen';
 import { StatusChip } from '../components/status-chip';
+import type { LentRecordKind } from '../lib/api-names';
 import { formatMoney } from '../lib/format';
 
 /**
@@ -36,14 +37,30 @@ export function ValueLentAmount({ value }: { value: LentRecordValue }) {
  * of every record the filters keep, at cost, saying so, since the rows
  * shown may be a page of them.
  */
-export function ValueLentTotal({ value }: { value: LentRecordValue }) {
+export function ValueLentTotal({
+  value,
+  kind = 'loan',
+}: {
+  value: LentRecordValue;
+  /** On consignment's says so, in words.md's name for it. */
+  kind?: LentRecordKind;
+}) {
+  const amount = <ValueLentAmount value={value} />;
   return (
     <Typography variant="body2" component="div">
-      <FormattedMessage
-        id="loans.valueLent.total"
-        defaultMessage="Value lent, at cost, of what is still with them on every record listed: {amount}"
-        values={{ amount: <ValueLentAmount value={value} /> }}
-      />
+      {kind === 'consignment' ? (
+        <FormattedMessage
+          id="loans.valueOnConsignment.total"
+          defaultMessage="Value on consignment, at cost, of what is still with the stores on every record listed: {amount}"
+          values={{ amount }}
+        />
+      ) : (
+        <FormattedMessage
+          id="loans.valueLent.total"
+          defaultMessage="Value lent, at cost, of what is still with them on every record listed: {amount}"
+          values={{ amount }}
+        />
+      )}
     </Typography>
   );
 }

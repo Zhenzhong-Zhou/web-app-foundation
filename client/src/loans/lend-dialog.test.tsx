@@ -47,13 +47,15 @@ beforeEach(() => {
   );
 });
 
-function renderDialog(item?: LentItem) {
+function renderDialog(item?: LentItem, kind?: 'consignment') {
   return renderWithAuth(
     <MemoryRouter initialEntries={['/lent-records']}>
       <Routes>
         <Route
           path="/lent-records"
-          element={<LendDialog item={item} onClose={() => undefined} />}
+          element={
+            <LendDialog item={item} kind={kind} onClose={() => undefined} />
+          }
         />
         <Route path="/lent-records/:id" element={<p>The record</p>} />
       </Routes>
@@ -768,6 +770,51 @@ describe('LendDialog', () => {
         lines: [{ variantId: 'variant-plain', quantity: '2' }],
         fromLocationId: 'location-a',
         receivedBy: 'Li Wei',
+      },
+    ]);
+  });
+});
+
+describe('LendDialog as Consign… (ADR-099, amended, R2, R9)', () => {
+  it('raises a consignment record: Held by a partner and first, no why, the day worded Next report due, no Raise and hand over now', async () => {
+    const user = userEvent.setup();
+    renderDialog({ variantId: 'variant-plain', sku: 'PLAIN-1' }, 'consignment');
+
+    expect(screen.getByRole('heading', { name: 'Consign' })).toBeVisible();
+    const holder = screen.getByRole('combobox', { name: 'Held by' });
+    expect(holder).toHaveFocus();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Why' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Raise and hand over now' }),
+    ).not.toBeInTheDocument();
+
+    // Each refused at its field, nothing sent: no store, no day.
+    await user.type(screen.getByRole('textbox', { name: 'Quantity' }), '5');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+    expect(holder).toHaveFocus();
+    expect(holder).toHaveAccessibleDescription('Choose who holds the goods.');
+    expect(
+      screen.getByLabelText(/^Next report due/),
+    ).toHaveAccessibleDescription(
+      'Choose the day the store’s next report is due.',
+    );
+    expect(sent).toEqual([]);
+
+    await user.click(holder);
+    await user.click(await screen.findByRole('option', { name: /Acme/ }));
+    await user.type(screen.getByLabelText(/^Next report due/), '2099-12-19');
+    await user.click(screen.getByRole('button', { name: 'Raise' }));
+
+    expect(await screen.findByText('The record')).toBeVisible();
+    expect(sent).toEqual([
+      {
+        partnerId: 'acme',
+        kind: 'consignment',
+        expectedBack: '2099-12-19',
+        lines: [{ variantId: 'variant-plain', quantity: '5' }],
       },
     ]);
   });

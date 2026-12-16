@@ -18,6 +18,7 @@ import { WhomToAskRead } from '../account/whom-to-ask';
 import type {
   LentRecordCounts,
   LentRecordPage,
+  LentRecordQuantity,
   LentRecordSummary,
 } from '../api/types.gen';
 import { useCan } from '../auth/permissions';
@@ -35,12 +36,14 @@ import { PlaceholderRows } from '../components/placeholder-rows';
 import { QuickAndDaysFilters } from '../components/quick-and-days-filters';
 import { Reference } from '../components/reference';
 import { ShowingLine } from '../components/showing-line';
+import { SortHeader } from '../components/sort-header';
 import { StatusChip } from '../components/status-chip';
 import { TableOrCards } from '../components/table-or-cards';
 import { RevisionRefusalPage } from '../errors/revision-refusal-page';
 import { rangeWords } from '../inventory/when-words';
 import { NAV_LABELS } from '../layout/navigation';
 import { withQuery } from '../lib/api';
+import type { LentRecordKind } from '../lib/api-names';
 import { formatDay, NO_VALUE, SEPARATOR } from '../lib/format';
 import { openDialog } from '../lib/open-dialog';
 import { useKeysetList } from '../lib/use-keyset-list';
@@ -53,6 +56,7 @@ import {
   useListFilters,
 } from '../lib/use-list-filters';
 import { useListSearch } from '../lib/use-list-search';
+import { useListSort } from '../lib/use-list-sort';
 import { type RowReturn, useRowReturn } from '../lib/use-row-return';
 import { displayWithUnit } from '../products/units';
 import { STATUS_TONES } from '../theme/status';
@@ -61,7 +65,12 @@ import { LendDialog } from './lend-dialog';
 import { usePartnerName } from './partner-filter';
 import { FINGERTIP_LINK, TOUCH_LABELS } from './touch';
 import { ValueLentTotal } from './value-lent';
-import { lendWord, lentPurposeWord, lentStatusWord } from './words';
+import {
+  consignWord,
+  lendWord,
+  lentPurposeWord,
+  lentStatusWord,
+} from './words';
 
 const PAGE_SIZE = 25;
 
@@ -120,6 +129,19 @@ const NO_LEND = defineMessages({
   },
 });
 
+/** Where Consign… would be, to a role without stock.move (#851). */
+const NO_CONSIGN = defineMessages({
+  ask: {
+    id: 'loans.noConsignList.ask',
+    defaultMessage:
+      'Your role does not include consigning goods. To do more, ask {names}.',
+  },
+  none: {
+    id: 'loans.noConsignList.none',
+    defaultMessage: 'Your role does not include consigning goods.',
+  },
+});
+
 /** The server's two filters for one quick filter: the day's, or a status. */
 function queryOf(filter: LentFilter) {
   if (filter === 'late' || filter === 'soon') return { due: filter };
@@ -135,15 +157,34 @@ function queryOf(filter: LentFilter) {
  * how many it shows. Cards below 600 px, the filters behind one button
  * there (#481).
  *
+ * With `kind` consignment, On consignment (ADR-099, amended, R9; board
+ * 2's ①): the same list of that kind alone, by the day sent either way
+ * (CE12), with Sent on, Sent, Sold, Back and Still with them, the next
+ * report due, its own words, and Consign… in place of Lend….
+ *
  * Parallel to BorrowedTab, about 250 lines, kept so (review 52): their columns,
  * filters, words and permissions differ, so one tab would take each side's as
  * options. Extracted with the loans' other copies, filed for branch 4.
  */
-export function LentTab({ tabs }: { tabs: ReactNode }) {
+export function LentTab({
+  tabs,
+  kind = 'loan',
+}: {
+  tabs: ReactNode;
+  /**
+   * The tab's kind (ADR-099, amended, R9): Lent, loans alone, or On
+   * consignment, with its own columns, words and Consign….
+   */
+  kind?: LentRecordKind;
+}) {
   const intl = useIntl();
   const { key: entry } = useLocation();
   const canLend = useCan()('stock.move');
   const [lending, setLending] = useState(false);
+  const consignment = kind === 'consignment';
+  // On consignment sorts by the day sent either way (CE12); Lent keeps
+  // the longest late first.
+  const { sort, header } = useListSort(['sentOn']);
 
   const [filters, setFilters] = useListFilters(ADDRESS_FILTERS);
   const writeAddress = useAddressWrite();
@@ -153,14 +194,21 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
   const { partnerId } = filters;
 
   const query = {
+    ...(consignment && { kind }),
     ...queryOf(filter),
     from: filters.from,
     to: filters.to,
     partnerId: partnerId || undefined,
     search: search || undefined,
   };
+  const sorted =
+    consignment && sort ? (sort.order === 'asc' ? 'sentOn' : '-sentOn') : '';
   const list = useKeysetList<LentRecordSummary, LentRecordPage>(
-    withQuery('/lent-records', { limit: String(PAGE_SIZE), ...query }),
+    withQuery('/lent-records', {
+      limit: String(PAGE_SIZE),
+      ...query,
+      sort: sorted || undefined,
+    }),
     // The rows shown kept for Back, which reads them again (#473).
     { cursor: 'cursor', keep: entry },
   );
@@ -195,7 +243,7 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
     return <RevisionRefusalPage failure={list.refused} onRetry={list.reload} />;
   }
 
-  const label = (value: LentFilter) => lentFilterWord(value, intl);
+  const label = (value: LentFilter) => lentFilterWord(value, kind, intl);
   // Each quick filter with the records it counts (108a).
   const quick: QuickFilter[] = LENT_FILTERS.map((value) => ({
     id: value,
@@ -220,17 +268,26 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
   ].filter((name): name is string => !!name);
 
   const words = lentWords(intl);
+  const raise = consignment ? consignWord() : lendWord();
 
   return (
     <Stack spacing={3}>
       <PageHeader
         crumbs={[]}
         title={intl.formatMessage(NAV_LABELS.lentAndBorrowed)}
-        subtitle={intl.formatMessage({
-          id: 'loans.lent.intro',
-          defaultMessage:
-            'Goods of yours with another party for a while, to try, for a show or for repair, and when each is due back, the longest late first.',
-        })}
+        subtitle={
+          consignment
+            ? intl.formatMessage({
+                id: 'loans.consignment.intro',
+                defaultMessage:
+                  'Goods of yours at a store until it reports them sold, and when each store’s next report is due, the longest late first.',
+              })
+            : intl.formatMessage({
+                id: 'loans.lent.intro',
+                defaultMessage:
+                  'Goods of yours with another party for a while, to try, for a show or for repair, and when each is due back, the longest late first.',
+              })
+        }
         actions={
           <>
             {/* Every row the filters keep, in the list's words (ADR-057). */}
@@ -238,7 +295,7 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
             {/* The main way in (ADR-099, D7a; the v2 board's left). */}
             {canLend && (
               <Button onClick={openDialog(() => setLending(true))}>
-                {lendWord()}
+                {raise}
               </Button>
             )}
           </>
@@ -289,49 +346,111 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
             <TableOrCards
               loading={list.loading}
               table={
-                <ListTable
-                  label={intl.formatMessage({
-                    id: 'loans.lent.label',
-                    defaultMessage: 'Lent records',
-                  })}
-                  size="small"
-                >
-                  <TableHead>
-                    <TableRow>
-                      <TableCell {...NAME_COLUMN}>{words.number}</TableCell>
-                      <TableCell>{words.heldBy}</TableCell>
-                      <TableCell>{words.why}</TableCell>
-                      <TableCell {...NUMBER_COLUMN}>{words.still}</TableCell>
-                      <TableCell>{words.expectedBack}</TableCell>
-                      <TableCell>{words.status}</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {list.loading && <PlaceholderRows columns={6} />}
-                    {rows?.map((row) => (
-                      <TableRow key={row.id} hover {...rowReturn(row.id)}>
-                        <TableCell>
-                          <NumberLink row={row} />
-                        </TableCell>
-                        <TableCell>
-                          <HeldBy row={row} />
-                        </TableCell>
-                        <TableCell>
-                          {row.purpose && lentPurposeWord(row.purpose)}
-                        </TableCell>
-                        <TableCell {...NUMBER_COLUMN}>
-                          <StillWithThem row={row} />
-                        </TableCell>
-                        <TableCell>
-                          <ExpectedBack row={row} />
-                        </TableCell>
-                        <TableCell>
-                          <LentStatus row={row} />
-                        </TableCell>
+                consignment ? (
+                  <ListTable
+                    label={intl.formatMessage({
+                      id: 'loans.consignment.label',
+                      defaultMessage: 'Consignment records',
+                    })}
+                    size="small"
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell {...NAME_COLUMN}>{words.number}</TableCell>
+                        <TableCell>{words.heldBy}</TableCell>
+                        <SortHeader
+                          atRest
+                          label={words.sentOn}
+                          {...header('sentOn')}
+                        />
+                        <TableCell {...NUMBER_COLUMN}>{words.sent}</TableCell>
+                        <TableCell {...NUMBER_COLUMN}>{words.sold}</TableCell>
+                        <TableCell {...NUMBER_COLUMN}>{words.back}</TableCell>
+                        <TableCell {...NUMBER_COLUMN}>{words.still}</TableCell>
+                        <TableCell>{words.nextReportDue}</TableCell>
+                        <TableCell>{words.status}</TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </ListTable>
+                    </TableHead>
+                    <TableBody>
+                      {list.loading && <PlaceholderRows columns={9} />}
+                      {rows?.map((row) => (
+                        <TableRow key={row.id} hover {...rowReturn(row.id)}>
+                          <TableCell>
+                            <NumberLink row={row} />
+                          </TableCell>
+                          <TableCell>
+                            <HeldBy row={row} />
+                          </TableCell>
+                          <TableCell>
+                            {row.sentOn ? formatDay(row.sentOn) : NO_VALUE}
+                          </TableCell>
+                          <TableCell {...NUMBER_COLUMN}>
+                            <Sent row={row} />
+                          </TableCell>
+                          <TableCell {...NUMBER_COLUMN}>
+                            <Figure row={row} of="sold" />
+                          </TableCell>
+                          <TableCell {...NUMBER_COLUMN}>
+                            <Figure row={row} of="back" />
+                          </TableCell>
+                          <TableCell {...NUMBER_COLUMN}>
+                            <Figure row={row} of="stillWithThem" />
+                          </TableCell>
+                          <TableCell>
+                            <ExpectedBack row={row} />
+                          </TableCell>
+                          <TableCell>
+                            <LentStatus row={row} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </ListTable>
+                ) : (
+                  <ListTable
+                    label={intl.formatMessage({
+                      id: 'loans.lent.label',
+                      defaultMessage: 'Lent records',
+                    })}
+                    size="small"
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell {...NAME_COLUMN}>{words.number}</TableCell>
+                        <TableCell>{words.heldBy}</TableCell>
+                        <TableCell>{words.why}</TableCell>
+                        <TableCell {...NUMBER_COLUMN}>{words.still}</TableCell>
+                        <TableCell>{words.expectedBack}</TableCell>
+                        <TableCell>{words.status}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {list.loading && <PlaceholderRows columns={6} />}
+                      {rows?.map((row) => (
+                        <TableRow key={row.id} hover {...rowReturn(row.id)}>
+                          <TableCell>
+                            <NumberLink row={row} />
+                          </TableCell>
+                          <TableCell>
+                            <HeldBy row={row} />
+                          </TableCell>
+                          <TableCell>
+                            {row.purpose && lentPurposeWord(row.purpose)}
+                          </TableCell>
+                          <TableCell {...NUMBER_COLUMN}>
+                            <StillWithThem row={row} />
+                          </TableCell>
+                          <TableCell>
+                            <ExpectedBack row={row} />
+                          </TableCell>
+                          <TableCell>
+                            <LentStatus row={row} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </ListTable>
+                )
               }
               cards={
                 <Stack component="ul" sx={{ m: 0, p: 0 }}>
@@ -359,23 +478,50 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
                 </Button>
               }
             >
-              {intl.formatMessage(
-                {
-                  id: 'loans.lent.noneMatch',
-                  defaultMessage: 'No lent records match: {filters}.',
-                },
-                { filters: intl.formatList(filtersOn) },
-              )}
+              {consignment
+                ? intl.formatMessage(
+                    {
+                      id: 'loans.consignment.noneMatch',
+                      defaultMessage:
+                        'No consignment records match: {filters}.',
+                    },
+                    { filters: intl.formatList(filtersOn) },
+                  )
+                : intl.formatMessage(
+                    {
+                      id: 'loans.lent.noneMatch',
+                      defaultMessage: 'No lent records match: {filters}.',
+                    },
+                    { filters: intl.formatList(filtersOn) },
+                  )}
+            </EmptyState>
+          ) : // First use: what the tab is for (ADR-099, "How it behaves";
+          // amended, R9), and Lend… or Consign…, or whom to ask for it.
+          consignment ? (
+            <EmptyState
+              action={
+                canLend ? (
+                  <Button onClick={openDialog(() => setLending(true))}>
+                    {raise}
+                  </Button>
+                ) : (
+                  <WhomToAskRead {...NO_CONSIGN} />
+                )
+              }
+            >
+              {intl.formatMessage({
+                id: 'loans.consignment.empty',
+                defaultMessage:
+                  'Goods at a store stay yours until the store reports them sold. Start with Consign….',
+              })}
             </EmptyState>
           ) : (
-            // First use: what the page is for (ADR-099, "How it behaves"),
-            // and Lend…, or whom to ask for it.
             <EmptyState
               learnMore={{ guide: 'loans', section: 'lend' }}
               action={
                 canLend ? (
                   <Button onClick={openDialog(() => setLending(true))}>
-                    {lendWord()}
+                    {raise}
                   </Button>
                 ) : (
                   <WhomToAskRead {...NO_LEND} />
@@ -395,7 +541,7 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
       {/* What is still with the holders of every record kept, at cost,
           for whoever may see costs (R14, E9). */}
       {list.first?.valueLent && rows && rows.length > 0 && (
-        <ValueLentTotal value={list.first.valueLent} />
+        <ValueLentTotal value={list.first.valueLent} kind={kind} />
       )}
 
       {/* A failed next page keeps the rows above, with Try again (#544);
@@ -420,13 +566,20 @@ export function LentTab({ tabs }: { tabs: ReactNode }) {
         />
       )}
 
-      {lending && <LendDialog onClose={() => setLending(false)} />}
+      {lending && <LendDialog kind={kind} onClose={() => setLending(false)} />}
     </Stack>
   );
 }
 
-/** A quick filter's words: All, the day's two, or a status's own. */
-function lentFilterWord(value: LentFilter, intl: IntlShape): string {
+/**
+ * A quick filter's words: All, the day's two, or a status's own, On
+ * consignment's in its own words (words.md).
+ */
+function lentFilterWord(
+  value: LentFilter,
+  kind: LentRecordKind,
+  intl: IntlShape,
+): string {
   switch (value) {
     case 'all':
       return intl.formatMessage({
@@ -439,12 +592,17 @@ function lentFilterWord(value: LentFilter, intl: IntlShape): string {
         defaultMessage: 'Late',
       });
     case 'soon':
-      return intl.formatMessage({
-        id: 'loans.filter.dueSoon',
-        defaultMessage: 'Due back within 7 days',
-      });
+      return kind === 'consignment'
+        ? intl.formatMessage({
+            id: 'loans.filter.reportDueSoon',
+            defaultMessage: 'Due within 7 days',
+          })
+        : intl.formatMessage({
+            id: 'loans.filter.dueSoon',
+            defaultMessage: 'Due back within 7 days',
+          });
     default:
-      return lentStatusWord(value);
+      return lentStatusWord(value, false, kind);
   }
 }
 
@@ -474,6 +632,17 @@ function lentWords(intl: IntlShape) {
     raised: intl.formatMessage({
       id: 'loans.list.raised',
       defaultMessage: 'Raised',
+    }),
+    sentOn: intl.formatMessage({
+      id: 'loans.sentOn',
+      defaultMessage: 'Sent on',
+    }),
+    sent: intl.formatMessage({ id: 'loans.col.sent', defaultMessage: 'Sent' }),
+    sold: intl.formatMessage({ id: 'loans.col.sold', defaultMessage: 'Sold' }),
+    back: intl.formatMessage({ id: 'loans.col.back', defaultMessage: 'Back' }),
+    nextReportDue: intl.formatMessage({
+      id: 'loans.nextReportDue',
+      defaultMessage: 'Next report due',
     }),
   };
 }
@@ -559,8 +728,62 @@ function LentStatus({ row }: { row: LentRecordSummary }) {
   return (
     <StatusChip
       tone={STATUS_TONES.lentRecord[row.status]}
-      label={lentStatusWord(row.status, row.partlyBack)}
+      label={lentStatusWord(row.status, row.partlyBack, row.kind)}
     />
+  );
+}
+
+/**
+ * On consignment's Sent (the board's ①): what was handed over, a figure
+ * for each unit, and how many items, "48 each, 3 items"; to hand over,
+ * how many are to go, so said.
+ */
+function Sent({ row }: { row: LentRecordSummary }) {
+  const intl = useIntl();
+  if (row.status === 'cancelled') return NO_VALUE;
+  const toHandOver = row.status === 'to_hand_over';
+  return intl.formatMessage(
+    {
+      id: 'loans.list.quantities',
+      defaultMessage:
+        '{quantities}{items, plural, =1 {} other {, # items}}{toHandOver, select, yes { to hand over} other {}}',
+    },
+    {
+      quantities: intl.formatList(
+        row.quantities.map((each) =>
+          displayWithUnit(
+            toHandOver ? each.quantity : each.handedOver,
+            each.unitOfMeasure,
+            intl,
+          ),
+        ),
+      ),
+      items: row.lineCount,
+      toHandOver: toHandOver ? 'yes' : 'no',
+    },
+  );
+}
+
+/**
+ * One of On consignment's figures, Sold, Back or Still with them, each
+ * unit's own, never added across units; none before hand-over or on a
+ * cancelled record, since nothing left.
+ */
+function Figure({
+  row,
+  of,
+}: {
+  row: LentRecordSummary;
+  of: keyof Pick<LentRecordQuantity, 'sold' | 'back' | 'stillWithThem'>;
+}) {
+  const intl = useIntl();
+  if (row.status === 'to_hand_over' || row.status === 'cancelled') {
+    return NO_VALUE;
+  }
+  return intl.formatList(
+    row.quantities.map((each) =>
+      displayWithUnit(each[of], each.unitOfMeasure, intl),
+    ),
   );
 }
 
@@ -583,6 +806,7 @@ export function LentCard({
 }) {
   const intl = useIntl();
   const shown = words ?? lentWords(intl);
+  const consignment = row.kind === 'consignment';
   return (
     <Box
       component="li"
@@ -602,13 +826,21 @@ export function LentCard({
         <Box>
           <LentStatus row={row} />
         </Box>
-        <CardLine label={shown.why}>
-          {row.purpose && lentPurposeWord(row.purpose)}
-        </CardLine>
+        {consignment ? (
+          <CardLine label={shown.sentOn}>
+            {row.sentOn ? formatDay(row.sentOn) : NO_VALUE}
+          </CardLine>
+        ) : (
+          <CardLine label={shown.why}>
+            {row.purpose && lentPurposeWord(row.purpose)}
+          </CardLine>
+        )}
         <CardLine label={shown.still}>
           <StillWithThem row={row} />
         </CardLine>
-        <CardLine label={shown.expectedBack}>
+        <CardLine
+          label={consignment ? shown.nextReportDue : shown.expectedBack}
+        >
           <ExpectedBack row={row} />
         </CardLine>
       </Stack>

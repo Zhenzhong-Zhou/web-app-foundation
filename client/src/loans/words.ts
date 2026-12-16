@@ -6,6 +6,7 @@ import type {
   BorrowedPurpose,
   BorrowedRecordStatus,
   LentPurpose,
+  LentRecordKind,
   LentRecordStatus,
 } from '../lib/api-names';
 import { SEPARATOR } from '../lib/format';
@@ -22,6 +23,10 @@ const LENT_STATUS = defineMessages({
     defaultMessage: 'To hand over',
   },
   lent: { id: 'loans.status.lent', defaultMessage: 'Lent' },
+  onConsignment: {
+    id: 'loans.status.onConsignment',
+    defaultMessage: 'On consignment',
+  },
   partlyBack: { id: 'loans.status.partlyBack', defaultMessage: 'Partly back' },
   closed: { id: 'loans.status.closed', defaultMessage: 'Closed' },
   cancelled: { id: 'loans.status.cancelled', defaultMessage: 'Cancelled' },
@@ -52,15 +57,22 @@ const BORROWED_PURPOSE = defineMessages({
   other: { id: 'loans.purpose.other', defaultMessage: 'Other' },
 });
 
-/** A lent record's status as its chip says it, Lent with something back as Partly back. */
+/**
+ * A lent record's status as its chip says it, Lent with something back as
+ * Partly back; a consignment record's Lent reads On consignment (ADR-099,
+ * amended, R9), as the server's export words it.
+ */
 export function lentStatusWord(
   status: LentRecordStatus,
   partlyBack = false,
+  kind: LentRecordKind = 'loan',
 ): string {
   return intl().formatMessage(
     status === 'lent' && partlyBack
       ? LENT_STATUS.partlyBack
-      : LENT_STATUS[status],
+      : status === 'lent' && kind === 'consignment'
+        ? LENT_STATUS.onConsignment
+        : LENT_STATUS[status],
   );
 }
 
@@ -76,11 +88,15 @@ export function borrowedStatusWord(status: BorrowedRecordStatus): string {
 export function recordStatusWord(
   kind: 'lentRecord' | 'borrowedRecord',
   status: string | null | undefined,
+  /** A lent record's kind, the lookup's `lentKind` (ADR-099, amended). */
+  lentKind?: LentRecordKind | null,
 ): string | null {
   if (!status) return null;
   if (kind === 'lentRecord') {
-    return Object.hasOwn(LENT_STATUS, status) && status !== 'partlyBack'
-      ? lentStatusWord(status as LentRecordStatus)
+    return Object.hasOwn(LENT_STATUS, status) &&
+      status !== 'partlyBack' &&
+      status !== 'onConsignment'
+      ? lentStatusWord(status as LentRecordStatus, false, lentKind ?? 'loan')
       : null;
   }
   return Object.hasOwn(BORROWED_STATUS, status)
@@ -104,6 +120,17 @@ export function lendWord(): string {
   return intl().formatMessage({
     id: 'loans.lend.open',
     defaultMessage: 'Lend…',
+  });
+}
+
+/**
+ * Consign…, the button that raises a consignment record (ADR-099,
+ * amended, R9): on On consignment's list and its empty state.
+ */
+export function consignWord(): string {
+  return intl().formatMessage({
+    id: 'loans.consign.open',
+    defaultMessage: 'Consign…',
   });
 }
 

@@ -135,6 +135,78 @@ const LENT: LentRecordDetail = {
   ],
 };
 
+/**
+ * A consignment record, partly sold (board 2's ②): its first lot sold 3,
+ * its second short of the store's 60 days; one report standing with its
+ * draft invoice, and one undone by its shipment's void (CS9a).
+ */
+const CONSIGNED: LentRecordDetail = {
+  ...LENT,
+  number: 'CSG-000003',
+  kind: 'consignment',
+  purpose: null,
+  partnerName: 'Harbour Health',
+  minDaysLeft: 60,
+  takeBacks: [],
+  dayMoves: [],
+  lines: [
+    {
+      ...LENT.lines[0]!,
+      back: '0.0000',
+      sold: '3.0000',
+      stillWithThem: '9.0000',
+      lots: [
+        {
+          ...LENT.lines[0]!.lots[1]!,
+          back: '0.0000',
+          sold: '3.0000',
+          stillWithThem: '4.0000',
+        },
+        {
+          lotId: 'lot-410',
+          lotCode: 'VC-0410',
+          expiresAt: '2027-01-20',
+          quantity: '5.0000',
+          back: '0.0000',
+          closed: '0.0000',
+          sold: '0.0000',
+          stillWithThem: '5.0000',
+          expired: false,
+          expiresBeforeDue: true,
+        },
+      ],
+    },
+  ],
+  sales: [
+    {
+      orderId: 'so-36',
+      orderNumber: 'SO-000036',
+      reportNumber: 'HH-NOV-02',
+      soldThrough: '2026-11-30',
+      quantities: [{ unitOfMeasure: 'each', quantity: '3.0000' }],
+      invoice: { id: 'inv-9', number: null, status: 'draft' },
+      reportedByName: 'Daniel Okafor',
+      reportedAt: '2026-12-01T18:00:00.000Z',
+      voidedAt: null,
+      voidedByName: null,
+      voidReason: null,
+    },
+    {
+      orderId: 'so-31',
+      orderNumber: 'SO-000031',
+      reportNumber: 'HH-NOV-01',
+      soldThrough: '2026-11-15',
+      quantities: [{ unitOfMeasure: 'each', quantity: '2.0000' }],
+      invoice: null,
+      reportedByName: 'Daniel Okafor',
+      reportedAt: '2026-11-16T18:00:00.000Z',
+      voidedAt: '2026-11-17T18:00:00.000Z',
+      voidedByName: 'Anika Sharma',
+      voidReason: 'Counted twice',
+    },
+  ],
+};
+
 function renderPage(detail: LentRecordDetail, permissions: string[]) {
   server.use(
     http.get('/api/v1/lent-records/lr-12', () =>
@@ -735,6 +807,101 @@ describe('LentRecordPage', () => {
         'Your role does not include taking goods back or moving their day.',
       ),
     ).toBeVisible();
+  });
+});
+
+describe('LentRecordPage, a consignment record (ADR-099, amended, R9)', () => {
+  it('reads On consignment: Next report due, no why, each lot with Sent and Sold, a lot short of the store’s days flagged in Ship’s words, and the way back to its own tab', async () => {
+    renderPage(CONSIGNED, ['stock.view', 'orders.view', 'invoices.view']);
+
+    const title = await screen.findByRole('heading', { name: 'CSG-000003' });
+    expect(title).toBeVisible();
+    expect(screen.getAllByText('On consignment')[0]).toBeVisible();
+    expect(screen.getByText('Next report due')).toBeVisible();
+    expect(screen.queryByText('Expected back')).not.toBeInTheDocument();
+    expect(screen.queryByText('Why')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Lent and borrowed' }),
+    ).toHaveAttribute('href', '/lent-records?tab=consignment');
+
+    const lines = screen.getByRole('table', { name: 'What is lent' });
+    expect(
+      within(lines)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Item',
+      'Lot',
+      'Sent',
+      'Sold',
+      'Back',
+      'Closed',
+      'Still with them',
+    ]);
+    const sold = within(lines).getByRole('row', { name: /VC-0402/ });
+    expect(
+      within(sold)
+        .getAllByRole('cell')
+        .slice(2)
+        .map((cell) => cell.textContent),
+    ).toEqual(['7', '3', '0', '0', '4']);
+    // The store asks 60 days; VC-0410 has fewer (CS3a).
+    const short = within(lines).getByRole('row', { name: /VC-0410/ });
+    expect(within(short).getByText('Fewer than 60 days left')).toBeVisible();
+    expect(
+      screen.queryByText('Expires before it is due back'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the sales reported, the newest first, each with its report number, day, quantity and invoice, a voided one greyed and undone; History says each report and its undo (CS9a; words.md’s ⑦)', async () => {
+    renderPage(CONSIGNED, ['stock.view', 'orders.view', 'invoices.view']);
+
+    const section = await screen.findByRole('region', {
+      name: 'Sales reported',
+    });
+    const table = within(section).getByRole('table');
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^SO-000036HH-NOV-02Nov 30, 20263 eachDraft$/),
+      expect.stringMatching(/^SO-000031 · undoneHH-NOV-01Nov 15, 20262 each—$/),
+    ]);
+    expect(
+      within(rows[0]!).getByRole('link', { name: 'SO-000036' }),
+    ).toHaveAttribute('href', '/orders/so-36');
+    expect(
+      within(rows[0]!).getByRole('link', { name: 'Draft' }),
+    ).toHaveAttribute('href', '/invoices/inv-9');
+
+    const history = screen.getByRole('region', { name: 'History' });
+    const lines = within(history)
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /Reported sold 3 each, SO-000036 · Daniel Okafor$/,
+        ),
+        expect.stringMatching(
+          /Reported sold 2 each, SO-000031 · Daniel Okafor · undone$/,
+        ),
+        expect.stringMatching(
+          /Report sold undone, SO-000031: “Counted twice” · Anika Sharma$/,
+        ),
+      ]),
+    );
+  });
+
+  it('greys Undo hand-over once anything is sold, saying why (R3)', async () => {
+    const user = userEvent.setup();
+    renderPage(CONSIGNED, ['stock.view', 'stock.move', 'stock.adjust']);
+
+    await screen.findByRole('heading', { name: 'CSG-000003' });
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const undo = (await screen.findAllByRole('menuitem')).find((item) =>
+      item.textContent?.startsWith('Undo hand-over'),
+    );
+    expect(undo).toHaveTextContent('Undo hand-overNot once goods are sold');
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
   });
 });
 

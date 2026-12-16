@@ -2,7 +2,7 @@ import { defineMessages, type MessageDescriptor } from 'react-intl';
 
 import type { LookupResult } from '../api/types.gen';
 import { NAV_LABELS } from '../layout/navigation';
-import type { LookupKind } from '../lib/api-names';
+import type { LentRecordKind, LookupKind } from '../lib/api-names';
 
 /** Each kind's heading in the results (ADR-056). */
 export const KIND_LABELS: Record<LookupKind, MessageDescriptor> =
@@ -130,9 +130,14 @@ export function pathOf(kind: LookupKind, result: LookupResult): string {
 
 /**
  * The list that searches the same way, for "Show all", with the query in
- * its address; null where there is none.
+ * its address; null where there is none. A lent record's opens the tab of
+ * its kind, `lentKind` (ADR-099, amended, R9).
  */
-export function listOf(kind: LookupKind, query: string): string | null {
+export function listOf(
+  kind: LookupKind,
+  query: string,
+  lentKind: LentRecordKind | null = null,
+): string | null {
   const search = `search=${encodeURIComponent(query)}`;
   switch (kind) {
     case 'order':
@@ -159,7 +164,9 @@ export function listOf(kind: LookupKind, query: string): string | null {
       return `/return-authorizations?tab=suppliers&${search}`;
     // Lent and borrowed, each on its own tab (ADR-099, R8).
     case 'lentRecord':
-      return `/lent-records?${search}`;
+      return lentKind === 'consignment'
+        ? `/lent-records?tab=consignment&${search}`
+        : `/lent-records?${search}`;
     case 'borrowedRecord':
       return `/lent-records?tab=borrowed&${search}`;
   }
